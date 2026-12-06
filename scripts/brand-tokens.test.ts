@@ -13,7 +13,10 @@ const readJson = (rel: string): any => JSON.parse(fs.readFileSync(path.join(ROOT
 
 const tokens = readJson('assets/brand/tokens.json');
 const manifest = readJson('assets/brand/manifest.json');
-const notices = fs.readFileSync(path.join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+// LF-normalised: Windows checkouts may convert the markdown to CRLF.
+const notices = fs
+  .readFileSync(path.join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+  .replace(/\r\n/g, '\n');
 
 const HEX = /^#[0-9A-F]{6}$/;
 const THEMES = ['dark', 'light'] as const;
