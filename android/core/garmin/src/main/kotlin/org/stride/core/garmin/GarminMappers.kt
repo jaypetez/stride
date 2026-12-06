@@ -52,6 +52,12 @@ fun sportFromTypeKey(typeKey: String?): SportType = when (typeKey?.lowercase()) 
     else -> SportType.OTHER
 }
 
+/** Garmin `eventType.typeKey` that marks an activity as a race. */
+internal const val RACE_EVENT_TYPE_KEY = "race"
+
+/** Whether Garmin's `eventType.typeKey` marks the activity as a race (RACE-010). */
+fun isRaceEventType(typeKey: String?): Boolean = typeKey?.trim()?.equals(RACE_EVENT_TYPE_KEY, ignoreCase = true) == true
+
 /**
  * Maps a list/detail DTO to an [Activity], or null when it has no usable start time:
  * a missing or unparseable timestamp would otherwise become a 1970 run (AUD-028).
@@ -78,7 +84,8 @@ fun ActivityDto.toActivityOrNull(timeZone: String? = null): Activity? {
         maxSpeedMps = maxSpeed,
         avgCadenceSpm = averageRunningCadenceInStepsPerMinute,
         calories = calories,
-        source = DataSource.GARMIN
+        source = DataSource.GARMIN,
+        isRaceFlagged = isRaceEventType(eventType?.typeKey)
     )
 }
 

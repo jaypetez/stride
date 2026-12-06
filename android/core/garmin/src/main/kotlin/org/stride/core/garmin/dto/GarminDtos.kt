@@ -11,6 +11,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ActivityTypeDto(val typeId: Int? = null, val typeKey: String? = null, val parentTypeId: Int? = null)
 
+/** Garmin's event type: `typeKey` is `race`, `training`, `recreation`, `fitness`, `specialEvent` or `uncategorized`. */
+@Serializable
+data class EventTypeDto(val typeId: Int? = null, val typeKey: String? = null)
+
 @Serializable
 data class ActivityDto(
     val activityId: Long,
@@ -20,6 +24,7 @@ data class ActivityDto(
     val startTimeLocal: String? = null,
     val beginTimestamp: Long? = null,
     val activityType: ActivityTypeDto? = null,
+    val eventType: EventTypeDto? = null,
     val distance: Double? = null,
     val duration: Double? = null,
     val movingDuration: Double? = null,
@@ -43,6 +48,7 @@ data class ActivityDetailDto(
     val activityId: Long,
     val activityName: String? = null,
     val activityTypeDTO: ActivityTypeDto? = null,
+    val eventTypeDTO: EventTypeDto? = null,
     val timeZoneUnitDTO: TimeZoneUnitDto? = null,
     val summaryDTO: ActivitySummaryDto? = null
 )

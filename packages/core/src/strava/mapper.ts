@@ -21,12 +21,40 @@ export function mapSportType(stravaType: string | undefined): SportType {
   }
 }
 
+/** Strava's `workout_type` value that marks a run as a race. */
+export const STRAVA_RUN_RACE_WORKOUT_TYPE = 1;
+
+const RUN_SPORTS: ReadonlySet<SportType> = new Set(['run', 'trail_run', 'treadmill_run']);
+
+const optInt = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isInteger(v) ? v : undefined;
+const optCount = (v: unknown): number | undefined => {
+  const n = optInt(v);
+  return n !== undefined && n >= 0 ? n : undefined;
+};
+const optString = (v: unknown): string | undefined =>
+  typeof v === 'string' && v.length > 0 ? v : undefined;
+
+/**
+ * Whether a Strava activity is flagged as a race. Strava's `workout_type`
+ * numbering is per sport (1 = race only for runs; rides use 11), so the flag is
+ * true only for run sports with `workout_type === 1`.
+ */
+export function isStravaRaceFlagged(
+  sportType: SportType,
+  stravaWorkoutType: number | undefined,
+): boolean {
+  return RUN_SPORTS.has(sportType) && stravaWorkoutType === STRAVA_RUN_RACE_WORKOUT_TYPE;
+}
+
 /** Map a Strava summary/detailed activity JSON object to a normalized Activity. */
 export function mapActivity(raw: Raw, fetchedAt?: string): Activity {
+  const sportType = mapSportType(raw.sport_type ?? raw.type);
+  const stravaWorkoutType = optInt(raw.workout_type);
   return Activity.parse({
     id: String(raw.id),
     source: 'strava',
-    sportType: mapSportType(raw.sport_type ?? raw.type),
+    sportType,
     name: raw.name ?? 'Untitled',
     startDate: raw.start_date,
     startDateLocal: raw.start_date_local,
@@ -45,6 +73,13 @@ export function mapActivity(raw: Raw, fetchedAt?: string): Activity {
     averageCadence: raw.average_cadence,
     trainer: raw.trainer ?? false,
     manual: raw.manual ?? false,
+    // All read from the summary payload already fetched: no extra calls or scopes.
+    stravaWorkoutType,
+    isRaceFlagged: isStravaRaceFlagged(sportType, stravaWorkoutType),
+    prCount: optCount(raw.pr_count),
+    achievementCount: optCount(raw.achievement_count),
+    gearId: optString(raw.gear_id),
+    summaryPolyline: optString(raw.map?.summary_polyline),
     fetchedAt,
   });
 }

@@ -27,7 +27,9 @@ data class ActivityEntity(
     @ColumnInfo(name = "avg_cadence_spm") val avgCadenceSpm: Double?,
     val calories: Double?,
     val source: String,
-    @ColumnInfo(name = "has_streams") val hasStreams: Boolean
+    @ColumnInfo(name = "has_streams") val hasStreams: Boolean,
+    /** Source race flag (RACE-010); added in schema v2 with a 0 default for existing rows. */
+    @ColumnInfo(name = "is_race_flagged", defaultValue = "0") val isRaceFlagged: Boolean = false
 )
 
 @Entity(

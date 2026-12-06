@@ -2,6 +2,8 @@ package org.stride.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import org.stride.core.database.dao.ActivityDao
 import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
@@ -26,7 +28,7 @@ import org.stride.core.database.entity.SyncStateEntity
         DailyLoadEntity::class,
         SyncStateEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -47,5 +49,15 @@ abstract class StrideDatabase : RoomDatabase() {
 
         /** Demo mode runs on its own file, deleted when demo mode is exited (MVP-020). */
         const val DEMO_NAME = "stride-demo.db"
+
+        /**
+         * v1 → v2 (RACE-010): the source race flag; existing rows are not races.
+         * Register every migration in [DatabaseHolder.forContext].
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE activity ADD COLUMN is_race_flagged INTEGER NOT NULL DEFAULT 0")
+            }
+        }
     }
 }

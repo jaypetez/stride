@@ -51,7 +51,9 @@ data class Activity(
     val calories: Double?,
     val source: DataSource,
     /** True once the FIT file has been downloaded and parsed into laps and streams. */
-    val hasStreams: Boolean = false
+    val hasStreams: Boolean = false,
+    /** True when the source marked the activity as a race (Garmin `eventType.typeKey == "race"`). */
+    val isRaceFlagged: Boolean = false
 )
 
 /** One lap / split from the FIT file. */
