@@ -878,6 +878,105 @@ button {
   font-size: var(--text-xs);
 }
 
+/* ------------------------------------------------------------------- shoes */
+
+.shoe-alert {
+  margin: 0 0 var(--space-5);
+}
+
+.shoe-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.shoe {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.shoe-art {
+  flex: none;
+}
+
+.shoe-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.shoe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.shoe-name {
+  font-weight: var(--weight-semibold);
+}
+
+.shoe-status {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--accent2-text);
+}
+
+.shoe-status.status-warn {
+  color: var(--warn-text);
+}
+
+.shoe-status.status-retire {
+  color: var(--danger-text);
+}
+
+.shoe-bar {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.shoe-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent2);
+}
+
+.shoe.status-warn .shoe-bar-fill {
+  background: var(--warn);
+}
+
+.shoe.status-retire .shoe-bar-fill {
+  background: var(--danger);
+}
+
+.shoe-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.shoe-meta .strava-link {
+  margin-left: auto;
+}
+
+.shoe-note {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-sm);
+}
+
 /* -------------------------------------------------------------------- plan */
 
 .plan-kind {

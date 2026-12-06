@@ -5,9 +5,25 @@ import {
   IsoDate,
   RaceOverride,
   RaceResult,
+  Shoe,
   TrainingPlan,
   WorkoutSuggestion,
 } from '../src/index';
+
+describe('Shoe (RACE-021)', () => {
+  it('defaults the retire limit to 700 km and starts with an empty ledger', () => {
+    const shoe = Shoe.parse({ id: 'g1', name: 'Pegasus' });
+    expect(shoe).toMatchObject({ retireLimitKm: 700, ledger: {}, primary: false, retired: false });
+  });
+
+  it('rejects a non-positive or absurd retire limit and negative ledger distances', () => {
+    for (const retireLimitKm of [0, -1, 5001]) {
+      expect(Shoe.safeParse({ id: 'g1', name: 'x', retireLimitKm }).success).toBe(false);
+    }
+    expect(Shoe.safeParse({ id: 'g1', name: 'x', ledger: { a1: -3 } }).success).toBe(false);
+    expect(Shoe.safeParse({ id: '', name: 'x' }).success).toBe(false);
+  });
+});
 
 describe('@stride/schemas', () => {
   it('parses a minimal activity and applies defaults', () => {

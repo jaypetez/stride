@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LocalStore } from '@stride/core';
+import { LocalStore, stravaShoeUrl } from '@stride/core';
+import { Shoe } from '@stride/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyzeCommand } from '../src/commands/analyze';
 import { doctorCommand } from '../src/commands/doctor';
 import { nextCommand } from '../src/commands/next';
 import { planCommand } from '../src/commands/plan';
 import { disconnectCommand, profileCommand } from '../src/commands/profile';
+import { parseSetLimit, shoesCommand } from '../src/commands/shoes';
 import { wellnessAddCommand } from '../src/commands/wellness';
 
 // Every command calls loadApp() -> loadConfig(process.env). We point the data
@@ -220,6 +222,54 @@ describe('wellnessAddCommand', () => {
     expect(err).toHaveBeenCalled();
     const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
     expect(await store.loadWellness()).toEqual([]);
+  });
+});
+
+describe('shoesCommand', () => {
+  it('demo: two shoes, one near retirement (--json)', async () => {
+    await shoesCommand({ demo: true, json: true });
+    const out = lastJson();
+    expect(out.shoes).toHaveLength(2);
+    expect(out.shoes[0]).toMatchObject({ name: 'Daily trainer', status: 'warn', percent: 93 });
+  });
+
+  it('demo: human output with bars, attribution, and a read-only --set-limit', async () => {
+    await shoesCommand({ demo: true, setLimit: ['g10001', '1000'] });
+    expect(output()).toContain('Demo (not saved): Daily trainer now retires at 1000 km');
+    expect(output()).toContain('652.4 / 1000 km (65%)');
+    expect(output()).toContain('View on Strava: https://www.strava.com/shoes/10001');
+    expect(output()).toMatch(/Powered by Strava/);
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    expect(await store.loadShoes()).toEqual([]);
+  });
+
+  it('live: --set-limit writes the store; an empty store says how to get shoes', async () => {
+    await shoesCommand({});
+    expect(output()).toMatch(/No shoes yet/);
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    await store.saveShoes([Shoe.parse({ id: 'g7', name: 'Pegasus', stravaDistanceKm: 640 })]);
+    await shoesCommand({ setLimit: ['g7', '650'], json: true });
+    expect(lastJson()).toMatchObject({ updated: 'g7', saved: true, shoes: [{ status: 'warn' }] });
+    expect((await store.loadShoes())[0].retireLimitKm).toBe(650);
+  });
+
+  it('rejects a bad --set-limit or an unknown shoe without saving', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    await store.saveShoes([Shoe.parse({ id: 'g7', name: 'Pegasus' })]);
+    for (const bad of [['g7'], ['g7', 'abc'], ['g7', '0'], ['g7', '9000'], ['nope', '500']]) {
+      process.exitCode = undefined;
+      await shoesCommand({ setLimit: bad });
+      expect(process.exitCode).toBe(1);
+    }
+    expect(err).toHaveBeenCalled();
+    expect((await store.loadShoes())[0].retireLimitKm).toBe(700);
+  });
+
+  it('parses --set-limit and builds Strava shoe links', () => {
+    expect(parseSetLimit(['g1', '750.5'])).toEqual({ id: 'g1', km: 750.5 });
+    expect(stravaShoeUrl('g123')).toBe('https://www.strava.com/shoes/123');
+    expect(stravaShoeUrl('manual-1')).toBeUndefined();
   });
 });
 

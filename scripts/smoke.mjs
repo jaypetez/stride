@@ -247,6 +247,41 @@ async function checkApi() {
       `saved=${JSON.stringify(saved?.day)} days=${JSON.stringify(readBack?.days)}`,
     );
 
+    // RACE-021: shoe mileage. Demo has two shoes, one near retirement; a demo
+    // PATCH is read-only; a live PATCH of an unknown shoe is a 404 envelope.
+    const shoes = await (await fetch(`${base}/shoes?demo=true`)).json();
+    assert(
+      shoes?.shoes?.length === 2 &&
+        shoes.shoes.filter((s) => s.status === 'warn').length === 1 &&
+        shoes.defaultRetireLimitKm === 700,
+      'GET /shoes?demo=true lists two shoes, one near retirement',
+      `got ${JSON.stringify(shoes).slice(0, 200)}`,
+    );
+    const shoePatch = await (
+      await fetch(`${base}/shoes/g10001`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ demo: true, retireLimitKm: 1000 }),
+      })
+    ).json();
+    assert(
+      shoePatch?.saved === false &&
+        shoePatch?.shoe?.retireLimitKm === 1000 &&
+        shoePatch?.shoe?.status === 'ok',
+      'PATCH /shoes/:id (demo) applies a new retire limit without saving',
+      `got ${JSON.stringify(shoePatch?.shoe)}`,
+    );
+    const noShoe = await fetch(`${base}/shoes/g404`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ retireLimitKm: 500 }),
+    });
+    assert(
+      noShoe.status === 404,
+      'PATCH /shoes/:id (live) for an unknown shoe is a 404',
+      `got ${noShoe.status}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {
@@ -479,6 +514,33 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride wellness add --json emits valid JSON', String(err));
+  }
+
+  // RACE-021: `shoes --demo` lists two shoes (one near retirement); a demo
+  // --set-limit is applied in memory only.
+  const shoes = await runToExit(
+    spawnTs('apps/cli/src/index.ts', [
+      'shoes',
+      '--demo',
+      '--set-limit',
+      'g10001',
+      '1000',
+      '--json',
+    ]),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(shoes.out);
+    assert(
+      shoes.code === 0 &&
+        parsed?.shoes?.length === 2 &&
+        parsed?.saved === false &&
+        parsed.shoes.find((s) => s.id === 'g10001')?.retireLimitKm === 1000,
+      'stride shoes --demo --set-limit g10001 1000 --json updates in memory only',
+      `got exit ${shoes.code}: ${shoes.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride shoes --demo --json emits valid JSON', String(err));
   }
 
   // Exit codes: a success exits 0, and a failing command (here an invalid plan

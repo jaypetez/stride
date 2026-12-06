@@ -10,6 +10,7 @@ import {
   RaceResult,
   type RaceVerdict,
   type ResolvedRaceResult,
+  Shoe,
   SyncState,
   TrainingPlan,
   WellnessDay,
@@ -400,6 +401,44 @@ export class LocalStore {
       const merged = upsertWellnessDay(await this.loadWellness(), parsed);
       await this.writeJsonUnqueued('wellness.json', merged);
       return merged;
+    });
+  }
+
+  // --- Shoe ledger (RACE-021: durable, refreshed and accumulated at sync) ---
+  async saveShoes(shoes: Shoe[]): Promise<void> {
+    await this.writeJson('shoes.json', shoes);
+  }
+
+  /**
+   * Load the shoe ledger. A corrupt record is skipped with a warn log instead
+   * of failing every read (like activities and wellness).
+   */
+  async loadShoes(): Promise<Shoe[]> {
+    const raw = await this.readJson<unknown[]>('shoes.json');
+    if (!raw) return [];
+    if (!Array.isArray(raw)) {
+      log.warn('shoes.json is not an array; ignoring it', { file: this.file('shoes.json') });
+      return [];
+    }
+    const out: Shoe[] = [];
+    raw.forEach((s, index) => {
+      const parsed = Shoe.safeParse(s);
+      if (parsed.success) out.push(parsed.data);
+      else log.warn('skipping invalid stored shoe', { index });
+    });
+    return out;
+  }
+
+  /**
+   * Read-modify-write the shoe ledger inside the write queue, so a sync and a
+   * concurrent `PATCH /shoes/:id` cannot drop each other's change. `fn` may
+   * throw to abort without writing. Returns the stored ledger.
+   */
+  async updateShoes(fn: (shoes: Shoe[]) => Shoe[]): Promise<Shoe[]> {
+    return this.enqueueWrite(async () => {
+      const next = fn(await this.loadShoes()).map((s) => Shoe.parse(s));
+      await this.writeJsonUnqueued('shoes.json', next);
+      return next;
     });
   }
 

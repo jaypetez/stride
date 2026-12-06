@@ -55,6 +55,8 @@ export const api = {
   /** Save a morning check-in (live). `demo: true` is read-only on the API. */
   checkIn: (body: { restingHr: number; date?: string; demo?: boolean }) =>
     parseResponse(client.wellness.$post({ json: body })),
+  /** Shoe mileage and retire-soon status (RACE-021). */
+  shoes: (demo: boolean) => parseResponse(client.shoes.$get({ query: demoQuery(demo) })),
   plan: (body: {
     kind?: PlanKindOption;
     race?: RaceOption;
