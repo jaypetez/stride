@@ -8,6 +8,7 @@ import { nextCommand } from './commands/next';
 import { planCommand } from './commands/plan';
 import { disconnectCommand, profileCommand } from './commands/profile';
 import { syncCommand } from './commands/sync';
+import { wellnessAddCommand } from './commands/wellness';
 import { errorMsg } from './ui';
 
 /** Global flags, populated by the preAction hook before any command runs. */
@@ -91,8 +92,31 @@ program
   .description('Suggest your next workout based on current form')
   .option('--demo', 'use bundled demo data (no credentials needed)')
   .option('--note <text>', 'how you feel (screened for safety red flags, e.g. "chest pain")')
+  .option('--rhr <bpm>', "this morning's resting HR: saved as today's check-in (demo: not saved)")
   .option('--json', 'output machine-readable JSON')
-  .action(run((opts: { demo?: boolean; json?: boolean; note?: string }) => nextCommand(opts)));
+  .action(
+    run((opts: { demo?: boolean; json?: boolean; note?: string; rhr?: string }) =>
+      nextCommand(opts),
+    ),
+  );
+
+const wellness = program
+  .command('wellness')
+  .description('Morning check-ins: resting HR (plus optional HRV and sleep) that feed readiness');
+
+wellness
+  .command('add')
+  .description("Record a check-in (one per day; a second entry replaces the day's first)")
+  .requiredOption('--rhr <bpm>', 'resting heart rate, bpm (25-150)')
+  .option('--hrv <ms>', 'heart-rate variability (RMSSD), ms')
+  .option('--sleep <hours>', 'hours slept last night')
+  .option('--date <date>', 'the check-in day (YYYY-MM-DD, default today)')
+  .option('--json', 'output machine-readable JSON')
+  .action(
+    run((opts: { rhr: string; hrv?: string; sleep?: string; date?: string; json?: boolean }) =>
+      wellnessAddCommand(opts),
+    ),
+  );
 
 program
   .command('plan')

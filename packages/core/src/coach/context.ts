@@ -5,6 +5,7 @@ import type {
   DailyLoad,
   PlanPhase,
   RaceGoal,
+  WellnessDay,
 } from '@stride/schemas';
 import {
   addDays,
@@ -17,6 +18,8 @@ import {
   latestPmc,
   mpsToSecPerKm,
   rampRatePerWeek,
+  readiness,
+  restingHrTrend,
   toDailyLoads,
   toDateKey,
   zoneDistribution,
@@ -47,6 +50,12 @@ export interface BuildContextParams {
    * (≤7-day) windows below always read raw `activities`, which are still fresh.
    */
   dailyLoads?: DailyLoad[];
+  /**
+   * The athlete's wellness check-ins (RACE-023). When supplied (even empty),
+   * the context gets a computed `readiness` from the resting-HR trend and
+   * TSB/ACWR. Only the score and reasons enter the context, never the series.
+   */
+  wellness?: WellnessDay[];
 }
 
 /**
@@ -110,6 +119,13 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
   const daysToRace = goal?.date ? daysBetween(asOf, goal.date) : undefined;
   // What the athlete has actually run in the last 4 weeks seeds a new plan (MVP-025).
   const seed = fitnessSeed(activities, asOf);
+  const ready = params.wellness
+    ? readiness({
+        rhr: restingHrTrend(params.wellness, asOf),
+        tsb: fitness?.tsb,
+        acwrFlag: acwr?.flag,
+      })
+    : undefined;
 
   return {
     generatedAt: params.asOfDate ?? new Date().toISOString(),
@@ -124,5 +140,6 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
     daysToRace,
     planPhase: derivePhase(daysToRace),
     ...(seed ? { fitnessSeed: seed } : {}),
+    ...(ready ? { readiness: ready } : {}),
   };
 }

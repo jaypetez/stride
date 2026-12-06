@@ -13,6 +13,7 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoWellness,
   generatePlan,
   latestAcwr,
   latestPmc,
@@ -20,6 +21,7 @@ import {
   planToIcs,
   rampRatePerWeek,
   resolveNowIso,
+  restingHrTrend,
   ScreeningAnswers,
   STRIDE_CORE_VERSION,
   StravaApiError,
@@ -29,6 +31,8 @@ import {
   suggestNextWorkout,
   syncStrava,
   toDailyLoads,
+  upsertWellnessDay,
+  wellnessWindow,
 } from '@stride/core';
 import {
   type Activity,
@@ -38,6 +42,7 @@ import {
   PlanKind,
   RaceGoal,
   type TrainingPlan,
+  WellnessDay,
 } from '@stride/schemas';
 import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -110,7 +115,30 @@ const ScreeningBody = z.object({
 const DemoQuery = z.object({ demo: z.string().optional() });
 const ActivitiesQuery = z.object({ demo: z.string().optional(), limit: z.string().optional() });
 const AnalyzeQuery = z.object({ note: Note.optional() });
-const NextQuery = z.object({ demo: z.string().optional(), note: Note.optional() });
+/**
+ * Today's resting HR as a query value (RACE-023): applied IN MEMORY as today's
+ * reading for this request only; a GET never writes. Use POST /wellness to save.
+ */
+const RhrQuery = z
+  .string()
+  .regex(/^\d{2,3}$/, 'Expected a whole number of bpm')
+  .refine((s) => WellnessDay.shape.restingHr.safeParse(Number(s)).success, 'Out of range (25-150)');
+const NextQuery = z.object({
+  demo: z.string().optional(),
+  note: Note.optional(),
+  rhr: RhrQuery.optional(),
+});
+const WellnessQuery = z.object({ demo: z.string().optional(), rhr: RhrQuery.optional() });
+
+/**
+ * A morning check-in (RACE-023). `date` defaults to today. Live calls UPSERT it
+ * into the store (one per day); `demo: true` is read-only: the reading is merged
+ * into the bundled demo series in memory and nothing is written.
+ */
+const WellnessBody = WellnessDay.extend({
+  date: IsoDate.optional(),
+  demo: z.boolean().optional(),
+});
 
 /**
  * zValidator failure hook. By default a validation failure returns a bare `400`
@@ -150,6 +178,38 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
 
   async function loadProfile(): Promise<AthleteProfile> {
     return (await store.loadProfile()) ?? AthleteProfile.parse({});
+  }
+
+  /**
+   * Wellness check-ins for a request: the demo series or the store, plus an
+   * optional reading for `asOf`'s day merged IN MEMORY (never written here).
+   */
+  async function loadWellness(
+    demo: boolean,
+    asOf: string,
+    extra?: Omit<WellnessDay, 'date'>,
+  ): Promise<WellnessDay[]> {
+    const days = demo ? demoWellness(asOf) : await store.loadWellness();
+    return extra ? upsertWellnessDay(days, { ...extra, date: asOf.slice(0, 10) }) : days;
+  }
+
+  /** The wellness view: the charted window, the RHR trend and today's readiness. */
+  async function wellnessView(demo: boolean, asOf: string, wellness: WellnessDay[]) {
+    const profile = demo ? DEMO_PROFILE : await loadProfile();
+    const activities = demo ? [...demoHistory(), demoActivity()] : await store.loadActivities();
+    const dailyLoads = demo ? undefined : await store.loadDailyLoads();
+    const context = buildCoachContext({
+      activities,
+      profile,
+      asOfDate: asOf,
+      dailyLoads,
+      wellness,
+    });
+    return {
+      days: wellnessWindow(wellness, asOf),
+      trend: restingHrTrend(wellness, asOf),
+      readiness: context.readiness ?? null,
+    };
   }
 
   // Routes are CHAINED so the resulting type carries the full route schema —
@@ -288,18 +348,25 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return c.json({ metrics, analysis, disclaimer: analysis.disclaimer, flags: analysis.flags });
     })
     .get('/next', zValidator('query', NextQuery, onInvalid), async (c) => {
-      const { demo: demoQ, note } = c.req.valid('query');
+      const { demo: demoQ, note, rhr } = c.req.valid('query');
       const demo = demoQ === 'true';
+      const asOfDate = demo ? demoNow() : nowIso();
       const profile = demo ? DEMO_PROFILE : await loadProfile();
       const activities = demo ? [...demoHistory(), demoActivity()] : await store.loadActivities();
       const goal = demo ? demoGoal(demoNow()) : ((await store.loadGoal()) ?? undefined);
       const dailyLoads = demo ? undefined : await store.loadDailyLoads();
+      const wellness = await loadWellness(
+        demo,
+        asOfDate,
+        rhr ? { restingHr: Number(rhr) } : undefined,
+      );
       const context = buildCoachContext({
         activities,
         profile,
         goal,
-        asOfDate: demo ? demoNow() : nowIso(),
+        asOfDate,
         dailyLoads,
+        wellness,
       });
       const workout = await suggestNextWorkout({ context, profile, note, deps });
       return c.json({
@@ -311,6 +378,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           goal: context.goal,
           daysToRace: context.daysToRace,
           planPhase: context.planPhase,
+          readiness: context.readiness ?? null,
         },
         workout,
         disclaimer: workout.disclaimer,
@@ -371,6 +439,24 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         flags: result.flags,
         ...(result.seed ? { seed: result.seed } : {}),
       });
+    })
+    .get('/wellness', zValidator('query', WellnessQuery, onInvalid), async (c) => {
+      const { demo: demoQ, rhr } = c.req.valid('query');
+      const demo = demoQ === 'true';
+      const asOf = demo ? demoNow() : nowIso();
+      const wellness = await loadWellness(demo, asOf, rhr ? { restingHr: Number(rhr) } : undefined);
+      return c.json(await wellnessView(demo, asOf, wellness));
+    })
+    .post('/wellness', zValidator('json', WellnessBody, onInvalid), async (c) => {
+      const { demo: demoFlag, date, ...reading } = c.req.valid('json');
+      const demo = demoFlag ?? false;
+      const asOf = demo ? demoNow() : nowIso();
+      const day = WellnessDay.parse({ ...reading, date: date ?? asOf.slice(0, 10) });
+      // Demo is read-only (like POST /plan {demo:true}): merge in memory only.
+      const wellness = demo
+        ? upsertWellnessDay(demoWellness(asOf), day)
+        : await store.upsertWellness(day);
+      return c.json({ day, saved: !demo, ...(await wellnessView(demo, asOf, wellness)) });
     })
     .get('/plan', async (c) => {
       const plan = await store.loadPlan();

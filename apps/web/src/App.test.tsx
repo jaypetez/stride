@@ -87,7 +87,37 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     flags: [],
     ...overrides,
   });
-  const fixtures = { pmc, activity, analyze, next, plan };
+  const wellness = (overrides: Record<string, unknown> = {}) => ({
+    days: [
+      { date: '2026-07-07', restingHr: 50 },
+      { date: '2026-07-08', restingHr: 51 },
+      { date: '2026-07-09', restingHr: 49 },
+    ],
+    trend: {
+      asOf: '2026-07-09',
+      flag: 'normal',
+      reason: 'Resting HR 49 bpm is within your normal range.',
+      latest: 49,
+      latestDate: '2026-07-09',
+      mean7: 50,
+      baseline: 50,
+      sd: 1,
+      latestDelta: -1,
+      mean7Delta: 0,
+      bandLow: 47,
+      bandHigh: 53,
+      recentCount: 3,
+      baselineCount: 20,
+    },
+    readiness: {
+      score: 90,
+      level: 'high',
+      reasons: ['Resting HR 49 bpm is within your normal range.', 'Form (TSB 7) is fresh.'],
+      insufficientData: false,
+    },
+    ...overrides,
+  });
+  const fixtures = { pmc, activity, analyze, next, plan, wellness };
   const mockApi = {
     health: vi.fn(),
     profile: vi.fn(),
@@ -96,6 +126,8 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     analyze: vi.fn(),
     next: vi.fn(),
     plan: vi.fn(),
+    wellness: vi.fn(),
+    checkIn: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -123,6 +155,8 @@ beforeEach(() => {
   mockApi.analyze.mockResolvedValue(fixtures.analyze());
   mockApi.next.mockResolvedValue(fixtures.next());
   mockApi.plan.mockResolvedValue(fixtures.plan());
+  mockApi.wellness.mockResolvedValue(fixtures.wellness());
+  mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
 });
 
 function renderApp() {
@@ -347,5 +381,67 @@ describe('safety flags and disclaimer', () => {
     expect(mockApi.plan).toHaveBeenCalledWith(
       expect.objectContaining({ note: 'chest pain on my last run' }),
     );
+  });
+});
+
+describe('readiness and resting-HR check-in (RACE-023)', () => {
+  const rhrBox = () => screen.getByRole('spinbutton', { name: /Resting HR/ });
+
+  it('shows the readiness score, its reasons and the RHR sparkline', async () => {
+    renderApp();
+    const readiness = card('Readiness');
+    expect(await within(readiness).findByText('90')).toBeInTheDocument();
+    expect(within(readiness).getByText('high')).toBeInTheDocument();
+    expect(within(readiness).getByText('Form (TSB 7) is fresh.')).toBeInTheDocument();
+    expect(
+      within(readiness).getByRole('img', { name: /Resting heart rate trend/ }),
+    ).toBeInTheDocument();
+    expect(mockApi.wellness).toHaveBeenCalledWith(true);
+  });
+
+  it('shows a neutral readiness when there is not enough data', async () => {
+    mockApi.wellness.mockResolvedValue(
+      fixtures.wellness({
+        days: [],
+        readiness: {
+          score: 50,
+          level: 'unknown',
+          reasons: ['No resting-HR reading.'],
+          insufficientData: true,
+        },
+      }),
+    );
+    renderApp();
+    const readiness = card('Readiness');
+    expect(await within(readiness).findByText('not enough data')).toBeInTheDocument();
+    expect(within(readiness).getByText(/Log a resting HR each morning/)).toBeInTheDocument();
+  });
+
+  it('demo: a resting HR is sent read-only to next and wellness, never saved', async () => {
+    renderApp();
+    fireEvent.change(rhrBox(), { target: { value: '62' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    await waitFor(() => {
+      expect(mockApi.next).toHaveBeenCalledWith(true, '', 62);
+      expect(mockApi.wellness).toHaveBeenCalledWith(true, 62);
+    });
+    expect(mockApi.checkIn).not.toHaveBeenCalled();
+  });
+
+  it('live: a resting HR is saved via POST /wellness', async () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'My data' }));
+    fireEvent.change(rhrBox(), { target: { value: '55' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    await waitFor(() => expect(mockApi.checkIn).toHaveBeenCalledWith({ restingHr: 55 }));
+  });
+
+  it('rejects an out-of-range resting HR without calling the API', () => {
+    renderApp();
+    fireEvent.change(rhrBox(), { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/between 25 and 150/);
+    expect(rhrBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(mockApi.checkIn).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,2062 @@
+{
+  "cases": [
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-09", "restingHr": 52},
+          {"date": "2026-07-07", "restingHr": 50}
+        ]
+      },
+      "name": "normal: latest inside the band",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "normal",
+        "latest": 52,
+        "latestDate": "2026-07-09",
+        "latestDelta": 2,
+        "mean7": 51,
+        "mean7Delta": 1,
+        "reason": "Resting HR 52 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 51 bpm).",
+        "recentCount": 2,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-09", "restingHr": 54}
+        ]
+      },
+      "name": "elevated: latest above baseline + 2 SD (< +5 bpm)",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "elevated",
+        "latest": 54,
+        "latestDate": "2026-07-09",
+        "latestDelta": 4,
+        "mean7": 54,
+        "mean7Delta": 4,
+        "reason": "Resting HR 54 bpm is 4 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "recentCount": 1,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-09", "restingHr": 53}
+        ]
+      },
+      "name": "exactly on the upper band edge is normal",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "normal",
+        "latest": 53,
+        "latestDate": "2026-07-09",
+        "latestDelta": 3,
+        "mean7": 53,
+        "mean7Delta": 3,
+        "reason": "Resting HR 53 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 53 bpm).",
+        "recentCount": 1,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 44},
+          {"date": "2026-07-01", "restingHr": 56},
+          {"date": "2026-06-30", "restingHr": 44},
+          {"date": "2026-06-29", "restingHr": 56},
+          {"date": "2026-06-28", "restingHr": 44},
+          {"date": "2026-06-27", "restingHr": 56},
+          {"date": "2026-06-26", "restingHr": 44},
+          {"date": "2026-06-25", "restingHr": 56},
+          {"date": "2026-06-24", "restingHr": 44},
+          {"date": "2026-06-23", "restingHr": 56},
+          {"date": "2026-06-22", "restingHr": 44},
+          {"date": "2026-06-21", "restingHr": 56},
+          {"date": "2026-06-20", "restingHr": 44},
+          {"date": "2026-06-19", "restingHr": 56},
+          {"date": "2026-06-18", "restingHr": 44},
+          {"date": "2026-06-17", "restingHr": 56},
+          {"date": "2026-06-16", "restingHr": 44},
+          {"date": "2026-06-15", "restingHr": 56},
+          {"date": "2026-06-14", "restingHr": 44},
+          {"date": "2026-06-13", "restingHr": 56},
+          {"date": "2026-06-12", "restingHr": 44},
+          {"date": "2026-06-11", "restingHr": 56},
+          {"date": "2026-06-10", "restingHr": 44},
+          {"date": "2026-06-09", "restingHr": 56},
+          {"date": "2026-06-08", "restingHr": 44},
+          {"date": "2026-06-07", "restingHr": 56},
+          {"date": "2026-06-06", "restingHr": 44},
+          {"date": "2026-06-05", "restingHr": 56},
+          {"date": "2026-06-04", "restingHr": 44},
+          {"date": "2026-06-03", "restingHr": 56},
+          {"date": "2026-07-09", "restingHr": 55}
+        ]
+      },
+      "name": "noisy baseline: +5 bpm rule decides (normal at +5)",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 55,
+        "bandLow": 45,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "normal",
+        "latest": 55,
+        "latestDate": "2026-07-09",
+        "latestDelta": 5,
+        "mean7": 55,
+        "mean7Delta": 5,
+        "reason": "Resting HR 55 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 55 bpm).",
+        "recentCount": 1,
+        "sd": 6
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 44},
+          {"date": "2026-07-01", "restingHr": 56},
+          {"date": "2026-06-30", "restingHr": 44},
+          {"date": "2026-06-29", "restingHr": 56},
+          {"date": "2026-06-28", "restingHr": 44},
+          {"date": "2026-06-27", "restingHr": 56},
+          {"date": "2026-06-26", "restingHr": 44},
+          {"date": "2026-06-25", "restingHr": 56},
+          {"date": "2026-06-24", "restingHr": 44},
+          {"date": "2026-06-23", "restingHr": 56},
+          {"date": "2026-06-22", "restingHr": 44},
+          {"date": "2026-06-21", "restingHr": 56},
+          {"date": "2026-06-20", "restingHr": 44},
+          {"date": "2026-06-19", "restingHr": 56},
+          {"date": "2026-06-18", "restingHr": 44},
+          {"date": "2026-06-17", "restingHr": 56},
+          {"date": "2026-06-16", "restingHr": 44},
+          {"date": "2026-06-15", "restingHr": 56},
+          {"date": "2026-06-14", "restingHr": 44},
+          {"date": "2026-06-13", "restingHr": 56},
+          {"date": "2026-06-12", "restingHr": 44},
+          {"date": "2026-06-11", "restingHr": 56},
+          {"date": "2026-06-10", "restingHr": 44},
+          {"date": "2026-06-09", "restingHr": 56},
+          {"date": "2026-06-08", "restingHr": 44},
+          {"date": "2026-06-07", "restingHr": 56},
+          {"date": "2026-06-06", "restingHr": 44},
+          {"date": "2026-06-05", "restingHr": 56},
+          {"date": "2026-06-04", "restingHr": 44},
+          {"date": "2026-06-03", "restingHr": 56},
+          {"date": "2026-07-09", "restingHr": 56}
+        ]
+      },
+      "name": "noisy baseline: elevated above +5 bpm",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 55,
+        "bandLow": 45,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "elevated",
+        "latest": 56,
+        "latestDate": "2026-07-09",
+        "latestDelta": 6,
+        "mean7": 56,
+        "mean7Delta": 6,
+        "reason": "Resting HR 56 bpm is 6 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "recentCount": 1,
+        "sd": 6
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 50},
+          {"date": "2026-07-01", "restingHr": 50},
+          {"date": "2026-06-30", "restingHr": 50},
+          {"date": "2026-06-29", "restingHr": 50},
+          {"date": "2026-06-28", "restingHr": 50},
+          {"date": "2026-06-27", "restingHr": 50},
+          {"date": "2026-06-26", "restingHr": 50},
+          {"date": "2026-06-25", "restingHr": 50},
+          {"date": "2026-06-24", "restingHr": 50},
+          {"date": "2026-06-23", "restingHr": 50},
+          {"date": "2026-06-22", "restingHr": 50},
+          {"date": "2026-06-21", "restingHr": 50},
+          {"date": "2026-06-20", "restingHr": 50},
+          {"date": "2026-06-19", "restingHr": 50},
+          {"date": "2026-06-18", "restingHr": 50},
+          {"date": "2026-06-17", "restingHr": 50},
+          {"date": "2026-06-16", "restingHr": 50},
+          {"date": "2026-06-15", "restingHr": 50},
+          {"date": "2026-06-14", "restingHr": 50},
+          {"date": "2026-06-13", "restingHr": 50},
+          {"date": "2026-06-12", "restingHr": 50},
+          {"date": "2026-06-11", "restingHr": 50},
+          {"date": "2026-06-10", "restingHr": 50},
+          {"date": "2026-06-09", "restingHr": 50},
+          {"date": "2026-06-08", "restingHr": 50},
+          {"date": "2026-06-07", "restingHr": 50},
+          {"date": "2026-06-06", "restingHr": 50},
+          {"date": "2026-06-05", "restingHr": 50},
+          {"date": "2026-06-04", "restingHr": 50},
+          {"date": "2026-06-03", "restingHr": 50},
+          {"date": "2026-07-09", "restingHr": 52}
+        ]
+      },
+      "name": "flat baseline: SD floor keeps +2 bpm normal",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "normal",
+        "latest": 52,
+        "latestDate": "2026-07-09",
+        "latestDelta": 2,
+        "mean7": 52,
+        "mean7Delta": 2,
+        "reason": "Resting HR 52 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 52 bpm).",
+        "recentCount": 1,
+        "sd": 0
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 50},
+          {"date": "2026-07-01", "restingHr": 50},
+          {"date": "2026-06-30", "restingHr": 50},
+          {"date": "2026-06-29", "restingHr": 50},
+          {"date": "2026-06-28", "restingHr": 50},
+          {"date": "2026-06-27", "restingHr": 50},
+          {"date": "2026-06-26", "restingHr": 50},
+          {"date": "2026-06-25", "restingHr": 50},
+          {"date": "2026-06-24", "restingHr": 50},
+          {"date": "2026-06-23", "restingHr": 50},
+          {"date": "2026-06-22", "restingHr": 50},
+          {"date": "2026-06-21", "restingHr": 50},
+          {"date": "2026-06-20", "restingHr": 50},
+          {"date": "2026-06-19", "restingHr": 50},
+          {"date": "2026-06-18", "restingHr": 50},
+          {"date": "2026-06-17", "restingHr": 50},
+          {"date": "2026-06-16", "restingHr": 50},
+          {"date": "2026-06-15", "restingHr": 50},
+          {"date": "2026-06-14", "restingHr": 50},
+          {"date": "2026-06-13", "restingHr": 50},
+          {"date": "2026-06-12", "restingHr": 50},
+          {"date": "2026-06-11", "restingHr": 50},
+          {"date": "2026-06-10", "restingHr": 50},
+          {"date": "2026-06-09", "restingHr": 50},
+          {"date": "2026-06-08", "restingHr": 50},
+          {"date": "2026-06-07", "restingHr": 50},
+          {"date": "2026-06-06", "restingHr": 50},
+          {"date": "2026-06-05", "restingHr": 50},
+          {"date": "2026-06-04", "restingHr": 50},
+          {"date": "2026-06-03", "restingHr": 50},
+          {"date": "2026-07-09", "restingHr": 54}
+        ]
+      },
+      "name": "flat baseline: elevated at +4 bpm",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "elevated",
+        "latest": 54,
+        "latestDate": "2026-07-09",
+        "latestDelta": 4,
+        "mean7": 54,
+        "mean7Delta": 4,
+        "reason": "Resting HR 54 bpm is 4 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "recentCount": 1,
+        "sd": 0
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-03", "restingHr": 56},
+          {"date": "2026-07-04", "restingHr": 57},
+          {"date": "2026-07-05", "restingHr": 56},
+          {"date": "2026-07-06", "restingHr": 55},
+          {"date": "2026-07-07", "restingHr": 56},
+          {"date": "2026-07-09", "restingHr": 52}
+        ]
+      },
+      "name": "sustained: 7-day mean elevated though today is normal",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "elevated",
+        "latest": 52,
+        "latestDate": "2026-07-09",
+        "latestDelta": 2,
+        "mean7": 55.3,
+        "mean7Delta": 5.3,
+        "reason": "Your 7-day mean resting HR of 55.3 bpm is 5.3 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "recentCount": 6,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-03", "restingHr": 70},
+          {"date": "2026-07-09", "restingHr": 70}
+        ]
+      },
+      "name": "recent week stays out of the baseline",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "elevated",
+        "latest": 70,
+        "latestDate": "2026-07-09",
+        "latestDelta": 20,
+        "mean7": 70,
+        "mean7Delta": 20,
+        "reason": "Resting HR 70 bpm is 20 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+        "recentCount": 2,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-08", "restingHr": 51}
+        ]
+      },
+      "name": "sparse manual logging still judged",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 10,
+        "flag": "normal",
+        "latest": 51,
+        "latestDate": "2026-07-08",
+        "latestDelta": 1,
+        "mean7": 51,
+        "mean7Delta": 1,
+        "reason": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 51 bpm).",
+        "recentCount": 1,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51}
+        ]
+      },
+      "name": "no reading in the last 7 days -> insufficient",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "insufficient_data",
+        "latest": null,
+        "latestDate": null,
+        "latestDelta": null,
+        "mean7": null,
+        "mean7Delta": null,
+        "reason": "No resting-HR reading in the last 7 days, so the trend can't be judged.",
+        "recentCount": 0,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-06-29", "restingHr": 50},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-25", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 50},
+          {"date": "2026-07-09", "restingHr": 60}
+        ]
+      },
+      "name": "4 baseline readings -> insufficient",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 4,
+        "flag": "insufficient_data",
+        "latest": 60,
+        "latestDate": "2026-07-09",
+        "latestDelta": 10,
+        "mean7": 60,
+        "mean7Delta": 10,
+        "reason": "Only 4 resting-HR readings in the 30-day baseline (needs 5), so the trend can't be judged yet.",
+        "recentCount": 1,
+        "sd": 0.7
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-06-29", "restingHr": 50},
+          {"date": "2026-07-09", "restingHr": 60}
+        ]
+      },
+      "name": "1 baseline reading -> insufficient (singular)",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 1,
+        "flag": "insufficient_data",
+        "latest": 60,
+        "latestDate": "2026-07-09",
+        "latestDelta": 10,
+        "mean7": 60,
+        "mean7Delta": 10,
+        "reason": "Only 1 resting-HR reading in the 30-day baseline (needs 5), so the trend can't be judged yet.",
+        "recentCount": 1,
+        "sd": 0
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": []
+      },
+      "name": "no data -> insufficient",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": null,
+        "bandLow": null,
+        "baseline": null,
+        "baselineCount": 0,
+        "flag": "insufficient_data",
+        "latest": null,
+        "latestDate": null,
+        "latestDelta": null,
+        "mean7": null,
+        "mean7Delta": null,
+        "reason": "No resting-HR reading in the last 7 days, so the trend can't be judged.",
+        "recentCount": 0,
+        "sd": null
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09T00:00:00Z",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-09", "restingHr": 51},
+          {"date": "2026-07-10", "restingHr": 80}
+        ]
+      },
+      "name": "readings after asOf ignored; asOf as datetime",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "normal",
+        "latest": 51,
+        "latestDate": "2026-07-09",
+        "latestDelta": 1,
+        "mean7": 51,
+        "mean7Delta": 1,
+        "reason": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 51 bpm).",
+        "recentCount": 1,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09",
+        "days": [
+          {"date": "2026-07-02", "restingHr": 49},
+          {"date": "2026-07-01", "restingHr": 51},
+          {"date": "2026-06-30", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 51},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-27", "restingHr": 51},
+          {"date": "2026-06-26", "restingHr": 49},
+          {"date": "2026-06-25", "restingHr": 51},
+          {"date": "2026-06-24", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-20", "restingHr": 49},
+          {"date": "2026-06-19", "restingHr": 51},
+          {"date": "2026-06-18", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-15", "restingHr": 51},
+          {"date": "2026-06-14", "restingHr": 49},
+          {"date": "2026-06-13", "restingHr": 51},
+          {"date": "2026-06-12", "restingHr": 49},
+          {"date": "2026-06-11", "restingHr": 51},
+          {"date": "2026-06-10", "restingHr": 49},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-08", "restingHr": 49},
+          {"date": "2026-06-07", "restingHr": 51},
+          {"date": "2026-06-06", "restingHr": 49},
+          {"date": "2026-06-05", "restingHr": 51},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-03", "restingHr": 51},
+          {"date": "2026-07-09", "restingHr": 70},
+          {"date": "2026-07-09", "restingHr": 51}
+        ]
+      },
+      "name": "duplicate date: last entry wins",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 30,
+        "flag": "normal",
+        "latest": 51,
+        "latestDate": "2026-07-09",
+        "latestDelta": 1,
+        "mean7": 51,
+        "mean7Delta": 1,
+        "reason": "Resting HR 51 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 51 bpm).",
+        "recentCount": 1,
+        "sd": 1
+      }
+    },
+    {
+      "fn": "restingHrTrend",
+      "input": {
+        "asOf": "2026-07-09T00:00:00Z",
+        "days": [
+          {"date": "2026-06-03", "restingHr": 50},
+          {"date": "2026-06-04", "restingHr": 49},
+          {"date": "2026-06-06", "restingHr": 51},
+          {"date": "2026-06-07", "restingHr": 48},
+          {"date": "2026-06-08", "restingHr": 50},
+          {"date": "2026-06-09", "restingHr": 51},
+          {"date": "2026-06-11", "restingHr": 52},
+          {"date": "2026-06-12", "restingHr": 50},
+          {"date": "2026-06-13", "restingHr": 49},
+          {"date": "2026-06-14", "restingHr": 51},
+          {"date": "2026-06-16", "restingHr": 49},
+          {"date": "2026-06-17", "restingHr": 50},
+          {"date": "2026-06-18", "restingHr": 51},
+          {"date": "2026-06-19", "restingHr": 48},
+          {"date": "2026-06-21", "restingHr": 51},
+          {"date": "2026-06-22", "restingHr": 49},
+          {"date": "2026-06-23", "restingHr": 52},
+          {"date": "2026-06-24", "restingHr": 50},
+          {"date": "2026-06-26", "restingHr": 51},
+          {"date": "2026-06-27", "restingHr": 50},
+          {"date": "2026-06-28", "restingHr": 49},
+          {"date": "2026-06-29", "restingHr": 50},
+          {"date": "2026-07-01", "restingHr": 48},
+          {"date": "2026-07-02", "restingHr": 50},
+          {"date": "2026-07-03", "restingHr": 51},
+          {"date": "2026-07-04", "restingHr": 49},
+          {"date": "2026-07-06", "restingHr": 50},
+          {"date": "2026-07-07", "restingHr": 49},
+          {"date": "2026-07-08", "restingHr": 51},
+          {"date": "2026-07-09", "restingHr": 50}
+        ]
+      },
+      "name": "demo wellness at the reference clock",
+      "output": {
+        "asOf": "2026-07-09",
+        "bandHigh": 53,
+        "bandLow": 47,
+        "baseline": 50,
+        "baselineCount": 24,
+        "flag": "normal",
+        "latest": 50,
+        "latestDate": "2026-07-09",
+        "latestDelta": 0,
+        "mean7": 50,
+        "mean7Delta": 0,
+        "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+        "recentCount": 6,
+        "sd": 1.1
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": 2
+      },
+      "name": "normal, fresh, ok -> 100 high",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 2) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 100
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -10
+      },
+      "name": "normal, TSB -10 boundary -> 100",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -10) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 100
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -10.1
+      },
+      "name": "normal, TSB -10.1 -> 90",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -10.1) shows accumulated fatigue.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 90
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -20
+      },
+      "name": "normal, TSB -20 -> 90",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -20) shows accumulated fatigue.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 90
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -25
+      },
+      "name": "normal, TSB -25 -> 80",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -25) shows accumulated fatigue.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 80
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "high",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -25
+      },
+      "name": "normal, TSB -25, ACWR high -> 65 moderate",
+      "output": {
+        "insufficientData": false,
+        "level": "moderate",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -25) shows accumulated fatigue.", "Your recent workload is above your usual (ACWR high)."],
+        "score": 65
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -35
+      },
+      "name": "normal, TSB -35 -> 65 moderate",
+      "output": {
+        "insufficientData": false,
+        "level": "moderate",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -35) shows deep accumulated fatigue.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 65
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "high",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -35
+      },
+      "name": "normal, TSB -35, ACWR high -> 50 low",
+      "output": {
+        "insufficientData": false,
+        "level": "low",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -35) shows deep accumulated fatigue.", "Your recent workload is above your usual (ACWR high)."],
+        "score": 50
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "very_high",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -35
+      },
+      "name": "normal, TSB -35, very high -> 35 low",
+      "output": {
+        "insufficientData": false,
+        "level": "low",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -35) shows deep accumulated fatigue.", "Your recent workload is spiking well above your usual (ACWR very high)."],
+        "score": 35
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "very_high",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": 0
+      },
+      "name": "normal, ACWR very high -> 70 moderate",
+      "output": {
+        "insufficientData": false,
+        "level": "moderate",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work.", "Your recent workload is spiking well above your usual (ACWR very high)."],
+        "score": 70
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "low",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": 0
+      },
+      "name": "normal, ACWR low counts as fine",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 100
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "ok",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "elevated",
+          "latest": 58,
+          "latestDate": "2026-07-09",
+          "latestDelta": 8,
+          "mean7": 58,
+          "mean7Delta": 8,
+          "reason": "Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": 0
+      },
+      "name": "elevated alone -> 55 low",
+      "output": {
+        "insufficientData": false,
+        "level": "low",
+        "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB 0) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+        "score": 55
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "very_high",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "elevated",
+          "latest": 58,
+          "latestDate": "2026-07-09",
+          "latestDelta": 8,
+          "mean7": 58,
+          "mean7Delta": 8,
+          "reason": "Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+          "recentCount": 1,
+          "sd": 1
+        },
+        "tsb": -40
+      },
+      "name": "elevated + everything bad -> clamps at 0",
+      "output": {
+        "insufficientData": false,
+        "level": "low",
+        "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -40) shows deep accumulated fatigue.", "Your recent workload is spiking well above your usual (ACWR very high)."],
+        "score": 0
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "normal",
+          "latest": 50,
+          "latestDate": "2026-07-09",
+          "latestDelta": 0,
+          "mean7": 50,
+          "mean7Delta": 0,
+          "reason": "Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).",
+          "recentCount": 1,
+          "sd": 1
+        }
+      },
+      "name": "normal, no load data -> RHR only",
+      "output": {
+        "insufficientData": false,
+        "level": "high",
+        "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "No training-load data yet, so form is not part of the score."],
+        "score": 100
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": 53,
+          "bandLow": 47,
+          "baseline": 50,
+          "baselineCount": 30,
+          "flag": "elevated",
+          "latest": 58,
+          "latestDate": "2026-07-09",
+          "latestDelta": 8,
+          "mean7": 58,
+          "mean7Delta": 8,
+          "reason": "Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.",
+          "recentCount": 1,
+          "sd": 1
+        }
+      },
+      "name": "elevated, no load data -> 55 low",
+      "output": {
+        "insufficientData": false,
+        "level": "low",
+        "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "No training-load data yet, so form is not part of the score."],
+        "score": 55
+      }
+    },
+    {
+      "fn": "readiness",
+      "input": {
+        "acwrFlag": "very_high",
+        "rhr": {
+          "asOf": "2026-07-09",
+          "bandHigh": null,
+          "bandLow": null,
+          "baseline": null,
+          "baselineCount": 0,
+          "flag": "insufficient_data",
+          "latest": null,
+          "latestDate": null,
+          "latestDelta": null,
+          "mean7": null,
+          "mean7Delta": null,
+          "reason": "No resting-HR reading in the last 7 days, so the trend can't be judged.",
+          "recentCount": 0,
+          "sd": null
+        },
+        "tsb": -40
+      },
+      "name": "insufficient RHR -> neutral 50 unknown",
+      "output": {
+        "insufficientData": true,
+        "level": "unknown",
+        "reasons": ["No resting-HR reading in the last 7 days, so the trend can't be judged.", "Readiness stays neutral until there are enough resting-HR readings; log one each morning."],
+        "score": 50
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "fitness": {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": -5},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "readiness": {
+            "insufficientData": false,
+            "level": "high",
+            "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB -5) is fresh enough for quality work."],
+            "score": 100
+          },
+          "recentActivities": [],
+          "weeklyDistribution": {
+            "easyPct": 95,
+            "easySec": 0,
+            "hardPct": 5,
+            "hardSec": 0,
+            "moderatePct": 0,
+            "moderateSec": 0
+          }
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        }
+      },
+      "name": "fresh + high readiness -> threshold (unchanged)",
+      "output": {
+        "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+        "label": "T",
+        "rationale": "You're reasonably fresh (TSB -5) and only 5% of this week has been hard — a threshold session nudges you toward the ~20% quality target.",
+        "targetDistanceM": 9690,
+        "targetDurationSec": 3000,
+        "targetHrZone": 4,
+        "targetPaceSecPerKm": 310,
+        "targetTss": 65,
+        "title": "Threshold session (50 min)",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "fitness": {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": -5},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "readiness": {
+            "insufficientData": true,
+            "level": "unknown",
+            "reasons": ["No resting-HR reading in the last 7 days, so the trend can't be judged.", "Readiness stays neutral until there are enough resting-HR readings; log one each morning."],
+            "score": 50
+          },
+          "recentActivities": [],
+          "weeklyDistribution": {
+            "easyPct": 95,
+            "easySec": 0,
+            "hardPct": 5,
+            "hardSec": 0,
+            "moderatePct": 0,
+            "moderateSec": 0
+          }
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        }
+      },
+      "name": "fresh + unknown readiness -> threshold (neutral)",
+      "output": {
+        "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+        "label": "T",
+        "rationale": "You're reasonably fresh (TSB -5) and only 5% of this week has been hard — a threshold session nudges you toward the ~20% quality target.",
+        "targetDistanceM": 9690,
+        "targetDurationSec": 3000,
+        "targetHrZone": 4,
+        "targetPaceSecPerKm": 310,
+        "targetTss": 65,
+        "title": "Threshold session (50 min)",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "fitness": {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": -5},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "readiness": {
+            "insufficientData": false,
+            "level": "low",
+            "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+            "score": 55
+          },
+          "recentActivities": [],
+          "weeklyDistribution": {
+            "easyPct": 95,
+            "easySec": 0,
+            "hardPct": 5,
+            "hardSec": 0,
+            "moderatePct": 0,
+            "moderateSec": 0
+          }
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        }
+      },
+      "name": "fresh + low readiness (elevated RHR) -> easy 40",
+      "output": {
+        "description": "40 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Your readiness is low (55/100): Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching. Keep today easy and save intensity for when your body has caught up.",
+        "targetDistanceM": 5994,
+        "targetDurationSec": 2400,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 400,
+        "targetTss": 31,
+        "title": "Easy run (40 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "fitness": {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": -5},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "planPhase": "peak",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "readiness": {
+            "insufficientData": false,
+            "level": "low",
+            "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+            "score": 55
+          },
+          "recentActivities": [],
+          "weeklyDistribution": {
+            "easyPct": 95,
+            "easySec": 0,
+            "hardPct": 5,
+            "hardSec": 0,
+            "moderatePct": 0,
+            "moderateSec": 0
+          }
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        }
+      },
+      "name": "peak phase + low readiness -> easy 40, not intervals",
+      "output": {
+        "description": "40 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Your readiness is low (55/100): Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching. Keep today easy and save intensity for when your body has caught up.",
+        "targetDistanceM": 5994,
+        "targetDurationSec": 2400,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 400,
+        "targetTss": 31,
+        "title": "Easy run (40 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "fitness": {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": -5},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "readiness": {
+            "insufficientData": false,
+            "level": "low",
+            "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -35) shows deep accumulated fatigue.", "Your recent workload is above your usual (ACWR high)."],
+            "score": 5
+          },
+          "recentActivities": [],
+          "weeklyDistribution": {
+            "easyPct": 95,
+            "easySec": 0,
+            "hardPct": 5,
+            "hardSec": 0,
+            "moderatePct": 0,
+            "moderateSec": 0
+          }
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        }
+      },
+      "name": "very low readiness (< 40) -> recovery 30",
+      "output": {
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your readiness is low (5/100): Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching. Keep today very easy and save intensity for when your body has caught up.",
+        "targetDistanceM": 3896,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 462,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "acwr": {
+            "acuteLoad": 60,
+            "acwr": 1.6,
+            "chronicLoad": 37,
+            "date": "2026-07-08",
+            "flag": "very_high"
+          },
+          "fitness": {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": -5},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "readiness": {
+            "insufficientData": false,
+            "level": "low",
+            "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+            "score": 55
+          },
+          "recentActivities": [],
+          "weeklyDistribution": {
+            "easyPct": 95,
+            "easySec": 0,
+            "hardPct": 5,
+            "hardSec": 0,
+            "moderatePct": 0,
+            "moderateSec": 0
+          }
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        }
+      },
+      "name": "very high ACWR still wins over readiness -> recovery 30",
+      "output": {
+        "description": "30 min very easy to promote recovery.",
+        "label": "E",
+        "rationale": "Your form (TSB -5) and workload signals say back off — an easy recovery run keeps things ticking without adding fatigue.",
+        "targetDistanceM": 3896,
+        "targetDurationSec": 1800,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 462,
+        "targetTss": 18,
+        "title": "Recovery run (30 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "low",
+          "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+          "score": 55
+        },
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval with low readiness",
+      "output": [
+        {
+          "message": "Readiness is low (55/100), so no interval session is allowed today.",
+          "rule": "readiness-low-no-hard",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "high",
+          "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work."],
+          "score": 100
+        },
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval with high readiness",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "low",
+          "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+          "score": 55
+        },
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9690,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 310,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "threshold with low readiness",
+      "output": [
+        {
+          "message": "Readiness is low (55/100), so no threshold session is allowed today.",
+          "rule": "readiness-low-no-hard",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "high",
+          "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work."],
+          "score": 100
+        },
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9690,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 310,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "threshold with high readiness",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "low",
+          "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+          "score": 55
+        },
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long with low readiness",
+      "output": [
+        {
+          "message": "Readiness is low (55/100), so no long session is allowed today.",
+          "rule": "readiness-low-no-hard",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "high",
+          "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work."],
+          "score": 100
+        },
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long with high readiness",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "low",
+          "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+          "score": 55
+        },
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy with low readiness",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "high",
+          "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work."],
+          "score": 100
+        },
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy with high readiness",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "low",
+          "reasons": ["Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm, a possible sign of illness, poor recovery or overreaching.", "Form (TSB -5) is fresh enough for quality work.", "Your recent workload is in line with your usual (ACWR not elevated)."],
+          "score": 55
+        },
+        "suggestion": {
+          "description": "50 min very easy to promote recovery.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 6494,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetPaceSecPerKm": 462,
+          "targetTss": 30,
+          "title": "Recovery run (50 min)",
+          "type": "recovery"
+        }
+      },
+      "name": "recovery with low readiness",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkout",
+      "input": {
+        "readiness": {
+          "insufficientData": false,
+          "level": "high",
+          "reasons": ["Resting HR 50 bpm is within your normal range (30-day baseline 50 bpm, 7-day mean 50 bpm).", "Form (TSB 0) is fresh enough for quality work."],
+          "score": 100
+        },
+        "suggestion": {
+          "description": "50 min very easy to promote recovery.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 6494,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetPaceSecPerKm": 462,
+          "targetTss": 30,
+          "title": "Recovery run (50 min)",
+          "type": "recovery"
+        }
+      },
+      "name": "recovery with high readiness",
+      "output": []
+    }
+  ],
+  "meta": {
+    "caseCount": 49,
+    "description": "Resting-HR trend, readiness score and the low-readiness next-workout downgrade (RACE-023).",
+    "formatVersion": 1,
+    "functions": {
+      "proposeNextWorkout": "packages/core/src/coach/planner.ts (with context.readiness)",
+      "readiness": "packages/core/src/science/readiness.ts",
+      "restingHrTrend": "packages/core/src/science/readiness.ts",
+      "validateNextWorkout": "packages/core/src/coach/guardrail.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["restingHrTrend: days are deduped by date (last entry in input order wins) and dates after asOf (truncated to YYYY-MM-DD) are ignored. Recent window asOf-6..asOf; baseline window asOf-36..asOf-7 (30 days). latest = the last recent reading; mean7 = mean of recent readings; baseline = mean, sd = POPULATION SD of baseline readings.", "margin = min(5, 2 * max(sd, 1.5)); bandLow/bandHigh = baseline -/+ margin. flag: insufficient_data when no recent reading, or fewer than 5 baseline readings (checked in that order); else elevated when latest > baseline + margin, else when mean7 > baseline + margin; else normal. Comparisons use UNROUNDED values; reported mean7/baseline/sd/deltas/band are toFixed(1). Reason strings are part of the contract.", "readiness: insufficient_data -> score 50, level unknown, reasons [trend reason, neutral sentence], insufficientData true. Else score = clamp(100 - rhr(elevated 45) - tsb(>= -10: 0, >= -20: 10, >= -30: 20, else 35; absent: 0) - acwr(high 15, very_high 30, else 0), 0, 100); level high >= 75, moderate >= 60, else low. Reasons: trend reason, then a form sentence (or the no-load sentence when tsb is absent), then a workload sentence when acwrFlag is present.", "proposeNextWorkout: after the very_high-ACWR / TSB < -25 recovery branch and before every other branch, level low returns recovery 30 min when score < 40, else easy 40 min, with the readiness rationale. Levels high/moderate/unknown change nothing.", "validateNextWorkout: with level low, a quality type (tempo, threshold, interval, repetition, race) or long yields one error violation (rule readiness-low-no-hard); otherwise []."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

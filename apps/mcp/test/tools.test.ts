@@ -38,6 +38,13 @@ describe('MCP fact tools (demo, via the shared core toolset)', () => {
   it('get_next_workout_inputs exposes the decision inputs', async () => {
     const r = await factTool(state, 'get_next_workout_inputs', { demo: true });
     expect((r.data as any).tsb).not.toBeUndefined();
+    // RACE-023: computed readiness (score + reasons) only, never the raw series.
+    expect(Object.keys((r.data as any).readiness).sort()).toEqual([
+      'insufficientData',
+      'level',
+      'reasons',
+      'score',
+    ]);
   });
 
   it('get_plan_context exposes the plan-building context', async () => {

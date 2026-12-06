@@ -9,6 +9,7 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoWellness,
   generatePlan,
   resolveNowIso,
   runCoachTool,
@@ -22,6 +23,7 @@ import {
   type PlanKind,
   RaceGoal,
   type RaceGoal as RaceGoalType,
+  type WellnessDay,
 } from '@stride/schemas';
 import type { McpState } from './state';
 
@@ -38,6 +40,8 @@ interface Ctx {
   goal?: RaceGoalType;
   /** Durable daily-load series for live data; undefined in demo mode. */
   dailyLoads?: DailyLoad[];
+  /** Morning check-ins (RACE-023): the demo series, or the store's. */
+  wellness: WellnessDay[];
 }
 
 /**
@@ -54,6 +58,7 @@ async function loadCtx(state: McpState, demo: boolean): Promise<Ctx> {
       profile: DEMO_PROFILE,
       activities: [...demoHistory(), demoActivity()],
       goal: demoGoal(refNowIso(state, true)),
+      wellness: demoWellness(refNowIso(state, true)),
     };
   }
   const { AthleteProfile } = await import('@stride/schemas');
@@ -61,7 +66,8 @@ async function loadCtx(state: McpState, demo: boolean): Promise<Ctx> {
   const activities = await state.store.loadActivities();
   const goal = (await state.store.loadGoal()) ?? undefined;
   const dailyLoads = await state.store.loadDailyLoads();
-  return { profile, activities, goal, dailyLoads };
+  const wellness = await state.store.loadWellness();
+  return { profile, activities, goal, dailyLoads, wellness };
 }
 
 const deps = (state: McpState) => ({
@@ -76,13 +82,14 @@ const deps = (state: McpState) => ({
  * serves are byte-identical to the coach's (GOAL §8).
  */
 export async function buildProvider(state: McpState, demo: boolean): Promise<CoachDataProvider> {
-  const { profile, activities, goal, dailyLoads } = await loadCtx(state, demo);
+  const { profile, activities, goal, dailyLoads, wellness } = await loadCtx(state, demo);
   const context = buildCoachContext({
     activities,
     profile,
     goal,
     asOfDate: refNowIso(state, demo),
     dailyLoads,
+    wellness,
   });
   const zones = computeZones(profile);
   return { getContext: () => context, getZones: () => zones };
@@ -126,13 +133,14 @@ export async function toolAnalyze(
 }
 
 export async function toolNext(state: McpState, demo: boolean, note?: string): Promise<ToolResult> {
-  const { profile, activities, goal, dailyLoads } = await loadCtx(state, demo);
+  const { profile, activities, goal, dailyLoads, wellness } = await loadCtx(state, demo);
   const context = buildCoachContext({
     activities,
     profile,
     goal,
     asOfDate: refNowIso(state, demo),
     dailyLoads,
+    wellness,
   });
   const workout = await suggestNextWorkout({ context, profile, note, deps: deps(state) });
   return { text: `${workout.title}: ${workout.rationale}`, data: workout };

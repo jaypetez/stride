@@ -108,6 +108,13 @@ export function formatContext(ctx: CoachContext): string {
       } (the plan starts from this volume).`,
     );
   }
+  if (ctx.readiness) {
+    // RACE-023: only the computed score and its reasons, never the raw resting-HR series.
+    const r = ctx.readiness;
+    lines.push(
+      `Readiness today: ${r.insufficientData ? 'not enough resting-HR data (neutral)' : `${r.score}/100 (${r.level})`}. Reasons: ${r.reasons.join(' ')}`,
+    );
+  }
   if (ctx.recentActivities.length) {
     lines.push('Recent activities (most recent first):');
     for (const a of ctx.recentActivities.slice(0, 6)) {

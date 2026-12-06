@@ -71,6 +71,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectNoSeriousViolations(page);
     });
 
+    test('readiness after an elevated resting-HR check-in (RACE-023)', async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('spinbutton', { name: /Resting HR/ }).fill('66');
+      await page.getByRole('button', { name: 'Check in' }).click();
+      await expect(card(page, 'Readiness').locator('circle.rhr-dot.elevated')).toHaveCount(1);
+      await expectNoSeriousViolations(page);
+
+      await page.getByRole('spinbutton', { name: /Resting HR/ }).fill('300');
+      await page.getByRole('button', { name: 'Check in' }).click();
+      await expect(page.locator('#rhr-error')).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
     test('live mode (empty store) and form error', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'My data' }).click();

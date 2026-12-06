@@ -31,6 +31,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `seed.json` | `fitnessSeed` |
 | `guardrail.json` | `validatePlan`, `repairPlan` |
 | `safety.json` | `PARQ_QUESTIONS`, `DISCLAIMER`, `detectRedFlags`, `shouldHalt`, `screenReadiness`, `classifierWarnings` |
+| `readiness.json` | `restingHrTrend`, `readiness`, `proposeNextWorkout` (with `context.readiness`), `validateNextWorkout` (RACE-023; the Kotlin port is RACE-024) |
 
 ## Format
 

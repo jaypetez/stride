@@ -8,6 +8,7 @@ import { doctorCommand } from '../src/commands/doctor';
 import { nextCommand } from '../src/commands/next';
 import { planCommand } from '../src/commands/plan';
 import { disconnectCommand, profileCommand } from '../src/commands/profile';
+import { wellnessAddCommand } from '../src/commands/wellness';
 
 // Every command calls loadApp() -> loadConfig(process.env). We point the data
 // dir at a throwaway tmp path and pin the clock via STRIDE_NOW so demo output is
@@ -98,6 +99,84 @@ describe('nextCommand', () => {
     expect(out.workout.disclaimer.length).toBeGreaterThan(0);
     // A STOP halts to rest — the model is never called.
     expect(out.workout.type).toBe('rest');
+  });
+
+  it('includes readiness, and an elevated --rhr downgrades the demo workout without saving', async () => {
+    await nextCommand({ demo: true, json: true });
+    expect(lastJson().readiness).toMatchObject({ insufficientData: false });
+    await nextCommand({ demo: true, json: true, rhr: '66' });
+    const out = lastJson();
+    expect(out.readiness.level).toBe('low');
+    expect(['easy', 'recovery']).toContain(out.workout.type);
+    expect(await new LocalStore(process.env.STRIDE_DATA_DIR as string).loadWellness()).toEqual([]);
+  });
+
+  it('live --rhr saves today as a check-in', async () => {
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    await store.saveDailyLoads([
+      {
+        date: '2026-07-08',
+        tss: 50,
+        durationSec: 3000,
+        distanceM: 9000,
+        method: 'rtss',
+        activityIds: [],
+      },
+    ]);
+    await nextCommand({ json: true, rhr: '51' });
+    expect(lastJson().readiness).toMatchObject({ level: 'unknown', insufficientData: true });
+    expect(await store.loadWellness()).toEqual([{ date: '2026-07-09', restingHr: 51 }]);
+  });
+
+  it('rejects an invalid --rhr', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await nextCommand({ demo: true, json: true, rhr: 'fast' });
+    expect(process.exitCode).toBe(1);
+    expect(err.mock.calls.flat().join(' ')).toMatch(/--rhr must be a whole number/);
+  });
+});
+
+describe('wellnessAddCommand', () => {
+  it('saves a check-in, replaces the same day, and prints trend + readiness JSON', async () => {
+    await wellnessAddCommand({ rhr: '52', sleep: '7.5', json: true });
+    expect(lastJson()).toMatchObject({
+      saved: true,
+      day: { date: '2026-07-09', restingHr: 52, sleepHours: 7.5 },
+      trend: { flag: 'insufficient_data' },
+      readiness: { score: 50, level: 'unknown' },
+    });
+    await wellnessAddCommand({ rhr: '54', hrv: '61', json: true });
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    expect(await store.loadWellness()).toEqual([{ date: '2026-07-09', restingHr: 54, hrv: 61 }]);
+  });
+
+  it('judges the trend once a baseline exists (human output)', async () => {
+    // Seed the baseline in one write (13 sequential CLI calls are slow on Windows CI).
+    await new LocalStore(process.env.STRIDE_DATA_DIR as string).saveWellness(
+      Array.from({ length: 13 }, (_, k) => ({
+        date: new Date(Date.UTC(2026, 6, 9 - (k + 7))).toISOString().slice(0, 10),
+        restingHr: 50,
+      })),
+    );
+    await wellnessAddCommand({ rhr: '60' });
+    expect(output()).toMatch(/Saved resting HR 60 bpm for 2026-07-09/);
+    expect(output()).toMatch(/Readiness/);
+    expect(output()).toMatch(/above your 30-day baseline of 50 bpm/);
+  });
+
+  it('rejects bad input without saving', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await wellnessAddCommand({ rhr: '300' });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+    await wellnessAddCommand({ rhr: '50', date: '2026-02-31' });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+    await wellnessAddCommand({ rhr: '50', sleep: 'lots' });
+    expect(process.exitCode).toBe(1);
+    expect(err).toHaveBeenCalled();
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    expect(await store.loadWellness()).toEqual([]);
   });
 });
 

@@ -4,33 +4,64 @@ import {
   demoActivity,
   demoGoal,
   demoHistory,
+  demoWellness,
+  restingHrTrend,
   suggestNextWorkout,
+  upsertWellnessDay,
 } from '@stride/core';
 import type {
   Activity,
   AthleteProfile,
   DailyLoad,
   RaceGoal as RaceGoalType,
+  WellnessDay,
 } from '@stride/schemas';
 import { coachDeps, getProfile, loadApp, refNowIso } from '../app';
-import { dim, errorMsg, heading, printDisclaimer, printFlags, printWorkout } from '../ui';
+import {
+  dim,
+  errorMsg,
+  heading,
+  printDisclaimer,
+  printFlags,
+  printReadiness,
+  printWorkout,
+} from '../ui';
+import { parseRhr } from './wellness';
 
 export async function nextCommand(opts: {
   demo?: boolean;
   json?: boolean;
   note?: string;
+  /** Today's resting HR (RACE-023): saved as today's check-in (demo: in memory only). */
+  rhr?: string;
 }): Promise<void> {
   const app = loadApp();
   const asOfDate = refNowIso(app.config, opts.demo);
+  let todayRhr: number | undefined;
+  if (opts.rhr !== undefined) {
+    const parsed = parseRhr(opts.rhr);
+    if ('error' in parsed) {
+      errorMsg(parsed.error);
+      return;
+    }
+    todayRhr = parsed.bpm;
+  }
+  const today = asOfDate.slice(0, 10);
 
   let profile: AthleteProfile = DEMO_PROFILE;
   let activities: Activity[];
   let goal: RaceGoalType | undefined;
   let dailyLoads: DailyLoad[] | undefined;
+  let wellness: WellnessDay[];
 
   if (opts.demo) {
     activities = [...demoHistory(), demoActivity()];
     goal = demoGoal(asOfDate);
+    // Demo is read-only: today's reading joins the bundled series in memory.
+    wellness =
+      todayRhr === undefined
+        ? demoWellness(asOfDate)
+        : upsertWellnessDay(demoWellness(asOfDate), { date: today, restingHr: todayRhr });
   } else {
     profile = await getProfile(app.store);
     activities = await app.store.loadActivities();
@@ -42,6 +73,10 @@ export async function nextCommand(opts: {
       return;
     }
     goal = (await app.store.loadGoal()) ?? undefined;
+    wellness =
+      todayRhr === undefined
+        ? await app.store.loadWellness()
+        : await app.store.upsertWellness({ date: today, restingHr: todayRhr });
   }
 
   const context = buildCoachContext({
@@ -50,6 +85,7 @@ export async function nextCommand(opts: {
     goal,
     asOfDate,
     dailyLoads,
+    wellness,
   });
   const workout = await suggestNextWorkout({
     context,
@@ -68,6 +104,7 @@ export async function nextCommand(opts: {
           goal: context.goal,
           daysToRace: context.daysToRace,
           planPhase: context.planPhase,
+          readiness: context.readiness ?? null,
           workout,
         },
         null,
@@ -93,6 +130,8 @@ export async function nextCommand(opts: {
       `  Last 7 days: ${context.weeklyVolumeKm} km · ${d.easyPct}% easy / ${d.hardPct}% hard`,
     );
   }
+
+  if (context.readiness) printReadiness(context.readiness, restingHrTrend(wellness, asOfDate));
 
   if (context.goal?.date && context.daysToRace !== undefined) {
     const phase = context.planPhase ? `, ${context.planPhase} phase` : '';

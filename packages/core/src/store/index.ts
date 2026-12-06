@@ -8,8 +8,10 @@ import {
   RaceGoal,
   SyncState,
   TrainingPlan,
+  WellnessDay,
 } from '@stride/schemas';
 import { createLogger } from '../log';
+import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
 import { acquireSyncLock, type SyncLock } from './lock';
 
@@ -78,32 +80,35 @@ export class LocalStore {
    * filesystem), and clean up the temp on failure.
    */
   private writeJson(name: string, data: unknown, mode?: number): Promise<void> {
-    return this.enqueueWrite(async () => {
-      await this.ensureDir();
-      const file = this.file(name);
-      const tmp = this.file(`.${name}.${process.pid}.${randomUUID()}.tmp`);
-      const json = `${JSON.stringify(data, null, 2)}\n`;
-      try {
-        // Exclusive create ('wx') — the random name can't collide, and 'wx'
-        // refuses to follow a pre-planted symlink at the temp path. Restrictive
-        // mode is applied up front so sensitive files are never briefly loose.
-        await writeFile(tmp, json, {
-          encoding: 'utf8',
-          flag: 'wx',
-          ...(mode !== undefined ? { mode } : {}),
+    return this.enqueueWrite(() => this.writeJsonUnqueued(name, data, mode));
+  }
+
+  /** The atomic write itself; callers must already hold the write queue. */
+  private async writeJsonUnqueued(name: string, data: unknown, mode?: number): Promise<void> {
+    await this.ensureDir();
+    const file = this.file(name);
+    const tmp = this.file(`.${name}.${process.pid}.${randomUUID()}.tmp`);
+    const json = `${JSON.stringify(data, null, 2)}\n`;
+    try {
+      // Exclusive create ('wx') — the random name can't collide, and 'wx'
+      // refuses to follow a pre-planted symlink at the temp path. Restrictive
+      // mode is applied up front so sensitive files are never briefly loose.
+      await writeFile(tmp, json, {
+        encoding: 'utf8',
+        flag: 'wx',
+        ...(mode !== undefined ? { mode } : {}),
+      });
+      if (mode !== undefined) {
+        // Belt-and-suspenders: umask can loosen the create mode; force it.
+        await chmod(tmp, mode).catch(() => {
+          /* chmod may be a no-op on some filesystems (e.g. Windows) */
         });
-        if (mode !== undefined) {
-          // Belt-and-suspenders: umask can loosen the create mode; force it.
-          await chmod(tmp, mode).catch(() => {
-            /* chmod may be a no-op on some filesystems (e.g. Windows) */
-          });
-        }
-        await rename(tmp, file);
-      } finally {
-        // No-op after a successful rename; cleans up a leftover temp on failure.
-        await rm(tmp, { force: true }).catch(() => {});
       }
-    });
+      await rename(tmp, file);
+    } finally {
+      // No-op after a successful rename; cleans up a leftover temp on failure.
+      await rm(tmp, { force: true }).catch(() => {});
+    }
   }
 
   /**
@@ -271,6 +276,45 @@ export class LocalStore {
   async loadGoal(): Promise<RaceGoal | null> {
     const raw = await this.readJson('goal.json');
     return raw ? RaceGoal.parse(raw) : null;
+  }
+
+  // --- Wellness check-ins (RACE-023: the athlete's own entries, durable) ---
+  async saveWellness(days: WellnessDay[]): Promise<void> {
+    await this.writeJson('wellness.json', dedupeWellness(days));
+  }
+
+  /**
+   * Load the wellness check-ins, deduped by date and sorted. Like activities, a
+   * corrupt record is skipped with a warn log instead of failing every read.
+   */
+  async loadWellness(): Promise<WellnessDay[]> {
+    const raw = await this.readJson<unknown[]>('wellness.json');
+    if (!raw) return [];
+    if (!Array.isArray(raw)) {
+      log.warn('wellness.json is not an array; ignoring it', { file: this.file('wellness.json') });
+      return [];
+    }
+    const out: WellnessDay[] = [];
+    raw.forEach((d, index) => {
+      const parsed = WellnessDay.safeParse(d);
+      if (parsed.success) out.push(parsed.data);
+      else log.warn('skipping invalid stored wellness day', { index });
+    });
+    return dedupeWellness(out);
+  }
+
+  /**
+   * Insert or replace the check-in for `day.date` (one per day; the newest
+   * entry wins). Read-modify-write runs inside the write queue so two
+   * concurrent check-ins cannot drop each other. Returns the stored series.
+   */
+  async upsertWellness(day: WellnessDay): Promise<WellnessDay[]> {
+    const parsed = WellnessDay.parse(day);
+    return this.enqueueWrite(async () => {
+      const merged = upsertWellnessDay(await this.loadWellness(), parsed);
+      await this.writeJsonUnqueued('wellness.json', merged);
+      return merged;
+    });
   }
 
   /** Delete all locally stored data (deauthorization / right-to-delete). */

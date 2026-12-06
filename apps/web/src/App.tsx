@@ -1,10 +1,11 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { api, errorStatus } from './api';
 import { ErrorText } from './components/ErrorText';
 import { PlanCard } from './components/PlanCard';
 import { PmcChart } from './components/PmcChart';
 import { PoweredByStrava } from './components/PoweredByStrava';
+import { RhrSparkline } from './components/RhrSparkline';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
 import { formatDuration, formatKm, formatPace } from './format';
 
@@ -13,7 +14,25 @@ type Mode = 'demo' | 'live';
 export function App() {
   const [mode, setMode] = useState<Mode>('demo');
   const [note, setNote] = useState('');
+  // Demo check-in resting HR: sent as a read-only `rhr` query (never saved).
+  const [demoRhr, setDemoRhr] = useState<number | undefined>(undefined);
   const demo = mode === 'demo';
+  const rhr = demo ? demoRhr : undefined;
+  const queryClient = useQueryClient();
+  // Live check-in: save the resting HR, then refresh readiness and advice.
+  const saveRhr = useMutation({
+    mutationFn: (restingHr: number) => api.checkIn({ restingHr }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['wellness'] });
+      void queryClient.invalidateQueries({ queryKey: ['next'] });
+    },
+  });
+  const checkIn = (nextNote: string, restingHr: number | undefined) => {
+    setNote(nextNote);
+    if (restingHr === undefined) return;
+    if (demo) setDemoRhr(restingHr);
+    else saveRhr.mutate(restingHr);
+  };
 
   return (
     <div className="app">
@@ -53,16 +72,18 @@ export function App() {
         </p>
       )}
 
-      <NoteForm note={note} onSubmit={setNote} />
+      <NoteForm note={note} onSubmit={checkIn} />
+      {saveRhr.error && <ErrorText error={saveRhr.error} />}
 
       <main className="grid">
         <FormCard demo={demo} />
-        <NextCard demo={demo} note={note} />
+        <NextCard demo={demo} note={note} rhr={rhr} />
         <section className="card wide">
           <h2>Fitness trend</h2>
           <FitnessTrend demo={demo} />
         </section>
         <AnalysisCard demo={demo} note={note} />
+        <ReadinessCard demo={demo} rhr={rhr} />
         <ActivitiesCard demo={demo} />
         <PlanCard demo={demo} note={note} />
       </main>
@@ -82,13 +103,26 @@ export function App() {
 /**
  * "How do you feel?" check-in. The note is screened by core's deterministic
  * red-flag rules on every coach call (next, analyze, plan) — the same as the
- * CLI's `--note` — and any STOP/WARN flags render above the results.
+ * CLI's `--note` — and any STOP/WARN flags render above the results. The
+ * optional resting HR (RACE-023) feeds readiness: saved in live mode, applied
+ * read-only in demo mode.
  */
-function NoteForm({ note, onSubmit }: { note: string; onSubmit: (note: string) => void }) {
+function NoteForm({
+  note,
+  onSubmit,
+}: {
+  note: string;
+  onSubmit: (note: string, restingHr: number | undefined) => void;
+}) {
   const [draft, setDraft] = useState(note);
+  const [rhrDraft, setRhrDraft] = useState('');
+  const rhrValue = rhrDraft.trim() === '' ? undefined : Number(rhrDraft);
+  const rhrInvalid =
+    rhrValue !== undefined && !(Number.isInteger(rhrValue) && rhrValue >= 25 && rhrValue <= 150);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit(draft.trim());
+    if (rhrInvalid) return;
+    onSubmit(draft.trim(), rhrValue);
   };
   return (
     <form className="note-form" onSubmit={submit}>
@@ -101,7 +135,27 @@ function NoteForm({ note, onSubmit }: { note: string; onSubmit: (note: string) =
           onChange={(e) => setDraft(e.target.value)}
         />
       </label>
+      <label className="rhr-field">
+        Resting HR (bpm, optional)
+        <input
+          type="number"
+          inputMode="numeric"
+          min={25}
+          max={150}
+          step={1}
+          value={rhrDraft}
+          placeholder="e.g. 52"
+          aria-invalid={rhrInvalid}
+          aria-describedby={rhrInvalid ? 'rhr-error' : undefined}
+          onChange={(e) => setRhrDraft(e.target.value)}
+        />
+      </label>
       <button type="submit">Check in</button>
+      {rhrInvalid && (
+        <p id="rhr-error" className="form-error" role="alert">
+          Resting HR must be a whole number between 25 and 150.
+        </p>
+      )}
     </form>
   );
 }
@@ -144,10 +198,10 @@ function FormCard({ demo }: { demo: boolean }) {
   );
 }
 
-function NextCard({ demo, note }: { demo: boolean; note: string }) {
+function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: number }) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['next', demo, note],
-    queryFn: () => api.next(demo, note),
+    queryKey: ['next', demo, note, rhr],
+    queryFn: () => (rhr === undefined ? api.next(demo, note) : api.next(demo, note, rhr)),
   });
   return (
     <section className="card" aria-busy={isLoading}>
@@ -175,6 +229,49 @@ function NextCard({ demo, note }: { demo: boolean; note: string }) {
           <p>{data.workout.description}</p>
           <p className="muted why">Why: {data.workout.rationale}</p>
           <Disclaimer text={data.disclaimer} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Readiness (RACE-023): the computed score, its reasons and the RHR trend. */
+function ReadinessCard({ demo, rhr }: { demo: boolean; rhr?: number }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['wellness', demo, rhr],
+    queryFn: () => (rhr === undefined ? api.wellness(demo) : api.wellness(demo, rhr)),
+  });
+  const r = data?.readiness;
+  return (
+    <section className="card" aria-busy={isLoading}>
+      <h2>Readiness</h2>
+      {isLoading && <Loading />}
+      {error && <ErrorText error={error} />}
+      {data && (
+        <div>
+          <div className="stats">
+            <Stat
+              label="Readiness"
+              value={r && !r.insufficientData ? `${r.score}` : '—'}
+              sub={r ? (r.insufficientData ? 'not enough data' : r.level) : undefined}
+              accent
+            />
+            <Stat
+              label="Resting HR"
+              value={data.trend.latest !== null ? `${data.trend.latest}` : '—'}
+              sub={data.trend.baseline !== null ? `baseline ${data.trend.baseline}` : undefined}
+            />
+          </div>
+          <RhrSparkline days={data.days} trend={data.trend} />
+          {r && (
+            <ul className="reasons">
+              {r.reasons.map((reason) => (
+                <li key={reason} className="muted">
+                  {reason}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </section>

@@ -16,6 +16,7 @@ import type {
 import {
   addDays,
   daysBetween,
+  isLowReadiness,
   mpsToSecPerKm,
   resolveThresholdSpeed,
   thresholdSpeedFromVdot,
@@ -189,6 +190,9 @@ function defaultRationale(type: WorkoutType): string {
 
 // --- Next-workout suggestion (deterministic) ---
 
+/** With low readiness, a score below this gets a recovery run instead of an easy one. */
+export const LOW_READINESS_RECOVERY_BELOW = 40;
+
 export function proposeNextWorkout(
   context: CoachContext,
   profile: AthleteProfile,
@@ -206,6 +210,15 @@ export function proposeNextWorkout(
   if (acwrFlag === 'very_high' || tsb < -25) {
     return makeSession('recovery', 30, threshold, {
       rationale: `Your form (TSB ${round(tsb)}) and workload signals say back off — an easy recovery run keeps things ticking without adding fatigue.`,
+    });
+  }
+  // RACE-023: low readiness (e.g. an elevated resting HR) never gets a hard or
+  // long session: very low -> recovery, otherwise a short easy run.
+  const ready = context.readiness;
+  if (ready && isLowReadiness(ready)) {
+    const veryLow = ready.score < LOW_READINESS_RECOVERY_BELOW;
+    return makeSession(veryLow ? 'recovery' : 'easy', veryLow ? 30 : 40, threshold, {
+      rationale: `Your readiness is low (${ready.score}/100): ${ready.reasons[0] ?? 'recovery signals are poor.'} Keep today ${veryLow ? 'very easy' : 'easy'} and save intensity for when your body has caught up.`,
     });
   }
   if (lastHard) {

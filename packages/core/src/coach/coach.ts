@@ -17,7 +17,12 @@ import { DEFAULT_MODELS, type ModelConfig } from '../config';
 import { createLogger } from '../log';
 import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../science/index';
 import type { CoachLLM } from './anthropic';
-import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
+import {
+  enforceNextWorkoutReadiness,
+  type PlanGuardrailContext,
+  repairPlan,
+  validatePlan,
+} from './guardrail';
 import {
   buildPlanSkeleton,
   clampBuildWeeks,
@@ -232,7 +237,12 @@ export async function suggestNextWorkout(params: {
 
   await augmentWithClassifier(redFlags, note, llm, models(deps).classify);
 
-  const suggestion = proposeNextWorkout(context, profile);
+  // The readiness guardrail backs the planner up: low readiness never yields a
+  // hard session, whatever path picked it (RACE-023).
+  const suggestion = enforceNextWorkoutReadiness(
+    proposeNextWorkout(context, profile),
+    context.readiness,
+  );
   if (llm) {
     try {
       const res = await llm.complete({

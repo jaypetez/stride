@@ -3,6 +3,8 @@ import type {
   Activity,
   ActivityMetrics,
   PlanValidation,
+  Readiness,
+  RhrTrend,
   TrainingPlan,
   WorkoutSuggestion,
 } from '@stride/schemas';
@@ -41,6 +43,27 @@ export function errorMsg(text: string): void {
 /** A red error-styled line that does NOT change the exit code. */
 export function errorLine(text: string): void {
   console.error(pc.red(`✗ ${text}`));
+}
+
+/**
+ * Print today's readiness (RACE-023): score + level, the resting-HR baseline
+ * when known, and each computed reason.
+ */
+export function printReadiness(readiness: Readiness, trend?: RhrTrend): void {
+  const color =
+    readiness.level === 'low' ? pc.red : readiness.level === 'moderate' ? pc.yellow : pc.green;
+  const label = readiness.insufficientData
+    ? 'not enough resting-HR data (neutral)'
+    : `${readiness.score}/100 (${readiness.level})`;
+  console.log(`  Readiness ${color(label)}`);
+  if (trend && trend.baseline !== null && trend.latest !== null) {
+    console.log(
+      pc.dim(
+        `  Resting HR ${trend.latest} bpm · baseline ${trend.baseline} bpm (normal ${trend.bandLow}–${trend.bandHigh})`,
+      ),
+    );
+  }
+  for (const reason of readiness.reasons) console.log(pc.dim(`  - ${reason}`));
 }
 
 export function formatDuration(sec: number): string {

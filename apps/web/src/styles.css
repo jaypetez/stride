@@ -320,6 +320,50 @@ code {
   font-weight: 600;
 }
 
+.note-form .rhr-field {
+  flex: 0 1 180px;
+}
+
+.form-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.rhr-spark {
+  margin-top: 10px;
+  max-height: 90px;
+}
+
+.rhr-spark .rhr-band {
+  fill: var(--tsb);
+  opacity: 0.15;
+}
+
+.rhr-spark .rhr-baseline {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.rhr-spark .line.rhr {
+  stroke: var(--ctl);
+}
+
+.rhr-spark .rhr-dot {
+  fill: var(--ctl);
+}
+
+.rhr-spark .rhr-dot.elevated {
+  fill: var(--danger);
+}
+
+.reasons {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
