@@ -64,7 +64,6 @@ class FitnessViewModelTest {
         }
     }
 
-    /** AUD-032: a read error is the error state, and "Try again" reloads. */
     /** RACE-024: Fitness carries the Garmin resting-HR trend; new elevated mornings flip it to elevated. */
     @Test
     fun restingHrTrendIsShownAndFollowsNewGarminReadings() = runTest {
@@ -102,6 +101,7 @@ class FitnessViewModelTest {
         assertEquals(listOf(50.0, Double.NaN, 52.0), chart.takeLast(3).map { it.second })
     }
 
+    /** AUD-032: a read error is the error state, and "Try again" reloads. */
     @Test
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest {
         val fx = DemoDataFixture(this, tmp.root)

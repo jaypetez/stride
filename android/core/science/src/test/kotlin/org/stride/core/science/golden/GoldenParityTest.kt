@@ -28,9 +28,9 @@ import org.stride.core.science.efficiency.efficiencyFactor
 import org.stride.core.science.load.banisterTrimp
 import org.stride.core.science.load.computeActivityLoad
 import org.stride.core.science.load.computeNgp
-import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.ActivityStreams
+import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
 import org.stride.core.science.model.DailyLoad

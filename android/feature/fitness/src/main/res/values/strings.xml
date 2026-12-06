@@ -39,12 +39,21 @@
     <string name="fitness_acwr_explanation">Last 7 days of load against the last 28. Between %1$s and %2$s is the usual sweet spot; above %3$s (red dots) load rose quickly. One signal among several, not a prediction.</string>
 
     <string name="fitness_rhr_title">Resting heart rate</string>
-    <string name="fitness_rhr_subtitle">Last %1$d days · baseline %2$s bpm</string>
-    <string name="fitness_rhr_subtitle_no_baseline">Last %1$d days</string>
+    <plurals name="fitness_rhr_subtitle">
+        <item quantity="one">Last %1$d day · baseline %2$s bpm</item>
+        <item quantity="other">Last %1$d days · baseline %2$s bpm</item>
+    </plurals>
+    <plurals name="fitness_rhr_subtitle_no_baseline">
+        <item quantity="one">Last %1$d day</item>
+        <item quantity="other">Last %1$d days</item>
+    </plurals>
     <string name="fitness_rhr_series">Resting HR</string>
     <string name="fitness_rhr_band">normal range</string>
     <string name="fitness_rhr_baseline">baseline</string>
-    <string name="fitness_rhr_description">Resting heart rate over the last %1$d days, %2$d readings, latest %3$s bpm</string>
+    <plurals name="fitness_rhr_description">
+        <item quantity="one">Resting heart rate over the last %1$d day: %2$s readings, latest %3$s bpm</item>
+        <item quantity="other">Resting heart rate over the last %1$d days: %2$s readings, latest %3$s bpm</item>
+    </plurals>
     <string name="fitness_rhr_normal">Normal</string>
     <string name="fitness_rhr_elevated">Elevated</string>
     <string name="fitness_rhr_insufficient">Not enough data</string>

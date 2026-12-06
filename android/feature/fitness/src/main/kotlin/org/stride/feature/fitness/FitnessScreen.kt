@@ -258,9 +258,9 @@ private fun RestingHrCard(rhr: RestingHrInsights, modifier: Modifier = Modifier)
         modifier = modifier,
         title = stringResource(R.string.fitness_rhr_title),
         subtitle = if (baseline != null) {
-            stringResource(R.string.fitness_rhr_subtitle, days, Format.number(baseline, 1))
+            pluralStringResource(R.plurals.fitness_rhr_subtitle, days, days, Format.number(baseline, 1))
         } else {
-            stringResource(R.string.fitness_rhr_subtitle_no_baseline, days)
+            pluralStringResource(R.plurals.fitness_rhr_subtitle_no_baseline, days, days)
         },
         trailing = { StatusPill(text = stringResource(flagRes), color = flagColor) }
     ) {
@@ -273,10 +273,11 @@ private fun RestingHrCard(rhr: RestingHrInsights, modifier: Modifier = Modifier)
                     trend.latest?.let { Format.number(it, 0) }
                 )
             ),
-            contentDescription = stringResource(
-                R.string.fitness_rhr_description,
+            contentDescription = pluralStringResource(
+                R.plurals.fitness_rhr_description,
                 days,
-                rhr.days.size,
+                days,
+                rhr.days.size.toString(),
                 trend.latest?.let { Format.number(it, 0) } ?: "–"
             ),
             xLabels = dateLabels(chart.map { it.first }),

@@ -27,7 +27,10 @@
     <string name="today_readiness_moderate">Moderate</string>
     <string name="today_readiness_low">Low</string>
     <string name="today_readiness_unknown">Not enough data</string>
-    <string name="today_readiness_description">Readiness %1$d out of 100, %2$s</string>
+    <plurals name="today_readiness_description">
+        <item quantity="one">Readiness %1$d point out of 100, %2$s</item>
+        <item quantity="other">Readiness %1$d points out of 100, %2$s</item>
+    </plurals>
     <string name="today_readiness_reason">• %1$s</string>
     <string name="today_readiness_low_note">Low readiness: today\'s suggestion avoids hard and long sessions.</string>
 

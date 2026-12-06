@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -233,7 +234,7 @@ private fun ReadinessCard(readiness: Readiness, modifier: Modifier = Modifier) {
         ReadinessLevel.UNKNOWN -> R.string.today_readiness_unknown to MaterialTheme.colorScheme.onSurfaceVariant
     }
     val label = stringResource(labelRes)
-    val description = stringResource(R.string.today_readiness_description, readiness.score, label)
+    val description = pluralStringResource(R.plurals.today_readiness_description, readiness.score, readiness.score, label)
     StrideCard(
         modifier = modifier,
         title = stringResource(R.string.today_readiness),
