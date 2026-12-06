@@ -125,3 +125,66 @@ describe('PlanCard Race | Build fitness toggle (MVP-026)', () => {
     });
   });
 });
+
+describe('PlanCard "Add to calendar" (RACE-025)', () => {
+  const week = {
+    weekNumber: 1,
+    phase: 'base',
+    focus: 'Aerobic base',
+    days: [
+      {
+        day: 2,
+        date: '2026-07-14',
+        sessions: [
+          {
+            type: 'easy',
+            title: 'Easy run (40 min)',
+            description: 'Conversational, aerobic pace.',
+            date: '2026-07-14',
+            targetPaceSecPerKm: 400,
+            rationale: 'Build the base.',
+          },
+        ],
+      },
+    ],
+  };
+
+  it('offers a .ics download of the plan on screen', async () => {
+    mockApi.plan.mockResolvedValue(
+      planResult({
+        plan: {
+          id: 'r1',
+          createdAt: '2026-07-09T00:00:00Z',
+          goal: { distance: '10k', name: '10k' },
+          startDate: '2026-07-13',
+          summary: 'Race plan',
+          weeks: [week],
+        },
+      }),
+    );
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
+    const link = await screen.findByRole('link', { name: 'Add to calendar' });
+    expect(link).toHaveAttribute('download', 'stride-plan.ics');
+    const href = link.getAttribute('href') ?? '';
+    expect(href.startsWith('data:text/calendar;charset=utf-8,')).toBe(true);
+    const ics = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    expect(ics).toContain('UID:r1-20260714-1@stride');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20260714');
+    expect(ics).toContain('SUMMARY:Easy run (40 min)');
+    expect(ics).toContain('DTSTAMP:20260709T000000Z');
+  });
+
+  it('offers no download for a plan that failed the guardrails', async () => {
+    mockApi.plan.mockResolvedValue(
+      planResult({
+        validation: { valid: false, violations: [{ rule: 'ramp', message: 'too fast' }] },
+      }),
+    );
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
+    expect(await screen.findByText('Guardrail issues: 1')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Add to calendar' })).not.toBeInTheDocument();
+  });
+});

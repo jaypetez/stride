@@ -1,6 +1,7 @@
+import { planToIcs } from '@stride/core/ics';
 import { seedSummary } from '@stride/core/science';
 import { useMutation } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { api, type PlanKindOption, type RaceOption } from '../api';
 import { parseWeeks } from '../validate';
 import { ErrorText } from './ErrorText';
@@ -54,6 +55,15 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
   const data = mutation.data;
   const violations = data?.validation.violations ?? [];
   const builtPlan = data?.plan.kind === 'build';
+  // RACE-025: the "Add to calendar" download is rendered in the browser from the
+  // plan on screen by the same core function behind `GET /plan.ics`.
+  const icsHref = useMemo(
+    () =>
+      data?.validation.valid
+        ? `data:text/calendar;charset=utf-8,${encodeURIComponent(planToIcs(data.plan))}`
+        : undefined,
+    [data],
+  );
 
   return (
     <section className="card wide" aria-busy={mutation.isPending}>
@@ -177,6 +187,14 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
               ))}
             </tbody>
           </table>
+          {icsHref && (
+            <p>
+              <a className="calendar-link" href={icsHref} download="stride-plan.ics">
+                Add to calendar
+              </a>{' '}
+              <span className="muted">(.ics for Google or Apple Calendar)</span>
+            </p>
+          )}
           <Disclaimer text={data.disclaimer} />
         </>
       )}

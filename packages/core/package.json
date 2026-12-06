@@ -9,6 +9,7 @@
     "./science": "./src/science/index.ts",
     "./strava": "./src/strava/index.ts",
     "./coach": "./src/coach/index.ts",
+    "./ics": "./src/coach/ics.ts",
     "./store": "./src/store/index.ts",
     "./config": "./src/config.ts"
   },

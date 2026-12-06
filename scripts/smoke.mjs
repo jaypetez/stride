@@ -6,7 +6,7 @@
  *     error contract on a failing request
  *   - MCP server: initialize -> tools/list -> tools/call over stdio JSON-RPC, and
  *     that stdout stays PURE JSON (any stray line fails the run)
- *   - CLI: `analyze --demo --json`, plus byte-identical `next`/`plan` reruns
+ *   - CLI: `analyze --demo --json`, plus byte-identical `next`/`plan`/`plan --ics` reruns
  *     (the determinism claim, with STRIDE_NOW pinned)
  * Runs fully offline (no secrets, no network). Exits non-zero on any failure.
  *
@@ -181,6 +181,20 @@ async function checkApi() {
       'POST /plan (demo) returns a valid 6-week plan',
     );
 
+    // RACE-025: the plan as an RFC 5545 calendar, byte-identical with STRIDE_NOW pinned.
+    const icsA = await fetch(`${base}/plan.ics?demo=true`);
+    const icsBody = await icsA.text();
+    const icsB = await (await fetch(`${base}/plan.ics?demo=true`)).text();
+    assert(
+      icsA.status === 200 &&
+        (icsA.headers.get('content-type') ?? '').startsWith('text/calendar') &&
+        icsBody.startsWith('BEGIN:VCALENDAR\r\n') &&
+        icsBody.includes('BEGIN:VEVENT\r\n') &&
+        icsBody === icsB,
+      'GET /plan.ics?demo=true returns a byte-identical text/calendar',
+      `status=${icsA.status} type=${icsA.headers.get('content-type')} same=${icsBody === icsB}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {
@@ -338,6 +352,27 @@ async function checkCli() {
       `len(a)=${a.out.length} len(b)=${b.out.length}`,
     );
   }
+
+  // RACE-025: `plan --ics <file>` writes the same calendar bytes on every run.
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const icsFiles = ['a', 'b'].map((n) => path.join(DATA_DIR, `plan-${n}.ics`));
+  const icsRuns = [];
+  for (const file of icsFiles) {
+    icsRuns.push(
+      await runToExit(
+        spawnTs('apps/cli/src/index.ts', ['plan', '--demo', '--weeks', '6', '--ics', file]),
+        20000,
+      ),
+    );
+  }
+  const icsText = icsFiles.map((f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''));
+  assert(
+    icsRuns.every((r) => !r.timedOut && r.code === 0) &&
+      icsText[0].startsWith('BEGIN:VCALENDAR\r\n') &&
+      icsText[0] === icsText[1],
+    'stride plan --demo --ics <file> writes a byte-identical calendar',
+    `exits=${icsRuns.map((r) => r.code).join(',')} len=${icsText.map((t) => t.length).join(',')}`,
+  );
 
   // Exit codes: a success exits 0, and a failing command (here an invalid plan
   // date, rejected before planning) exits NON-zero so scripts/cron notice.

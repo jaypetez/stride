@@ -55,8 +55,8 @@ Stride Groups is a native Android app (`android/`) backed by Cloudflare (`apps/c
 
 ## Running each surface offline (no credentials)
 
-- **CLI:** `pnpm --filter @stride/cli dev -- analyze --demo` (also `next --demo`, `plan --demo --race 10k --weeks 8`, `profile`, `doctor`). Add `--json` for machine-readable output, `--note "<text>"` to pass free-text the safety layer screens for red flags, and (live) `sync --rebuild|--backfill|--reconcile`.
-- **API:** `pnpm --filter @stride/api dev` → `http://localhost:8720`; hit `/health`, `/analyze/demo`, `/next?demo=true`, `/pmc?demo=true`, `POST /plan {"demo":true}`.
+- **CLI:** `pnpm --filter @stride/cli dev -- analyze --demo` (also `next --demo`, `plan --demo --race 10k --weeks 8 [--ics plan.ics]`, `profile`, `doctor`). Add `--json` for machine-readable output, `--note "<text>"` to pass free-text the safety layer screens for red flags, and (live) `sync --rebuild|--backfill|--reconcile`.
+- **API:** `pnpm --filter @stride/api dev` → `http://localhost:8720`; hit `/health`, `/analyze/demo`, `/next?demo=true`, `/pmc?demo=true`, `POST /plan {"demo":true}`, `/plan.ics?demo=true` (calendar export).
   - **`POST /plan` writes to the store unless `demo: true`:** a live call overwrites `plan.json` *and* `goal.json` in the data dir (the goal is rebuilt from the body's `race`/`date`, falling back to the stored goal). Always pass `{"demo":true}` when exploring, or point `STRIDE_DATA_DIR` at a scratch dir. Demo calls are read-only.
 - **Web:** `pnpm --filter @stride/web dev` → `http://localhost:5173` (defaults to demo mode; proxies `/api` to the API — start the API too for live data).
 - **MCP:** `pnpm --filter @stride/mcp dev` — speaks MCP over **stdio**; exposes **8 tools** (5 read-only fact tools + 3 action tools) shared with `packages/core/src/coach/tools.ts`; call them with `{ "demo": true }`. Logs go to **stderr** (stdout is the protocol channel).

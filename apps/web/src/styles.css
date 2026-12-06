@@ -406,6 +406,12 @@ button {
   cursor: default;
 }
 
+/* RACE-025 "Add to calendar" download: the theme accent keeps link contrast in both schemes. */
+.calendar-link {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* No horizontal scroller: the SVG scales to the card (a scrollable region would
    need to be keyboard-focusable), and the hidden data table carries the detail. */
 .chart-wrap {

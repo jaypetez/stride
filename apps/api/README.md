@@ -18,6 +18,7 @@ curl http://localhost:8720/health
 curl http://localhost:8720/analyze/demo
 curl "http://localhost:8720/next?demo=true"
 curl "http://localhost:8720/pmc?demo=true"
+curl -o plan.ics "http://localhost:8720/plan.ics?demo=true"
 curl -X POST http://localhost:8720/plan -H 'content-type: application/json' -d '{"demo":true,"race":"10k","weeks":8}'
 ```
 
@@ -34,9 +35,10 @@ curl -X POST http://localhost:8720/plan -H 'content-type: application/json' -d '
 | `GET /next` | Next-workout suggestion; query `demo`, `note`. Returns `{ context, workout, disclaimer, flags }` |
 | `POST /plan` | Generate a plan; body `{ race?, weeks?, start?, date?, note?, demo? }`. Saves plan + goal when not demo |
 | `GET /plan` | The saved plan, or `404` if none |
+| `GET /plan.ics` | The saved plan as an RFC 5545 calendar (`text/calendar`, one all-day event per session), or `404`; query `demo` renders the demo 10k plan read-only |
 | `POST /sync` | Sync Strava into the local store; returns the `SyncResult` |
 
-`GET /analyze/:id`, `GET /next`, `POST /plan`, and `GET /pmc` accept `demo=true`
+`GET /analyze/:id`, `GET /next`, `POST /plan`, `GET /plan.ics`, and `GET /pmc` accept `demo=true`
 (query) / `"demo": true` (body) to run on bundled fixtures.
 
 ## Error envelope

@@ -104,12 +104,14 @@ program
   .option('--start <date>', 'plan start date (YYYY-MM-DD)')
   .option('--date <date>', 'goal race date (YYYY-MM-DD)')
   .option('--note <text>', 'how you feel (screened for safety red flags, e.g. "chest pain")')
+  .option('--ics <file>', 'also write the plan as a calendar file (.ics) for Google/Apple Calendar')
   .option('--json', 'output machine-readable JSON')
   .action(
     run(
       (opts: {
         demo?: boolean;
         build?: boolean;
+        ics?: string;
         race?: string;
         weeks?: string;
         start?: string;

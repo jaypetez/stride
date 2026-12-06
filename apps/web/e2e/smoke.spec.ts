@@ -49,6 +49,23 @@ test('generates a demo plan with a week table', async ({ page }) => {
   await expect(plan.locator('.disclaimer')).toBeVisible();
 });
 
+test('downloads the generated plan as an .ics calendar (RACE-025)', async ({ page }) => {
+  await page.goto('/');
+  const plan = card(page, 'Training plan');
+  await plan.getByRole('spinbutton', { name: 'Weeks' }).fill('6');
+  await plan.getByRole('button', { name: 'Generate plan' }).click();
+
+  const download = page.waitForEvent('download');
+  await plan.getByRole('link', { name: 'Add to calendar' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('stride-plan.ics');
+  const stream = await file.createReadStream();
+  let ics = '';
+  for await (const chunk of stream) ics += chunk.toString();
+  expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+  expect(ics).toContain('BEGIN:VEVENT\r\n');
+});
+
 test('generates a no-race build plan seeded from recent training (MVP-026)', async ({ page }) => {
   await page.goto('/');
   const plan = card(page, 'Training plan');
