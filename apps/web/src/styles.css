@@ -711,8 +711,13 @@ button {
   flex: 0 1 180px;
 }
 
-.note-form .rhr-field input {
+.note-form .rhr-field input,
+.note-form .heat-field input {
   font-variant-numeric: var(--numeric);
+}
+
+.note-form .heat-field {
+  flex: 0 1 150px;
 }
 
 /* RACE-023 check-in validation message. */

@@ -1,0 +1,1476 @@
+{
+  "cases": [
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": -15, "tempC": -5},
+      "name": "freezing and dry -> 0%",
+      "output": {"dewPointC": -15, "notRecommended": false, "pct": 0, "sumF": 28, "tempC": -5}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 5, "tempC": 10},
+      "name": "cool: 10/5 C (91 F) -> 0%",
+      "output": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 10, "tempC": 10},
+      "name": "10/10 C (100 F sum) -> 0%",
+      "output": {"dewPointC": 10, "notRecommended": false, "pct": 0, "sumF": 100, "tempC": 10}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 10, "tempC": 15},
+      "name": "mild: 15/10 C (109 F)",
+      "output": {"dewPointC": 10, "notRecommended": false, "pct": 0.5, "sumF": 109, "tempC": 15}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 12, "tempC": 18},
+      "name": "18/12 C (118.0 F)",
+      "output": {"dewPointC": 12, "notRecommended": false, "pct": 0.9, "sumF": 118, "tempC": 18}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 15, "tempC": 20},
+      "name": "20/15 C (127 F)",
+      "output": {"dewPointC": 15, "notRecommended": false, "pct": 1.7, "sumF": 127, "tempC": 20}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 16, "tempC": 24},
+      "name": "24/16 C (136.0 F)",
+      "output": {"dewPointC": 16, "notRecommended": false, "pct": 2.6, "sumF": 136, "tempC": 24}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 20, "tempC": 25},
+      "name": "25/20 C (145 F)",
+      "output": {"dewPointC": 20, "notRecommended": false, "pct": 3.8, "sumF": 145, "tempC": 25}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 20, "tempC": 30},
+      "name": "warm: 30/20 C (154 F)",
+      "output": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 24, "tempC": 28},
+      "name": "28/24 C (157.6 F)",
+      "output": {"dewPointC": 24, "notRecommended": false, "pct": 5.6, "sumF": 157.6, "tempC": 28}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 25, "tempC": 30},
+      "name": "humid: 30/25 C (163 F)",
+      "output": {"dewPointC": 25, "notRecommended": false, "pct": 6.6, "sumF": 163, "tempC": 30}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 26, "tempC": 32},
+      "name": "32/26 C (168.4 F)",
+      "output": {"dewPointC": 26, "notRecommended": false, "pct": 7.7, "sumF": 168.4, "tempC": 32}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 28, "tempC": 33},
+      "name": "33/28 C (173.8 F)",
+      "output": {"dewPointC": 28, "notRecommended": false, "pct": 8.8, "sumF": 173.8, "tempC": 33}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 29, "tempC": 35},
+      "name": "top band: 35/29 C (179.2 F)",
+      "output": {"dewPointC": 29, "notRecommended": false, "pct": 9.8, "sumF": 179.2, "tempC": 35}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 27.8, "tempC": 34.4},
+      "name": "decimal inputs: 34.4/27.8 C",
+      "output": {"dewPointC": 27.8, "notRecommended": false, "pct": 9.2, "sumF": 176, "tempC": 34.4}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 31, "tempC": 31},
+      "name": "saturated: 31/31 C (175.6 F)",
+      "output": {"dewPointC": 31, "notRecommended": false, "pct": 9.1, "sumF": 175.6, "tempC": 31}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 30, "tempC": 36},
+      "name": "just over 180 F: 36/30 C (182.8 F) -> not recommended",
+      "output": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 182.8, "tempC": 36}
+    },
+    {
+      "fn": "heatAdjustmentPct",
+      "input": {"dewPointC": 30, "tempC": 40},
+      "name": "extreme: 40/30 C (190 F) -> not recommended",
+      "output": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40}
+    },
+    {
+      "fn": "heatAdjustPace",
+      "input": {"dewPointC": 5, "paceSecPerKm": 400, "tempC": 10},
+      "name": "easy pace, cool -> unchanged",
+      "output": {
+        "dewPointC": 5,
+        "notRecommended": false,
+        "paceSecPerKm": 400,
+        "pct": 0,
+        "sumF": 91,
+        "tempC": 10
+      }
+    },
+    {
+      "fn": "heatAdjustPace",
+      "input": {"dewPointC": 20, "paceSecPerKm": 400, "tempC": 30},
+      "name": "easy pace, warm 5.1%",
+      "output": {
+        "dewPointC": 20,
+        "notRecommended": false,
+        "paceSecPerKm": 420,
+        "pct": 5.1,
+        "sumF": 154,
+        "tempC": 30
+      }
+    },
+    {
+      "fn": "heatAdjustPace",
+      "input": {"dewPointC": 25, "paceSecPerKm": 270, "tempC": 30},
+      "name": "threshold pace, humid",
+      "output": {
+        "dewPointC": 25,
+        "notRecommended": false,
+        "paceSecPerKm": 288,
+        "pct": 6.6,
+        "sumF": 163,
+        "tempC": 30
+      }
+    },
+    {
+      "fn": "heatAdjustPace",
+      "input": {"dewPointC": 16, "paceSecPerKm": 333, "tempC": 24},
+      "name": "rounding to whole seconds",
+      "output": {
+        "dewPointC": 16,
+        "notRecommended": false,
+        "paceSecPerKm": 342,
+        "pct": 2.6,
+        "sumF": 136,
+        "tempC": 24
+      }
+    },
+    {
+      "fn": "heatAdjustPace",
+      "input": {"dewPointC": 30, "paceSecPerKm": 300, "tempC": 40},
+      "name": "too hot -> no pace",
+      "output": {
+        "dewPointC": 30,
+        "notRecommended": true,
+        "paceSecPerKm": null,
+        "pct": null,
+        "sumF": 190,
+        "tempC": 40
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy in cool conditions",
+      "output": {
+        "description": "50 min at a conversational, aerobic pace.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 7500,
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 400,
+        "targetTss": 39,
+        "title": "Easy run (50 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy in warm conditions",
+      "output": {
+        "description": "50 min at a conversational, aerobic pace.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 7143,
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 420,
+        "targetTss": 39,
+        "title": "Easy run (50 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy in hot conditions",
+      "output": {
+        "description": "50 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetTss": 39,
+        "title": "Easy run (50 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "50 min very easy to promote recovery.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 6494,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetPaceSecPerKm": 462,
+          "targetTss": 30,
+          "title": "Recovery run (50 min)",
+          "type": "recovery"
+        }
+      },
+      "name": "recovery in cool conditions",
+      "output": {
+        "description": "50 min very easy to promote recovery.",
+        "heat": {
+          "basePaceSecPerKm": 462,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 6494,
+        "targetDurationSec": 3000,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 462,
+        "targetTss": 30,
+        "title": "Recovery run (50 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min very easy to promote recovery.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 6494,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetPaceSecPerKm": 462,
+          "targetTss": 30,
+          "title": "Recovery run (50 min)",
+          "type": "recovery"
+        }
+      },
+      "name": "recovery in warm conditions",
+      "output": {
+        "description": "50 min very easy to promote recovery.",
+        "heat": {
+          "basePaceSecPerKm": 462,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 6173,
+        "targetDurationSec": 3000,
+        "targetHrZone": 1,
+        "targetPaceSecPerKm": 486,
+        "targetTss": 30,
+        "title": "Recovery run (50 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min very easy to promote recovery.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 6494,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetPaceSecPerKm": 462,
+          "targetTss": 30,
+          "title": "Recovery run (50 min)",
+          "type": "recovery"
+        }
+      },
+      "name": "recovery in hot conditions",
+      "output": {
+        "description": "50 min very easy to promote recovery. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 462,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDurationSec": 3000,
+        "targetHrZone": 1,
+        "targetTss": 30,
+        "title": "Recovery run (50 min)",
+        "type": "recovery"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long in cool conditions",
+      "output": {
+        "description": "50 min steady long run to build aerobic durability.",
+        "heat": {
+          "basePaceSecPerKm": 417,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 7194,
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 417,
+        "targetTss": 41,
+        "title": "Long run (50 min)",
+        "type": "long"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long in warm conditions",
+      "output": {
+        "description": "50 min steady long run to build aerobic durability.",
+        "heat": {
+          "basePaceSecPerKm": 417,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "E",
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 6849,
+        "targetDurationSec": 3000,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 438,
+        "targetTss": 41,
+        "title": "Long run (50 min)",
+        "type": "long"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long in hot conditions",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's long session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~50 min total).",
+          "label": "M",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 8991,
+          "targetDurationSec": 3000,
+          "targetHrZone": 3,
+          "targetPaceSecPerKm": 334,
+          "targetTss": 60,
+          "title": "Tempo run (50 min)",
+          "type": "tempo"
+        }
+      },
+      "name": "tempo in cool conditions",
+      "output": {
+        "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 334,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "M",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 8982,
+        "targetDurationSec": 3000,
+        "targetHrZone": 3,
+        "targetPaceSecPerKm": 334,
+        "targetTss": 60,
+        "title": "Tempo run (50 min)",
+        "type": "tempo"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~50 min total).",
+          "label": "M",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 8991,
+          "targetDurationSec": 3000,
+          "targetHrZone": 3,
+          "targetPaceSecPerKm": 334,
+          "targetTss": 60,
+          "title": "Tempo run (50 min)",
+          "type": "tempo"
+        }
+      },
+      "name": "tempo in warm conditions",
+      "output": {
+        "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 334,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "M",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 8547,
+        "targetDurationSec": 3000,
+        "targetHrZone": 3,
+        "targetPaceSecPerKm": 351,
+        "targetTss": 60,
+        "title": "Tempo run (50 min)",
+        "type": "tempo"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~50 min total).",
+          "label": "M",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 8991,
+          "targetDurationSec": 3000,
+          "targetHrZone": 3,
+          "targetPaceSecPerKm": 334,
+          "targetTss": 60,
+          "title": "Tempo run (50 min)",
+          "type": "tempo"
+        }
+      },
+      "name": "tempo in hot conditions",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 401,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's tempo session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9690,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 310,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "threshold in cool conditions",
+      "output": {
+        "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 310,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "T",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 9677,
+        "targetDurationSec": 3000,
+        "targetHrZone": 4,
+        "targetPaceSecPerKm": 310,
+        "targetTss": 65,
+        "title": "Threshold session (50 min)",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9690,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 310,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "threshold in warm conditions",
+      "output": {
+        "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 310,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "T",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 9202,
+        "targetDurationSec": 3000,
+        "targetHrZone": 4,
+        "targetPaceSecPerKm": 326,
+        "targetTss": 65,
+        "title": "Threshold session (50 min)",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9690,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 310,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "threshold in hot conditions",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 401,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's threshold session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval in cool conditions",
+      "output": {
+        "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 294,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "I",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 10204,
+        "targetDurationSec": 3000,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 294,
+        "targetTss": 71,
+        "title": "Interval session (50 min)",
+        "type": "interval"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval in warm conditions",
+      "output": {
+        "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 294,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "I",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 9709,
+        "targetDurationSec": 3000,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 309,
+        "targetTss": 71,
+        "title": "Interval session (50 min)",
+        "type": "interval"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval in hot conditions",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's interval session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "Warm up, then short fast reps / strides for economy (e.g. 8-10 × 30s), then cool down.",
+          "label": "R",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10989,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 273,
+          "targetTss": 75,
+          "title": "Repetition / strides (50 min)",
+          "type": "repetition"
+        }
+      },
+      "name": "repetition in cool conditions",
+      "output": {
+        "description": "Warm up, then short fast reps / strides for economy (e.g. 8-10 × 30s), then cool down.",
+        "heat": {
+          "basePaceSecPerKm": 273,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "R",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 10989,
+        "targetDurationSec": 3000,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 273,
+        "targetTss": 75,
+        "title": "Repetition / strides (50 min)",
+        "type": "repetition"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Warm up, then short fast reps / strides for economy (e.g. 8-10 × 30s), then cool down.",
+          "label": "R",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10989,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 273,
+          "targetTss": 75,
+          "title": "Repetition / strides (50 min)",
+          "type": "repetition"
+        }
+      },
+      "name": "repetition in warm conditions",
+      "output": {
+        "description": "Warm up, then short fast reps / strides for economy (e.g. 8-10 × 30s), then cool down.",
+        "heat": {
+          "basePaceSecPerKm": 273,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "R",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 10453,
+        "targetDurationSec": 3000,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 287,
+        "targetTss": 75,
+        "title": "Repetition / strides (50 min)",
+        "type": "repetition"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Warm up, then short fast reps / strides for economy (e.g. 8-10 × 30s), then cool down.",
+          "label": "R",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10989,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 273,
+          "targetTss": 75,
+          "title": "Repetition / strides (50 min)",
+          "type": "repetition"
+        }
+      },
+      "name": "repetition in hot conditions",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's repetition session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "50 min session.",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9990,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 83,
+          "title": "Race (50 min)",
+          "type": "race"
+        }
+      },
+      "name": "race in cool conditions",
+      "output": {
+        "description": "50 min session.",
+        "heat": {
+          "basePaceSecPerKm": 300,
+          "dewPointC": 5,
+          "notRecommended": false,
+          "pct": 0,
+          "sumF": 91,
+          "tempC": 10
+        },
+        "label": "T",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 10000,
+        "targetDurationSec": 3000,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 300,
+        "targetTss": 83,
+        "title": "Race (50 min)",
+        "type": "race"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min session.",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9990,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 83,
+          "title": "Race (50 min)",
+          "type": "race"
+        }
+      },
+      "name": "race in warm conditions",
+      "output": {
+        "description": "50 min session.",
+        "heat": {
+          "basePaceSecPerKm": 300,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "T",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "targetDistanceM": 9524,
+        "targetDurationSec": 3000,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 315,
+        "targetTss": 83,
+        "title": "Race (50 min)",
+        "type": "race"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min session.",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 9990,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 300,
+          "targetTss": 83,
+          "title": "Race (50 min)",
+          "type": "race"
+        }
+      },
+      "name": "race in hot conditions",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 400,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's race session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "rest"
+        }
+      },
+      "name": "rest in cool conditions",
+      "output": {
+        "description": "Full rest. Recovery is when adaptation happens.",
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+        "targetDurationSec": 0,
+        "targetTss": 0,
+        "title": "Rest day",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "rest"
+        }
+      },
+      "name": "rest in warm conditions",
+      "output": {
+        "description": "Full rest. Recovery is when adaptation happens.",
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+        "targetDurationSec": 0,
+        "targetTss": 0,
+        "title": "Rest day",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "rest"
+        }
+      },
+      "name": "rest in hot conditions",
+      "output": {
+        "description": "Full rest. Recovery is when adaptation happens.",
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+        "targetDurationSec": 0,
+        "targetTss": 0,
+        "title": "Rest day",
+        "type": "rest"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "suggestion": {
+          "description": "50 min session.",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetTss": 21,
+          "title": "Cross-training (50 min)",
+          "type": "cross_training"
+        }
+      },
+      "name": "cross_training in cool conditions",
+      "output": {
+        "description": "50 min session.",
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 3000,
+        "targetHrZone": 1,
+        "targetTss": 21,
+        "title": "Cross-training (50 min)",
+        "type": "cross_training"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min session.",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetTss": 21,
+          "title": "Cross-training (50 min)",
+          "type": "cross_training"
+        }
+      },
+      "name": "cross_training in warm conditions",
+      "output": {
+        "description": "50 min session.",
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 3000,
+        "targetHrZone": 1,
+        "targetTss": 21,
+        "title": "Cross-training (50 min)",
+        "type": "cross_training"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min session.",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 0,
+          "targetDurationSec": 3000,
+          "targetHrZone": 1,
+          "targetTss": 21,
+          "title": "Cross-training (50 min)",
+          "type": "cross_training"
+        }
+      },
+      "name": "cross_training in hot conditions",
+      "output": {
+        "description": "50 min session.",
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+        "targetDistanceM": 0,
+        "targetDurationSec": 3000,
+        "targetHrZone": 1,
+        "targetTss": 21,
+        "title": "Cross-training (50 min)",
+        "type": "cross_training"
+      }
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval (unadjusted) when too hot",
+      "output": [
+        {
+          "message": "Temperature + dew point is 190°F, so no interval session is allowed today.",
+          "rule": "heat-not-recommended-no-hard",
+          "severity": "error"
+        },
+        {
+          "message": "Temperature + dew point is 190°F, so the session must be run by effort, not to a pace target.",
+          "rule": "heat-not-recommended-no-pace",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 10190,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "interval (unadjusted) when warm",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long (unadjusted) when too hot",
+      "output": [
+        {
+          "message": "Temperature + dew point is 190°F, so no long session is allowed today.",
+          "rule": "heat-not-recommended-no-hard",
+          "severity": "error"
+        },
+        {
+          "message": "Temperature + dew point is 190°F, so the session must be run by effort, not to a pace target.",
+          "rule": "heat-not-recommended-no-pace",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min steady long run to build aerobic durability.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 417,
+          "targetTss": 41,
+          "title": "Long run (50 min)",
+          "type": "long"
+        }
+      },
+      "name": "long (unadjusted) when warm",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy (unadjusted) when too hot",
+      "output": [
+        {
+          "message": "Temperature + dew point is 190°F, so the session must be run by effort, not to a pace target.",
+          "rule": "heat-not-recommended-no-pace",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "50 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 7493,
+          "targetDurationSec": 3000,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 39,
+          "title": "Easy run (50 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy (unadjusted) when warm",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "rest"
+        }
+      },
+      "name": "rest (unadjusted) when too hot",
+      "output": []
+    },
+    {
+      "fn": "validateNextWorkoutHeat",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "rest"
+        }
+      },
+      "name": "rest (unadjusted) when warm",
+      "output": []
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {
+          "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40}
+        }
+      },
+      "name": "too hot -> heat warning",
+      "output": [
+        {
+          "message": "Heat warning: temperature + dew point is 190°F (above 180°F), so hard running is not recommended. Keep it short and easy by effort, run at a cooler time or indoors, and hydrate.",
+          "severity": "warning",
+          "source": "heat"
+        }
+      ]
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {
+          "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30}
+        }
+      },
+      "name": "warm -> no flag",
+      "output": []
+    }
+  ],
+  "meta": {
+    "caseCount": 63,
+    "description": "Heat-adjusted target paces from temperature + dew point, the too-hot next-workout swap and the heat red flag (RACE-022).",
+    "formatVersion": 1,
+    "functions": {
+      "applyHeatToWorkout": "packages/core/src/coach/planner.ts",
+      "detectRedFlags": "packages/core/src/coach/safety.ts (input.heat)",
+      "heatAdjustPace": "packages/core/src/science/heat.ts",
+      "heatAdjustmentPct": "packages/core/src/science/heat.ts",
+      "validateNextWorkoutHeat": "packages/core/src/coach/guardrail.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["heatAdjustmentPct: sumF = toFixed(1) of (tempC * 9/5 + 32) + (dewPointC * 9/5 + 32). sumF > 180 -> { pct: null, notRecommended: true }. Else pct = toFixed(1) of the linear interpolation through the band edges (sumF, pct): (100,0) (110,0.5) (120,1) (130,2) (140,3) (150,4.5) (160,6) (170,8) (180,10); sumF <= 100 -> 0. The ROUNDED sumF is what is interpolated. Output echoes tempC and dewPointC.", "Invalid inputs throw (not in the goldens): tempC outside -50..60, dewPointC < -60 or non-finite, dewPointC > tempC.", "heatAdjustPace: paceSecPerKm = round(pace * (1 + pct / 100)), or null when notRecommended; plus every heatAdjustmentPct field.", "applyHeatToWorkout: rest and cross_training gain only `heat`. notRecommended: tempo/threshold/interval/repetition/race/long become makeSession(easy, 30, thresholdFromSession(s)) with the heat rationale; then targetPaceSecPerKm and targetDistanceM are removed, the description gets the run-by-effort sentence appended, and heat.basePaceSecPerKm is the removed pace. Otherwise pace = round(base * (1 + pct/100)), targetDistanceM = round(targetDurationSec * 1000 / pace), heat.basePaceSecPerKm = base (applies at 0% too).", "validateNextWorkoutHeat: only when notRecommended: a quality type or long -> rule heat-not-recommended-no-hard; any targetPaceSecPerKm -> rule heat-not-recommended-no-pace (in that order); else []."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

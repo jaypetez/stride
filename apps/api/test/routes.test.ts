@@ -308,8 +308,33 @@ const ROUTE_TESTS: Record<
         expect(res.context.readiness.insufficientData).toBe(true);
         expect(await store.loadWellness()).toEqual([]);
       },
+      'temp + dewpoint heat-adjust the target pace (RACE-022)': async () => {
+        const app = await emptyApp();
+        const cool = (await (await app.request('/next?demo=true')).json()) as any;
+        expect(cool.context.heat).toBeNull();
+        const warm = (await (
+          await app.request('/next?demo=true&temp=30&dewpoint=20')
+        ).json()) as any;
+        expect(warm.context.heat).toMatchObject({ sumF: 154, pct: 5.1, notRecommended: false });
+        expect(warm.workout.heat.basePaceSecPerKm).toBe(cool.workout.targetPaceSecPerKm);
+        expect(warm.workout.targetPaceSecPerKm).toBe(
+          Math.round(cool.workout.targetPaceSecPerKm * 1.051),
+        );
+        const hot = (await (
+          await app.request('/next?demo=true&temp=40&dewpoint=30')
+        ).json()) as any;
+        expect(hot.context.heat.notRecommended).toBe(true);
+        expect(hot.workout.targetPaceSecPerKm).toBeUndefined();
+        expect(hot.flags.join(' ')).toMatch(/Heat warning/);
+      },
     },
     failure: {
+      'bad heat conditions are a 400 envelope': async () => {
+        const app = await emptyApp();
+        for (const q of ['temp=30', 'dewpoint=10', 'temp=20&dewpoint=25', 'temp=hot&dewpoint=1']) {
+          await expectEnvelope(await app.request(`/next?demo=true&${q}`), 400, /Invalid request/);
+        }
+      },
       'a Strava rate limit is a 429 envelope': async () => {
         const res = await (await failingApp(new StravaRateLimitError(undefined))).request('/next');
         await expectEnvelope(res, 429, /rate limit/);

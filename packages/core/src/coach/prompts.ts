@@ -115,6 +115,17 @@ export function formatContext(ctx: CoachContext): string {
       `Readiness today: ${r.insufficientData ? 'not enough resting-HR data (neutral)' : `${r.score}/100 (${r.level})`}. Reasons: ${r.reasons.join(' ')}`,
     );
   }
+  if (ctx.heat) {
+    // RACE-022: computed heat adjustment only.
+    const h = ctx.heat;
+    lines.push(
+      `Conditions today: ${h.tempC}°C, dew point ${h.dewPointC}°C (temperature + dew point ${h.sumF}°F). ${
+        h.notRecommended
+          ? 'Hard running is not recommended in this heat; the session is easy and run by effort.'
+          : `Target paces are slowed by ${h.pct}% for the heat.`
+      }`,
+    );
+  }
   if (ctx.recentActivities.length) {
     lines.push('Recent activities (most recent first):');
     for (const a of ctx.recentActivities.slice(0, 6)) {

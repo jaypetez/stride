@@ -24,6 +24,7 @@ import {
   validatePlan,
 } from './guardrail';
 import {
+  applyHeatToWorkout,
   buildPlanSkeleton,
   clampBuildWeeks,
   makeSession,
@@ -226,6 +227,7 @@ export async function suggestNextWorkout(params: {
     profile,
     tsb: context.fitness?.tsb,
     acwrFlag: context.acwr?.flag,
+    heat: context.heat,
   });
   if (shouldHalt(redFlags)) {
     const suggestion = makeSession('rest', 0, 3.0, {
@@ -239,9 +241,11 @@ export async function suggestNextWorkout(params: {
 
   // The readiness guardrail backs the planner up: low readiness never yields a
   // hard session, whatever path picked it (RACE-023).
-  const suggestion = enforceNextWorkoutReadiness(
-    proposeNextWorkout(context, profile),
-    context.readiness,
+  // RACE-022: the heat adjustment comes last, so it applies to whatever session
+  // survived the readiness guardrail (slower paces, or easy-by-effort when too hot).
+  const suggestion = applyHeatToWorkout(
+    enforceNextWorkoutReadiness(proposeNextWorkout(context, profile), context.readiness),
+    context.heat,
   );
   if (llm) {
     try {

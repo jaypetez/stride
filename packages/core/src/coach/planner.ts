@@ -2,6 +2,7 @@ import type {
   AthleteProfile,
   CoachContext,
   FitnessSeed,
+  HeatAdjustment,
   IntensityLabel,
   LlmPlanProposal,
   PlanDay,
@@ -16,6 +17,7 @@ import type {
 import {
   addDays,
   daysBetween,
+  HEAT_NOT_RECOMMENDED_ABOVE_F,
   isLowReadiness,
   mpsToSecPerKm,
   resolveThresholdSpeed,
@@ -242,6 +244,72 @@ export function proposeNextWorkout(
   return makeSession('easy', 50, threshold, {
     rationale: `An easy aerobic run fits your current form (TSB ${round(tsb)}) and keeps the week's intensity distribution balanced.`,
   });
+}
+
+// --- Heat-adjusted next workout (RACE-022) ---
+
+/** With hard running not recommended in the heat, a hard or long session becomes an easy run this long. */
+export const HEAT_EASY_FALLBACK_MIN = 30;
+
+/** Session types that count as "hard running" for the heat rule: quality work and the long run. */
+export function isHardOrLong(type: WorkoutType): boolean {
+  return QUALITY_TYPES.has(type) || type === 'long';
+}
+
+/**
+ * Apply today's heat adjustment to a next-workout suggestion. Every number is
+ * computed here, never by the model.
+ *
+ * - No conditions: unchanged.
+ * - `pct` (0-10%): the target pace is slowed by `pct` (`round(pace * (1 + pct/100))`)
+ *   and the target distance re-derived from the same duration at that pace.
+ *   Duration, HR zone and TSS (effort-based) are unchanged.
+ * - `notRecommended` (temperature + dew point above 180 °F): a quality session
+ *   or long run becomes an easy {@link HEAT_EASY_FALLBACK_MIN}-minute run; any
+ *   remaining run keeps its duration and HR zone but loses its pace and
+ *   distance targets (run by effort). Rest and cross-training are unchanged.
+ *
+ * The applied adjustment is recorded on the session as `heat` (with the
+ * unadjusted `basePaceSecPerKm`) so surfaces can show the % applied.
+ */
+export function applyHeatToWorkout(
+  suggestion: WorkoutSuggestion,
+  heat: HeatAdjustment | undefined | null,
+): WorkoutSuggestion {
+  if (!heat) return suggestion;
+  if (suggestion.type === 'rest' || suggestion.type === 'cross_training') {
+    return { ...suggestion, heat: { ...heat } };
+  }
+  if (heat.notRecommended) {
+    const base = isHardOrLong(suggestion.type)
+      ? makeSession('easy', HEAT_EASY_FALLBACK_MIN, thresholdFromSession(suggestion), {
+          date: suggestion.date,
+          rationale: `Temperature + dew point is ${heat.sumF}°F (above ${HEAT_NOT_RECOMMENDED_ABOVE_F}°F), so hard running is not recommended: today's ${suggestion.type} session was swapped for a short easy run by effort.`,
+        })
+      : suggestion;
+    const { targetPaceSecPerKm, targetDistanceM: _distance, ...rest } = base;
+    return {
+      ...rest,
+      description: `${base.description} Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.`,
+      heat: {
+        ...heat,
+        ...(targetPaceSecPerKm !== undefined ? { basePaceSecPerKm: targetPaceSecPerKm } : {}),
+      },
+    };
+  }
+  const pct = heat.pct ?? 0;
+  const basePace = suggestion.targetPaceSecPerKm;
+  if (basePace === undefined || basePace <= 0) return { ...suggestion, heat: { ...heat } };
+  const pace = Math.round(basePace * (1 + pct / 100));
+  const out: WorkoutSuggestion = {
+    ...suggestion,
+    targetPaceSecPerKm: pace,
+    heat: { ...heat, basePaceSecPerKm: basePace },
+  };
+  if (suggestion.targetDurationSec !== undefined) {
+    out.targetDistanceM = Math.round((suggestion.targetDurationSec * 1000) / pace);
+  }
+  return out;
 }
 
 function impliedIntensity(tss: number, durationSec: number): number {

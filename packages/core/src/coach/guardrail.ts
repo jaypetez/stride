@@ -2,6 +2,7 @@ import type {
   DailyLoad,
   ExperienceLevel,
   GuardrailViolation,
+  HeatAdjustment,
   PlanDay,
   PlanValidation,
   PlanWeek,
@@ -10,7 +11,13 @@ import type {
   WorkoutSuggestion,
 } from '@stride/schemas';
 import { addDays, buildPmcSeries, ctlRampCap, isLowReadiness } from '../science/index';
-import { makeSession, QUALITY_TYPES, rescaleSession, thresholdFromSession } from './planner';
+import {
+  isHardOrLong,
+  makeSession,
+  QUALITY_TYPES,
+  rescaleSession,
+  thresholdFromSession,
+} from './planner';
 
 /** Max week-over-week TSS growth between loading weeks (cold-start fallback). */
 export const MAX_WEEKLY_RAMP = 1.35;
@@ -527,4 +534,36 @@ export function enforceNextWorkoutReadiness(
     date: suggestion.date,
     rationale: `Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type} session was swapped for an easy run.`,
   });
+}
+
+// --- Next-workout heat guardrail (RACE-022) ---
+
+/**
+ * Validate a next-workout suggestion against today's heat adjustment: when
+ * hard running is not recommended (temperature + dew point above 180 °F) no
+ * quality session, no long run and no pace target is allowed. Returns the
+ * violations (empty = allowed). `applyHeatToWorkout` (planner) always yields an
+ * allowed suggestion.
+ */
+export function validateNextWorkoutHeat(
+  suggestion: WorkoutSuggestion,
+  heat: HeatAdjustment | undefined | null,
+): GuardrailViolation[] {
+  if (!heat?.notRecommended) return [];
+  const violations: GuardrailViolation[] = [];
+  if (isHardOrLong(suggestion.type)) {
+    violations.push({
+      rule: 'heat-not-recommended-no-hard',
+      message: `Temperature + dew point is ${heat.sumF}°F, so no ${suggestion.type} session is allowed today.`,
+      severity: 'error',
+    });
+  }
+  if (suggestion.targetPaceSecPerKm !== undefined) {
+    violations.push({
+      rule: 'heat-not-recommended-no-pace',
+      message: `Temperature + dew point is ${heat.sumF}°F, so the session must be run by effort, not to a pace target.`,
+      severity: 'error',
+    });
+  }
+  return violations;
 }

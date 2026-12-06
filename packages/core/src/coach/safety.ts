@@ -1,4 +1,4 @@
-import type { AthleteProfile, RedFlag } from '@stride/schemas';
+import type { AthleteProfile, HeatAdjustment, RedFlag } from '@stride/schemas';
 import { z } from 'zod';
 
 /** Standard, non-negotiable disclaimer attached to all coaching output. */
@@ -59,6 +59,8 @@ export interface RedFlagInput {
   tsb?: number;
   /** Latest ACWR flag. */
   acwrFlag?: 'low' | 'ok' | 'high' | 'very_high';
+  /** Today's heat adjustment (RACE-022); `notRecommended` raises a heat warning. */
+  heat?: Pick<HeatAdjustment, 'sumF' | 'notRecommended'>;
 }
 
 /**
@@ -125,6 +127,14 @@ export function detectRedFlags(input: RedFlagInput): RedFlag[] {
       source: 'load',
       message:
         'Your form (TSB) is deeply negative — a sign of accumulated fatigue. Consider a recovery week.',
+    });
+  }
+
+  if (input.heat?.notRecommended) {
+    flags.push({
+      severity: 'warning',
+      source: 'heat',
+      message: `Heat warning: temperature + dew point is ${input.heat.sumF}°F (above 180°F), so hard running is not recommended. Keep it short and easy by effort, run at a cooler time or indoors, and hydrate.`,
     });
   }
 

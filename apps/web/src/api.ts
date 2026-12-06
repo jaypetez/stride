@@ -19,6 +19,13 @@ const demoQuery = (demo: boolean) => (demo ? { demo: 'true' } : {});
 const noteQuery = (note?: string) => (note?.trim() ? { note: note.trim() } : {});
 /** Only send `rhr` when the athlete entered one. */
 const rhrQuery = (rhr?: number) => (rhr !== undefined ? { rhr: String(rhr) } : {});
+/** Today's running conditions (RACE-022), °C. Never stored: sent per request. */
+export interface Conditions {
+  tempC: number;
+  dewPointC: number;
+}
+const conditionsQuery = (c?: Conditions) =>
+  c ? { temp: String(c.tempC), dewpoint: String(c.dewPointC) } : {};
 
 export const api = {
   health: () => parseResponse(client.health.$get()),
@@ -27,10 +34,20 @@ export const api = {
   activities: (demo: boolean) => parseResponse(client.activities.$get({ query: demoQuery(demo) })),
   analyze: (id: string, note?: string) =>
     parseResponse(client.analyze[':id'].$get({ param: { id }, query: noteQuery(note) })),
-  /** `rhr` (RACE-023) is applied by the API in memory for this request only. */
-  next: (demo: boolean, note?: string, rhr?: number) =>
+  /**
+   * `rhr` (RACE-023) is applied by the API in memory for this request only;
+   * `conditions` (RACE-022) heat-adjust the target paces, also never stored.
+   */
+  next: (demo: boolean, note?: string, rhr?: number, conditions?: Conditions) =>
     parseResponse(
-      client.next.$get({ query: { ...demoQuery(demo), ...noteQuery(note), ...rhrQuery(rhr) } }),
+      client.next.$get({
+        query: {
+          ...demoQuery(demo),
+          ...noteQuery(note),
+          ...rhrQuery(rhr),
+          ...conditionsQuery(conditions),
+        },
+      }),
     ),
   /** RHR trend, charted window and readiness. `rhr` is applied in memory only. */
   wellness: (demo: boolean, rhr?: number) =>

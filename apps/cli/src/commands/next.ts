@@ -5,6 +5,7 @@ import {
   demoGoal,
   demoHistory,
   demoWellness,
+  heatConditionsError,
   restingHrTrend,
   suggestNextWorkout,
   upsertWellnessDay,
@@ -28,12 +29,36 @@ import {
 } from '../ui';
 import { parseRhr } from './wellness';
 
+const NUMBER_RE = /^-?\d+(?:\.\d+)?$/;
+
+/**
+ * Parse `--temp` / `--dewpoint` (RACE-022). Both or neither: one without the
+ * other is an error, as is a dew point above the temperature.
+ */
+export function parseConditions(
+  temp: string | undefined,
+  dewpoint: string | undefined,
+): { conditions?: { tempC: number; dewPointC: number } } | { error: string } {
+  if (temp === undefined && dewpoint === undefined) return {};
+  if (temp === undefined || dewpoint === undefined) {
+    return { error: '--temp and --dewpoint must be given together (both in °C).' };
+  }
+  const tempC = NUMBER_RE.test(temp.trim()) ? Number(temp.trim()) : Number.NaN;
+  const dewPointC = NUMBER_RE.test(dewpoint.trim()) ? Number(dewpoint.trim()) : Number.NaN;
+  const error = heatConditionsError(tempC, dewPointC);
+  return error ? { error } : { conditions: { tempC, dewPointC } };
+}
+
 export async function nextCommand(opts: {
   demo?: boolean;
   json?: boolean;
   note?: string;
   /** Today's resting HR (RACE-023): saved as today's check-in (demo: in memory only). */
   rhr?: string;
+  /** Today's air temperature, °C (RACE-022): heat-adjusts target paces. Not stored. */
+  temp?: string;
+  /** Today's dew point, °C (RACE-022). Not stored. */
+  dewpoint?: string;
 }): Promise<void> {
   const app = loadApp();
   const asOfDate = refNowIso(app.config, opts.demo);
@@ -46,6 +71,12 @@ export async function nextCommand(opts: {
     }
     todayRhr = parsed.bpm;
   }
+  const parsedConditions = parseConditions(opts.temp, opts.dewpoint);
+  if ('error' in parsedConditions) {
+    errorMsg(parsedConditions.error);
+    return;
+  }
+  const { conditions } = parsedConditions;
   const today = asOfDate.slice(0, 10);
 
   let profile: AthleteProfile = DEMO_PROFILE;
@@ -86,6 +117,7 @@ export async function nextCommand(opts: {
     asOfDate,
     dailyLoads,
     wellness,
+    conditions,
   });
   const workout = await suggestNextWorkout({
     context,
@@ -105,6 +137,7 @@ export async function nextCommand(opts: {
           daysToRace: context.daysToRace,
           planPhase: context.planPhase,
           readiness: context.readiness ?? null,
+          heat: context.heat ?? null,
           workout,
         },
         null,

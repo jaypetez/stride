@@ -15,6 +15,7 @@ import {
   demoNowIso,
   demoWellness,
   generatePlan,
+  heatConditionsError,
   latestAcwr,
   latestPmc,
   MAX_NOTE_LENGTH,
@@ -123,11 +124,30 @@ const RhrQuery = z
   .string()
   .regex(/^\d{2,3}$/, 'Expected a whole number of bpm')
   .refine((s) => WellnessDay.shape.restingHr.safeParse(Number(s)).success, 'Out of range (25-150)');
-const NextQuery = z.object({
-  demo: z.string().optional(),
-  note: Note.optional(),
-  rhr: RhrQuery.optional(),
-});
+/** A °C reading in a query string (RACE-022): an optionally signed decimal. */
+const CelsiusQuery = z.string().regex(/^-?\d{1,3}(?:\.\d{1,2})?$/, 'Expected a number of °C');
+/**
+ * `temp` + `dewpoint` (°C, RACE-022) heat-adjust target paces for this request
+ * only (never stored). Both or neither, and the dew point must not exceed the
+ * temperature (core's `heatConditionsError`).
+ */
+const NextQuery = z
+  .object({
+    demo: z.string().optional(),
+    note: Note.optional(),
+    rhr: RhrQuery.optional(),
+    temp: CelsiusQuery.optional(),
+    dewpoint: CelsiusQuery.optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (q.temp === undefined && q.dewpoint === undefined) return;
+    if (q.temp === undefined || q.dewpoint === undefined) {
+      ctx.addIssue({ code: 'custom', message: 'temp and dewpoint must be given together' });
+      return;
+    }
+    const error = heatConditionsError(Number(q.temp), Number(q.dewpoint));
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  });
 const WellnessQuery = z.object({ demo: z.string().optional(), rhr: RhrQuery.optional() });
 
 /**
@@ -348,7 +368,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return c.json({ metrics, analysis, disclaimer: analysis.disclaimer, flags: analysis.flags });
     })
     .get('/next', zValidator('query', NextQuery, onInvalid), async (c) => {
-      const { demo: demoQ, note, rhr } = c.req.valid('query');
+      const { demo: demoQ, note, rhr, temp, dewpoint } = c.req.valid('query');
       const demo = demoQ === 'true';
       const asOfDate = demo ? demoNow() : nowIso();
       const profile = demo ? DEMO_PROFILE : await loadProfile();
@@ -367,6 +387,9 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         asOfDate,
         dailyLoads,
         wellness,
+        ...(temp !== undefined && dewpoint !== undefined
+          ? { conditions: { tempC: Number(temp), dewPointC: Number(dewpoint) } }
+          : {}),
       });
       const workout = await suggestNextWorkout({ context, profile, note, deps });
       return c.json({
@@ -379,6 +402,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           daysToRace: context.daysToRace,
           planPhase: context.planPhase,
           readiness: context.readiness ?? null,
+          heat: context.heat ?? null,
         },
         workout,
         disclaimer: workout.disclaimer,

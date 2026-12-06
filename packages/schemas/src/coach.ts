@@ -33,6 +33,30 @@ export const FitnessSeed = z.object({
 export type FitnessSeed = z.infer<typeof FitnessSeed>;
 
 /**
+ * Heat-adjusted pacing (RACE-022), computed in core by `heatAdjustmentPct` from
+ * the athlete-supplied temperature and dew point (temperature + dew point in °F
+ * table). `pct` is the pace slowdown percent; `null` with `notRecommended` when
+ * the sum is above 180 °F (hard running not recommended).
+ */
+export const HeatAdjustment = z.object({
+  tempC: z.number(),
+  dewPointC: z.number(),
+  /** Temperature °F + dew point °F (1 dp). */
+  sumF: z.number(),
+  /** Pace slowdown percent (1 dp); null when `notRecommended`. */
+  pct: z.number().nullable(),
+  notRecommended: z.boolean(),
+});
+export type HeatAdjustment = z.infer<typeof HeatAdjustment>;
+
+/** The heat adjustment applied to a workout: the conditions plus the unadjusted pace. */
+export const WorkoutHeat = HeatAdjustment.extend({
+  /** The target pace before the heat adjustment (s/km), when the session had one. */
+  basePaceSecPerKm: z.number().optional(),
+});
+export type WorkoutHeat = z.infer<typeof WorkoutHeat>;
+
+/**
  * The pre-computed "facts" bundle handed to Claude. Every number here is
  * computed deterministically in core; the LLM only reasons over it.
  */
@@ -72,6 +96,11 @@ export const CoachContext = z.object({
    * The coach never sees the raw resting-HR series, only this.
    */
   readiness: Readiness.optional(),
+  /**
+   * Today's heat adjustment (RACE-022), when the athlete supplied temperature
+   * and dew point. The coach sees only these computed numbers.
+   */
+  heat: HeatAdjustment.optional(),
   notes: z.string().optional(),
 });
 export type CoachContext = z.infer<typeof CoachContext>;
@@ -90,6 +119,8 @@ export const WorkoutSuggestion = z.object({
   targetHrZone: z.number().int().optional(),
   targetTss: z.number().optional(),
   rationale: z.string(),
+  /** RACE-022: the heat adjustment applied to the target pace, when conditions were given. */
+  heat: WorkoutHeat.optional(),
 });
 export type WorkoutSuggestion = z.infer<typeof WorkoutSuggestion>;
 

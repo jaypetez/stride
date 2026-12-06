@@ -14,6 +14,7 @@ import {
   computeActivityLoad,
   daysBetween,
   fitnessSeed,
+  heatAdjustmentPct,
   latestAcwr,
   latestPmc,
   mpsToSecPerKm,
@@ -56,6 +57,12 @@ export interface BuildContextParams {
    * TSB/ACWR. Only the score and reasons enter the context, never the series.
    */
   wellness?: WellnessDay[];
+  /**
+   * Today's running conditions (RACE-022), supplied by the athlete. When given,
+   * the context gets the computed `heat` adjustment. Validate first with
+   * `heatConditionsError`: invalid conditions throw a RangeError.
+   */
+  conditions?: { tempC: number; dewPointC: number };
 }
 
 /**
@@ -126,6 +133,9 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
         acwrFlag: acwr?.flag,
       })
     : undefined;
+  const heat = params.conditions
+    ? heatAdjustmentPct(params.conditions.tempC, params.conditions.dewPointC)
+    : undefined;
 
   return {
     generatedAt: params.asOfDate ?? new Date().toISOString(),
@@ -141,5 +151,6 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
     planPhase: derivePhase(daysToRace),
     ...(seed ? { fitnessSeed: seed } : {}),
     ...(ready ? { readiness: ready } : {}),
+    ...(heat ? { heat } : {}),
   };
 }
