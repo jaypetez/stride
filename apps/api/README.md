@@ -36,7 +36,9 @@ curl -X POST http://localhost:8720/plan -H 'content-type: application/json' -d '
 | `POST /plan` | Generate a plan; body `{ race?, weeks?, start?, date?, note?, demo? }`. Saves plan + goal when not demo |
 | `GET /plan` | The saved plan, or `404` if none |
 | `GET /plan.ics` | The saved plan as an RFC 5545 calendar (`text/calendar`, one all-day event per session), or `404`; query `demo` renders the demo 10k plan read-only |
-| `POST /sync` | Sync Strava into the local store; returns the `SyncResult` |
+| `GET /shoes` | Shoe mileage against each shoe's retire limit (default 700 km; `warn` at >= 90%, `retire` at >= 100%); query `demo` |
+| `PATCH /shoes/:id` | Set a shoe's retire limit; body `{ retireLimitKm, demo? }`. Writes `shoes.json` unless `demo`; unknown id is `404` |
+| `POST /sync` | Sync Strava into the local store (and refresh the shoe ledger); returns the `SyncResult` |
 
 `GET /analyze/:id`, `GET /next`, `POST /plan`, `GET /plan.ics`, and `GET /pmc` accept `demo=true`
 (query) / `"demo": true` (body) to run on bundled fixtures.

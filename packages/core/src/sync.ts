@@ -1,5 +1,6 @@
 import { type Activity, AthleteProfile, SyncState } from '@stride/schemas';
 import { assertStravaConfigured, type StrideConfig } from './config';
+import { createLogger } from './log';
 import { toDateKey } from './science/dates';
 import {
   type AnchorRecalibration,
@@ -10,6 +11,13 @@ import {
   resolveRaceResults,
 } from './science/index';
 import { toDailyLoads } from './science/pmc';
+import {
+  accumulateShoeDistance,
+  applyStravaShoes,
+  parseStravaShoes,
+  removeActivitiesFromShoes,
+  type StravaShoeSummary,
+} from './shoes/index';
 import type { LocalStore } from './store/index';
 import type { FetchLike } from './strava/index';
 import { type SleepFn, StravaClient, StravaRateLimitError } from './strava/index';
@@ -25,6 +33,8 @@ const DEFAULT_BACKFILL_PAGES = 20;
 const DEFAULT_INCREMENTAL_PAGES = 2;
 const DEFAULT_ENRICH_COUNT = 15;
 
+const log = createLogger('sync');
+
 export type SyncMode = 'incremental' | 'backfill' | 'rebuild';
 
 export interface SyncResult {
@@ -38,6 +48,8 @@ export interface SyncResult {
   daysUpdated: number;
   /** Raw activities removed by deletion reconciliation. */
   deleted: number;
+  /** Shoes in the durable shoe ledger after this pass (RACE-021). */
+  shoes: number;
   anchors?: EstimatedAnchors;
   /** Durable race results that are races after user overrides (RACE-011). */
   races: number;
@@ -91,9 +103,11 @@ function oldestStartEpochSec(activities: Activity[]): number | undefined {
  *
  *   1. migration-seed the durable series from existing raw (upgrade safety);
  *   2. fetch (backfill newest→oldest, incremental via `after`, or rebuild);
- *   3. enrich recent runs with streams (run-only, budgeted);
+ *   3. enrich recent runs with streams (run-only, budgeted); fetch the shoe
+ *      list from `/athlete` (best-effort);
  *   4. merge into retained raw (preserving prior streams) + prune raw > 7 days;
- *   5. reconcile deletions within the fetched window (backfill/rebuild/opt-in);
+ *   5. reconcile deletions within the fetched window (backfill/rebuild/opt-in),
+ *      then update the durable shoe ledger (RACE-021);
  *   6. recompute + upsert the durable daily-load series, then score races and
  *      upsert the durable race results (overrides untouched) and recalibrate
  *      anchors from a race that beats them;
@@ -171,6 +185,11 @@ async function runSync(
   }
   if (fetch.rateLimited) params.onRateLimit?.();
 
+  // (3b) Shoe list (RACE-021) from `/athlete`, best-effort: a failure here
+  // (rate limit, network) must never fail the sync. The ledger then keeps its
+  // last shoe list and still accumulates runs for known shoes.
+  const stravaShoes = rateLimited ? undefined : await fetchStravaShoes(client);
+
   // (4) Merge new summaries into retained raw (preserving prior streams) and
   // enforce the 7-day raw cache limit.
   const startRaw = mode === 'rebuild' ? [] : existingRaw;
@@ -217,6 +236,15 @@ async function runSync(
       retained = kept;
     }
   }
+
+  // (5b) Shoe ledger (RACE-021): refresh the shoe list from Strava, count every
+  // retained activity into its shoe (keyed by activity id, so re-syncing never
+  // double-counts), and un-count activities deleted upstream. This runs before
+  // the next prune, so each run is in the durable ledger before its raw expires.
+  const ledger = await store.updateShoes((shoes) => {
+    const refreshed = stravaShoes ? applyStravaShoes(shoes, stravaShoes, fetchedAt) : shoes;
+    return removeActivitiesFromShoes(accumulateShoeDistance(refreshed, retained), deletedIds);
+  });
 
   // (6) Recompute + upsert the durable daily-load series. ORDERING IS
   // LOAD-BEARING: this runs every sync for every still-live day, so a day's
@@ -337,11 +365,24 @@ async function runSync(
     mode,
     daysUpdated: recomputed.length,
     deleted,
+    shoes: ledger.length,
     anchors,
     races: resolvedRaces.filter((r) => r.isRace).length,
     anchorRecalibration: recalibration ?? undefined,
     rateLimit: client.getRateLimitStatus(),
   };
+}
+
+/** Strava's shoe list from `/athlete`, or undefined when it can't be had. */
+async function fetchStravaShoes(client: StravaClient): Promise<StravaShoeSummary[] | undefined> {
+  try {
+    return parseStravaShoes(await client.getAthlete());
+  } catch (err) {
+    log.warn('could not refresh the shoe list from Strava; keeping the stored one', {
+      error: err instanceof Error ? err.name : 'unknown',
+    });
+    return undefined;
+  }
 }
 
 interface FetchOutcome {

@@ -141,7 +141,46 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     },
     ...overrides,
   });
-  const fixtures = { pmc, activity, analyze, next, plan, wellness };
+  const shoe = (overrides: Record<string, unknown> = {}) => ({
+    id: 'g10001',
+    name: 'Daily trainer',
+    primary: true,
+    retired: false,
+    retireLimitKm: 700,
+    distanceKm: 652.4,
+    distanceSource: 'strava',
+    ledgerKm: 30.7,
+    activityCount: 3,
+    stravaDistanceKm: 652.4,
+    fraction: 0.932,
+    percent: 93,
+    remainingKm: 47.6,
+    status: 'warn',
+    ...overrides,
+  });
+  const shoes = (
+    list = [
+      shoe(),
+      shoe({
+        id: 'g10002',
+        name: 'Race flats',
+        primary: false,
+        distanceKm: 36.1,
+        distanceSource: 'ledger',
+        stravaDistanceKm: null,
+        retireLimitKm: 400,
+        fraction: 0.09,
+        percent: 9,
+        remainingKm: 363.9,
+        status: 'ok',
+      }),
+    ],
+  ) => ({
+    shoes: list,
+    defaultRetireLimitKm: 700,
+    warnFraction: 0.9,
+  });
+  const fixtures = { pmc, activity, analyze, next, plan, wellness, shoe, shoes };
   const mockApi = {
     health: vi.fn(),
     profile: vi.fn(),
@@ -152,6 +191,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     plan: vi.fn(),
     wellness: vi.fn(),
     checkIn: vi.fn(),
+    shoes: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -181,6 +221,7 @@ beforeEach(() => {
   mockApi.plan.mockResolvedValue(fixtures.plan());
   mockApi.wellness.mockResolvedValue(fixtures.wellness());
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
+  mockApi.shoes.mockResolvedValue(fixtures.shoes());
 });
 
 function renderApp() {
@@ -552,5 +593,52 @@ describe('heat-adjusted paces (RACE-022)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Dew point cannot be higher/);
     expect(tempBox()).toHaveAttribute('aria-invalid', 'true');
     expect(mockApi.next).not.toHaveBeenCalledWith(true, '', undefined, expect.anything());
+  });
+});
+
+describe('shoes card (RACE-021)', () => {
+  it('shows each shoe with a labelled progress bar and a retire-soon warning', async () => {
+    renderApp();
+    const shoesCard = card('Shoes');
+    const bars = await within(shoesCard).findAllByRole('progressbar');
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toHaveAccessibleName('Daily trainer');
+    expect(bars[0]).toHaveAttribute('aria-valuetext', '652.4 of 700 km (93%)');
+    expect(within(shoesCard).getByText('Retire soon')).toBeInTheDocument();
+    expect(within(shoesCard).getByRole('status')).toHaveTextContent(
+      'Daily trainer is close to its retirement distance.',
+    );
+    const links = within(shoesCard).getAllByRole('link', { name: 'View on Strava' });
+    expect(links[0]).toHaveAttribute('href', 'https://www.strava.com/shoes/10001');
+    expect(mockApi.shoes).toHaveBeenCalledWith(true);
+  });
+
+  it('shows the empty state when no shoes are synced', async () => {
+    mockApi.shoes.mockResolvedValue(fixtures.shoes([]));
+    renderApp();
+    expect(await within(card('Shoes')).findByText(/No shoes yet/)).toBeInTheDocument();
+  });
+
+  it('flags a shoe past its limit as "Retire"', async () => {
+    mockApi.shoes.mockResolvedValue(
+      fixtures.shoes([
+        fixtures.shoe({
+          distanceKm: 720,
+          fraction: 1.029,
+          percent: 102,
+          remainingKm: 0,
+          status: 'retire',
+        }),
+      ]),
+    );
+    renderApp();
+    const shoesCard = card('Shoes');
+    const bar = await within(shoesCard).findByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuenow', '700');
+    expect(within(shoesCard).getByText('Retire')).toBeInTheDocument();
+    expect(within(shoesCard).getByText('Limit reached')).toBeInTheDocument();
+    expect(within(shoesCard).getByRole('status')).toHaveTextContent(
+      'has reached its retirement distance',
+    );
   });
 });

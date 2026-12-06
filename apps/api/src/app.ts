@@ -14,6 +14,7 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoShoes,
   demoWellness,
   FORM_BANDS,
   generatePlan,
@@ -27,11 +28,14 @@ import {
   resolveNowIso,
   restingHrTrend,
   ScreeningAnswers,
+  ShoeError,
   STRIDE_CORE_VERSION,
   StravaApiError,
   StravaRateLimitError,
   SyncLockError,
   screenReadiness,
+  setShoeRetireLimit,
+  shoesReport,
   suggestNextWorkout,
   syncStrava,
   toDailyLoads,
@@ -46,6 +50,7 @@ import {
   IsoDate,
   PlanKind,
   RaceGoal,
+  ShoeRetireLimitKm,
   type TrainingPlan,
   WellnessDay,
 } from '@stride/schemas';
@@ -165,6 +170,15 @@ const WellnessBody = WellnessDay.extend({
 });
 
 /**
+ * Set a shoe's retirement distance (RACE-021). Live calls write `shoes.json`;
+ * `demo: true` is read-only: the change is applied to the demo shoes in memory.
+ */
+const ShoePatchBody = z.object({
+  retireLimitKm: ShoeRetireLimitKm,
+  demo: z.boolean().optional(),
+});
+
+/**
  * zValidator failure hook. By default a validation failure returns a bare `400`
  * that BYPASSES `onError`; this routes it through the same `{ error, requestId }`
  * envelope (with the `x-request-id` header the request-id middleware sets).
@@ -278,6 +292,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       if (err instanceof StravaApiError)
         return c.json({ error: 'Upstream Strava request failed', requestId }, 502);
       if (err instanceof SyncLockError) return c.json({ error: err.message, requestId }, 409);
+      if (err instanceof ShoeError)
+        return c.json({ error: err.message, requestId }, err.code === 'not_found' ? 404 : 400);
       // Framework-raised client errors (e.g. a malformed JSON body → 400) keep
       // their status instead of being reported as a server fault.
       if (err instanceof HTTPException && err.status < 500)
@@ -496,6 +512,23 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         ? upsertWellnessDay(demoWellness(asOf), day)
         : await store.upsertWellness(day);
       return c.json({ day, saved: !demo, ...(await wellnessView(demo, asOf, wellness)) });
+    })
+    // RACE-021: shoe mileage with retire-soon warnings. Demo is read-only.
+    .get('/shoes', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      const shoes = demo ? demoShoes(demoNow()) : await store.loadShoes();
+      return c.json(shoesReport(shoes));
+    })
+    .patch('/shoes/:id', zValidator('json', ShoePatchBody, onInvalid), async (c) => {
+      const id = c.req.param('id');
+      const { retireLimitKm, demo: demoFlag } = c.req.valid('json');
+      const demo = demoFlag ?? false;
+      const shoes = demo
+        ? setShoeRetireLimit(demoShoes(demoNow()), id, retireLimitKm)
+        : await store.updateShoes((current) => setShoeRetireLimit(current, id, retireLimitKm));
+      const report = shoesReport(shoes);
+      const shoe = report.shoes.find((s) => s.id === id);
+      return c.json({ saved: !demo, shoe, ...report });
     })
     .get('/plan', async (c) => {
       const plan = await store.loadPlan();

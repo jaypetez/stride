@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./science": "./src/science/index.ts",
+    "./shoes": "./src/shoes/index.ts",
     "./strava": "./src/strava/index.ts",
     "./coach": "./src/coach/index.ts",
     "./ics": "./src/coach/ics.ts",

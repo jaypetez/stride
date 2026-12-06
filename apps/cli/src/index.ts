@@ -7,6 +7,7 @@ import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
 import { planCommand } from './commands/plan';
 import { disconnectCommand, profileCommand } from './commands/profile';
+import { shoesCommand } from './commands/shoes';
 import { syncCommand } from './commands/sync';
 import { wellnessAddCommand } from './commands/wellness';
 import { errorMsg } from './ui';
@@ -128,6 +129,16 @@ wellness
     run((opts: { rhr: string; hrv?: string; sleep?: string; date?: string; json?: boolean }) =>
       wellnessAddCommand(opts),
     ),
+  );
+
+program
+  .command('shoes')
+  .description("Shoe mileage against each shoe's retirement distance (warns at 90%)")
+  .option('--demo', 'use bundled demo data (no credentials needed)')
+  .option('--set-limit <id-and-km...>', "set a shoe's retirement distance: --set-limit <id> <km>")
+  .option('--json', 'output machine-readable JSON')
+  .action(
+    run((opts: { demo?: boolean; setLimit?: string[]; json?: boolean }) => shoesCommand(opts)),
   );
 
 program

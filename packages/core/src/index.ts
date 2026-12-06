@@ -12,6 +12,7 @@ export * from './config';
 export * from './fixtures';
 export * from './log';
 export * from './science/index';
+export * from './shoes/index';
 export * from './store/index';
 export * from './strava/index';
 export * from './sync';

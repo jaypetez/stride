@@ -17,6 +17,7 @@ import { PlanCard } from './components/PlanCard';
 import { PoweredByStrava } from './components/PoweredByStrava';
 import { RhrSparkline } from './components/RhrSparkline';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
+import { ShoeList } from './components/ShoeList';
 import { Skeleton } from './components/Skeleton';
 import { StatGrid, StatTile, type StatTone } from './components/StatTile';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -127,6 +128,7 @@ export function App() {
         <VolumeCard demo={demo} />
         <ZonesCard demo={demo} note={note} />
         <ActivitiesCard demo={demo} />
+        <ShoesCard demo={demo} />
         <PlanCard demo={demo} note={note} />
       </main>
 
@@ -511,6 +513,43 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
           <p>{data.analysis.explanation}</p>
           <Disclaimer text={data.disclaimer} />
         </div>
+      )}
+    </Card>
+  );
+}
+
+/** Shoes (RACE-021): mileage against each shoe's retirement distance. */
+function ShoesCard({ demo }: { demo: boolean }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['shoes', demo],
+    queryFn: () => api.shoes(demo),
+  });
+  const soon = data?.shoes.filter((s) => s.status !== 'ok' && !s.retired) ?? [];
+  return (
+    <Card title="Shoes" icon="sneaker" wide busy={isLoading}>
+      {isLoading && <Skeleton />}
+      {error && <ErrorText error={error} />}
+      {data && data.shoes.length === 0 && (
+        <EmptyState art={shoeArt}>No shoes yet. Add them on Strava, then sync.</EmptyState>
+      )}
+      {data && data.shoes.length > 0 && (
+        <>
+          {soon.length > 0 && (
+            <p className="warn shoe-alert" role="status">
+              {soon.length > 1
+                ? `${soon.length} shoes are at or near their retirement distance.`
+                : soon[0].status === 'retire'
+                  ? `${soon[0].name} has reached its retirement distance.`
+                  : `${soon[0].name} is close to its retirement distance.`}
+            </p>
+          )}
+          <ShoeList shoes={data.shoes} />
+          <p className="muted shoe-note">
+            Warns at {Math.round(data.warnFraction * 100)}% of each shoe's limit (default{' '}
+            {data.defaultRetireLimitKm} km). Change a limit with{' '}
+            <code>stride shoes --set-limit &lt;id&gt; &lt;km&gt;</code>. Shoe data from Strava.
+          </p>
+        </>
       )}
     </Card>
   );

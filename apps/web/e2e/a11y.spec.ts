@@ -36,6 +36,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('img', { name: /Performance management chart/ })).toBeVisible();
       await expect(card(page, 'Next workout').locator('.disclaimer')).toBeVisible();
       await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
+      await expect(card(page, 'Shoes').getByRole('progressbar').first()).toBeVisible();
       await expectNoSeriousViolations(page);
     });
 

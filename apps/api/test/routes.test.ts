@@ -7,11 +7,13 @@ import {
   demoHistory,
   LocalStore,
   loadConfig,
+  ShoeError,
   StravaApiError,
   StravaRateLimitError,
   SyncLockError,
   toDailyLoads,
 } from '@stride/core';
+import { Shoe } from '@stride/schemas';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app';
 
@@ -85,6 +87,8 @@ const json = (body: unknown) => ({
   headers: { 'content-type': 'application/json' },
   body: typeof body === 'string' ? body : JSON.stringify(body),
 });
+
+const patch = (body: unknown) => ({ ...json(body), method: 'PATCH' });
 
 /** Assert the standard `{ error, requestId }` envelope + matching header. */
 async function expectEnvelope(res: Response, status: number, error?: RegExp) {
@@ -555,6 +559,93 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /shoes': {
+    success: {
+      'demo: two shoes, one near retirement': async () => {
+        const res = await (await emptyApp()).request('/shoes?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.defaultRetireLimitKm).toBe(700);
+        expect(body.shoes).toHaveLength(2);
+        expect(body.shoes[0]).toMatchObject({ name: 'Daily trainer', status: 'warn', percent: 93 });
+        expect(body.shoes[1].status).toBe('ok');
+      },
+      'live: the stored ledger (empty store: no shoes)': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        expect(((await (await app.request('/shoes')).json()) as any).shoes).toEqual([]);
+        await store.saveShoes([
+          Shoe.parse({ id: 'g1', name: 'Pegasus', stravaDistanceKm: 710, ledger: { a1: 9 } }),
+        ]);
+        const body = (await (await app.request('/shoes')).json()) as any;
+        expect(body.shoes[0]).toMatchObject({ id: 'g1', status: 'retire', distanceKm: 710 });
+      },
+    },
+    failure: {
+      'a store failure is a 500 envelope': async () => {
+        const store = await tempStore();
+        Object.assign(store, {
+          loadShoes: async () => {
+            throw new Error('disk on fire');
+          },
+        });
+        const app = buildApp({ config, store, llm: null });
+        await expectEnvelope(await app.request('/shoes'), 500, /Internal Server Error/);
+      },
+    },
+  },
+
+  'PATCH /shoes/:id': {
+    success: {
+      'live: writes the retire limit to the store': async () => {
+        const store = await tempStore();
+        await store.saveShoes([Shoe.parse({ id: 'g1', name: 'Pegasus', stravaDistanceKm: 450 })]);
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/shoes/g1', patch({ retireLimitKm: 480 }));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({
+          saved: true,
+          shoe: { id: 'g1', retireLimitKm: 480, status: 'warn' },
+        });
+        expect((await store.loadShoes())[0].retireLimitKm).toBe(480);
+      },
+      'demo: read-only — applied in memory, nothing written': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/shoes/g10001', patch({ retireLimitKm: 1000, demo: true }));
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ saved: false, shoe: { retireLimitKm: 1000, status: 'ok' } });
+        expect(await store.loadShoes()).toEqual([]);
+      },
+    },
+    failure: {
+      'an unknown shoe is a 404 envelope': async () => {
+        const app = await emptyApp();
+        await expectEnvelope(
+          await app.request('/shoes/nope', patch({ retireLimitKm: 500 })),
+          404,
+          /No shoe with id/,
+        );
+      },
+      'an invalid limit is a 400 envelope and nothing is saved': async () => {
+        const store = await tempStore();
+        await store.saveShoes([Shoe.parse({ id: 'g1', name: 'Pegasus' })]);
+        const app = buildApp({ config, store, llm: null });
+        for (const bad of [
+          {},
+          { retireLimitKm: 0 },
+          { retireLimitKm: -1 },
+          { retireLimitKm: 'x' },
+          { retireLimitKm: 9000 },
+        ]) {
+          await expectEnvelope(await app.request('/shoes/g1', patch(bad)), 400, /Invalid request/);
+        }
+        expect((await store.loadShoes())[0].retireLimitKm).toBe(700);
+      },
+    },
+  },
+
   'POST /sync': {
     success: {
       'returns the sync result': async () => {
@@ -600,6 +691,13 @@ describe('onError status mapping', () => {
     ['StravaRateLimitError', () => new StravaRateLimitError(undefined), 429, /rate limit/],
     ['StravaApiError', () => new StravaApiError(500, 'upstream exploded'), 502, /^Upstream Strava/],
     ['SyncLockError', () => new SyncLockError('locked'), 409, /locked/],
+    ['ShoeError not_found', () => new ShoeError('No shoe', 'not_found'), 404, /No shoe/],
+    [
+      'ShoeError invalid_limit',
+      () => new ShoeError('Bad limit', 'invalid_limit'),
+      400,
+      /Bad limit/,
+    ],
     ['a generic Error', () => new Error('kaboom'), 500, /^Internal Server Error$/],
     ['an Error with no message', () => new Error(''), 500, /Internal Server Error/],
   ];
