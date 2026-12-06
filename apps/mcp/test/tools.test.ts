@@ -1,9 +1,22 @@
 import os from 'node:os';
 import path from 'node:path';
-import { COACH_TOOLS, LocalStore, loadConfig, runCoachTool } from '@stride/core';
+import {
+  COACH_TOOLS,
+  demoPersonalRecords,
+  LocalStore,
+  loadConfig,
+  runCoachTool,
+} from '@stride/core';
 import { describe, expect, it } from 'vitest';
 import type { McpState } from '../src/state';
-import { buildProvider, factTool, toolAnalyze, toolNext, toolPlan } from '../src/tools';
+import {
+  buildProvider,
+  factTool,
+  toolAnalyze,
+  toolNext,
+  toolPersonalRecords,
+  toolPlan,
+} from '../src/tools';
 
 function makeState(): McpState {
   const dir = path.join(os.tmpdir(), `stride-mcp-test-${process.pid}-${Date.now()}`);
@@ -125,5 +138,15 @@ describe('MCP demo anchoring and plan rejection (AUD-003/AUD-008)', () => {
     expect(plan.endDate).toBe('2026-08-30');
     expect(r.text).toMatch(/^6-week/);
     expect(r.isError).toBeUndefined();
+  });
+});
+
+describe('MCP get_personal_records (RACE-013)', () => {
+  it('demo returns the deterministic PR table with a one-line summary', async () => {
+    const r = await toolPersonalRecords(makeState(), true);
+    expect(r.text).toMatch(
+      /^5 personal records: 400 m .*5k 20:35, Half marathon 1:36:05\. New: 400 m, 1 km, 1 mile\.$/,
+    );
+    expect(r.data).toEqual(demoPersonalRecords('2026-07-09T00:00:00Z'));
   });
 });

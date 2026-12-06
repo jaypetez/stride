@@ -1,12 +1,16 @@
-import { type Activity, AthleteProfile, SyncState } from '@stride/schemas';
+import { type Activity, AthleteProfile, type PrDistance, SyncState } from '@stride/schemas';
 import { assertStravaConfigured, type StrideConfig } from './config';
 import { createLogger } from './log';
 import { toDateKey } from './science/dates';
 import {
   type AnchorRecalibration,
+  activitySegmentEfforts,
+  buildPersonalRecords,
   detectRaceResults,
   type EstimatedAnchors,
   estimateAnchors,
+  newPersonalRecords,
+  raceEfforts,
   recalibrateAnchorsFromRaces,
   resolveRaceResults,
 } from './science/index';
@@ -53,6 +57,8 @@ export interface SyncResult {
   anchors?: EstimatedAnchors;
   /** Durable race results that are races after user overrides (RACE-011). */
   races: number;
+  /** Distances whose personal record changed this pass (RACE-013), shortest first. */
+  newPrs: PrDistance[];
   /** Set when a race beat the VDOT anchor and recalibrated it this pass. */
   anchorRecalibration?: AnchorRecalibration;
   rateLimit?: RateLimitStatus;
@@ -313,6 +319,23 @@ async function runSync(
   );
   const resolvedRaces = resolveRaceResults(raceResults, overrides);
 
+  // (6c) Personal records (RACE-013). Store each streamed run's per-distance
+  // segment efforts durably before the raw streams expire, then fold the PR
+  // table before/after to report which distances got a new PR this pass.
+  const priorEfforts = await store.loadBestEfforts();
+  const prsBefore = buildPersonalRecords(
+    [...priorEfforts, ...raceEfforts(resolveRaceResults(priorResults, overrides))],
+    fetchedAt,
+  );
+  const streamed = retained.filter((a) => RUN_TYPES.has(a.sportType) && a.streams?.distance);
+  const efforts = await store.upsertBestEfforts(
+    streamed.flatMap(activitySegmentEfforts),
+    streamed.map((a) => a.id),
+    deletedIds,
+  );
+  const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], fetchedAt);
+  const newPrs = newPersonalRecords(prsBefore, prsAfter);
+
   // A race that beats the current VDOT anchor recalibrates it (documented in
   // `recalibrateAnchorsFromRaces`: recent, confirmed-after-overrides races only).
   const recalibration = recalibrateAnchorsFromRaces(currentProfile, resolvedRaces, fetchedAt);
@@ -368,6 +391,7 @@ async function runSync(
     shoes: ledger.length,
     anchors,
     races: resolvedRaces.filter((r) => r.isRace).length,
+    newPrs,
     anchorRecalibration: recalibration ?? undefined,
     rateLimit: client.getRateLimitStatus(),
   };

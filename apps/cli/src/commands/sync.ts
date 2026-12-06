@@ -52,6 +52,8 @@ export async function syncCommand(opts: {
     if (result.pruned > 0)
       dim(`Pruned ${result.pruned} Strava activities past the 7-day cache limit.`);
     if (result.deleted > 0) dim(`Reconciled ${result.deleted} activities deleted on Strava.`);
+    if (result.newPrs.length > 0)
+      success(`New personal record: ${result.newPrs.join(', ')}. Run \`stride prs\`.`);
     if (result.shoes > 0) dim(`Shoe ledger: ${result.shoes} shoes (see \`stride shoes\`).`);
     const rl = result.rateLimit;
     if (rl)

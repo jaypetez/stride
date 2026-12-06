@@ -2,10 +2,13 @@ import {
   type Activity,
   type ActivityStreams,
   type AthleteProfile,
+  type PersonalRecords,
   RaceGoal,
   type WellnessDay,
 } from '@stride/schemas';
+import { personalRecordsFrom } from './science/best-efforts';
 import { addDays, toDateKey } from './science/dates';
+import { detectRaceResults, resolveRaceResults } from './science/race';
 
 /**
  * Deterministic synthetic data so `stride analyze --demo` and the test suite can
@@ -245,4 +248,21 @@ function demoRace(spec: {
     trainer: false,
     manual: false,
   };
+}
+
+/**
+ * The demo personal-records table (RACE-013) as of `nowIso` (default
+ * {@link DEMO_NOW_ISO}). The bundled history is summaries only (no streams), so
+ * its PRs come from the two demo races (the parkrun 5k and the half marathon,
+ * found by the race scorer); the streamed demo activity (2026-07-08) supplies
+ * the short-distance segment PRs (400 m, 1 km, 1 mile), which are "new" on the
+ * demo "today". Deterministic for a given `nowIso`.
+ */
+export function demoPersonalRecords(nowIso: string = DEMO_NOW_ISO): PersonalRecords {
+  const history = demoHistory();
+  const races = resolveRaceResults(
+    detectRaceResults(history, { profile: DEMO_PROFILE }, DEMO_NOW_ISO),
+    [],
+  );
+  return personalRecordsFrom([...history, demoActivity()], races, nowIso);
 }

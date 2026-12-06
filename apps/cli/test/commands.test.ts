@@ -9,6 +9,7 @@ import { doctorCommand } from '../src/commands/doctor';
 import { nextCommand } from '../src/commands/next';
 import { planCommand } from '../src/commands/plan';
 import { disconnectCommand, profileCommand } from '../src/commands/profile';
+import { prsCommand } from '../src/commands/prs';
 import { parseSetLimit, shoesCommand } from '../src/commands/shoes';
 import { wellnessAddCommand } from '../src/commands/wellness';
 
@@ -438,5 +439,65 @@ describe('disconnectCommand', () => {
 
     await expect(disconnectCommand({})).resolves.toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('prsCommand (RACE-013)', () => {
+  it('--demo --json prints the deterministic demo PR table', async () => {
+    await prsCommand({ demo: true, json: true });
+    const t = lastJson();
+    expect(t.asOf).toBe('2026-07-09');
+    expect(t.records.map((r: { distance: string }) => r.distance)).toEqual([
+      '400m',
+      '1k',
+      '1mi',
+      '5k',
+      'half',
+    ]);
+    expect(t.missing).toEqual(['10k', 'marathon']);
+  });
+
+  it('--demo prints a table with NEW PR highlights and the missing distances', async () => {
+    await prsCommand({ demo: true });
+    const out = output();
+    expect(out).toContain('Personal records');
+    expect(out).toContain('20:35');
+    expect(out).toContain('1:36:05');
+    expect(out).toContain('NEW PR');
+    expect(out).toContain('No effort yet: 10k, marathon');
+  });
+
+  it('live reads the durable ledger, showing history; empty store says so', async () => {
+    await prsCommand({});
+    expect(output()).toContain('No personal records yet');
+    const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
+    const e = {
+      distance: '1k' as const,
+      meters: 1000,
+      method: 'segment' as const,
+      activityName: 'Run',
+      startOffsetSec: 0,
+    };
+    await store.upsertBestEfforts([
+      {
+        ...e,
+        activityId: 'a',
+        timeSec: 250,
+        date: '2026-06-01',
+        startDate: '2026-06-01T07:00:00Z',
+      },
+      {
+        ...e,
+        activityId: 'b',
+        timeSec: 240,
+        date: '2026-06-20',
+        startDate: '2026-06-20T07:00:00Z',
+      },
+    ]);
+    await prsCommand({});
+    expect(output()).toContain('history: 4:10 (2026-06-01)');
+    expect(output()).toContain('(-0:10)');
+    await prsCommand({ json: true });
+    expect(lastJson().records[0].history).toHaveLength(2);
   });
 });

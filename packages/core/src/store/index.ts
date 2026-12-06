@@ -5,6 +5,8 @@ import {
   Activity,
   AthleteProfile,
   DailyLoad,
+  PersonalBestEffort,
+  type PersonalRecords,
   RaceGoal,
   RaceOverride,
   RaceResult,
@@ -16,6 +18,7 @@ import {
   WellnessDay,
 } from '@stride/schemas';
 import { createLogger } from '../log';
+import { buildPersonalRecords, raceEfforts } from '../science/best-efforts';
 import { resolveRaceResults } from '../science/race';
 import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
@@ -334,6 +337,56 @@ export class LocalStore {
       this.loadRaceOverrides(),
     ]);
     return resolveRaceResults(results, overrides);
+  }
+
+  // --- Best efforts (RACE-013): durable per-activity segment efforts, outlive the raw prune ---
+  async loadBestEfforts(): Promise<PersonalBestEffort[]> {
+    const raw = await this.readJson<unknown[]>('best-efforts.json');
+    if (!raw) return [];
+    return raw.map((e) => PersonalBestEffort.parse(e));
+  }
+
+  /**
+   * Merge freshly computed segment efforts into the durable set, keyed by
+   * activity. Every id in `authoritativeIds` (runs re-scanned this pass, still
+   * holding streams) has its old efforts replaced by `recomputed`'s; `removedIds`
+   * (deleted upstream) are dropped; efforts of already-pruned activities are
+   * kept. This is what keeps PR history past the 7-day raw cache.
+   */
+  async upsertBestEfforts(
+    recomputed: PersonalBestEffort[],
+    authoritativeIds: Iterable<string> = [],
+    removedIds: Iterable<string> = [],
+  ): Promise<PersonalBestEffort[]> {
+    const drop = new Set([
+      ...authoritativeIds,
+      ...removedIds,
+      ...recomputed.map((e) => e.activityId),
+    ]);
+    const merged = [
+      ...(await this.loadBestEfforts()).filter((e) => !drop.has(e.activityId)),
+      ...recomputed,
+    ].sort(
+      (a, b) =>
+        a.startDate.localeCompare(b.startDate) ||
+        a.activityId.localeCompare(b.activityId) ||
+        a.meters - b.meters,
+    );
+    await this.writeJson('best-efforts.json', merged);
+    return merged;
+  }
+
+  /**
+   * The personal-records table (RACE-013) as of `asOf`: a fold over the durable
+   * segment efforts plus whole-race times from the race results with user
+   * overrides applied, so a rejected race stops counting immediately.
+   */
+  async loadPersonalRecords(asOf: string): Promise<PersonalRecords> {
+    const [efforts, races] = await Promise.all([
+      this.loadBestEfforts(),
+      this.loadResolvedRaceResults(),
+    ]);
+    return buildPersonalRecords([...efforts, ...raceEfforts(races)], asOf);
   }
 
   // --- Sync bookkeeping (durable process metadata, no Strava content) ---
