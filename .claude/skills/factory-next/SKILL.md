@@ -1,6 +1,6 @@
 ---
 name: factory-next
-description: Pull the next unblocked Stride factory issue from GitHub, implement it in an isolated worktree, prove it with the offline gates, and open a signed-off PR. Optional argument is a workstream (cloud, android, social, chat, integrations, engine, coach, quality, security, release, governance) or an issue number.
+description: Pull the next unblocked Stride factory issue from GitHub, implement it in an isolated worktree, prove it with the offline gates, and open a signed-off PR. Optional argument is a workstream (cloud, android, social, chat, integrations, engine, coach, races, quality, security, release, governance) or an issue number.
 ---
 
 # /factory-next: work one factory issue to a green PR
