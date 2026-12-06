@@ -134,6 +134,49 @@ describe('nextCommand', () => {
     expect(process.exitCode).toBe(1);
     expect(err.mock.calls.flat().join(' ')).toMatch(/--rhr must be a whole number/);
   });
+
+  it('--temp/--dewpoint heat-adjusts the target pace and reports the % applied (RACE-022)', async () => {
+    await nextCommand({ demo: true, json: true });
+    const cool = lastJson();
+    expect(cool.heat).toBeNull();
+    await nextCommand({ demo: true, json: true, temp: '30', dewpoint: '20' });
+    const warm = lastJson();
+    expect(warm.heat).toMatchObject({ sumF: 154, pct: 5.1, notRecommended: false });
+    expect(warm.workout.heat).toMatchObject({
+      pct: 5.1,
+      basePaceSecPerKm: cool.workout.targetPaceSecPerKm,
+    });
+    expect(warm.workout.targetPaceSecPerKm).toBe(
+      Math.round(cool.workout.targetPaceSecPerKm * 1.051),
+    );
+    // Human output shows the adjusted pace with the percentage.
+    await nextCommand({ demo: true, temp: '30', dewpoint: '20' });
+    expect(output()).toMatch(/heat-adjusted \+5\.1%/);
+  });
+
+  it('extreme heat drops the pace target and raises the heat warning', async () => {
+    await nextCommand({ demo: true, json: true, temp: '40', dewpoint: '30' });
+    const out = lastJson();
+    expect(out.heat).toMatchObject({ notRecommended: true, pct: null });
+    expect(out.workout.targetPaceSecPerKm).toBeUndefined();
+    expect(out.workout.flags.join(' ')).toMatch(/Heat warning/);
+  });
+
+  it('rejects a lone --temp and a dew point above the temperature', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await nextCommand({ demo: true, json: true, temp: '25' });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+    await nextCommand({ demo: true, json: true, temp: '20', dewpoint: '24' });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+    await nextCommand({ demo: true, json: true, temp: 'hot', dewpoint: '10' });
+    expect(process.exitCode).toBe(1);
+    const msgs = err.mock.calls.flat().join(' ');
+    expect(msgs).toMatch(/must be given together/);
+    expect(msgs).toMatch(/Dew point cannot be higher/);
+    expect(msgs).toMatch(/Temperature must be/);
+  });
 });
 
 describe('wellnessAddCommand', () => {

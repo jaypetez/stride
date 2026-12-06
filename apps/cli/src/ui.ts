@@ -101,7 +101,27 @@ export function printMetrics(activity: Activity, m: ActivityMetrics): void {
 export function printWorkout(w: WorkoutSuggestion): void {
   heading(`Next: ${w.title}`);
   if (w.targetDurationSec) row('Duration', formatDuration(w.targetDurationSec));
-  if (w.targetPaceSecPerKm) row('Target pace', formatPace(w.targetPaceSecPerKm));
+  if (w.targetPaceSecPerKm) {
+    // RACE-022: show the heat-adjusted pace with the % applied and the cool-weather pace.
+    const pct = w.heat?.pct;
+    const base = w.heat?.basePaceSecPerKm;
+    row(
+      'Target pace',
+      pct && base
+        ? `${formatPace(w.targetPaceSecPerKm)} (heat-adjusted +${pct}%, from ${formatPace(base)})`
+        : formatPace(w.targetPaceSecPerKm),
+    );
+  }
+  if (w.heat) {
+    row(
+      'Conditions',
+      `${w.heat.tempC}°C, dew point ${w.heat.dewPointC}°C (sum ${w.heat.sumF}°F): ${
+        w.heat.notRecommended
+          ? 'hard running not recommended, run by effort'
+          : `paces +${w.heat.pct}%`
+      }`,
+    );
+  }
   if (w.targetHrZone) row('Target HR zone', `Z${w.targetHrZone}`);
   if (w.targetTss) row('Estimated load', `${w.targetTss} TSS`);
   console.log(`\n  ${w.description}`);

@@ -93,10 +93,22 @@ program
   .option('--demo', 'use bundled demo data (no credentials needed)')
   .option('--note <text>', 'how you feel (screened for safety red flags, e.g. "chest pain")')
   .option('--rhr <bpm>', "this morning's resting HR: saved as today's check-in (demo: not saved)")
+  .option(
+    '--temp <c>',
+    "today's air temperature, °C: heat-adjusts target paces (use with --dewpoint)",
+  )
+  .option('--dewpoint <c>', "today's dew point, °C (use with --temp; not above the temperature)")
   .option('--json', 'output machine-readable JSON')
   .action(
-    run((opts: { demo?: boolean; json?: boolean; note?: string; rhr?: string }) =>
-      nextCommand(opts),
+    run(
+      (opts: {
+        demo?: boolean;
+        json?: boolean;
+        note?: string;
+        rhr?: string;
+        temp?: string;
+        dewpoint?: string;
+      }) => nextCommand(opts),
     ),
   );
 

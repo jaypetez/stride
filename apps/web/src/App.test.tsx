@@ -445,3 +445,54 @@ describe('readiness and resting-HR check-in (RACE-023)', () => {
     expect(mockApi.checkIn).not.toHaveBeenCalled();
   });
 });
+
+describe('heat-adjusted paces (RACE-022)', () => {
+  const tempBox = () => screen.getByRole('spinbutton', { name: /Temp/ });
+  const dewBox = () => screen.getByRole('spinbutton', { name: /Dew point/ });
+
+  it('sends temperature + dew point with the next-workout request and shows the % applied', async () => {
+    mockApi.next.mockImplementation(async (...args: unknown[]) =>
+      args[3]
+        ? {
+            ...fixtures.next(),
+            workout: {
+              ...fixtures.next().workout,
+              targetPaceSecPerKm: 421,
+              heat: {
+                tempC: 30,
+                dewPointC: 20,
+                sumF: 154,
+                pct: 5.1,
+                notRecommended: false,
+                basePaceSecPerKm: 400,
+              },
+            },
+          }
+        : fixtures.next(),
+    );
+    renderApp();
+    fireEvent.change(tempBox(), { target: { value: '30' } });
+    fireEvent.change(dewBox(), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    await waitFor(() =>
+      expect(mockApi.next).toHaveBeenCalledWith(true, '', undefined, {
+        tempC: 30,
+        dewPointC: 20,
+      }),
+    );
+    const next = card('Next workout');
+    expect(await within(next).findByText('7:01/km (+5.1% heat)')).toBeInTheDocument();
+    expect(within(next).getByText(/paces slowed 5.1% from 6:40\/km/)).toBeInTheDocument();
+  });
+
+  it('rejects a dew point above the temperature, or only one of the two', () => {
+    renderApp();
+    fireEvent.change(tempBox(), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/both temperature and dew point/);
+    fireEvent.change(dewBox(), { target: { value: '25' } });
+    expect(screen.getByRole('alert')).toHaveTextContent(/Dew point cannot be higher/);
+    expect(tempBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(mockApi.next).not.toHaveBeenCalledWith(true, '', undefined, expect.anything());
+  });
+});

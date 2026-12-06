@@ -22,9 +22,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   repairPlan,
   validateNextWorkout,
+  validateNextWorkoutHeat,
   validatePlan,
 } from '../packages/core/src/coach/guardrail.ts';
 import {
+  applyHeatToWorkout,
   buildPlanSkeleton,
   makeSession,
   proposeNextWorkout,
@@ -60,6 +62,8 @@ import {
   estimateAnchors,
   fitnessSeed,
   gradeAdjustFactor,
+  heatAdjustmentPct,
+  heatAdjustPace,
   predictRaceTimeSec,
   rampRatePerWeek,
   readiness,
@@ -2281,6 +2285,128 @@ function readinessFile(now: string): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// heat.json (RACE-022)
+// ---------------------------------------------------------------------------
+
+function heatFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+
+  // [name, tempC, dewPointC]: cool, every band, the 180 edge and beyond.
+  const conditions: Array<[string, number, number]> = [
+    ['freezing and dry -> 0%', -5, -15],
+    ['cool: 10/5 C (91 F) -> 0%', 10, 5],
+    ['10/10 C (100 F sum) -> 0%', 10, 10],
+    ['mild: 15/10 C (109 F)', 15, 10],
+    ['18/12 C (118.0 F)', 18, 12],
+    ['20/15 C (127 F)', 20, 15],
+    ['24/16 C (136.0 F)', 24, 16],
+    ['25/20 C (145 F)', 25, 20],
+    ['warm: 30/20 C (154 F)', 30, 20],
+    ['28/24 C (157.6 F)', 28, 24],
+    ['humid: 30/25 C (163 F)', 30, 25],
+    ['32/26 C (168.4 F)', 32, 26],
+    ['33/28 C (173.8 F)', 33, 28],
+    ['top band: 35/29 C (179.2 F)', 35, 29],
+    ['decimal inputs: 34.4/27.8 C', 34.4, 27.8],
+    ['saturated: 31/31 C (175.6 F)', 31, 31],
+    ['just over 180 F: 36/30 C (182.8 F) -> not recommended', 36, 30],
+    ['extreme: 40/30 C (190 F) -> not recommended', 40, 30],
+  ];
+  for (const [name, tempC, dewPointC] of conditions) {
+    run(cases, name, 'heatAdjustmentPct', { tempC, dewPointC }, (i) =>
+      heatAdjustmentPct(i.tempC, i.dewPointC),
+    );
+  }
+
+  const paces: Array<[string, number, number, number]> = [
+    ['easy pace, cool -> unchanged', 400, 10, 5],
+    ['easy pace, warm 5.1%', 400, 30, 20],
+    ['threshold pace, humid', 270, 30, 25],
+    ['rounding to whole seconds', 333, 24, 16],
+    ['too hot -> no pace', 300, 40, 30],
+  ];
+  for (const [name, paceSecPerKm, tempC, dewPointC] of paces) {
+    run(cases, name, 'heatAdjustPace', { paceSecPerKm, tempC, dewPointC }, (i) =>
+      heatAdjustPace(i.paceSecPerKm, i.tempC, i.dewPointC),
+    );
+  }
+
+  const T3 = 3.33;
+  const heats = {
+    cool: heatAdjustmentPct(10, 5),
+    warm: heatAdjustmentPct(30, 20),
+    hot: heatAdjustmentPct(40, 30),
+  };
+  const types: WorkoutType[] = [
+    'easy',
+    'recovery',
+    'long',
+    'tempo',
+    'threshold',
+    'interval',
+    'repetition',
+    'race',
+    'rest',
+    'cross_training',
+  ];
+  for (const type of types) {
+    for (const [label, heat] of Object.entries(heats)) {
+      const suggestion = makeSession(type, type === 'rest' ? 0 : 50, T3);
+      run(
+        cases,
+        `${type} in ${label} conditions`,
+        'applyHeatToWorkout',
+        { suggestion, heat },
+        (i) => applyHeatToWorkout(i.suggestion, i.heat),
+      );
+    }
+  }
+
+  for (const type of ['interval', 'long', 'easy', 'rest'] as const) {
+    for (const [label, heat] of [
+      ['too hot', heats.hot],
+      ['warm', heats.warm],
+    ] as const) {
+      run(
+        cases,
+        `${type} (unadjusted) when ${label}`,
+        'validateNextWorkoutHeat',
+        { suggestion: makeSession(type, type === 'rest' ? 0 : 50, T3), heat },
+        (i) => validateNextWorkoutHeat(i.suggestion, i.heat),
+      );
+    }
+  }
+
+  for (const [name, heat] of [
+    ['too hot -> heat warning', heats.hot],
+    ['warm -> no flag', heats.warm],
+  ] as const) {
+    run(cases, name, 'detectRedFlags', { input: { heat } }, (i) => detectRedFlags(i.input));
+  }
+
+  return {
+    file: 'heat.json',
+    description:
+      'Heat-adjusted target paces from temperature + dew point, the too-hot next-workout swap and the heat red flag (RACE-022).',
+    functions: {
+      heatAdjustmentPct: 'packages/core/src/science/heat.ts',
+      heatAdjustPace: 'packages/core/src/science/heat.ts',
+      applyHeatToWorkout: 'packages/core/src/coach/planner.ts',
+      validateNextWorkoutHeat: 'packages/core/src/coach/guardrail.ts',
+      detectRedFlags: 'packages/core/src/coach/safety.ts (input.heat)',
+    },
+    notes: [
+      'heatAdjustmentPct: sumF = toFixed(1) of (tempC * 9/5 + 32) + (dewPointC * 9/5 + 32). sumF > 180 -> { pct: null, notRecommended: true }. Else pct = toFixed(1) of the linear interpolation through the band edges (sumF, pct): (100,0) (110,0.5) (120,1) (130,2) (140,3) (150,4.5) (160,6) (170,8) (180,10); sumF <= 100 -> 0. The ROUNDED sumF is what is interpolated. Output echoes tempC and dewPointC.',
+      'Invalid inputs throw (not in the goldens): tempC outside -50..60, dewPointC < -60 or non-finite, dewPointC > tempC.',
+      'heatAdjustPace: paceSecPerKm = round(pace * (1 + pct / 100)), or null when notRecommended; plus every heatAdjustmentPct field.',
+      'applyHeatToWorkout: rest and cross_training gain only `heat`. notRecommended: tempo/threshold/interval/repetition/race/long become makeSession(easy, 30, thresholdFromSession(s)) with the heat rationale; then targetPaceSecPerKm and targetDistanceM are removed, the description gets the run-by-effort sentence appended, and heat.basePaceSecPerKm is the removed pace. Otherwise pace = round(base * (1 + pct/100)), targetDistanceM = round(targetDurationSec * 1000 / pace), heat.basePaceSecPerKm = base (applies at 0% too).',
+      'validateNextWorkoutHeat: only when notRecommended: a quality type or long -> rule heat-not-recommended-no-hard; any targetPaceSecPerKm -> rule heat-not-recommended-no-pace (in that order); else [].',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -2299,6 +2425,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     guardrailFile(now),
     safetyFile(),
     readinessFile(now),
+    heatFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

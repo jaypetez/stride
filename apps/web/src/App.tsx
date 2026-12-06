@@ -1,3 +1,4 @@
+import { heatConditionsError } from '@stride/core/science';
 import type { AcwrFlag, ReadinessLevel } from '@stride/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
@@ -7,7 +8,7 @@ import shoeArt from '../../../assets/brand/art/fluent-emoji/running_shoe_color.s
 import markUrl from '../../../assets/brand/logo/stride-mark.svg';
 import wordmarkUrl from '../../../assets/brand/logo/stride-wordmark.svg';
 import wordmarkLightUrl from '../../../assets/brand/logo/stride-wordmark-light.svg';
-import { api, errorStatus } from './api';
+import { api, type Conditions, errorStatus } from './api';
 import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
 import { Icon } from './components/Icon';
@@ -30,6 +31,9 @@ export function App() {
   const [demoRhr, setDemoRhr] = useState<number | undefined>(undefined);
   const demo = mode === 'demo';
   const rhr = demo ? demoRhr : undefined;
+  // Today's temperature + dew point (RACE-022): sent with each next-workout
+  // request in both modes, never saved.
+  const [conditions, setConditions] = useState<Conditions | undefined>(undefined);
   const queryClient = useQueryClient();
   // Live check-in: save the resting HR, then refresh readiness and advice.
   const saveRhr = useMutation({
@@ -39,8 +43,13 @@ export function App() {
       void queryClient.invalidateQueries({ queryKey: ['next'] });
     },
   });
-  const checkIn = (nextNote: string, restingHr: number | undefined) => {
+  const checkIn = (
+    nextNote: string,
+    restingHr: number | undefined,
+    nextConditions?: Conditions,
+  ) => {
     setNote(nextNote);
+    setConditions(nextConditions);
     if (restingHr === undefined) return;
     if (demo) setDemoRhr(restingHr);
     else saveRhr.mutate(restingHr);
@@ -109,7 +118,7 @@ export function App() {
       {/* Two columns; every row is full, so the grid has no holes. */}
       <main className="grid">
         <FormCard demo={demo} />
-        <NextCard demo={demo} note={note} rhr={rhr} />
+        <NextCard demo={demo} note={note} rhr={rhr} conditions={conditions} />
         <ReadinessCard demo={demo} rhr={rhr} />
         <AnalysisCard demo={demo} note={note} />
         <Card title="Fitness trend" icon="mountains" wide>
@@ -136,24 +145,40 @@ export function App() {
  * red-flag rules on every coach call (next, analyze, plan) — the same as the
  * CLI's `--note` — and any STOP/WARN flags render above the results. The
  * optional resting HR (RACE-023) feeds readiness: saved in live mode, applied
- * read-only in demo mode.
+ * read-only in demo mode. Optional temperature + dew point (RACE-022, °C)
+ * heat-adjust the next workout's target pace; they are never saved.
  */
 function NoteForm({
   note,
   onSubmit,
 }: {
   note: string;
-  onSubmit: (note: string, restingHr: number | undefined) => void;
+  onSubmit: (note: string, restingHr: number | undefined, conditions?: Conditions) => void;
 }) {
   const [draft, setDraft] = useState(note);
   const [rhrDraft, setRhrDraft] = useState('');
   const rhrValue = rhrDraft.trim() === '' ? undefined : Number(rhrDraft);
   const rhrInvalid =
     rhrValue !== undefined && !(Number.isInteger(rhrValue) && rhrValue >= 25 && rhrValue <= 150);
+  const [tempDraft, setTempDraft] = useState('');
+  const [dewDraft, setDewDraft] = useState('');
+  const hasTemp = tempDraft.trim() !== '';
+  const hasDew = dewDraft.trim() !== '';
+  // Same validation as the CLI/API (core's heatConditionsError); both or neither.
+  const heatError =
+    hasTemp || hasDew
+      ? hasTemp && hasDew
+        ? heatConditionsError(Number(tempDraft), Number(dewDraft))
+        : 'Enter both temperature and dew point (°C), or neither.'
+      : null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (rhrInvalid) return;
-    onSubmit(draft.trim(), rhrValue);
+    if (rhrInvalid || heatError) return;
+    onSubmit(
+      draft.trim(),
+      rhrValue,
+      hasTemp && hasDew ? { tempC: Number(tempDraft), dewPointC: Number(dewDraft) } : undefined,
+    );
   };
   return (
     <form className="note-form" onSubmit={submit}>
@@ -184,12 +209,43 @@ function NoteForm({
           onChange={(e) => setRhrDraft(e.target.value)}
         />
       </label>
+      <label className="heat-field">
+        Temp (°C, optional)
+        <input
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={tempDraft}
+          placeholder="e.g. 28"
+          aria-invalid={heatError !== null}
+          aria-describedby={heatError ? 'heat-error' : undefined}
+          onChange={(e) => setTempDraft(e.target.value)}
+        />
+      </label>
+      <label className="heat-field">
+        Dew point (°C, optional)
+        <input
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={dewDraft}
+          placeholder="e.g. 20"
+          aria-invalid={heatError !== null}
+          aria-describedby={heatError ? 'heat-error' : undefined}
+          onChange={(e) => setDewDraft(e.target.value)}
+        />
+      </label>
       <button type="submit" className="btn">
         Check in
       </button>
       {rhrInvalid && (
         <p id="rhr-error" className="form-error" role="alert">
           Resting HR must be a whole number between 25 and 150.
+        </p>
+      )}
+      {heatError && (
+        <p id="heat-error" className="form-error" role="alert">
+          {heatError}
         </p>
       )}
     </form>
@@ -244,11 +300,27 @@ function FormCard({ demo }: { demo: boolean }) {
   );
 }
 
-function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: number }) {
+function NextCard({
+  demo,
+  note,
+  rhr,
+  conditions,
+}: {
+  demo: boolean;
+  note: string;
+  rhr?: number;
+  conditions?: Conditions;
+}) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['next', demo, note, rhr],
-    queryFn: () => (rhr === undefined ? api.next(demo, note) : api.next(demo, note, rhr)),
+    queryKey: ['next', demo, note, rhr, conditions],
+    queryFn: () =>
+      conditions
+        ? api.next(demo, note, rhr, conditions)
+        : rhr === undefined
+          ? api.next(demo, note)
+          : api.next(demo, note, rhr),
   });
+  const heat = data?.workout.heat;
   return (
     <Card title="Next workout" icon="person-simple-run" busy={isLoading}>
       {isLoading && <Skeleton />}
@@ -268,6 +340,7 @@ function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: numb
               <span className="chip">
                 <Icon name="sneaker" size={14} />
                 {formatPace(data.workout.targetPaceSecPerKm)}
+                {heat?.pct ? ` (+${heat.pct}% heat)` : ''}
               </span>
             ) : null}
             {data.workout.targetHrZone ? (
@@ -284,6 +357,16 @@ function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: numb
             ) : null}
           </div>
           <p>{data.workout.description}</p>
+          {heat && (
+            <p className="muted heat-note">
+              {heat.tempC}°C, dew point {heat.dewPointC}°C (sum {heat.sumF}°F):{' '}
+              {heat.notRecommended
+                ? 'hard running not recommended, run by effort.'
+                : heat.pct && heat.basePaceSecPerKm
+                  ? `paces slowed ${heat.pct}% from ${formatPace(heat.basePaceSecPerKm)}.`
+                  : 'no pace adjustment needed.'}
+            </p>
+          )}
           <p className="muted why">Why: {data.workout.rationale}</p>
           <Disclaimer text={data.disclaimer} />
         </div>

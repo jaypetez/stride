@@ -218,6 +218,21 @@ async function checkApi() {
       'GET /next?demo&rhr=66 downgrades to easy/recovery with low readiness',
       `got ${nextLow?.workout?.type} / ${nextLow?.context?.readiness?.level}`,
     );
+    // RACE-022: temp + dewpoint heat-adjust the target pace (never stored).
+    const nextHeat = await (await fetch(`${base}/next?demo=true&temp=30&dewpoint=20`)).json();
+    assert(
+      nextHeat?.context?.heat?.pct === 5.1 && nextHeat?.workout?.heat?.pct === 5.1,
+      'GET /next?demo&temp=30&dewpoint=20 applies a 5.1% heat adjustment',
+      `got ${JSON.stringify(nextHeat?.context?.heat)}`,
+    );
+    const nextHot = await (await fetch(`${base}/next?demo=true&temp=40&dewpoint=30`)).json();
+    assert(
+      nextHot?.context?.heat?.notRecommended === true &&
+        nextHot?.workout?.targetPaceSecPerKm === undefined &&
+        nextHot?.flags?.some((f) => f.startsWith('Heat warning')),
+      'GET /next?demo&temp=40&dewpoint=30 warns and drops the pace target',
+      `got ${JSON.stringify(nextHot?.context?.heat)} flags=${nextHot?.flags?.length}`,
+    );
     const saved = await (
       await fetch(`${base}/wellness`, {
         method: 'POST',
@@ -426,6 +441,31 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride next --demo --rhr 66 --json emits valid JSON', String(err));
+  }
+  // RACE-022: `next --demo --temp --dewpoint` heat-adjusts the target pace.
+  const heatNext = await runToExit(
+    spawnTs('apps/cli/src/index.ts', [
+      'next',
+      '--demo',
+      '--temp',
+      '30',
+      '--dewpoint',
+      '20',
+      '--json',
+    ]),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(heatNext.out);
+    assert(
+      parsed?.heat?.pct === 5.1 &&
+        parsed?.workout?.heat?.basePaceSecPerKm > 0 &&
+        parsed?.workout?.targetPaceSecPerKm > parsed?.workout?.heat?.basePaceSecPerKm,
+      'stride next --demo --temp 30 --dewpoint 20 --json slows the target pace by 5.1%',
+      `got ${JSON.stringify(parsed?.workout?.heat)}`,
+    );
+  } catch (err) {
+    fail('stride next --demo --temp 30 --dewpoint 20 --json emits valid JSON', String(err));
   }
   const wellnessAdd = await runToExit(
     spawnTs('apps/cli/src/index.ts', ['wellness', 'add', '--rhr', '50', '--json']),

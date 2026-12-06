@@ -5,6 +5,7 @@ export * from './analysis';
 export * from './anchors';
 export * from './dates';
 export * from './efficiency';
+export * from './heat';
 export * from './load';
 export * from './pmc';
 export * from './race';
