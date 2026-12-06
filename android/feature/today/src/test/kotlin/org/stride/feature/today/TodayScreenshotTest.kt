@@ -27,11 +27,13 @@ class TodayScreenshotTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun demoState(): TodayUiState {
+    /** [elevatedRestingHr]: the last three mornings' Garmin resting HR is well above baseline (low readiness, RACE-024). */
+    private fun demoState(elevatedRestingHr: Boolean = false): TodayUiState {
         lateinit var state: TodayUiState
         runTest {
             val fx = DemoDataFixture(this, tmp.root)
             fx.loadDemo()
+            if (elevatedRestingHr) fx.elevateRestingHr()
             state = TodayUiState(
                 isLoading = false,
                 content = todayContent(fx.insights.today(), fx.activities.observeActivities().first(), fx.wellness.observeLatest().first()),
@@ -61,6 +63,11 @@ class TodayScreenshotTest {
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
     fun demoFull() = snap("demo_full", demoState())
+
+    /** RACE-024: low readiness with its reasons, and the downgraded next workout. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
+    fun readinessLow() = snap("readiness_low", demoState(elevatedRestingHr = true))
 
     @Test
     fun syncing() = snap("syncing", demoState().copy(sync = SyncProgress.Running(SyncPhase.IMPORTING, 4, 12)))

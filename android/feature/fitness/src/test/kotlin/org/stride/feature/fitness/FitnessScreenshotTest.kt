@@ -23,11 +23,12 @@ class FitnessScreenshotTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun demoState(range: FitnessRange): FitnessUiState {
+    private fun demoState(range: FitnessRange, elevatedRestingHr: Boolean = false): FitnessUiState {
         lateinit var state: FitnessUiState
         runTest {
             val fx = DemoDataFixture(this, tmp.root)
             fx.loadDemo()
+            if (elevatedRestingHr) fx.elevateRestingHr()
             val insights = fx.insights.fitness()
             state = FitnessUiState(isLoading = false, range = range, window = pmcWindow(insights.pmc, range), insights = insights)
         }
@@ -50,10 +51,15 @@ class FitnessScreenshotTest {
     @Test
     fun demo() = snap("demo", demoState(FitnessRange.THREE_MONTHS))
 
-    /** Full scroll height: zones, VDOT, predictions and zone tables. */
+    /** Full scroll height: resting HR, zones, VDOT, predictions and zone tables. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h2600dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
     fun demoFullSixMonths() = snap("demo_full_6m", demoState(FitnessRange.SIX_MONTHS))
+
+    /** RACE-024: the resting-HR trend with its baseline band, the last mornings elevated above it. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
+    fun restingHrElevated() = snap("rhr_elevated", demoState(FitnessRange.THREE_MONTHS, elevatedRestingHr = true))
 
     @Test
     fun empty() = snap("empty", FitnessUiState(isLoading = false))

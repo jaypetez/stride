@@ -219,3 +219,32 @@ enum class RedFlagSeverity {
     @SerialName("stop")
     STOP
 }
+
+/** Resting-HR trend verdict (RACE-023). Mirrors packages/schemas/src/wellness.ts#RhrFlag. */
+@Serializable
+enum class RhrFlag {
+    @SerialName("normal")
+    NORMAL,
+
+    @SerialName("elevated")
+    ELEVATED,
+
+    @SerialName("insufficient_data")
+    INSUFFICIENT_DATA
+}
+
+/** Readiness band; UNKNOWN = not enough resting-HR data. Mirrors packages/schemas/src/wellness.ts#ReadinessLevel. */
+@Serializable
+enum class ReadinessLevel {
+    @SerialName("high")
+    HIGH,
+
+    @SerialName("moderate")
+    MODERATE,
+
+    @SerialName("low")
+    LOW,
+
+    @SerialName("unknown")
+    UNKNOWN
+}

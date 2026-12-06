@@ -75,6 +75,7 @@ internal fun todayContent(today: TodayInsights, activities: List<ActivityWithMet
         lastWeek = today.lastWeek,
         weekDelta = today.thisWeek.deltaFrom(today.lastWeek),
         wellness = wellness,
-        nextWorkout = today.nextWorkout
+        nextWorkout = today.nextWorkout,
+        readiness = today.readiness
     )
 }

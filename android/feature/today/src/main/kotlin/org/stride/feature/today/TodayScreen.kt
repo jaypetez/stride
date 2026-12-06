@@ -50,6 +50,8 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.science.model.Readiness
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
@@ -120,6 +122,7 @@ fun TodayScreen(
 
                         else -> {
                             item(key = "form") { FormCard(content.form, content.band) }
+                            content.readiness?.let { item(key = "readiness") { ReadinessCard(it) } }
                             content.nextWorkout?.let { item(key = "next") { NextWorkoutCard(it) } }
                             content.lastRun?.let { item(key = "last") { LastRunCard(it, onOpenActivity) } }
                             item(key = "week") { WeekCard(content.thisWeek, content.lastWeek, content.weekDelta) }
@@ -214,6 +217,53 @@ private fun FormCard(form: DailyLoadPoint?, band: FormBand?, modifier: Modifier 
                 accent = StrideTheme.colors.fatigue,
                 icon = StrideIcon.Fire,
                 modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+/** Readiness (RACE-024): the score computed by core:science and its reasons, resting HR first. */
+@Composable
+private fun ReadinessCard(readiness: Readiness, modifier: Modifier = Modifier) {
+    val colors = StrideTheme.colors
+    val (labelRes, color) = when (readiness.level) {
+        ReadinessLevel.HIGH -> R.string.today_readiness_high to colors.positive
+        ReadinessLevel.MODERATE -> R.string.today_readiness_moderate to colors.warning
+        ReadinessLevel.LOW -> R.string.today_readiness_low to colors.overreaching
+        ReadinessLevel.UNKNOWN -> R.string.today_readiness_unknown to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val label = stringResource(labelRes)
+    val description = stringResource(R.string.today_readiness_description, readiness.score, label)
+    StrideCard(
+        modifier = modifier,
+        title = stringResource(R.string.today_readiness),
+        subtitle = stringResource(R.string.today_readiness_subtitle)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description }
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(text = readiness.score.toString(), style = MetricTextStyle, color = color)
+                Text(
+                    text = stringResource(R.string.today_readiness_out_of),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StatusPill(text = label, color = color)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            readiness.reasons.forEach { reason ->
+                Text(text = stringResource(R.string.today_readiness_reason, reason), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (readiness.level == ReadinessLevel.LOW) {
+            Text(
+                text = stringResource(R.string.today_readiness_low_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.overreaching
             )
         }
     }

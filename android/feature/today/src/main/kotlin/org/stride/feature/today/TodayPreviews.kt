@@ -14,6 +14,8 @@ import org.stride.core.model.DataSource
 import org.stride.core.model.FormBand
 import org.stride.core.model.LoadMethod
 import org.stride.core.model.SportType
+import org.stride.core.science.model.Readiness
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 
@@ -48,6 +50,15 @@ internal object TodaySamples {
             targetPaceSecPerKm = 345.0,
             targetHrZone = 2,
             rationale = "Fatigue is slightly above fitness; keep today easy."
+        ),
+        readiness = Readiness(
+            score = 100,
+            level = ReadinessLevel.HIGH,
+            reasons = listOf(
+                "Resting HR 49 bpm is within your normal range (30-day baseline 49.6 bpm, 7-day mean 49.3 bpm).",
+                "Form (TSB -4.4) is fresh enough for quality work."
+            ),
+            insufficientData = false
         )
     )
 }

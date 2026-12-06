@@ -38,6 +38,18 @@
     <string name="fitness_acwr_spike">spike</string>
     <string name="fitness_acwr_explanation">Last 7 days of load against the last 28. Between %1$s and %2$s is the usual sweet spot; above %3$s (red dots) load rose quickly. One signal among several, not a prediction.</string>
 
+    <string name="fitness_rhr_title">Resting heart rate</string>
+    <string name="fitness_rhr_subtitle">Last %1$d days · baseline %2$s bpm</string>
+    <string name="fitness_rhr_subtitle_no_baseline">Last %1$d days</string>
+    <string name="fitness_rhr_series">Resting HR</string>
+    <string name="fitness_rhr_band">normal range</string>
+    <string name="fitness_rhr_baseline">baseline</string>
+    <string name="fitness_rhr_description">Resting heart rate over the last %1$d days, %2$d readings, latest %3$s bpm</string>
+    <string name="fitness_rhr_normal">Normal</string>
+    <string name="fitness_rhr_elevated">Elevated</string>
+    <string name="fitness_rhr_insufficient">Not enough data</string>
+    <string name="fitness_rhr_explanation">From your Garmin. The band is your 30-day baseline, ± 5 bpm or 2 standard deviations (whichever is tighter). A reading or a 7-day average above it can mean illness, poor recovery or overreaching, and lowers readiness.</string>
+
     <string name="fitness_intensity_title">Intensity distribution</string>
     <string name="fitness_intensity_subtitle">Easy share this week %1$s %% · target ~%2$s %%</string>
     <string name="fitness_easy">Easy</string>

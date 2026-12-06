@@ -20,6 +20,8 @@ import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.testing.MainDispatcherRule
 
 @RunWith(RobolectricTestRunner::class)
@@ -56,6 +58,30 @@ class TodayViewModelTest {
             assertEquals(expected.thisWeek.deltaFrom(expected.lastWeek), content.weekDelta)
             assertEquals(expected.nextWorkout, assertNotNull(content.nextWorkout))
             assertNotNull(content.wellness?.restingHr)
+            assertEquals(expected.readiness, assertNotNull(content.readiness))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** RACE-024: an elevated Garmin resting HR shows low readiness with reasons and downgrades the next workout. */
+    @Test
+    fun elevatedRestingHrShowsLowReadinessAndAnEasierNextWorkout() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.elevateRestingHr()
+
+        fx.viewModel().uiState.test {
+            var state = awaitLoaded()
+            while (state.content?.readiness?.reasons?.first()?.startsWith("Resting HR ${DemoDataFixture.ELEVATED_RESTING_HR} ") != true) {
+                state = awaitItem()
+            }
+            assertEquals(ReadinessLevel.LOW, state.content?.readiness?.level)
+            val content = assertNotNull(state.content)
+            val readiness = assertNotNull(content.readiness)
+            assertTrue(readiness.score < 60)
+            assertTrue(readiness.reasons.first().startsWith("Resting HR ${DemoDataFixture.ELEVATED_RESTING_HR} bpm"))
+            val next = assertNotNull(content.nextWorkout)
+            assertTrue(next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY, "got ${next.type}")
             cancelAndIgnoreRemainingEvents()
         }
     }

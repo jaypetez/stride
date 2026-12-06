@@ -9,6 +9,7 @@ import org.stride.core.science.model.IntensityLabel
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.jsRound
@@ -17,6 +18,7 @@ import org.stride.core.science.util.mpsToSecPerKm
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.truthy
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
+import org.stride.core.science.wellness.isLowReadiness
 
 /* Deterministic session maker and next-workout suggestion. Mirrors packages/core/src/coach/planner.ts. */
 
@@ -162,6 +164,23 @@ private fun defaultRationale(type: WorkoutType): String = if (type in QUALITY_TY
 /** `Number(n.toFixed(0))` rendered the way a JS template literal prints it. */
 private fun roundText(n: Double): String = jsString(toFixed(n, 0))
 
+/** With low readiness, a score below this gets a recovery run instead of an easy one. Mirrors planner.ts. */
+const val LOW_READINESS_RECOVERY_BELOW = 40
+
+/** Low readiness: recovery 30 min below [LOW_READINESS_RECOVERY_BELOW], else easy 40 min; null otherwise. */
+private fun lowReadinessSession(ready: Readiness?, threshold: Double): WorkoutSuggestion? {
+    if (ready == null || !isLowReadiness(ready)) return null
+    val veryLow = ready.score < LOW_READINESS_RECOVERY_BELOW
+    val first = ready.reasons.firstOrNull() ?: "recovery signals are poor."
+    return makeSession(
+        if (veryLow) WorkoutType.RECOVERY else WorkoutType.EASY,
+        if (veryLow) 30.0 else 40.0,
+        threshold,
+        rationale = "Your readiness is low (${ready.score}/100): $first Keep today ${if (veryLow) "very easy" else "easy"} " +
+            "and save intensity for when your body has caught up."
+    )
+}
+
 private fun impliedIntensity(tss: Double, durationSec: Double): Double {
     val hours = durationSec / 3600
     if (hours <= 0) return 0.0
@@ -171,6 +190,7 @@ private fun impliedIntensity(tss: Double, durationSec: Double): Double {
 /**
  * Next session from the coach context, first match wins:
  * 1. ACWR very high or TSB < -25 -> recovery 30 min (back off);
+ * 1b. low readiness (RACE-023) -> recovery 30 min below [LOW_READINESS_RECOVERY_BELOW], else easy 40 min;
  * 2. last activity (recentActivities[0]) implied IF > 0.82 -> easy 45 min (~48 h between quality days);
  * 3. hard share < 18% and TSB > -12 -> threshold 50 min (interval in the peak phase);
  * 4. no run >= 14 km in recentActivities and TSB > -10 -> long 80 min;
@@ -197,6 +217,8 @@ fun proposeNextWorkout(context: CoachContext, profile: AthleteProfile): WorkoutS
                 "an easy recovery run keeps things ticking without adding fatigue."
         )
     }
+    // RACE-023: low readiness (e.g. an elevated resting HR) never gets a hard or long session.
+    lowReadinessSession(context.readiness, threshold)?.let { return it }
     if (lastHard) {
         return makeSession(
             WorkoutType.EASY,

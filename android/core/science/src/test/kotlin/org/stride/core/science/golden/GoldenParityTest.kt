@@ -28,6 +28,7 @@ import org.stride.core.science.efficiency.efficiencyFactor
 import org.stride.core.science.load.banisterTrimp
 import org.stride.core.science.load.computeActivityLoad
 import org.stride.core.science.load.computeNgp
+import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.ActivityStreams
 import org.stride.core.science.model.AthleteProfile
@@ -37,14 +38,19 @@ import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RedFlag
+import org.stride.core.science.model.RhrTrend
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.repairPlan
+import org.stride.core.science.plan.validateNextWorkout
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.PmcOptions
@@ -76,6 +82,8 @@ import org.stride.core.science.vdot.predictRaceTimeSec
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.vdot.trainingSpeeds
 import org.stride.core.science.vdot.vdotFromEffort
+import org.stride.core.science.wellness.readiness
+import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.computePaceZones
 import org.stride.core.science.zones.computeZones
@@ -286,6 +294,23 @@ class GoldenParityTest {
                 },
                 "newPersonalRecords" runs { c ->
                     encode(newPersonalRecords(c.arg<PersonalRecords>("before"), c.arg<PersonalRecords>("after")))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun readinessGolden() {
+        runGoldenFile(
+            "readiness.json",
+            mapOf(
+                "restingHrTrend" runs { c -> encode(restingHrTrend(c.arg<List<WellnessDay>>("days"), c.arg<String>("asOf"))) },
+                "readiness" runs { c ->
+                    encode(readiness(c.arg<RhrTrend>("rhr"), tsb = c.arg<Double?>("tsb"), acwrFlag = c.arg<AcwrFlag?>("acwrFlag")))
+                },
+                "proposeNextWorkout" runs { c -> encode(proposeNextWorkout(c.arg<CoachContext>("context"), c.profile())) },
+                "validateNextWorkout" runs { c ->
+                    encode(validateNextWorkout(c.arg<WorkoutSuggestion>("suggestion"), c.arg<Readiness?>("readiness")))
                 }
             )
         )
