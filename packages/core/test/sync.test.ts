@@ -2,12 +2,16 @@ import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { AthleteProfile } from '@stride/schemas';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MODELS, type StrideConfig } from '../src/config';
 import { buildPmcSeries, toDailyLoads } from '../src/science/pmc';
 import { LocalStore } from '../src/store/index';
 import { mapActivity } from '../src/strava/index';
 import { type SyncParams, syncStrava } from '../src/sync';
+
+// Each case runs in ~60 ms locally, but the shared windows-latest runner has hit
+// the 5 s default since #570 grew the sync path (race detection at sync time).
+vi.setConfig({ testTimeout: 30_000 });
 
 // --- test scaffolding -------------------------------------------------------
 
