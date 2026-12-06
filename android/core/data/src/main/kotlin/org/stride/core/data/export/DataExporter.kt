@@ -36,13 +36,19 @@ data class StrideExport(
     val profile: AthleteProfile,
     val activities: List<ExportedActivity>,
     val wellness: List<DailyWellness>,
-    val dailyLoads: List<DailyLoadPoint>
+    val dailyLoads: List<DailyLoadPoint>,
+    /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
+    val raceOverrides: List<ExportedRaceOverride> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
         const val VERSION = 1
     }
 }
+
+/** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
+@Serializable
+data class ExportedRaceOverride(val activityId: Long, val verdict: String, val setAt: String)
 
 @Serializable
 data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)
@@ -72,7 +78,8 @@ class DataExporter @Inject constructor(
             profile = prefs.current().profile,
             activities = activities,
             wellness = db.wellnessDao().all().map { it.toModel() },
-            dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() }
+            dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
+            raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) }
         )
     }
 

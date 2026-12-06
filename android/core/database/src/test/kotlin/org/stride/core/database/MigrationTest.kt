@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 /**
  * Migration harness (ANDF-004 / MVP-006). It proves the exported v1 schema creates
  * a valid database and that every migration reaches the next exported schema
- * (v2: RACE-010 race flag). Each future version adds a
+ * (v2: RACE-010 race flag; v3: RACE-016 race results, overrides and the PR ledger). Each future version adds a
  * `migrate{N-1}To{N}` test here using `helper.runMigrationsAndValidate` and
  * raises [HIGHEST_TESTED_VERSION]. [everyVersionBumpShipsATestedMigration] fails
  * the build when `@Database(version = …)` is bumped without that (AUD-038).
@@ -77,6 +77,50 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate2To3() {
+        helper.createDatabase(DB_2_3, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO activity (id, name, sport, start_epoch_sec, local_date, duration_sec, distance_m, source, has_streams, " +
+                    "is_race_flagged) VALUES (9, 'City 10K', 'RUN', 1793772300, '2026-11-04', 2600, 10000, 'GARMIN', 0, 1)"
+            )
+        }
+        // Validates the migrated schema (three new tables, their indices and foreign keys) against 3.json.
+        helper.runMigrationsAndValidate(DB_2_3, 3, true, StrideDatabase.MIGRATION_2_3).use { db ->
+            db.query("SELECT name, is_race_flagged FROM activity WHERE id = 9").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("City 10K", c.getString(0))
+                assertEquals(1, c.getInt(1), "existing activities survive the migration")
+            }
+            for (table in listOf("race_result", "race_override", "best_effort")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertEquals(0, c.getInt(0), "$table starts empty")
+                }
+            }
+            db.execSQL(
+                "INSERT INTO race_result (activity_id, date, start_date, start_epoch_sec, name, sport, distance_m, moving_time_sec, " +
+                    "elapsed_time_sec, vdot, score, is_race, reasons, detected_at) VALUES (9, '2026-11-04', '2026-11-04T08:05:00Z', " +
+                    "1793772300, 'City 10K', 'RUN', 10000, 2600, 2610, 48.1, 0.95, 1, 'Marked as a race', '2026-11-05T00:00:00Z')"
+            )
+            db.execSQL("INSERT INTO race_override (activity_id, verdict, set_at) VALUES (9, 'rejected', '2026-11-05T00:00:00Z')")
+            db.execSQL(
+                "INSERT INTO best_effort (activity_id, distance, meters, time_sec, activity_name, date, start_date, start_offset_sec) " +
+                    "VALUES (9, '5k', 5000, 1290.5, 'City 10K', '2026-11-04', '2026-11-04T08:05:00Z', 1300)"
+            )
+            db.query(
+                "SELECT r.score, o.verdict, e.time_sec FROM race_result r JOIN race_override o USING (activity_id) " +
+                    "JOIN best_effort e USING (activity_id)"
+            ).use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0.95, c.getDouble(0))
+                assertEquals("rejected", c.getString(1))
+                assertEquals(1290.5, c.getDouble(2))
+            }
+            assertEquals(3, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -105,8 +149,10 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 2
+        const val HIGHEST_TESTED_VERSION = 3
 
         const val DB = "migration-test-1-2"
+
+        const val DB_2_3 = "migration-test-2-3"
     }
 }

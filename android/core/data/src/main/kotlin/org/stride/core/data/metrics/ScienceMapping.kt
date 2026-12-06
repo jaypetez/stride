@@ -80,6 +80,7 @@ internal fun Activity.toScience(streams: ActivityStreams?, fallbackZone: ZoneId 
         hasHeartrate = avgHr != null || sciStreams?.heartrate != null,
         averageCadence = avgCadenceSpm?.let { if (sport.isRun) it / 2 else it },
         trainer = sport == SportType.TREADMILL_RUN,
+        isRaceFlagged = isRaceFlagged.takeIf { it },
         streams = sciStreams
     )
 }

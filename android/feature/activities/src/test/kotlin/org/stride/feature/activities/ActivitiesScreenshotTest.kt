@@ -13,6 +13,7 @@ import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DataSource
+import org.stride.core.model.RaceVerdict
 import org.stride.core.science.route.Polyline
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
@@ -32,7 +33,11 @@ class ActivitiesScreenshotTest {
         runTest {
             val fx = DemoDataFixture(this, tmp.root)
             fx.loadDemo()
-            state = ActivitiesUiState(isLoading = false, months = groupByMonth(fx.activities.observeActivities().first()))
+            state = ActivitiesUiState(
+                isLoading = false,
+                months = groupByMonth(fx.activities.observeActivities().first()),
+                raceIds = fx.races.observeRaceIds().first()
+            )
         }
         return state
     }
@@ -49,6 +54,21 @@ class ActivitiesScreenshotTest {
                 detail = detail,
                 charts = detail.streams?.let(::streamCharts),
                 zoneShares = detail.metrics?.hrZoneSeconds?.let(::zoneShares).orEmpty()
+            )
+        }
+        return state
+    }
+
+    private fun demoRaces(): RacesUiState {
+        lateinit var state: RacesUiState
+        runTest {
+            val fx = DemoDataFixture(this, tmp.root)
+            fx.loadDemo()
+            state = RacesUiState(
+                isLoading = false,
+                races = fx.races.observeRaces().first(),
+                records = fx.races.observePersonalRecords().first(),
+                demo = true
             )
         }
         return state
@@ -98,6 +118,54 @@ class ActivitiesScreenshotTest {
         val detail = demo.detail!!
         val state = demo.copy(detail = detail.copy(activity = detail.activity.copy(source = DataSource.GARMIN)))
         snap("detail_full") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+    }
+
+    /** RACE-016: the medal badge on a race in the runs list (the demo month that holds one). */
+    @Test
+    fun listRaceBadge() {
+        val demo = demoList()
+        // The month that holds the newest race, from two runs before it, so the badge is on screen.
+        val month = demo.months.first { m -> m.activities.any { it.activity.id in demo.raceIds } }
+        val at = month.activities.indexOfFirst { it.activity.id in demo.raceIds }
+        val state = demo.copy(months = listOf(month.copy(activities = month.activities.drop(maxOf(0, at - 2)))))
+        snap("list_race_badge") { ActivitiesScreen(state = state, onOpenActivity = {}) }
+    }
+
+    /** RACE-016: personal records with medal art, then races with confirm/reject. */
+    @Test
+    fun races() {
+        val state = demoRaces()
+        snap("races") { RacesScreen(state = state, actions = RacesActions()) }
+    }
+
+    /** Full scroll height, so every race card, the user's verdicts and the attribution are covered. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    fun racesFull() {
+        val demo = demoRaces()
+        // One race the user rejected and one near-miss they confirmed, to show both verdict states.
+        val races = demo.races.mapIndexed { i, r ->
+            when {
+                i == demo.races.indexOfFirst { it.isRace } -> r.copy(isRace = false, override = RaceVerdict.REJECTED)
+                i == demo.races.indexOfFirst { !it.isRace } -> r.copy(isRace = true, override = RaceVerdict.CONFIRMED)
+                else -> r
+            }
+        }
+        snap("races_full") { RacesScreen(state = demo.copy(races = races, showPossible = true), actions = RacesActions()) }
+    }
+
+    @Test
+    fun racesFont200() {
+        val state = demoRaces()
+        snap("races", ScreenshotVariant.FONT_200) { RacesScreen(state = state, actions = RacesActions()) }
+    }
+
+    @Test
+    fun racesEmpty() = snap("races_empty") { RacesScreen(state = RacesUiState(isLoading = false), actions = RacesActions()) }
+
+    @Test
+    fun racesError() = snap("races_error") {
+        RacesScreen(state = RacesUiState(isLoading = false, loadFailed = true), actions = RacesActions())
     }
 
     /** AUD-035: large text and right-to-left. */

@@ -6,6 +6,44 @@
     <string name="runs_open_run">Open run</string>
     <string name="runs_load">Load %1$s</string>
 
+    <string name="runs_open_races">Races and personal records</string>
+    <string name="runs_race_badge">Race</string>
+
+    <string name="races_title">Races &amp; records</string>
+    <string name="races_empty_title">No races or records yet</string>
+    <string name="races_empty_message">Runs your watch marks as races, and runs that look like one, appear here with your personal records.</string>
+    <string name="races_records_title">Personal records</string>
+    <string name="races_records_empty">Personal records appear once a run with GPS covers 400 m or more.</string>
+    <string name="races_records_missing">Still to run: %1$s</string>
+    <string name="races_record_source">%1$s · %2$s · %3$s</string>
+    <string name="races_record_race">race time</string>
+    <string name="races_record_segment">fastest stretch</string>
+    <string name="races_record_improvement">%1$s faster than your previous best</string>
+    <string name="races_record_new">New PR</string>
+    <string name="races_list_title">Races</string>
+    <string name="races_list_empty">No races found yet. Runs your watch marks as races appear here.</string>
+    <string name="races_vdot">VDOT %1$s</string>
+    <string name="races_reason">• %1$s</string>
+    <string name="races_verdict_detected">Detected as a race · %1$s confidence</string>
+    <string name="races_verdict_possible">Possibly a race · %1$s confidence</string>
+    <string name="races_verdict_confirmed">You marked this as a race</string>
+    <string name="races_verdict_rejected">You marked this as not a race</string>
+    <string name="races_confirm">It was a race</string>
+    <string name="races_reject">Not a race</string>
+    <string name="races_undo">Undo my choice</string>
+    <plurals name="races_show_possible">
+        <item quantity="one">Show %1$d possible race</item>
+        <item quantity="other">Show %1$d possible races</item>
+    </plurals>
+    <string name="races_hide_possible">Hide possible races</string>
+    <string name="races_distance_400m">400 m</string>
+    <string name="races_distance_1k">1 km</string>
+    <string name="races_distance_mile">1 mile</string>
+    <string name="races_distance_5k">5 km</string>
+    <string name="races_distance_10k">10 km</string>
+    <string name="races_distance_half">Half marathon</string>
+    <string name="races_distance_marathon">Marathon</string>
+
     <string name="run_title">Run</string>
     <string name="run_not_found_title">Run not found</string>
     <string name="run_not_found_message">This activity is no longer on your device.</string>

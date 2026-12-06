@@ -1292,7 +1292,7 @@ function raceFile(now: string): GoldenFile {
       'Treadmill (trainer or treadmill_run) and manual activities skip distance, vdot and pace-intensity; vdot output is 0 for them. Non-run sports score 0 with no reasons.',
       'Weekday/hour come from startDateLocal chars (no timezone math); a missing startDateLocal means no weekend signal.',
       'detectRaceResults keeps runs with isRace, score >= 0.3, or an override; sorted by startDate then activityId.',
-      'Inputs use the RACE-010 Activity fields (isRaceFlagged, stravaWorkoutType), which the Kotlin model does not have yet: porting this file is RACE-016.',
+      'Inputs use the RACE-010 Activity fields (isRaceFlagged, stravaWorkoutType); the Kotlin port (RACE-016) is android/core/science/.../race/Race.kt.',
     ],
     cases,
   };
@@ -2551,7 +2551,7 @@ function bestEffortsFile(now: string): GoldenFile {
       'raceEfforts: isRace (after overrides) and vdot > 0 and not treadmill_run; first PR distance within ±2%; timeSec = elapsedTime if > 0 else movingTime.',
       'buildPersonalRecords: per distance, drop efforts dated after asOf; sort by startDate, timeSec, activityId, method; an effort becomes the PR only if strictly faster; if the current PR has the same activityId it is replaced in place. isNew = 0 <= daysBetween(best.date, asOf) < newWindowDays (default 7). improvementSec (2 dp) = previous - best.',
       'newPersonalRecords: distances in `after` with no record in `before` or a strictly lower best time.',
-      'Not ported to Kotlin yet: RACE-016.',
+      'The Kotlin port (RACE-016) is android/core/science/.../race/BestEfforts.kt.',
     ],
     cases,
   };

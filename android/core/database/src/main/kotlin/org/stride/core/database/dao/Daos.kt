@@ -7,9 +7,12 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import org.stride.core.database.entity.ActivityEntity
 import org.stride.core.database.entity.ActivityMetricsEntity
+import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
+import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -158,3 +161,64 @@ interface SyncStateDao {
     @Query("SELECT * FROM sync_state WHERE id = 1")
     fun observe(): Flow<SyncStateEntity?>
 }
+
+/** Race results and the user's overrides (RACE-016). */
+@Dao
+interface RaceDao {
+    @Query("SELECT * FROM race_result ORDER BY start_epoch_sec DESC")
+    fun observeResults(): Flow<List<RaceResultEntity>>
+
+    @Query("SELECT * FROM race_result ORDER BY start_epoch_sec ASC")
+    suspend fun allResults(): List<RaceResultEntity>
+
+    @Upsert
+    suspend fun upsertResults(results: List<RaceResultEntity>)
+
+    @Query("DELETE FROM race_result")
+    suspend fun deleteAllResults()
+
+    /** Swaps in a freshly scored set: results no longer worth keeping disappear. */
+    @Transaction
+    suspend fun replaceResults(results: List<RaceResultEntity>) {
+        deleteAllResults()
+        upsertResults(results)
+    }
+
+    @Query("SELECT * FROM race_override")
+    fun observeOverrides(): Flow<List<RaceOverrideEntity>>
+
+    @Query("SELECT * FROM race_override")
+    suspend fun allOverrides(): List<RaceOverrideEntity>
+
+    @Upsert
+    suspend fun upsertOverride(override: RaceOverrideEntity)
+
+    @Query("DELETE FROM race_override WHERE activity_id = :activityId")
+    suspend fun deleteOverride(activityId: Long)
+}
+
+/** The PR ledger of per-activity segment efforts (RACE-016). */
+@Dao
+interface BestEffortDao {
+    @Query("SELECT * FROM best_effort")
+    fun observeAll(): Flow<List<BestEffortEntity>>
+
+    @Query("SELECT * FROM best_effort")
+    suspend fun all(): List<BestEffortEntity>
+
+    @Upsert
+    suspend fun upsert(efforts: List<BestEffortEntity>)
+
+    @Query("DELETE FROM best_effort WHERE activity_id IN (:activityIds)")
+    suspend fun deleteFor(activityIds: List<Long>)
+
+    /** Replaces the efforts of [activityIds] (an activity that lost its streams loses its efforts). */
+    @Transaction
+    suspend fun replaceFor(activityIds: List<Long>, efforts: List<BestEffortEntity>) {
+        activityIds.chunked(MAX_SQL_ARGS).forEach { deleteFor(it) }
+        upsert(efforts)
+    }
+}
+
+/** SQLite's default bound-parameter limit on older Android versions. */
+private const val MAX_SQL_ARGS = 900

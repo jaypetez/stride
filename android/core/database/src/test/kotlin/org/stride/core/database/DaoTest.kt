@@ -16,7 +16,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
+import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityStreams
@@ -69,6 +72,34 @@ class DaoTest {
         assertEquals("Renamed", all.last().name)
         assertEquals(2, dao.count())
         assertEquals(activity(1, 1_000, "Renamed"), dao.get(1)!!.toModel())
+    }
+
+    /** RACE-016: race results are replaced wholesale, overrides survive it, and the PR ledger is replaced per activity. */
+    @Test
+    fun raceResultsOverridesAndBestEffortsRoundTrip() = runTest {
+        db.activityDao().upsert(listOf(activity(1, 1_000), activity(2, 2_000)).map { it.toEntity() })
+        val races = db.raceDao()
+        fun result(id: Long, start: Long) = RaceResultEntity(
+            activityId = id, date = "2026-11-0$id", startDate = "2026-11-0${id}T08:00:00Z", startEpochSec = start, name = "Race $id",
+            sport = "RUN", distanceM = 5_000.0, movingTimeSec = 1_250.0, elapsedTimeSec = 1_260.0, vdot = 48.0, score = 0.95,
+            isRace = true, reasons = "a\nb", detectedAt = "2026-11-09T00:00:00Z"
+        )
+        races.replaceResults(listOf(result(1, 1_000), result(2, 2_000)))
+        assertEquals(listOf(2L, 1L), races.observeResults().first().map { it.activityId })
+        races.upsertOverride(RaceOverrideEntity(1, "rejected", "2026-11-09T00:00:00Z"))
+        races.replaceResults(listOf(result(1, 1_000)))
+        assertEquals(listOf(1L), races.allResults().map { it.activityId })
+        assertEquals(listOf("rejected"), races.allOverrides().map { it.verdict }, "a rescore never drops the user's verdict")
+        races.deleteOverride(1)
+        assertTrue(races.observeOverrides().first().isEmpty())
+
+        val efforts = db.bestEffortDao()
+        fun effort(id: Long, distance: String, time: Double) =
+            BestEffortEntity(id, distance, 1_000.0, time, "Run $id", "2026-11-0$id", "2026-11-0${id}T08:00:00Z", 0.0)
+        efforts.replaceFor(listOf(1, 2), listOf(effort(1, "1k", 240.0), effort(1, "5k", 1_250.0), effort(2, "1k", 230.0)))
+        efforts.replaceFor(listOf(1), listOf(effort(1, "1k", 235.0)))
+        assertEquals(setOf(1L to "1k", 2L to "1k"), efforts.all().map { it.activityId to it.distance }.toSet())
+        assertEquals(235.0, efforts.observeAll().first().single { it.activityId == 1L }.timeSec)
     }
 
     @Test

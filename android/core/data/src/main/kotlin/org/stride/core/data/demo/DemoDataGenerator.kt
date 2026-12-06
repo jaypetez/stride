@@ -88,7 +88,26 @@ object DemoDataGenerator {
                 source = DataSource.DEMO
             )
         }.filter { !LocalDate.parse(it.date).isAfter(today) }
-        return DemoDataset(activities.sortedBy { it.activity.startEpochSec }, wellness)
+        return DemoDataset(markRaces(activities.sortedBy { it.activity.startEpochSec }, today), wellness)
+    }
+
+    /**
+     * Two sessions were races, flagged by the "watch" like Garmin's `eventType = race` (RACE-016): the last
+     * long run at least 3 weeks back and the last tempo run at least 8 weeks back. Only the name and flag
+     * change, so every number (and every other screen) stays exactly as before.
+     */
+    private fun markRaces(activities: List<DemoActivity>, today: LocalDate): List<DemoActivity> {
+        fun lastBefore(title: String, weeksAgo: Long): Long? {
+            val cutoff = today.minusWeeks(weeksAgo).atStartOfDay().toEpochSecond(ZoneOffset.UTC)
+            return activities.lastOrNull { it.activity.name == title && it.activity.startEpochSec < cutoff }?.activity?.id
+        }
+        val races = listOfNotNull(
+            lastBefore(Kind.LONG.title, 3)?.let { it to "Riverside Half Marathon" },
+            lastBefore(Kind.TEMPO.title, 8)?.let { it to "Harbour 10K race" }
+        ).toMap()
+        return activities.map { a ->
+            races[a.activity.id]?.let { name -> a.copy(activity = a.activity.copy(name = name, isRaceFlagged = true)) } ?: a
+        }
     }
 
     /** Builds 5-second streams whose summary numbers are derived from the samples. */
