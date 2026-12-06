@@ -11,6 +11,7 @@ export * from './athlete';
 export * from './coach';
 export * from './enums';
 export * from './metrics';
+export * from './race';
 export * from './sync';
 export * from './wellness';
 

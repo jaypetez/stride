@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Activity, AthleteProfile, IsoDate, TrainingPlan, WorkoutSuggestion } from '../src/index';
+import {
+  Activity,
+  AthleteProfile,
+  IsoDate,
+  RaceOverride,
+  RaceResult,
+  TrainingPlan,
+  WorkoutSuggestion,
+} from '../src/index';
 
 describe('@stride/schemas', () => {
   it('parses a minimal activity and applies defaults', () => {
@@ -117,5 +125,28 @@ describe('IsoDate', () => {
     for (const d of ['2026-02-30', '2025-02-29', '1900-02-29', '2026-13-01', '07/09/2026', 'x']) {
       expect(IsoDate.safeParse(d).success, d).toBe(false);
     }
+  });
+
+  it('parses a race result and rejects an out-of-range score or unknown verdict', () => {
+    const base = {
+      activityId: '1',
+      date: '2026-07-04',
+      startDate: '2026-07-04T07:00:00Z',
+      name: 'Saturday parkrun',
+      source: 'strava',
+      sportType: 'run',
+      distance: 5000,
+      movingTime: 1230,
+      elapsedTime: 1236,
+      vdot: 48.4,
+      score: 0.95,
+      isRace: true,
+      detectedAt: '2026-07-08T00:00:00Z',
+    };
+    expect(RaceResult.parse(base).reasons).toEqual([]);
+    expect(RaceResult.safeParse({ ...base, score: 1.2 }).success).toBe(false);
+    expect(RaceOverride.safeParse({ activityId: '1', verdict: 'maybe', setAt: 'x' }).success).toBe(
+      false,
+    );
   });
 });

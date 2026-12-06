@@ -76,6 +76,14 @@ import {
   zoneDistribution,
 } from '../packages/core/src/science/index.ts';
 import {
+  currentAnchorVdot,
+  detectRace,
+  detectRaceResults,
+  recalibrateAnchorsFromRaces,
+  resolveRaceResults,
+  toRaceResult,
+} from '../packages/core/src/science/race.ts';
+import {
   Activity,
   type ActivityStreams,
   AthleteProfile,
@@ -85,6 +93,8 @@ import {
   type PlanPhase,
   type PlanWeek,
   RaceGoal,
+  type RaceOverride,
+  type RaceResult,
   type TrainingPlan,
   type WellnessDay,
   type WorkoutSuggestion,
@@ -987,6 +997,274 @@ function anchorsFile(): GoldenFile {
       'VDOT candidates: sportType in {run, trail_run, treadmill_run}, not manual, not trainer, movingTime >= 600 s, distance > 0. Max HR is taken from ALL activities.',
       'resolve* return null (absent) when unknown, except resolveRestingHr which defaults to 60.',
       'Truthiness: profile fields equal to 0 are treated as missing (JS `if (x)`).',
+    ],
+    cases,
+  };
+}
+
+/** Race-detection fixtures: summary runs at a given local start (UTC+2). */
+function raceRun(id: string, local: string, over: Partial<Activity>): Activity {
+  const [d, t] = local.split('T');
+  const hour = Number(t.slice(0, 2)) - 2;
+  return summary(id, {
+    startDate: `${d}T${String(hour).padStart(2, '0')}${t.slice(2)}Z`,
+    startDateLocal: local,
+    ...over,
+  });
+}
+
+function raceFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const P = PROFILES.demo;
+  // Thu 2026-07-02: a 6 km tempo, the rolling-best reference for most cases.
+  const tempo = raceRun('tempo', '2026-07-02T08:00:00', {
+    name: 'Tempo Run',
+    distance: 6000,
+    movingTime: 1656,
+    elapsedTime: 1656,
+    averageHeartrate: 172,
+    hasHeartrate: true,
+  });
+  type Ctx = { profile: AthleteProfile; history: Activity[]; raceResults?: RaceResult[] };
+  const ctx: Ctx = { profile: P, history: [tempo] };
+  const detect: Array<[string, Activity, Ctx]> = [
+    [
+      'parkrun 5k on a Saturday morning -> race (all signals)',
+      raceRun('parkrun', '2026-07-04T09:00:00', {
+        name: 'Saturday parkrun',
+        distance: 5010,
+        movingTime: 1230,
+        elapsedTime: 1236,
+        averageHeartrate: 176,
+        hasHeartrate: true,
+      }),
+      ctx,
+    ],
+    [
+      'weekday tempo -> not a race (vdot + intensity + gap = 0.4)',
+      raceRun('tempo-2', '2026-07-09T08:00:00', {
+        name: 'Tempo Run',
+        distance: 6000,
+        movingTime: 1656,
+        elapsedTime: 1656,
+        averageHeartrate: 172,
+        hasHeartrate: true,
+      }),
+      ctx,
+    ],
+    [
+      'flagged but slow, weekday evening -> race (flag alone)',
+      raceRun('flagged-slow', '2026-07-08T19:00:00', {
+        name: 'Evening Run',
+        distance: 7300,
+        movingTime: 2900,
+        elapsedTime: 3400,
+        averageHeartrate: 140,
+        hasHeartrate: true,
+        isRaceFlagged: true,
+      }),
+      ctx,
+    ],
+    [
+      'Strava workout_type 1 without isRaceFlagged -> race',
+      raceRun('workout-type-1', '2026-07-08T19:00:00', {
+        name: 'Evening Run',
+        distance: 4000,
+        movingTime: 1500,
+        elapsedTime: 1500,
+        stravaWorkoutType: 1,
+      }),
+      ctx,
+    ],
+    [
+      'treadmill 5k -> not a race (distance/vdot/pace skipped)',
+      raceRun('treadmill-5k', '2026-07-04T09:00:00', {
+        sportType: 'treadmill_run',
+        trainer: true,
+        name: 'Treadmill 5k',
+        distance: 5000,
+        movingTime: 1500,
+        elapsedTime: 1500,
+        averageHeartrate: 160,
+        hasHeartrate: true,
+      }),
+      ctx,
+    ],
+    [
+      'trail race far off any standard distance -> race (name + effort + weekend)',
+      raceRun('trail-race', '2026-07-04T08:00:00', {
+        sportType: 'trail_run',
+        name: 'Mountain Trail Race',
+        distance: 23400,
+        movingTime: 9600,
+        elapsedTime: 9700,
+        totalElevationGain: 1200,
+        averageHeartrate: 158,
+        hasHeartrate: true,
+      }),
+      ctx,
+    ],
+    [
+      'no HR: pace-vs-threshold intensity fallback, weak name token',
+      raceRun('no-hr-10k', '2026-07-05T08:30:00', {
+        name: 'Sunday 10k',
+        distance: 10050,
+        movingTime: 2520,
+        elapsedTime: 2530,
+      }),
+      ctx,
+    ],
+    [
+      'no local start -> no weekend signal',
+      summary('no-local', {
+        startDate: '2026-07-04T07:00:00Z',
+        name: 'Half Marathon',
+        distance: 21100,
+        movingTime: 5760,
+        elapsedTime: 5800,
+      }),
+      ctx,
+    ],
+    [
+      'long stops and a plain name -> nothing but distance',
+      raceRun('stops', '2026-07-07T12:00:00', {
+        name: 'Lunch Run',
+        distance: 5000,
+        movingTime: 1800,
+        elapsedTime: 2400,
+      }),
+      ctx,
+    ],
+    [
+      'vdot 94-97% of the best -> half-weight vdot signal',
+      raceRun('vdot-close', '2026-07-08T08:00:00', {
+        name: 'Progression',
+        distance: 6000,
+        movingTime: 1710,
+        elapsedTime: 1710,
+      }),
+      ctx,
+    ],
+    [
+      'durable race results extend the rolling best past the raw prune',
+      raceRun('after-prune', '2026-07-08T08:00:00', {
+        name: 'Progression',
+        distance: 6000,
+        movingTime: 1710,
+        elapsedTime: 1710,
+      }),
+      {
+        profile: P,
+        history: [],
+        raceResults: [toRaceResult(tempo, detectRace(tempo, { profile: P }), now)],
+      },
+    ],
+    [
+      'walk -> score 0 (non-run)',
+      raceRun('walk', '2026-07-04T09:00:00', {
+        sportType: 'walk',
+        name: 'Charity Race Walk',
+        distance: 5000,
+        movingTime: 3000,
+        elapsedTime: 3000,
+        isRaceFlagged: true,
+      }),
+      ctx,
+    ],
+  ];
+  for (const [name, activity, context] of detect) {
+    run(cases, name, 'detectRace', { activity, context }, (i) => detectRace(i.activity, i.context));
+  }
+
+  run(
+    cases,
+    'demo history: parkrun + half are races; tempo/easy/long are not',
+    'detectRaceResults',
+    { activities: HISTORY, context: { profile: P, overriddenIds: [] }, detectedAt: now },
+    (i) => detectRaceResults(i.activities, i.context, i.detectedAt),
+  );
+
+  const results = detectRaceResults(HISTORY, { profile: P }, now);
+  const pick = (id: string) => results.find((r) => r.activityId === id) as RaceResult;
+  const sample = [pick('demo-race-parkrun'), pick('demo-race-half'), pick('demo-hist-3')];
+  const overrides: RaceOverride[] = [
+    { activityId: 'demo-race-half', verdict: 'rejected', setAt: now },
+    { activityId: 'demo-hist-3', verdict: 'confirmed', setAt: now },
+    { activityId: 'unknown', verdict: 'confirmed', setAt: now },
+  ];
+  run(
+    cases,
+    'overrides always win; unknown ids ignored',
+    'resolveRaceResults',
+    { results: sample, overrides },
+    (i) => resolveRaceResults(i.results, i.overrides),
+  );
+  run(
+    cases,
+    'no overrides -> scorer verdicts',
+    'resolveRaceResults',
+    { results: sample, overrides: [] },
+    (i) => resolveRaceResults(i.results, i.overrides),
+  );
+
+  type RaceRef = { activityId: string; date: string; vdot: number; isRace: boolean };
+  const race = (activityId: string, date: string, vdot: number, isRace = true): RaceRef => ({
+    activityId,
+    date,
+    vdot,
+    isRace,
+  });
+  const recal: Array<[string, AthleteProfile, RaceRef[]]> = [
+    ['race beats the anchor -> recalibrate', PROFILES.vdotOnly, [race('a', '2026-06-20', 47.3)]],
+    [
+      'best of several recent races wins',
+      PROFILES.vdotOnly,
+      [race('a', '2026-06-20', 46.1), race('b', '2026-07-04', 48.4), race('c', '2026-07-01', 47.0)],
+    ],
+    ['race does not beat the anchor -> null', PROFILES.demo, [race('a', '2026-07-04', 48.4)]],
+    ['equal after rounding -> null', PROFILES.vdotOnly, [race('a', '2026-07-04', 45.04)]],
+    ['older than the window -> null', PROFILES.vdotOnly, [race('a', '2026-04-01', 52)]],
+    ['dated after asOf -> null', PROFILES.vdotOnly, [race('a', '2026-07-20', 52)]],
+    ['not a race (rejected) -> null', PROFILES.vdotOnly, [race('a', '2026-07-04', 52, false)]],
+    ['untrusted pace (vdot 0) -> null', PROFILES.vdotOnly, [race('a', '2026-07-04', 0)]],
+    [
+      'threshold-only profile: anchor VDOT derived from speed',
+      PROFILES.female,
+      [race('a', '2026-07-04', 60)],
+    ],
+    ['empty profile: any race recalibrates', PROFILES.empty, [race('a', '2026-07-04', 40)]],
+  ];
+  for (const [name, prof, races] of recal) {
+    run(cases, name, 'recalibrateAnchorsFromRaces', { profile: prof, races, asOfDate: now }, (i) =>
+      recalibrateAnchorsFromRaces(i.profile, i.races, i.asOfDate),
+    );
+  }
+  for (const [name, prof] of [
+    ['vdot set', PROFILES.vdotOnly],
+    ['threshold only', PROFILES.female],
+    ['nothing known', PROFILES.empty],
+  ] as const) {
+    run(cases, name, 'currentAnchorVdot', { profile: prof }, (i) => currentAnchorVdot(i.profile));
+  }
+
+  return {
+    file: 'race.json',
+    description:
+      'Race detection (RACE-011): the weighted scorer, override resolution and anchor recalibration.',
+    functions: {
+      detectRace: 'packages/core/src/science/race.ts',
+      detectRaceResults: 'packages/core/src/science/race.ts',
+      resolveRaceResults: 'packages/core/src/science/race.ts',
+      recalibrateAnchorsFromRaces: 'packages/core/src/science/race.ts',
+      currentAnchorVdot: 'packages/core/src/science/race.ts',
+    },
+    notes: [
+      'Weights: flag 0.6, name strong 0.25 / weak 0.1, distance 0.2, vdot >= 97% of 56-day best 0.2 / >= 94% 0.1, intensity 0.15, gap 0.05, weekend morning 0.1. Score = min(1, sum) toFixed(3); isRace = score >= 0.5.',
+      'Reasons/signals are sorted by weight descending; ties keep the order flag, name, distance, vdot, intensity, gap, weekend. Reason strings are part of the contract.',
+      'Treadmill (trainer or treadmill_run) and manual activities skip distance, vdot and pace-intensity; vdot output is 0 for them. Non-run sports score 0 with no reasons.',
+      'Weekday/hour come from startDateLocal chars (no timezone math); a missing startDateLocal means no weekend signal.',
+      'detectRaceResults keeps runs with isRace, score >= 0.3, or an override; sorted by startDate then activityId.',
+      'Inputs use the RACE-010 Activity fields (isRaceFlagged, stravaWorkoutType), which the Kotlin model does not have yet: porting this file is RACE-016.',
     ],
     cases,
   };
@@ -2014,6 +2292,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     zonesFile(),
     vdotFile(),
     anchorsFile(),
+    raceFile(now),
     efficiencyFile(),
     plannerFile(now),
     seedFile(now),

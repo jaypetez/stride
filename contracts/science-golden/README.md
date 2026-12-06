@@ -26,6 +26,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `zones.json` | `computeHrZones`, `computePaceZones`, `computeZones`, `timeInHrZones`, `zoneDistribution` |
 | `vdot.json` | `vdotFromEffort`, `predictRaceTimeSec`, `trainingSpeeds`, `thresholdSpeedFromVdot` |
 | `anchors.json` | `estimateAnchors`, `resolveMaxHr`, `resolveLthr`, `resolveRestingHr`, `resolveThresholdSpeed` |
+| `race.json` | `detectRace`, `detectRaceResults`, `resolveRaceResults`, `recalibrateAnchorsFromRaces`, `currentAnchorVdot` (not ported to Kotlin yet: RACE-016) |
 | `efficiency.json` | `efficiencyFactor`, `aerobicDecoupling` |
 | `planner.json` | `proposeNextWorkout`, `buildPlanSkeleton`, `makeSession`, `resolveRaceDistanceM` |
 | `seed.json` | `fitnessSeed` |

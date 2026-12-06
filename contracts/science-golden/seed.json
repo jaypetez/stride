@@ -257,6 +257,24 @@
             "trainer": false
           },
           {
+            "averageHeartrate": 176,
+            "averageSpeed": 4.065040650406504,
+            "distance": 5000,
+            "elapsedTime": 1235,
+            "hasHeartrate": true,
+            "id": "demo-race-parkrun",
+            "manual": false,
+            "maxHeartrate": 186,
+            "movingTime": 1230,
+            "name": "Saturday parkrun",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-13T00:00:00.000Z",
+            "startDateLocal": "2026-06-13T09:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
             "averageHeartrate": 148,
             "averageSpeed": 2.9239766081871346,
             "distance": 16000,
@@ -437,20 +455,20 @@
             "trainer": false
           },
           {
-            "averageHeartrate": 148,
-            "averageSpeed": 2.9239766081871346,
-            "distance": 16000,
-            "elapsedTime": 5472,
+            "averageHeartrate": 168,
+            "averageSpeed": 3.6627604166666665,
+            "distance": 21097.5,
+            "elapsedTime": 5765,
             "hasHeartrate": true,
-            "id": "demo-hist-34",
+            "id": "demo-race-half",
             "manual": false,
-            "maxHeartrate": 160,
-            "movingTime": 5472,
-            "name": "Long Run",
+            "maxHeartrate": 178,
+            "movingTime": 5760,
+            "name": "City Half Marathon",
             "source": "manual",
             "sportType": "run",
             "startDate": "2026-06-28T00:00:00.000Z",
-            "startDateLocal": "2026-06-28T08:00:00",
+            "startDateLocal": "2026-06-28T07:30:00",
             "totalElevationGain": 30,
             "trainer": false
           },
@@ -548,7 +566,7 @@
         "asOf": "2026-07-09T00:00:00Z"
       },
       "name": "demo history at the reference clock",
-      "output": {"longestRunMin": 91.2, "runCount": 17, "vdot": 42.7, "weeklyMinutes": 228.7}
+      "output": {"longestRunMin": 96, "runCount": 18, "vdot": 48.4, "weeklyMinutes": 235}
     },
     {
       "fn": "fitnessSeed",
@@ -807,6 +825,24 @@
             "trainer": false
           },
           {
+            "averageHeartrate": 176,
+            "averageSpeed": 4.065040650406504,
+            "distance": 5000,
+            "elapsedTime": 1235,
+            "hasHeartrate": true,
+            "id": "demo-race-parkrun",
+            "manual": false,
+            "maxHeartrate": 186,
+            "movingTime": 1230,
+            "name": "Saturday parkrun",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-13T00:00:00.000Z",
+            "startDateLocal": "2026-06-13T09:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
             "averageHeartrate": 148,
             "averageSpeed": 2.9239766081871346,
             "distance": 16000,
@@ -987,20 +1023,20 @@
             "trainer": false
           },
           {
-            "averageHeartrate": 148,
-            "averageSpeed": 2.9239766081871346,
-            "distance": 16000,
-            "elapsedTime": 5472,
+            "averageHeartrate": 168,
+            "averageSpeed": 3.6627604166666665,
+            "distance": 21097.5,
+            "elapsedTime": 5765,
             "hasHeartrate": true,
-            "id": "demo-hist-34",
+            "id": "demo-race-half",
             "manual": false,
-            "maxHeartrate": 160,
-            "movingTime": 5472,
-            "name": "Long Run",
+            "maxHeartrate": 178,
+            "movingTime": 5760,
+            "name": "City Half Marathon",
             "source": "manual",
             "sportType": "run",
             "startDate": "2026-06-28T00:00:00.000Z",
-            "startDateLocal": "2026-06-28T08:00:00",
+            "startDateLocal": "2026-06-28T07:30:00",
             "totalElevationGain": 30,
             "trainer": false
           },
@@ -1098,7 +1134,7 @@
         "asOf": "2026-07-23T00:00:00Z"
       },
       "name": "demo history two weeks later (window partly empty)",
-      "output": {"longestRunMin": 91.2, "runCount": 7, "vdot": 42.7, "weeklyMinutes": 98.8}
+      "output": {"longestRunMin": 96, "runCount": 7, "vdot": 48.4, "weeklyMinutes": 100}
     },
     {
       "fn": "fitnessSeed",

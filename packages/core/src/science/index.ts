@@ -7,6 +7,7 @@ export * from './dates';
 export * from './efficiency';
 export * from './load';
 export * from './pmc';
+export * from './race';
 export * from './readiness';
 export * from './seed';
 export * from './util';

@@ -6,11 +6,16 @@ import {
   AthleteProfile,
   DailyLoad,
   RaceGoal,
+  RaceOverride,
+  RaceResult,
+  type RaceVerdict,
+  type ResolvedRaceResult,
   SyncState,
   TrainingPlan,
   WellnessDay,
 } from '@stride/schemas';
 import { createLogger } from '../log';
+import { resolveRaceResults } from '../science/race';
 import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
 import { acquireSyncLock, type SyncLock } from './lock';
@@ -29,6 +34,8 @@ const log = createLogger('store');
  * `pruneExpiredStrava`). The derived `daily-loads.json` series is a scientific
  * aggregate (no raw Strava content) and persists durably as the PMC/ACWR source
  * of truth (GOAL.md §7); see `upsertDailyLoads` for how it stays compliant.
+ * `race-results.json` (compact race records, RACE-011) also persists past the
+ * raw prune; `race-overrides.json` holds the user's race verdicts.
  *
  * Writes are atomic (temp file + rename) and serialized through an in-process
  * mutex so a sync's multi-file read-modify-write cannot interleave with another
@@ -247,6 +254,85 @@ export class LocalStore {
       .sort((a, b) => a.date.localeCompare(b.date));
     await this.saveDailyLoads(merged);
     return merged;
+  }
+
+  // --- Race results (RACE-011): durable, outlive the 7-day raw prune ---
+  async saveRaceResults(results: RaceResult[]): Promise<void> {
+    await this.writeJson('race-results.json', results);
+  }
+
+  async loadRaceResults(): Promise<RaceResult[]> {
+    const raw = await this.readJson<unknown[]>('race-results.json');
+    if (!raw) return [];
+    return raw.map((r) => RaceResult.parse(r));
+  }
+
+  /**
+   * Merge freshly scored race results into the durable set. `recomputed`
+   * overwrites existing records by activity id. `authoritativeIds` are the
+   * activities that were re-scored this pass (still in the raw cache): one of
+   * them with no recomputed record has dropped below the candidate score, so
+   * its stale record is removed. `removedIds` (deleted upstream) are always
+   * removed. Records for already-pruned activities are preserved: this is what
+   * keeps race history past the 7-day raw cache. Returns the merged set,
+   * sorted by start.
+   */
+  async upsertRaceResults(
+    recomputed: RaceResult[],
+    authoritativeIds: Iterable<string> = [],
+    removedIds: Iterable<string> = [],
+  ): Promise<RaceResult[]> {
+    const byId = new Map((await this.loadRaceResults()).map((r) => [r.activityId, r]));
+    const fresh = new Set(recomputed.map((r) => r.activityId));
+    for (const id of authoritativeIds) if (!fresh.has(id)) byId.delete(id);
+    for (const id of removedIds) byId.delete(id);
+    for (const r of recomputed) byId.set(r.activityId, r);
+    const merged = [...byId.values()].sort(
+      (a, b) => a.startDate.localeCompare(b.startDate) || a.activityId.localeCompare(b.activityId),
+    );
+    await this.saveRaceResults(merged);
+    return merged;
+  }
+
+  async loadRaceOverrides(): Promise<RaceOverride[]> {
+    const raw = await this.readJson<unknown[]>('race-overrides.json');
+    if (!raw) return [];
+    return raw.map((o) => RaceOverride.parse(o));
+  }
+
+  /**
+   * Record the user's verdict on an activity's race status. Overrides live in
+   * their own file, are never touched by sync, and always win over the scorer
+   * (see {@link resolveRaceResults}).
+   */
+  async setRaceOverride(
+    activityId: string,
+    verdict: RaceVerdict,
+    nowIso: string = new Date().toISOString(),
+  ): Promise<RaceOverride> {
+    const override = RaceOverride.parse({ activityId, verdict, setAt: nowIso });
+    const rest = (await this.loadRaceOverrides()).filter((o) => o.activityId !== activityId);
+    const next = [...rest, override].sort((a, b) => a.activityId.localeCompare(b.activityId));
+    await this.writeJson('race-overrides.json', next);
+    return override;
+  }
+
+  /** Remove an override so the scorer's verdict applies again. Returns whether one existed. */
+  async clearRaceOverride(activityId: string): Promise<boolean> {
+    const all = await this.loadRaceOverrides();
+    const rest = all.filter((o) => o.activityId !== activityId);
+    if (rest.length === all.length) return false;
+    await this.writeJson('race-overrides.json', rest);
+    return true;
+  }
+
+  /** Stored race results with user overrides applied: what surfaces should show. */
+  async loadResolvedRaceResults(): Promise<ResolvedRaceResult[]> {
+    const [results, overrides] = await Promise.all([
+      this.loadRaceResults(),
+      this.loadRaceOverrides(),
+    ]);
+    return resolveRaceResults(results, overrides);
   }
 
   // --- Sync bookkeeping (durable process metadata, no Strava content) ---

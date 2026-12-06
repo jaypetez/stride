@@ -24033,7 +24033,7 @@
             "vdot": 50,
             "weightKg": 70
           },
-          "seed": {"longestRunMin": 91.2, "runCount": 17, "vdot": 42.7, "weeklyMinutes": 228.7},
+          "seed": {"longestRunMin": 96, "runCount": 18, "vdot": 48.4, "weeklyMinutes": 235},
           "startDate": "2026-07-09T00:00:00Z",
           "weeks": 8
         }
@@ -24070,15 +24070,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-10",
-                    "description": "35 min at a conversational, aerobic pace.",
+                    "description": "36 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5487,
-                    "targetDurationSec": 2121,
+                    "targetDistanceM": 6226,
+                    "targetDurationSec": 2175,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 27,
-                    "title": "Easy run (35 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 28,
+                    "title": "Easy run (36 min)",
                     "type": "easy"
                   }
                 ]
@@ -24089,15 +24089,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-11",
-                    "description": "39 min at a conversational, aerobic pace.",
+                    "description": "40 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6098,
-                    "targetDurationSec": 2357,
+                    "targetDistanceM": 6919,
+                    "targetDurationSec": 2417,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 30,
-                    "title": "Easy run (39 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 31,
+                    "title": "Easy run (40 min)",
                     "type": "easy"
                   }
                 ]
@@ -24108,15 +24108,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-12",
-                    "description": "31 min at a conversational, aerobic pace.",
+                    "description": "32 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4879,
-                    "targetDurationSec": 1886,
+                    "targetDistanceM": 5536,
+                    "targetDurationSec": 1934,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 24,
-                    "title": "Easy run (31 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 25,
+                    "title": "Easy run (32 min)",
                     "type": "easy"
                   }
                 ]
@@ -24142,15 +24142,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-14",
-                    "description": "31 min at a conversational, aerobic pace.",
+                    "description": "32 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4879,
-                    "targetDurationSec": 1886,
+                    "targetDistanceM": 5536,
+                    "targetDurationSec": 1934,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 24,
-                    "title": "Easy run (31 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 25,
+                    "title": "Easy run (32 min)",
                     "type": "easy"
                   }
                 ]
@@ -24161,15 +24161,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-15",
-                    "description": "91 min steady long run to build aerobic durability.",
+                    "description": "94 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 13590,
-                    "targetDurationSec": 5472,
+                    "targetDistanceM": 15499,
+                    "targetDurationSec": 5640,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 74,
-                    "title": "Long run (91 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 77,
+                    "title": "Long run (94 min)",
                     "type": "long"
                   }
                 ]
@@ -24177,8 +24177,8 @@
             ],
             "focus": "Aerobic base — mostly easy volume, a light dose of intensity.",
             "phase": "base",
-            "targetDistanceKm": 34.9,
-            "targetTss": 179,
+            "targetDistanceKm": 39.7,
+            "targetTss": 186,
             "weekNumber": 1
           },
           {
@@ -24204,15 +24204,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-17",
-                    "description": "38 min at a conversational, aerobic pace.",
+                    "description": "39 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5927,
-                    "targetDurationSec": 2291,
+                    "targetDistanceM": 6724,
+                    "targetDurationSec": 2349,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 29,
-                    "title": "Easy run (38 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 30,
+                    "title": "Easy run (39 min)",
                     "type": "easy"
                   }
                 ]
@@ -24223,15 +24223,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-18",
-                    "description": "42 min at a conversational, aerobic pace.",
+                    "description": "44 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6587,
-                    "targetDurationSec": 2546,
+                    "targetDistanceM": 7474,
+                    "targetDurationSec": 2611,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 33,
-                    "title": "Easy run (42 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 34,
+                    "title": "Easy run (44 min)",
                     "type": "easy"
                   }
                 ]
@@ -24242,15 +24242,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-19",
-                    "description": "34 min at a conversational, aerobic pace.",
+                    "description": "35 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5270,
-                    "targetDurationSec": 2037,
+                    "targetDistanceM": 5977,
+                    "targetDurationSec": 2088,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 26,
-                    "title": "Easy run (34 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 27,
+                    "title": "Easy run (35 min)",
                     "type": "easy"
                   }
                 ]
@@ -24276,15 +24276,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-21",
-                    "description": "34 min at a conversational, aerobic pace.",
+                    "description": "35 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5270,
-                    "targetDurationSec": 2037,
+                    "targetDistanceM": 5977,
+                    "targetDurationSec": 2088,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 26,
-                    "title": "Easy run (34 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 27,
+                    "title": "Easy run (35 min)",
                     "type": "easy"
                   }
                 ]
@@ -24295,15 +24295,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-22",
-                    "description": "98 min steady long run to build aerobic durability.",
+                    "description": "102 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 14678,
-                    "targetDurationSec": 5910,
+                    "targetDistanceM": 16738,
+                    "targetDurationSec": 6091,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 80,
-                    "title": "Long run (98 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 83,
+                    "title": "Long run (102 min)",
                     "type": "long"
                   }
                 ]
@@ -24311,8 +24311,8 @@
             ],
             "focus": "Aerobic base — mostly easy volume, a light dose of intensity.",
             "phase": "base",
-            "targetDistanceKm": 37.7,
-            "targetTss": 194,
+            "targetDistanceKm": 42.9,
+            "targetTss": 201,
             "weekNumber": 2
           },
           {
@@ -24338,15 +24338,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-24",
-                    "description": "41 min at a conversational, aerobic pace.",
+                    "description": "42 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6400,
-                    "targetDurationSec": 2474,
+                    "targetDistanceM": 7262,
+                    "targetDurationSec": 2537,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 32,
-                    "title": "Easy run (41 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 33,
+                    "title": "Easy run (42 min)",
                     "type": "easy"
                   }
                 ]
@@ -24357,15 +24357,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-25",
-                    "description": "46 min at a conversational, aerobic pace.",
+                    "description": "47 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 7112,
-                    "targetDurationSec": 2749,
+                    "targetDistanceM": 8070,
+                    "targetDurationSec": 2819,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 35,
-                    "title": "Easy run (46 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 36,
+                    "title": "Easy run (47 min)",
                     "type": "easy"
                   }
                 ]
@@ -24376,15 +24376,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-26",
-                    "description": "37 min at a conversational, aerobic pace.",
+                    "description": "38 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5689,
-                    "targetDurationSec": 2199,
+                    "targetDistanceM": 6455,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 28,
-                    "title": "Easy run (37 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 29,
+                    "title": "Easy run (38 min)",
                     "type": "easy"
                   }
                 ]
@@ -24410,15 +24410,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-28",
-                    "description": "37 min at a conversational, aerobic pace.",
+                    "description": "38 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5689,
-                    "targetDurationSec": 2199,
+                    "targetDistanceM": 6455,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 28,
-                    "title": "Easy run (37 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 29,
+                    "title": "Easy run (38 min)",
                     "type": "easy"
                   }
                 ]
@@ -24429,15 +24429,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-29",
-                    "description": "106 min steady long run to build aerobic durability.",
+                    "description": "110 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 15853,
-                    "targetDurationSec": 6383,
+                    "targetDistanceM": 18077,
+                    "targetDurationSec": 6578,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 87,
-                    "title": "Long run (106 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 90,
+                    "title": "Long run (110 min)",
                     "type": "long"
                   }
                 ]
@@ -24445,8 +24445,8 @@
             ],
             "focus": "Aerobic base — mostly easy volume, a light dose of intensity.",
             "phase": "base",
-            "targetDistanceKm": 40.7,
-            "targetTss": 210,
+            "targetDistanceKm": 46.3,
+            "targetTss": 217,
             "weekNumber": 3
           },
           {
@@ -24472,15 +24472,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-31",
-                    "description": "35 min at a conversational, aerobic pace.",
+                    "description": "36 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5384,
-                    "targetDurationSec": 2081,
+                    "targetDistanceM": 6120,
+                    "targetDurationSec": 2138,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 27,
-                    "title": "Easy run (35 min)",
+                    "title": "Easy run (36 min)",
                     "type": "easy"
                   }
                 ]
@@ -24491,15 +24491,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-01",
-                    "description": "40 min at a conversational, aerobic pace.",
+                    "description": "41 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6152,
-                    "targetDurationSec": 2378,
+                    "targetDistanceM": 6993,
+                    "targetDurationSec": 2443,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 31,
-                    "title": "Easy run (40 min)",
+                    "title": "Easy run (41 min)",
                     "type": "easy"
                   }
                 ]
@@ -24525,15 +24525,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-03",
-                    "description": "30 min at a conversational, aerobic pace.",
+                    "description": "31 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4613,
-                    "targetDurationSec": 1783,
+                    "targetDistanceM": 5247,
+                    "targetDurationSec": 1833,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 23,
-                    "title": "Easy run (30 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 24,
+                    "title": "Easy run (31 min)",
                     "type": "easy"
                   }
                 ]
@@ -24559,15 +24559,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-05",
-                    "description": "69 min steady long run to build aerobic durability.",
+                    "description": "71 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 10334,
-                    "targetDurationSec": 4161,
+                    "targetDistanceM": 11751,
+                    "targetDurationSec": 4276,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 57,
-                    "title": "Long run (69 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 58,
+                    "title": "Long run (71 min)",
                     "type": "long"
                   }
                 ]
@@ -24575,8 +24575,8 @@
             ],
             "focus": "Recovery week — reduced volume to absorb the last block.",
             "phase": "recovery",
-            "targetDistanceKm": 26.5,
-            "targetTss": 138,
+            "targetDistanceKm": 30.1,
+            "targetTss": 140,
             "weekNumber": 4
           },
           {
@@ -24602,15 +24602,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-07",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~46 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~47 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 9181,
-                    "targetDurationSec": 2744,
+                    "targetDistanceM": 10437,
+                    "targetDurationSec": 2819,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 59,
-                    "title": "Threshold session (46 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 61,
+                    "title": "Threshold session (47 min)",
                     "type": "threshold"
                   }
                 ]
@@ -24621,15 +24621,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-08",
-                    "description": "41 min at a conversational, aerobic pace.",
+                    "description": "42 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6387,
-                    "targetDurationSec": 2469,
+                    "targetDistanceM": 7262,
+                    "targetDurationSec": 2537,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 32,
-                    "title": "Easy run (41 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 33,
+                    "title": "Easy run (42 min)",
                     "type": "easy"
                   }
                 ]
@@ -24640,15 +24640,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-09",
-                    "description": "37 min at a conversational, aerobic pace.",
+                    "description": "38 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5679,
-                    "targetDurationSec": 2195,
+                    "targetDistanceM": 6455,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 28,
-                    "title": "Easy run (37 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 29,
+                    "title": "Easy run (38 min)",
                     "type": "easy"
                   }
                 ]
@@ -24674,15 +24674,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-11",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~37 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~38 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 6814,
-                    "targetDurationSec": 2195,
+                    "targetDistanceM": 7746,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 44,
-                    "title": "Tempo run (37 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 45,
+                    "title": "Tempo run (38 min)",
                     "type": "tempo"
                   }
                 ]
@@ -24693,15 +24693,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-12",
-                    "description": "107 min steady long run to build aerobic durability.",
+                    "description": "110 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 15900,
-                    "targetDurationSec": 6402,
+                    "targetDistanceM": 18077,
+                    "targetDurationSec": 6578,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 87,
-                    "title": "Long run (107 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 90,
+                    "title": "Long run (110 min)",
                     "type": "long"
                   }
                 ]
@@ -24709,8 +24709,8 @@
             ],
             "focus": "Build — threshold and tempo work on top of maintained volume.",
             "phase": "build",
-            "targetDistanceKm": 44,
-            "targetTss": 250,
+            "targetDistanceKm": 50,
+            "targetTss": 258,
             "weekNumber": 5
           },
           {
@@ -24736,15 +24736,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-14",
-                    "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~47 min total).",
+                    "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~48 min total).",
                     "label": "I",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 9936,
-                    "targetDurationSec": 2824,
+                    "targetDistanceM": 11298,
+                    "targetDurationSec": 2902,
                     "targetHrZone": 5,
-                    "targetPaceSecPerKm": 284,
-                    "targetTss": 66,
-                    "title": "Interval session (47 min)",
+                    "targetPaceSecPerKm": 257,
+                    "targetTss": 68,
+                    "title": "Interval session (48 min)",
                     "type": "interval"
                   }
                 ]
@@ -24755,15 +24755,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-15",
-                    "description": "38 min at a conversational, aerobic pace.",
+                    "description": "39 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5847,
-                    "targetDurationSec": 2260,
+                    "targetDistanceM": 6647,
+                    "targetDurationSec": 2322,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 29,
-                    "title": "Easy run (38 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 30,
+                    "title": "Easy run (39 min)",
                     "type": "easy"
                   }
                 ]
@@ -24774,15 +24774,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-16",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~38 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~39 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 7016,
-                    "targetDurationSec": 2260,
+                    "targetDistanceM": 7976,
+                    "targetDurationSec": 2322,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 45,
-                    "title": "Tempo run (38 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 47,
+                    "title": "Tempo run (39 min)",
                     "type": "tempo"
                   }
                 ]
@@ -24808,15 +24808,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-18",
-                    "description": "38 min at a conversational, aerobic pace.",
+                    "description": "39 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5847,
-                    "targetDurationSec": 2260,
+                    "targetDistanceM": 6647,
+                    "targetDurationSec": 2322,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 29,
-                    "title": "Easy run (38 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 30,
+                    "title": "Easy run (39 min)",
                     "type": "easy"
                   }
                 ]
@@ -24827,15 +24827,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-19",
-                    "description": "107 min steady long run to build aerobic durability.",
+                    "description": "110 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 15900,
-                    "targetDurationSec": 6402,
+                    "targetDistanceM": 18077,
+                    "targetDurationSec": 6578,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 87,
-                    "title": "Long run (107 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 90,
+                    "title": "Long run (110 min)",
                     "type": "long"
                   }
                 ]
@@ -24843,8 +24843,8 @@
             ],
             "focus": "Peak — race-specific intensity (VO2max/threshold), volume holds.",
             "phase": "peak",
-            "targetDistanceKm": 44.5,
-            "targetTss": 256,
+            "targetDistanceKm": 50.6,
+            "targetTss": 265,
             "weekNumber": 6
           },
           {
@@ -24870,15 +24870,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-21",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~32 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~33 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 6428,
-                    "targetDurationSec": 1921,
+                    "targetDistanceM": 7308,
+                    "targetDurationSec": 1974,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 41,
-                    "title": "Threshold session (32 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 42,
+                    "title": "Threshold session (33 min)",
                     "type": "threshold"
                   }
                 ]
@@ -24889,15 +24889,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-22",
-                    "description": "32 min at a conversational, aerobic pace.",
+                    "description": "33 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4970,
-                    "targetDurationSec": 1921,
+                    "targetDistanceM": 5651,
+                    "targetDurationSec": 1974,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 25,
-                    "title": "Easy run (32 min)",
+                    "title": "Easy run (33 min)",
                     "type": "easy"
                   }
                 ]
@@ -24926,10 +24926,10 @@
                     "description": "27 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4142,
-                    "targetDurationSec": 1601,
+                    "targetDistanceM": 4709,
+                    "targetDurationSec": 1645,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 21,
                     "title": "Easy run (27 min)",
                     "type": "easy"
@@ -24957,15 +24957,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-26",
-                    "description": "43 min at a conversational, aerobic pace.",
+                    "description": "44 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6625,
-                    "targetDurationSec": 2561,
+                    "targetDistanceM": 7531,
+                    "targetDurationSec": 2631,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 33,
-                    "title": "Easy run (43 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 34,
+                    "title": "Easy run (44 min)",
                     "type": "easy"
                   }
                 ]
@@ -24973,8 +24973,8 @@
             ],
             "focus": "Taper — cut volume ~50%, keep a little intensity, arrive fresh.",
             "phase": "taper",
-            "targetDistanceKm": 22.2,
-            "targetTss": 120,
+            "targetDistanceKm": 25.2,
+            "targetTss": 122,
             "weekNumber": 7
           },
           {
@@ -25000,15 +25000,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-28",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~32 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~33 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 6428,
-                    "targetDurationSec": 1921,
+                    "targetDistanceM": 7308,
+                    "targetDurationSec": 1974,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 41,
-                    "title": "Threshold session (32 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 42,
+                    "title": "Threshold session (33 min)",
                     "type": "threshold"
                   }
                 ]
@@ -25019,15 +25019,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-29",
-                    "description": "32 min at a conversational, aerobic pace.",
+                    "description": "33 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4970,
-                    "targetDurationSec": 1921,
+                    "targetDistanceM": 5651,
+                    "targetDurationSec": 1974,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 25,
-                    "title": "Easy run (32 min)",
+                    "title": "Easy run (33 min)",
                     "type": "easy"
                   }
                 ]
@@ -25056,10 +25056,10 @@
                     "description": "27 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4142,
-                    "targetDurationSec": 1601,
+                    "targetDistanceM": 4709,
+                    "targetDurationSec": 1645,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 21,
                     "title": "Easy run (27 min)",
                     "type": "easy"
@@ -25087,15 +25087,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-02",
-                    "description": "43 min at a conversational, aerobic pace.",
+                    "description": "44 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6625,
-                    "targetDurationSec": 2561,
+                    "targetDistanceM": 7531,
+                    "targetDurationSec": 2631,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 33,
-                    "title": "Easy run (43 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 34,
+                    "title": "Easy run (44 min)",
                     "type": "easy"
                   }
                 ]
@@ -25103,8 +25103,8 @@
             ],
             "focus": "Taper — cut volume ~50%, keep a little intensity, arrive fresh.",
             "phase": "taper",
-            "targetDistanceKm": 22.2,
-            "targetTss": 120,
+            "targetDistanceKm": 25.2,
+            "targetTss": 122,
             "weekNumber": 8
           }
         ]
@@ -35446,7 +35446,7 @@
             "vdot": 50,
             "weightKg": 70
           },
-          "seed": {"longestRunMin": 91.2, "runCount": 17, "vdot": 42.7, "weeklyMinutes": 228.7},
+          "seed": {"longestRunMin": 96, "runCount": 18, "vdot": 48.4, "weeklyMinutes": 235},
           "startDate": "2026-07-09T00:00:00Z",
           "weeks": 10
         }
@@ -35484,15 +35484,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-10",
-                    "description": "35 min at a conversational, aerobic pace.",
+                    "description": "36 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5487,
-                    "targetDurationSec": 2121,
+                    "targetDistanceM": 6226,
+                    "targetDurationSec": 2175,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 27,
-                    "title": "Easy run (35 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 28,
+                    "title": "Easy run (36 min)",
                     "type": "easy"
                   }
                 ]
@@ -35503,15 +35503,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-11",
-                    "description": "39 min at a conversational, aerobic pace.",
+                    "description": "40 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6098,
-                    "targetDurationSec": 2357,
+                    "targetDistanceM": 6919,
+                    "targetDurationSec": 2417,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 30,
-                    "title": "Easy run (39 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 31,
+                    "title": "Easy run (40 min)",
                     "type": "easy"
                   }
                 ]
@@ -35522,15 +35522,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-12",
-                    "description": "31 min at a conversational, aerobic pace.",
+                    "description": "32 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4879,
-                    "targetDurationSec": 1886,
+                    "targetDistanceM": 5536,
+                    "targetDurationSec": 1934,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 24,
-                    "title": "Easy run (31 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 25,
+                    "title": "Easy run (32 min)",
                     "type": "easy"
                   }
                 ]
@@ -35556,15 +35556,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-14",
-                    "description": "31 min at a conversational, aerobic pace.",
+                    "description": "32 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4879,
-                    "targetDurationSec": 1886,
+                    "targetDistanceM": 5536,
+                    "targetDurationSec": 1934,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 24,
-                    "title": "Easy run (31 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 25,
+                    "title": "Easy run (32 min)",
                     "type": "easy"
                   }
                 ]
@@ -35575,15 +35575,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-15",
-                    "description": "91 min steady long run to build aerobic durability.",
+                    "description": "94 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 13590,
-                    "targetDurationSec": 5472,
+                    "targetDistanceM": 15499,
+                    "targetDurationSec": 5640,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 74,
-                    "title": "Long run (91 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 77,
+                    "title": "Long run (94 min)",
                     "type": "long"
                   }
                 ]
@@ -35591,8 +35591,8 @@
             ],
             "focus": "Aerobic base — mostly easy volume, a light dose of intensity.",
             "phase": "base",
-            "targetDistanceKm": 34.9,
-            "targetTss": 179,
+            "targetDistanceKm": 39.7,
+            "targetTss": 186,
             "weekNumber": 1
           },
           {
@@ -35618,15 +35618,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-17",
-                    "description": "38 min at a conversational, aerobic pace.",
+                    "description": "39 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5927,
-                    "targetDurationSec": 2291,
+                    "targetDistanceM": 6724,
+                    "targetDurationSec": 2349,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 29,
-                    "title": "Easy run (38 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 30,
+                    "title": "Easy run (39 min)",
                     "type": "easy"
                   }
                 ]
@@ -35637,15 +35637,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-18",
-                    "description": "42 min at a conversational, aerobic pace.",
+                    "description": "44 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6587,
-                    "targetDurationSec": 2546,
+                    "targetDistanceM": 7474,
+                    "targetDurationSec": 2611,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 33,
-                    "title": "Easy run (42 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 34,
+                    "title": "Easy run (44 min)",
                     "type": "easy"
                   }
                 ]
@@ -35656,15 +35656,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-19",
-                    "description": "34 min at a conversational, aerobic pace.",
+                    "description": "35 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5270,
-                    "targetDurationSec": 2037,
+                    "targetDistanceM": 5977,
+                    "targetDurationSec": 2088,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 26,
-                    "title": "Easy run (34 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 27,
+                    "title": "Easy run (35 min)",
                     "type": "easy"
                   }
                 ]
@@ -35690,15 +35690,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-21",
-                    "description": "34 min at a conversational, aerobic pace.",
+                    "description": "35 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5270,
-                    "targetDurationSec": 2037,
+                    "targetDistanceM": 5977,
+                    "targetDurationSec": 2088,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 26,
-                    "title": "Easy run (34 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 27,
+                    "title": "Easy run (35 min)",
                     "type": "easy"
                   }
                 ]
@@ -35709,15 +35709,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-22",
-                    "description": "98 min steady long run to build aerobic durability.",
+                    "description": "102 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 14678,
-                    "targetDurationSec": 5910,
+                    "targetDistanceM": 16738,
+                    "targetDurationSec": 6091,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 80,
-                    "title": "Long run (98 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 83,
+                    "title": "Long run (102 min)",
                     "type": "long"
                   }
                 ]
@@ -35725,8 +35725,8 @@
             ],
             "focus": "Aerobic base — mostly easy volume, a light dose of intensity.",
             "phase": "base",
-            "targetDistanceKm": 37.7,
-            "targetTss": 194,
+            "targetDistanceKm": 42.9,
+            "targetTss": 201,
             "weekNumber": 2
           },
           {
@@ -35752,15 +35752,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-24",
-                    "description": "41 min at a conversational, aerobic pace.",
+                    "description": "42 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6400,
-                    "targetDurationSec": 2474,
+                    "targetDistanceM": 7262,
+                    "targetDurationSec": 2537,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 32,
-                    "title": "Easy run (41 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 33,
+                    "title": "Easy run (42 min)",
                     "type": "easy"
                   }
                 ]
@@ -35771,15 +35771,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-25",
-                    "description": "46 min at a conversational, aerobic pace.",
+                    "description": "47 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 7112,
-                    "targetDurationSec": 2749,
+                    "targetDistanceM": 8070,
+                    "targetDurationSec": 2819,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 35,
-                    "title": "Easy run (46 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 36,
+                    "title": "Easy run (47 min)",
                     "type": "easy"
                   }
                 ]
@@ -35790,15 +35790,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-26",
-                    "description": "37 min at a conversational, aerobic pace.",
+                    "description": "38 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5689,
-                    "targetDurationSec": 2199,
+                    "targetDistanceM": 6455,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 28,
-                    "title": "Easy run (37 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 29,
+                    "title": "Easy run (38 min)",
                     "type": "easy"
                   }
                 ]
@@ -35824,15 +35824,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-28",
-                    "description": "37 min at a conversational, aerobic pace.",
+                    "description": "38 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5689,
-                    "targetDurationSec": 2199,
+                    "targetDistanceM": 6455,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 28,
-                    "title": "Easy run (37 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 29,
+                    "title": "Easy run (38 min)",
                     "type": "easy"
                   }
                 ]
@@ -35843,15 +35843,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-29",
-                    "description": "106 min steady long run to build aerobic durability.",
+                    "description": "110 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 15853,
-                    "targetDurationSec": 6383,
+                    "targetDistanceM": 18077,
+                    "targetDurationSec": 6578,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 87,
-                    "title": "Long run (106 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 90,
+                    "title": "Long run (110 min)",
                     "type": "long"
                   }
                 ]
@@ -35859,8 +35859,8 @@
             ],
             "focus": "Aerobic base — mostly easy volume, a light dose of intensity.",
             "phase": "base",
-            "targetDistanceKm": 40.7,
-            "targetTss": 210,
+            "targetDistanceKm": 46.3,
+            "targetTss": 217,
             "weekNumber": 3
           },
           {
@@ -35886,15 +35886,15 @@
                 "sessions": [
                   {
                     "date": "2026-07-31",
-                    "description": "35 min at a conversational, aerobic pace.",
+                    "description": "36 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5384,
-                    "targetDurationSec": 2081,
+                    "targetDistanceM": 6120,
+                    "targetDurationSec": 2138,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 27,
-                    "title": "Easy run (35 min)",
+                    "title": "Easy run (36 min)",
                     "type": "easy"
                   }
                 ]
@@ -35905,15 +35905,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-01",
-                    "description": "40 min at a conversational, aerobic pace.",
+                    "description": "41 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6152,
-                    "targetDurationSec": 2378,
+                    "targetDistanceM": 6993,
+                    "targetDurationSec": 2443,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 31,
-                    "title": "Easy run (40 min)",
+                    "title": "Easy run (41 min)",
                     "type": "easy"
                   }
                 ]
@@ -35939,15 +35939,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-03",
-                    "description": "30 min at a conversational, aerobic pace.",
+                    "description": "31 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 4613,
-                    "targetDurationSec": 1783,
+                    "targetDistanceM": 5247,
+                    "targetDurationSec": 1833,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 23,
-                    "title": "Easy run (30 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 24,
+                    "title": "Easy run (31 min)",
                     "type": "easy"
                   }
                 ]
@@ -35973,15 +35973,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-05",
-                    "description": "69 min steady long run to build aerobic durability.",
+                    "description": "71 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 10334,
-                    "targetDurationSec": 4161,
+                    "targetDistanceM": 11751,
+                    "targetDurationSec": 4276,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 57,
-                    "title": "Long run (69 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 58,
+                    "title": "Long run (71 min)",
                     "type": "long"
                   }
                 ]
@@ -35989,8 +35989,8 @@
             ],
             "focus": "Recovery week — reduced volume to absorb the last block.",
             "phase": "recovery",
-            "targetDistanceKm": 26.5,
-            "targetTss": 138,
+            "targetDistanceKm": 30.1,
+            "targetTss": 140,
             "weekNumber": 4
           },
           {
@@ -36016,15 +36016,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-07",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~46 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~47 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 9181,
-                    "targetDurationSec": 2744,
+                    "targetDistanceM": 10437,
+                    "targetDurationSec": 2819,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 59,
-                    "title": "Threshold session (46 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 61,
+                    "title": "Threshold session (47 min)",
                     "type": "threshold"
                   }
                 ]
@@ -36035,15 +36035,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-08",
-                    "description": "41 min at a conversational, aerobic pace.",
+                    "description": "42 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6387,
-                    "targetDurationSec": 2469,
+                    "targetDistanceM": 7262,
+                    "targetDurationSec": 2537,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 32,
-                    "title": "Easy run (41 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 33,
+                    "title": "Easy run (42 min)",
                     "type": "easy"
                   }
                 ]
@@ -36054,15 +36054,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-09",
-                    "description": "37 min at a conversational, aerobic pace.",
+                    "description": "38 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5679,
-                    "targetDurationSec": 2195,
+                    "targetDistanceM": 6455,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 28,
-                    "title": "Easy run (37 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 29,
+                    "title": "Easy run (38 min)",
                     "type": "easy"
                   }
                 ]
@@ -36088,15 +36088,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-11",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~37 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~38 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 6814,
-                    "targetDurationSec": 2195,
+                    "targetDistanceM": 7746,
+                    "targetDurationSec": 2255,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 44,
-                    "title": "Tempo run (37 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 45,
+                    "title": "Tempo run (38 min)",
                     "type": "tempo"
                   }
                 ]
@@ -36107,15 +36107,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-12",
-                    "description": "107 min steady long run to build aerobic durability.",
+                    "description": "110 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 15900,
-                    "targetDurationSec": 6402,
+                    "targetDistanceM": 18077,
+                    "targetDurationSec": 6578,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 87,
-                    "title": "Long run (107 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 90,
+                    "title": "Long run (110 min)",
                     "type": "long"
                   }
                 ]
@@ -36123,8 +36123,8 @@
             ],
             "focus": "Build — threshold and tempo work on top of maintained volume.",
             "phase": "build",
-            "targetDistanceKm": 44,
-            "targetTss": 250,
+            "targetDistanceKm": 50,
+            "targetTss": 258,
             "weekNumber": 5
           },
           {
@@ -36150,15 +36150,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-14",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~49 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~51 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 9914,
-                    "targetDurationSec": 2963,
+                    "targetDistanceM": 11273,
+                    "targetDurationSec": 3045,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 64,
-                    "title": "Threshold session (49 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 65,
+                    "title": "Threshold session (51 min)",
                     "type": "threshold"
                   }
                 ]
@@ -36169,15 +36169,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-15",
-                    "description": "44 min at a conversational, aerobic pace.",
+                    "description": "46 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6900,
-                    "targetDurationSec": 2667,
+                    "targetDistanceM": 7843,
+                    "targetDurationSec": 2740,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 34,
-                    "title": "Easy run (44 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 35,
+                    "title": "Easy run (46 min)",
                     "type": "easy"
                   }
                 ]
@@ -36188,15 +36188,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-16",
-                    "description": "40 min at a conversational, aerobic pace.",
+                    "description": "41 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6134,
-                    "targetDurationSec": 2371,
+                    "targetDistanceM": 6973,
+                    "targetDurationSec": 2436,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 30,
-                    "title": "Easy run (40 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 31,
+                    "title": "Easy run (41 min)",
                     "type": "easy"
                   }
                 ]
@@ -36222,15 +36222,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-18",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~40 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~41 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 7361,
-                    "targetDurationSec": 2371,
+                    "targetDistanceM": 8368,
+                    "targetDurationSec": 2436,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 48,
-                    "title": "Tempo run (40 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 49,
+                    "title": "Tempo run (41 min)",
                     "type": "tempo"
                   }
                 ]
@@ -36241,15 +36241,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-19",
-                    "description": "115 min steady long run to build aerobic durability.",
+                    "description": "118 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 17172,
-                    "targetDurationSec": 6914,
+                    "targetDistanceM": 19525,
+                    "targetDurationSec": 7105,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 94,
-                    "title": "Long run (115 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 97,
+                    "title": "Long run (118 min)",
                     "type": "long"
                   }
                 ]
@@ -36257,8 +36257,8 @@
             ],
             "focus": "Build — threshold and tempo work on top of maintained volume.",
             "phase": "build",
-            "targetDistanceKm": 47.5,
-            "targetTss": 270,
+            "targetDistanceKm": 54,
+            "targetTss": 277,
             "weekNumber": 6
           },
           {
@@ -36284,15 +36284,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-21",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~53 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~55 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 10707,
-                    "targetDurationSec": 3200,
+                    "targetDistanceM": 12173,
+                    "targetDurationSec": 3288,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 69,
-                    "title": "Threshold session (53 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 71,
+                    "title": "Threshold session (55 min)",
                     "type": "threshold"
                   }
                 ]
@@ -36303,15 +36303,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-22",
-                    "description": "48 min at a conversational, aerobic pace.",
+                    "description": "49 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 7451,
-                    "targetDurationSec": 2880,
+                    "targetDistanceM": 8473,
+                    "targetDurationSec": 2960,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 37,
-                    "title": "Easy run (48 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 38,
+                    "title": "Easy run (49 min)",
                     "type": "easy"
                   }
                 ]
@@ -36322,15 +36322,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-23",
-                    "description": "43 min at a conversational, aerobic pace.",
+                    "description": "44 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6623,
-                    "targetDurationSec": 2560,
+                    "targetDistanceM": 7531,
+                    "targetDurationSec": 2631,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 33,
-                    "title": "Easy run (43 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 34,
+                    "title": "Easy run (44 min)",
                     "type": "easy"
                   }
                 ]
@@ -36356,15 +36356,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-25",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~43 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~44 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 7947,
-                    "targetDurationSec": 2560,
+                    "targetDistanceM": 9038,
+                    "targetDurationSec": 2631,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 51,
-                    "title": "Tempo run (43 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 53,
+                    "title": "Tempo run (44 min)",
                     "type": "tempo"
                   }
                 ]
@@ -36375,15 +36375,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-26",
-                    "description": "124 min steady long run to build aerobic durability.",
+                    "description": "128 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 18545,
-                    "targetDurationSec": 7467,
+                    "targetDistanceM": 21086,
+                    "targetDurationSec": 7673,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 102,
-                    "title": "Long run (124 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 104,
+                    "title": "Long run (128 min)",
                     "type": "long"
                   }
                 ]
@@ -36391,8 +36391,8 @@
             ],
             "focus": "Build — threshold and tempo work on top of maintained volume.",
             "phase": "build",
-            "targetDistanceKm": 51.3,
-            "targetTss": 292,
+            "targetDistanceKm": 58.3,
+            "targetTss": 300,
             "weekNumber": 7
           },
           {
@@ -36418,15 +36418,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-28",
-                    "description": "40 min at a conversational, aerobic pace.",
+                    "description": "42 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 6279,
-                    "targetDurationSec": 2427,
+                    "targetDistanceM": 7139,
+                    "targetDurationSec": 2494,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 31,
-                    "title": "Easy run (40 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 32,
+                    "title": "Easy run (42 min)",
                     "type": "easy"
                   }
                 ]
@@ -36437,15 +36437,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-29",
-                    "description": "46 min at a conversational, aerobic pace.",
+                    "description": "48 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 7177,
-                    "targetDurationSec": 2774,
+                    "targetDistanceM": 8158,
+                    "targetDurationSec": 2850,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 36,
-                    "title": "Easy run (46 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 37,
+                    "title": "Easy run (48 min)",
                     "type": "easy"
                   }
                 ]
@@ -36471,15 +36471,15 @@
                 "sessions": [
                   {
                     "date": "2026-08-31",
-                    "description": "35 min at a conversational, aerobic pace.",
+                    "description": "36 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 5381,
-                    "targetDurationSec": 2080,
+                    "targetDistanceM": 6120,
+                    "targetDurationSec": 2138,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 27,
-                    "title": "Easy run (35 min)",
+                    "title": "Easy run (36 min)",
                     "type": "easy"
                   }
                 ]
@@ -36505,15 +36505,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-02",
-                    "description": "81 min steady long run to build aerobic durability.",
+                    "description": "83 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 12055,
-                    "targetDurationSec": 4854,
+                    "targetDistanceM": 13707,
+                    "targetDurationSec": 4988,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 66,
-                    "title": "Long run (81 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 68,
+                    "title": "Long run (83 min)",
                     "type": "long"
                   }
                 ]
@@ -36521,8 +36521,8 @@
             ],
             "focus": "Recovery week — reduced volume to absorb the last block.",
             "phase": "recovery",
-            "targetDistanceKm": 30.9,
-            "targetTss": 160,
+            "targetDistanceKm": 35.1,
+            "targetTss": 164,
             "weekNumber": 8
           },
           {
@@ -36548,15 +36548,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-04",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~58 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~59 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 11564,
-                    "targetDurationSec": 3456,
+                    "targetDistanceM": 13150,
+                    "targetDurationSec": 3552,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 74,
-                    "title": "Threshold session (58 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 76,
+                    "title": "Threshold session (59 min)",
                     "type": "threshold"
                   }
                 ]
@@ -36567,15 +36567,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-05",
-                    "description": "52 min at a conversational, aerobic pace.",
+                    "description": "53 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 8048,
-                    "targetDurationSec": 3111,
+                    "targetDistanceM": 9149,
+                    "targetDurationSec": 3196,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 40,
-                    "title": "Easy run (52 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 41,
+                    "title": "Easy run (53 min)",
                     "type": "easy"
                   }
                 ]
@@ -36586,15 +36586,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-06",
-                    "description": "46 min at a conversational, aerobic pace.",
+                    "description": "47 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 7153,
-                    "targetDurationSec": 2765,
+                    "targetDistanceM": 8133,
+                    "targetDurationSec": 2841,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
+                    "targetPaceSecPerKm": 349,
                     "targetTss": 36,
-                    "title": "Easy run (46 min)",
+                    "title": "Easy run (47 min)",
                     "type": "easy"
                   }
                 ]
@@ -36620,15 +36620,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-08",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~46 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~47 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 8584,
-                    "targetDurationSec": 2765,
+                    "targetDistanceM": 9759,
+                    "targetDurationSec": 2841,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 55,
-                    "title": "Tempo run (46 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 57,
+                    "title": "Tempo run (47 min)",
                     "type": "tempo"
                   }
                 ]
@@ -36639,15 +36639,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-09",
-                    "description": "134 min steady long run to build aerobic durability.",
+                    "description": "138 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 20030,
-                    "targetDurationSec": 8065,
+                    "targetDistanceM": 22773,
+                    "targetDurationSec": 8287,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
-                    "targetTss": 110,
-                    "title": "Long run (134 min)",
+                    "targetPaceSecPerKm": 364,
+                    "targetTss": 113,
+                    "title": "Long run (138 min)",
                     "type": "long"
                   }
                 ]
@@ -36655,8 +36655,8 @@
             ],
             "focus": "Build — threshold and tempo work on top of maintained volume.",
             "phase": "build",
-            "targetDistanceKm": 55.4,
-            "targetTss": 315,
+            "targetDistanceKm": 63,
+            "targetTss": 323,
             "weekNumber": 9
           },
           {
@@ -36682,15 +36682,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-11",
-                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~64 min total).",
+                    "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~67 min total).",
                     "label": "T",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 12785,
-                    "targetDurationSec": 3821,
+                    "targetDistanceM": 14783,
+                    "targetDurationSec": 3993,
                     "targetHrZone": 4,
-                    "targetPaceSecPerKm": 299,
-                    "targetTss": 82,
-                    "title": "Threshold session (64 min)",
+                    "targetPaceSecPerKm": 270,
+                    "targetTss": 86,
+                    "title": "Threshold session (67 min)",
                     "type": "threshold"
                   }
                 ]
@@ -36701,15 +36701,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-12",
-                    "description": "57 min at a conversational, aerobic pace.",
+                    "description": "60 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 8897,
-                    "targetDurationSec": 3439,
+                    "targetDistanceM": 10288,
+                    "targetDurationSec": 3594,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 44,
-                    "title": "Easy run (57 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 46,
+                    "title": "Easy run (60 min)",
                     "type": "easy"
                   }
                 ]
@@ -36720,15 +36720,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-13",
-                    "description": "51 min at a conversational, aerobic pace.",
+                    "description": "53 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 7909,
-                    "targetDurationSec": 3057,
+                    "targetDistanceM": 9143,
+                    "targetDurationSec": 3194,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 387,
-                    "targetTss": 39,
-                    "title": "Easy run (51 min)",
+                    "targetPaceSecPerKm": 349,
+                    "targetTss": 41,
+                    "title": "Easy run (53 min)",
                     "type": "easy"
                   }
                 ]
@@ -36754,15 +36754,15 @@
                 "sessions": [
                   {
                     "date": "2026-09-15",
-                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~51 min total).",
+                    "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~53 min total).",
                     "label": "M",
                     "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
-                    "targetDistanceM": 9490,
-                    "targetDurationSec": 3057,
+                    "targetDistanceM": 10972,
+                    "targetDurationSec": 3194,
                     "targetHrZone": 3,
-                    "targetPaceSecPerKm": 322,
-                    "targetTss": 61,
-                    "title": "Tempo run (51 min)",
+                    "targetPaceSecPerKm": 291,
+                    "targetTss": 64,
+                    "title": "Tempo run (53 min)",
                     "type": "tempo"
                   }
                 ]
@@ -36776,10 +36776,10 @@
                     "description": "140 min steady long run to build aerobic durability.",
                     "label": "E",
                     "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
-                    "targetDistanceM": 20862,
+                    "targetDistanceM": 23084,
                     "targetDurationSec": 8400,
                     "targetHrZone": 2,
-                    "targetPaceSecPerKm": 403,
+                    "targetPaceSecPerKm": 364,
                     "targetTss": 114,
                     "title": "Long run (140 min)",
                     "type": "long"
@@ -36789,8 +36789,8 @@
             ],
             "focus": "Build — threshold and tempo work on top of maintained volume.",
             "phase": "build",
-            "targetDistanceKm": 59.9,
-            "targetTss": 340,
+            "targetDistanceKm": 68.3,
+            "targetTss": 351,
             "weekNumber": 10
           }
         ]

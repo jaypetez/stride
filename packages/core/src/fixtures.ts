@@ -140,6 +140,10 @@ export function demoActivity(): Activity {
   };
 }
 
+/** Day offsets (from 2026-05-25) of the demo races: Sat 2026-06-13 and Sun 2026-06-28. */
+const DEMO_PARKRUN_DAY = 19;
+const DEMO_HALF_DAY = 34;
+
 /** A ~6-week history of runs for PMC/ACWR/plan demos (summaries, no streams). */
 export function demoHistory(): Activity[] {
   const activities: Activity[] = [];
@@ -164,6 +168,8 @@ export function demoHistory(): Activity[] {
     const movingTime = Math.round(spec.km * spec.minPerKm * 60);
     const avgSpeed = distance / movingTime;
     const avgHr = spec.hard ? 172 : 148;
+    // Day 34 (Sun 2026-06-28) is the half marathon below, not a long run.
+    if (day === DEMO_HALF_DAY) continue;
     activities.push({
       id: `demo-hist-${day}`,
       source: 'manual',
@@ -183,5 +189,60 @@ export function demoHistory(): Activity[] {
       manual: false,
     });
   }
-  return activities;
+  // Two races (RACE-011 positives for race detection). They carry no source
+  // race flag, so the scorer must find them from name, distance, effort and
+  // timing alone; the weekly Tempo Run is the hard-but-not-a-race negative.
+  activities.push(
+    demoRace({
+      day: DEMO_PARKRUN_DAY,
+      id: 'demo-race-parkrun',
+      name: 'Saturday parkrun',
+      localTime: '09:00:00',
+      distance: 5000,
+      movingTime: 1230, // 20:30
+      averageHeartrate: 176,
+    }),
+    demoRace({
+      day: DEMO_HALF_DAY,
+      id: 'demo-race-half',
+      name: 'City Half Marathon',
+      localTime: '07:30:00',
+      distance: 21097.5,
+      movingTime: 5760, // 1:36:00
+      averageHeartrate: 168,
+    }),
+  );
+  return activities.sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
+function demoRace(spec: {
+  day: number;
+  id: string;
+  name: string;
+  localTime: string;
+  distance: number;
+  movingTime: number;
+  averageHeartrate: number;
+}): Activity {
+  const dateKey = new Date(Date.UTC(2026, 4, 25) + spec.day * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return {
+    id: spec.id,
+    source: 'manual',
+    sportType: 'run',
+    name: spec.name,
+    startDate: `${dateKey}T00:00:00.000Z`,
+    startDateLocal: `${dateKey}T${spec.localTime}`,
+    distance: spec.distance,
+    movingTime: spec.movingTime,
+    elapsedTime: spec.movingTime + 5,
+    totalElevationGain: 30,
+    averageSpeed: spec.distance / spec.movingTime,
+    averageHeartrate: spec.averageHeartrate,
+    maxHeartrate: spec.averageHeartrate + 10,
+    hasHeartrate: true,
+    trainer: false,
+    manual: false,
+  };
 }
