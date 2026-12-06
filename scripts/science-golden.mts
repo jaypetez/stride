@@ -60,6 +60,8 @@ import {
   banisterTrimp,
   buildAcwrSeries,
   buildPmcSeries,
+  type CalendarHeatmapOptions,
+  calendarHeatmap,
   computeActivityLoad,
   computeHrZones,
   computeNgp,
@@ -80,6 +82,7 @@ import {
   resolveRestingHr,
   resolveThresholdSpeed,
   restingHrTrend,
+  streaks,
   thresholdSpeedFromVdot,
   timeInHrZones,
   toDailyLoads,
@@ -3033,6 +3036,176 @@ function pacingFile(now: string): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// calendar.json (RACE-020)
+// ---------------------------------------------------------------------------
+
+/** A daily load for the calendar goldens (only the fields the calendar reads matter). */
+function calDay(date: string, tss: number, over: Partial<DailyLoad> = {}): DailyLoad {
+  return {
+    date,
+    tss,
+    durationSec: tss > 0 ? r1(tss * 55) : 0,
+    distanceM: tss > 0 ? r1(tss * 110) : 0,
+    method: tss > 0 ? 'rtss' : 'none',
+    activityIds: tss > 0 ? [`c-${date}`] : [],
+    ...over,
+  };
+}
+
+function calendarFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+  const demoLoads = toDailyLoads([...HISTORY, DEMO], DEMO_PROFILE);
+
+  // A seeded 20-week block: ~5 runs a week with varied loads, a missed week and
+  // a few no-load (duration-only) days, ending on the reference day.
+  const rand = mulberry32(552);
+  const block: DailyLoad[] = [];
+  for (let i = 0; i < 140; i++) {
+    const date = addDays(asOf, i - 139);
+    if (i >= 63 && i < 77) continue; // 14 days off: one full Monday week missed (breaks the week streak)
+    const p = rand();
+    if (p < 0.3) continue; // rest day
+    if (p < 0.33) {
+      block.push(calDay(date, 0, { durationSec: 1500, method: 'none' }));
+      continue;
+    }
+    block.push(calDay(date, r1(20 + rand() * 120)));
+  }
+
+  const heat = (name: string, dailyLoads: DailyLoad[], options: Record<string, unknown>) =>
+    run(cases, name, 'calendarHeatmap', { dailyLoads, options }, (i) =>
+      calendarHeatmap(i.dailyLoads, i.options as CalendarHeatmapOptions),
+    );
+  heat('demo history, default width (53) through the reference day', demoLoads, {
+    throughDate: asOf,
+  });
+  heat('seeded 20-week block, 26 weeks, ISO throughDate', block, {
+    weeks: 26,
+    throughDate: `${asOf}T21:15:00-07:00`,
+  });
+  heat(
+    'default width (53) ends at the last load',
+    [calDay('2026-05-02', 35), calDay('2026-06-30', 50)],
+    {},
+  );
+  heat('no loads, no throughDate -> empty', [], {});
+  heat('no loads, 3 weeks -> all rest', [], { weeks: 3, throughDate: '2026-03-04' });
+  heat(
+    'quartile edges [10,20,30,40] -> levels 1..4',
+    [10, 20, 30, 40].map((t, i) => calDay(addDays('2026-07-06', i), t)),
+    {
+      weeks: 1,
+      throughDate: '2026-07-12',
+    },
+  );
+  heat(
+    'load on an edge stays in the lower level',
+    [10, 20, 30].map((t, i) => calDay(addDays('2026-07-06', i), t)),
+    {
+      weeks: 1,
+      throughDate: '2026-07-12',
+    },
+  );
+  heat(
+    'raw edges classify, not rounded',
+    [10, 10.04, 10.06, 10.1].map((t, i) => calDay(addDays('2026-07-06', i), t)),
+    {
+      weeks: 1,
+      throughDate: '2026-07-12',
+    },
+  );
+  heat(
+    'duplicates summed, unsorted, loads after throughDate ignored',
+    [
+      calDay('2026-07-08', 20),
+      calDay('2026-07-06', 10),
+      calDay('2026-07-08', 15),
+      calDay('2026-07-11', 90),
+    ],
+    { weeks: 2, throughDate: '2026-07-09' },
+  );
+  heat(
+    'across US/EU DST changes (spring)',
+    [calDay('2026-03-07', 40), calDay('2026-03-08', 50), calDay('2026-03-29', 60)],
+    {
+      weeks: 6,
+      throughDate: '2026-04-05',
+    },
+  );
+  heat('width clamped to 1 (weeks 0)', [calDay('2026-07-01', 30), calDay('2026-07-07', 45)], {
+    weeks: 0,
+    throughDate: '2026-07-09',
+  });
+  heat('fractional width floors', [calDay('2026-07-01', 30)], { weeks: 2.9 });
+
+  const streak = (name: string, dailyLoads: DailyLoad[], at: string) =>
+    run(cases, name, 'streaks', { dailyLoads, asOf: at }, (i) => streaks(i.dailyLoads, i.asOf));
+  const consecutive = (start: string, loads: number[]) =>
+    loads.map((t, i) => calDay(addDays(start, i), t));
+  streak('demo history as of the reference day', demoLoads, asOf);
+  streak('seeded block as of the reference day', block, asOf);
+  streak('seeded block, ISO asOf mid-history', block, `${addDays(asOf, -40)}T06:00:00Z`);
+  streak('no activity -> zeros', [], asOf);
+  streak('4 days ending today', consecutive('2026-07-06', [10, 10, 10, 10]), '2026-07-09');
+  streak(
+    'today not run yet keeps the streak',
+    consecutive('2026-07-05', [10, 10, 10, 10]),
+    '2026-07-09',
+  );
+  streak('a missed full day breaks it', consecutive('2026-07-05', [10, 10, 10, 10]), '2026-07-10');
+  streak(
+    'rest day break; longest kept',
+    consecutive('2026-06-20', [10, 10, 10, 10, 10, 0, 10, 10]),
+    '2026-06-27',
+  );
+  streak(
+    'tie -> most recent longest',
+    consecutive('2026-06-01', [10, 10, 0, 10, 10]),
+    '2026-06-20',
+  );
+  streak(
+    'duration-only day counts',
+    [calDay('2026-07-08', 0, { durationSec: 1200 }), calDay('2026-07-09', 30)],
+    '2026-07-09',
+  );
+  streak('loads after asOf ignored', consecutive('2026-07-08', [10, 10, 10, 10]), '2026-07-09');
+  const weekly = ['2026-05-31', '2026-06-07', '2026-06-14', '2026-06-15'].map((d) => calDay(d, 20));
+  streak('Monday-start weeks: Sundays then a Monday', weekly, '2026-06-21');
+  const twoWeeks = ['2026-06-01', '2026-06-08'].map((d) => calDay(d, 20));
+  streak('empty current week keeps the week streak', twoWeeks, '2026-06-17');
+  streak('an empty full week breaks it', twoWeeks, '2026-06-22');
+  streak(
+    'week streak across the new year',
+    ['2026-12-21', '2026-12-28', '2027-01-04'].map((d) => calDay(d, 20)),
+    '2027-01-06',
+  );
+  streak(
+    'day streak across DST (spring forward)',
+    consecutive('2026-03-05', [30, 30, 30, 30, 30, 30, 30]),
+    '2026-03-11',
+  );
+
+  return {
+    file: 'calendar.json',
+    description:
+      'Training calendar (RACE-020): the daily-load heatmap grid with quartile load levels, and run-day / active-week streaks.',
+    functions: {
+      calendarHeatmap: 'packages/core/src/science/calendar.ts',
+      streaks: 'packages/core/src/science/calendar.ts',
+    },
+    notes: [
+      'Active day: tss > 0 || durationSec > 0 || distanceM > 0. Rows for the same date (first 10 chars) are summed; input order does not matter.',
+      'calendarHeatmap: weeks = clamp(floor(options.weeks ?? 53), 1, 106) (NaN -> 53). end = toDateKey(throughDate) else the last active date; none -> start/end null, everything empty/0. start = Monday of end minus 7*(weeks-1) days. Columns are Monday..Sunday; days after end are future (all 0, level 0); loads outside [start, end] are ignored.',
+      'Levels: active days in the window sorted by raw tss; edges = R-7 quantiles at 0.25/0.5/0.75 (h = (n-1)p, a + (h-floor(h))(b-a)); level = 1 + count(edges with tss > edge) on RAW values; inactive = 0. thresholds = toFixed(1) of the edges ([] when no active day).',
+      'Cell tss/distanceKm (distanceM/1000) toFixed(1), durationSec Math.round. months: one label per column containing a day "-01" (month = YYYY-MM). totalTss/totalDurationSec Math.round, totalDistanceKm toFixed(1), maxTss toFixed(1) of the raw max (0 when none).',
+      'streaks: active dates <= toDateKey(asOf). Runs of consecutive days (and of consecutive Monday week starts). current = the last run when it ends on asOf or the day before (weeks: this week or last week), else 0. longest: the longest run, ties -> the most recent. Starts/ends null when 0.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3055,6 +3228,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     bestEffortsFile(now),
     predictionsFile(now),
     pacingFile(now),
+    calendarFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

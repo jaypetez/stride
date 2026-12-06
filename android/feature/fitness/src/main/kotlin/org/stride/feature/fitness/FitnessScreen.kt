@@ -69,7 +69,7 @@ fun FitnessRoute(modifier: Modifier = Modifier, viewModel: FitnessViewModel = hi
     FitnessScreen(state = state, onSelectRange = viewModel::selectRange, onRetry = viewModel::retry, modifier = modifier)
 }
 
-/** Fitness (MVP-016): PMC, ACWR, weekly intensity split, VDOT, race estimates and zones. */
+/** Fitness (MVP-016): PMC, ACWR, weekly intensity split, VDOT, race estimates, the training calendar (RACE-020) and zones. */
 @Composable
 fun FitnessScreen(
     state: FitnessUiState,
@@ -120,6 +120,9 @@ fun FitnessScreen(
                     if (insights.vdotTrend.isNotEmpty() || insights.predictions.isNotEmpty()) {
                         VdotCard(insights.vdotTrend, insights.currentVdot, insights.predictions)
                     }
+                    val calendar = insights.calendar
+                    val streaks = insights.streaks
+                    if (calendar != null && streaks != null && calendar.weeks.isNotEmpty()) CalendarCard(calendar, streaks)
                     ZoneTablesCard(insights)
                 }
             }

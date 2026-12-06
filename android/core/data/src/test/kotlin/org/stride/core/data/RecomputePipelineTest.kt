@@ -112,6 +112,15 @@ class RecomputePipelineTest {
         assertNotNull(fitness.currentVdot)
         assertEquals(4, fitness.predictions.size)
         assertTrue(fitness.predictions.zipWithNext().all { (a, b) -> a.timeSec < b.timeSec })
+        // RACE-020: the calendar covers 26 weeks through today and agrees with the streaks.
+        val calendar = assertNotNull(fitness.calendar)
+        val streaks = assertNotNull(fitness.streaks)
+        assertEquals(InsightsRepository.CALENDAR_WEEKS, calendar.weeks.size)
+        assertEquals(env.clock.today().toString(), calendar.end)
+        assertEquals(3, calendar.thresholds.size)
+        assertTrue(calendar.activeDays > 50, "demo has ~26 weeks of runs, got ${calendar.activeDays}")
+        assertTrue(streaks.longestWeeks >= 4)
+        assertTrue(streaks.currentDays <= streaks.longestDays)
     }
 
     /** RACE-024: Garmin resting HR feeds readiness; an elevated reading downgrades the on-device suggestion. */

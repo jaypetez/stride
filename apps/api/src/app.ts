@@ -6,6 +6,7 @@ import {
   buildAcwrSeries,
   buildCoachContext,
   buildPmcSeries,
+  CALENDAR_MAX_WEEKS,
   computeActivityMetrics,
   computeZones,
   createLogger,
@@ -51,6 +52,7 @@ import {
   syncStrava,
   toDailyLoads,
   toRaceList,
+  trainingCalendar,
   upsertWellnessDay,
   weeklyVolume,
   wellnessWindow,
@@ -138,6 +140,15 @@ const ScreeningBody = z.object({
 const DemoQuery = z.object({ demo: z.string().optional() });
 const ActivitiesQuery = z.object({ demo: z.string().optional(), limit: z.string().optional() });
 const AnalyzeQuery = z.object({ note: Note.optional() });
+/** RACE-020: heatmap width in Monday-start weeks (1..CALENDAR_MAX_WEEKS, default 53). */
+const CalendarQuery = z.object({
+  demo: z.string().optional(),
+  weeks: z
+    .string()
+    .regex(/^\d{1,3}$/, 'Expected a whole number of weeks')
+    .refine((s) => Number(s) >= 1 && Number(s) <= CALENDAR_MAX_WEEKS, 'Out of range (1-106)')
+    .optional(),
+});
 /**
  * Today's resting HR as a query value (RACE-023): applied IN MEMORY as today's
  * reading for this request only; a GET never writes. Use POST /wellness to save.
@@ -410,6 +421,21 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         formBands: FORM_BANDS,
         weeklyVolume: weeklyVolume(dailies, { weeks: 12 }),
       });
+    })
+    // RACE-020: the training calendar heatmap (daily load, quartile levels) and
+    // day/week streaks, both computed in core from the durable daily-load series
+    // so they outlive the 7-day raw cache. Read-only; `?demo=true` uses the
+    // bundled history and the demo "today".
+    .get('/calendar', zValidator('query', CalendarQuery, onInvalid), async (c) => {
+      const { demo: demoQ, weeks } = c.req.valid('query');
+      const demo = demoQ === 'true';
+      const dailies = demo
+        ? toDailyLoads([...demoHistory(), demoActivity()], DEMO_PROFILE)
+        : await store.loadDailyLoads();
+      const asOf = demo ? demoNow() : nowIso();
+      return c.json(
+        trainingCalendar(dailies, asOf, { weeks: weeks === undefined ? undefined : Number(weeks) }),
+      );
     })
     .get('/analyze/:id', zValidator('query', AnalyzeQuery, onInvalid), async (c) => {
       const id = c.req.param('id');

@@ -34,6 +34,11 @@ import org.stride.core.science.anchors.estimateAnchors
 import org.stride.core.science.anchors.resolveLthr
 import org.stride.core.science.anchors.resolveMaxHr
 import org.stride.core.science.anchors.resolveThresholdSpeed
+import org.stride.core.science.calendar.CalendarHeatmap
+import org.stride.core.science.calendar.CalendarHeatmapOptions
+import org.stride.core.science.calendar.Streaks
+import org.stride.core.science.calendar.calendarHeatmap
+import org.stride.core.science.calendar.streaks
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AcwrPoint
@@ -114,7 +119,11 @@ data class FitnessInsights(
     val paceZones: List<PaceZone>,
     val rampRatePerWeek: Double?,
     /** Resting-HR trend (RACE-024); null when no resting HR was recorded in the window. */
-    val restingHr: RestingHrInsights? = null
+    val restingHr: RestingHrInsights? = null,
+    /** RACE-020: the last [InsightsRepository.CALENDAR_WEEKS] weeks of daily load as a heatmap, through today. */
+    val calendar: CalendarHeatmap? = null,
+    /** RACE-020: run-day and active-week streaks as of today. */
+    val streaks: Streaks? = null
 )
 
 /**
@@ -258,6 +267,8 @@ class InsightsRepository @Inject constructor(
         val activities = db.activityDao().allChronological().map { it.toModel() }
         val metrics = db.metricsDao().allActivityMetrics().associateBy { it.activityId }
         val profile: AthleteProfile = recomputer.resolvedProfile()
+        // The durable daily series (not raw activities): the calendar and streaks outlive any activity pruning.
+        val loads = dailyLoads(db)
         fun weekOf(a: org.stride.core.model.Activity): LocalDate =
             LocalDate.parse(a.localDate(clock.zone())).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val firstWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(ZONE_WEEKS - 1L)
@@ -283,7 +294,9 @@ class InsightsRepository @Inject constructor(
             hrZones = lthr?.let { computeHrZones(it, resolveMaxHr(profile)) }.orEmpty(),
             paceZones = threshold?.let { computePaceZones(it) }.orEmpty(),
             rampRatePerWeek = if (pmc.size > 7) rampRatePerWeek(pmc.map { PmcPoint(it.date, it.ctl, it.atl, it.tsb) }) else null,
-            restingHr = restingHr(db, today)
+            restingHr = restingHr(db, today),
+            calendar = calendarHeatmap(loads, CalendarHeatmapOptions(weeks = CALENDAR_WEEKS.toDouble(), throughDate = today.toString())),
+            streaks = streaks(loads, today.toString())
         )
     }
 
@@ -291,6 +304,9 @@ class InsightsRepository @Inject constructor(
         private const val RECENT_COUNT = 14
         private const val WEEK_SEC = 7L * 24 * 3600
         private const val ZONE_WEEKS = 12
+
+        /** Heatmap width on the phone: half a year of Monday-start weeks keeps each day tappable-sized. */
+        const val CALENDAR_WEEKS = 26
 
         /** How long the database must stay quiet before insights recompute (a sync burst settles first). */
         const val SETTLE_MS = 300L
