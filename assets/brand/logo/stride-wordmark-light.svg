@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 145 32" width="145" height="32" role="img" aria-label="Stride">
+  <title>Stride</title>
+  <!-- Hand-drawn STRIDE wordmark: monoline condensed letters built from the
+       same straights and bends as the mark, with the same forward lean.
+       Dark ink for light backgrounds; see stride-wordmark.svg. -->
+  <defs>
+    <clipPath id="stride-wm-cap-light">
+      <rect x="-8" y="0" width="153" height="32"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#stride-wm-cap-light)">
+    <g transform="translate(0 16) skewX(-12) translate(0 -16)" fill="none" stroke="#0B1220" stroke-width="7" stroke-linejoin="miter" stroke-linecap="butt">
+      <path d="M20 3.5H9.75a6.25 6.25 0 0 0 0 12.5h0.5a6.25 6.25 0 0 1 0 12.5H0"/>
+      <path d="M26 3.5h20M36 3.5V32"/>
+      <path d="M55.5 34V3.5H62a6.25 6.25 0 0 1 0 12.5h-6.5M61 16l8 18"/>
+      <path d="M81.5 0V32"/>
+      <path d="M94.5 3.5H99.5a8 8 0 0 1 8 8v9a8 8 0 0 1-8 8H94.5Z"/>
+      <path d="M137 3.5H120.5V28.5H137M120.5 16H134"/>
+    </g>
+  </g>
+</svg>

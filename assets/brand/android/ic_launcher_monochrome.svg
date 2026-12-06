@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Adaptive launcher icon monochrome layer (Android 13+ themed icons).
+       Single colour; the launcher tints it. Same geometry as the foreground. -->
+  <g transform="translate(22 22)">
+    <g transform="translate(32 32) skewX(-12) translate(-32 -32)" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M47 14H27a9 9 0 0 0 0 18h10a9 9 0 0 1 0 18H17"/>
+    </g>
+  </g>
+</svg>

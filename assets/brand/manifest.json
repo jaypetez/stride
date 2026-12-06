@@ -1,0 +1,228 @@
+{
+  "description": "Every file under assets/brand/ is listed here: vendored third-party assets with their pinned upstream source, or original Stride artwork. scripts/brand-tokens.test.ts fails on any unlisted file, hash drift or missing notice in THIRD_PARTY_NOTICES.md.",
+  "vendored": [
+    {
+      "id": "inter",
+      "name": "Inter",
+      "version": "4.1",
+      "homepage": "https://github.com/rsms/inter",
+      "source": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip",
+      "upstreamRef": "v4.1 (e3a3d4c57d5ecc01453a575621882a384c1995a3)",
+      "license": "OFL-1.1",
+      "licenseFile": "fonts/inter/OFL.txt",
+      "notes": "Static weights 400/600/700: web/Inter-*.woff2 and extras/ttf/Inter-*.ttf from the release zip, unmodified.",
+      "files": [
+        {
+          "path": "fonts/inter/Inter-Bold.ttf",
+          "sha256": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f"
+        },
+        {
+          "path": "fonts/inter/Inter-Bold.woff2",
+          "sha256": "fa888127b6da015b65569f0351f3b5c391ad928904951f1c20e9f8462a8d95ea"
+        },
+        {
+          "path": "fonts/inter/Inter-Regular.ttf",
+          "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82"
+        },
+        {
+          "path": "fonts/inter/Inter-Regular.woff2",
+          "sha256": "e06f6b1bc553aaea4e4668023ed0ab0a147129c3107f511bc7d03d361b0ae085"
+        },
+        {
+          "path": "fonts/inter/Inter-SemiBold.ttf",
+          "sha256": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3"
+        },
+        {
+          "path": "fonts/inter/Inter-SemiBold.woff2",
+          "sha256": "5cb7103e4e605989afebc03d989c79201e54b21b5183db33981f70db9178a301"
+        },
+        {
+          "path": "fonts/inter/OFL.txt",
+          "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+        }
+      ]
+    },
+    {
+      "id": "barlow-condensed",
+      "name": "Barlow Condensed",
+      "version": "1.422",
+      "homepage": "https://github.com/jpt/barlow",
+      "source": "https://github.com/jpt/barlow/archive/refs/tags/1.422.tar.gz",
+      "upstreamRef": "1.422 (697600fcece1685b0ba409eb82868546def9a84e)",
+      "license": "OFL-1.1",
+      "licenseFile": "fonts/barlow-condensed/OFL.txt",
+      "notes": "Static weights 600/700: fonts/woff2 and fonts/ttf BarlowCondensed-* from the release tag, unmodified.",
+      "files": [
+        {
+          "path": "fonts/barlow-condensed/BarlowCondensed-Bold.ttf",
+          "sha256": "e4fd0ebbc8b4346229f5c409f34e052b5e0d7fbcb7a7c4c30f7c5d334b4953b2"
+        },
+        {
+          "path": "fonts/barlow-condensed/BarlowCondensed-Bold.woff2",
+          "sha256": "b8c0e6116eab19c30e2529326bc6a459e7c851a9881acc7215dab22ec8014176"
+        },
+        {
+          "path": "fonts/barlow-condensed/BarlowCondensed-SemiBold.ttf",
+          "sha256": "0dae49e31a5dd598184b8ed18ed877f9280e07c4cc3fa7c2cad25a5e7d8a3ad4"
+        },
+        {
+          "path": "fonts/barlow-condensed/BarlowCondensed-SemiBold.woff2",
+          "sha256": "21a97c42410e968fbb5bd5d413ad1da01c21d1efce0eb51f03cdcbc899c51459"
+        },
+        {
+          "path": "fonts/barlow-condensed/OFL.txt",
+          "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+        }
+      ]
+    },
+    {
+      "id": "phosphor-icons",
+      "name": "Phosphor Icons (core)",
+      "version": "2.0.8",
+      "homepage": "https://phosphoricons.com",
+      "source": "https://github.com/phosphor-icons/core/archive/refs/tags/v2.0.8.tar.gz",
+      "upstreamRef": "v2.0.8 (d42782b2abe747d904b971ccab48b182a1455f86)",
+      "license": "MIT",
+      "licenseFile": "icons/phosphor/LICENSE",
+      "notes": "Regular weight SVGs from assets/regular/, unmodified (fill=\"currentColor\").",
+      "files": [
+        {
+          "path": "icons/phosphor/LICENSE",
+          "sha256": "b5b1f1da112d18ea2147decfd48ddc1bf2b5aeb6c265381579340e95b15a2bb2"
+        },
+        {
+          "path": "icons/phosphor/calendar.svg",
+          "sha256": "3b589be35978b8c400a60d6c2154885ea648c20b8947e376ccabfde66ddabda5"
+        },
+        {
+          "path": "icons/phosphor/fire.svg",
+          "sha256": "1b51020c2c8bc045e707453553753daeda2afc754375f93344d97898774a0234"
+        },
+        {
+          "path": "icons/phosphor/heartbeat.svg",
+          "sha256": "0de85144de20e61a8435c102730d10f037d6b7ed1df5fc614a935d3da1d2a08e"
+        },
+        {
+          "path": "icons/phosphor/lightning.svg",
+          "sha256": "3a50c776266b21812f8ec5b5a841a81f54aa942569a31eb03a36fb0a5bfbe66e"
+        },
+        {
+          "path": "icons/phosphor/medal.svg",
+          "sha256": "84994dc50670e5ef47830c0092b5382688acc26b25b59495545336e7da3dcdbe"
+        },
+        {
+          "path": "icons/phosphor/moon.svg",
+          "sha256": "5c91f82aea4e7b53305bf29628caebc22a1198ba9fa46c62eef13fb8b3c3f21d"
+        },
+        {
+          "path": "icons/phosphor/mountains.svg",
+          "sha256": "dd6ccafa3d1cf2b38aa72158279e0d090ede7ae2ec278c6358ea98581f660448"
+        },
+        {
+          "path": "icons/phosphor/path.svg",
+          "sha256": "76f5e16efb2333fb42f40d5685c2d3b0bb037597fa8253ee1974dfece3514f44"
+        },
+        {
+          "path": "icons/phosphor/person-simple-run.svg",
+          "sha256": "d76c07e6727db0dbcf3eb83a6b9a360940096ca8fcf396f11469c7053dac2bda"
+        },
+        {
+          "path": "icons/phosphor/sneaker-move.svg",
+          "sha256": "ee290ea02cb436902c72275446246322ebc7c31aea46d01707183ed9e28f4e1d"
+        },
+        {
+          "path": "icons/phosphor/sneaker.svg",
+          "sha256": "9a8c0e818c23e5e62db2344cabc9a90a3e719627f739803d16ccc9d2284da28a"
+        },
+        {
+          "path": "icons/phosphor/sun.svg",
+          "sha256": "8df1c7b747774f8b2c1fe353b1b785c74aac35bfa50f2ed7d8d9a85a4191b2ac"
+        },
+        {
+          "path": "icons/phosphor/thermometer.svg",
+          "sha256": "fbe42cf4910d02a41df98cd26044da36d706c347d4656b56ce343f67d2674cde"
+        },
+        {
+          "path": "icons/phosphor/timer.svg",
+          "sha256": "eccb04ff7903c451948aba91d91606eba71d9e050ed52b9e14a0e11199379d0e"
+        },
+        {
+          "path": "icons/phosphor/trophy.svg",
+          "sha256": "1b6955c7aedf21c1ffae0b993877927c4ca085267c429ca32cb81bb0622bcb13"
+        }
+      ]
+    },
+    {
+      "id": "fluent-emoji",
+      "name": "Microsoft Fluent Emoji",
+      "version": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+      "homepage": "https://github.com/microsoft/fluentui-emoji",
+      "source": "https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets",
+      "upstreamRef": "main @ 1ffb34c752ecf5d402f04cfb4b392c77f57c54bc (2026-08-24; upstream publishes no releases, so the commit is the pin)",
+      "license": "MIT",
+      "licenseFile": "art/fluent-emoji/LICENSE",
+      "notes": "Color-style SVGs (<Name>/Color/*_color.svg; person running from Default/Color), unmodified.",
+      "files": [
+        {
+          "path": "art/fluent-emoji/1st_place_medal_color.svg",
+          "sha256": "0b791d107a3bdabee90e6b10edaac4a4753e85ba4e941d8c578979ba877d9909"
+        },
+        {
+          "path": "art/fluent-emoji/2nd_place_medal_color.svg",
+          "sha256": "d8ce18dfba9c10221e311d156cbad0872721b1103d53efd8620905397d7467f7"
+        },
+        {
+          "path": "art/fluent-emoji/3rd_place_medal_color.svg",
+          "sha256": "7761476bf7e24cad271abea34fd35bd6620544a1bd27f435962acb82bbf6f715"
+        },
+        {
+          "path": "art/fluent-emoji/LICENSE",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        },
+        {
+          "path": "art/fluent-emoji/fire_color.svg",
+          "sha256": "91b3c47c883d41055b8fa1cc1488e6e98b3468a6307cd57478b6c55178d9bcfe"
+        },
+        {
+          "path": "art/fluent-emoji/person_running_color_default.svg",
+          "sha256": "426f7369dc62d214467ac8e4d0649b54b37f3faf67d66d01fcf6301e79898d4c"
+        },
+        {
+          "path": "art/fluent-emoji/running_shoe_color.svg",
+          "sha256": "b109fd1af230edcefaf226df6cc739d1f517a2f2741837285d7a8abd2f2121fa"
+        },
+        {
+          "path": "art/fluent-emoji/sports_medal_color.svg",
+          "sha256": "19a4093979a89267be1f04edbdf17f821916cfc59b4188894235c9b20ca288b9"
+        },
+        {
+          "path": "art/fluent-emoji/trophy_color.svg",
+          "sha256": "0d4c7fec9a8e162b6581732454f4d1eb68945aa2fe078b5275c47a8456e7cfee"
+        }
+      ]
+    }
+  ],
+  "original": {
+    "name": "Stride brand kit",
+    "license": "Apache-2.0",
+    "notes": "Hand-authored for Stride. Logo geometry is shared by every file: an S built from track straights and 180-degree bends, skewed -12 degrees. PNGs are rendered from the SVG next to them.",
+    "files": [
+      "manifest.json",
+      "tokens.json",
+      "logo/stride-app-icon.svg",
+      "logo/stride-lockup-light.svg",
+      "logo/stride-lockup.svg",
+      "logo/stride-mark-light.svg",
+      "logo/stride-mark.svg",
+      "logo/stride-wordmark-light.svg",
+      "logo/stride-wordmark.svg",
+      "favicon/apple-touch-icon.png",
+      "favicon/apple-touch-icon.svg",
+      "favicon/favicon-32.png",
+      "favicon/favicon.svg",
+      "android/ic_launcher_background.svg",
+      "android/ic_launcher_foreground.svg",
+      "android/ic_launcher_monochrome.svg"
+    ]
+  }
+}

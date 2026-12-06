@@ -77,6 +77,9 @@ packages/config   shared tsconfig
 apps/cli          commander CLI (@stride/cli)   apps/api  Hono HTTP API (@stride/api)
 apps/web          Vite + React dashboard        apps/mcp  MCP stdio server (@stride/mcp)
 android/          native Android app (standalone Gradle build, NOT in the pnpm workspace) — ADR 0007/0010
+assets/brand/     "Night track" brand kit: tokens.json (single source for web + Android), logo, favicons,
+                  launcher icon sources, vendored fonts/icons/art. Every file must be in manifest.json and
+                  THIRD_PARTY_NOTICES.md (scripts/brand-tokens.test.ts enforces it, plus WCAG contrast)
 scripts/smoke.mjs the pnpm verify harness
 ```
 
