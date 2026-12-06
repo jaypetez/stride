@@ -3,6 +3,7 @@ import { findCoachTool, MAX_NOTE_LENGTH } from '@stride/core';
 import { IsoDate, PlanKind } from '@stride/schemas';
 import { z } from 'zod';
 import pkg from '../package.json' with { type: 'json' };
+import { toolRacePredictions } from './predictions';
 import type { McpState } from './state';
 import {
   factTool,
@@ -70,6 +71,7 @@ function registerFactTool(server: McpServer, state: McpState, t: FactToolSpec): 
  * byte-identical facts. The three action tools emit the safety disclaimer and
  * accept an optional free-text `note` (threaded into red-flag detection).
  * `get_races` (RACE-012), a sixth read-only fact tool, is appended last.
+ * `get_race_predictions` (RACE-014) is a read-only estimate tool.
  */
 export function buildServer(state: McpState): McpServer {
   const server = new McpServer({ name: 'stride', version: pkg.version });
@@ -140,6 +142,18 @@ export function buildServer(state: McpState): McpServer {
       inputSchema: { demo: z.boolean().optional() },
     },
     async ({ demo }) => toContent(await toolPersonalRecords(state, demo ?? false)),
+  );
+
+  // RACE-014: appended after the action tools so the existing tool order is stable.
+  server.registerTool(
+    'get_race_predictions',
+    {
+      title: 'Get race predictions',
+      description:
+        'Read-only race-time ESTIMATES for 5k, 10k, half and marathon (Daniels VDOT with a Riegel cross-check) from the most recent race or the fitness anchors, with confidence, plus a realistic/stretch/unrealistic rating of the stored goal time. Returns an explicit reason instead of numbers when there is not enough data.',
+      inputSchema: { demo: z.boolean().optional() },
+    },
+    async ({ demo }) => toContent(await toolRacePredictions(state, demo ?? false)),
   );
 
   return server;

@@ -88,6 +88,14 @@ import {
   zoneDistribution,
 } from '../packages/core/src/science/index.ts';
 import {
+  assessGoal,
+  goalDistanceM,
+  type PredictionRace,
+  predictRaces,
+  type RacePredictions,
+  riegelTimeSec,
+} from '../packages/core/src/science/predictions.ts';
+import {
   currentAnchorVdot,
   detectRace,
   detectRaceResults,
@@ -2664,6 +2672,145 @@ function heatFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// predictions.json (RACE-014)
+// ---------------------------------------------------------------------------
+
+function predictionsFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+
+  for (const [name, t1, d1, d2] of [
+    ['20:00 5k -> 10k', 1200, 5000, 10_000],
+    ['20:00 5k -> half', 1200, 5000, 21_097.5],
+    ['20:00 5k -> marathon', 1200, 5000, 42_195],
+    ['40:00 10k -> marathon', 2400, 10_000, 42_195],
+    ['1:36:00 half -> 5k (scaling down)', 5760, 21_097.5, 5000],
+    ['same distance -> same time', 1200, 5000, 5000],
+    ['zero time -> 0', 0, 5000, 10_000],
+  ] as const) {
+    run(cases, name, 'riegelTimeSec', { t1Sec: t1, d1M: d1, d2M: d2 }, (i) =>
+      riegelTimeSec(i.t1Sec, i.d1M, i.d2M),
+    );
+  }
+
+  const race = (
+    over: Partial<PredictionRace> & { distance: number; movingTime: number },
+  ): PredictionRace => ({
+    activityId: 'r1',
+    date: '2026-06-28',
+    name: 'Race',
+    isRace: true,
+    vdot: r1(vdotFromEffort(over.distance, over.movingTime)),
+    ...over,
+  });
+  const fiveK = race({ activityId: '5k', date: '2026-06-13', distance: 5000, movingTime: 1200 });
+  const half = race({ activityId: 'half', distance: 21_097.5, movingTime: 5760 });
+  const demoRaces = resolveRaceResults(
+    detectRaceResults(HISTORY, { profile: PROFILES.demo }, now),
+    [],
+  );
+
+  const ctxCases: Array<[string, AthleteProfile, PredictionRace[]]> = [
+    ['demo history: most recent race (half) is the source', PROFILES.demo, demoRaces],
+    ['most recent race wins over a faster older one', PROFILES.empty, [fiveK, half]],
+    ['user-confirmed race: full source factor', PROFILES.empty, [{ ...half, decidedBy: 'user' }]],
+    [
+      'same-day tie -> higher VDOT',
+      PROFILES.empty,
+      [
+        race({ activityId: 'a', date: '2026-07-04', distance: 5000, movingTime: 1300 }),
+        race({ activityId: 'b', date: '2026-07-04', distance: 5000, movingTime: 1250 }),
+      ],
+    ],
+    [
+      'race at the 120-day window edge: age factor 0.5',
+      PROFILES.empty,
+      [{ ...half, date: addDays(asOf, -120) }],
+    ],
+    [
+      'race 75 days old: age factor decays linearly',
+      PROFILES.empty,
+      [{ ...half, date: addDays(asOf, -75) }],
+    ],
+    [
+      'rejected / untrusted / too short / ultra / old / future races skipped -> anchor',
+      PROFILES.vdotOnly,
+      [
+        { ...half, activityId: 'rejected', isRace: false },
+        { ...half, activityId: 'treadmill', vdot: 0 },
+        race({ activityId: 'short', date: '2026-07-05', distance: 1200, movingTime: 240 }),
+        race({ activityId: 'ultra', date: '2026-07-05', distance: 50_000, movingTime: 18_000 }),
+        { ...half, activityId: 'old', date: addDays(asOf, -121) },
+        { ...half, activityId: 'future', date: addDays(asOf, 1) },
+      ],
+    ],
+    ['VDOT anchor, dated', profile({ id: 'dated', vdot: 50, anchorsUpdatedAt: '2026-06-01' }), []],
+    ['VDOT anchor, undated: age factor 0.5', PROFILES.vdotOnly, []],
+    ['threshold-speed-only anchor', PROFILES.female, []],
+    ['no race, no anchor -> reason', PROFILES.empty, []],
+    ['implausible anchor VDOT -> reason', profile({ id: 'implausible', vdot: 95 }), []],
+  ];
+  for (const [name, prof, raceResults] of ctxCases) {
+    run(cases, name, 'predictRaces', { ctx: { profile: prof, raceResults, asOfDate: now } }, (i) =>
+      predictRaces(i.ctx),
+    );
+  }
+
+  const fromHalf = predictRaces({ profile: PROFILES.empty, raceResults: [half], asOfDate: now });
+  const none = predictRaces({ profile: PROFILES.empty, raceResults: [], asOfDate: now });
+  const g = (over: Record<string, unknown>) => RaceGoal.parse({ distance: '10k', ...over });
+  const goalCases: Array<[string, RaceGoal | null, RacePredictions]> = [
+    [
+      '10k 45:00 -> realistic (already predicted)',
+      g({ goalTimeSec: 2700, date: '2026-09-06' }),
+      fromHalf,
+    ],
+    ['10k 43:00 -> realistic (within 2%)', g({ goalTimeSec: 2580 }), fromHalf],
+    ['10k 42:00 -> stretch', g({ goalTimeSec: 2520, date: '2026-09-06' }), fromHalf],
+    ['10k 40:00 -> unrealistic', g({ goalTimeSec: 2400 }), fromHalf],
+    ['marathon 3:15:00 -> stretch', g({ distance: 'marathon', goalTimeSec: 11_700 }), fromHalf],
+    ['custom 15k', g({ distance: 'custom', customDistanceM: 15_000, goalTimeSec: 4200 }), fromHalf],
+    [
+      'custom 100k -> outside the range',
+      g({ distance: 'custom', customDistanceM: 100_000, goalTimeSec: 36_000 }),
+      fromHalf,
+    ],
+    ['no goal time -> reason', g({}), fromHalf],
+    ['no goal -> reason', null, fromHalf],
+    ['no predictions -> their reason', g({ goalTimeSec: 2400 }), none],
+  ];
+  for (const [name, goal, predictions] of goalCases) {
+    run(cases, name, 'assessGoal', { goal, predictions }, (i) => assessGoal(i.goal, i.predictions));
+  }
+
+  for (const distance of ['5k', '10k', 'half', 'marathon'] as const) {
+    run(cases, `goal distance ${distance}`, 'goalDistanceM', { goal: { distance } }, (i) =>
+      goalDistanceM(i.goal),
+    );
+  }
+
+  return {
+    file: 'predictions.json',
+    description:
+      'Race predictions (RACE-014): Daniels VDOT and Riegel times per distance, confidence, and goal feasibility.',
+    functions: {
+      riegelTimeSec: 'packages/core/src/science/predictions.ts',
+      predictRaces: 'packages/core/src/science/predictions.ts',
+      assessGoal: 'packages/core/src/science/predictions.ts',
+      goalDistanceM: 'packages/core/src/science/predictions.ts',
+    },
+    notes: [
+      'Riegel: T2 = T1 * (D2/D1)^1.06 (0 for non-positive inputs).',
+      'Source: the most recent race (isRace, vdot > 0, movingTime > 0, 1500 <= distance <= 44305 m, asOf-120d <= date <= asOf, VDOT recomputed from distance and round(movingTime) within [25, 90]); same date -> higher VDOT, then lower activityId. Else the anchor VDOT (profile.vdot, else vo2(thresholdSpeed*60)/0.88) when within [25, 90]: effort = 10 km in round(predictRaceTimeSec(anchor, 10000)), and the working VDOT is recomputed from that effort. Else source null, predictions [], reason.',
+      'Per distance (5k 5000, 10k 10000, half 21097.5, marathon 42195): vdotTimeSec = round(predictRaceTimeSec(vdot, d)); riegelTimeSec = round(riegel(source.timeSec, source.distanceM, d)); spreadSec = riegel - vdot.',
+      'confidence = toFixed(2) of age * gap * source. age: 1 when ageDays <= 28, 0.5 when >= 120 or unknown, else 1 - 0.5 * (ageDays - 28) / 92. gap: 1 / (1 + 0.2 * |log2(d / source.distanceM)|). source: user-confirmed race 1, scorer race 0.9, anchor 0.75. Level high >= 0.75, medium >= 0.5, else low.',
+      'assessGoal: current = vdotFromEffort(source.distanceM, source.timeSec); required = vdotFromEffort(goalDistance, goalTimeSec); improvement = required / current - 1; realistic <= 0.02 < stretch <= 0.06 < unrealistic. gapSec = round(predicted) - goalTimeSec. requiredVdot/currentVdot toFixed(1), improvementPct toFixed(3). Reason strings are part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -2684,6 +2831,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     readinessFile(now),
     heatFile(),
     bestEffortsFile(now),
+    predictionsFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

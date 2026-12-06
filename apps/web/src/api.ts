@@ -66,6 +66,9 @@ export const api = {
   /** Confirm or reject one race in the live store (the UI never sends this in demo). */
   raceVerdict: (id: string, override: RaceVerdictOption) =>
     parseResponse(client.races[':id'].$patch({ param: { id }, json: { override } })),
+  /** RACE-014: race-time estimates and the goal-time rating (read-only). */
+  predictions: (demo: boolean) =>
+    parseResponse(client.predictions.$get({ query: demoQuery(demo) })),
   plan: (body: {
     kind?: PlanKindOption;
     race?: RaceOption;

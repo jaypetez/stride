@@ -35,6 +35,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `safety.json` | `PARQ_QUESTIONS`, `DISCLAIMER`, `detectRedFlags`, `shouldHalt`, `screenReadiness`, `classifierWarnings` |
 | `readiness.json` | `restingHrTrend`, `readiness`, `proposeNextWorkout` (with `context.readiness`), `validateNextWorkout` (RACE-023; the Kotlin port is RACE-024) |
 | `heat.json` | `heatAdjustmentPct`, `heatAdjustPace`, `applyHeatToWorkout`, `validateNextWorkoutHeat`, `detectRedFlags` (with `heat`) (RACE-022; no Kotlin port yet, so the Android parity test does not read it) |
+| `predictions.json` | `riegelTimeSec`, `predictRaces`, `assessGoal`, `goalDistanceM` (RACE-014; not ported to Kotlin yet) |
 
 ## Format
 

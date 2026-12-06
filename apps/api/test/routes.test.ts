@@ -732,6 +732,50 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /predictions': {
+    success: {
+      'demo: VDOT + Riegel per distance from the demo half, goal rated stretch': async () => {
+        const res = await (await emptyApp()).request('/predictions?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.estimate).toBe(true);
+        expect(body.source).toMatchObject({ kind: 'race', activityId: 'demo-race-half' });
+        expect(body.predictions).toHaveLength(4);
+        for (const p of body.predictions) {
+          expect(p.vdotTimeSec).toBeGreaterThan(0);
+          expect(p.riegelTimeSec).toBeGreaterThan(0);
+          expect(['high', 'medium', 'low']).toContain(p.confidenceLevel);
+        }
+        expect(body.assessment).toMatchObject({
+          rating: 'stretch',
+          gapSec: 80,
+          requiredVdot: 49.1,
+        });
+      },
+      'live, empty store: an explicit reason instead of numbers': async () => {
+        const res = await (await emptyApp()).request('/predictions');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ estimate: true, source: null, predictions: [] });
+        expect(body.reason).toMatch(/Not enough data/);
+        expect(body.assessment.rating).toBeNull();
+      },
+      'live: anchors fall back when there is no race; the stored goal is rated': async () => {
+        const { app, store } = await seededApp();
+        await store.saveGoal({ distance: '10k', goalTimeSec: 2700 });
+        const body = (await (await app.request('/predictions')).json()) as any;
+        expect(body.source.kind).toBe('anchor');
+        expect(body.assessment.rating).toBe('realistic');
+      },
+    },
+    failure: {
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/predictions');
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
   'POST /sync': {
     success: {
       'returns the sync result': async () => {

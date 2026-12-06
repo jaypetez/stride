@@ -133,9 +133,10 @@ describe('MCP server over an in-memory transport', () => {
         'suggest_next_workout',
         'generate_plan',
         'get_personal_records',
+        'get_race_predictions',
       ]),
     );
-    expect(names).toHaveLength(10);
+    expect(names).toHaveLength(11);
     // RACE-012: get_races is appended; the original eight keep their order.
     expect(names).toEqual([
       'get_training_load',
@@ -148,6 +149,7 @@ describe('MCP server over an in-memory transport', () => {
       'generate_plan',
       'get_races',
       'get_personal_records',
+      'get_race_predictions',
     ]);
     await client.close();
   });
