@@ -20,6 +20,7 @@ import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.route.Route
 
 @Immutable
 data class ActivityDetailUiState(
@@ -31,7 +32,12 @@ data class ActivityDetailUiState(
     val zoneShares: List<Double> = emptyList(),
     val units: UnitSystem = UnitSystem.METRIC,
     /** The run could not be read; the screen shows an error with "Try again" (AUD-032). */
-    val loadFailed: Boolean = false
+    val loadFailed: Boolean = false,
+    /**
+     * The run's GPS route (RACE-006), drawn offline by [RouteCard]; null hides the card. Garmin
+     * syncs do not carry GPS yet, so this stays null until route ingestion lands.
+     */
+    val route: Route? = null
 )
 
 /** Streams reduced to at most [MAX_CHART_POINTS] points for drawing; NaN = gap. */

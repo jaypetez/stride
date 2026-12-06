@@ -290,6 +290,33 @@ const ROUTE_TESTS: Record<
         // RACE-003: HR-zone breakdown with the 80/20 target for the zone chart.
         expect(body.hrZones.zones).toHaveLength(5);
         expect(body.hrZones.targetEasyPct).toBe(80);
+        // RACE-006: the demo route, decoded and bounded in core.
+        expect(body.route.points.length).toBeGreaterThan(2);
+        expect(body.route.bounds.south).toBeLessThan(body.route.bounds.north);
+        expect(body.route.start).toEqual(body.route.points[0]);
+        expect(body.activity).toEqual({
+          id: 'demo-activity',
+          name: 'Demo Rolling-Hills Run',
+          source: 'manual',
+        });
+      },
+      'live: a route only when the activity has a polyline': async () => {
+        const { app } = await seededApp();
+        const body = (await (await app.request('/analyze/demo-hist-0')).json()) as any;
+        expect(body.route).toBeNull();
+        const store = await tempStore();
+        const withRoute = { ...demoActivity(), summaryPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' };
+        await store.saveActivities([withRoute]);
+        const routed = buildApp({ config, store, llm: null });
+        const r = (await (await routed.request('/analyze/last')).json()) as any;
+        expect(r.route.start).toEqual([38.5, -120.2]);
+        expect(r.route.finish).toEqual([43.252, -126.453]);
+        expect(r.route.bounds).toEqual({
+          south: 38.5,
+          west: -126.453,
+          north: 43.252,
+          east: -120.2,
+        });
       },
       'live: by id and by "last"': async () => {
         const { app } = await seededApp();
