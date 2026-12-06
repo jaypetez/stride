@@ -347,6 +347,37 @@ async function checkApi() {
       `got ${JSON.stringify(predictions?.assessment)}`,
     );
 
+    // RACE-015: race-day pacing is read-only; splits sum to the target and the
+    // taper check projects race-day TSB against the +5..+25 window.
+    const pace = await (
+      await fetch(`${base}/pace-plan`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ demo: true, strategy: 'negative' }),
+      })
+    ).json();
+    const paceKm = pace?.pacing?.km ?? [];
+    assert(
+      paceKm.length === 10 &&
+        paceKm.reduce((s, x) => s + x.timeSec, 0) === pace.pacing.targetSec &&
+        pace.pacing.secondHalfSec < pace.pacing.firstHalfSec &&
+        pace?.readiness?.window?.min === 5 &&
+        pace?.readiness?.window?.max === 25 &&
+        typeof pace?.readiness?.projectedTsb === 'number',
+      'POST /pace-plan {demo:true} returns 10 km splits summing to the target and a race-day TSB',
+      JSON.stringify(pace?.readiness ?? pace).slice(0, 160),
+    );
+    const badPace = await fetch(`${base}/pace-plan`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ demo: true, strategy: 'positive' }),
+    });
+    assert(
+      badPace.status === 400,
+      'POST /pace-plan rejects an unknown strategy with 400',
+      `got ${badPace.status}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {
@@ -529,6 +560,7 @@ async function checkCli() {
     ['next', '--demo'],
     ['plan', '--demo', '--race', '10k', '--weeks', '6'],
     ['predict', '--demo'],
+    ['pace-plan', '--demo'],
   ]) {
     const a = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);
     const b = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);
@@ -700,6 +732,28 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride predict --demo --json emits valid JSON', String(err));
+  }
+
+  // RACE-015: `pace-plan --demo --json` paces the demo goal on the demo course.
+  const pacePlan = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['pace-plan', '--demo', '--json']),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(pacePlan.out);
+    const km = parsed?.pacing?.km ?? [];
+    assert(
+      km.length === 10 &&
+        km.reduce((s, x) => s + x.timeSec, 0) === 2520 &&
+        km[2].timeSec > km[0].timeSec &&
+        km[5].timeSec < km[0].timeSec &&
+        parsed?.readiness?.verdict === 'in-window' &&
+        pacePlan.code === 0,
+      'stride pace-plan --demo --json: hill-adjusted splits sum to 42:00, taper in window',
+      `got exit ${pacePlan.code}: ${pacePlan.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride pace-plan --demo --json emits valid JSON', String(err));
   }
 
   // Exit codes: a success exits 0, and a failing command (here an invalid plan

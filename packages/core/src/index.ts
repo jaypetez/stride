@@ -11,6 +11,7 @@ export * from './coach/index';
 export * from './config';
 export * from './fixtures';
 export * from './log';
+export * from './pace-plan-view';
 export * from './predictions-view';
 export * from './races';
 export * from './science/index';

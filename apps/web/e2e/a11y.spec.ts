@@ -105,6 +105,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectNoSeriousViolations(page);
     });
 
+    test('race-day pacing card with the wristband open (RACE-015)', async ({ page }) => {
+      await page.goto('/');
+      const pacing = card(page, 'Race-day pacing');
+      await expect(pacing.locator('tbody tr')).toHaveCount(10);
+      await pacing.getByRole('button', { name: 'Wristband' }).click();
+      await expect(pacing.getByRole('list', { name: /Wristband/ })).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
     test('live mode (empty store) and form error', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'My data' }).click();

@@ -14,6 +14,7 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoPacePlanView,
   demoPersonalRecords,
   demoRacePredictionsView,
   demoRaceResults,
@@ -27,10 +28,12 @@ import {
   hrZoneBreakdown,
   latestAcwr,
   latestPmc,
+  loadPacePlanView,
   loadRaceList,
   loadRacePredictionsView,
   MAX_NOTE_LENGTH,
   planToIcs,
+  profileError,
   rampRatePerWeek,
   resolveNowIso,
   restingHrTrend,
@@ -197,6 +200,42 @@ const RaceOverrideBody = z.object({
   override: RaceVerdict,
   demo: z.boolean().optional(),
 });
+
+/** Most course-profile points the API accepts (a GPX resampled every 100 m: 1000 km). */
+export const PACE_PLAN_MAX_PROFILE_POINTS = 10_000;
+
+/**
+ * A race-day pacing request (RACE-015). Always read-only: nothing is stored,
+ * demo or live. A GPX is parsed and resampled in the browser by core
+ * (`parseGpxProfile` + `resampleProfile`), so only distance/elevation points
+ * travel. Temperature and dew point (°C) go together.
+ */
+const PacePlanBody = z
+  .object({
+    demo: z.boolean().optional(),
+    strategy: z.enum(['even', 'negative']).optional(),
+    /** Overrides the goal time and the prediction, s. */
+    targetSec: z.number().positive().max(86_400).optional(),
+    profile: z
+      .array(z.object({ distanceM: z.number(), elevationM: z.number() }))
+      .max(PACE_PLAN_MAX_PROFILE_POINTS)
+      .optional(),
+    tempC: z.number().optional(),
+    dewPointC: z.number().optional(),
+  })
+  .superRefine((b, ctx) => {
+    if (b.profile) {
+      const error = profileError(b.profile);
+      if (error) ctx.addIssue({ code: 'custom', path: ['profile'], message: error });
+    }
+    if (b.tempC === undefined && b.dewPointC === undefined) return;
+    if (b.tempC === undefined || b.dewPointC === undefined) {
+      ctx.addIssue({ code: 'custom', message: 'tempC and dewPointC must be given together' });
+      return;
+    }
+    const error = heatConditionsError(b.tempC, b.dewPointC);
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  });
 
 /**
  * zValidator failure hook. By default a validation failure returns a bare `400`
@@ -604,6 +643,17 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const demo = c.req.valid('query').demo === 'true';
       return c.json(
         demo ? demoRacePredictionsView(demoNow()) : await loadRacePredictionsView(store, nowIso()),
+      );
+    })
+    // RACE-015: race-day target splits and the taper TSB check. A POST only to
+    // carry the optional course profile: READ-ONLY in demo AND live (nothing is
+    // ever stored). `demo: true` uses the bundled history, plan and demo course.
+    .post('/pace-plan', zValidator('json', PacePlanBody, onInvalid), async (c) => {
+      const { demo, ...request } = c.req.valid('json');
+      return c.json(
+        demo
+          ? await demoPacePlanView(demoNow(), request)
+          : await loadPacePlanView(store, nowIso(), request),
       );
     })
     .get('/plan', async (c) => {

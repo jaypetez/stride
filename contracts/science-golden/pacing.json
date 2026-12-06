@@ -1,0 +1,4999 @@
+{
+  "cases": [
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"distanceM": 10000, "targetSec": 2520}
+      },
+      "name": "flat 10k even, 42:00",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1260,
+        "hasProfile": false,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 252,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 0,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 504,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 1000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 756,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 2000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1008,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 3000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1260,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 4000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1512,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 5000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1764,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 6000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2016,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 7000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2268,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 8000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 9000,
+            "timeSec": 252
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 406,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 0,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 811,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 1609.344,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 1217,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 3218.688,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 1622,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 4828.032,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2028,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 6437.376,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 2433,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 8046.72,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 9656.064,
+            "timeSec": 87
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1260,
+        "strategy": "even",
+        "targetSec": 2520,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"distanceM": 10000, "strategy": "negative", "targetSec": 2520}
+      },
+      "name": "flat 10k negative, 42:00",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1269,
+        "hasProfile": false,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 255,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 411,
+            "startM": 0,
+            "timeSec": 255
+          },
+          {
+            "cumulativeSec": 510,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 410,
+            "startM": 1000,
+            "timeSec": 255
+          },
+          {
+            "cumulativeSec": 764,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 254,
+            "paceSecPerMile": 409,
+            "startM": 2000,
+            "timeSec": 254
+          },
+          {
+            "cumulativeSec": 1017,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 253,
+            "paceSecPerMile": 407,
+            "startM": 3000,
+            "timeSec": 253
+          },
+          {
+            "cumulativeSec": 1269,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 4000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1521,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 405,
+            "startM": 5000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1772,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 404,
+            "startM": 6000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 2022,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 250,
+            "paceSecPerMile": 403,
+            "startM": 7000,
+            "timeSec": 250
+          },
+          {
+            "cumulativeSec": 2271,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 249,
+            "paceSecPerMile": 401,
+            "startM": 8000,
+            "timeSec": 249
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 249,
+            "paceSecPerMile": 400,
+            "startM": 9000,
+            "timeSec": 249
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 411,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 411,
+            "startM": 0,
+            "timeSec": 411
+          },
+          {
+            "cumulativeSec": 819,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 254,
+            "paceSecPerMile": 409,
+            "startM": 1609.344,
+            "timeSec": 408
+          },
+          {
+            "cumulativeSec": 1226,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 253,
+            "paceSecPerMile": 407,
+            "startM": 3218.688,
+            "timeSec": 407
+          },
+          {
+            "cumulativeSec": 1631,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 405,
+            "startM": 4828.032,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2034,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 250,
+            "paceSecPerMile": 403,
+            "startM": 6437.376,
+            "timeSec": 403
+          },
+          {
+            "cumulativeSec": 2435,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 249,
+            "paceSecPerMile": 401,
+            "startM": 8046.72,
+            "timeSec": 401
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 248,
+            "paceSecPerMile": 400,
+            "startM": 9656.064,
+            "timeSec": 85
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1251,
+        "strategy": "negative",
+        "targetSec": 2520,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 0, "elevationM": 10},
+            {"distanceM": 2000, "elevationM": 10},
+            {"distanceM": 3000, "elevationM": 40},
+            {"distanceM": 5000, "elevationM": 40},
+            {"distanceM": 6000, "elevationM": 10},
+            {"distanceM": 10000, "elevationM": 10}
+          ],
+          "targetSec": 2520
+        }
+      },
+      "name": "hilly 10k even (climb km 3, descent km 6)",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1301,
+        "hasProfile": true,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 251,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 0,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 503,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 1000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 798,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 30,
+            "gradePct": 3,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 295,
+            "paceSecPerMile": 475,
+            "startM": 2000,
+            "timeSec": 295
+          },
+          {
+            "cumulativeSec": 1049,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 3000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 1301,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 4000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1514,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": -3,
+            "index": 6,
+            "lossM": 30,
+            "paceSecPerKm": 214,
+            "paceSecPerMile": 344,
+            "startM": 5000,
+            "timeSec": 213
+          },
+          {
+            "cumulativeSec": 1766,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 6000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2017,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 7000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 2269,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 8000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 9000,
+            "timeSec": 251
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 405,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 0,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 853,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 30,
+            "gradePct": 1.9,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 279,
+            "paceSecPerMile": 448,
+            "startM": 1609.344,
+            "timeSec": 448
+          },
+          {
+            "cumulativeSec": 1258,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 3218.688,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 1624,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": -1.9,
+            "index": 4,
+            "lossM": 30,
+            "paceSecPerKm": 228,
+            "paceSecPerMile": 367,
+            "startM": 4828.032,
+            "timeSec": 366
+          },
+          {
+            "cumulativeSec": 2029,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 6437.376,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2434,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 8046.72,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 9656.064,
+            "timeSec": 86
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1219,
+        "strategy": "even",
+        "targetSec": 2520,
+        "totalGainM": 30,
+        "totalLossM": 30
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 0, "elevationM": 10},
+            {"distanceM": 2000, "elevationM": 10},
+            {"distanceM": 3000, "elevationM": 40},
+            {"distanceM": 5000, "elevationM": 40},
+            {"distanceM": 6000, "elevationM": 10},
+            {"distanceM": 10000, "elevationM": 10}
+          ],
+          "strategy": "negative",
+          "targetSec": 2520
+        }
+      },
+      "name": "hilly 10k negative",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1310,
+        "hasProfile": true,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 255,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 410,
+            "startM": 0,
+            "timeSec": 255
+          },
+          {
+            "cumulativeSec": 509,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 254,
+            "paceSecPerMile": 409,
+            "startM": 1000,
+            "timeSec": 254
+          },
+          {
+            "cumulativeSec": 806,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 30,
+            "gradePct": 3,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 297,
+            "paceSecPerMile": 478,
+            "startM": 2000,
+            "timeSec": 297
+          },
+          {
+            "cumulativeSec": 1059,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 253,
+            "paceSecPerMile": 406,
+            "startM": 3000,
+            "timeSec": 253
+          },
+          {
+            "cumulativeSec": 1310,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 405,
+            "startM": 4000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 1524,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": -3,
+            "index": 6,
+            "lossM": 30,
+            "paceSecPerKm": 213,
+            "paceSecPerMile": 343,
+            "startM": 5000,
+            "timeSec": 214
+          },
+          {
+            "cumulativeSec": 1774,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 250,
+            "paceSecPerMile": 403,
+            "startM": 6000,
+            "timeSec": 250
+          },
+          {
+            "cumulativeSec": 2023,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 249,
+            "paceSecPerMile": 402,
+            "startM": 7000,
+            "timeSec": 249
+          },
+          {
+            "cumulativeSec": 2272,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 249,
+            "paceSecPerMile": 400,
+            "startM": 8000,
+            "timeSec": 249
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 248,
+            "paceSecPerMile": 399,
+            "startM": 9000,
+            "timeSec": 248
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 410,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 410,
+            "startM": 0,
+            "timeSec": 410
+          },
+          {
+            "cumulativeSec": 861,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 30,
+            "gradePct": 1.9,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 281,
+            "paceSecPerMile": 452,
+            "startM": 1609.344,
+            "timeSec": 451
+          },
+          {
+            "cumulativeSec": 1267,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 3218.688,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 1633,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": -1.9,
+            "index": 4,
+            "lossM": 30,
+            "paceSecPerKm": 227,
+            "paceSecPerMile": 366,
+            "startM": 4828.032,
+            "timeSec": 366
+          },
+          {
+            "cumulativeSec": 2035,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 250,
+            "paceSecPerMile": 402,
+            "startM": 6437.376,
+            "timeSec": 402
+          },
+          {
+            "cumulativeSec": 2435,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 248,
+            "paceSecPerMile": 400,
+            "startM": 8046.72,
+            "timeSec": 400
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 248,
+            "paceSecPerMile": 399,
+            "startM": 9656.064,
+            "timeSec": 85
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1210,
+        "strategy": "negative",
+        "targetSec": 2520,
+        "totalGainM": 30,
+        "totalLossM": 30
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 50, "elevationM": 10},
+            {"distanceM": 2070, "elevationM": 10},
+            {"distanceM": 3080, "elevationM": 40},
+            {"distanceM": 5100, "elevationM": 40},
+            {"distanceM": 6110, "elevationM": 10},
+            {"distanceM": 10150, "elevationM": 10}
+          ],
+          "targetSec": 2520
+        }
+      },
+      "name": "GPX-length profile stretched to the race (10.15 km -> 10 km)",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1301,
+        "hasProfile": true,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 251,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 0,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 503,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 1000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 798,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 30,
+            "gradePct": 3,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 295,
+            "paceSecPerMile": 475,
+            "startM": 2000,
+            "timeSec": 295
+          },
+          {
+            "cumulativeSec": 1049,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 3000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 1301,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 4000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1514,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": -3,
+            "index": 6,
+            "lossM": 30,
+            "paceSecPerKm": 214,
+            "paceSecPerMile": 344,
+            "startM": 5000,
+            "timeSec": 213
+          },
+          {
+            "cumulativeSec": 1766,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 6000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2017,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 7000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 2269,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 8000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 9000,
+            "timeSec": 251
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 405,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 0,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 853,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 30,
+            "gradePct": 1.9,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 279,
+            "paceSecPerMile": 448,
+            "startM": 1609.344,
+            "timeSec": 448
+          },
+          {
+            "cumulativeSec": 1258,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 3218.688,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 1624,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": -1.9,
+            "index": 4,
+            "lossM": 30,
+            "paceSecPerKm": 228,
+            "paceSecPerMile": 367,
+            "startM": 4828.032,
+            "timeSec": 366
+          },
+          {
+            "cumulativeSec": 2029,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 6437.376,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2434,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 8046.72,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 9656.064,
+            "timeSec": 86
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1219,
+        "strategy": "even",
+        "targetSec": 2520,
+        "totalGainM": 30,
+        "totalLossM": 30
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {
+          "distanceM": 3000,
+          "profile": [
+            {"distanceM": 0, "elevationM": 0},
+            {"distanceM": 1000, "elevationM": 0},
+            {"distanceM": 2000, "elevationM": 200},
+            {"distanceM": 3000, "elevationM": 200}
+          ],
+          "targetSec": 900
+        }
+      },
+      "name": "steep: 20% grade is clamped to 15%",
+      "output": {
+        "avgPaceSecPerKm": 300,
+        "avgPaceSecPerMile": 483,
+        "baseTargetSec": 900,
+        "distanceM": 3000,
+        "firstHalfSec": 450,
+        "hasProfile": true,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 222,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 222,
+            "paceSecPerMile": 357,
+            "startM": 0,
+            "timeSec": 222
+          },
+          {
+            "cumulativeSec": 678,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 200,
+            "gradePct": 20,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 457,
+            "paceSecPerMile": 735,
+            "startM": 1000,
+            "timeSec": 456
+          },
+          {
+            "cumulativeSec": 900,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 222,
+            "paceSecPerMile": 357,
+            "startM": 2000,
+            "timeSec": 222
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 500,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 121.9,
+            "gradePct": 7.6,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 311,
+            "paceSecPerMile": 500,
+            "startM": 0,
+            "timeSec": 500
+          },
+          {
+            "cumulativeSec": 900,
+            "distanceM": 1390.656,
+            "endM": 3000,
+            "gainM": 78.1,
+            "gradePct": 5.6,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 288,
+            "paceSecPerMile": 463,
+            "startM": 1609.344,
+            "timeSec": 400
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 450,
+        "strategy": "even",
+        "targetSec": 900,
+        "totalGainM": 200,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"distanceM": 5000, "targetSec": 1234.6}
+      },
+      "name": "5k even, non-integer target 1234.6 s",
+      "output": {
+        "avgPaceSecPerKm": 247,
+        "avgPaceSecPerMile": 398,
+        "baseTargetSec": 1234.6,
+        "distanceM": 5000,
+        "firstHalfSec": 618,
+        "hasProfile": false,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 247,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 0,
+            "timeSec": 247
+          },
+          {
+            "cumulativeSec": 494,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 1000,
+            "timeSec": 247
+          },
+          {
+            "cumulativeSec": 741,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 2000,
+            "timeSec": 247
+          },
+          {
+            "cumulativeSec": 988,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 3000,
+            "timeSec": 247
+          },
+          {
+            "cumulativeSec": 1235,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 4000,
+            "timeSec": 247
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 398,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 0,
+            "timeSec": 398
+          },
+          {
+            "cumulativeSec": 795,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 1609.344,
+            "timeSec": 397
+          },
+          {
+            "cumulativeSec": 1193,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 3218.688,
+            "timeSec": 398
+          },
+          {
+            "cumulativeSec": 1235,
+            "distanceM": 171.968,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 247,
+            "paceSecPerMile": 398,
+            "startM": 4828.032,
+            "timeSec": 42
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 617,
+        "strategy": "even",
+        "targetSec": 1235,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {
+          "distanceM": 21097.5,
+          "profile": [
+            {"distanceM": 0, "elevationM": 47.31},
+            {"distanceM": 250, "elevationM": 51.39},
+            {"distanceM": 500, "elevationM": 54.61},
+            {"distanceM": 750, "elevationM": 56.87},
+            {"distanceM": 1000, "elevationM": 62.07},
+            {"distanceM": 1250, "elevationM": 60.92},
+            {"distanceM": 1500, "elevationM": 65.95},
+            {"distanceM": 1750, "elevationM": 69.56},
+            {"distanceM": 2000, "elevationM": 69.32},
+            {"distanceM": 2250, "elevationM": 69.15},
+            {"distanceM": 2500, "elevationM": 75.97},
+            {"distanceM": 2750, "elevationM": 78.31},
+            {"distanceM": 3000, "elevationM": 81.39},
+            {"distanceM": 3250, "elevationM": 80.33},
+            {"distanceM": 3500, "elevationM": 84.55},
+            {"distanceM": 3750, "elevationM": 83.85},
+            {"distanceM": 4000, "elevationM": 88.07},
+            {"distanceM": 4250, "elevationM": 90.04},
+            {"distanceM": 4500, "elevationM": 88.37},
+            {"distanceM": 4750, "elevationM": 86.42},
+            {"distanceM": 5000, "elevationM": 82.63},
+            {"distanceM": 5250, "elevationM": 82.15},
+            {"distanceM": 5500, "elevationM": 81.9},
+            {"distanceM": 5750, "elevationM": 77.08},
+            {"distanceM": 6000, "elevationM": 75.81},
+            {"distanceM": 6250, "elevationM": 74.85},
+            {"distanceM": 6500, "elevationM": 74.87},
+            {"distanceM": 6750, "elevationM": 74.53},
+            {"distanceM": 7000, "elevationM": 75.1},
+            {"distanceM": 7250, "elevationM": 68.51},
+            {"distanceM": 7500, "elevationM": 65.36},
+            {"distanceM": 7750, "elevationM": 60.43},
+            {"distanceM": 8000, "elevationM": 57.76},
+            {"distanceM": 8250, "elevationM": 52.97},
+            {"distanceM": 8500, "elevationM": 49.07},
+            {"distanceM": 8750, "elevationM": 48.05},
+            {"distanceM": 9000, "elevationM": 48.64},
+            {"distanceM": 9250, "elevationM": 46.17},
+            {"distanceM": 9500, "elevationM": 43.19},
+            {"distanceM": 9750, "elevationM": 46.27},
+            {"distanceM": 10000, "elevationM": 44.22},
+            {"distanceM": 10250, "elevationM": 46.14},
+            {"distanceM": 10500, "elevationM": 51.12},
+            {"distanceM": 10750, "elevationM": 51.62},
+            {"distanceM": 11000, "elevationM": 56.94},
+            {"distanceM": 11250, "elevationM": 63.09},
+            {"distanceM": 11500, "elevationM": 69.65},
+            {"distanceM": 11750, "elevationM": 71.21},
+            {"distanceM": 12000, "elevationM": 75.59},
+            {"distanceM": 12250, "elevationM": 81.89},
+            {"distanceM": 12500, "elevationM": 85.55},
+            {"distanceM": 12750, "elevationM": 85.55},
+            {"distanceM": 13000, "elevationM": 84.46},
+            {"distanceM": 13250, "elevationM": 86.83},
+            {"distanceM": 13500, "elevationM": 87.03},
+            {"distanceM": 13750, "elevationM": 90.4},
+            {"distanceM": 14000, "elevationM": 92.11},
+            {"distanceM": 14250, "elevationM": 92.74},
+            {"distanceM": 14500, "elevationM": 90.27},
+            {"distanceM": 14750, "elevationM": 89.82},
+            {"distanceM": 15000, "elevationM": 86.04},
+            {"distanceM": 15250, "elevationM": 87.7},
+            {"distanceM": 15500, "elevationM": 87.37},
+            {"distanceM": 15750, "elevationM": 85.27},
+            {"distanceM": 16000, "elevationM": 80.59},
+            {"distanceM": 16250, "elevationM": 77},
+            {"distanceM": 16500, "elevationM": 74.66},
+            {"distanceM": 16750, "elevationM": 74.41},
+            {"distanceM": 17000, "elevationM": 71.03},
+            {"distanceM": 17250, "elevationM": 66.27},
+            {"distanceM": 17500, "elevationM": 65.61},
+            {"distanceM": 17750, "elevationM": 65.7},
+            {"distanceM": 18000, "elevationM": 65.51},
+            {"distanceM": 18250, "elevationM": 64.06},
+            {"distanceM": 18500, "elevationM": 65.8},
+            {"distanceM": 18750, "elevationM": 69.22},
+            {"distanceM": 19000, "elevationM": 69.21},
+            {"distanceM": 19250, "elevationM": 66.28},
+            {"distanceM": 19500, "elevationM": 64.32},
+            {"distanceM": 19750, "elevationM": 64.91},
+            {"distanceM": 20000, "elevationM": 70.06},
+            {"distanceM": 20250, "elevationM": 69.24},
+            {"distanceM": 20500, "elevationM": 69.11},
+            {"distanceM": 20750, "elevationM": 72.72},
+            {"distanceM": 21000, "elevationM": 71.82},
+            {"distanceM": 21250, "elevationM": 71.63}
+          ],
+          "strategy": "negative",
+          "targetSec": 5700
+        }
+      },
+      "name": "half negative, rolling course",
+      "output": {
+        "avgPaceSecPerKm": 270,
+        "avgPaceSecPerMile": 435,
+        "baseTargetSec": 5700,
+        "distanceM": 21097.5,
+        "firstHalfSec": 2860,
+        "hasProfile": true,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 294,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 14.7,
+            "gradePct": 1.5,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 294,
+            "paceSecPerMile": 474,
+            "startM": 0,
+            "timeSec": 294
+          },
+          {
+            "cumulativeSec": 577,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 8.4,
+            "gradePct": 0.7,
+            "index": 2,
+            "lossM": 1.1,
+            "paceSecPerKm": 283,
+            "paceSecPerMile": 455,
+            "startM": 1000,
+            "timeSec": 283
+          },
+          {
+            "cumulativeSec": 866,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 12.1,
+            "gradePct": 1.2,
+            "index": 3,
+            "lossM": 0.1,
+            "paceSecPerKm": 289,
+            "paceSecPerMile": 466,
+            "startM": 2000,
+            "timeSec": 289
+          },
+          {
+            "cumulativeSec": 1148,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 8.5,
+            "gradePct": 0.7,
+            "index": 4,
+            "lossM": 1.5,
+            "paceSecPerKm": 281,
+            "paceSecPerMile": 453,
+            "startM": 3000,
+            "timeSec": 282
+          },
+          {
+            "cumulativeSec": 1410,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 1.6,
+            "gradePct": -0.6,
+            "index": 5,
+            "lossM": 7.3,
+            "paceSecPerKm": 262,
+            "paceSecPerMile": 422,
+            "startM": 4000,
+            "timeSec": 262
+          },
+          {
+            "cumulativeSec": 1670,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": -0.7,
+            "index": 6,
+            "lossM": 6.9,
+            "paceSecPerKm": 260,
+            "paceSecPerMile": 419,
+            "startM": 5000,
+            "timeSec": 260
+          },
+          {
+            "cumulativeSec": 1937,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0.5,
+            "gradePct": -0.2,
+            "index": 7,
+            "lossM": 2.3,
+            "paceSecPerKm": 267,
+            "paceSecPerMile": 429,
+            "startM": 6000,
+            "timeSec": 267
+          },
+          {
+            "cumulativeSec": 2182,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": -1.7,
+            "index": 8,
+            "lossM": 17.1,
+            "paceSecPerKm": 245,
+            "paceSecPerMile": 395,
+            "startM": 7000,
+            "timeSec": 245
+          },
+          {
+            "cumulativeSec": 2439,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0.5,
+            "gradePct": -0.9,
+            "index": 9,
+            "lossM": 9.1,
+            "paceSecPerKm": 257,
+            "paceSecPerMile": 413,
+            "startM": 8000,
+            "timeSec": 257
+          },
+          {
+            "cumulativeSec": 2703,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 2.9,
+            "gradePct": -0.3,
+            "index": 10,
+            "lossM": 6.1,
+            "paceSecPerKm": 264,
+            "paceSecPerMile": 425,
+            "startM": 9000,
+            "timeSec": 264
+          },
+          {
+            "cumulativeSec": 2992,
+            "distanceM": 1000,
+            "endM": 11000,
+            "gainM": 14.1,
+            "gradePct": 1.4,
+            "index": 11,
+            "lossM": 0,
+            "paceSecPerKm": 289,
+            "paceSecPerMile": 466,
+            "startM": 10000,
+            "timeSec": 289
+          },
+          {
+            "cumulativeSec": 3289,
+            "distanceM": 1000,
+            "endM": 12000,
+            "gainM": 18.9,
+            "gradePct": 1.9,
+            "index": 12,
+            "lossM": 0,
+            "paceSecPerKm": 296,
+            "paceSecPerMile": 477,
+            "startM": 11000,
+            "timeSec": 297
+          },
+          {
+            "cumulativeSec": 3567,
+            "distanceM": 1000,
+            "endM": 13000,
+            "gainM": 8.6,
+            "gradePct": 0.8,
+            "index": 13,
+            "lossM": 1.1,
+            "paceSecPerKm": 279,
+            "paceSecPerMile": 449,
+            "startM": 12000,
+            "timeSec": 278
+          },
+          {
+            "cumulativeSec": 3845,
+            "distanceM": 1000,
+            "endM": 14000,
+            "gainM": 7,
+            "gradePct": 0.7,
+            "index": 14,
+            "lossM": 0,
+            "paceSecPerKm": 277,
+            "paceSecPerMile": 446,
+            "startM": 13000,
+            "timeSec": 278
+          },
+          {
+            "cumulativeSec": 4103,
+            "distanceM": 1000,
+            "endM": 15000,
+            "gainM": 0.9,
+            "gradePct": -0.6,
+            "index": 15,
+            "lossM": 6.5,
+            "paceSecPerKm": 259,
+            "paceSecPerMile": 416,
+            "startM": 14000,
+            "timeSec": 258
+          },
+          {
+            "cumulativeSec": 4359,
+            "distanceM": 1000,
+            "endM": 16000,
+            "gainM": 0.9,
+            "gradePct": -0.8,
+            "index": 16,
+            "lossM": 8.7,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 411,
+            "startM": 15000,
+            "timeSec": 256
+          },
+          {
+            "cumulativeSec": 4610,
+            "distanceM": 1000,
+            "endM": 17000,
+            "gainM": 0,
+            "gradePct": -1,
+            "index": 17,
+            "lossM": 10.2,
+            "paceSecPerKm": 251,
+            "paceSecPerMile": 405,
+            "startM": 16000,
+            "timeSec": 251
+          },
+          {
+            "cumulativeSec": 4870,
+            "distanceM": 1000,
+            "endM": 18000,
+            "gainM": 0.1,
+            "gradePct": -0.4,
+            "index": 18,
+            "lossM": 4,
+            "paceSecPerKm": 260,
+            "paceSecPerMile": 418,
+            "startM": 17000,
+            "timeSec": 260
+          },
+          {
+            "cumulativeSec": 5139,
+            "distanceM": 1000,
+            "endM": 19000,
+            "gainM": 5,
+            "gradePct": 0.3,
+            "index": 19,
+            "lossM": 2.2,
+            "paceSecPerKm": 269,
+            "paceSecPerMile": 433,
+            "startM": 18000,
+            "timeSec": 269
+          },
+          {
+            "cumulativeSec": 5407,
+            "distanceM": 1000,
+            "endM": 20000,
+            "gainM": 5.5,
+            "gradePct": 0.2,
+            "index": 20,
+            "lossM": 3.5,
+            "paceSecPerKm": 268,
+            "paceSecPerMile": 431,
+            "startM": 19000,
+            "timeSec": 268
+          },
+          {
+            "cumulativeSec": 5674,
+            "distanceM": 1000,
+            "endM": 21000,
+            "gainM": 3.6,
+            "gradePct": 0.2,
+            "index": 21,
+            "lossM": 1.4,
+            "paceSecPerKm": 267,
+            "paceSecPerMile": 430,
+            "startM": 20000,
+            "timeSec": 267
+          },
+          {
+            "cumulativeSec": 5700,
+            "distanceM": 97.5,
+            "endM": 21097.5,
+            "gainM": 0,
+            "gradePct": -0.1,
+            "index": 22,
+            "lossM": 0.1,
+            "paceSecPerKm": 263,
+            "paceSecPerMile": 423,
+            "startM": 21000,
+            "timeSec": 26
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 468,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 21.3,
+            "gradePct": 1.3,
+            "index": 1,
+            "lossM": 0.9,
+            "paceSecPerKm": 291,
+            "paceSecPerMile": 468,
+            "startM": 0,
+            "timeSec": 468
+          },
+          {
+            "cumulativeSec": 925,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 13.9,
+            "gradePct": 0.8,
+            "index": 2,
+            "lossM": 1.3,
+            "paceSecPerKm": 283,
+            "paceSecPerMile": 456,
+            "startM": 1609.344,
+            "timeSec": 457
+          },
+          {
+            "cumulativeSec": 1366,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 10.1,
+            "gradePct": 0.3,
+            "index": 3,
+            "lossM": 5.7,
+            "paceSecPerKm": 275,
+            "paceSecPerMile": 442,
+            "startM": 3218.688,
+            "timeSec": 441
+          },
+          {
+            "cumulativeSec": 1787,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": -0.6,
+            "index": 4,
+            "lossM": 9.9,
+            "paceSecPerKm": 261,
+            "paceSecPerMile": 420,
+            "startM": 4828.032,
+            "timeSec": 421
+          },
+          {
+            "cumulativeSec": 2194,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0.5,
+            "gradePct": -1.2,
+            "index": 5,
+            "lossM": 19.6,
+            "paceSecPerKm": 253,
+            "paceSecPerMile": 407,
+            "startM": 6437.376,
+            "timeSec": 407
+          },
+          {
+            "cumulativeSec": 2612,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 2.9,
+            "gradePct": -0.6,
+            "index": 6,
+            "lossM": 12.7,
+            "paceSecPerKm": 260,
+            "paceSecPerMile": 418,
+            "startM": 8046.72,
+            "timeSec": 418
+          },
+          {
+            "cumulativeSec": 3074,
+            "distanceM": 1609.344,
+            "endM": 11265.408,
+            "gainM": 21.3,
+            "gradePct": 1.2,
+            "index": 7,
+            "lossM": 1.7,
+            "paceSecPerKm": 287,
+            "paceSecPerMile": 462,
+            "startM": 9656.064,
+            "timeSec": 462
+          },
+          {
+            "cumulativeSec": 3533,
+            "distanceM": 1609.344,
+            "endM": 12874.752,
+            "gainM": 19.9,
+            "gradePct": 1.2,
+            "index": 8,
+            "lossM": 0.9,
+            "paceSecPerKm": 285,
+            "paceSecPerMile": 459,
+            "startM": 11265.408,
+            "timeSec": 459
+          },
+          {
+            "cumulativeSec": 3970,
+            "distanceM": 1609.344,
+            "endM": 14484.096,
+            "gainM": 8.1,
+            "gradePct": 0.3,
+            "index": 9,
+            "lossM": 2.6,
+            "paceSecPerKm": 272,
+            "paceSecPerMile": 438,
+            "startM": 12874.752,
+            "timeSec": 437
+          },
+          {
+            "cumulativeSec": 4382,
+            "distanceM": 1609.344,
+            "endM": 16093.44,
+            "gainM": 1.5,
+            "gradePct": -0.8,
+            "index": 10,
+            "lossM": 14.1,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 411,
+            "startM": 14484.096,
+            "timeSec": 412
+          },
+          {
+            "cumulativeSec": 4792,
+            "distanceM": 1609.344,
+            "endM": 17702.784,
+            "gainM": 0.1,
+            "gradePct": -0.7,
+            "index": 11,
+            "lossM": 12,
+            "paceSecPerKm": 255,
+            "paceSecPerMile": 411,
+            "startM": 16093.44,
+            "timeSec": 410
+          },
+          {
+            "cumulativeSec": 5218,
+            "distanceM": 1609.344,
+            "endM": 19312.128,
+            "gainM": 5,
+            "gradePct": -0.1,
+            "index": 12,
+            "lossM": 6,
+            "paceSecPerKm": 264,
+            "paceSecPerMile": 425,
+            "startM": 17702.784,
+            "timeSec": 426
+          },
+          {
+            "cumulativeSec": 5654,
+            "distanceM": 1609.344,
+            "endM": 20921.472,
+            "gainM": 9.1,
+            "gradePct": 0.4,
+            "index": 13,
+            "lossM": 2,
+            "paceSecPerKm": 271,
+            "paceSecPerMile": 436,
+            "startM": 19312.128,
+            "timeSec": 436
+          },
+          {
+            "cumulativeSec": 5700,
+            "distanceM": 176.028,
+            "endM": 21097.5,
+            "gainM": 0,
+            "gradePct": -0.1,
+            "index": 14,
+            "lossM": 0.1,
+            "paceSecPerKm": 263,
+            "paceSecPerMile": 423,
+            "startM": 20921.472,
+            "timeSec": 46
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 2840,
+        "strategy": "negative",
+        "targetSec": 5700,
+        "totalGainM": 113.7,
+        "totalLossM": 89.4
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"distanceM": 42195, "targetSec": 12600}
+      },
+      "name": "marathon even, 3:30:00",
+      "output": {
+        "avgPaceSecPerKm": 299,
+        "avgPaceSecPerMile": 481,
+        "baseTargetSec": 12600,
+        "distanceM": 42195,
+        "firstHalfSec": 6300,
+        "hasProfile": false,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 299,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 0,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 597,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 1000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 896,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 2000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 1194,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 3000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 1493,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 4000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 1792,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 5000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 2090,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 6000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 2389,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 7000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 2688,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 8000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 2986,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 9000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 3285,
+            "distanceM": 1000,
+            "endM": 11000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 11,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 10000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 3583,
+            "distanceM": 1000,
+            "endM": 12000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 12,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 11000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 3882,
+            "distanceM": 1000,
+            "endM": 13000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 13,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 12000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 4181,
+            "distanceM": 1000,
+            "endM": 14000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 14,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 13000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 4479,
+            "distanceM": 1000,
+            "endM": 15000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 15,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 14000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 4778,
+            "distanceM": 1000,
+            "endM": 16000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 16,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 15000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 5076,
+            "distanceM": 1000,
+            "endM": 17000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 17,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 16000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 5375,
+            "distanceM": 1000,
+            "endM": 18000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 18,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 17000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 5674,
+            "distanceM": 1000,
+            "endM": 19000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 19,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 18000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 5972,
+            "distanceM": 1000,
+            "endM": 20000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 20,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 19000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 6271,
+            "distanceM": 1000,
+            "endM": 21000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 21,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 20000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 6569,
+            "distanceM": 1000,
+            "endM": 22000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 22,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 21000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 6868,
+            "distanceM": 1000,
+            "endM": 23000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 23,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 22000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 7167,
+            "distanceM": 1000,
+            "endM": 24000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 24,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 23000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 7465,
+            "distanceM": 1000,
+            "endM": 25000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 25,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 24000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 7764,
+            "distanceM": 1000,
+            "endM": 26000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 26,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 25000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 8063,
+            "distanceM": 1000,
+            "endM": 27000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 27,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 26000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 8361,
+            "distanceM": 1000,
+            "endM": 28000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 28,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 27000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 8660,
+            "distanceM": 1000,
+            "endM": 29000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 29,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 28000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 8958,
+            "distanceM": 1000,
+            "endM": 30000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 30,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 29000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 9257,
+            "distanceM": 1000,
+            "endM": 31000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 31,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 30000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 9556,
+            "distanceM": 1000,
+            "endM": 32000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 32,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 31000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 9854,
+            "distanceM": 1000,
+            "endM": 33000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 33,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 32000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 10153,
+            "distanceM": 1000,
+            "endM": 34000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 34,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 33000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 10451,
+            "distanceM": 1000,
+            "endM": 35000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 35,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 34000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 10750,
+            "distanceM": 1000,
+            "endM": 36000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 36,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 35000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 11049,
+            "distanceM": 1000,
+            "endM": 37000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 37,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 36000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 11347,
+            "distanceM": 1000,
+            "endM": 38000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 38,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 37000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 11646,
+            "distanceM": 1000,
+            "endM": 39000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 39,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 38000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 11945,
+            "distanceM": 1000,
+            "endM": 40000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 40,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 39000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 12243,
+            "distanceM": 1000,
+            "endM": 41000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 41,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 40000,
+            "timeSec": 298
+          },
+          {
+            "cumulativeSec": 12542,
+            "distanceM": 1000,
+            "endM": 42000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 42,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 41000,
+            "timeSec": 299
+          },
+          {
+            "cumulativeSec": 12600,
+            "distanceM": 195,
+            "endM": 42195,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 43,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 42000,
+            "timeSec": 58
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 481,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 0,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 961,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 1609.344,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 1442,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 3218.688,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 1922,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 4828.032,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 2403,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 6437.376,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 2883,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 8046.72,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 3364,
+            "distanceM": 1609.344,
+            "endM": 11265.408,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 9656.064,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 3845,
+            "distanceM": 1609.344,
+            "endM": 12874.752,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 11265.408,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 4325,
+            "distanceM": 1609.344,
+            "endM": 14484.096,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 12874.752,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 4806,
+            "distanceM": 1609.344,
+            "endM": 16093.44,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 14484.096,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 5286,
+            "distanceM": 1609.344,
+            "endM": 17702.784,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 11,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 16093.44,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 5767,
+            "distanceM": 1609.344,
+            "endM": 19312.128,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 12,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 17702.784,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 6247,
+            "distanceM": 1609.344,
+            "endM": 20921.472,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 13,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 19312.128,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 6728,
+            "distanceM": 1609.344,
+            "endM": 22530.816,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 14,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 20921.472,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 7209,
+            "distanceM": 1609.344,
+            "endM": 24140.16,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 15,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 22530.816,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 7689,
+            "distanceM": 1609.344,
+            "endM": 25749.504,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 16,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 24140.16,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 8170,
+            "distanceM": 1609.344,
+            "endM": 27358.848,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 17,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 25749.504,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 8650,
+            "distanceM": 1609.344,
+            "endM": 28968.192,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 18,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 27358.848,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 9131,
+            "distanceM": 1609.344,
+            "endM": 30577.536,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 19,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 28968.192,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 9611,
+            "distanceM": 1609.344,
+            "endM": 32186.88,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 20,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 30577.536,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 10092,
+            "distanceM": 1609.344,
+            "endM": 33796.224,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 21,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 32186.88,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 10573,
+            "distanceM": 1609.344,
+            "endM": 35405.568,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 22,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 33796.224,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 11053,
+            "distanceM": 1609.344,
+            "endM": 37014.912,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 23,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 35405.568,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 11534,
+            "distanceM": 1609.344,
+            "endM": 38624.256,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 24,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 37014.912,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 12014,
+            "distanceM": 1609.344,
+            "endM": 40233.6,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 25,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 38624.256,
+            "timeSec": 480
+          },
+          {
+            "cumulativeSec": 12495,
+            "distanceM": 1609.344,
+            "endM": 41842.944,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 26,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 40233.6,
+            "timeSec": 481
+          },
+          {
+            "cumulativeSec": 12600,
+            "distanceM": 352.056,
+            "endM": 42195,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 27,
+            "lossM": 0,
+            "paceSecPerKm": 299,
+            "paceSecPerMile": 481,
+            "startM": 41842.944,
+            "timeSec": 105
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 6300,
+        "strategy": "even",
+        "targetSec": 12600,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"distanceM": 1609.344, "targetSec": 330}
+      },
+      "name": "mile race",
+      "output": {
+        "avgPaceSecPerKm": 205,
+        "avgPaceSecPerMile": 330,
+        "baseTargetSec": 330,
+        "distanceM": 1609.344,
+        "firstHalfSec": 165,
+        "hasProfile": false,
+        "heat": null,
+        "km": [
+          {
+            "cumulativeSec": 205,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 205,
+            "paceSecPerMile": 330,
+            "startM": 0,
+            "timeSec": 205
+          },
+          {
+            "cumulativeSec": 330,
+            "distanceM": 609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 205,
+            "paceSecPerMile": 330,
+            "startM": 1000,
+            "timeSec": 125
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 330,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 205,
+            "paceSecPerMile": 330,
+            "startM": 0,
+            "timeSec": 330
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 165,
+        "strategy": "even",
+        "targetSec": 330,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"dewPointC": 20, "distanceM": 10000, "targetSec": 2520, "tempC": 30}
+      },
+      "name": "10k warm: 30/20 C",
+      "output": {
+        "avgPaceSecPerKm": 265,
+        "avgPaceSecPerMile": 426,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1325,
+        "hasProfile": false,
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "km": [
+          {
+            "cumulativeSec": 265,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 0,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 530,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 1000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 795,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 2000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 1060,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 3000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 1325,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 4000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 1589,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 5000,
+            "timeSec": 264
+          },
+          {
+            "cumulativeSec": 1854,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 6000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 2119,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 7000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 2384,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 8000,
+            "timeSec": 265
+          },
+          {
+            "cumulativeSec": 2649,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 9000,
+            "timeSec": 265
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 426,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 0,
+            "timeSec": 426
+          },
+          {
+            "cumulativeSec": 853,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 1609.344,
+            "timeSec": 427
+          },
+          {
+            "cumulativeSec": 1279,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 3218.688,
+            "timeSec": 426
+          },
+          {
+            "cumulativeSec": 1705,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 4828.032,
+            "timeSec": 426
+          },
+          {
+            "cumulativeSec": 2132,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 6437.376,
+            "timeSec": 427
+          },
+          {
+            "cumulativeSec": 2558,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 8046.72,
+            "timeSec": 426
+          },
+          {
+            "cumulativeSec": 2649,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 265,
+            "paceSecPerMile": 426,
+            "startM": 9656.064,
+            "timeSec": 91
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1324,
+        "strategy": "even",
+        "targetSec": 2649,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {"dewPointC": 5, "distanceM": 10000, "targetSec": 2520, "tempC": 10}
+      },
+      "name": "10k cool: 10/5 C -> 0%",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 1260,
+        "hasProfile": false,
+        "heat": {"dewPointC": 5, "notRecommended": false, "pct": 0, "sumF": 91, "tempC": 10},
+        "km": [
+          {
+            "cumulativeSec": 252,
+            "distanceM": 1000,
+            "endM": 1000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 0,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 504,
+            "distanceM": 1000,
+            "endM": 2000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 1000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 756,
+            "distanceM": 1000,
+            "endM": 3000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 2000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1008,
+            "distanceM": 1000,
+            "endM": 4000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 3000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1260,
+            "distanceM": 1000,
+            "endM": 5000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 4000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1512,
+            "distanceM": 1000,
+            "endM": 6000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 5000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 1764,
+            "distanceM": 1000,
+            "endM": 7000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 6000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2016,
+            "distanceM": 1000,
+            "endM": 8000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 8,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 7000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2268,
+            "distanceM": 1000,
+            "endM": 9000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 9,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 8000,
+            "timeSec": 252
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 1000,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 10,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 9000,
+            "timeSec": 252
+          }
+        ],
+        "mile": [
+          {
+            "cumulativeSec": 406,
+            "distanceM": 1609.344,
+            "endM": 1609.344,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 1,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 0,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 811,
+            "distanceM": 1609.344,
+            "endM": 3218.688,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 2,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 1609.344,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 1217,
+            "distanceM": 1609.344,
+            "endM": 4828.032,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 3,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 3218.688,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 1622,
+            "distanceM": 1609.344,
+            "endM": 6437.376,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 4,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 4828.032,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2028,
+            "distanceM": 1609.344,
+            "endM": 8046.72,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 5,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 6437.376,
+            "timeSec": 406
+          },
+          {
+            "cumulativeSec": 2433,
+            "distanceM": 1609.344,
+            "endM": 9656.064,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 6,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 8046.72,
+            "timeSec": 405
+          },
+          {
+            "cumulativeSec": 2520,
+            "distanceM": 343.936,
+            "endM": 10000,
+            "gainM": 0,
+            "gradePct": 0,
+            "index": 7,
+            "lossM": 0,
+            "paceSecPerKm": 252,
+            "paceSecPerMile": 406,
+            "startM": 9656.064,
+            "timeSec": 87
+          }
+        ],
+        "notRecommended": false,
+        "secondHalfSec": 1260,
+        "strategy": "even",
+        "targetSec": 2520,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingPlan",
+      "input": {
+        "input": {
+          "dewPointC": 30,
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 0, "elevationM": 10},
+            {"distanceM": 2000, "elevationM": 10},
+            {"distanceM": 3000, "elevationM": 40},
+            {"distanceM": 5000, "elevationM": 40},
+            {"distanceM": 6000, "elevationM": 10},
+            {"distanceM": 10000, "elevationM": 10}
+          ],
+          "targetSec": 2520,
+          "tempC": 40
+        }
+      },
+      "name": "10k too hot: 40/30 C -> no splits",
+      "output": {
+        "avgPaceSecPerKm": 252,
+        "avgPaceSecPerMile": 406,
+        "baseTargetSec": 2520,
+        "distanceM": 10000,
+        "firstHalfSec": 0,
+        "hasProfile": true,
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "km": [],
+        "mile": [],
+        "notRecommended": true,
+        "secondHalfSec": 0,
+        "strategy": "even",
+        "targetSec": 2520,
+        "totalGainM": 0,
+        "totalLossM": 0
+      }
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 0, "elevationM": 10},
+            {"distanceM": 2000, "elevationM": 10},
+            {"distanceM": 3000, "elevationM": 40},
+            {"distanceM": 5000, "elevationM": 40},
+            {"distanceM": 6000, "elevationM": 10},
+            {"distanceM": 10000, "elevationM": 10}
+          ],
+          "strategy": "negative",
+          "targetSec": 2520
+        }
+      },
+      "name": "valid -> null",
+      "output": null
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {"distanceM": 500, "targetSec": 2520}
+      },
+      "name": "distance too short",
+      "output": "Race distance must be between 800 m and 100 km."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {"distanceM": 10000, "targetSec": 0}
+      },
+      "name": "zero target",
+      "output": "Target time must be a positive number of seconds."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {"distanceM": 10000, "targetSec": 600}
+      },
+      "name": "pace too fast",
+      "output": "Target time gives a pace outside 2:00-20:00 per km."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {"distanceM": 10000, "strategy": "positive", "targetSec": 2520}
+      },
+      "name": "unknown strategy",
+      "output": "Strategy must be one of: even, negative."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {"distanceM": 10000, "targetSec": 2520, "tempC": 20}
+      },
+      "name": "temperature without dew point",
+      "output": "Temperature and dew point must be given together."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {"dewPointC": 25, "distanceM": 10000, "targetSec": 2520, "tempC": 20}
+      },
+      "name": "dew point above temperature",
+      "output": "Dew point cannot be higher than the temperature."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 0, "elevationM": 0}
+          ],
+          "targetSec": 2520
+        }
+      },
+      "name": "one-point profile",
+      "output": "A course profile needs at least 2 points."
+    },
+    {
+      "fn": "pacingInputError",
+      "input": {
+        "input": {
+          "distanceM": 10000,
+          "profile": [
+            {"distanceM": 10, "elevationM": 0},
+            {"distanceM": 5, "elevationM": 0}
+          ],
+          "targetSec": 2520
+        }
+      },
+      "name": "decreasing profile",
+      "output": "Course profile distances must not decrease."
+    },
+    {
+      "fn": "resampleProfile",
+      "input": {
+        "profile": [
+          {"distanceM": 0, "elevationM": 10},
+          {"distanceM": 2000, "elevationM": 10},
+          {"distanceM": 3000, "elevationM": 40},
+          {"distanceM": 5000, "elevationM": 40},
+          {"distanceM": 6000, "elevationM": 10},
+          {"distanceM": 10000, "elevationM": 10}
+        ],
+        "stepM": 100
+      },
+      "name": "resample every 100 m",
+      "output": [
+        {"distanceM": 0, "elevationM": 10},
+        {"distanceM": 100, "elevationM": 10},
+        {"distanceM": 200, "elevationM": 10},
+        {"distanceM": 300, "elevationM": 10},
+        {"distanceM": 400, "elevationM": 10},
+        {"distanceM": 500, "elevationM": 10},
+        {"distanceM": 600, "elevationM": 10},
+        {"distanceM": 700, "elevationM": 10},
+        {"distanceM": 800, "elevationM": 10},
+        {"distanceM": 900, "elevationM": 10},
+        {"distanceM": 1000, "elevationM": 10},
+        {"distanceM": 1100, "elevationM": 10},
+        {"distanceM": 1200, "elevationM": 10},
+        {"distanceM": 1300, "elevationM": 10},
+        {"distanceM": 1400, "elevationM": 10},
+        {"distanceM": 1500, "elevationM": 10},
+        {"distanceM": 1600, "elevationM": 10},
+        {"distanceM": 1700, "elevationM": 10},
+        {"distanceM": 1800, "elevationM": 10},
+        {"distanceM": 1900, "elevationM": 10},
+        {"distanceM": 2000, "elevationM": 10},
+        {"distanceM": 2100, "elevationM": 13},
+        {"distanceM": 2200, "elevationM": 16},
+        {"distanceM": 2300, "elevationM": 19},
+        {"distanceM": 2400, "elevationM": 22},
+        {"distanceM": 2500, "elevationM": 25},
+        {"distanceM": 2600, "elevationM": 28},
+        {"distanceM": 2700, "elevationM": 31},
+        {"distanceM": 2800, "elevationM": 34},
+        {"distanceM": 2900, "elevationM": 37},
+        {"distanceM": 3000, "elevationM": 40},
+        {"distanceM": 3100, "elevationM": 40},
+        {"distanceM": 3200, "elevationM": 40},
+        {"distanceM": 3300, "elevationM": 40},
+        {"distanceM": 3400, "elevationM": 40},
+        {"distanceM": 3500, "elevationM": 40},
+        {"distanceM": 3600, "elevationM": 40},
+        {"distanceM": 3700, "elevationM": 40},
+        {"distanceM": 3800, "elevationM": 40},
+        {"distanceM": 3900, "elevationM": 40},
+        {"distanceM": 4000, "elevationM": 40},
+        {"distanceM": 4100, "elevationM": 40},
+        {"distanceM": 4200, "elevationM": 40},
+        {"distanceM": 4300, "elevationM": 40},
+        {"distanceM": 4400, "elevationM": 40},
+        {"distanceM": 4500, "elevationM": 40},
+        {"distanceM": 4600, "elevationM": 40},
+        {"distanceM": 4700, "elevationM": 40},
+        {"distanceM": 4800, "elevationM": 40},
+        {"distanceM": 4900, "elevationM": 40},
+        {"distanceM": 5000, "elevationM": 40},
+        {"distanceM": 5100, "elevationM": 37},
+        {"distanceM": 5200, "elevationM": 34},
+        {"distanceM": 5300, "elevationM": 31},
+        {"distanceM": 5400, "elevationM": 28},
+        {"distanceM": 5500, "elevationM": 25},
+        {"distanceM": 5600, "elevationM": 22},
+        {"distanceM": 5700, "elevationM": 19},
+        {"distanceM": 5800, "elevationM": 16},
+        {"distanceM": 5900, "elevationM": 13},
+        {"distanceM": 6000, "elevationM": 10},
+        {"distanceM": 6100, "elevationM": 10},
+        {"distanceM": 6200, "elevationM": 10},
+        {"distanceM": 6300, "elevationM": 10},
+        {"distanceM": 6400, "elevationM": 10},
+        {"distanceM": 6500, "elevationM": 10},
+        {"distanceM": 6600, "elevationM": 10},
+        {"distanceM": 6700, "elevationM": 10},
+        {"distanceM": 6800, "elevationM": 10},
+        {"distanceM": 6900, "elevationM": 10},
+        {"distanceM": 7000, "elevationM": 10},
+        {"distanceM": 7100, "elevationM": 10},
+        {"distanceM": 7200, "elevationM": 10},
+        {"distanceM": 7300, "elevationM": 10},
+        {"distanceM": 7400, "elevationM": 10},
+        {"distanceM": 7500, "elevationM": 10},
+        {"distanceM": 7600, "elevationM": 10},
+        {"distanceM": 7700, "elevationM": 10},
+        {"distanceM": 7800, "elevationM": 10},
+        {"distanceM": 7900, "elevationM": 10},
+        {"distanceM": 8000, "elevationM": 10},
+        {"distanceM": 8100, "elevationM": 10},
+        {"distanceM": 8200, "elevationM": 10},
+        {"distanceM": 8300, "elevationM": 10},
+        {"distanceM": 8400, "elevationM": 10},
+        {"distanceM": 8500, "elevationM": 10},
+        {"distanceM": 8600, "elevationM": 10},
+        {"distanceM": 8700, "elevationM": 10},
+        {"distanceM": 8800, "elevationM": 10},
+        {"distanceM": 8900, "elevationM": 10},
+        {"distanceM": 9000, "elevationM": 10},
+        {"distanceM": 9100, "elevationM": 10},
+        {"distanceM": 9200, "elevationM": 10},
+        {"distanceM": 9300, "elevationM": 10},
+        {"distanceM": 9400, "elevationM": 10},
+        {"distanceM": 9500, "elevationM": 10},
+        {"distanceM": 9600, "elevationM": 10},
+        {"distanceM": 9700, "elevationM": 10},
+        {"distanceM": 9800, "elevationM": 10},
+        {"distanceM": 9900, "elevationM": 10},
+        {"distanceM": 10000, "elevationM": 10}
+      ]
+    },
+    {
+      "fn": "resampleProfile",
+      "input": {
+        "profile": [
+          {"distanceM": 750, "elevationM": 56.87},
+          {"distanceM": 1000, "elevationM": 62.07},
+          {"distanceM": 1250, "elevationM": 60.92},
+          {"distanceM": 1500, "elevationM": 65.95},
+          {"distanceM": 1750, "elevationM": 69.56},
+          {"distanceM": 2000, "elevationM": 69.32},
+          {"distanceM": 2250, "elevationM": 69.15},
+          {"distanceM": 2500, "elevationM": 75.97},
+          {"distanceM": 2750, "elevationM": 78.31},
+          {"distanceM": 3000, "elevationM": 81.39},
+          {"distanceM": 3250, "elevationM": 80.33},
+          {"distanceM": 3500, "elevationM": 84.55},
+          {"distanceM": 3750, "elevationM": 83.85},
+          {"distanceM": 4000, "elevationM": 88.07},
+          {"distanceM": 4250, "elevationM": 90.04},
+          {"distanceM": 4500, "elevationM": 88.37},
+          {"distanceM": 4750, "elevationM": 86.42}
+        ],
+        "stepM": 1000
+      },
+      "name": "resample every 1000 m from an offset start",
+      "output": [
+        {"distanceM": 0, "elevationM": 56.87},
+        {"distanceM": 1000, "elevationM": 69.56},
+        {"distanceM": 2000, "elevationM": 78.31},
+        {"distanceM": 3000, "elevationM": 83.85},
+        {"distanceM": 4000, "elevationM": 86.42}
+      ]
+    },
+    {
+      "fn": "parseGpxProfile",
+      "input": {
+        "xml": "<?xml version=\"1.0\"?><gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>\n<trkpt lat=\"37.7749\" lon=\"-122.4194\"><ele>10</ele></trkpt>\n<trkpt lon=\"-122.4194\" lat=\"37.7839\"><ele>25.5</ele></trkpt>\n<trkpt lat=\"37.7839\" lon=\"-122.4080\"></trkpt>\n<trkpt lat=\"37.7929\" lon=\"-122.4080\"><ele>18</ele></trkpt>\n</trkseg></trk></gpx>"
+      },
+      "name": "GPX track (attributes in either order, a point without ele)",
+      "output": [
+        {"distanceM": 0, "elevationM": 10},
+        {"distanceM": 1000.7557221018342, "elevationM": 25.5},
+        {"distanceM": 3003.3491113818504, "elevationM": 18}
+      ]
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 30,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 30,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 30,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 20,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 20,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 60, "ctl": 60, "date": "2026-07-08", "tsb": 0},
+          {"atl": 60, "ctl": 60, "date": "2026-07-09", "tsb": 0}
+        ]
+      },
+      "name": "light taper week from balance -> in window",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "daysToRace": 7,
+        "inWindow": true,
+        "message": "Projected race-day form 17.2 is inside the +5 to +25 taper window.",
+        "projectedAtl": 37.9,
+        "projectedCtl": 55.1,
+        "projectedTsb": 17.2,
+        "raceDate": "2026-07-16",
+        "verdict": "in-window",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 120,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 120,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 120,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 120,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 120,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 120,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 80, "ctl": 50, "date": "2026-07-08", "tsb": 0},
+          {"atl": 80, "ctl": 50, "date": "2026-07-09", "tsb": 0}
+        ]
+      },
+      "name": "heavy final week -> too fatigued",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "daysToRace": 7,
+        "inWindow": false,
+        "message": "Projected race-day form -43.7 is below +5: you may still be tired on race day. Consider a longer or deeper taper.",
+        "projectedAtl": 103,
+        "projectedCtl": 59.3,
+        "projectedTsb": -43.7,
+        "raceDate": "2026-07-16",
+        "verdict": "too-fatigued",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 70, "ctl": 90, "date": "2026-06-24", "tsb": 0},
+          {"atl": 70, "ctl": 90, "date": "2026-06-25", "tsb": 0}
+        ]
+      },
+      "name": "three weeks off from high fitness -> too fresh",
+      "output": {
+        "asOfDate": "2026-06-25",
+        "daysToRace": 21,
+        "inWindow": false,
+        "message": "Projected race-day form 51.9 is above +25: the taper may be too long and cost fitness. Consider keeping a little more volume.",
+        "projectedAtl": 4,
+        "projectedCtl": 55.9,
+        "projectedTsb": 51.9,
+        "raceDate": "2026-07-16",
+        "verdict": "too-fresh",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 50, "ctl": 60, "date": "2026-07-14", "tsb": 0},
+          {"atl": 50, "ctl": 60, "date": "2026-07-15", "tsb": 0}
+        ]
+      },
+      "name": "race tomorrow -> today's CTL - ATL",
+      "output": {
+        "asOfDate": "2026-07-15",
+        "daysToRace": 1,
+        "inWindow": true,
+        "message": "Projected race-day form 10 is inside the +5 to +25 taper window.",
+        "projectedAtl": 50,
+        "projectedCtl": 60,
+        "projectedTsb": 10,
+        "raceDate": "2026-07-16",
+        "verdict": "in-window",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 40,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 40,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 40,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 40,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 40,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 40,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 500,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 50, "ctl": 50, "date": "2026-07-08", "tsb": 0},
+          {"atl": 50, "ctl": 50, "date": "2026-07-09", "tsb": 0}
+        ]
+      },
+      "name": "race-day TSS never counts",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "daysToRace": 7,
+        "inWindow": false,
+        "message": "Projected race-day form 4.4 is below +5: you may still be tired on race day. Consider a longer or deeper taper.",
+        "projectedAtl": 44.2,
+        "projectedCtl": 48.7,
+        "projectedTsb": 4.4,
+        "raceDate": "2026-07-16",
+        "verdict": "too-fatigued",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": []
+      },
+      "name": "no history -> unknown",
+      "output": {
+        "asOfDate": null,
+        "daysToRace": null,
+        "inWindow": false,
+        "message": "No training history yet, so race-day form cannot be projected.",
+        "projectedAtl": null,
+        "projectedCtl": null,
+        "projectedTsb": null,
+        "raceDate": "2026-07-16",
+        "verdict": "unknown",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 40, "ctl": 40, "date": "2026-07-15", "tsb": 0},
+          {"atl": 40, "ctl": 40, "date": "2026-07-16", "tsb": 0}
+        ]
+      },
+      "name": "race passed -> unknown",
+      "output": {
+        "asOfDate": "2026-07-16",
+        "daysToRace": null,
+        "inWindow": false,
+        "message": "The race day has already passed.",
+        "projectedAtl": null,
+        "projectedCtl": null,
+        "projectedTsb": null,
+        "raceDate": "2026-07-16",
+        "verdict": "unknown",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2026-07-16", "distance": "10k"},
+          "id": "taper",
+          "kind": "build",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 40, "ctl": 40, "date": "2026-07-08", "tsb": 0},
+          {"atl": 40, "ctl": 40, "date": "2026-07-09", "tsb": 0}
+        ]
+      },
+      "name": "build plan -> unknown",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "daysToRace": null,
+        "inWindow": false,
+        "message": "This plan has no race day to taper for.",
+        "projectedAtl": null,
+        "projectedCtl": null,
+        "projectedTsb": null,
+        "raceDate": null,
+        "verdict": "unknown",
+        "window": {"max": 25, "min": 5}
+      }
+    },
+    {
+      "fn": "raceDayReadiness",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-09T00:00:00Z",
+          "endDate": "2026-07-16",
+          "goal": {"distance": "10k"},
+          "id": "taper",
+          "startDate": "2026-07-10",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 10,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "",
+                      "rationale": "",
+                      "targetTss": 0,
+                      "title": "Easy",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "taper",
+              "phase": "taper",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "pmc": [
+          {"atl": 45, "ctl": 40, "date": "2026-07-08", "tsb": 0},
+          {"atl": 45, "ctl": 40, "date": "2026-07-09", "tsb": 0}
+        ]
+      },
+      "name": "no goal date -> plan end date",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "daysToRace": 7,
+        "inWindow": true,
+        "message": "Projected race-day form 11.2 is inside the +5 to +25 taper window.",
+        "projectedAtl": 24.9,
+        "projectedCtl": 36,
+        "projectedTsb": 11.2,
+        "raceDate": "2026-07-16",
+        "verdict": "in-window",
+        "window": {"max": 25, "min": 5}
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 34,
+    "description": "Race-day pacing: per-km and per-mile target splits (even / negative, hill-adjusted, heat-adjusted), course profiles from GPX, and the race-day taper TSB check (RACE-015).",
+    "formatVersion": 1,
+    "functions": {
+      "pacingInputError": "packages/core/src/science/pacing.ts",
+      "pacingPlan": "packages/core/src/science/pacing.ts",
+      "parseGpxProfile": "packages/core/src/science/pacing.ts",
+      "raceDayReadiness": "packages/core/src/science/pacing.ts",
+      "resampleProfile": "packages/core/src/science/pacing.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["pacingPlan: targetSec = round(base * (1 + heat.pct / 100)) with heat = heatAdjustmentPct(tempC, dewPointC), else round(base). heat.notRecommended -> km = mile = [], halves 0, gain/loss 0.", "Cut points: 0, distanceM, distanceM/2 and every multiple (toFixed(6)) of 100 m, 1000 m and 1609.344 m below distanceM, sorted, de-duplicated. Each piece [a, b] has weight (b - a) * pace * cost: pace = 1 (even) or 1 + 0.03 * (0.5 - mid / distanceM) (negative, mid = (a + b) / 2); cost = gradeAdjustFactor(clamp(grade, -0.15, 0.15)) of the 100 m step floor(a / 100 + 1e-9) (capped to the last step), 1 without a profile. Piece time = weight / sum(weights) * targetSec.", "Profile: race distance x maps to first + x / distanceM * (last - first) on the profile, elevation linearly interpolated. Step grade = (elev(b) - elev(a)) / (b - a) over [s * 100, min((s + 1) * 100, distanceM)].", "Splits (1000 m and 1609.344 m): cumulativeSec = round(exact cumulative time), the last = targetSec; timeSec = difference of cumulatives; paceSecPerKm = round(exact split time / length * 1000), paceSecPerMile likewise * 1609.344; gradePct = toFixed(1) of net elevation change / length * 100; gainM/lossM = toFixed(1) of summed piece rises/drops. startM/endM/distanceM toFixed(3). firstHalfSec = round(exact time to halfway), secondHalfSec = targetSec - firstHalfSec. avgPace* = round(targetSec / distanceM * unit).", "pacingInputError: the first failing check, in order: distance [800, 100000] m; target > 0; pace in [120, 1200] s/km; strategy even|negative; tempC and dewPointC together; heatConditionsError; profile (>= 2 points, <= 50000, distances >= 0 and non-decreasing, elevations in [-500, 9000], positive span). Messages are part of the contract.", "resampleProfile: x = 0, step, 2*step, ... < span - 1e-6 measured from the first point, plus the span itself; distance and elevation toFixed(2).", "parseGpxProfile: trkpt (else rtept) elements, lat/lon attributes in any order; cumulative haversine distance (R = 6371008.8 m) over every point; only points with a numeric <ele> are emitted. Fewer than 2 such points or no distance -> RangeError.", "raceDayReadiness: race day = goal.date, else endDate (build plans: none). Seed = last PMC point (ctl, atl). Daily TSS = sum of session targetTss per plan day (date, else startDate + (week - 1) * 7 + day - 1) for each day after the last PMC day up to race day; race day itself is 0. Run buildPmcSeries with the seed; projectedTsb = toFixed(1) of race-day tsb (yesterday's CTL - ATL); projectedCtl/Atl = toFixed(1) of the day before. Verdict: < 5 too-fatigued, > 25 too-fresh, else in-window. Messages are part of the contract."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

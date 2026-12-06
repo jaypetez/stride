@@ -195,6 +195,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     races: vi.fn(),
     raceVerdict: vi.fn(),
     predictions: vi.fn(),
+    pacePlan: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -235,6 +236,26 @@ beforeEach(() => {
     notes: [],
     goal: null,
     assessment: { estimate: true, rating: null, reason: 'No goal race set.' },
+  });
+  mockApi.pacePlan.mockResolvedValue({
+    goal: null,
+    distanceM: 0,
+    target: null,
+    course: { source: 'flat', points: 0 },
+    pacing: null,
+    reason: 'No goal race set: run `stride plan --race <distance>` first.',
+    readiness: {
+      raceDate: null,
+      asOfDate: null,
+      daysToRace: null,
+      projectedTsb: null,
+      projectedCtl: null,
+      projectedAtl: null,
+      window: { min: 5, max: 25 },
+      verdict: 'unknown',
+      inWindow: false,
+      message: 'No saved training plan.',
+    },
   });
 });
 
