@@ -6,6 +6,7 @@ import { connectCommand } from './commands/connect';
 import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
 import { planCommand } from './commands/plan';
+import { predictCommand } from './commands/predict';
 import { disconnectCommand, profileCommand } from './commands/profile';
 import { prsCommand } from './commands/prs';
 import { racesListCommand, racesOverrideCommand } from './commands/races';
@@ -195,6 +196,13 @@ program
       }) => planCommand(opts),
     ),
   );
+
+program
+  .command('predict')
+  .description('Estimate 5k/10k/half/marathon times and rate your goal time (estimates)')
+  .option('--demo', 'use bundled demo data (no credentials needed)')
+  .option('--json', 'output machine-readable JSON')
+  .action(run((opts: { demo?: boolean; json?: boolean }) => predictCommand(opts)));
 
 program
   .command('doctor')

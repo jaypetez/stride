@@ -329,6 +329,17 @@ async function checkApi() {
       `status=${missingRace.status}`,
     );
 
+    // RACE-014: race predictions are read-only estimates with a goal rating.
+    const predictions = await (await fetch(`${base}/predictions?demo=true`)).json();
+    assert(
+      predictions?.estimate === true &&
+        predictions?.predictions?.length === 4 &&
+        predictions.predictions.every((p) => p.vdotTimeSec > 0 && p.riegelTimeSec > 0) &&
+        ['realistic', 'stretch', 'unrealistic'].includes(predictions?.assessment?.rating),
+      'GET /predictions?demo=true returns 4 VDOT + Riegel estimates and a goal rating',
+      `got ${JSON.stringify(predictions?.assessment)}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {
@@ -418,7 +429,7 @@ async function checkMcp() {
     send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     await waitFor(async () => responses.has(2), 8000);
     const tools = responses.get(2)?.result?.tools ?? [];
-    assert(tools.length === 10, 'tools/list returns 10 tools', `got ${tools.length}`);
+    assert(tools.length === 11, 'tools/list returns 11 tools', `got ${tools.length}`);
 
     send({
       jsonrpc: '2.0',
@@ -436,8 +447,10 @@ async function checkMcp() {
 
     // RACE-012/013: get_races then get_personal_records are appended after the original eight.
     assert(
-      tools[8]?.name === 'get_races' && tools[9]?.name === 'get_personal_records',
-      'tools/list appends get_races then get_personal_records (stable order)',
+      tools[8]?.name === 'get_races' &&
+        tools[9]?.name === 'get_personal_records' &&
+        tools[10]?.name === 'get_race_predictions',
+      'tools/list appends get_races, get_personal_records, then get_race_predictions (stable order)',
       `last=${tools.at(-1)?.name}`,
     );
     send({
@@ -452,6 +465,21 @@ async function checkMcp() {
       racesText.startsWith('2 race(s)') && racesText.includes('demo-race-parkrun'),
       'tools/call get_races (demo) returns the planted races',
       racesText.slice(0, 120),
+    );
+
+    // RACE-014: the appended predictions tool answers with estimates.
+    send({
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: { name: 'get_race_predictions', arguments: { demo: true } },
+    });
+    await waitFor(async () => responses.has(5), 8000);
+    const predText = responses.get(5)?.result?.content?.[0]?.text ?? '';
+    assert(
+      predText.startsWith('Estimates from') && predText.includes('"estimate": true'),
+      'tools/call get_race_predictions returns race-time estimates',
+      predText.slice(0, 120),
     );
 
     // Give any stray output a beat to flush, then police stdout purity.
@@ -493,6 +521,7 @@ async function checkCli() {
   for (const args of [
     ['next', '--demo'],
     ['plan', '--demo', '--race', '10k', '--weeks', '6'],
+    ['predict', '--demo'],
   ]) {
     const a = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);
     const b = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);
@@ -645,6 +674,25 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride races --demo --json emits valid JSON', String(err));
+  }
+
+  // RACE-014: `predict --demo --json` emits estimates and the goal rating.
+  const predict = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['predict', '--demo', '--json']),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(predict.out);
+    assert(
+      parsed?.estimate === true &&
+        parsed?.predictions?.length === 4 &&
+        parsed?.assessment?.rating === 'stretch' &&
+        predict.code === 0,
+      'stride predict --demo --json emits 4 estimates and rates the demo goal a stretch',
+      `got exit ${predict.code}: ${predict.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride predict --demo --json emits valid JSON', String(err));
   }
 
   // Exit codes: a success exits 0, and a failing command (here an invalid plan

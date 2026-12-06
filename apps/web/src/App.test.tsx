@@ -194,6 +194,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     shoes: vi.fn(),
     races: vi.fn(),
     raceVerdict: vi.fn(),
+    predictions: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -225,6 +226,16 @@ beforeEach(() => {
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
   mockApi.shoes.mockResolvedValue(fixtures.shoes());
   mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
+  mockApi.predictions.mockResolvedValue({
+    estimate: true,
+    asOfDate: '2026-07-09',
+    source: null,
+    predictions: [],
+    reason: 'Not enough data to predict race times.',
+    notes: [],
+    goal: null,
+    assessment: { estimate: true, rating: null, reason: 'No goal race set.' },
+  });
 });
 
 function renderApp() {
@@ -643,5 +654,15 @@ describe('shoes card (RACE-021)', () => {
     expect(within(shoesCard).getByRole('status')).toHaveTextContent(
       'has reached its retirement distance',
     );
+  });
+});
+
+describe('race predictions (RACE-014)', () => {
+  it("renders the race predictions card with core's reason when data is insufficient", async () => {
+    renderApp();
+    expect(
+      await within(card('Race predictions')).findByText('Not enough data to predict race times.'),
+    ).toBeInTheDocument();
+    expect(mockApi.predictions).toHaveBeenCalledWith(true);
   });
 });

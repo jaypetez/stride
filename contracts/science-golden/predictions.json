@@ -1,0 +1,1950 @@
+{
+  "cases": [
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 5000, "d2M": 10000, "t1Sec": 1200},
+      "name": "20:00 5k -> 10k",
+      "output": 2501.9178260186914
+    },
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 5000, "d2M": 21097.5, "t1Sec": 1200},
+      "name": "20:00 5k -> half",
+      "output": 5520.239199907903
+    },
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 5000, "d2M": 42195, "t1Sec": 1200},
+      "name": "20:00 5k -> marathon",
+      "output": 11509.32071511395
+    },
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 10000, "d2M": 42195, "t1Sec": 2400},
+      "name": "40:00 10k -> marathon",
+      "output": 11040.478399815805
+    },
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 21097.5, "d2M": 5000, "t1Sec": 5760},
+      "name": "1:36:00 half -> 5k (scaling down)",
+      "output": 1252.1196545460052
+    },
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 5000, "d2M": 5000, "t1Sec": 1200},
+      "name": "same distance -> same time",
+      "output": 1200
+    },
+    {
+      "fn": "riegelTimeSec",
+      "input": {"d1M": 5000, "d2M": 10000, "t1Sec": 0},
+      "name": "zero time -> 0",
+      "output": 0
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "raceResults": [
+            {
+              "activityId": "demo-hist-2",
+              "date": "2026-05-27",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 10000,
+              "elapsedTime": 3180,
+              "isRace": false,
+              "movingTime": 3180,
+              "name": "Easy Run",
+              "reasons": ["Distance 10.00 km is within 2% of a 10k", "Effort VDOT 37.4 is 106% of the 56-day best (35.2)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.45,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-05-27T00:00:00.000Z",
+              "vdot": 37.4
+            },
+            {
+              "activityId": "demo-hist-3",
+              "date": "2026-05-28",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "isRace": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "reasons": ["Effort VDOT 42.7 is 114% of the 56-day best (37.4)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.4,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-05-28T00:00:00.000Z",
+              "vdot": 42.7
+            },
+            {
+              "activityId": "demo-hist-6",
+              "date": "2026-05-31",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 16000,
+              "elapsedTime": 5472,
+              "isRace": false,
+              "movingTime": 5472,
+              "name": "Long Run",
+              "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.35,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-05-31T00:00:00.000Z",
+              "vdot": 35.6
+            },
+            {
+              "activityId": "demo-hist-10",
+              "date": "2026-06-04",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "isRace": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "reasons": ["Effort VDOT 42.7 is 100% of the 56-day best (42.7)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.4,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-04T00:00:00.000Z",
+              "vdot": 42.7
+            },
+            {
+              "activityId": "demo-hist-13",
+              "date": "2026-06-07",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 16000,
+              "elapsedTime": 5472,
+              "isRace": false,
+              "movingTime": 5472,
+              "name": "Long Run",
+              "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.35,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-07T00:00:00.000Z",
+              "vdot": 35.6
+            },
+            {
+              "activityId": "demo-hist-17",
+              "date": "2026-06-11",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "isRace": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "reasons": ["Effort VDOT 42.7 is 100% of the 56-day best (42.7)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.4,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-11T00:00:00.000Z",
+              "vdot": 42.7
+            },
+            {
+              "activityId": "demo-race-parkrun",
+              "date": "2026-06-13",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": true,
+              "distance": 5000,
+              "elapsedTime": 1235,
+              "isRace": true,
+              "movingTime": 1230,
+              "name": "Saturday parkrun",
+              "reasons": ["Name suggests a race (parkrun)", "Distance 5.00 km is within 2% of a 5k", "Effort VDOT 48.4 is 113% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.95,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-13T00:00:00.000Z",
+              "vdot": 48.4
+            },
+            {
+              "activityId": "demo-hist-20",
+              "date": "2026-06-14",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 16000,
+              "elapsedTime": 5472,
+              "isRace": false,
+              "movingTime": 5472,
+              "name": "Long Run",
+              "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.35,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-14T00:00:00.000Z",
+              "vdot": 35.6
+            },
+            {
+              "activityId": "demo-hist-27",
+              "date": "2026-06-21",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 16000,
+              "elapsedTime": 5472,
+              "isRace": false,
+              "movingTime": 5472,
+              "name": "Long Run",
+              "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.35,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-21T00:00:00.000Z",
+              "vdot": 35.6
+            },
+            {
+              "activityId": "demo-race-half",
+              "date": "2026-06-28",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": true,
+              "distance": 21097.5,
+              "elapsedTime": 5765,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "City Half Marathon",
+              "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 98% of the 56-day best (48.4)", "Average HR 168 is 102% of LTHR (165): race effort for a 96-minute effort", "Weekend-morning start (Sun 07:30)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.95,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-06-28T00:00:00.000Z",
+              "vdot": 47.3
+            },
+            {
+              "activityId": "demo-hist-41",
+              "date": "2026-07-05",
+              "decidedBy": "scorer",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "detectedIsRace": false,
+              "distance": 16000,
+              "elapsedTime": 5472,
+              "isRace": false,
+              "movingTime": 5472,
+              "name": "Long Run",
+              "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.35,
+              "source": "manual",
+              "sportType": "run",
+              "startDate": "2026-07-05T00:00:00.000Z",
+              "vdot": 35.6
+            }
+          ]
+        }
+      },
+      "name": "demo history: most recent race (half) is the source",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1252,
+            "spreadSec": -2,
+            "vdotTimeSec": 1254
+          },
+          {
+            "confidence": 0.74,
+            "confidenceLevel": "medium",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2611,
+            "spreadSec": 11,
+            "vdotTimeSec": 2600
+          },
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5760,
+            "spreadSec": 0,
+            "vdotTimeSec": 5760
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12009,
+            "spreadSec": 26,
+            "vdotTimeSec": 11983
+          }
+        ],
+        "source": {
+          "activityId": "demo-race-half",
+          "ageDays": 11,
+          "date": "2026-06-28",
+          "decidedBy": "scorer",
+          "description": "City Half Marathon on 2026-06-28: 21.1 km in 1:36:00",
+          "distanceM": 21097.5,
+          "kind": "race",
+          "name": "City Half Marathon",
+          "timeSec": 5760,
+          "vdot": 47.3
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": [
+            {
+              "activityId": "5k",
+              "date": "2026-06-13",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1200,
+              "name": "Race",
+              "vdot": 49.8
+            },
+            {
+              "activityId": "half",
+              "date": "2026-06-28",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            }
+          ]
+        }
+      },
+      "name": "most recent race wins over a faster older one",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1252,
+            "spreadSec": -2,
+            "vdotTimeSec": 1254
+          },
+          {
+            "confidence": 0.74,
+            "confidenceLevel": "medium",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2611,
+            "spreadSec": 11,
+            "vdotTimeSec": 2600
+          },
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5760,
+            "spreadSec": 0,
+            "vdotTimeSec": 5760
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12009,
+            "spreadSec": 26,
+            "vdotTimeSec": 11983
+          }
+        ],
+        "source": {
+          "activityId": "half",
+          "ageDays": 11,
+          "date": "2026-06-28",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+          "distanceM": 21097.5,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 5760,
+          "vdot": 47.3
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": [
+            {
+              "activityId": "half",
+              "date": "2026-06-28",
+              "decidedBy": "user",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            }
+          ]
+        }
+      },
+      "name": "user-confirmed race: full source factor",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.71,
+            "confidenceLevel": "medium",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1252,
+            "spreadSec": -2,
+            "vdotTimeSec": 1254
+          },
+          {
+            "confidence": 0.82,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2611,
+            "spreadSec": 11,
+            "vdotTimeSec": 2600
+          },
+          {
+            "confidence": 1,
+            "confidenceLevel": "high",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5760,
+            "spreadSec": 0,
+            "vdotTimeSec": 5760
+          },
+          {
+            "confidence": 0.83,
+            "confidenceLevel": "high",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12009,
+            "spreadSec": 26,
+            "vdotTimeSec": 11983
+          }
+        ],
+        "source": {
+          "activityId": "half",
+          "ageDays": 11,
+          "date": "2026-06-28",
+          "decidedBy": "user",
+          "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+          "distanceM": 21097.5,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 5760,
+          "vdot": 47.3
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": [
+            {
+              "activityId": "a",
+              "date": "2026-07-04",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1300,
+              "name": "Race",
+              "vdot": 45.3
+            },
+            {
+              "activityId": "b",
+              "date": "2026-07-04",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1250,
+              "name": "Race",
+              "vdot": 47.5
+            }
+          ]
+        }
+      },
+      "name": "same-day tie -> higher VDOT",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1250,
+            "spreadSec": 0,
+            "vdotTimeSec": 1250
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2606,
+            "spreadSec": 14,
+            "vdotTimeSec": 2592
+          },
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5750,
+            "spreadSec": 8,
+            "vdotTimeSec": 5742
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 11989,
+            "spreadSec": 42,
+            "vdotTimeSec": 11947
+          }
+        ],
+        "source": {
+          "activityId": "b",
+          "ageDays": 5,
+          "date": "2026-07-04",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-07-04: 5 km in 20:50",
+          "distanceM": 5000,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 1250,
+          "vdot": 47.5
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": [
+            {
+              "activityId": "half",
+              "date": "2026-03-11",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            }
+          ]
+        }
+      },
+      "name": "race at the 120-day window edge: age factor 0.5",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.32,
+            "confidenceLevel": "low",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1252,
+            "spreadSec": -2,
+            "vdotTimeSec": 1254
+          },
+          {
+            "confidence": 0.37,
+            "confidenceLevel": "low",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2611,
+            "spreadSec": 11,
+            "vdotTimeSec": 2600
+          },
+          {
+            "confidence": 0.45,
+            "confidenceLevel": "low",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5760,
+            "spreadSec": 0,
+            "vdotTimeSec": 5760
+          },
+          {
+            "confidence": 0.38,
+            "confidenceLevel": "low",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12009,
+            "spreadSec": 26,
+            "vdotTimeSec": 11983
+          }
+        ],
+        "source": {
+          "activityId": "half",
+          "ageDays": 120,
+          "date": "2026-03-11",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-03-11: 21.1 km in 1:36:00",
+          "distanceM": 21097.5,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 5760,
+          "vdot": 47.3
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": [
+            {
+              "activityId": "half",
+              "date": "2026-04-25",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            }
+          ]
+        }
+      },
+      "name": "race 75 days old: age factor decays linearly",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.47,
+            "confidenceLevel": "low",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1252,
+            "spreadSec": -2,
+            "vdotTimeSec": 1254
+          },
+          {
+            "confidence": 0.55,
+            "confidenceLevel": "medium",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2611,
+            "spreadSec": 11,
+            "vdotTimeSec": 2600
+          },
+          {
+            "confidence": 0.67,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5760,
+            "spreadSec": 0,
+            "vdotTimeSec": 5760
+          },
+          {
+            "confidence": 0.56,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12009,
+            "spreadSec": 26,
+            "vdotTimeSec": 11983
+          }
+        ],
+        "source": {
+          "activityId": "half",
+          "ageDays": 75,
+          "date": "2026-04-25",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-04-25: 21.1 km in 1:36:00",
+          "distanceM": 21097.5,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 5760,
+          "vdot": 47.3
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": [
+            {
+              "activityId": "rejected",
+              "date": "2026-06-28",
+              "distance": 21097.5,
+              "isRace": false,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            },
+            {
+              "activityId": "treadmill",
+              "date": "2026-06-28",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 0
+            },
+            {
+              "activityId": "short",
+              "date": "2026-07-05",
+              "distance": 1200,
+              "isRace": true,
+              "movingTime": 240,
+              "name": "Race",
+              "vdot": 53.2
+            },
+            {
+              "activityId": "ultra",
+              "date": "2026-07-05",
+              "distance": 50000,
+              "isRace": true,
+              "movingTime": 18000,
+              "name": "Race",
+              "vdot": 35.6
+            },
+            {
+              "activityId": "old",
+              "date": "2026-03-10",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            },
+            {
+              "activityId": "future",
+              "date": "2026-07-10",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            }
+          ]
+        }
+      },
+      "name": "rejected / untrusted / too short / ultra / old / future races skipped -> anchor",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1301,
+            "spreadSec": -7,
+            "vdotTimeSec": 1308
+          },
+          {
+            "confidence": 0.38,
+            "confidenceLevel": "low",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2713,
+            "spreadSec": 0,
+            "vdotTimeSec": 2713
+          },
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5986,
+            "spreadSec": -27,
+            "vdotTimeSec": 6013
+          },
+          {
+            "confidence": 0.26,
+            "confidenceLevel": "low",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12480,
+            "spreadSec": -13,
+            "vdotTimeSec": 12493
+          }
+        ],
+        "source": {
+          "description": "Profile anchor VDOT 45 (10k equivalent 45:13); no recent race",
+          "distanceM": 10000,
+          "kind": "anchor",
+          "timeSec": 2713,
+          "vdot": 45
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "anchorsUpdatedAt": "2026-06-01",
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "dated",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 50
+          },
+          "raceResults": []
+        }
+      },
+      "name": "VDOT anchor, dated",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.59,
+            "confidenceLevel": "medium",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1189,
+            "spreadSec": -7,
+            "vdotTimeSec": 1196
+          },
+          {
+            "confidence": 0.71,
+            "confidenceLevel": "medium",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2480,
+            "spreadSec": 0,
+            "vdotTimeSec": 2480
+          },
+          {
+            "confidence": 0.58,
+            "confidenceLevel": "medium",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5472,
+            "spreadSec": -20,
+            "vdotTimeSec": 5492
+          },
+          {
+            "confidence": 0.5,
+            "confidenceLevel": "medium",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 11408,
+            "spreadSec": -34,
+            "vdotTimeSec": 11442
+          }
+        ],
+        "source": {
+          "ageDays": 38,
+          "date": "2026-06-01",
+          "description": "Profile anchor VDOT 50 (10k equivalent 41:20); no recent race",
+          "distanceM": 10000,
+          "kind": "anchor",
+          "timeSec": 2480,
+          "vdot": 50
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "vdot-only",
+            "injuryHistory": [],
+            "maxHr": 185,
+            "medicalClearance": false,
+            "restingHr": 55,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "raceResults": []
+        }
+      },
+      "name": "VDOT anchor, undated: age factor 0.5",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1301,
+            "spreadSec": -7,
+            "vdotTimeSec": 1308
+          },
+          {
+            "confidence": 0.38,
+            "confidenceLevel": "low",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2713,
+            "spreadSec": 0,
+            "vdotTimeSec": 2713
+          },
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5986,
+            "spreadSec": -27,
+            "vdotTimeSec": 6013
+          },
+          {
+            "confidence": 0.26,
+            "confidenceLevel": "low",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12480,
+            "spreadSec": -13,
+            "vdotTimeSec": 12493
+          }
+        ],
+        "source": {
+          "description": "Profile anchor VDOT 45 (10k equivalent 45:13); no recent race",
+          "distanceM": 10000,
+          "kind": "anchor",
+          "timeSec": 2713,
+          "vdot": 45
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "female",
+            "injuryHistory": [],
+            "lthr": 172,
+            "maxHr": 192,
+            "medicalClearance": false,
+            "restingHr": 52,
+            "sex": "female",
+            "thresholdSpeedMps": 3.6,
+            "units": "metric"
+          },
+          "raceResults": []
+        }
+      },
+      "name": "threshold-speed-only anchor",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "5k",
+            "label": "5k",
+            "meters": 5000,
+            "riegelTimeSec": 1301,
+            "spreadSec": -7,
+            "vdotTimeSec": 1308
+          },
+          {
+            "confidence": 0.38,
+            "confidenceLevel": "low",
+            "distance": "10k",
+            "label": "10k",
+            "meters": 10000,
+            "riegelTimeSec": 2712,
+            "spreadSec": 0,
+            "vdotTimeSec": 2712
+          },
+          {
+            "confidence": 0.31,
+            "confidenceLevel": "low",
+            "distance": "half",
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "riegelTimeSec": 5984,
+            "spreadSec": -27,
+            "vdotTimeSec": 6011
+          },
+          {
+            "confidence": 0.26,
+            "confidenceLevel": "low",
+            "distance": "marathon",
+            "label": "Marathon",
+            "meters": 42195,
+            "riegelTimeSec": 12476,
+            "spreadSec": -13,
+            "vdotTimeSec": 12489
+          }
+        ],
+        "source": {
+          "description": "Profile anchor VDOT 45 (10k equivalent 45:12); no recent race",
+          "distanceM": 10000,
+          "kind": "anchor",
+          "timeSec": 2712,
+          "vdot": 45
+        }
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": []
+        }
+      },
+      "name": "no race, no anchor -> reason",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [],
+        "reason": "Not enough data to predict race times: no race in the last 120 days and no VDOT or threshold-pace anchor. Race or time-trial a 5k to half marathon, or set your anchors.",
+        "source": null
+      }
+    },
+    {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "implausible",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 95
+          },
+          "raceResults": []
+        }
+      },
+      "name": "implausible anchor VDOT -> reason",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [],
+        "reason": "Not enough data to predict race times: the anchor VDOT 95 is outside the plausible range 25-90. Check your anchors or log a race.",
+        "source": null
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"date": "2026-09-06", "distance": "10k", "goalTimeSec": 2700},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "10k 45:00 -> realistic (already predicted)",
+      "output": {
+        "currentVdot": 47.3,
+        "daysToRace": 59,
+        "estimate": true,
+        "gapSec": -100,
+        "goalDistanceM": 10000,
+        "goalTimeSec": 2700,
+        "improvementPct": -0.043,
+        "predictedTimeSec": 2600,
+        "rating": "realistic",
+        "requiredVdot": 45.3,
+        "riegelTimeSec": 2611
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"distance": "10k", "goalTimeSec": 2580},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "10k 43:00 -> realistic (within 2%)",
+      "output": {
+        "currentVdot": 47.3,
+        "estimate": true,
+        "gapSec": 20,
+        "goalDistanceM": 10000,
+        "goalTimeSec": 2580,
+        "improvementPct": 0.009,
+        "predictedTimeSec": 2600,
+        "rating": "realistic",
+        "requiredVdot": 47.7,
+        "riegelTimeSec": 2611
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"date": "2026-09-06", "distance": "10k", "goalTimeSec": 2520},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "10k 42:00 -> stretch",
+      "output": {
+        "currentVdot": 47.3,
+        "daysToRace": 59,
+        "estimate": true,
+        "gapSec": 80,
+        "goalDistanceM": 10000,
+        "goalTimeSec": 2520,
+        "improvementPct": 0.037,
+        "predictedTimeSec": 2600,
+        "rating": "stretch",
+        "requiredVdot": 49.1,
+        "riegelTimeSec": 2611
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"distance": "10k", "goalTimeSec": 2400},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "10k 40:00 -> unrealistic",
+      "output": {
+        "currentVdot": 47.3,
+        "estimate": true,
+        "gapSec": 200,
+        "goalDistanceM": 10000,
+        "goalTimeSec": 2400,
+        "improvementPct": 0.098,
+        "predictedTimeSec": 2600,
+        "rating": "unrealistic",
+        "requiredVdot": 51.9,
+        "riegelTimeSec": 2611
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"distance": "marathon", "goalTimeSec": 11700},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "marathon 3:15:00 -> stretch",
+      "output": {
+        "currentVdot": 47.3,
+        "estimate": true,
+        "gapSec": 283,
+        "goalDistanceM": 42195,
+        "goalTimeSec": 11700,
+        "improvementPct": 0.029,
+        "predictedTimeSec": 11983,
+        "rating": "stretch",
+        "requiredVdot": 48.7,
+        "riegelTimeSec": 12009
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"customDistanceM": 15000, "distance": "custom", "goalTimeSec": 4200},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "custom 15k",
+      "output": {
+        "currentVdot": 47.3,
+        "estimate": true,
+        "gapSec": -200,
+        "goalDistanceM": 15000,
+        "goalTimeSec": 4200,
+        "improvementPct": -0.055,
+        "predictedTimeSec": 4000,
+        "rating": "realistic",
+        "requiredVdot": 44.7,
+        "riegelTimeSec": 4012
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"customDistanceM": 100000, "distance": "custom", "goalTimeSec": 36000},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "custom 100k -> outside the range",
+      "output": {
+        "estimate": true,
+        "rating": null,
+        "reason": "The goal distance is outside the prediction range (1.5-44.3 km)."
+      }
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"distance": "10k"},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "no goal time -> reason",
+      "output": {"estimate": true, "rating": null, "reason": "The goal race has no goal time to rate."}
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": null,
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [
+            {
+              "confidence": 0.64,
+              "confidenceLevel": "medium",
+              "distance": "5k",
+              "label": "5k",
+              "meters": 5000,
+              "riegelTimeSec": 1252,
+              "spreadSec": -2,
+              "vdotTimeSec": 1254
+            },
+            {
+              "confidence": 0.74,
+              "confidenceLevel": "medium",
+              "distance": "10k",
+              "label": "10k",
+              "meters": 10000,
+              "riegelTimeSec": 2611,
+              "spreadSec": 11,
+              "vdotTimeSec": 2600
+            },
+            {
+              "confidence": 0.9,
+              "confidenceLevel": "high",
+              "distance": "half",
+              "label": "Half marathon",
+              "meters": 21097.5,
+              "riegelTimeSec": 5760,
+              "spreadSec": 0,
+              "vdotTimeSec": 5760
+            },
+            {
+              "confidence": 0.75,
+              "confidenceLevel": "high",
+              "distance": "marathon",
+              "label": "Marathon",
+              "meters": 42195,
+              "riegelTimeSec": 12009,
+              "spreadSec": 26,
+              "vdotTimeSec": 11983
+            }
+          ],
+          "source": {
+            "activityId": "half",
+            "ageDays": 11,
+            "date": "2026-06-28",
+            "decidedBy": "scorer",
+            "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+            "distanceM": 21097.5,
+            "kind": "race",
+            "name": "Race",
+            "timeSec": 5760,
+            "vdot": 47.3
+          }
+        }
+      },
+      "name": "no goal -> reason",
+      "output": {"estimate": true, "rating": null, "reason": "No goal race set."}
+    },
+    {
+      "fn": "assessGoal",
+      "input": {
+        "goal": {"distance": "10k", "goalTimeSec": 2400},
+        "predictions": {
+          "asOfDate": "2026-07-09",
+          "estimate": true,
+          "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+          "predictions": [],
+          "reason": "Not enough data to predict race times: no race in the last 120 days and no VDOT or threshold-pace anchor. Race or time-trial a 5k to half marathon, or set your anchors.",
+          "source": null
+        }
+      },
+      "name": "no predictions -> their reason",
+      "output": {
+        "estimate": true,
+        "rating": null,
+        "reason": "Not enough data to predict race times: no race in the last 120 days and no VDOT or threshold-pace anchor. Race or time-trial a 5k to half marathon, or set your anchors."
+      }
+    },
+    {
+      "fn": "goalDistanceM",
+      "input": {
+        "goal": {"distance": "5k"}
+      },
+      "name": "goal distance 5k",
+      "output": 5000
+    },
+    {
+      "fn": "goalDistanceM",
+      "input": {
+        "goal": {"distance": "10k"}
+      },
+      "name": "goal distance 10k",
+      "output": 10000
+    },
+    {
+      "fn": "goalDistanceM",
+      "input": {
+        "goal": {"distance": "half"}
+      },
+      "name": "goal distance half",
+      "output": 21097.5
+    },
+    {
+      "fn": "goalDistanceM",
+      "input": {
+        "goal": {"distance": "marathon"}
+      },
+      "name": "goal distance marathon",
+      "output": 42195
+    }
+  ],
+  "meta": {
+    "caseCount": 33,
+    "description": "Race predictions (RACE-014): Daniels VDOT and Riegel times per distance, confidence, and goal feasibility.",
+    "formatVersion": 1,
+    "functions": {
+      "assessGoal": "packages/core/src/science/predictions.ts",
+      "goalDistanceM": "packages/core/src/science/predictions.ts",
+      "predictRaces": "packages/core/src/science/predictions.ts",
+      "riegelTimeSec": "packages/core/src/science/predictions.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Riegel: T2 = T1 * (D2/D1)^1.06 (0 for non-positive inputs).", "Source: the most recent race (isRace, vdot > 0, movingTime > 0, 1500 <= distance <= 44305 m, asOf-120d <= date <= asOf, VDOT recomputed from distance and round(movingTime) within [25, 90]); same date -> higher VDOT, then lower activityId. Else the anchor VDOT (profile.vdot, else vo2(thresholdSpeed*60)/0.88) when within [25, 90]: effort = 10 km in round(predictRaceTimeSec(anchor, 10000)), and the working VDOT is recomputed from that effort. Else source null, predictions [], reason.", "Per distance (5k 5000, 10k 10000, half 21097.5, marathon 42195): vdotTimeSec = round(predictRaceTimeSec(vdot, d)); riegelTimeSec = round(riegel(source.timeSec, source.distanceM, d)); spreadSec = riegel - vdot.", "confidence = toFixed(2) of age * gap * source. age: 1 when ageDays <= 28, 0.5 when >= 120 or unknown, else 1 - 0.5 * (ageDays - 28) / 92. gap: 1 / (1 + 0.2 * |log2(d / source.distanceM)|). source: user-confirmed race 1, scorer race 0.9, anchor 0.75. Level high >= 0.75, medium >= 0.5, else low.", "assessGoal: current = vdotFromEffort(source.distanceM, source.timeSec); required = vdotFromEffort(goalDistance, goalTimeSec); improvement = required / current - 1; realistic <= 0.02 < stretch <= 0.06 < unrealistic. gapSec = round(predicted) - goalTimeSec. requiredVdot/currentVdot toFixed(1), improvementPct toFixed(3). Reason strings are part of the contract."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

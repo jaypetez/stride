@@ -1435,3 +1435,72 @@ button {
 .pr-alert {
   font-weight: 600;
 }
+
+/* Race predictions (RACE-014) */
+.predictions-source {
+  margin: 0 0 var(--space-4);
+}
+
+.estimate-tag {
+  margin-right: var(--space-2);
+}
+
+.goal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+  margin-bottom: var(--space-5);
+}
+
+.goal-row .stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.goal-gauge-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.goal-gauge .band.realistic {
+  fill: color-mix(in srgb, var(--accent2) 45%, transparent);
+}
+
+.goal-gauge .band.stretch {
+  fill: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.goal-gauge .band.unrealistic {
+  fill: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+.goal-gauge .goal-marker {
+  fill: var(--text);
+}
+
+.goal-gauge .goal-marker-line {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.goal-gauge-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.goal-unrated {
+  margin: 0 0 var(--space-4);
+}
+
+.table .confidence {
+  text-transform: capitalize;
+}
+
+@media (max-width: 720px) {
+  .goal-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -19,9 +19,9 @@ Call any tool with `{ "demo": true }` to run on bundled fixtures (no
 credentials). The `pnpm verify` smoke harness drives the full
 initialize → `tools/list` → `tools/call` handshake offline.
 
-## Tools (8)
+## Tools (11)
 
-**Fact tools (5)** — thin adapters over the shared `COACH_TOOLS` in
+**Fact tools (6)** — thin adapters over the shared `COACH_TOOLS` in
 `@stride/core`; each returns already-computed values and takes `demo?`:
 
 | Tool | Returns |
@@ -31,6 +31,7 @@ initialize → `tools/list` → `tools/call` handshake offline.
 | `get_pace_zones` | HR + pace training zones from the athlete's anchors |
 | `get_next_workout_inputs` | The pre-computed signals behind the next-workout decision |
 | `get_plan_context` | Goal, days-to-race, phase, experience, fitness, ramp, volume |
+| `get_races` | Detected races (user overrides applied) and near-miss candidates; registered after the action tools (RACE-012) |
 
 **Action tools (3)** — run the coach and emit the safety disclaimer; each accepts
 an optional free-text `note` (threaded into red-flag detection) and `demo?`:
@@ -40,6 +41,13 @@ an optional free-text `note` (threaded into red-flag detection) and `demo?`:
 | `analyze_workout` | Compute metrics for a workout (`id?`, most recent by default) and explain it |
 | `suggest_next_workout` | Recommend the next workout from form, workload, and phase |
 | `generate_plan` | Generate a periodized, guardrail-validated plan (`race?`, `weeks?`, `start?`, `date?`) |
+
+**Estimate tool (1)** — read-only, appended last (after `get_races` and `get_personal_records`) so the
+existing order never shifts; takes `demo?`:
+
+| Tool | Returns |
+|---|---|
+| `get_race_predictions` | 5k/10k/half/marathon estimates (Daniels VDOT + Riegel cross-check) with confidence and source effort, plus a realistic/stretch/unrealistic rating of the stored goal time; an explicit `reason` instead of numbers when data is insufficient (RACE-014) |
 
 ## Notes
 

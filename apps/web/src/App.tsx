@@ -17,6 +17,7 @@ import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts'
 import { PersonalRecordsList } from './components/PersonalRecordsList';
 import { PlanCard } from './components/PlanCard';
 import { PoweredByStrava } from './components/PoweredByStrava';
+import { RacePredictionsCard } from './components/RacePredictionsCard';
 import { RacesCard } from './components/RacesCard';
 import { RhrSparkline } from './components/RhrSparkline';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
@@ -130,6 +131,7 @@ export function App() {
         </Card>
         <VolumeCard demo={demo} />
         <ZonesCard demo={demo} note={note} />
+        <RacePredictionsCard demo={demo} />
         <ActivitiesCard demo={demo} />
         <PersonalRecordsCard demo={demo} />
         <ShoesCard demo={demo} />

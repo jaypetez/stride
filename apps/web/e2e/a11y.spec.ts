@@ -97,6 +97,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectNoSeriousViolations(page);
     });
 
+    test('race predictions card with the goal gauge (RACE-014)', async ({ page }) => {
+      await page.goto('/');
+      const predictions = card(page, 'Race predictions');
+      await expect(predictions.getByRole('img', { name: 'Goal feasibility gauge' })).toBeVisible();
+      await expect(predictions.locator('tbody tr')).toHaveCount(4);
+      await expectNoSeriousViolations(page);
+    });
+
     test('live mode (empty store) and form error', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'My data' }).click();

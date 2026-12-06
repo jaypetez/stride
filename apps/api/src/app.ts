@@ -15,6 +15,7 @@ import {
   demoHistory,
   demoNowIso,
   demoPersonalRecords,
+  demoRacePredictionsView,
   demoRaceResults,
   demoShoes,
   demoWellness,
@@ -26,6 +27,7 @@ import {
   latestAcwr,
   latestPmc,
   loadRaceList,
+  loadRacePredictionsView,
   MAX_NOTE_LENGTH,
   planToIcs,
   rampRatePerWeek,
@@ -584,6 +586,15 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       await store.setRaceOverride(id, override, nowIso());
       const race = findRaceEntry(await loadRaceList({ demo: false, store }), id);
       return race ? c.json({ race, saved: true }) : notFound();
+    })
+    // RACE-014: race-time estimates (Daniels VDOT + Riegel cross-check) and the
+    // stored goal time's feasibility. Read-only; `?demo=true` uses the bundled
+    // history (its detected races) and the demo goal with a demo goal time.
+    .get('/predictions', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      return c.json(
+        demo ? demoRacePredictionsView(demoNow()) : await loadRacePredictionsView(store, nowIso()),
+      );
     })
     .get('/plan', async (c) => {
       const plan = await store.loadPlan();
