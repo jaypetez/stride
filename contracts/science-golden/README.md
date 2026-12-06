@@ -37,6 +37,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `heat.json` | `heatAdjustmentPct`, `heatAdjustPace`, `applyHeatToWorkout`, `validateNextWorkoutHeat`, `detectRedFlags` (with `heat`) (RACE-022; no Kotlin port yet, so the Android parity test does not read it) |
 | `predictions.json` | `riegelTimeSec`, `predictRaces`, `assessGoal`, `goalDistanceM` (RACE-014; not ported to Kotlin yet) |
 | `pacing.json` | `pacingPlan`, `pacingInputError`, `resampleProfile`, `parseGpxProfile`, `raceDayReadiness` (RACE-015; not ported to Kotlin yet) |
+| `calendar.json` | `calendarHeatmap`, `streaks` (RACE-020; ported to Kotlin in `android/core/science/.../calendar/Calendar.kt`) |
 
 ## Format
 

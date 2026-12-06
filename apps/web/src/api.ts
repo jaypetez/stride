@@ -68,6 +68,8 @@ export const api = {
   /** Confirm or reject one race in the live store (the UI never sends this in demo). */
   raceVerdict: (id: string, override: RaceVerdictOption) =>
     parseResponse(client.races[':id'].$patch({ param: { id }, json: { override } })),
+  /** RACE-020: training calendar heatmap and day/week streaks (read-only). */
+  calendar: (demo: boolean) => parseResponse(client.calendar.$get({ query: demoQuery(demo) })),
   /** RACE-014: race-time estimates and the goal-time rating (read-only). */
   predictions: (demo: boolean) =>
     parseResponse(client.predictions.$get({ query: demoQuery(demo) })),

@@ -9,6 +9,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.science.anchors.estimateAnchors
+import org.stride.core.science.calendar.CalendarHeatmapOptions
+import org.stride.core.science.calendar.calendarHeatmap
+import org.stride.core.science.calendar.streaks
 import org.stride.core.science.anchors.resolveLthr
 import org.stride.core.science.anchors.resolveMaxHr
 import org.stride.core.science.anchors.resolveRestingHr
@@ -122,6 +125,19 @@ class GoldenParityTest {
                 },
                 "rampRatePerWeek" runs { c -> num(rampRatePerWeek(c.arg<List<PmcPoint>>("series"), c.arg<Int>("weeks"))) },
                 "ctlRampCap" runs { c -> num(ctlRampCap(c.arg<ExperienceLevel>("experience"))) }
+            )
+        )
+    }
+
+    @Test
+    fun calendar() {
+        runGoldenFile(
+            "calendar.json",
+            mapOf(
+                "calendarHeatmap" runs { c ->
+                    encode(calendarHeatmap(c.arg<List<DailyLoad>>("dailyLoads"), c.arg<CalendarHeatmapOptions>("options")))
+                },
+                "streaks" runs { c -> encode(streaks(c.arg<List<DailyLoad>>("dailyLoads"), c.arg<String>("asOf"))) }
             )
         )
     }

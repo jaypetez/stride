@@ -114,6 +114,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectNoSeriousViolations(page);
     });
 
+    test('training calendar heatmap with a day tooltip (RACE-020)', async ({ page }) => {
+      await page.goto('/');
+      const cal = card(page, 'Training calendar');
+      await cal.locator('td[tabindex="0"]').focus();
+      await page.keyboard.press('ArrowUp');
+      await expect(page.locator('.calendar-tooltip')).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
     test('live mode (empty store) and form error', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'My data' }).click();

@@ -82,4 +82,16 @@
     <string name="fitness_zone_short">Z%1$d</string>
     <string name="fitness_range_between">%1$s–%2$s</string>
     <string name="fitness_slower_than">slower than %1$s</string>
+
+    <string name="fitness_calendar_title">Training calendar</string>
+    <plurals name="fitness_calendar_subtitle">
+        <item quantity="one">%1$d active day in the last %2$d weeks</item>
+        <item quantity="other">%1$d active days in the last %2$d weeks</item>
+    </plurals>
+    <string name="fitness_streak_days">Day streak</string>
+    <string name="fitness_streak_weeks">Week streak</string>
+    <string name="fitness_streak_longest">Longest %1$d</string>
+    <string name="fitness_calendar_less">Less</string>
+    <string name="fitness_calendar_more">More</string>
+    <string name="fitness_calendar_description">Training calendar heatmap from %1$s to %2$s; darker means more load. Active days: %3$d. Day streak: %4$d, longest %5$d. Week streak: %6$d, longest %7$d.</string>
 </resources>

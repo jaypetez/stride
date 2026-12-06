@@ -378,6 +378,20 @@ async function checkApi() {
       `got ${badPace.status}`,
     );
 
+    // RACE-020: training calendar heatmap (weeks x 7 cells, quartile levels) and streaks.
+    const calendar = await (await fetch(`${base}/calendar?demo=true`)).json();
+    const calCells = calendar?.heatmap?.weeks?.flatMap((w) => w.days) ?? [];
+    assert(
+      calendar?.heatmap?.weeks?.length === 53 &&
+        calCells.length === 53 * 7 &&
+        calendar.heatmap.thresholds?.length === 3 &&
+        calCells.some((d) => d.level === 4) &&
+        calendar?.streaks?.totalActiveDays === calendar.heatmap.activeDays &&
+        calendar.streaks.longestWeeks >= 1,
+      'GET /calendar?demo=true returns a 53-week heatmap with load levels and streaks',
+      `got ${JSON.stringify(calendar?.streaks)}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {

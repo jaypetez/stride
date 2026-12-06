@@ -61,6 +61,20 @@ class FitnessScreenshotTest {
     @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
     fun restingHrElevated() = snap("rhr_elevated", demoState(FitnessRange.THREE_MONTHS, elevatedRestingHr = true))
 
+    /** RACE-020: the training calendar card alone (26-week heatmap and streak tiles), from the demo pipeline. */
+    @Test
+    fun calendar() {
+        val insights = checkNotNull(demoState(FitnessRange.THREE_MONTHS).insights)
+        val heatmap = checkNotNull(insights.calendar)
+        val streaks = checkNotNull(insights.streaks)
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureScreenshot("src/test/screenshots/fitness_calendar_$theme.png", accessibilityChecks = !dark) {
+                StrideTheme(darkTheme = dark) { CalendarCard(heatmap, streaks) }
+            }
+        }
+    }
+
     @Test
     fun empty() = snap("empty", FitnessUiState(isLoading = false))
 

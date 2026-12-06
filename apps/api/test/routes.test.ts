@@ -280,6 +280,58 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /calendar': {
+    success: {
+      'demo: 53-week heatmap through the demo today, quartile levels and streaks': async () => {
+        const res = await (await emptyApp()).request('/calendar?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.asOf).toBe('2026-07-09');
+        expect(body.heatmap.end).toBe('2026-07-09');
+        expect(body.heatmap.weeks).toHaveLength(53);
+        expect(body.heatmap.weeks.every((w: any) => w.days.length === 7)).toBe(true);
+        expect(body.heatmap.thresholds).toHaveLength(3);
+        expect(body.heatmap.activeDays).toBe(32);
+        expect(body.streaks).toMatchObject({
+          activeToday: false,
+          currentDays: 1,
+          longestDays: 6,
+          currentWeeks: 7,
+          longestWeeks: 7,
+          totalActiveDays: 32,
+        });
+      },
+      'weeks narrows the grid': async () => {
+        const body = (await (
+          await (await emptyApp()).request('/calendar?demo=true&weeks=12')
+        ).json()) as any;
+        expect(body.heatmap.weeks).toHaveLength(12);
+      },
+      'live: reads the durable daily loads; an empty store is an all-rest grid': async () => {
+        const { app } = await seededApp();
+        const live = (await (await app.request('/calendar')).json()) as any;
+        expect(live.streaks.totalActiveDays).toBe(32);
+        const empty = (await (await (await emptyApp()).request('/calendar')).json()) as any;
+        expect(empty.heatmap.weeks).toHaveLength(53);
+        expect(empty.heatmap.activeDays).toBe(0);
+        expect(empty.heatmap.thresholds).toEqual([]);
+        expect(empty.streaks).toMatchObject({ currentDays: 0, longestDays: 0, currentWeeks: 0 });
+      },
+    },
+    failure: {
+      'weeks out of range is a 400 envelope': async () => {
+        for (const w of ['0', '107', 'abc', '-3']) {
+          const res = await (await emptyApp()).request(`/calendar?demo=true&weeks=${w}`);
+          await expectEnvelope(res, 400, /weeks/);
+        }
+      },
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/calendar');
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
   'GET /analyze/:id': {
     success: {
       'demo: metrics + analysis': async () => {

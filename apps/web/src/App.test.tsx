@@ -1,3 +1,4 @@
+import { trainingCalendar } from '@stride/core/science';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DetailedError } from 'hono/client';
@@ -196,6 +197,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     raceVerdict: vi.fn(),
     predictions: vi.fn(),
     pacePlan: vi.fn(),
+    calendar: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -227,6 +229,30 @@ beforeEach(() => {
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
   mockApi.shoes.mockResolvedValue(fixtures.shoes());
   mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
+  mockApi.calendar.mockResolvedValue(
+    trainingCalendar(
+      [
+        {
+          date: '2026-07-07',
+          tss: 40,
+          durationSec: 2400,
+          distanceM: 8000,
+          method: 'rtss',
+          activityIds: [],
+        },
+        {
+          date: '2026-07-08',
+          tss: 60,
+          durationSec: 3600,
+          distanceM: 12_000,
+          method: 'rtss',
+          activityIds: [],
+        },
+      ],
+      '2026-07-09',
+      { weeks: 4 },
+    ),
+  );
   mockApi.predictions.mockResolvedValue({
     estimate: true,
     asOfDate: '2026-07-09',
@@ -685,5 +711,19 @@ describe('race predictions (RACE-014)', () => {
       await within(card('Race predictions')).findByText('Not enough data to predict race times.'),
     ).toBeInTheDocument();
     expect(mockApi.predictions).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('training calendar (RACE-020)', () => {
+  it('renders the streak tiles and the heatmap grid from core', async () => {
+    renderApp();
+    const section = card('Training calendar');
+    expect(
+      await within(section).findByRole('table', { name: 'Training calendar, 4 weeks' }),
+    ).toBeInTheDocument();
+    expect(within(section).getByText('Day streak')).toBeInTheDocument();
+    expect(within(section).getByText('longest 2 days')).toBeInTheDocument();
+    expect(within(section).getByText('20.0 km in 4 weeks')).toBeInTheDocument();
+    expect(mockApi.calendar).toHaveBeenCalledWith(true);
   });
 });
