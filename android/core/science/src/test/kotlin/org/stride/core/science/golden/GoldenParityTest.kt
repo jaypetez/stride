@@ -9,13 +9,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.science.anchors.estimateAnchors
-import org.stride.core.science.calendar.CalendarHeatmapOptions
-import org.stride.core.science.calendar.calendarHeatmap
-import org.stride.core.science.calendar.streaks
 import org.stride.core.science.anchors.resolveLthr
 import org.stride.core.science.anchors.resolveMaxHr
 import org.stride.core.science.anchors.resolveRestingHr
 import org.stride.core.science.anchors.resolveThresholdSpeed
+import org.stride.core.science.calendar.CalendarHeatmapOptions
+import org.stride.core.science.calendar.calendarHeatmap
+import org.stride.core.science.calendar.streaks
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.science.coach.PARQ_QUESTIONS
 import org.stride.core.science.coach.RedFlagInput
