@@ -13,29 +13,45 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.ColumnCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.ColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.component.LineComponent
 
 /**
- * Stacked vertical bars (bottom segment first), e.g. weekly easy / moderate /
+ * Stacked vertical bars (bottom segment first, Vico), e.g. weekly easy / moderate /
  * hard time. [maxValue] fixes the y range (100 for percentages); [target] draws
- * a dashed reference line such as the 80 % easy target.
+ * a dashed reference line such as the 80 % easy target, labelled in the key under
+ * the chart. Touching a bar shows its segment values.
  */
 @Composable
 fun StackedBarChart(
@@ -50,74 +66,114 @@ fun StackedBarChart(
     height: Dp = 180.dp,
     yLabel: (Double) -> String = ChartMath::defaultLabel
 ) {
-    val textMeasurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val top = maxValue ?: (bars.maxOfOrNull { b -> b.values.sum() } ?: 1.0)
-    val scale = if (maxValue != null) {
-        AxisScale(0.0, maxValue, ChartMath.scale(listOf(0.0, maxValue)).ticks.filter { it <= maxValue })
-    } else {
-        ChartMath.scale(listOf(0.0, top))
+    val phrases = rememberChartSummaryPhrases()
+    val description = remember(contentDescription, bars, segmentNames, target, phrases, yLabel) {
+        ChartSummary.bars(contentDescription, bars, segmentNames, phrases, yLabel, target)
     }
+    val legend = segmentNames.mapIndexed { i, name -> LegendItem(name, segmentColors[i % segmentColors.size]) } +
+        listOfNotNull(target?.label?.let { LegendItem(it, target.color, yLabel(target.value), LegendKind.Line) })
     Column(
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = contentDescription },
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(height)) {
-            val tickLabels = scale.ticks.map(yLabel)
-            val gutterLeft = (tickLabels.maxOfOrNull { textMeasurer.measure(it, labelStyle).size.width } ?: 0) + 8.dp.toPx()
-            val gutterBottom = textMeasurer.measure("0", labelStyle).size.height + 6.dp.toPx()
-            val plot = PlotArea(gutterLeft, 6.dp.toPx(), size.width - gutterLeft, size.height - gutterBottom - 6.dp.toPx())
-            fun y(v: Double) = plot.bottom - scale.fraction(v) * plot.height
-            scale.ticks.forEachIndexed { i, tick ->
-                drawLine(gridColor, Offset(plot.left, y(tick)), Offset(plot.right, y(tick)), strokeWidth = 1f)
-                val layout = textMeasurer.measure(tickLabels[i], labelStyle)
-                drawText(layout, topLeft = Offset(gutterLeft - layout.size.width - 6.dp.toPx(), y(tick) - layout.size.height / 2f))
-            }
-            if (bars.isNotEmpty()) {
-                val slot = plot.width / bars.size
-                val barWidth = (slot * 0.62f).coerceAtMost(28.dp.toPx())
-                bars.forEachIndexed { i, bar ->
-                    val left = plot.left + slot * i + (slot - barWidth) / 2
-                    var base = 0.0
-                    bar.values.forEachIndexed { s, v ->
-                        if (v > 0) {
-                            val yTop = y(base + v)
-                            drawRect(segmentColors[s % segmentColors.size], Offset(left, yTop), Size(barWidth, y(base) - yTop))
-                            base += v
-                        }
-                    }
-                    if (i % labelEvery.coerceAtLeast(1) == 0) {
-                        val layout = textMeasurer.measure(bar.label, labelStyle)
-                        val lx = (left + barWidth / 2 - layout.size.width / 2f).coerceIn(0f, size.width - layout.size.width)
-                        drawText(layout, topLeft = Offset(lx, plot.bottom + 4.dp.toPx()))
-                    }
-                }
-            }
-            target?.let { t ->
-                val ty = y(t.value)
-                drawLine(
-                    t.color,
-                    Offset(plot.left, ty),
-                    Offset(plot.right, ty),
-                    strokeWidth = 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-                )
-                t.label?.let { text ->
-                    val layout = textMeasurer.measure(text, labelStyle.copy(color = t.color))
-                    drawText(layout, topLeft = Offset(plot.right - layout.size.width, ty - layout.size.height - 2.dp.toPx()))
-                }
-            }
+        if (bars.isEmpty() || bars.all { it.values.isEmpty() }) {
+            Box(modifier = Modifier.fillMaxWidth().height(height))
+        } else {
+            VicoBars(bars, segmentColors, segmentNames, maxValue, target, labelEvery, yLabel, Modifier.fillMaxWidth().height(height))
         }
-        ChartLegend(items = segmentNames.mapIndexed { i, name -> LegendItem(name, segmentColors[i % segmentColors.size]) })
+        ChartLegend(items = legend)
     }
 }
 
-/** Horizontal bars, one per zone (label · bar · value), e.g. time in HR zones. */
+@Composable
+private fun VicoBars(
+    bars: List<StackedBar>,
+    segmentColors: List<Color>,
+    segmentNames: List<String>,
+    maxValue: Double?,
+    target: ThresholdLine?,
+    labelEvery: Int,
+    yLabel: (Double) -> String,
+    modifier: Modifier = Modifier
+) {
+    val currentYLabel by rememberUpdatedState(yLabel)
+    val display: (Double) -> String = remember { { v -> currentYLabel(v) } }
+    val style = rememberChartStyle()
+    val scale = remember(bars, maxValue) {
+        if (maxValue != null) {
+            AxisScale(0.0, maxValue, ChartMath.scale(listOf(0.0, maxValue)).ticks.filter { it <= maxValue })
+        } else {
+            ChartMath.scale(listOf(0.0, bars.maxOfOrNull { b -> b.values.sum() } ?: 1.0))
+        }
+    }
+    val step = scale.ticks.zipWithNext { a, b -> b - a }.firstOrNull() ?: scale.span
+    val segmentCount = bars.maxOf { it.values.size }
+    val columns = remember(segmentColors, segmentCount) {
+        (0 until segmentCount).map { s -> LineComponent(Fill(segmentColors[s % segmentColors.size]), thickness = 18.dp) }
+    }
+    val layer = rememberColumnCartesianLayer(
+        columnProvider = remember(columns) { ColumnCartesianLayer.ColumnProvider.series(columns) },
+        columnCollectionSpacing = 11.dp,
+        mergeMode = { ColumnCartesianLayer.MergeMode.Stacked },
+        rangeProvider = remember(scale) { CartesianLayerRangeProvider.fixed(minY = scale.min, maxY = scale.max) }
+    )
+    val decorations = remember(target) {
+        listOfNotNull(
+            target?.let { ReferenceLineDecoration(it.value, dashedLine(it.color, 2.dp)) }
+        )
+    }
+    val names: (Int) -> String? = remember(segmentNames) { { i -> segmentNames.getOrNull(i) } }
+    val marker = rememberValueMarker(display, names)
+    val chart = rememberCartesianChart(
+        layer,
+        startAxis = VerticalAxis.rememberStart(
+            line = null,
+            label = style.label,
+            valueFormatter = remember(display) { CartesianValueFormatter { _, v, _ -> display(v) } },
+            tick = null,
+            guideline = style.guideline,
+            itemPlacer = remember(step) { VerticalAxis.ItemPlacer.step({ step }) }
+        ),
+        bottomAxis = HorizontalAxis.rememberBottom(
+            line = style.axisLine,
+            label = style.label,
+            valueFormatter = remember(bars) { CartesianValueFormatter { _, x, _ -> bars.getOrNull(x.toInt())?.label ?: "" } },
+            tick = null,
+            guideline = null,
+            // Aligned placement also widens the spacing on its own when labels grow (large fonts).
+            itemPlacer = remember(labelEvery) { HorizontalAxis.ItemPlacer.aligned(spacing = { labelEvery.coerceAtLeast(1) }) }
+        ),
+        marker = marker,
+        decorations = decorations,
+        getXStep = { 1.0 }
+    )
+    val progress = rememberEntryProgress(bars)
+    val model = remember(bars, progress, segmentCount) {
+        // Entry animation: bars grow from the baseline.
+        CartesianChartModel(
+            ColumnCartesianLayerModel.build {
+                for (s in 0 until segmentCount) {
+                    series(x = bars.indices.toList(), y = bars.map { (it.values.getOrNull(s) ?: 0.0).coerceAtLeast(0.0) * progress })
+                }
+            }
+        )
+    }
+    CartesianChartHost(chart = chart, model = model, modifier = modifier, scrollState = rememberVicoScrollState(scrollEnabled = false))
+}
+
+/**
+ * Horizontal bars, one per zone (label · bar · value), e.g. time in HR zones. Kept as a
+ * Compose layout rather than Vico (Vico 3 has no horizontal bar layer and each row needs
+ * its own value text), but styled to match: a gradient fill on a grid-coloured track,
+ * growing in on entry unless motion is reduced.
+ */
 @Composable
 fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modifier = Modifier) {
+    val phrases = rememberChartSummaryPhrases()
+    val description = remember(contentDescription, rows, phrases) { ChartSummary.zones(contentDescription, rows, phrases) }
+    val progress = rememberEntryProgress(rows)
     Column(
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = contentDescription },
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         rows.forEach { row ->
@@ -125,7 +181,7 @@ fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modif
                 Text(
                     text = row.label,
                     style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.width(40.dp),
+                    modifier = Modifier.widthIn(min = 40.dp),
                     maxLines = 1
                 )
                 Box(
@@ -135,13 +191,16 @@ fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modif
                         .clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(row.fraction.coerceIn(0f, 1f))
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(row.color)
-                    )
+                    val fraction = row.fraction.coerceIn(0f, 1f) * progress
+                    if (fraction > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(fraction)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Brush.horizontalGradient(listOf(row.color.copy(alpha = 0.7f), row.color)))
+                        )
+                    }
                 }
                 Text(
                     text = row.valueText,
@@ -155,7 +214,10 @@ fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modif
     }
 }
 
-/** Colour swatches with names (and optional current values) under a chart. */
+/**
+ * Swatches with names (and optional current values) under a chart: a dot per series,
+ * a shaded square for a band and a dashed stroke for a reference line.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChartLegend(items: List<LegendItem>, modifier: Modifier = Modifier) {
@@ -166,13 +228,32 @@ fun ChartLegend(items: List<LegendItem>, modifier: Modifier = Modifier) {
     ) {
         items.forEach { item ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(item.color))
+                LegendSwatch(item)
                 Text(
                     text = if (item.value != null) "${item.name} ${item.value}" else item.name,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LegendSwatch(item: LegendItem, modifier: Modifier = Modifier) {
+    when (item.kind) {
+        LegendKind.Series -> Box(modifier = modifier.size(10.dp).clip(CircleShape).background(item.color))
+
+        LegendKind.Band -> Box(modifier = modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(item.color.copy(alpha = 0.35f)))
+
+        LegendKind.Line -> Canvas(modifier = modifier.width(16.dp).height(10.dp)) {
+            drawLine(
+                item.color,
+                Offset(0f, size.height / 2),
+                Offset(size.width, size.height / 2),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+            )
         }
     }
 }

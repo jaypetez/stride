@@ -6,4 +6,15 @@
     <string name="ds_error_title">Something went wrong</string>
     <string name="ds_error_retry">Try again</string>
     <string name="ds_loading">Loading</string>
+    <!-- Chart data summaries appended to each chart's TalkBack description (RACE-005). -->
+    <string name="ds_chart_series">%1$s: latest %2$s, low %3$s, high %4$s</string>
+    <string name="ds_chart_series_unnamed">latest %1$s, low %2$s, high %3$s</string>
+    <plurals name="ds_chart_points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+    <string name="ds_chart_band">%1$s from %2$s to %3$s</string>
+    <string name="ds_chart_threshold">%1$s at %2$s</string>
+    <string name="ds_chart_row">%1$s: %2$s</string>
+    <string name="ds_chart_segment">%1$s %2$s</string>
 </resources>

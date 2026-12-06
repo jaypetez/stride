@@ -118,6 +118,8 @@ class ContrastTest {
                 for ((surfaceName, surface) in s.textSurfaces()) {
                     put("positive/$surfaceName", c.positive to surface)
                     put("warning/$surfaceName", c.warning to surface)
+                    // Chart tick labels are drawn in the axis colour.
+                    put("axis/$surfaceName", c.axis to surface)
                 }
             }
             assertContrast(4.5, name, pairs)
@@ -142,6 +144,10 @@ class ContrastTest {
         val lightChart = listOf(0xFF64748B, 0xFF0891B2, 0xFF4D7C0F, 0xFFB45309, 0xFFDC2626).map { Color(it) }
         assertEquals(darkChart, DarkStrideColors.zones, "dark chart.zones")
         assertEquals(lightChart, LightStrideColors.zones, "light chart.zones")
+        assertEquals(Color(0xFF26324A), DarkStrideColors.grid, "dark chart.grid")
+        assertEquals(Color(0xFF94A3B8), DarkStrideColors.axis, "dark chart.axis")
+        assertEquals(Color(0xFFE6EDF7), LightStrideColors.grid, "light chart.grid")
+        assertEquals(Color(0xFF475569), LightStrideColors.axis, "light chart.axis")
         assertBands(DarkStrideColors, fresh = 0xFF22D3EE, optimal = 0xFFA3E635, neutral = 0xFF94A3B8, over = 0xFFF87171)
         assertBands(LightStrideColors, fresh = 0xFF0891B2, optimal = 0xFF4D7C0F, neutral = 0xFF64748B, over = 0xFFDC2626)
     }

@@ -23,7 +23,11 @@ data class StrideColors(
     val productive: Color,
     val overreaching: Color,
     val positive: Color,
-    val warning: Color
+    val warning: Color,
+    /** Chart gridlines (tokens.json chart.grid). Decorative, so no contrast floor. */
+    val grid: Color,
+    /** Chart axis lines, tick labels and the touch-marker guideline (tokens.json chart.axis). */
+    val axis: Color
 ) {
     val zones: List<Color> get() = listOf(zone1, zone2, zone3, zone4, zone5)
 }
@@ -45,7 +49,9 @@ internal val LightStrideColors = StrideColors(
     productive = Lime700,
     overreaching = Danger600,
     positive = Lime800,
-    warning = Amber800
+    warning = Amber800,
+    grid = Navy100,
+    axis = Navy500
 )
 
 internal val DarkStrideColors = StrideColors(
@@ -62,7 +68,9 @@ internal val DarkStrideColors = StrideColors(
     productive = Lime400,
     overreaching = Danger400,
     positive = Lime400,
-    warning = Amber400
+    warning = Amber400,
+    grid = Navy700,
+    axis = Navy300
 )
 
 val LocalStrideColors = staticCompositionLocalOf { LightStrideColors }

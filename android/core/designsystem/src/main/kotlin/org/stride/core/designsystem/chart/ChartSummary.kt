@@ -1,0 +1,116 @@
+package org.stride.core.designsystem.chart
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
+import org.stride.core.designsystem.R
+
+/**
+ * Localised sentence templates for [ChartSummary]. Positional `%n$s` / `%n$d`
+ * placeholders, as in strings.xml.
+ */
+internal data class ChartSummaryPhrases(
+    /** name, latest, low, high. */
+    val series: String,
+    /** latest, low, high (an unnamed series, e.g. a sparkline). */
+    val unnamedSeries: String,
+    /** The number of samples on the x axis. */
+    val points: (Int) -> String,
+    /** label, from, to. */
+    val band: String,
+    /** label, value. */
+    val threshold: String,
+    /** label, values (one bar or zone row). */
+    val row: String,
+    /** segment name, value. */
+    val segment: String
+)
+
+/**
+ * Builds the TalkBack description of a chart: the caller's own summary first,
+ * then the data itself (latest value, low and high per series, sample count,
+ * reference bands and lines, or one entry per bar / zone row). Pure, so it is
+ * unit-tested without Compose.
+ */
+internal object ChartSummary {
+    fun lines(
+        base: String,
+        series: List<LineSeries>,
+        phrases: ChartSummaryPhrases,
+        format: (Double) -> String,
+        band: HorizontalBand? = null,
+        thresholds: List<ThresholdLine> = emptyList()
+    ): String {
+        val parts = buildList {
+            series.forEach { s ->
+                val finite = s.values.filter { it.isFinite() }
+                if (finite.isEmpty()) return@forEach
+                val latest = format(finite.last())
+                val low = format(finite.min())
+                val high = format(finite.max())
+                add(
+                    if (s.name.isBlank()) {
+                        phrases.unnamedSeries.format(latest, low, high)
+                    } else {
+                        phrases.series.format(s.name, latest, low, high)
+                    }
+                )
+            }
+            val count = series.maxOfOrNull { it.values.size } ?: 0
+            if (count > 0) add(phrases.points(count))
+            band?.label?.let { add(phrases.band.format(it, format(band.from), format(band.to))) }
+            thresholds.forEach { t -> t.label?.let { add(phrases.threshold.format(it, format(t.value))) } }
+        }
+        return combine(base, parts)
+    }
+
+    fun bars(
+        base: String,
+        bars: List<StackedBar>,
+        segmentNames: List<String>,
+        phrases: ChartSummaryPhrases,
+        format: (Double) -> String,
+        target: ThresholdLine? = null
+    ): String {
+        val parts = buildList {
+            bars.forEach { bar ->
+                val values = bar.values.mapIndexed { i, v -> phrases.segment.format(segmentNames.getOrElse(i) { "${i + 1}" }, format(v)) }
+                add(phrases.row.format(bar.label, values.joinToString(", ")))
+            }
+            target?.label?.let { add(phrases.threshold.format(it, format(target.value))) }
+        }
+        return combine(base, parts)
+    }
+
+    fun zones(base: String, rows: List<ZoneBarRow>, phrases: ChartSummaryPhrases): String =
+        combine(base, rows.map { phrases.row.format(it.label, it.valueText) })
+
+    /** "[base]. part; part; part." without doubling the caller's full stop. */
+    fun combine(base: String, parts: List<String>): String {
+        val head = base.trim()
+        if (parts.isEmpty()) return head
+        val separator = when {
+            head.isEmpty() -> ""
+            head.endsWith('.') || head.endsWith('!') || head.endsWith('?') -> " "
+            else -> ". "
+        }
+        return head + separator + parts.joinToString("; ") + "."
+    }
+}
+
+/** [ChartSummaryPhrases] from the design-system strings. */
+@Composable
+internal fun rememberChartSummaryPhrases(): ChartSummaryPhrases {
+    val res = LocalResources.current
+    return remember(res) {
+        ChartSummaryPhrases(
+            series = res.getString(R.string.ds_chart_series),
+            unnamedSeries = res.getString(R.string.ds_chart_series_unnamed),
+            points = { n -> res.getQuantityString(R.plurals.ds_chart_points, n, n) },
+            band = res.getString(R.string.ds_chart_band),
+            threshold = res.getString(R.string.ds_chart_threshold),
+            row = res.getString(R.string.ds_chart_row),
+            segment = res.getString(R.string.ds_chart_segment)
+        )
+    }
+}

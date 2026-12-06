@@ -116,12 +116,14 @@ internal val StrideShapes = Shapes(
  * The Stride theme: the Night track brand palette by default, Material You dynamic colour
  * on Android 12+ only when the user turns [dynamicColor] on (off by default). Semantic
  * colours ([StrideTheme.colors]) never change with dynamic colour so zone and form colours
- * stay meaningful.
+ * stay meaningful. [reduceMotion] (default: the system "Remove animations" setting) turns
+ * decorative animations off through [LocalReduceMotion].
  */
 @Composable
 fun StrideTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    reduceMotion: Boolean = systemReduceMotion(),
     content: @Composable () -> Unit
 ) {
     val scheme = when {
@@ -134,7 +136,10 @@ fun StrideTheme(
 
         else -> LightScheme
     }
-    CompositionLocalProvider(LocalStrideColors provides if (darkTheme) DarkStrideColors else LightStrideColors) {
+    CompositionLocalProvider(
+        LocalStrideColors provides if (darkTheme) DarkStrideColors else LightStrideColors,
+        LocalReduceMotion provides reduceMotion
+    ) {
         MaterialTheme(
             colorScheme = scheme,
             typography = StrideTypography,
