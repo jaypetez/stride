@@ -14,6 +14,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.insights.RestingHrInsights
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.toEntity
@@ -21,6 +22,9 @@ import org.stride.core.model.Activity
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
+import org.stride.core.science.model.RhrFlag
+import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.testing.MainDispatcherRule
 
 @RunWith(RobolectricTestRunner::class)
@@ -58,6 +62,43 @@ class FitnessViewModelTest {
             assertEquals(expected.pmc.size.coerceAtMost(365), year.window.size)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** RACE-024: Fitness carries the Garmin resting-HR trend; new elevated mornings flip it to elevated. */
+    @Test
+    fun restingHrTrendIsShownAndFollowsNewGarminReadings() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val vm = FitnessViewModel(fx.insights, fx.prefs)
+        vm.uiState.test {
+            val rhr = assertNotNull(awaitWhere { !it.isLoading }.insights?.restingHr)
+            assertTrue(rhr.trend.flag != RhrFlag.INSUFFICIENT_DATA, "the demo has 37 days of resting HR")
+            assertNotNull(rhr.trend.bandLow)
+            assertNotNull(rhr.trend.bandHigh)
+            val chart = restingHrChartDays(rhr)
+            assertEquals(37, chart.size)
+            assertEquals(rhr.trend.asOf, chart.last().first)
+            assertEquals(rhr.days.size, chart.count { !it.second.isNaN() })
+
+            fx.elevateRestingHr()
+            val bpm = DemoDataFixture.ELEVATED_RESTING_HR.toDouble()
+            val elevated = assertNotNull(awaitWhere { it.insights?.restingHr?.trend?.latest == bpm }.insights?.restingHr)
+            assertEquals(RhrFlag.ELEVATED, elevated.trend.flag)
+            assertEquals(bpm, restingHrChartDays(elevated).last().second)
+            assertTrue(elevated.trend.reason.startsWith("Resting HR ${DemoDataFixture.ELEVATED_RESTING_HR} bpm"))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun restingHrChartHasAGapForDaysWithoutAReading() {
+        val rhr = RestingHrInsights(
+            days = listOf(WellnessDay("2026-10-30", 50.0), WellnessDay("2026-11-01", 52.0)),
+            trend = restingHrTrend(listOf(WellnessDay("2026-10-30", 50.0), WellnessDay("2026-11-01", 52.0)), "2026-11-01")
+        )
+        val chart = restingHrChartDays(rhr)
+        assertEquals("2026-09-26", chart.first().first)
+        assertEquals(listOf(50.0, Double.NaN, 52.0), chart.takeLast(3).map { it.second })
     }
 
     /** AUD-032: a read error is the error state, and "Try again" reloads. */

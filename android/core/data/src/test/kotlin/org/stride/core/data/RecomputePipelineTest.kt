@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -19,11 +20,19 @@ import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.toScience
+import org.stride.core.database.toEntity
 import org.stride.core.database.toModel
+import org.stride.core.model.DailyWellness
+import org.stride.core.science.coach.QUALITY_TYPES
 import org.stride.core.science.load.computeActivityLoad
+import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.model.RhrFlag
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.validateNextWorkout
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildPmcSeries
 import org.stride.core.science.pmc.toDailyLoads
+import org.stride.core.science.wellness.readiness
 
 /** The pipeline stores exactly what core:science computes, over the demo dataset (MVP-012/020). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -103,6 +112,44 @@ class RecomputePipelineTest {
         assertNotNull(fitness.currentVdot)
         assertEquals(4, fitness.predictions.size)
         assertTrue(fitness.predictions.zipWithNext().all { (a, b) -> a.timeSec < b.timeSec })
+    }
+
+    /** RACE-024: Garmin resting HR feeds readiness; an elevated reading downgrades the on-device suggestion. */
+    @Test
+    fun elevatedGarminRestingHrMakesReadinessLowAndDowngradesNextWorkout() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
+        val insights = InsightsRepository(env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler))
+
+        val before = insights.today()
+        val rhr = assertNotNull(insights.fitness().restingHr)
+        assertTrue(rhr.days.size in 30..37, "37-day window, got ${rhr.days.size}")
+        assertEquals(env.clock.today().toString(), rhr.trend.asOf)
+        assertNotNull(rhr.trend.bandLow)
+        assertEquals(readiness(rhr.trend, tsb = before.form?.tsb, acwrFlag = before.acwrFlag), before.readiness)
+
+        val today = env.clock.today()
+        val baseline = assertNotNull(rhr.trend.baseline)
+        val sick = (0L..2L).map { DailyWellness(date = today.minusDays(it).toString(), restingHr = (baseline + 15).toInt()) }
+        env.db.wellnessDao().upsert(sick.map { it.toEntity() })
+
+        val after = insights.today()
+        val ready = assertNotNull(after.readiness)
+        assertEquals(ReadinessLevel.LOW, ready.level)
+        assertTrue(ready.reasons.first().startsWith("Resting HR"), ready.reasons.first())
+        val next = assertNotNull(after.nextWorkout)
+        assertTrue(next.type !in QUALITY_TYPES && next.type != WorkoutType.LONG, "got ${next.type}")
+        assertTrue(validateNextWorkout(next, ready).isEmpty())
+        assertEquals(RhrFlag.ELEVATED, assertNotNull(insights.fitness().restingHr).trend.flag)
+    }
+
+    @Test
+    fun noRestingHrMeansNoReadiness() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val insights = InsightsRepository(env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler))
+        env.db.wellnessDao().upsert(listOf(DailyWellness(date = env.clock.today().toString(), sleepSec = 25_000).toEntity()))
+        assertNull(insights.today().readiness)
+        assertNull(insights.fitness().restingHr)
     }
 
     @Test

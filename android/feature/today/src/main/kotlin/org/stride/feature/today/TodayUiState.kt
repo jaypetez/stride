@@ -10,6 +10,7 @@ import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.AcwrFlag
+import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.WorkoutSuggestion
 
 @Immutable
@@ -39,5 +40,7 @@ data class TodayContent(
     val lastWeek: WeeklyVolume,
     val weekDelta: VolumeDelta,
     val wellness: DailyWellness?,
-    val nextWorkout: WorkoutSuggestion?
+    val nextWorkout: WorkoutSuggestion?,
+    /** Today's readiness from Garmin resting HR + form/workload (RACE-024); null without resting-HR readings. */
+    val readiness: Readiness? = null
 )

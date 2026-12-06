@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,12 +27,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import org.stride.core.data.insights.ACWR_SPIKE
 import org.stride.core.data.insights.ACWR_SWEET_SPOT_MAX
 import org.stride.core.data.insights.ACWR_SWEET_SPOT_MIN
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.POLARIZED_EASY_TARGET_PCT
 import org.stride.core.data.insights.RacePrediction
+import org.stride.core.data.insights.RestingHrInsights
 import org.stride.core.data.insights.VdotPoint
 import org.stride.core.data.insights.WeeklyZones
 import org.stride.core.designsystem.chart.AxisLabel
@@ -45,6 +48,7 @@ import org.stride.core.designsystem.chart.ThresholdLine
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
+import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideArt
@@ -52,6 +56,9 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
+import org.stride.core.science.model.RhrFlag
+import org.stride.core.science.wellness.RHR_BASELINE_DAYS
+import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
@@ -108,6 +115,7 @@ fun FitnessScreen(
                     RangeChips(state.range, onSelectRange)
                     PmcCard(state.window, insights.rampRatePerWeek)
                     AcwrCard(state.window)
+                    insights.restingHr?.let { RestingHrCard(it) }
                     if (insights.weeklyZones.isNotEmpty()) ZonesCard(insights.weeklyZones)
                     if (insights.vdotTrend.isNotEmpty() || insights.predictions.isNotEmpty()) {
                         VdotCard(insights.vdotTrend, insights.currentVdot, insights.predictions)
@@ -227,6 +235,79 @@ private fun AcwrCard(window: List<DailyLoadPoint>, modifier: Modifier = Modifier
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/** Resting-HR trend (RACE-024): Garmin readings over the readiness window with the baseline band from core:science. */
+@Composable
+private fun RestingHrCard(rhr: RestingHrInsights, modifier: Modifier = Modifier) {
+    val colors = StrideTheme.colors
+    val trend = rhr.trend
+    val chart = remember(rhr) { restingHrChartDays(rhr) }
+    val days = chart.size
+    val (flagRes, flagColor) = when (trend.flag) {
+        RhrFlag.NORMAL -> R.string.fitness_rhr_normal to colors.positive
+        RhrFlag.ELEVATED -> R.string.fitness_rhr_elevated to colors.overreaching
+        RhrFlag.INSUFFICIENT_DATA -> R.string.fitness_rhr_insufficient to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val bandLow = trend.bandLow
+    val bandHigh = trend.bandHigh
+    val baseline = trend.baseline
+    val baselineLabel = stringResource(R.string.fitness_rhr_baseline)
+    StrideCard(
+        modifier = modifier,
+        title = stringResource(R.string.fitness_rhr_title),
+        subtitle = if (baseline != null) {
+            pluralStringResource(R.plurals.fitness_rhr_subtitle, days, days, Format.number(baseline, 1))
+        } else {
+            pluralStringResource(R.plurals.fitness_rhr_subtitle_no_baseline, days, days)
+        },
+        trailing = { StatusPill(text = stringResource(flagRes), color = flagColor) }
+    ) {
+        LineChart(
+            series = listOf(
+                LineSeries(
+                    stringResource(R.string.fitness_rhr_series),
+                    chart.map { it.second },
+                    colors.fatigue,
+                    trend.latest?.let { Format.number(it, 0) }
+                )
+            ),
+            contentDescription = pluralStringResource(
+                R.plurals.fitness_rhr_description,
+                days,
+                days,
+                rhr.days.size.toString(),
+                trend.latest?.let { Format.number(it, 0) } ?: "–"
+            ),
+            xLabels = dateLabels(chart.map { it.first }),
+            band = if (bandLow != null && bandHigh != null) {
+                HorizontalBand(bandLow, bandHigh, colors.fresh, stringResource(R.string.fitness_rhr_band))
+            } else {
+                null
+            },
+            thresholds = listOfNotNull(baseline?.let { ThresholdLine(it, colors.neutral, baselineLabel) }),
+            showLegend = false,
+            height = 160.dp,
+            yLabel = { Format.number(it, 0) }
+        )
+        Text(text = trend.reason, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = stringResource(R.string.fitness_rhr_explanation),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** One point per calendar day of the readiness window (oldest first); NaN where Garmin has no resting HR. */
+internal fun restingHrChartDays(rhr: RestingHrInsights): List<Pair<String, Double>> {
+    val end = LocalDate.parse(rhr.trend.asOf)
+    val byDate = rhr.days.associate { it.date to it.restingHr }
+    val span = RHR_RECENT_DAYS + RHR_BASELINE_DAYS
+    return (span - 1 downTo 0).map { back ->
+        val date = end.minusDays(back.toLong()).toString()
+        date to (byDate[date] ?: Double.NaN)
     }
 }
 

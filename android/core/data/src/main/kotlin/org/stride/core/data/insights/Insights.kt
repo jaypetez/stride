@@ -44,13 +44,22 @@ import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.PmcPoint
+import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
+import org.stride.core.science.model.RhrTrend
+import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.ZoneDistribution
+import org.stride.core.science.plan.enforceNextWorkoutReadiness
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.pmc.rampRatePerWeek
 import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.science.wellness.RHR_BASELINE_DAYS
+import org.stride.core.science.wellness.RHR_RECENT_DAYS
+import org.stride.core.science.wellness.readiness
+import org.stride.core.science.wellness.restingHrTrend
+import org.stride.core.science.wellness.wellnessWindow
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.computePaceZones
 import org.stride.core.science.zones.zoneDistribution
@@ -78,8 +87,16 @@ data class TodayInsights(
     val acwrFlag: AcwrFlag?,
     val thisWeek: WeeklyVolume,
     val lastWeek: WeeklyVolume,
-    val nextWorkout: WorkoutSuggestion?
+    val nextWorkout: WorkoutSuggestion?,
+    /** Today's readiness (RACE-024); null when no resting HR was recorded in the last 37 days. */
+    val readiness: Readiness? = null
 )
+
+/**
+ * The resting-HR trend for the Fitness chart (RACE-024): [days] are the readings inside the 37-day window
+ * (30-day baseline + 7 recent days) ending on [trend].asOf, oldest first.
+ */
+data class RestingHrInsights(val days: List<WellnessDay>, val trend: RhrTrend)
 
 data class WeeklyZones(val weekStart: String, val distribution: ZoneDistribution)
 
@@ -95,7 +112,9 @@ data class FitnessInsights(
     val predictions: List<RacePrediction>,
     val hrZones: List<HrZone>,
     val paceZones: List<PaceZone>,
-    val rampRatePerWeek: Double?
+    val rampRatePerWeek: Double?,
+    /** Resting-HR trend (RACE-024); null when no resting HR was recorded in the window. */
+    val restingHr: RestingHrInsights? = null
 )
 
 /**
@@ -127,14 +146,16 @@ class InsightsRepository @Inject constructor(
         val triggers = combine(
             db.metricsDao().observeLatestDailyLoad(),
             db.activityDao().observeAll(),
+            db.wellnessDao().observeLatest(),
             prefs.settings,
             clock.dates()
-        ) { _, _, _, _ -> }
+        ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { today(db) }
     }.flowOn(dispatcher)
 
     fun observeFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
-        val triggers = combine(db.metricsDao().observeLatestDailyLoad(), prefs.settings) { _, _ -> }
+        // Room re-emits on every write to the table, so the latest-wellness query also catches backfilled days.
+        val triggers = combine(db.metricsDao().observeLatestDailyLoad(), db.wellnessDao().observeLatest(), prefs.settings) { _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { fitness(db) }
     }.flowOn(dispatcher)
 
@@ -176,6 +197,7 @@ class InsightsRepository @Inject constructor(
             )
         }
         val profile = recomputer.resolvedProfile()
+        val ready = restingHr(db, today)?.let { readiness(it.trend, tsb = latest?.tsb, acwrFlag = acwr?.flag) }
         val next = if (recentNewestFirst.isEmpty()) {
             null
         } else {
@@ -200,9 +222,11 @@ class InsightsRepository @Inject constructor(
                 fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
                 acwr = acwr,
                 weeklyDistribution = if (weekScience.isEmpty()) null else zoneDistribution(weekScience, profile),
-                recentActivities = recent
+                recentActivities = recent,
+                readiness = ready
             )
-            proposeNextWorkout(context, profile)
+            // Low readiness downgrades the suggestion; the guardrail backs the planner up (RACE-024).
+            enforceNextWorkoutReadiness(proposeNextWorkout(context, profile), ready)
         }
         return TodayInsights(
             today = today.toString(),
@@ -212,8 +236,20 @@ class InsightsRepository @Inject constructor(
             acwrFlag = acwr?.flag,
             thisWeek = volume(weekStart, today),
             lastWeek = volume(weekStart.minusWeeks(1), weekStart.minusDays(1)),
-            nextWorkout = next
+            nextWorkout = next,
+            readiness = ready
         )
+    }
+
+    /** Garmin resting HR over the 37-day readiness window ending today, with its trend; null without readings. */
+    private suspend fun restingHr(db: StrideDatabase, today: LocalDate): RestingHrInsights? {
+        val asOf = today.toString()
+        val from = today.minusDays(RHR_RECENT_DAYS + RHR_BASELINE_DAYS - 1L).toString()
+        val days = db.wellnessDao().restingHrBetween(from, asOf).mapNotNull { e ->
+            e.restingHr?.let { WellnessDay(date = e.date, restingHr = it.toDouble()) }
+        }
+        if (days.isEmpty()) return null
+        return RestingHrInsights(days = wellnessWindow(days, asOf), trend = restingHrTrend(days, asOf))
     }
 
     suspend fun fitness(db: StrideDatabase = holder.db): FitnessInsights {
@@ -246,7 +282,8 @@ class InsightsRepository @Inject constructor(
             predictions = predictions,
             hrZones = lthr?.let { computeHrZones(it, resolveMaxHr(profile)) }.orEmpty(),
             paceZones = threshold?.let { computePaceZones(it) }.orEmpty(),
-            rampRatePerWeek = if (pmc.size > 7) rampRatePerWeek(pmc.map { PmcPoint(it.date, it.ctl, it.atl, it.tsb) }) else null
+            rampRatePerWeek = if (pmc.size > 7) rampRatePerWeek(pmc.map { PmcPoint(it.date, it.ctl, it.atl, it.tsb) }) else null,
+            restingHr = restingHr(db, today)
         )
     }
 

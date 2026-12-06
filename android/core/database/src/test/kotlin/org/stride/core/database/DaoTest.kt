@@ -163,6 +163,21 @@ class DaoTest {
     }
 
     @Test
+    fun restingHrBetweenSkipsDaysWithoutAReadingAndOutsideTheWindow() = runTest {
+        val dao = db.wellnessDao()
+        dao.upsert(
+            listOf(
+                DailyWellness(date = "2026-10-01", restingHr = 51),
+                DailyWellness(date = "2026-10-20", restingHr = 50),
+                DailyWellness(date = "2026-10-21", sleepSec = 25_000),
+                DailyWellness(date = "2026-11-01", restingHr = 49),
+                DailyWellness(date = "2026-11-02", restingHr = 60)
+            ).map { it.toEntity() }
+        )
+        assertEquals(listOf("2026-10-20", "2026-11-01"), dao.restingHrBetween("2026-10-10", "2026-11-01").map { it.date })
+    }
+
+    @Test
     fun dailyLoadsAreReplacedFromAChangedDate() = runTest {
         val dao = db.metricsDao()
         fun day(d: String, load: Double) = DailyLoadEntity(d, load, 1.0, 1.0, 0.0, null, null, null)

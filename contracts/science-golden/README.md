@@ -33,7 +33,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `seed.json` | `fitnessSeed` |
 | `guardrail.json` | `validatePlan`, `repairPlan` |
 | `safety.json` | `PARQ_QUESTIONS`, `DISCLAIMER`, `detectRedFlags`, `shouldHalt`, `screenReadiness`, `classifierWarnings` |
-| `readiness.json` | `restingHrTrend`, `readiness`, `proposeNextWorkout` (with `context.readiness`), `validateNextWorkout` (RACE-023; the Kotlin port is RACE-024) |
+| `readiness.json` | `restingHrTrend`, `readiness`, `proposeNextWorkout` (with `context.readiness`), `validateNextWorkout` (RACE-023; ported to Kotlin in RACE-024: `core:science` `wellness/Readiness.kt` and `plan/NextWorkoutGuardrail.kt`) |
 | `heat.json` | `heatAdjustmentPct`, `heatAdjustPace`, `applyHeatToWorkout`, `validateNextWorkoutHeat`, `detectRedFlags` (with `heat`) (RACE-022; no Kotlin port yet, so the Android parity test does not read it) |
 | `predictions.json` | `riegelTimeSec`, `predictRaces`, `assessGoal`, `goalDistanceM` (RACE-014; not ported to Kotlin yet) |
 | `pacing.json` | `pacingPlan`, `pacingInputError`, `resampleProfile`, `parseGpxProfile`, `raceDayReadiness` (RACE-015; not ported to Kotlin yet) |

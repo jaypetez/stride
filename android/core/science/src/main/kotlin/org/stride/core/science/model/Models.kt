@@ -174,7 +174,9 @@ data class CoachContext(
     val goal: RaceGoal? = null,
     val daysToRace: Double? = null,
     val planPhase: PlanPhase? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    /** Today's readiness (RACE-023), computed from the resting-HR trend and TSB/ACWR; null without wellness data. */
+    val readiness: Readiness? = null
 )
 
 /** A prescribed session. Mirrors packages/schemas/src/coach.ts#WorkoutSuggestion. */
@@ -233,6 +235,50 @@ data class PlanValidation(val valid: Boolean, val violations: List<GuardrailViol
 /** Mirrors packages/schemas/src/coach.ts#RedFlag. [source] is "keyword", "health", "load" or "classifier". */
 @Serializable
 data class RedFlag(val severity: RedFlagSeverity, val message: String, val source: String)
+
+/**
+ * One day's resting HR (RACE-023). On Android it comes from Garmin daily wellness; one record per day.
+ * Mirrors packages/schemas/src/wellness.ts#WellnessDay.
+ */
+@Serializable
+data class WellnessDay(
+    /** Local calendar day, YYYY-MM-DD (an ISO datetime is cut to its day). */
+    val date: String,
+    /** Morning resting heart rate, bpm. */
+    val restingHr: Double,
+    /** HRV (RMSSD, ms). Stored, not yet scored. */
+    val hrv: Double? = null,
+    /** Hours slept. Stored, not yet scored. */
+    val sleepHours: Double? = null
+)
+
+/**
+ * Resting-HR trend as of [asOf]: the last 7 days against the 30 days before them. Numbers are null when
+ * their window has no readings. Mirrors packages/schemas/src/wellness.ts#RhrTrend.
+ */
+@Serializable
+data class RhrTrend(
+    val asOf: String,
+    val flag: RhrFlag,
+    /** One plain-language sentence explaining [flag]. */
+    val reason: String,
+    val latest: Double?,
+    val latestDate: String?,
+    val mean7: Double?,
+    val baseline: Double?,
+    val sd: Double?,
+    val latestDelta: Double?,
+    val mean7Delta: Double?,
+    /** Lower / upper edge of the normal band around the baseline. Above the upper edge is elevated. */
+    val bandLow: Double?,
+    val bandHigh: Double?,
+    val recentCount: Int,
+    val baselineCount: Int
+)
+
+/** Today's readiness to train, 0-100, with ordered reasons. Mirrors packages/schemas/src/wellness.ts#Readiness. */
+@Serializable
+data class Readiness(val score: Int, val level: ReadinessLevel, val reasons: List<String>, val insufficientData: Boolean)
 
 /** Daniels training speeds (m/s). Mirrors packages/core/src/science/vdot.ts#TrainingSpeeds. */
 @Serializable
