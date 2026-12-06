@@ -10,12 +10,15 @@ import kotlin.math.log10
 import kotlin.math.pow
 
 /*
- * A small Canvas chart toolkit (MVP-014..016). Charts only draw what they are
- * given: every number comes from core:science / core:data, the toolkit maps
- * values to pixels and formats axis labels.
+ * The chart toolkit (MVP-014..016, RACE-005), drawn with Vico. Charts only draw
+ * what they are given: every number comes from core:science / core:data, the
+ * toolkit maps values to a Vico model and formats axis labels.
  */
 
-/** One line. [values] are evenly spaced on the x axis; NaN is a gap. */
+/**
+ * One line. [values] are evenly spaced on the x axis; NaN is a gap (the line is
+ * split there, so no segment is drawn across missing samples).
+ */
 @Immutable
 data class LineSeries(val name: String, val values: List<Double>, val color: Color, val legendValue: String? = null)
 
@@ -43,9 +46,12 @@ data class StackedBar(val label: String, val values: List<Double>)
 @Immutable
 data class ZoneBarRow(val label: String, val fraction: Float, val valueText: String, val color: Color)
 
+/** How a legend swatch is drawn: a series dot, a shaded band or a dashed reference line. */
+enum class LegendKind { Series, Band, Line }
+
 /** A legend entry. */
 @Immutable
-data class LegendItem(val name: String, val color: Color, val value: String? = null)
+data class LegendItem(val name: String, val color: Color, val value: String? = null, val kind: LegendKind = LegendKind.Series)
 
 /** Y-axis range plus "nice" tick values. */
 data class AxisScale(val min: Double, val max: Double, val ticks: List<Double>) {

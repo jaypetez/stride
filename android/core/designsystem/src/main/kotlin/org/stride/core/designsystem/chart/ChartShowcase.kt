@@ -44,8 +44,8 @@ object ChartShowcase {
             series = listOf(LineSeries("ACWR", acwr, colors.fitness)),
             contentDescription = "Acute to chronic workload ratio",
             xLabels = dates,
-            band = HorizontalBand(0.8, 1.3, colors.fresh, "0.8–1.3"),
-            thresholds = listOf(ThresholdLine(1.5, colors.overreaching, "1.5")),
+            band = HorizontalBand(0.8, 1.3, colors.fresh, "sweet spot"),
+            thresholds = listOf(ThresholdLine(1.5, colors.overreaching, "spike")),
             markers = acwr.indices.filter { acwr[it] > 1.5 }.map { ChartMarker(it, colors.overreaching) },
             showLegend = false
         )
@@ -83,7 +83,7 @@ object ChartShowcase {
             segmentNames = listOf("Easy", "Moderate", "Hard"),
             contentDescription = "Weekly intensity distribution",
             maxValue = 100.0,
-            target = ThresholdLine(80.0, colors.positive, "80 % easy"),
+            target = ThresholdLine(80.0, colors.positive, "80/20"),
             yLabel = { "${it.toInt()}%" }
         )
         ZoneBars(
