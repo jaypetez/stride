@@ -67,3 +67,7 @@ export const ResolvedRaceResult = RaceResult.extend({
   override: RaceVerdict.optional(),
 });
 export type ResolvedRaceResult = z.infer<typeof ResolvedRaceResult>;
+
+/** Input for the read-only `get_races` coach/MCP tool (RACE-012). */
+export const GetRacesInput = z.object({});
+export type GetRacesInput = z.infer<typeof GetRacesInput>;

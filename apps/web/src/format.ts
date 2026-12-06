@@ -3,7 +3,7 @@
 // Import via the pure `/science` subpath so the browser bundle never pulls core's
 // node-only code (store, Strava client, Anthropic SDK). Only genuinely web-only
 // formatters live here.
-export { formatDuration, formatPace } from '@stride/core/science';
+export { formatDuration, formatFinishTime, formatPace } from '@stride/core/science';
 
 export function formatKm(meters: number | undefined): string {
   if (meters === undefined) return '—';

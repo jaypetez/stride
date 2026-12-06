@@ -121,7 +121,7 @@ describe('MCP server over an in-memory transport', () => {
     return client;
   }
 
-  it('lists the 5 fact tools and 3 action tools', async () => {
+  it('lists the 6 fact tools and 3 action tools in a stable order', async () => {
     const client = await connect(await liveState());
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name);
@@ -129,7 +129,19 @@ describe('MCP server over an in-memory transport', () => {
     expect(names).toEqual(
       expect.arrayContaining(['analyze_workout', 'suggest_next_workout', 'generate_plan']),
     );
-    expect(names).toHaveLength(8);
+    expect(names).toHaveLength(9);
+    // RACE-012: get_races is appended; the original eight keep their order.
+    expect(names).toEqual([
+      'get_training_load',
+      'get_recent_activities',
+      'get_pace_zones',
+      'get_next_workout_inputs',
+      'get_plan_context',
+      'analyze_workout',
+      'suggest_next_workout',
+      'generate_plan',
+      'get_races',
+    ]);
     await client.close();
   });
 

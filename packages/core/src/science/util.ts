@@ -140,3 +140,16 @@ export function formatDuration(sec: number | undefined): string {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
 }
+
+/**
+ * Format a race finish time in seconds as a clock: "20:30" under an hour,
+ * "1:36:00" from an hour up. Em dash for missing/non-positive input.
+ */
+export function formatFinishTime(sec: number | undefined): string {
+  if (sec === undefined || !Number.isFinite(sec) || sec <= 0) return '—';
+  const total = Math.round(sec);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}

@@ -134,11 +134,11 @@ RPC client, so request/response types never drift.
 ### 7 · The MCP server
 
 Stride is also a **Model Context Protocol** server, so an MCP-capable client (e.g.
-Claude Desktop) can call the same core over stdio. It exposes **eight tools** —
-five read-only *fact* tools (`get_training_load`, `get_recent_activities`,
-`get_pace_zones`, `get_next_workout_inputs`, `get_plan_context`) and three *action*
-tools (`analyze_workout`, `suggest_next_workout`, `generate_plan`) — each callable
-with `{ "demo": true }`.
+Claude Desktop) can call the same core over stdio. It exposes **nine tools** —
+six read-only *fact* tools (`get_training_load`, `get_recent_activities`,
+`get_pace_zones`, `get_next_workout_inputs`, `get_plan_context`, and `get_races`,
+registered last) and three *action* tools (`analyze_workout`,
+`suggest_next_workout`, `generate_plan`) — each callable with `{ "demo": true }`.
 
 ```bash
 pnpm --filter @stride/mcp dev      # speaks MCP over stdio; logs go to stderr

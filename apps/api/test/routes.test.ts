@@ -646,6 +646,52 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  // RACE-012 (thorough cases in races.test.ts).
+  'GET /races': {
+    success: {
+      'demo lists the planted races': async () => {
+        const res = await (await emptyApp()).request('/races?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.races.map((r: any) => r.name)).toEqual([
+          'City Half Marathon',
+          'Saturday parkrun',
+        ]);
+      },
+    },
+    failure: {
+      'an invalid query is a 400 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/races?demo=true&demo=false'),
+          400,
+          /Invalid request/,
+        );
+      },
+    },
+  },
+
+  'PATCH /races/:id': {
+    success: {
+      'demo applies the verdict without saving': async () => {
+        const res = await (await emptyApp()).request('/races/demo-race-half', {
+          ...json({ override: 'rejected', demo: true }),
+          method: 'PATCH',
+        });
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as any).saved).toBe(false);
+      },
+    },
+    failure: {
+      'an unknown race is a 404 envelope': async () => {
+        const res = await (await emptyApp()).request('/races/nope', {
+          ...json({ override: 'confirmed' }),
+          method: 'PATCH',
+        });
+        await expectEnvelope(res, 404, /not found/);
+      },
+    },
+  },
+
   'POST /sync': {
     success: {
       'returns the sync result': async () => {

@@ -3,10 +3,12 @@ import {
   GetNextWorkoutInputsInput,
   GetPaceZonesInput,
   GetPlanContextInput,
+  GetRacesInput,
   GetRecentActivitiesInput,
   GetTrainingLoadInput,
 } from '@stride/schemas';
 import type { z } from 'zod';
+import { coachRaceFacts, type RaceList } from '../races';
 
 /**
  * The single source of read-only "facts" the coach exposes — to the Claude tool
@@ -18,6 +20,11 @@ import type { z } from 'zod';
 export interface CoachDataProvider {
   getContext(): Promise<CoachContext> | CoachContext;
   getZones(): Promise<Zones> | Zones;
+  /**
+   * Resolved race results (RACE-012). Optional: a provider without race data
+   * makes `get_races` report an empty list rather than fail.
+   */
+  getRaces?(): Promise<RaceList> | RaceList;
 }
 
 /** A tool's output: a one-line human summary plus the structured facts. */
@@ -110,6 +117,18 @@ async function getPlanContext(provider: CoachDataProvider): Promise<CoachToolRes
   };
 }
 
+async function getRaces(provider: CoachDataProvider): Promise<CoachToolResult> {
+  const list = (await provider.getRaces?.()) ?? { races: [], candidates: [] };
+  const data = coachRaceFacts(list);
+  const best = data.races.reduce((m, r) => Math.max(m, r.vdot), 0);
+  return {
+    summary: data.races.length
+      ? `${data.races.length} race(s); best race VDOT ${best}. ${data.candidateCount} possible race(s) unconfirmed.`
+      : `No races detected (${data.candidateCount} possible race(s) unconfirmed).`,
+    data,
+  };
+}
+
 /**
  * The frozen, ordered toolset. Order is stable so the tool block at the front of
  * a cached request never shifts (GOAL §8 "keep the tool set small and stable").
@@ -155,6 +174,15 @@ export const COACH_TOOLS: readonly CoachToolDef[] = [
     examples: [{}],
     run: (p) => getPlanContext(p),
   } as CoachToolDef<GetPlanContextInput>,
+  // RACE-012: appended (never inserted) so the cached tool prefix stays stable.
+  {
+    name: 'get_races',
+    description:
+      "The athlete's detected races (user confirm/reject overrides applied), newest first: date, standard distance, distance in km, moving time, effort VDOT, detection score and who decided. Derived numbers only. Read-only.",
+    inputSchema: GetRacesInput,
+    examples: [{}],
+    run: (p) => getRaces(p),
+  } as CoachToolDef<GetRacesInput>,
 ];
 
 /** Look up a tool by name (frozen order preserved). */
