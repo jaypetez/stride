@@ -14,20 +14,26 @@ const SOURCES = import.meta.glob<string>('../../../../assets/brand/icons/phospho
 
 export const ICON_NAMES = [
   'calendar',
+  'calendar-fill',
   'fire',
   'heartbeat',
+  'heartbeat-fill',
   'lightning',
   'medal',
   'moon',
   'mountains',
   'path',
   'person-simple-run',
-  'sneaker-move',
+  'person-simple-run-fill',
   'sneaker',
+  'sneaker-move',
   'sun',
+  'sun-fill',
   'thermometer',
   'timer',
   'trophy',
+  'user',
+  'user-fill',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
