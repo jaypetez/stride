@@ -204,6 +204,19 @@ describe('applyHeatToWorkout + heat guardrail', () => {
     },
   );
 
+  it('edge cases: a run with no pace or no duration target', () => {
+    const noPace = { ...makeSession('easy', 40, T), targetPaceSecPerKm: undefined };
+    expect(applyHeatToWorkout(noPace, warm)).toMatchObject({ heat: { pct: 5.1 } });
+    expect(applyHeatToWorkout(noPace, warm).heat?.basePaceSecPerKm).toBeUndefined();
+    const hotNoPace = applyHeatToWorkout(noPace, tooHot);
+    expect(hotNoPace.heat?.basePaceSecPerKm).toBeUndefined();
+    expect(hotNoPace.targetPaceSecPerKm).toBeUndefined();
+    const noDuration = { ...makeSession('easy', 40, T), targetDurationSec: undefined };
+    const out = applyHeatToWorkout(noDuration, warm);
+    expect(out.targetPaceSecPerKm).toBeGreaterThan(noDuration.targetPaceSecPerKm as number);
+    expect(out.targetDistanceM).toBe(noDuration.targetDistanceM);
+  });
+
   it('the guardrail allows anything when heat is fine', () => {
     expect(validateNextWorkoutHeat(makeSession('interval', 50, T), warm)).toEqual([]);
     expect(validateNextWorkoutHeat(makeSession('interval', 50, T), undefined)).toEqual([]);
