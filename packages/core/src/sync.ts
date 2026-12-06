@@ -1,7 +1,14 @@
 import { type Activity, AthleteProfile, SyncState } from '@stride/schemas';
 import { assertStravaConfigured, type StrideConfig } from './config';
 import { toDateKey } from './science/dates';
-import { type EstimatedAnchors, estimateAnchors } from './science/index';
+import {
+  type AnchorRecalibration,
+  detectRaceResults,
+  type EstimatedAnchors,
+  estimateAnchors,
+  recalibrateAnchorsFromRaces,
+  resolveRaceResults,
+} from './science/index';
 import { toDailyLoads } from './science/pmc';
 import type { LocalStore } from './store/index';
 import type { FetchLike } from './strava/index';
@@ -32,6 +39,10 @@ export interface SyncResult {
   /** Raw activities removed by deletion reconciliation. */
   deleted: number;
   anchors?: EstimatedAnchors;
+  /** Durable race results that are races after user overrides (RACE-011). */
+  races: number;
+  /** Set when a race beat the VDOT anchor and recalibrated it this pass. */
+  anchorRecalibration?: AnchorRecalibration;
   rateLimit?: RateLimitStatus;
 }
 
@@ -83,7 +94,9 @@ function oldestStartEpochSec(activities: Activity[]): number | undefined {
  *   3. enrich recent runs with streams (run-only, budgeted);
  *   4. merge into retained raw (preserving prior streams) + prune raw > 7 days;
  *   5. reconcile deletions within the fetched window (backfill/rebuild/opt-in);
- *   6. recompute + upsert the durable daily-load series;
+ *   6. recompute + upsert the durable daily-load series, then score races and
+ *      upsert the durable race results (overrides untouched) and recalibrate
+ *      anchors from a race that beats them;
  *   7. persist the watermark / backfill state.
  *
  * The whole body runs under a cross-process advisory lock.
@@ -178,6 +191,7 @@ async function runSync(
   // Dates that lost an activity to reconciliation: the recomputed series is
   // authoritative for these so a fully-emptied day is dropped, not left stale.
   const deletedDates = new Set<string>();
+  const deletedIds = new Set<string>();
   const doReconcile = mode === 'backfill' || mode === 'rebuild' || params.reconcile === true;
   if (doReconcile && fetch.summaries.length > 0) {
     const fetchedIds = new Set(fetch.summaries.map((a) => a.id));
@@ -191,7 +205,10 @@ async function runSync(
       if (a.source !== 'strava') return true; // Only reconcile Strava-sourced data.
       if (a.startDate < minStart || a.startDate > maxStart) return true; // Outside window.
       const keep = fetchedIds.has(a.id); // In window: keep only if Strava still has it.
-      if (!keep) deletedDates.add(toDateKey(a.startDateLocal ?? a.startDate));
+      if (!keep) {
+        deletedDates.add(toDateKey(a.startDateLocal ?? a.startDate));
+        deletedIds.add(a.id);
+      }
       return keep;
     });
     deleted = retained.length - kept.length;
@@ -230,20 +247,56 @@ async function runSync(
 
   // Fill in missing anchors from the freshly merged data (unchanged behavior).
   let anchors: EstimatedAnchors | undefined;
+  let currentProfile = profile;
   if (!profile.thresholdSpeedMps || !profile.lthr) {
     anchors = estimateAnchors(merged);
     const nowIso = fetchedAt;
-    await store.saveProfile(
-      AthleteProfile.parse({
-        ...profile,
-        thresholdSpeedMps: profile.thresholdSpeedMps ?? anchors.thresholdSpeedMps,
-        vdot: profile.vdot ?? anchors.vdot,
-        maxHr: profile.maxHr ?? anchors.maxHr,
-        lthr: profile.lthr ?? anchors.lthr,
-        anchorsUpdatedAt: nowIso,
-        updatedAt: nowIso,
-      }),
-    );
+    currentProfile = AthleteProfile.parse({
+      ...profile,
+      thresholdSpeedMps: profile.thresholdSpeedMps ?? anchors.thresholdSpeedMps,
+      vdot: profile.vdot ?? anchors.vdot,
+      maxHr: profile.maxHr ?? anchors.maxHr,
+      lthr: profile.lthr ?? anchors.lthr,
+      anchorsUpdatedAt: nowIso,
+      updatedAt: nowIso,
+    });
+    await store.saveProfile(currentProfile);
+  }
+
+  // (6b) Race detection (RACE-011). Score every still-retained run and persist
+  // the compact RaceResult records durably BEFORE their raw data expires, the
+  // same ordering argument as the daily loads. Re-scored ids are authoritative;
+  // records for pruned activities are kept; reconciled deletions are dropped.
+  // User overrides live in their own file and are never written here.
+  const priorResults = await store.loadRaceResults();
+  const overrides = await store.loadRaceOverrides();
+  const raceResults = await store.upsertRaceResults(
+    detectRaceResults(
+      retained,
+      {
+        profile: currentProfile,
+        raceResults: priorResults,
+        overriddenIds: overrides.map((o) => o.activityId),
+      },
+      fetchedAt,
+    ),
+    retained.filter((a) => RUN_TYPES.has(a.sportType)).map((a) => a.id),
+    deletedIds,
+  );
+  const resolvedRaces = resolveRaceResults(raceResults, overrides);
+
+  // A race that beats the current VDOT anchor recalibrates it (documented in
+  // `recalibrateAnchorsFromRaces`: recent, confirmed-after-overrides races only).
+  const recalibration = recalibrateAnchorsFromRaces(currentProfile, resolvedRaces, fetchedAt);
+  if (recalibration) {
+    currentProfile = AthleteProfile.parse({
+      ...currentProfile,
+      vdot: recalibration.vdot,
+      thresholdSpeedMps: recalibration.thresholdSpeedMps,
+      anchorsUpdatedAt: fetchedAt,
+      updatedAt: fetchedAt,
+    });
+    await store.saveProfile(currentProfile);
   }
 
   // (7) Persist the watermark / backfill state.
@@ -285,6 +338,8 @@ async function runSync(
     daysUpdated: recomputed.length,
     deleted,
     anchors,
+    races: resolvedRaces.filter((r) => r.isRace).length,
+    anchorRecalibration: recalibration ?? undefined,
     rateLimit: client.getRateLimitStatus(),
   };
 }

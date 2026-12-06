@@ -1,0 +1,2282 @@
+{
+  "cases": [
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "averageHeartrate": 176,
+          "distance": 5010,
+          "elapsedTime": 1236,
+          "hasHeartrate": true,
+          "id": "parkrun",
+          "manual": false,
+          "movingTime": 1230,
+          "name": "Saturday parkrun",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-04T07:00:00Z",
+          "startDateLocal": "2026-07-04T09:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "parkrun 5k on a Saturday morning -> race (all signals)",
+      "output": {
+        "isRace": true,
+        "reasons": ["Name suggests a race (parkrun)", "Distance 5.01 km is within 2% of a 5k", "Effort VDOT 48.5 is 114% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.95,
+        "signals": [
+          {"reason": "Name suggests a race (parkrun)", "signal": "name", "weight": 0.25},
+          {"reason": "Distance 5.01 km is within 2% of a 5k", "signal": "distance", "weight": 0.2},
+          {
+            "reason": "Effort VDOT 48.5 is 114% of the 56-day best (42.7)",
+            "signal": "vdot",
+            "weight": 0.2
+          },
+          {
+            "reason": "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {"reason": "Weekend-morning start (Sat 09:00)", "signal": "weekend", "weight": 0.1},
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 48.5
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "averageHeartrate": 172,
+          "distance": 6000,
+          "elapsedTime": 1656,
+          "hasHeartrate": true,
+          "id": "tempo-2",
+          "manual": false,
+          "movingTime": 1656,
+          "name": "Tempo Run",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-09T06:00:00Z",
+          "startDateLocal": "2026-07-09T08:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "weekday tempo -> not a race (vdot + intensity + gap = 0.4)",
+      "output": {
+        "isRace": false,
+        "reasons": ["Effort VDOT 42.7 is 100% of the 56-day best (42.7)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.4,
+        "signals": [
+          {
+            "reason": "Effort VDOT 42.7 is 100% of the 56-day best (42.7)",
+            "signal": "vdot",
+            "weight": 0.2
+          },
+          {
+            "reason": "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 42.7
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "distance": 7300,
+          "elapsedTime": 3400,
+          "hasHeartrate": true,
+          "id": "flagged-slow",
+          "isRaceFlagged": true,
+          "manual": false,
+          "movingTime": 2900,
+          "name": "Evening Run",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-08T17:00:00Z",
+          "startDateLocal": "2026-07-08T19:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "flagged but slow, weekday evening -> race (flag alone)",
+      "output": {
+        "isRace": true,
+        "reasons": ["Marked as a race by the source (Strava/Garmin)"],
+        "score": 0.6,
+        "signals": [
+          {
+            "reason": "Marked as a race by the source (Strava/Garmin)",
+            "signal": "flag",
+            "weight": 0.6
+          }
+        ],
+        "vdot": 28
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 4000,
+          "elapsedTime": 1500,
+          "hasHeartrate": false,
+          "id": "workout-type-1",
+          "manual": false,
+          "movingTime": 1500,
+          "name": "Evening Run",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-08T17:00:00Z",
+          "startDateLocal": "2026-07-08T19:00:00",
+          "stravaWorkoutType": 1,
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "Strava workout_type 1 without isRaceFlagged -> race",
+      "output": {
+        "isRace": true,
+        "reasons": ["Marked as a race by the source (Strava/Garmin)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.65,
+        "signals": [
+          {
+            "reason": "Marked as a race by the source (Strava/Garmin)",
+            "signal": "flag",
+            "weight": 0.6
+          },
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 29
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "averageHeartrate": 160,
+          "distance": 5000,
+          "elapsedTime": 1500,
+          "hasHeartrate": true,
+          "id": "treadmill-5k",
+          "manual": false,
+          "movingTime": 1500,
+          "name": "Treadmill 5k",
+          "source": "upload",
+          "sportType": "treadmill_run",
+          "startDate": "2026-07-04T07:00:00Z",
+          "startDateLocal": "2026-07-04T09:00:00",
+          "totalElevationGain": 0,
+          "trainer": true
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "treadmill 5k -> not a race (distance/vdot/pace skipped)",
+      "output": {
+        "isRace": false,
+        "reasons": ["Name mentions a race distance", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.25,
+        "signals": [
+          {"reason": "Name mentions a race distance", "signal": "name", "weight": 0.1},
+          {"reason": "Weekend-morning start (Sat 09:00)", "signal": "weekend", "weight": 0.1},
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 0
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "averageHeartrate": 158,
+          "distance": 23400,
+          "elapsedTime": 9700,
+          "hasHeartrate": true,
+          "id": "trail-race",
+          "manual": false,
+          "movingTime": 9600,
+          "name": "Mountain Trail Race",
+          "source": "upload",
+          "sportType": "trail_run",
+          "startDate": "2026-07-04T06:00:00Z",
+          "startDateLocal": "2026-07-04T08:00:00",
+          "totalElevationGain": 1200,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "trail race far off any standard distance -> race (name + effort + weekend)",
+      "output": {
+        "isRace": true,
+        "reasons": ["Name suggests a race (race)", "Average HR 158 is 96% of LTHR (165): race effort for a 160-minute effort", "Weekend-morning start (Sat 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.55,
+        "signals": [
+          {"reason": "Name suggests a race (race)", "signal": "name", "weight": 0.25},
+          {
+            "reason": "Average HR 158 is 96% of LTHR (165): race effort for a 160-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {"reason": "Weekend-morning start (Sat 08:00)", "signal": "weekend", "weight": 0.1},
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 29.4
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 10050,
+          "elapsedTime": 2530,
+          "hasHeartrate": false,
+          "id": "no-hr-10k",
+          "manual": false,
+          "movingTime": 2520,
+          "name": "Sunday 10k",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-05T06:30:00Z",
+          "startDateLocal": "2026-07-05T08:30:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "no HR: pace-vs-threshold intensity fallback, weak name token",
+      "output": {
+        "isRace": true,
+        "reasons": ["Distance 10.05 km is within 2% of a 10k", "Effort VDOT 49.4 is 116% of the 56-day best (42.7)", "Pace is 120% of threshold speed: race effort for a 42-minute effort", "Name mentions a race distance", "Weekend-morning start (Sun 08:30)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.8,
+        "signals": [
+          {"reason": "Distance 10.05 km is within 2% of a 10k", "signal": "distance", "weight": 0.2},
+          {
+            "reason": "Effort VDOT 49.4 is 116% of the 56-day best (42.7)",
+            "signal": "vdot",
+            "weight": 0.2
+          },
+          {
+            "reason": "Pace is 120% of threshold speed: race effort for a 42-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {"reason": "Name mentions a race distance", "signal": "name", "weight": 0.1},
+          {"reason": "Weekend-morning start (Sun 08:30)", "signal": "weekend", "weight": 0.1},
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 49.4
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 21100,
+          "elapsedTime": 5800,
+          "hasHeartrate": false,
+          "id": "no-local",
+          "manual": false,
+          "movingTime": 5760,
+          "name": "Half Marathon",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-04T07:00:00Z",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "no local start -> no weekend signal",
+      "output": {
+        "isRace": true,
+        "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 111% of the 56-day best (42.7)", "Pace is 110% of threshold speed: race effort for a 96-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.85,
+        "signals": [
+          {"reason": "Name suggests a race (marathon, half)", "signal": "name", "weight": 0.25},
+          {
+            "reason": "Distance 21.10 km is within 2% of a half marathon",
+            "signal": "distance",
+            "weight": 0.2
+          },
+          {
+            "reason": "Effort VDOT 47.3 is 111% of the 56-day best (42.7)",
+            "signal": "vdot",
+            "weight": 0.2
+          },
+          {
+            "reason": "Pace is 110% of threshold speed: race effort for a 96-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 47.3
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 5000,
+          "elapsedTime": 2400,
+          "hasHeartrate": false,
+          "id": "stops",
+          "manual": false,
+          "movingTime": 1800,
+          "name": "Lunch Run",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-07T10:00:00Z",
+          "startDateLocal": "2026-07-07T12:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "long stops and a plain name -> nothing but distance",
+      "output": {
+        "isRace": false,
+        "reasons": ["Distance 5.00 km is within 2% of a 5k"],
+        "score": 0.2,
+        "signals": [
+          {"reason": "Distance 5.00 km is within 2% of a 5k", "signal": "distance", "weight": 0.2}
+        ],
+        "vdot": 30.8
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 6000,
+          "elapsedTime": 1710,
+          "hasHeartrate": false,
+          "id": "vdot-close",
+          "manual": false,
+          "movingTime": 1710,
+          "name": "Progression",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-08T06:00:00Z",
+          "startDateLocal": "2026-07-08T08:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "vdot 94-97% of the best -> half-weight vdot signal",
+      "output": {
+        "isRace": false,
+        "reasons": ["Pace is 105% of threshold speed: race effort for a 29-minute effort", "Effort VDOT 41.1 is 96% of the 56-day best (42.7)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.3,
+        "signals": [
+          {
+            "reason": "Pace is 105% of threshold speed: race effort for a 29-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {
+            "reason": "Effort VDOT 41.1 is 96% of the 56-day best (42.7)",
+            "signal": "vdot",
+            "weight": 0.1
+          },
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 41.1
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 6000,
+          "elapsedTime": 1710,
+          "hasHeartrate": false,
+          "id": "after-prune",
+          "manual": false,
+          "movingTime": 1710,
+          "name": "Progression",
+          "source": "upload",
+          "sportType": "run",
+          "startDate": "2026-07-08T06:00:00Z",
+          "startDateLocal": "2026-07-08T08:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          },
+          "raceResults": [
+            {
+              "activityId": "tempo",
+              "date": "2026-07-02",
+              "detectedAt": "2026-07-09T00:00:00Z",
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "isRace": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "reasons": ["Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+              "score": 0.2,
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "vdot": 42.7
+            }
+          ]
+        }
+      },
+      "name": "durable race results extend the rolling best past the raw prune",
+      "output": {
+        "isRace": false,
+        "reasons": ["Pace is 105% of threshold speed: race effort for a 29-minute effort", "Effort VDOT 41.1 is 96% of the 56-day best (42.7)", "Barely stopped: elapsed time within 2% of moving time"],
+        "score": 0.3,
+        "signals": [
+          {
+            "reason": "Pace is 105% of threshold speed: race effort for a 29-minute effort",
+            "signal": "intensity",
+            "weight": 0.15
+          },
+          {
+            "reason": "Effort VDOT 41.1 is 96% of the 56-day best (42.7)",
+            "signal": "vdot",
+            "weight": 0.1
+          },
+          {
+            "reason": "Barely stopped: elapsed time within 2% of moving time",
+            "signal": "gap",
+            "weight": 0.05
+          }
+        ],
+        "vdot": 41.1
+      }
+    },
+    {
+      "fn": "detectRace",
+      "input": {
+        "activity": {
+          "distance": 5000,
+          "elapsedTime": 3000,
+          "hasHeartrate": false,
+          "id": "walk",
+          "isRaceFlagged": true,
+          "manual": false,
+          "movingTime": 3000,
+          "name": "Charity Race Walk",
+          "source": "upload",
+          "sportType": "walk",
+          "startDate": "2026-07-04T07:00:00Z",
+          "startDateLocal": "2026-07-04T09:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "context": {
+          "history": [
+            {
+              "averageHeartrate": 172,
+              "distance": 6000,
+              "elapsedTime": 1656,
+              "hasHeartrate": true,
+              "id": "tempo",
+              "manual": false,
+              "movingTime": 1656,
+              "name": "Tempo Run",
+              "source": "upload",
+              "sportType": "run",
+              "startDate": "2026-07-02T06:00:00Z",
+              "startDateLocal": "2026-07-02T08:00:00",
+              "totalElevationGain": 0,
+              "trainer": false
+            }
+          ],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        }
+      },
+      "name": "walk -> score 0 (non-run)",
+      "output": {
+        "isRace": false,
+        "reasons": [],
+        "score": 0,
+        "signals": [],
+        "vdot": 0
+      }
+    },
+    {
+      "fn": "detectRaceResults",
+      "input": {
+        "activities": [
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-0",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-25T00:00:00.000Z",
+            "startDateLocal": "2026-05-25T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.1446540880503147,
+            "distance": 10000,
+            "elapsedTime": 3180,
+            "hasHeartrate": true,
+            "id": "demo-hist-2",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 3180,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-27T00:00:00.000Z",
+            "startDateLocal": "2026-05-27T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 172,
+            "averageSpeed": 3.6231884057971016,
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "hasHeartrate": true,
+            "id": "demo-hist-3",
+            "manual": false,
+            "maxHeartrate": 184,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-28T00:00:00.000Z",
+            "startDateLocal": "2026-05-28T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-4",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-29T00:00:00.000Z",
+            "startDateLocal": "2026-05-29T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 2.9239766081871346,
+            "distance": 16000,
+            "elapsedTime": 5472,
+            "hasHeartrate": true,
+            "id": "demo-hist-6",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 5472,
+            "name": "Long Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-31T00:00:00.000Z",
+            "startDateLocal": "2026-05-31T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-7",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-01T00:00:00.000Z",
+            "startDateLocal": "2026-06-01T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.1446540880503147,
+            "distance": 10000,
+            "elapsedTime": 3180,
+            "hasHeartrate": true,
+            "id": "demo-hist-9",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 3180,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-03T00:00:00.000Z",
+            "startDateLocal": "2026-06-03T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 172,
+            "averageSpeed": 3.6231884057971016,
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "hasHeartrate": true,
+            "id": "demo-hist-10",
+            "manual": false,
+            "maxHeartrate": 184,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-04T00:00:00.000Z",
+            "startDateLocal": "2026-06-04T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-11",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-05T00:00:00.000Z",
+            "startDateLocal": "2026-06-05T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 2.9239766081871346,
+            "distance": 16000,
+            "elapsedTime": 5472,
+            "hasHeartrate": true,
+            "id": "demo-hist-13",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 5472,
+            "name": "Long Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-07T00:00:00.000Z",
+            "startDateLocal": "2026-06-07T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-14",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-08T00:00:00.000Z",
+            "startDateLocal": "2026-06-08T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.1446540880503147,
+            "distance": 10000,
+            "elapsedTime": 3180,
+            "hasHeartrate": true,
+            "id": "demo-hist-16",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 3180,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-10T00:00:00.000Z",
+            "startDateLocal": "2026-06-10T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 172,
+            "averageSpeed": 3.6231884057971016,
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "hasHeartrate": true,
+            "id": "demo-hist-17",
+            "manual": false,
+            "maxHeartrate": 184,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-11T00:00:00.000Z",
+            "startDateLocal": "2026-06-11T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-18",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-12T00:00:00.000Z",
+            "startDateLocal": "2026-06-12T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 176,
+            "averageSpeed": 4.065040650406504,
+            "distance": 5000,
+            "elapsedTime": 1235,
+            "hasHeartrate": true,
+            "id": "demo-race-parkrun",
+            "manual": false,
+            "maxHeartrate": 186,
+            "movingTime": 1230,
+            "name": "Saturday parkrun",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-13T00:00:00.000Z",
+            "startDateLocal": "2026-06-13T09:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 2.9239766081871346,
+            "distance": 16000,
+            "elapsedTime": 5472,
+            "hasHeartrate": true,
+            "id": "demo-hist-20",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 5472,
+            "name": "Long Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-14T00:00:00.000Z",
+            "startDateLocal": "2026-06-14T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-21",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-15T00:00:00.000Z",
+            "startDateLocal": "2026-06-15T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.1446540880503147,
+            "distance": 10000,
+            "elapsedTime": 3180,
+            "hasHeartrate": true,
+            "id": "demo-hist-23",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 3180,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-17T00:00:00.000Z",
+            "startDateLocal": "2026-06-17T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 172,
+            "averageSpeed": 3.6231884057971016,
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "hasHeartrate": true,
+            "id": "demo-hist-24",
+            "manual": false,
+            "maxHeartrate": 184,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-18T00:00:00.000Z",
+            "startDateLocal": "2026-06-18T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-25",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-19T00:00:00.000Z",
+            "startDateLocal": "2026-06-19T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 2.9239766081871346,
+            "distance": 16000,
+            "elapsedTime": 5472,
+            "hasHeartrate": true,
+            "id": "demo-hist-27",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 5472,
+            "name": "Long Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-21T00:00:00.000Z",
+            "startDateLocal": "2026-06-21T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-28",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-22T00:00:00.000Z",
+            "startDateLocal": "2026-06-22T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.1446540880503147,
+            "distance": 10000,
+            "elapsedTime": 3180,
+            "hasHeartrate": true,
+            "id": "demo-hist-30",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 3180,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-24T00:00:00.000Z",
+            "startDateLocal": "2026-06-24T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 172,
+            "averageSpeed": 3.6231884057971016,
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "hasHeartrate": true,
+            "id": "demo-hist-31",
+            "manual": false,
+            "maxHeartrate": 184,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-25T00:00:00.000Z",
+            "startDateLocal": "2026-06-25T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-32",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-26T00:00:00.000Z",
+            "startDateLocal": "2026-06-26T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 168,
+            "averageSpeed": 3.6627604166666665,
+            "distance": 21097.5,
+            "elapsedTime": 5765,
+            "hasHeartrate": true,
+            "id": "demo-race-half",
+            "manual": false,
+            "maxHeartrate": 178,
+            "movingTime": 5760,
+            "name": "City Half Marathon",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-28T00:00:00.000Z",
+            "startDateLocal": "2026-06-28T07:30:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-35",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-29T00:00:00.000Z",
+            "startDateLocal": "2026-06-29T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.1446540880503147,
+            "distance": 10000,
+            "elapsedTime": 3180,
+            "hasHeartrate": true,
+            "id": "demo-hist-37",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 3180,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-07-01T00:00:00.000Z",
+            "startDateLocal": "2026-07-01T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 172,
+            "averageSpeed": 3.6231884057971016,
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "hasHeartrate": true,
+            "id": "demo-hist-38",
+            "manual": false,
+            "maxHeartrate": 184,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-07-02T00:00:00.000Z",
+            "startDateLocal": "2026-07-02T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "demo-hist-39",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 2640,
+            "name": "Easy Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-07-03T00:00:00.000Z",
+            "startDateLocal": "2026-07-03T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 148,
+            "averageSpeed": 2.9239766081871346,
+            "distance": 16000,
+            "elapsedTime": 5472,
+            "hasHeartrate": true,
+            "id": "demo-hist-41",
+            "manual": false,
+            "maxHeartrate": 160,
+            "movingTime": 5472,
+            "name": "Long Run",
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-07-05T00:00:00.000Z",
+            "startDateLocal": "2026-07-05T08:00:00",
+            "totalElevationGain": 30,
+            "trainer": false
+          }
+        ],
+        "context": {
+          "overriddenIds": [],
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 50,
+            "weightKg": 70
+          }
+        },
+        "detectedAt": "2026-07-09T00:00:00Z"
+      },
+      "name": "demo history: parkrun + half are races; tempo/easy/long are not",
+      "output": [
+        {
+          "activityId": "demo-hist-2",
+          "date": "2026-05-27",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 10000,
+          "elapsedTime": 3180,
+          "isRace": false,
+          "movingTime": 3180,
+          "name": "Easy Run",
+          "reasons": ["Distance 10.00 km is within 2% of a 10k", "Effort VDOT 37.4 is 106% of the 56-day best (35.2)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.45,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-05-27T00:00:00.000Z",
+          "vdot": 37.4
+        },
+        {
+          "activityId": "demo-hist-3",
+          "date": "2026-05-28",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 6000,
+          "elapsedTime": 1656,
+          "isRace": false,
+          "movingTime": 1656,
+          "name": "Tempo Run",
+          "reasons": ["Effort VDOT 42.7 is 114% of the 56-day best (37.4)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.4,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-05-28T00:00:00.000Z",
+          "vdot": 42.7
+        },
+        {
+          "activityId": "demo-hist-6",
+          "date": "2026-05-31",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 16000,
+          "elapsedTime": 5472,
+          "isRace": false,
+          "movingTime": 5472,
+          "name": "Long Run",
+          "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.35,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-05-31T00:00:00.000Z",
+          "vdot": 35.6
+        },
+        {
+          "activityId": "demo-hist-10",
+          "date": "2026-06-04",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 6000,
+          "elapsedTime": 1656,
+          "isRace": false,
+          "movingTime": 1656,
+          "name": "Tempo Run",
+          "reasons": ["Effort VDOT 42.7 is 100% of the 56-day best (42.7)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.4,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-04T00:00:00.000Z",
+          "vdot": 42.7
+        },
+        {
+          "activityId": "demo-hist-13",
+          "date": "2026-06-07",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 16000,
+          "elapsedTime": 5472,
+          "isRace": false,
+          "movingTime": 5472,
+          "name": "Long Run",
+          "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.35,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-07T00:00:00.000Z",
+          "vdot": 35.6
+        },
+        {
+          "activityId": "demo-hist-17",
+          "date": "2026-06-11",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 6000,
+          "elapsedTime": 1656,
+          "isRace": false,
+          "movingTime": 1656,
+          "name": "Tempo Run",
+          "reasons": ["Effort VDOT 42.7 is 100% of the 56-day best (42.7)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.4,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-11T00:00:00.000Z",
+          "vdot": 42.7
+        },
+        {
+          "activityId": "demo-race-parkrun",
+          "date": "2026-06-13",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 5000,
+          "elapsedTime": 1235,
+          "isRace": true,
+          "movingTime": 1230,
+          "name": "Saturday parkrun",
+          "reasons": ["Name suggests a race (parkrun)", "Distance 5.00 km is within 2% of a 5k", "Effort VDOT 48.4 is 113% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.95,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-13T00:00:00.000Z",
+          "vdot": 48.4
+        },
+        {
+          "activityId": "demo-hist-20",
+          "date": "2026-06-14",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 16000,
+          "elapsedTime": 5472,
+          "isRace": false,
+          "movingTime": 5472,
+          "name": "Long Run",
+          "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.35,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-14T00:00:00.000Z",
+          "vdot": 35.6
+        },
+        {
+          "activityId": "demo-hist-27",
+          "date": "2026-06-21",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 16000,
+          "elapsedTime": 5472,
+          "isRace": false,
+          "movingTime": 5472,
+          "name": "Long Run",
+          "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.35,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-21T00:00:00.000Z",
+          "vdot": 35.6
+        },
+        {
+          "activityId": "demo-race-half",
+          "date": "2026-06-28",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 21097.5,
+          "elapsedTime": 5765,
+          "isRace": true,
+          "movingTime": 5760,
+          "name": "City Half Marathon",
+          "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 98% of the 56-day best (48.4)", "Average HR 168 is 102% of LTHR (165): race effort for a 96-minute effort", "Weekend-morning start (Sun 07:30)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.95,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-28T00:00:00.000Z",
+          "vdot": 47.3
+        },
+        {
+          "activityId": "demo-hist-41",
+          "date": "2026-07-05",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "distance": 16000,
+          "elapsedTime": 5472,
+          "isRace": false,
+          "movingTime": 5472,
+          "name": "Long Run",
+          "reasons": ["Distance 16.00 km is within 2% of a 10 mile", "Weekend-morning start (Sun 08:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.35,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-07-05T00:00:00.000Z",
+          "vdot": 35.6
+        }
+      ]
+    },
+    {
+      "fn": "resolveRaceResults",
+      "input": {
+        "overrides": [
+          {"activityId": "demo-race-half", "setAt": "2026-07-09T00:00:00Z", "verdict": "rejected"},
+          {"activityId": "demo-hist-3", "setAt": "2026-07-09T00:00:00Z", "verdict": "confirmed"},
+          {"activityId": "unknown", "setAt": "2026-07-09T00:00:00Z", "verdict": "confirmed"}
+        ],
+        "results": [
+          {
+            "activityId": "demo-race-parkrun",
+            "date": "2026-06-13",
+            "detectedAt": "2026-07-09T00:00:00Z",
+            "distance": 5000,
+            "elapsedTime": 1235,
+            "isRace": true,
+            "movingTime": 1230,
+            "name": "Saturday parkrun",
+            "reasons": ["Name suggests a race (parkrun)", "Distance 5.00 km is within 2% of a 5k", "Effort VDOT 48.4 is 113% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+            "score": 0.95,
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-13T00:00:00.000Z",
+            "vdot": 48.4
+          },
+          {
+            "activityId": "demo-race-half",
+            "date": "2026-06-28",
+            "detectedAt": "2026-07-09T00:00:00Z",
+            "distance": 21097.5,
+            "elapsedTime": 5765,
+            "isRace": true,
+            "movingTime": 5760,
+            "name": "City Half Marathon",
+            "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 98% of the 56-day best (48.4)", "Average HR 168 is 102% of LTHR (165): race effort for a 96-minute effort", "Weekend-morning start (Sun 07:30)", "Barely stopped: elapsed time within 2% of moving time"],
+            "score": 0.95,
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-28T00:00:00.000Z",
+            "vdot": 47.3
+          },
+          {
+            "activityId": "demo-hist-3",
+            "date": "2026-05-28",
+            "detectedAt": "2026-07-09T00:00:00Z",
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "isRace": false,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "reasons": ["Effort VDOT 42.7 is 114% of the 56-day best (37.4)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+            "score": 0.4,
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-28T00:00:00.000Z",
+            "vdot": 42.7
+          }
+        ]
+      },
+      "name": "overrides always win; unknown ids ignored",
+      "output": [
+        {
+          "activityId": "demo-race-parkrun",
+          "date": "2026-06-13",
+          "decidedBy": "scorer",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "detectedIsRace": true,
+          "distance": 5000,
+          "elapsedTime": 1235,
+          "isRace": true,
+          "movingTime": 1230,
+          "name": "Saturday parkrun",
+          "reasons": ["Name suggests a race (parkrun)", "Distance 5.00 km is within 2% of a 5k", "Effort VDOT 48.4 is 113% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.95,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-13T00:00:00.000Z",
+          "vdot": 48.4
+        },
+        {
+          "activityId": "demo-race-half",
+          "date": "2026-06-28",
+          "decidedBy": "user",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "detectedIsRace": true,
+          "distance": 21097.5,
+          "elapsedTime": 5765,
+          "isRace": false,
+          "movingTime": 5760,
+          "name": "City Half Marathon",
+          "override": "rejected",
+          "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 98% of the 56-day best (48.4)", "Average HR 168 is 102% of LTHR (165): race effort for a 96-minute effort", "Weekend-morning start (Sun 07:30)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.95,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-28T00:00:00.000Z",
+          "vdot": 47.3
+        },
+        {
+          "activityId": "demo-hist-3",
+          "date": "2026-05-28",
+          "decidedBy": "user",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "detectedIsRace": false,
+          "distance": 6000,
+          "elapsedTime": 1656,
+          "isRace": true,
+          "movingTime": 1656,
+          "name": "Tempo Run",
+          "override": "confirmed",
+          "reasons": ["Effort VDOT 42.7 is 114% of the 56-day best (37.4)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.4,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-05-28T00:00:00.000Z",
+          "vdot": 42.7
+        }
+      ]
+    },
+    {
+      "fn": "resolveRaceResults",
+      "input": {
+        "overrides": [],
+        "results": [
+          {
+            "activityId": "demo-race-parkrun",
+            "date": "2026-06-13",
+            "detectedAt": "2026-07-09T00:00:00Z",
+            "distance": 5000,
+            "elapsedTime": 1235,
+            "isRace": true,
+            "movingTime": 1230,
+            "name": "Saturday parkrun",
+            "reasons": ["Name suggests a race (parkrun)", "Distance 5.00 km is within 2% of a 5k", "Effort VDOT 48.4 is 113% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+            "score": 0.95,
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-13T00:00:00.000Z",
+            "vdot": 48.4
+          },
+          {
+            "activityId": "demo-race-half",
+            "date": "2026-06-28",
+            "detectedAt": "2026-07-09T00:00:00Z",
+            "distance": 21097.5,
+            "elapsedTime": 5765,
+            "isRace": true,
+            "movingTime": 5760,
+            "name": "City Half Marathon",
+            "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 98% of the 56-day best (48.4)", "Average HR 168 is 102% of LTHR (165): race effort for a 96-minute effort", "Weekend-morning start (Sun 07:30)", "Barely stopped: elapsed time within 2% of moving time"],
+            "score": 0.95,
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-06-28T00:00:00.000Z",
+            "vdot": 47.3
+          },
+          {
+            "activityId": "demo-hist-3",
+            "date": "2026-05-28",
+            "detectedAt": "2026-07-09T00:00:00Z",
+            "distance": 6000,
+            "elapsedTime": 1656,
+            "isRace": false,
+            "movingTime": 1656,
+            "name": "Tempo Run",
+            "reasons": ["Effort VDOT 42.7 is 114% of the 56-day best (37.4)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+            "score": 0.4,
+            "source": "manual",
+            "sportType": "run",
+            "startDate": "2026-05-28T00:00:00.000Z",
+            "vdot": 42.7
+          }
+        ]
+      },
+      "name": "no overrides -> scorer verdicts",
+      "output": [
+        {
+          "activityId": "demo-race-parkrun",
+          "date": "2026-06-13",
+          "decidedBy": "scorer",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "detectedIsRace": true,
+          "distance": 5000,
+          "elapsedTime": 1235,
+          "isRace": true,
+          "movingTime": 1230,
+          "name": "Saturday parkrun",
+          "reasons": ["Name suggests a race (parkrun)", "Distance 5.00 km is within 2% of a 5k", "Effort VDOT 48.4 is 113% of the 56-day best (42.7)", "Average HR 176 is 107% of LTHR (165): race effort for a 21-minute effort", "Weekend-morning start (Sat 09:00)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.95,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-13T00:00:00.000Z",
+          "vdot": 48.4
+        },
+        {
+          "activityId": "demo-race-half",
+          "date": "2026-06-28",
+          "decidedBy": "scorer",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "detectedIsRace": true,
+          "distance": 21097.5,
+          "elapsedTime": 5765,
+          "isRace": true,
+          "movingTime": 5760,
+          "name": "City Half Marathon",
+          "reasons": ["Name suggests a race (marathon, half)", "Distance 21.10 km is within 2% of a half marathon", "Effort VDOT 47.3 is 98% of the 56-day best (48.4)", "Average HR 168 is 102% of LTHR (165): race effort for a 96-minute effort", "Weekend-morning start (Sun 07:30)", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.95,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-06-28T00:00:00.000Z",
+          "vdot": 47.3
+        },
+        {
+          "activityId": "demo-hist-3",
+          "date": "2026-05-28",
+          "decidedBy": "scorer",
+          "detectedAt": "2026-07-09T00:00:00Z",
+          "detectedIsRace": false,
+          "distance": 6000,
+          "elapsedTime": 1656,
+          "isRace": false,
+          "movingTime": 1656,
+          "name": "Tempo Run",
+          "reasons": ["Effort VDOT 42.7 is 114% of the 56-day best (37.4)", "Average HR 172 is 104% of LTHR (165): race effort for a 28-minute effort", "Barely stopped: elapsed time within 2% of moving time"],
+          "score": 0.4,
+          "source": "manual",
+          "sportType": "run",
+          "startDate": "2026-05-28T00:00:00.000Z",
+          "vdot": 42.7
+        }
+      ]
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-06-20", "isRace": true, "vdot": 47.3}
+        ]
+      },
+      "name": "race beats the anchor -> recalibrate",
+      "output": {
+        "activityId": "a",
+        "date": "2026-06-20",
+        "fromVdot": 45,
+        "thresholdSpeedMps": 3.746,
+        "vdot": 47.3
+      }
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-06-20", "isRace": true, "vdot": 46.1},
+          {"activityId": "b", "date": "2026-07-04", "isRace": true, "vdot": 48.4},
+          {"activityId": "c", "date": "2026-07-01", "isRace": true, "vdot": 47}
+        ]
+      },
+      "name": "best of several recent races wins",
+      "output": {
+        "activityId": "b",
+        "date": "2026-07-04",
+        "fromVdot": 45,
+        "thresholdSpeedMps": 3.817,
+        "vdot": 48.4
+      }
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 50,
+          "weightKg": 70
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-04", "isRace": true, "vdot": 48.4}
+        ]
+      },
+      "name": "race does not beat the anchor -> null",
+      "output": null
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-04", "isRace": true, "vdot": 45.04}
+        ]
+      },
+      "name": "equal after rounding -> null",
+      "output": null
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-04-01", "isRace": true, "vdot": 52}
+        ]
+      },
+      "name": "older than the window -> null",
+      "output": null
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-20", "isRace": true, "vdot": 52}
+        ]
+      },
+      "name": "dated after asOf -> null",
+      "output": null
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-04", "isRace": false, "vdot": 52}
+        ]
+      },
+      "name": "not a race (rejected) -> null",
+      "output": null
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-04", "isRace": true, "vdot": 0}
+        ]
+      },
+      "name": "untrusted pace (vdot 0) -> null",
+      "output": null
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "female",
+          "injuryHistory": [],
+          "lthr": 172,
+          "maxHr": 192,
+          "medicalClearance": false,
+          "restingHr": 52,
+          "sex": "female",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric"
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-04", "isRace": true, "vdot": 60}
+        ]
+      },
+      "name": "threshold-only profile: anchor VDOT derived from speed",
+      "output": {
+        "activityId": "a",
+        "date": "2026-07-04",
+        "fromVdot": 45,
+        "thresholdSpeedMps": 4.543,
+        "vdot": 60
+      }
+    },
+    {
+      "fn": "recalibrateAnchorsFromRaces",
+      "input": {
+        "asOfDate": "2026-07-09T00:00:00Z",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "empty",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        },
+        "races": [
+          {"activityId": "a", "date": "2026-07-04", "isRace": true, "vdot": 40}
+        ]
+      },
+      "name": "empty profile: any race recalibrates",
+      "output": {
+        "activityId": "a",
+        "date": "2026-07-04",
+        "fromVdot": 0,
+        "thresholdSpeedMps": 3.273,
+        "vdot": 40
+      }
+    },
+    {
+      "fn": "currentAnchorVdot",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        }
+      },
+      "name": "vdot set",
+      "output": 45
+    },
+    {
+      "fn": "currentAnchorVdot",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "female",
+          "injuryHistory": [],
+          "lthr": 172,
+          "maxHr": 192,
+          "medicalClearance": false,
+          "restingHr": 52,
+          "sex": "female",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric"
+        }
+      },
+      "name": "threshold only",
+      "output": 45.02267272727273
+    },
+    {
+      "fn": "currentAnchorVdot",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "empty",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        }
+      },
+      "name": "nothing known",
+      "output": 0
+    }
+  ],
+  "meta": {
+    "caseCount": 28,
+    "description": "Race detection (RACE-011): the weighted scorer, override resolution and anchor recalibration.",
+    "formatVersion": 1,
+    "functions": {
+      "currentAnchorVdot": "packages/core/src/science/race.ts",
+      "detectRace": "packages/core/src/science/race.ts",
+      "detectRaceResults": "packages/core/src/science/race.ts",
+      "recalibrateAnchorsFromRaces": "packages/core/src/science/race.ts",
+      "resolveRaceResults": "packages/core/src/science/race.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Weights: flag 0.6, name strong 0.25 / weak 0.1, distance 0.2, vdot >= 97% of 56-day best 0.2 / >= 94% 0.1, intensity 0.15, gap 0.05, weekend morning 0.1. Score = min(1, sum) toFixed(3); isRace = score >= 0.5.", "Reasons/signals are sorted by weight descending; ties keep the order flag, name, distance, vdot, intensity, gap, weekend. Reason strings are part of the contract.", "Treadmill (trainer or treadmill_run) and manual activities skip distance, vdot and pace-intensity; vdot output is 0 for them. Non-run sports score 0 with no reasons.", "Weekday/hour come from startDateLocal chars (no timezone math); a missing startDateLocal means no weekend signal.", "detectRaceResults keeps runs with isRace, score >= 0.3, or an override; sorted by startDate then activityId.", "Inputs use the RACE-010 Activity fields (isRaceFlagged, stravaWorkoutType), which the Kotlin model does not have yet: porting this file is RACE-016."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
