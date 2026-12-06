@@ -30,6 +30,7 @@ import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
@@ -75,6 +76,7 @@ fun ActivitiesScreen(
                 state.months.isEmpty() -> EmptyState(
                     title = stringResource(R.string.runs_empty_title),
                     message = stringResource(R.string.runs_empty_message),
+                    art = StrideArt.RunningShoe,
                     modifier = Modifier.padding(padding)
                 )
 

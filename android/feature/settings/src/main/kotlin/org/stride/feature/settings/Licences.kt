@@ -35,7 +35,12 @@ val LICENCES = listOf(
     OpenSourceLicence("Hilt and Dagger", "Apache License 2.0", "https://dagger.dev/hilt/"),
     OpenSourceLicence("OkHttp and Okio", "Apache License 2.0", "https://square.github.io/okhttp/"),
     OpenSourceLicence("Tink", "Apache License 2.0", "https://developers.google.com/tink"),
-    OpenSourceLicence("Vico charts", "Apache License 2.0", "https://github.com/patrykandpatrick/vico")
+    OpenSourceLicence("Vico charts", "Apache License 2.0", "https://github.com/patrykandpatrick/vico"),
+    // Brand kit assets (RACE-001/004): bundled fonts, icons and illustrations.
+    OpenSourceLicence("Inter typeface", "SIL Open Font License 1.1", "https://github.com/rsms/inter"),
+    OpenSourceLicence("Barlow Condensed typeface", "SIL Open Font License 1.1", "https://github.com/jpt/barlow"),
+    OpenSourceLicence("Phosphor Icons", "MIT License", "https://phosphoricons.com"),
+    OpenSourceLicence("Microsoft Fluent Emoji", "MIT License", "https://github.com/microsoft/fluentui-emoji")
 )
 
 @Composable

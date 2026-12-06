@@ -53,8 +53,9 @@ Screenshots must be identical on every machine, so the inputs are pinned:
   qualifiers must keep the `en-rGB-` prefix.
 - **Graphics:** `robolectric.graphicsMode=NATIVE` and `pixelCopyRenderMode=hardware`,
   set for every test task by the convention plugin.
-- **Fonts:** the platform default font bundled with Robolectric's android-all jar — no
-  downloadable fonts.
+- **Fonts:** Inter and Barlow Condensed, bundled as `res/font` in `core:designsystem` (RACE-004),
+  so text renders identically everywhere — never downloadable fonts. Text outside `StrideTheme`
+  falls back to the platform default font in Robolectric's android-all jar.
 - **Data:** the deterministic demo dataset and `FakeStrideClock` (2026-11-01T07:00Z).
 
 Baselines are recorded on **Linux x86_64 (CI)**. Other platforms may render

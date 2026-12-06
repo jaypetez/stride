@@ -104,7 +104,9 @@ class AboutTextTest {
         val names = LICENCES.joinToString(" ") { it.name + " " + it.licence }
         listOf(
             "Garmin FIT SDK", "FIT Protocol License", "Jetpack Compose", "Kotlin", "kotlinx", "Hilt", "Dagger",
-            "OkHttp", "Tink", "Room", "WorkManager", "DataStore"
+            "OkHttp", "Tink", "Room", "WorkManager", "DataStore",
+            // RACE-004: the bundled brand fonts, icons and art.
+            "Inter", "Barlow Condensed", "SIL Open Font License", "Phosphor Icons", "Fluent Emoji"
         ).forEach { assertTrue(names.contains(it), "licences must list $it") }
     }
 }

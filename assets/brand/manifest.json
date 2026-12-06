@@ -84,11 +84,15 @@
       "upstreamRef": "v2.0.8 (d42782b2abe747d904b971ccab48b182a1455f86)",
       "license": "MIT",
       "licenseFile": "icons/phosphor/LICENSE",
-      "notes": "Regular weight SVGs from assets/regular/, unmodified (fill=\"currentColor\").",
+      "notes": "Regular weight SVGs from assets/regular/ and, for the selected state of the Android navigation, fill weight SVGs (*-fill.svg) from assets/fill/, unmodified (fill=\"currentColor\").",
       "files": [
         {
           "path": "icons/phosphor/LICENSE",
           "sha256": "b5b1f1da112d18ea2147decfd48ddc1bf2b5aeb6c265381579340e95b15a2bb2"
+        },
+        {
+          "path": "icons/phosphor/calendar-fill.svg",
+          "sha256": "71c7fb2e276cb81b6f396869a10c8c2f78d96fa778837ea0aed9a3eb7c97431e"
         },
         {
           "path": "icons/phosphor/calendar.svg",
@@ -97,6 +101,10 @@
         {
           "path": "icons/phosphor/fire.svg",
           "sha256": "1b51020c2c8bc045e707453553753daeda2afc754375f93344d97898774a0234"
+        },
+        {
+          "path": "icons/phosphor/heartbeat-fill.svg",
+          "sha256": "b39686999b16343c2dc6045d68c9f8d52e8c362af002743c3e3ddb1860c1e537"
         },
         {
           "path": "icons/phosphor/heartbeat.svg",
@@ -123,6 +131,10 @@
           "sha256": "76f5e16efb2333fb42f40d5685c2d3b0bb037597fa8253ee1974dfece3514f44"
         },
         {
+          "path": "icons/phosphor/person-simple-run-fill.svg",
+          "sha256": "e9a3605d41189fb552032bb391db5d862ef07c21464c2c27e847d86126a3d8db"
+        },
+        {
           "path": "icons/phosphor/person-simple-run.svg",
           "sha256": "d76c07e6727db0dbcf3eb83a6b9a360940096ca8fcf396f11469c7053dac2bda"
         },
@@ -133,6 +145,10 @@
         {
           "path": "icons/phosphor/sneaker.svg",
           "sha256": "9a8c0e818c23e5e62db2344cabc9a90a3e719627f739803d16ccc9d2284da28a"
+        },
+        {
+          "path": "icons/phosphor/sun-fill.svg",
+          "sha256": "343fb225b7f7dddd7b6b80e1cec533cf7839da96e0513c6da40e88dd24306154"
         },
         {
           "path": "icons/phosphor/sun.svg",
@@ -149,6 +165,14 @@
         {
           "path": "icons/phosphor/trophy.svg",
           "sha256": "1b6955c7aedf21c1ffae0b993877927c4ca085267c429ca32cb81bb0622bcb13"
+        },
+        {
+          "path": "icons/phosphor/user-fill.svg",
+          "sha256": "9e011a83732426181c4e18ebfe0322635ed7a222ccd572072b1233a91f88fd0b"
+        },
+        {
+          "path": "icons/phosphor/user.svg",
+          "sha256": "787434f7fef95f20e137d309d3c6b8b471548c55c9dfc137ae10625d70959d11"
         }
       ]
     },

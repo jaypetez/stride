@@ -28,38 +28,41 @@ data class StrideColors(
     val zones: List<Color> get() = listOf(zone1, zone2, zone3, zone4, zone5)
 }
 
+// Night track chart tokens (assets/brand/tokens.json chart.light / chart.dark). Every colour
+// reaches 3:1 on the background and card surfaces; positive and warning are also used for
+// body text and reach 4.5:1 (ContrastTest).
 internal val LightStrideColors = StrideColors(
-    zone1 = Color(0xFF8E9BB0),
-    zone2 = Color(0xFF2F9E6E),
-    zone3 = Color(0xFFE0A100),
-    zone4 = Color(0xFFE8642C),
-    zone5 = Color(0xFFD02B4A),
-    fitness = Color(0xFF1F5AE0),
-    fatigue = Color(0xFFD9468C),
-    form = Color(0xFFE0A100),
-    fresh = Color(0xFF0E8A73),
-    neutral = Color(0xFF5B6475),
-    productive = Color(0xFF1F5AE0),
-    overreaching = Color(0xFFC62828),
-    positive = Color(0xFF1B7F4B),
-    warning = Color(0xFF9A5B00)
+    zone1 = Navy400,
+    zone2 = Cyan600,
+    zone3 = Lime700,
+    zone4 = Amber700,
+    zone5 = Danger600,
+    fitness = Cyan600,
+    fatigue = Pink600,
+    form = Lime700,
+    fresh = Cyan600,
+    neutral = Navy400,
+    productive = Lime700,
+    overreaching = Danger600,
+    positive = Lime800,
+    warning = Amber800
 )
 
 internal val DarkStrideColors = StrideColors(
-    zone1 = Color(0xFFA9B4C6),
-    zone2 = Color(0xFF5CD39C),
-    zone3 = Color(0xFFFFC94A),
-    zone4 = Color(0xFFFF8A57),
-    zone5 = Color(0xFFFF6B85),
-    fitness = Color(0xFF8FAEFF),
-    fatigue = Color(0xFFFF8AC0),
-    form = Color(0xFFFFC94A),
-    fresh = Color(0xFF5FE0C4),
-    neutral = Color(0xFFB3BAC7),
-    productive = Color(0xFF8FAEFF),
-    overreaching = Color(0xFFFF8A80),
-    positive = Color(0xFF7BE0A6),
-    warning = Color(0xFFFFC46B)
+    zone1 = Navy300,
+    zone2 = Cyan400,
+    zone3 = Lime400,
+    zone4 = Amber500,
+    zone5 = Danger400,
+    fitness = Cyan400,
+    fatigue = Pink400,
+    form = Lime400,
+    fresh = Cyan400,
+    neutral = Navy300,
+    productive = Lime400,
+    overreaching = Danger400,
+    positive = Lime400,
+    warning = Amber400
 )
 
 val LocalStrideColors = staticCompositionLocalOf { LightStrideColors }

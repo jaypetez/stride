@@ -40,6 +40,8 @@ import org.stride.core.designsystem.component.StatTile
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.icon.StrideArt
+import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityMetrics
@@ -98,6 +100,7 @@ fun ActivityDetailScreen(
                 detail == null -> EmptyState(
                     title = stringResource(R.string.run_not_found_title),
                     message = stringResource(R.string.run_not_found_message),
+                    art = StrideArt.PersonRunning,
                     modifier = Modifier.padding(padding)
                 )
 
@@ -139,22 +142,32 @@ private fun HeaderStats(detail: ActivityDetail, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         val res = LocalResources.current
+
+        fun tile(@StringRes label: Int, value: String, unit: String?, icon: StrideIcon) =
+            HeaderTile(res.getString(label), value, unit, icon)
+
         val tiles = buildList {
-            add(Triple(res.getString(R.string.run_distance), Format.distance(a.distanceM, units), Format.distanceUnit(units)))
-            add(Triple(res.getString(R.string.run_time), Format.duration(a.movingTimeSec ?: a.durationSec), null))
-            add(Triple(res.getString(R.string.run_pace), Format.pace(a.avgSpeedMps, units), Format.paceUnit(units)))
-            a.avgHr?.let { add(Triple(res.getString(R.string.run_avg_hr), Format.number(it, 0), res.getString(R.string.run_bpm))) }
-            a.elevationGainM?.let { add(Triple(res.getString(R.string.run_elevation), Format.elevation(it, units), null)) }
-            a.avgCadenceSpm?.let { add(Triple(res.getString(R.string.run_cadence), Format.number(it, 0), res.getString(R.string.run_spm))) }
+            add(tile(R.string.run_distance, Format.distance(a.distanceM, units), Format.distanceUnit(units), StrideIcon.Path))
+            add(tile(R.string.run_time, Format.duration(a.movingTimeSec ?: a.durationSec), null, StrideIcon.Timer))
+            add(tile(R.string.run_pace, Format.pace(a.avgSpeedMps, units), Format.paceUnit(units), StrideIcon.SneakerMove))
+            a.avgHr?.let { add(tile(R.string.run_avg_hr, Format.number(it, 0), res.getString(R.string.run_bpm), StrideIcon.Heartbeat)) }
+            a.elevationGainM?.let { add(tile(R.string.run_elevation, Format.elevation(it, units), null, StrideIcon.Mountains)) }
+            a.avgCadenceSpm?.let {
+                add(tile(R.string.run_cadence, Format.number(it, 0), res.getString(R.string.run_spm), StrideIcon.Sneaker))
+            }
         }
         tiles.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (label, value, unit) -> StatTile(label = label, value = value, unit = unit, modifier = Modifier.weight(1f)) }
+                row.forEach { t ->
+                    StatTile(label = t.label, value = t.value, unit = t.unit, icon = t.icon, modifier = Modifier.weight(1f))
+                }
                 repeat(3 - row.size) { Box(modifier = Modifier.weight(1f)) }
             }
         }
     }
 }
+
+private data class HeaderTile(val label: String, val value: String, val unit: String?, val icon: StrideIcon)
 
 @Composable
 private fun LoadCard(metrics: ActivityMetrics, modifier: Modifier = Modifier) {
@@ -168,6 +181,7 @@ private fun LoadCard(metrics: ActivityMetrics, modifier: Modifier = Modifier) {
                 label = stringResource(R.string.run_load),
                 value = Format.number(metrics.load, 0),
                 caption = stringResource(metrics.loadMethod.shortLabelRes()),
+                icon = StrideIcon.Fire,
                 modifier = Modifier.weight(1f)
             )
             metrics.intensityFactor?.let {
@@ -175,6 +189,7 @@ private fun LoadCard(metrics: ActivityMetrics, modifier: Modifier = Modifier) {
                     label = stringResource(R.string.run_intensity),
                     value = Format.number(it, 2),
                     caption = stringResource(R.string.run_intensity_caption),
+                    icon = StrideIcon.Lightning,
                     modifier = Modifier.weight(1f)
                 )
             }

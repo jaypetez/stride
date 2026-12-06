@@ -35,6 +35,7 @@ import org.stride.app.navigation.StrideNavigationState
 import org.stride.app.navigation.TopLevelDestination
 import org.stride.app.navigation.rememberStrideNavigationState
 import org.stride.core.designsystem.component.DemoBanner
+import org.stride.core.designsystem.icon.vector
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.OnboardingRoute
@@ -101,7 +102,7 @@ fun StrideApp(
                         onClick = { navigationState.select(destination) },
                         icon = {
                             Icon(
-                                imageVector = if (selected) destination.selectedIcon else destination.icon,
+                                imageVector = (if (selected) destination.selectedIcon else destination.icon).vector,
                                 contentDescription = null
                             )
                         },

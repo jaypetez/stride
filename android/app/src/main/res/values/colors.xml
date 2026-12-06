@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="stride_background">#FFFAF8FF</color>
-    <color name="ic_launcher_background">#FF1F5AE0</color>
+    <!-- Night track light `bg` (assets/brand/tokens.json): the pre-Compose window background. -->
+    <color name="stride_background">#FFF6F8FB</color>
+    <!-- Night track dark `bg`: the splash screen is always the brand's night track. -->
+    <color name="stride_splash_background">#FF0B1220</color>
 </resources>

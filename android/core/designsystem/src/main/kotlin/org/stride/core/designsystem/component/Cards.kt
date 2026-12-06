@@ -1,14 +1,16 @@
 package org.stride.core.designsystem.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.stride.core.designsystem.icon.StrideIcon
+import org.stride.core.designsystem.icon.vector
+import org.stride.core.designsystem.theme.StatValueTextStyle
 
 /** A titled surface that groups related content on a screen. */
 @Composable
@@ -29,6 +34,8 @@ fun StrideCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    // Night track cards are flat surfaces outlined with the `border` token.
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     val body: @Composable ColumnScope.() -> Unit = {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null || trailing != null) {
@@ -54,13 +61,16 @@ fun StrideCard(
         }
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, content = body)
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
     } else {
-        Card(modifier = modifier.fillMaxWidth(), colors = colors, content = body)
+        Card(modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
     }
 }
 
-/** A single headline metric with label, value, unit and optional caption. */
+/**
+ * A single headline metric: an optional [icon] and label, the value in Barlow Condensed with
+ * its unit, and an optional caption. The icon takes the [accent] colour when one is given.
+ */
 @Composable
 fun StatTile(
     label: String,
@@ -68,24 +78,36 @@ fun StatTile(
     modifier: Modifier = Modifier,
     unit: String? = null,
     caption: String? = null,
-    accent: Color = Color.Unspecified
+    accent: Color = Color.Unspecified,
+    icon: StrideIcon? = null
 ) {
-    ElevatedCard(
+    Card(
         modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon.vector,
+                        contentDescription = null,
+                        tint = if (accent == Color.Unspecified) MaterialTheme.colorScheme.primary else accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = label.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = StatValueTextStyle,
                     color = if (accent == Color.Unspecified) MaterialTheme.colorScheme.onSurface else accent,
                     maxLines = 1
                 )
@@ -94,7 +116,7 @@ fun StatTile(
                         text = unit,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 3.dp)
+                        modifier = Modifier.padding(bottom = 5.dp)
                     )
                 }
             }

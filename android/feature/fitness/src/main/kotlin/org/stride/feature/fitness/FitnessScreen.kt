@@ -47,6 +47,7 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.science.model.HrZone
@@ -91,6 +92,7 @@ fun FitnessScreen(
                 state.isEmpty || insights == null -> EmptyState(
                     title = stringResource(R.string.fitness_empty_title),
                     message = stringResource(R.string.fitness_empty_message),
+                    art = StrideArt.Fire,
                     modifier = Modifier.padding(padding)
                 )
 
