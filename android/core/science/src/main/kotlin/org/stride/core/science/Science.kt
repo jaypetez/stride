@@ -6,6 +6,9 @@ package org.stride.core.science
  * `contracts/science-golden/`.
  */
 object Science {
-    /** Bumped whenever the port changes in a way that requires recomputing stored metrics. */
-    const val ENGINE_VERSION = 1
+    /**
+     * Bumped whenever the port changes in a way that requires recomputing stored metrics.
+     * 2: race results and the PR ledger (RACE-016), filled for existing runs by a full recompute.
+     */
+    const val ENGINE_VERSION = 2
 }

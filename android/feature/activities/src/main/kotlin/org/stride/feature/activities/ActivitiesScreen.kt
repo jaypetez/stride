@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -20,8 +23,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,9 +37,13 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideArt
+import org.stride.core.designsystem.icon.StrideArtImage
+import org.stride.core.designsystem.icon.StrideIcon
+import org.stride.core.designsystem.icon.vector
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.RacesRoute
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
@@ -48,6 +58,7 @@ fun ActivitiesRoute(modifier: Modifier = Modifier, viewModel: ActivitiesViewMode
         state = state,
         onOpenActivity = { navigator.navigate(ActivityDetailRoute(it)) },
         onRetry = viewModel::retry,
+        onOpenRaces = { navigator.navigate(RacesRoute) },
         modifier = modifier
     )
 }
@@ -59,10 +70,23 @@ fun ActivitiesScreen(
     state: ActivitiesUiState,
     onOpenActivity: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onOpenRaces: () -> Unit = {}
 ) {
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
-        Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = stringResource(R.string.runs_title)) }) { padding ->
+        Scaffold(
+            modifier = modifier,
+            topBar = {
+                StrideTopAppBar(
+                    title = stringResource(R.string.runs_title),
+                    actions = {
+                        IconButton(onClick = onOpenRaces) {
+                            Icon(imageVector = StrideIcon.Trophy.vector, contentDescription = stringResource(R.string.runs_open_races))
+                        }
+                    }
+                )
+            }
+        ) { padding ->
             when {
                 state.loadFailed -> ErrorState(
                     title = stringResource(CoreUiR.string.load_error_title),
@@ -97,7 +121,11 @@ fun ActivitiesScreen(
                             )
                         }
                         items(month.activities, key = { it.activity.id }, contentType = { "activity" }) { item ->
-                            ActivityRow(item = item, onClick = { onOpenActivity(item.activity.id) })
+                            ActivityRow(
+                                item = item,
+                                isRace = item.activity.id in state.raceIds,
+                                onClick = { onOpenActivity(item.activity.id) }
+                            )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
@@ -108,7 +136,7 @@ fun ActivitiesScreen(
 }
 
 @Composable
-private fun ActivityRow(item: ActivityWithMetrics, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ActivityRow(item: ActivityWithMetrics, isRace: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val a = item.activity
     Column(
@@ -118,7 +146,8 @@ private fun ActivityRow(item: ActivityWithMetrics, onClick: () -> Unit, modifier
             .padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (isRace) RaceBadge()
             Text(
                 text = a.name,
                 style = MaterialTheme.typography.titleMedium,
@@ -138,6 +167,24 @@ private fun ActivityRow(item: ActivityWithMetrics, onClick: () -> Unit, modifier
             if (a.sport.isRun) Metric(Format.paceWithUnit(a.avgSpeedMps, units))
             item.metrics?.let { Metric(stringResource(R.string.runs_load, Format.number(it.load, 0))) }
         }
+    }
+}
+
+/** The medal on a run that was a race (RACE-016); TalkBack reads "Race". */
+@Composable
+internal fun RaceBadge(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.runs_race_badge)
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(start = 2.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
+            .clearAndSetSemantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        StrideArtImage(art = StrideArt.SportsMedal, size = 18.dp)
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
     }
 }
 

@@ -5,16 +5,21 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.stride.core.database.dao.ActivityDao
+import org.stride.core.database.dao.BestEffortDao
 import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
+import org.stride.core.database.dao.RaceDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
 import org.stride.core.database.entity.ActivityEntity
 import org.stride.core.database.entity.ActivityMetricsEntity
+import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
+import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -26,9 +31,12 @@ import org.stride.core.database.entity.SyncStateEntity
         DailyWellnessEntity::class,
         ActivityMetricsEntity::class,
         DailyLoadEntity::class,
-        SyncStateEntity::class
+        SyncStateEntity::class,
+        RaceResultEntity::class,
+        RaceOverrideEntity::class,
+        BestEffortEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -43,6 +51,10 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun metricsDao(): MetricsDao
 
     abstract fun syncStateDao(): SyncStateDao
+
+    abstract fun raceDao(): RaceDao
+
+    abstract fun bestEffortDao(): BestEffortDao
 
     companion object {
         const val NAME = "stride.db"
@@ -59,5 +71,33 @@ abstract class StrideDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE activity ADD COLUMN is_race_flagged INTEGER NOT NULL DEFAULT 0")
             }
         }
+
+        /**
+         * v2 → v3 (RACE-016): race results, the user's race overrides and the PR ledger. All three start
+         * empty; the next recompute scores existing runs and fills them.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_2_3_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /** The create statements from the exported 3.json, so a migrated schema matches a fresh install. */
+        private val MIGRATION_2_3_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `race_result` (`activity_id` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`start_date` TEXT NOT NULL, `start_epoch_sec` INTEGER NOT NULL, `name` TEXT NOT NULL, `sport` TEXT NOT NULL, " +
+                "`distance_m` REAL NOT NULL, `moving_time_sec` REAL NOT NULL, `elapsed_time_sec` REAL NOT NULL, " +
+                "`vdot` REAL NOT NULL, `score` REAL NOT NULL, `is_race` INTEGER NOT NULL, `reasons` TEXT NOT NULL, " +
+                "`detected_at` TEXT NOT NULL, PRIMARY KEY(`activity_id`), FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )",
+            "CREATE INDEX IF NOT EXISTS `index_race_result_start_epoch_sec` ON `race_result` (`start_epoch_sec`)",
+            "CREATE TABLE IF NOT EXISTS `race_override` (`activity_id` INTEGER NOT NULL, `verdict` TEXT NOT NULL, " +
+                "`set_at` TEXT NOT NULL, PRIMARY KEY(`activity_id`))",
+            "CREATE TABLE IF NOT EXISTS `best_effort` (`activity_id` INTEGER NOT NULL, `distance` TEXT NOT NULL, " +
+                "`meters` REAL NOT NULL, `time_sec` REAL NOT NULL, `activity_name` TEXT NOT NULL, `date` TEXT NOT NULL, " +
+                "`start_date` TEXT NOT NULL, `start_offset_sec` REAL, PRIMARY KEY(`activity_id`, `distance`), " +
+                "FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            "CREATE INDEX IF NOT EXISTS `index_best_effort_distance` ON `best_effort` (`distance`)"
+        )
     }
 }

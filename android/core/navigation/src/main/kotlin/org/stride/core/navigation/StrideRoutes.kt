@@ -42,6 +42,10 @@ data class CoachRoute(val activityId: Long? = null) : NavKey
 @Serializable
 data object LicencesRoute : NavKey
 
+/** Runs → Races & records (RACE-016): races with confirm/reject, and personal records. */
+@Serializable
+data object RacesRoute : NavKey
+
 /** Settings → Edit profile (MVP-021). */
 @Serializable
 data object ProfileEditRoute : NavKey

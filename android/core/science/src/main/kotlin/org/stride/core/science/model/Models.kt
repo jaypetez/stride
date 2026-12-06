@@ -60,6 +60,10 @@ data class Activity(
     val trainer: Boolean = false,
     /** Manually entered: pace is not trusted. */
     val manual: Boolean = false,
+    /** Strava's raw `workout_type` (1 = race for runs). Not the planned-session [WorkoutType]. */
+    val stravaWorkoutType: Int? = null,
+    /** Whether the source marked this as a race (Garmin `eventType = race`, RACE-010). */
+    val isRaceFlagged: Boolean? = null,
     val streams: ActivityStreams? = null,
     val fetchedAt: String? = null
 )

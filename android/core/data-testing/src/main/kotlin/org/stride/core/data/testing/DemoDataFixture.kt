@@ -16,6 +16,7 @@ import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.FitnessRepository
+import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
@@ -44,6 +45,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val activities = ActivityRepository(holder)
     val wellness = WellnessRepository(holder)
     val fitness = FitnessRepository(holder)
+    val races = RaceRepository(holder, clock, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, dispatcher)
     val plans = PlanRepository(
         PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "${PlanRepository.FILE_NAME}.preferences_pb") },

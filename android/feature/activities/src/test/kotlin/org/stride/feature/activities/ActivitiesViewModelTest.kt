@@ -40,7 +40,7 @@ class ActivitiesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val total = fx.activities.observeActivities().first().size
-        ActivitiesViewModel(fx.activities, fx.prefs).uiState.test {
+        ActivitiesViewModel(fx.activities, fx.races, fx.prefs).uiState.test {
             val state = awaitWhere { !it.isLoading }
             val flat = state.months.flatMap { it.activities }
             assertEquals(total, flat.size)
@@ -78,7 +78,7 @@ class ActivitiesViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, _) = fx.flakyPrefs()
-        val vm = ActivitiesViewModel(fx.activities, flaky)
+        val vm = ActivitiesViewModel(fx.activities, fx.races, flaky)
         vm.uiState.test {
             assertTrue(awaitWhere { it.loadFailed }.months.isEmpty())
             vm.retry()

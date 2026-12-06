@@ -161,3 +161,84 @@ data class SyncStateEntity(
     @ColumnInfo(name = "backfill_complete") val backfillComplete: Boolean,
     @ColumnInfo(name = "last_success_epoch_sec") val lastSuccessEpochSec: Long?
 )
+
+/**
+ * The race scorer's output for one run (RACE-011/016): races, near-misses (score >= 0.3) and anything the
+ * user has overridden. [isRace] is the SCORER's verdict; a [RaceOverrideEntity] always wins over it.
+ * Rebuilt from the activities on every recompute.
+ */
+@Entity(
+    tableName = "race_result",
+    foreignKeys = [
+        ForeignKey(
+            entity = ActivityEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["activity_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("start_epoch_sec")]
+)
+data class RaceResultEntity(
+    @PrimaryKey @ColumnInfo(name = "activity_id") val activityId: Long,
+    /** Local calendar day of the start (YYYY-MM-DD). */
+    val date: String,
+    /** ISO-8601 UTC start. */
+    @ColumnInfo(name = "start_date") val startDate: String,
+    @ColumnInfo(name = "start_epoch_sec") val startEpochSec: Long,
+    val name: String,
+    val sport: String,
+    @ColumnInfo(name = "distance_m") val distanceM: Double,
+    @ColumnInfo(name = "moving_time_sec") val movingTimeSec: Double,
+    @ColumnInfo(name = "elapsed_time_sec") val elapsedTimeSec: Double,
+    /** Daniels VDOT of the effort; 0 when pace isn't trusted. */
+    val vdot: Double,
+    /** Scorer confidence, 0..1. */
+    val score: Double,
+    @ColumnInfo(name = "is_race") val isRace: Boolean,
+    /** Human-readable reasons, strongest first, newline-separated. */
+    val reasons: String,
+    @ColumnInfo(name = "detected_at") val detectedAt: String
+)
+
+/**
+ * The user's verdict on whether a run was a race: `confirmed` or `rejected`. Kept apart from the scorer's
+ * output (no foreign key) so it survives every recompute and re-sync; it always wins.
+ */
+@Entity(tableName = "race_override")
+data class RaceOverrideEntity(
+    @PrimaryKey @ColumnInfo(name = "activity_id") val activityId: Long,
+    val verdict: String,
+    @ColumnInfo(name = "set_at") val setAt: String
+)
+
+/**
+ * The PR ledger (RACE-013/016): one activity's fastest segment over one standard distance, from its streams.
+ * The PR table and its history are a pure fold over these rows plus the resolved race results.
+ */
+@Entity(
+    tableName = "best_effort",
+    primaryKeys = ["activity_id", "distance"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ActivityEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["activity_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("distance")]
+)
+data class BestEffortEntity(
+    @ColumnInfo(name = "activity_id") val activityId: Long,
+    /** The PR distance key: 400m, 1k, 1mi, 5k, 10k, half or marathon. */
+    val distance: String,
+    val meters: Double,
+    @ColumnInfo(name = "time_sec") val timeSec: Double,
+    @ColumnInfo(name = "activity_name") val activityName: String,
+    /** Local calendar day (YYYY-MM-DD). */
+    val date: String,
+    /** ISO-8601 UTC start of the activity. */
+    @ColumnInfo(name = "start_date") val startDate: String,
+    @ColumnInfo(name = "start_offset_sec") val startOffsetSec: Double?
+)

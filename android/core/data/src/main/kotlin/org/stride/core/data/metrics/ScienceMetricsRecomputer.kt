@@ -12,6 +12,7 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.entity.ActivityMetricsEntity
+import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
@@ -34,6 +35,7 @@ import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.pmc.buildPmcSeries
+import org.stride.core.science.race.activitySegmentEfforts
 import org.stride.core.science.vdot.vdotFromEffort
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.timeInHrZones
@@ -46,6 +48,9 @@ import org.stride.core.science.zones.timeInHrZones
  * - New or changed activities get load, HR zones, EF, decoupling and VDOT.
  * - The daily series is recomputed in memory (cheap) and rewritten from the
  *   earliest changed date onwards.
+ * - Recomputed runs with streams refresh their PR ledger rows (best efforts), and
+ *   every run is re-scored for races (RACE-016); the user's race overrides are
+ *   never touched here.
  * - A change in resolved anchors (profile edits or new estimates) or engine
  *   version triggers a full recompute.
  * - Runs on the Default dispatcher, serialised by a mutex, and is idempotent.
@@ -97,9 +102,11 @@ class ScienceMetricsRecomputer @Inject constructor(
         val fullRebuild = stale || fromDate == null || changedActivityIds == null
 
         val hrZones = resolveLthr(profile)?.let { computeHrZones(it, resolveMaxHr(profile)) }
+        val bestEfforts = mutableListOf<BestEffortEntity>()
         val computed = activities.filter { it.id in toCompute }.map { activity ->
             val streams = if (activity.hasStreams) db.streamDao().get(activity.id)?.toModel() else null
             val sci = activity.toScience(streams, clock.zone())
+            activitySegmentEfforts(sci).mapTo(bestEfforts) { it.toEntity() }
             val load = computeActivityLoad(sci, profile)
             val hr = sci.streams?.heartrate
             val zoneSeconds = if (hr != null && hrZones != null) {
@@ -134,7 +141,9 @@ class ScienceMetricsRecomputer @Inject constructor(
         // Daily loads from stored per-activity loads, bucketed by local date (mirrors toDailyLoads).
         val loadById = stored.mapValues { it.value.load } + computed.associate { it.activityId to it.load }
         val methodById = stored.mapValues { it.value.loadMethod } + computed.associate { it.activityId to it.loadMethod }
-        val dailyLoads = activities.groupBy { it.toScience(null, clock.zone()).startDateLocal!!.take(DATE_KEY_LENGTH) }
+        val summaries = activities.map { TimedActivity(it.startEpochSec, it.toScience(null, clock.zone())) }
+        val dateById = summaries.associate { it.activity.id.toLong() to it.activity.startDateLocal!!.take(DATE_KEY_LENGTH) }
+        val dailyLoads = activities.groupBy { dateById.getValue(it.id) }
             .toSortedMap()
             .map { (date, dayActivities) ->
                 DailyLoad(
@@ -164,9 +173,17 @@ class ScienceMetricsRecomputer @Inject constructor(
                 acwr = acwr?.acwr
             )
         }
+        val overriddenIds = db.raceDao().allOverrides().map { it.activityId.toString() }.toSet()
+        val byId = activities.associateBy { it.id }
+        val races = detectRaceResultsWindowed(summaries, profile, overriddenIds, clock.now().toString()).map { r ->
+            val activity = byId.getValue(r.activityId.toLong())
+            r.toEntity(startEpochSec = activity.startEpochSec, sport = activity.sport.name)
+        }
         db.withTransaction {
             db.metricsDao().upsertActivityMetrics(computed)
             db.metricsDao().replaceDailyLoadsFrom(writeFrom, rows)
+            db.bestEffortDao().replaceFor(computed.map { it.activityId }, bestEfforts)
+            db.raceDao().replaceResults(races)
         }
     }
 

@@ -53,6 +53,24 @@ import org.stride.core.science.pmc.buildPmcSeries
 import org.stride.core.science.pmc.ctlRampCap
 import org.stride.core.science.pmc.rampRatePerWeek
 import org.stride.core.science.pmc.toDailyLoads
+import org.stride.core.science.race.PersonalBestEffort
+import org.stride.core.science.race.PersonalRecords
+import org.stride.core.science.race.RaceAnchorRef
+import org.stride.core.science.race.RaceContext
+import org.stride.core.science.race.RaceEffortRef
+import org.stride.core.science.race.RaceOverride
+import org.stride.core.science.race.RaceResult
+import org.stride.core.science.race.RaceResultsContext
+import org.stride.core.science.race.activitySegmentEfforts
+import org.stride.core.science.race.bestEfforts
+import org.stride.core.science.race.buildPersonalRecords
+import org.stride.core.science.race.currentAnchorVdot
+import org.stride.core.science.race.detectRace
+import org.stride.core.science.race.detectRaceResults
+import org.stride.core.science.race.newPersonalRecords
+import org.stride.core.science.race.raceEfforts
+import org.stride.core.science.race.recalibrateAnchorsFromRaces
+import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.gradeAdjustFactor
 import org.stride.core.science.vdot.predictRaceTimeSec
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
@@ -219,6 +237,56 @@ class GoldenParityTest {
                 "shouldHalt" runs { c -> JsonPrimitive(shouldHalt(c.arg<List<RedFlag>>("flags"))) },
                 "screenReadiness" runs { c -> encode(screenReadiness(c.arg<List<Boolean>>("answers"))) },
                 "classifierWarnings" runs { c -> encode(classifierWarnings(c.arg<List<String>>("labels"))) }
+            )
+        )
+    }
+
+    @Test
+    fun race() {
+        runGoldenFile(
+            "race.json",
+            mapOf(
+                "detectRace" runs { c -> encode(detectRace(c.activity(), c.arg<RaceContext>("context"))) },
+                "detectRaceResults" runs { c ->
+                    encode(
+                        detectRaceResults(c.arg<List<Activity>>("activities"), c.arg<RaceResultsContext>("context"), c.arg("detectedAt"))
+                    )
+                },
+                "resolveRaceResults" runs { c ->
+                    encode(resolveRaceResults(c.arg<List<RaceResult>>("results"), c.arg<List<RaceOverride>>("overrides")))
+                },
+                "recalibrateAnchorsFromRaces" runs { c ->
+                    encode(recalibrateAnchorsFromRaces(c.profile(), c.arg<List<RaceAnchorRef>>("races"), c.arg("asOfDate")))
+                },
+                "currentAnchorVdot" runs { c -> num(currentAnchorVdot(c.profile())) }
+            )
+        )
+    }
+
+    @Test
+    fun bestEfforts() {
+        runGoldenFile(
+            "best-efforts.json",
+            mapOf(
+                "bestEfforts" runs { c -> encode(bestEfforts(c.arg<ActivityStreams>("streams"), c.arg<List<Double>>("distances"))) },
+                "activitySegmentEfforts" runs { c -> encode(activitySegmentEfforts(c.activity())) },
+                "raceEfforts" runs { c -> encode(raceEfforts(c.arg<List<RaceEffortRef>>("races"))) },
+                "buildPersonalRecords" runs { c ->
+                    val efforts = c.arg<List<PersonalBestEffort>>("efforts")
+                    val window = c.arg<Int?>("newWindowDays")
+                    encode(
+                        if (window ==
+                            null
+                        ) {
+                            buildPersonalRecords(efforts, c.arg("asOf"))
+                        } else {
+                            buildPersonalRecords(efforts, c.arg("asOf"), window)
+                        }
+                    )
+                },
+                "newPersonalRecords" runs { c ->
+                    encode(newPersonalRecords(c.arg<PersonalRecords>("before"), c.arg<PersonalRecords>("after")))
+                }
             )
         )
     }
