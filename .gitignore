@@ -27,6 +27,8 @@ apps/web/dist/
 .stride-smoke/
 *.stride-token
 tokens.json
+# ...except the brand kit's design tokens (colours and sizes, no secrets).
+!/assets/brand/tokens.json
 
 # Editor / OS
 .vscode/*
