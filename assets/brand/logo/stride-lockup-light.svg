@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 64" width="212" height="64" role="img" aria-label="Stride">
+  <title>Stride</title>
+  <!-- Mark + wordmark lockup. For light backgrounds; see stride-lockup.svg. -->
+  <defs>
+    <linearGradient id="stride-lane-light" x1="14" y1="54" x2="50" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0891B2"/>
+      <stop offset="1" stop-color="#65A30D"/>
+    </linearGradient>
+    <clipPath id="stride-wm-cap-light">
+      <rect x="-8" y="0" width="153" height="32"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(32 32) skewX(-12) translate(-32 -32)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 14H27a9 9 0 0 0 0 18h10a9 9 0 0 1 0 18H17" stroke="url(#stride-lane-light)" stroke-width="9"/>
+    <path d="M44 14H27a9 9 0 0 0 0 18h10a9 9 0 0 1 0 18H20" stroke="#F6F8FB" stroke-width="1.5"/>
+  </g>
+  <g transform="translate(74 18) scale(0.875)">
+    <g clip-path="url(#stride-wm-cap-light)">
+      <g transform="translate(0 16) skewX(-12) translate(0 -16)" fill="none" stroke="#0B1220" stroke-width="7" stroke-linejoin="miter" stroke-linecap="butt">
+        <path d="M20 3.5H9.75a6.25 6.25 0 0 0 0 12.5h0.5a6.25 6.25 0 0 1 0 12.5H0"/>
+        <path d="M26 3.5h20M36 3.5V32"/>
+        <path d="M55.5 34V3.5H62a6.25 6.25 0 0 1 0 12.5h-6.5M61 16l8 18"/>
+        <path d="M81.5 0V32"/>
+        <path d="M94.5 3.5H99.5a8 8 0 0 1 8 8v9a8 8 0 0 1-8 8H94.5Z"/>
+        <path d="M137 3.5H120.5V28.5H137M120.5 16H134"/>
+      </g>
+    </g>
+  </g>
+</svg>

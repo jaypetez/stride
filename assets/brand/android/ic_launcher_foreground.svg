@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Adaptive launcher icon foreground layer (108x108dp). The mark sits inside
+       the 66dp safe zone centred at (54,54); anything outside it may be masked. -->
+  <defs>
+    <linearGradient id="stride-lane-fg" x1="14" y1="54" x2="50" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#A3E635"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(22 22)">
+    <g transform="translate(32 32) skewX(-12) translate(-32 -32)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M47 14H27a9 9 0 0 0 0 18h10a9 9 0 0 1 0 18H17" stroke="url(#stride-lane-fg)" stroke-width="9"/>
+      <path d="M44 14H27a9 9 0 0 0 0 18h10a9 9 0 0 1 0 18H20" stroke="#0B1220" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>
