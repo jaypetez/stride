@@ -44,8 +44,16 @@ export async function wellnessAddCommand(opts: {
     errorMsg(`Invalid check-in — ${detail}`);
     return;
   }
-  const day = parsed.data;
-  const wellness = await app.store.upsertWellness(day);
+  await app.store.upsertWellness(parsed.data);
+
+  // Report what was actually persisted: re-read the store and pick the saved
+  // day back out of it (this also proves the write landed).
+  const wellness = await app.store.loadWellness();
+  const day = wellness.find((d) => d.date === parsed.data.date);
+  if (!day) {
+    errorMsg('The check-in was not found in the store after saving.');
+    return;
+  }
 
   // Trend and readiness as of the check-in's day, from the stored series.
   const profile = await getProfile(app.store);

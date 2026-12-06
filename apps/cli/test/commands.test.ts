@@ -151,10 +151,13 @@ describe('wellnessAddCommand', () => {
   });
 
   it('judges the trend once a baseline exists (human output)', async () => {
-    for (let i = 7; i < 20; i++) {
-      const date = new Date(Date.UTC(2026, 6, 9 - i)).toISOString().slice(0, 10);
-      await wellnessAddCommand({ rhr: '50', date, json: true });
-    }
+    // Seed the baseline in one write (13 sequential CLI calls are slow on Windows CI).
+    await new LocalStore(process.env.STRIDE_DATA_DIR as string).saveWellness(
+      Array.from({ length: 13 }, (_, k) => ({
+        date: new Date(Date.UTC(2026, 6, 9 - (k + 7))).toISOString().slice(0, 10),
+        restingHr: 50,
+      })),
+    );
     await wellnessAddCommand({ rhr: '60' });
     expect(output()).toMatch(/Saved resting HR 60 bpm for 2026-07-09/);
     expect(output()).toMatch(/Readiness/);
