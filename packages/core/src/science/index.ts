@@ -3,6 +3,7 @@
 export * from './acwr';
 export * from './analysis';
 export * from './anchors';
+export * from './charts';
 export * from './dates';
 export * from './efficiency';
 export * from './heat';

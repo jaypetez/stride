@@ -11,13 +11,15 @@ const PHOSPHOR = path.resolve(
 );
 
 describe('Icon', () => {
-  it('knows exactly the vendored Phosphor SVGs', () => {
+  it('only uses vendored Phosphor SVGs', () => {
     const files = fs
       .readdirSync(PHOSPHOR)
       .filter((f) => f.endsWith('.svg'))
       .map((f) => f.replace(/\.svg$/, ''))
       .sort();
-    expect([...ICON_NAMES].sort()).toEqual(files);
+    // The kit also vendors Android-only icons (fill weights for the selected
+    // navigation state, `user`; RACE-004 #541), so the web set is a subset.
+    expect(files).toEqual(expect.arrayContaining([...ICON_NAMES]));
     for (const name of ICON_NAMES) {
       expect(ICON_PATHS[name]?.length, name).toBeGreaterThan(0);
     }

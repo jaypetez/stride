@@ -85,7 +85,7 @@ pnpm --filter @stride/api dev      # http://localhost:8720 — the dashboard's d
 pnpm --filter @stride/web dev      # http://localhost:5173 (the web proxies /api → the API)
 ```
 
-![The Stride web dashboard in demo mode: current form (CTL / ATL / TSB and ACWR), the next workout with its rationale, a CTL/ATL/TSB fitness-trend chart, the latest analysis, a recent-activities table, and an 8-week guardrail-checked training plan.](../assets/screenshots/web-dashboard.png)
+![The Stride web dashboard in demo mode: current form (CTL / ATL / TSB and ACWR), the next workout with its rationale, the latest analysis, a CTL/ATL/TSB fitness-trend chart with shaded form bands, weekly-volume and time-in-zones charts, a recent-activities table, and an 8-week guardrail-checked training plan.](../assets/screenshots/web-dashboard.png)
 
 Use the **Demo / My data** toggle to switch between bundled data and your synced
 Strava history; the footer carries the required "Powered by Strava" attribution.

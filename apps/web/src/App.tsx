@@ -12,8 +12,8 @@ import { api, type Conditions, errorStatus } from './api';
 import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
 import { Icon } from './components/Icon';
+import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts';
 import { PlanCard } from './components/PlanCard';
-import { PmcChart } from './components/PmcChart';
 import { PoweredByStrava } from './components/PoweredByStrava';
 import { RhrSparkline } from './components/RhrSparkline';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
@@ -124,6 +124,8 @@ export function App() {
         <Card title="Fitness trend" icon="mountains" wide>
           <FitnessTrend demo={demo} />
         </Card>
+        <VolumeCard demo={demo} />
+        <ZonesCard demo={demo} note={note} />
         <ActivitiesCard demo={demo} />
         <PlanCard demo={demo} note={note} />
       </main>
@@ -438,7 +440,39 @@ function FitnessTrend({ demo }: { demo: boolean }) {
   });
   if (isLoading) return <Skeleton shape="chart" />;
   if (error || !data) return <ErrorText error={error} />;
-  return <PmcChart pmc={data.pmc} />;
+  return <PmcChart pmc={data.pmc} formBands={data.formBands} />;
+}
+
+/** Weekly distance / time (RACE-003): totals from core via `GET /pmc`. */
+function VolumeCard({ demo }: { demo: boolean }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['pmc', demo],
+    queryFn: () => api.pmc(demo),
+  });
+  return (
+    <Card title="Weekly volume" icon="calendar" busy={isLoading}>
+      {isLoading && <Skeleton shape="chart" />}
+      {error && <ErrorText error={error} />}
+      {data && <WeeklyVolumeChart weeks={data.weeklyVolume} />}
+    </Card>
+  );
+}
+
+/** Time in HR zones for the analysed activity (RACE-003); shares the analysis query. */
+function ZonesCard({ demo, note }: { demo: boolean; note: string }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['analyze', demo, note],
+    queryFn: () => api.analyze(demo ? 'demo' : 'last', note),
+  });
+  const empty = error && errorStatus(error) === 404;
+  return (
+    <Card title="Time in zones" icon="heartbeat" busy={isLoading}>
+      {isLoading && <Skeleton shape="chart" />}
+      {empty && <EmptyState art={fireArt}>No activity to analyze yet.</EmptyState>}
+      {error && !empty && <ErrorText error={error} />}
+      {data && <ZoneChart breakdown={data.hrZones} />}
+    </Card>
+  );
 }
 
 function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {

@@ -923,9 +923,10 @@ button {
 
 /* ------------------------------------------------------------------- chart */
 
-/* No horizontal scroller: the SVG scales to the card (a scrollable region would
-   need to be keyboard-focusable), and the hidden data table carries the detail.
-   The chart itself is replaced in RACE-003; only its colours come from tokens. */
+/* Recharts (RACE-003). No horizontal scroller: the SVGs size to the card (a
+   scrollable region would need to be keyboard-focusable), and the hidden data
+   tables carry the detail. Every colour is a brand token (theme/tokens.css),
+   passed to Recharts as var(--chart-*), so both themes just work. */
 .chart-wrap {
   width: 100%;
   padding: var(--space-4);
@@ -934,56 +935,215 @@ button {
   background: color-mix(in srgb, var(--bg) 55%, var(--surface));
 }
 
-.chart {
-  display: block;
+.chart-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.chart-toggle {
+  box-shadow: none;
+}
+
+.chart-toggle button {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+}
+
+.chart-box {
   width: 100%;
-  height: auto;
+  min-width: 0;
 }
 
-.chart .axis {
-  stroke: var(--chart-grid);
-  stroke-width: 1;
+.chart-box .recharts-surface:focus {
+  outline: none;
 }
 
-.chart .axis-label {
-  fill: var(--chart-axis);
-  font-size: 11px;
+.chart-box .recharts-surface:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
 }
 
-.chart .line {
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.chart-box .recharts-text {
+  font-variant-numeric: tabular-nums;
 }
 
-.chart .line.ctl,
-.legend .key.ctl .key-swatch {
-  stroke: var(--chart-fitness);
+.chart-tooltip {
+  min-width: 170px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--text-xs);
 }
 
-.chart .line.atl,
-.legend .key.atl .key-swatch {
-  stroke: var(--chart-fatigue);
+.chart-tooltip-title {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-semibold);
 }
 
-.chart .line.tsb,
-.legend .key.tsb .key-swatch {
-  stroke: var(--chart-form);
+.chart-tooltip dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.chart-tooltip dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.chart-tooltip dd {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip .swatch {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.chart-tooltip .swatch.ctl {
+  background: var(--chart-fitness);
+}
+
+.chart-tooltip .swatch.atl {
+  background: var(--chart-fatigue);
+}
+
+.chart-tooltip .swatch.tsb {
+  background: var(--chart-form);
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6);
-  font-size: var(--text-sm);
+  gap: var(--space-3) var(--space-6);
   margin-top: var(--space-4);
+  font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+.legend .key {
+  display: inline-flex;
+  align-items: center;
 }
 
 .legend .key-swatch {
   margin-right: var(--space-3);
-  vertical-align: middle;
   stroke-width: 2.5;
+}
+
+.legend .key-swatch .fill {
+  stroke: none;
+  opacity: 0.25;
+}
+
+.legend .key.ctl .key-swatch {
+  stroke: var(--chart-fitness);
+  fill: var(--chart-fitness);
+}
+
+.legend .key.atl .key-swatch {
+  stroke: var(--chart-fatigue);
+}
+
+.legend .key.tsb .key-swatch {
+  stroke: var(--chart-form);
+}
+
+.legend .band-swatch {
+  width: 14px;
+  height: 10px;
+  margin-right: var(--space-3);
+  border-radius: 2px;
+  opacity: 0.45;
+}
+
+.legend .band.fresh .band-swatch {
+  background: var(--chart-band-fresh);
+}
+
+.legend .band.optimal .band-swatch {
+  background: var(--chart-band-optimal);
+}
+
+.legend .band.overreaching .band-swatch {
+  background: var(--chart-band-overreaching);
+}
+
+/* 80/20 split under the zone chart: easy | hard, with a marker at the target. */
+.split {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.split-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.split-ok {
+  color: var(--accent2-text);
+  font-weight: var(--weight-semibold);
+}
+
+.split-warn {
+  color: var(--warn-text);
+  font-weight: var(--weight-semibold);
+}
+
+.split-bar {
+  position: relative;
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--chart-grid);
+}
+
+.split-easy,
+.split-hard {
+  height: 100%;
+}
+
+.split-easy {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  background: var(--chart-zone-2);
+}
+
+.split-hard {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--chart-zone-4);
+}
+
+.split-marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.split-legend {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
 }
 
 /* --------------------------------------------------------------- skeletons */
