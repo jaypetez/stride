@@ -88,6 +88,14 @@ import {
   zoneDistribution,
 } from '../packages/core/src/science/index.ts';
 import {
+  type ElevationPoint,
+  pacingInputError,
+  pacingPlan,
+  parseGpxProfile,
+  raceDayReadiness,
+  resampleProfile,
+} from '../packages/core/src/science/pacing.ts';
+import {
   assessGoal,
   goalDistanceM,
   type PredictionRace,
@@ -2811,6 +2819,220 @@ function predictionsFile(now: string): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// pacing.json (RACE-015)
+// ---------------------------------------------------------------------------
+
+function pacingFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const hilly: ElevationPoint[] = [
+    { distanceM: 0, elevationM: 10 },
+    { distanceM: 2000, elevationM: 10 },
+    { distanceM: 3000, elevationM: 40 },
+    { distanceM: 5000, elevationM: 40 },
+    { distanceM: 6000, elevationM: 10 },
+    { distanceM: 10_000, elevationM: 10 },
+  ];
+  // A rolling half: elevations every 250 m from a seeded PRNG plus a slow wave.
+  const rand = mulberry32(1515);
+  const rolling: ElevationPoint[] = [];
+  let ele = 50;
+  for (let d = 0; d <= 21_250; d += 250) {
+    ele += (rand() - 0.5) * 8 + 3 * Math.sin(d / 1500);
+    rolling.push({ distanceM: d, elevationM: Number(ele.toFixed(2)) });
+  }
+
+  const plans: Array<[string, Parameters<typeof pacingPlan>[0]]> = [
+    ['flat 10k even, 42:00', { distanceM: 10_000, targetSec: 2520 }],
+    ['flat 10k negative, 42:00', { distanceM: 10_000, targetSec: 2520, strategy: 'negative' }],
+    [
+      'hilly 10k even (climb km 3, descent km 6)',
+      { distanceM: 10_000, targetSec: 2520, profile: hilly },
+    ],
+    [
+      'hilly 10k negative',
+      { distanceM: 10_000, targetSec: 2520, strategy: 'negative', profile: hilly },
+    ],
+    [
+      'GPX-length profile stretched to the race (10.15 km -> 10 km)',
+      {
+        distanceM: 10_000,
+        targetSec: 2520,
+        profile: hilly.map((p) => ({ ...p, distanceM: p.distanceM * 1.01 + 50 })),
+      },
+    ],
+    [
+      'steep: 20% grade is clamped to 15%',
+      {
+        distanceM: 3000,
+        targetSec: 900,
+        profile: [
+          { distanceM: 0, elevationM: 0 },
+          { distanceM: 1000, elevationM: 0 },
+          { distanceM: 2000, elevationM: 200 },
+          { distanceM: 3000, elevationM: 200 },
+        ],
+      },
+    ],
+    ['5k even, non-integer target 1234.6 s', { distanceM: 5000, targetSec: 1234.6 }],
+    [
+      'half negative, rolling course',
+      { distanceM: 21_097.5, targetSec: 5700, strategy: 'negative', profile: rolling },
+    ],
+    ['marathon even, 3:30:00', { distanceM: 42_195, targetSec: 12_600 }],
+    ['mile race', { distanceM: 1609.344, targetSec: 330 }],
+    ['10k warm: 30/20 C', { distanceM: 10_000, targetSec: 2520, tempC: 30, dewPointC: 20 }],
+    ['10k cool: 10/5 C -> 0%', { distanceM: 10_000, targetSec: 2520, tempC: 10, dewPointC: 5 }],
+    [
+      '10k too hot: 40/30 C -> no splits',
+      { distanceM: 10_000, targetSec: 2520, tempC: 40, dewPointC: 30, profile: hilly },
+    ],
+  ];
+  for (const [name, input] of plans) {
+    run(cases, name, 'pacingPlan', { input }, (i) => pacingPlan(i.input));
+  }
+
+  const ok = { distanceM: 10_000, targetSec: 2520 };
+  const invalid: Array<[string, Record<string, unknown>]> = [
+    ['valid -> null', { ...ok, strategy: 'negative', profile: hilly }],
+    ['distance too short', { ...ok, distanceM: 500 }],
+    ['zero target', { ...ok, targetSec: 0 }],
+    ['pace too fast', { ...ok, targetSec: 600 }],
+    ['unknown strategy', { ...ok, strategy: 'positive' }],
+    ['temperature without dew point', { ...ok, tempC: 20 }],
+    ['dew point above temperature', { ...ok, tempC: 20, dewPointC: 25 }],
+    ['one-point profile', { ...ok, profile: [{ distanceM: 0, elevationM: 0 }] }],
+    [
+      'decreasing profile',
+      {
+        ...ok,
+        profile: [
+          { distanceM: 10, elevationM: 0 },
+          { distanceM: 5, elevationM: 0 },
+        ],
+      },
+    ],
+  ];
+  for (const [name, input] of invalid) {
+    run(cases, name, 'pacingInputError', { input }, (i) =>
+      pacingInputError(i.input as unknown as Parameters<typeof pacingInputError>[0]),
+    );
+  }
+
+  run(cases, 'resample every 100 m', 'resampleProfile', { profile: hilly, stepM: 100 }, (i) =>
+    resampleProfile(i.profile, i.stepM),
+  );
+  run(
+    cases,
+    'resample every 1000 m from an offset start',
+    'resampleProfile',
+    { profile: rolling.slice(3, 20), stepM: 1000 },
+    (i) => resampleProfile(i.profile, i.stepM),
+  );
+
+  const gpx = [
+    '<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>',
+    '<trkpt lat="37.7749" lon="-122.4194"><ele>10</ele></trkpt>',
+    '<trkpt lon="-122.4194" lat="37.7839"><ele>25.5</ele></trkpt>',
+    '<trkpt lat="37.7839" lon="-122.4080"></trkpt>',
+    '<trkpt lat="37.7929" lon="-122.4080"><ele>18</ele></trkpt>',
+    '</trkseg></trk></gpx>',
+  ].join('\n');
+  run(
+    cases,
+    'GPX track (attributes in either order, a point without ele)',
+    'parseGpxProfile',
+    { xml: gpx },
+    (i) => parseGpxProfile(i.xml),
+  );
+
+  // Race-day readiness: a one-week taper plan ending on race day.
+  const today = now.slice(0, 10);
+  const race = addDays(today, 7);
+  const taperPlan = (tss: number[], over: Partial<TrainingPlan> = {}): TrainingPlan => ({
+    id: 'taper',
+    createdAt: now,
+    goal: RaceGoal.parse({ distance: '10k', date: race }),
+    startDate: addDays(race, -6),
+    weeks: [
+      {
+        weekNumber: 1,
+        phase: 'taper',
+        focus: 'taper',
+        days: tss.map((t, d) => ({
+          day: d + 1,
+          sessions: [{ type: 'easy', title: 'Easy', description: '', rationale: '', targetTss: t }],
+        })),
+      },
+    ],
+    ...over,
+  });
+  const pmc = (lastDate: string, ctl: number, atl: number) => [
+    { date: addDays(lastDate, -1), ctl, atl, tsb: 0 },
+    { date: lastDate, ctl, atl, tsb: 0 },
+  ];
+  const zeros = [0, 0, 0, 0, 0, 0, 0];
+  const readinessCases: Array<[string, TrainingPlan, ReturnType<typeof pmc>]> = [
+    [
+      'light taper week from balance -> in window',
+      taperPlan([30, 30, 30, 20, 20, 10, 0]),
+      pmc(today, 60, 60),
+    ],
+    [
+      'heavy final week -> too fatigued',
+      taperPlan([120, 120, 120, 120, 120, 120, 0]),
+      pmc(today, 50, 80),
+    ],
+    [
+      'three weeks off from high fitness -> too fresh',
+      taperPlan(zeros),
+      pmc(addDays(race, -21), 90, 70),
+    ],
+    ["race tomorrow -> today's CTL - ATL", taperPlan(zeros), pmc(addDays(race, -1), 60, 50)],
+    ['race-day TSS never counts', taperPlan([40, 40, 40, 40, 40, 40, 500]), pmc(today, 50, 50)],
+    ['no history -> unknown', taperPlan(zeros), []],
+    ['race passed -> unknown', taperPlan(zeros), pmc(race, 40, 40)],
+    ['build plan -> unknown', taperPlan(zeros, { kind: 'build' }), pmc(today, 40, 40)],
+    [
+      'no goal date -> plan end date',
+      taperPlan([10, 10, 10, 10, 10, 10, 0], {
+        goal: RaceGoal.parse({ distance: '10k' }),
+        endDate: race,
+      }),
+      pmc(today, 40, 45),
+    ],
+  ];
+  for (const [name, plan, series] of readinessCases) {
+    run(cases, name, 'raceDayReadiness', { plan, pmc: series }, (i) =>
+      raceDayReadiness(i.plan, i.pmc),
+    );
+  }
+
+  return {
+    file: 'pacing.json',
+    description:
+      'Race-day pacing: per-km and per-mile target splits (even / negative, hill-adjusted, heat-adjusted), course profiles from GPX, and the race-day taper TSB check (RACE-015).',
+    functions: {
+      pacingPlan: 'packages/core/src/science/pacing.ts',
+      pacingInputError: 'packages/core/src/science/pacing.ts',
+      resampleProfile: 'packages/core/src/science/pacing.ts',
+      parseGpxProfile: 'packages/core/src/science/pacing.ts',
+      raceDayReadiness: 'packages/core/src/science/pacing.ts',
+    },
+    notes: [
+      'pacingPlan: targetSec = round(base * (1 + heat.pct / 100)) with heat = heatAdjustmentPct(tempC, dewPointC), else round(base). heat.notRecommended -> km = mile = [], halves 0, gain/loss 0.',
+      'Cut points: 0, distanceM, distanceM/2 and every multiple (toFixed(6)) of 100 m, 1000 m and 1609.344 m below distanceM, sorted, de-duplicated. Each piece [a, b] has weight (b - a) * pace * cost: pace = 1 (even) or 1 + 0.03 * (0.5 - mid / distanceM) (negative, mid = (a + b) / 2); cost = gradeAdjustFactor(clamp(grade, -0.15, 0.15)) of the 100 m step floor(a / 100 + 1e-9) (capped to the last step), 1 without a profile. Piece time = weight / sum(weights) * targetSec.',
+      'Profile: race distance x maps to first + x / distanceM * (last - first) on the profile, elevation linearly interpolated. Step grade = (elev(b) - elev(a)) / (b - a) over [s * 100, min((s + 1) * 100, distanceM)].',
+      'Splits (1000 m and 1609.344 m): cumulativeSec = round(exact cumulative time), the last = targetSec; timeSec = difference of cumulatives; paceSecPerKm = round(exact split time / length * 1000), paceSecPerMile likewise * 1609.344; gradePct = toFixed(1) of net elevation change / length * 100; gainM/lossM = toFixed(1) of summed piece rises/drops. startM/endM/distanceM toFixed(3). firstHalfSec = round(exact time to halfway), secondHalfSec = targetSec - firstHalfSec. avgPace* = round(targetSec / distanceM * unit).',
+      'pacingInputError: the first failing check, in order: distance [800, 100000] m; target > 0; pace in [120, 1200] s/km; strategy even|negative; tempC and dewPointC together; heatConditionsError; profile (>= 2 points, <= 50000, distances >= 0 and non-decreasing, elevations in [-500, 9000], positive span). Messages are part of the contract.',
+      'resampleProfile: x = 0, step, 2*step, ... < span - 1e-6 measured from the first point, plus the span itself; distance and elevation toFixed(2).',
+      'parseGpxProfile: trkpt (else rtept) elements, lat/lon attributes in any order; cumulative haversine distance (R = 6371008.8 m) over every point; only points with a numeric <ele> are emitted. Fewer than 2 such points or no distance -> RangeError.',
+      "raceDayReadiness: race day = goal.date, else endDate (build plans: none). Seed = last PMC point (ctl, atl). Daily TSS = sum of session targetTss per plan day (date, else startDate + (week - 1) * 7 + day - 1) for each day after the last PMC day up to race day; race day itself is 0. Run buildPmcSeries with the seed; projectedTsb = toFixed(1) of race-day tsb (yesterday's CTL - ATL); projectedCtl/Atl = toFixed(1) of the day before. Verdict: < 5 too-fatigued, > 25 too-fresh, else in-window. Messages are part of the contract.",
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -2832,6 +3054,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     heatFile(),
     bestEffortsFile(now),
     predictionsFile(now),
+    pacingFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

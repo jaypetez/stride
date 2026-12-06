@@ -5,6 +5,7 @@ import { analyzeCommand } from './commands/analyze';
 import { connectCommand } from './commands/connect';
 import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
+import { pacePlanCommand } from './commands/pace-plan';
 import { planCommand } from './commands/plan';
 import { predictCommand } from './commands/predict';
 import { disconnectCommand, profileCommand } from './commands/profile';
@@ -203,6 +204,40 @@ program
   .option('--demo', 'use bundled demo data (no credentials needed)')
   .option('--json', 'output machine-readable JSON')
   .action(run((opts: { demo?: boolean; json?: boolean }) => predictCommand(opts)));
+
+program
+  .command('pace-plan')
+  .description(
+    'Race-day target splits per km/mile (even or negative, hill- and heat-adjusted) and the taper TSB check',
+  )
+  .option('--demo', 'use bundled demo data and a demo rolling course (no credentials needed)')
+  .option('--strategy <strategy>', 'even | negative (default even)')
+  .option('--gpx <file>', 'course GPX file: hill-adjusts the splits by its elevation profile')
+  .option(
+    '--target <time>',
+    'target finish time, M:SS or H:MM:SS (default: goal time, else predicted)',
+  )
+  .option(
+    '--temp <c>',
+    'race-day air temperature, °C: heat-adjusts the target (use with --dewpoint)',
+  )
+  .option('--dewpoint <c>', 'race-day dew point, °C (use with --temp)')
+  .option('--miles', 'show mile splits instead of km')
+  .option('--json', 'output machine-readable JSON')
+  .action(
+    run(
+      (opts: {
+        demo?: boolean;
+        json?: boolean;
+        strategy?: string;
+        gpx?: string;
+        target?: string;
+        temp?: string;
+        dewpoint?: string;
+        miles?: boolean;
+      }) => pacePlanCommand(opts),
+    ),
+  );
 
 program
   .command('doctor')

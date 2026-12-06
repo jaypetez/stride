@@ -776,6 +776,101 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'POST /pace-plan': {
+    success: {
+      'demo: hill-adjusted 10k splits that sum to the goal time, taper in window': async () => {
+        const res = await (await emptyApp()).request('/pace-plan', json({ demo: true }));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.target).toEqual({ sec: 2520, source: 'goal' });
+        expect(body.course).toEqual({ source: 'demo', points: 6 });
+        expect(body.pacing.km).toHaveLength(10);
+        expect(body.pacing.km.reduce((s: number, x: any) => s + x.timeSec, 0)).toBe(2520);
+        expect(body.pacing.mile.at(-1).cumulativeSec).toBe(2520);
+        expect(body.pacing.km[2].timeSec).toBeGreaterThan(body.pacing.km[0].timeSec);
+        expect(body.pacing.km[5].timeSec).toBeLessThan(body.pacing.km[0].timeSec);
+        expect(body.readiness).toMatchObject({ verdict: 'in-window', raceDate: '2026-09-06' });
+      },
+      'demo: strategy, target, heat and a flat profile from the request': async () => {
+        const res = await (await emptyApp()).request(
+          '/pace-plan',
+          json({
+            demo: true,
+            strategy: 'negative',
+            targetSec: 2400,
+            tempC: 30,
+            dewPointC: 20,
+            profile: [
+              { distanceM: 0, elevationM: 5 },
+              { distanceM: 10_000, elevationM: 5 },
+            ],
+          }),
+        );
+        const body = (await res.json()) as any;
+        expect(body.target).toEqual({ sec: 2400, source: 'input' });
+        expect(body.course).toEqual({ source: 'profile', points: 2 });
+        expect(body.pacing.strategy).toBe('negative');
+        expect(body.pacing.heat.pct).toBe(5.1);
+        expect(body.pacing.targetSec).toBe(Math.round(2400 * 1.051));
+        expect(body.pacing.secondHalfSec).toBeLessThan(body.pacing.firstHalfSec);
+      },
+      'live, empty store: a reason, nothing written': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/pace-plan', json({}));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.pacing).toBeNull();
+        expect(body.reason).toMatch(/No goal race/);
+        expect(body.readiness.verdict).toBe('unknown');
+        expect(await store.loadGoal()).toBeNull();
+        expect(await store.loadPlan()).toBeNull();
+      },
+      'live: the stored goal and a prediction from the anchors': async () => {
+        const { app, store } = await seededApp();
+        await store.saveGoal({ distance: '5k', date: '2026-08-01' });
+        const body = (await (await app.request('/pace-plan', json({}))).json()) as any;
+        expect(body.target.source).toBe('prediction');
+        expect(body.pacing.km).toHaveLength(5);
+        expect(body.readiness.message).toMatch(/No saved training plan/);
+      },
+    },
+    failure: {
+      'an unknown strategy is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request(
+          '/pace-plan',
+          json({ demo: true, strategy: 'positive' }),
+        );
+        await expectEnvelope(res, 400, /strategy/);
+      },
+      'a bad profile is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request(
+          '/pace-plan',
+          json({ demo: true, profile: [{ distanceM: 0, elevationM: 0 }] }),
+        );
+        await expectEnvelope(res, 400, /at least 2 points/);
+      },
+      'temperature without a dew point is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request('/pace-plan', json({ demo: true, tempC: 25 }));
+        await expectEnvelope(res, 400, /together/);
+      },
+      'a dew point above the temperature is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request(
+          '/pace-plan',
+          json({ demo: true, tempC: 20, dewPointC: 25 }),
+        );
+        await expectEnvelope(res, 400, /Dew point/);
+      },
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request(
+          '/pace-plan',
+          json({}),
+        );
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
   'POST /sync': {
     success: {
       'returns the sync result': async () => {

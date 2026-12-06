@@ -15,6 +15,8 @@ export type RaceOption = '5k' | '10k' | 'half' | 'marathon';
 export type PlanKindOption = 'race' | 'build';
 /** RACE-012: the user's verdict on a detected race. */
 export type RaceVerdictOption = 'confirmed' | 'rejected';
+/** RACE-015: race-day split strategy. */
+export type PacingStrategyOption = 'even' | 'negative';
 
 const demoQuery = (demo: boolean) => (demo ? { demo: 'true' } : {});
 /** Only send a `note` when the athlete actually typed one. */
@@ -69,6 +71,16 @@ export const api = {
   /** RACE-014: race-time estimates and the goal-time rating (read-only). */
   predictions: (demo: boolean) =>
     parseResponse(client.predictions.$get({ query: demoQuery(demo) })),
+  /**
+   * RACE-015: race-day target splits and the taper check. Read-only on the API in
+   * both modes; the course profile is already parsed and resampled by core.
+   */
+  pacePlan: (body: {
+    demo?: boolean;
+    strategy?: PacingStrategyOption;
+    targetSec?: number;
+    profile?: Array<{ distanceM: number; elevationM: number }>;
+  }) => parseResponse(client['pace-plan'].$post({ json: body })),
   plan: (body: {
     kind?: PlanKindOption;
     race?: RaceOption;

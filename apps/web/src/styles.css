@@ -1504,3 +1504,124 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------- race-day pacing */
+
+.pacing-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.gpx-upload {
+  position: relative;
+  cursor: pointer;
+}
+
+.gpx-upload:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.pacing-course {
+  margin: 0 0 var(--space-4);
+}
+
+.pacing .stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: var(--space-4);
+}
+
+.taper-message {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.taper-message.too-fatigued,
+.taper-message.too-fresh {
+  color: var(--warn-text);
+}
+
+.pacing-table .grade.up {
+  color: var(--warn-text);
+}
+
+.pacing-table .grade.down {
+  color: var(--accent-text);
+}
+
+/* The wristband: cumulative time at each split, compact enough to print and
+   tape round a wrist. */
+.wristband {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.wristband ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  border: 2px solid var(--text);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.wristband li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-right: 1px solid var(--border);
+  font-variant-numeric: var(--numeric);
+}
+
+.wristband li:last-child {
+  border-right: 0;
+}
+
+.wb-mark {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.wb-time {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+@media print {
+  body:has(.wristband) * {
+    visibility: hidden;
+  }
+
+  .wristband ol,
+  .wristband ol * {
+    visibility: visible;
+    color: var(--neutral-950);
+    background: var(--neutral-50);
+  }
+
+  .wristband ol {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-color: var(--neutral-950);
+  }
+}
+
+@media (max-width: 720px) {
+  .pacing .stats {
+    grid-template-columns: 1fr;
+  }
+}
