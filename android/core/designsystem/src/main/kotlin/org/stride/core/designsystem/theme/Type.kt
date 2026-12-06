@@ -30,10 +30,11 @@ private const val TABULAR = "tnum"
 
 private val Base = Typography()
 
-private fun TextStyle.inter(weight: FontWeight? = fontWeight) = copy(
+/** Inter; tabular figures except for prose (body styles), where they space out hyphens and digits. */
+private fun TextStyle.inter(weight: FontWeight? = fontWeight, tabular: Boolean = true) = copy(
     fontFamily = InterFontFamily,
     fontWeight = weight,
-    fontFeatureSettings = TABULAR
+    fontFeatureSettings = if (tabular) TABULAR else null
 )
 
 private fun TextStyle.barlow(weight: FontWeight) = copy(
@@ -53,9 +54,9 @@ internal val StrideTypography = Typography(
     titleLarge = Base.titleLarge.inter(FontWeight.SemiBold),
     titleMedium = Base.titleMedium.inter(FontWeight.SemiBold),
     titleSmall = Base.titleSmall.inter(FontWeight.SemiBold),
-    bodyLarge = Base.bodyLarge.inter(),
-    bodyMedium = Base.bodyMedium.inter(),
-    bodySmall = Base.bodySmall.inter(),
+    bodyLarge = Base.bodyLarge.inter(tabular = false),
+    bodyMedium = Base.bodyMedium.inter(tabular = false),
+    bodySmall = Base.bodySmall.inter(tabular = false),
     labelLarge = Base.labelLarge.inter(FontWeight.SemiBold),
     labelMedium = Base.labelMedium.inter(FontWeight.SemiBold),
     labelSmall = Base.labelSmall.inter(FontWeight.SemiBold).copy(letterSpacing = 0.6.sp)
