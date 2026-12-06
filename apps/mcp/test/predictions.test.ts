@@ -62,6 +62,9 @@ describe('get_race_predictions (RACE-014)', () => {
     const r = await client.callTool({ name: 'get_race_predictions', arguments: { demo: true } });
     expect(r.isError).toBeFalsy();
     expect((r.content as any[])[0].text).toContain('"estimate": true');
+    // No `demo` argument: live mode (empty store) answers with the reason.
+    const live = await client.callTool({ name: 'get_race_predictions', arguments: {} });
+    expect((live.content as any[])[0].text).toMatch(/^Not enough data/);
     await client.close();
   });
 });

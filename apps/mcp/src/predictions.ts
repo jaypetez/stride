@@ -18,14 +18,15 @@ export async function toolRacePredictions(state: McpState, demo: boolean): Promi
     ? demoRacePredictionsView(demoNowIso(state.config.now))
     : await loadRacePredictionsView(state.store, resolveNowIso(state.config));
   if (!view.source) {
-    return { text: view.reason ?? 'Not enough data to predict race times.', data: view };
+    // predictRaces always sets `reason` when there is no source.
+    return { text: `${view.reason}`, data: view };
   }
   const times = view.predictions.map((p) => `${p.label} ${formatRaceTime(p.vdotTimeSec)}`);
   const a = view.assessment;
   const goal =
     a.rating === null
-      ? ` Goal: ${a.reason ?? 'not rated'}`
-      : ` Goal ${formatRaceTime(a.goalTimeSec ?? 0)}: ${a.rating} (needs VDOT ${a.requiredVdot}, now ${a.currentVdot}).`;
+      ? ` Goal: ${a.reason}`
+      : ` Goal ${formatRaceTime(Number(a.goalTimeSec))}: ${a.rating} (needs VDOT ${a.requiredVdot}, now ${a.currentVdot}).`;
   return {
     text: `Estimates from ${view.source.description} (VDOT ${view.source.vdot}): ${times.join(', ')}.${goal}`,
     data: view,
