@@ -31,9 +31,21 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('demo dashboard', async ({ page }) => {
       await page.goto('/');
+      // The OS scheme drives the default "system" theme.
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
       await expect(page.getByRole('img', { name: /Performance management chart/ })).toBeVisible();
       await expect(card(page, 'Next workout').locator('.disclaimer')).toBeVisible();
       await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('explicit theme choice from the header toggle', async ({ page }) => {
+      await page.goto('/');
+      // Pick the theme explicitly (not via the OS) and re-scan in it.
+      const label = scheme === 'light' ? 'Light' : 'Dark';
+      await page.getByRole('group', { name: 'Theme' }).getByRole('radio', { name: label }).check();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+      await expect(card(page, 'Current form').locator('.stat-value').first()).toBeVisible();
       await expectNoSeriousViolations(page);
     });
 
