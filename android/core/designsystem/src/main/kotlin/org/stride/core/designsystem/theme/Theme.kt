@@ -15,88 +15,108 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
+/**
+ * Light Night track: cool off-white page, white cards with a slate border, and the darker
+ * "text" variants of each accent (tokens.json color.light.*Text) so they read on white.
+ */
 internal val LightScheme: ColorScheme = lightColorScheme(
-    primary = Blue40,
-    onPrimary = Neutral100,
-    primaryContainer = Blue90,
-    onPrimaryContainer = Blue10,
-    secondary = Teal40,
-    onSecondary = Neutral100,
-    secondaryContainer = Teal90,
-    onSecondaryContainer = Teal10,
-    tertiary = Amber40,
-    onTertiary = Neutral100,
-    tertiaryContainer = Amber90,
-    onTertiaryContainer = Amber10,
-    error = Red40,
-    onError = Neutral100,
-    errorContainer = Red90,
-    onErrorContainer = Red10,
-    background = Neutral98,
-    onBackground = Neutral10,
-    surface = Neutral98,
-    onSurface = Neutral10,
-    surfaceVariant = NeutralVariant90,
-    onSurfaceVariant = NeutralVariant30,
-    outline = NeutralVariant50,
-    outlineVariant = NeutralVariant80,
-    surfaceContainerLowest = Neutral100,
-    surfaceContainerLow = Neutral96,
-    surfaceContainer = Neutral94,
-    surfaceContainerHigh = Neutral92,
-    surfaceContainerHighest = Neutral90,
-    inverseSurface = Neutral17,
-    inverseOnSurface = Neutral94,
-    inversePrimary = Blue80
-)
-
-internal val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Blue80,
-    onPrimary = Blue20,
-    primaryContainer = Blue30,
-    onPrimaryContainer = Blue90,
-    secondary = Teal80,
-    onSecondary = Teal20,
-    secondaryContainer = Teal30,
-    onSecondaryContainer = Teal90,
-    tertiary = Amber80,
-    onTertiary = Amber20,
-    tertiaryContainer = Amber30,
-    onTertiaryContainer = Amber90,
-    error = Red80,
-    onError = Red20,
-    errorContainer = Red30,
-    onErrorContainer = Red90,
-    background = Neutral6,
-    onBackground = Neutral90,
-    surface = Neutral6,
-    onSurface = Neutral90,
-    surfaceVariant = NeutralVariant30,
-    onSurfaceVariant = NeutralVariant80,
-    outline = NeutralVariant60,
-    outlineVariant = NeutralVariant30,
-    surfaceContainerLowest = Neutral4,
-    surfaceContainerLow = Neutral10,
-    surfaceContainer = Neutral12,
-    surfaceContainerHigh = Neutral17,
-    surfaceContainerHighest = Neutral22,
-    inverseSurface = Neutral90,
-    inverseOnSurface = Neutral17,
-    inversePrimary = Blue40
-)
-
-internal val StrideShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    primary = Cyan700,
+    onPrimary = White,
+    primaryContainer = Cyan200,
+    onPrimaryContainer = Cyan800,
+    secondary = Lime800,
+    onSecondary = White,
+    secondaryContainer = Lime200,
+    onSecondaryContainer = Lime800,
+    tertiary = Amber800,
+    onTertiary = White,
+    tertiaryContainer = Amber200,
+    onTertiaryContainer = Amber800,
+    error = Danger600,
+    onError = White,
+    errorContainer = Danger200,
+    onErrorContainer = Danger800,
+    background = Navy50,
+    onBackground = Navy900,
+    surface = Navy50,
+    onSurface = Navy900,
+    surfaceVariant = Navy100,
+    onSurfaceVariant = Navy500,
+    surfaceTint = Cyan700,
+    outline = Navy400,
+    outlineVariant = Navy200,
+    surfaceContainerLowest = White,
+    surfaceContainerLow = White,
+    surfaceContainer = Navy100,
+    // Stat tiles sit on white cards in surfaceContainerHigh: the page tint keeps the light
+    // chart colours (e.g. fitness cyan) above 3:1 on the tile.
+    surfaceContainerHigh = Navy50,
+    surfaceContainerHighest = Navy200,
+    surfaceDim = Navy100,
+    surfaceBright = White,
+    inverseSurface = Navy850,
+    inverseOnSurface = Navy100,
+    inversePrimary = Cyan400,
+    scrim = Navy950
 )
 
 /**
- * The Stride theme: brand colours by default, Material You dynamic colour on
- * Android 12+ when [dynamicColor] is on. Semantic colours ([StrideTheme.colors])
- * never change with dynamic colour so zone and form colours stay meaningful.
+ * Dark Night track, the brand's home: navy page (`bg`), raised navy cards (`surface`,
+ * `surfaceRaised`), cyan primary and lime secondary with navy text on top.
+ */
+internal val DarkScheme: ColorScheme = darkColorScheme(
+    primary = Cyan400,
+    onPrimary = Navy900,
+    primaryContainer = Cyan800,
+    onPrimaryContainer = Cyan200,
+    secondary = Lime400,
+    onSecondary = Navy900,
+    secondaryContainer = Lime800,
+    onSecondaryContainer = Lime200,
+    tertiary = Amber500,
+    onTertiary = Navy900,
+    tertiaryContainer = Amber800,
+    onTertiaryContainer = Amber200,
+    error = Danger400,
+    onError = Navy900,
+    errorContainer = Danger800,
+    onErrorContainer = Danger200,
+    background = Navy900,
+    onBackground = Navy100,
+    surface = Navy900,
+    onSurface = Navy100,
+    surfaceVariant = Navy800,
+    onSurfaceVariant = Navy300,
+    surfaceTint = Cyan400,
+    outline = Navy400,
+    outlineVariant = Navy700,
+    surfaceContainerLowest = Navy950,
+    surfaceContainerLow = Navy850,
+    surfaceContainer = Navy850,
+    surfaceContainerHigh = Navy800,
+    surfaceContainerHighest = Navy700,
+    surfaceDim = Navy950,
+    surfaceBright = Navy800,
+    inverseSurface = Navy100,
+    inverseOnSurface = Navy850,
+    inversePrimary = Cyan700,
+    scrim = Navy950
+)
+
+// Corner radii from tokens.json radius (sm 4, md 8, lg 12, xl 16).
+internal val StrideShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
+)
+
+/**
+ * The Stride theme: the Night track brand palette by default, Material You dynamic colour
+ * on Android 12+ only when the user turns [dynamicColor] on (off by default). Semantic
+ * colours ([StrideTheme.colors]) never change with dynamic colour so zone and form colours
+ * stay meaningful.
  */
 @Composable
 fun StrideTheme(

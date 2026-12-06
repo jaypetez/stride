@@ -45,6 +45,7 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.component.ThemePreviews
+import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
@@ -156,7 +157,11 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
         val facts = state.facts
         if (facts == null) {
             if (state.noData) {
-                EmptyState(title = stringResource(R.string.coach_no_data_title), message = stringResource(R.string.coach_no_data_message))
+                EmptyState(
+                    title = stringResource(R.string.coach_no_data_title),
+                    message = stringResource(R.string.coach_no_data_message),
+                    art = StrideArt.SportsMedal
+                )
             }
         } else {
             StrideCard(title = stringResource(R.string.coach_sends_title), subtitle = stringResource(R.string.coach_sends_subtitle)) {

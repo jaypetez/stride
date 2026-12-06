@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,9 @@ import org.stride.core.designsystem.component.StatTile
 import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.icon.StrideArt
+import org.stride.core.designsystem.icon.StrideIcon
+import org.stride.core.designsystem.theme.MetricTextStyle
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.DailyLoadPoint
@@ -108,6 +112,7 @@ fun TodayScreen(
                             EmptyState(
                                 title = stringResource(R.string.today_empty_title),
                                 message = stringResource(R.string.today_empty_message),
+                                art = StrideArt.PersonRunning,
                                 actionLabel = stringResource(R.string.today_sync_now),
                                 onAction = onRefresh
                             )
@@ -181,7 +186,7 @@ private fun FormCard(form: DailyLoadPoint?, band: FormBand?, modifier: Modifier 
                 contentDescription = formDescription
             }
         ) {
-            Text(text = Format.signed(form.tsb), style = MaterialTheme.typography.displayMedium, color = bandColor)
+            Text(text = Format.signed(form.tsb), style = MetricTextStyle, color = bandColor)
             if (bandLabel != null) StatusPill(text = bandLabel, color = bandColor)
         }
         band?.let {
@@ -198,6 +203,7 @@ private fun FormCard(form: DailyLoadPoint?, band: FormBand?, modifier: Modifier 
                 unit = stringResource(R.string.today_ctl),
                 caption = stringResource(R.string.today_fitness_caption),
                 accent = StrideTheme.colors.fitness,
+                icon = StrideIcon.Heartbeat,
                 modifier = Modifier.weight(1f)
             )
             StatTile(
@@ -206,6 +212,7 @@ private fun FormCard(form: DailyLoadPoint?, band: FormBand?, modifier: Modifier 
                 unit = stringResource(R.string.today_atl),
                 caption = stringResource(R.string.today_fatigue_caption),
                 accent = StrideTheme.colors.fatigue,
+                icon = StrideIcon.Fire,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -330,23 +337,27 @@ private fun WeekRow(
 @Composable
 private fun WellnessSection(w: DailyWellness, modifier: Modifier = Modifier) {
     val res = LocalResources.current
+
+    fun tile(@StringRes label: Int, value: String, unit: String?, caption: String?, icon: StrideIcon) =
+        WellnessTile(res.getString(label), value, unit, caption, icon)
+
     val tiles = buildList {
-        w.restingHr?.let {
-            add(WellnessTile(res.getString(R.string.today_resting_hr), it.toString(), res.getString(R.string.today_bpm), null))
-        }
+        val bpm = res.getString(R.string.today_bpm)
+        w.restingHr?.let { add(tile(R.string.today_resting_hr, it.toString(), bpm, null, StrideIcon.Heartbeat)) }
         w.hrvLastNightMs?.let {
             val status = w.hrvStatus?.lowercase()?.replaceFirstChar { c -> c.uppercase() }
-            add(WellnessTile(res.getString(R.string.today_hrv), Format.number(it, 0), res.getString(R.string.today_ms), status))
+            add(tile(R.string.today_hrv, Format.number(it, 0), res.getString(R.string.today_ms), status, StrideIcon.Lightning))
         }
         w.sleepSec?.let {
             val score = w.sleepScore?.let { s -> res.getString(R.string.today_sleep_score, s) }
-            add(WellnessTile(res.getString(R.string.today_sleep), Format.durationShort(it.toDouble()), null, score))
+            add(tile(R.string.today_sleep, Format.durationShort(it.toDouble()), null, score, StrideIcon.Moon))
         }
         if (w.bodyBatteryHigh != null || w.bodyBatteryLow != null) {
             val low = w.bodyBatteryLow?.let { res.getString(R.string.today_body_battery_low, it) }
-            add(WellnessTile(res.getString(R.string.today_body_battery), w.bodyBatteryHigh?.toString() ?: "–", null, low))
+            add(tile(R.string.today_body_battery, w.bodyBatteryHigh?.toString() ?: "–", null, low, StrideIcon.Sun))
         }
-        w.stressAvg?.let { add(WellnessTile(res.getString(R.string.today_stress), it.toString(), res.getString(R.string.today_avg), null)) }
+        val avg = res.getString(R.string.today_avg)
+        w.stressAvg?.let { add(tile(R.string.today_stress, it.toString(), avg, null, StrideIcon.Thermometer)) }
     }
     if (tiles.isEmpty()) return
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -354,7 +365,14 @@ private fun WellnessSection(w: DailyWellness, modifier: Modifier = Modifier) {
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { t ->
-                    StatTile(label = t.label, value = t.value, unit = t.unit, caption = t.caption, modifier = Modifier.weight(1f))
+                    StatTile(
+                        label = t.label,
+                        value = t.value,
+                        unit = t.unit,
+                        caption = t.caption,
+                        icon = t.icon,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 if (pair.size == 1) Box(modifier = Modifier.weight(1f))
             }
@@ -362,7 +380,7 @@ private fun WellnessSection(w: DailyWellness, modifier: Modifier = Modifier) {
     }
 }
 
-private data class WellnessTile(val label: String, val value: String, val unit: String?, val caption: String?)
+private data class WellnessTile(val label: String, val value: String, val unit: String?, val caption: String?, val icon: StrideIcon)
 
 @Composable
 internal fun LabelledValue(label: String, value: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {

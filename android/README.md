@@ -42,7 +42,7 @@ core:model              domain models (pure Kotlin)
 core:common             dispatchers, application scope, clock, results (pure Kotlin + Hilt)
 core:science            Kotlin port of packages/core science (pure Kotlin, parity-tested)
 core:navigation         route keys + StrideNavigator (the "api" half of each feature)
-core:designsystem       StrideTheme, colours, typography, reusable components
+core:designsystem       StrideTheme (Night track palette), Inter/Barlow Condensed fonts, Phosphor icons, art, components
 core:ui                 shared Compose helpers: insets, window size classes, formatting
 core:testing            MainDispatcherRule, HiltTestRunner, fake clock, screenshot qualifiers
 feature:*               screens; each contributes EntryProviderInstallers via Hilt @IntoSet
@@ -52,6 +52,15 @@ Convention plugins live in `build-logic/convention` (`stride.android.application
 `stride.android.room`, `stride.android.roborazzi`, `stride.jvm.library`). SDK levels
 (compile 37, target 36, min 28) are set once in `StrideSdk.kt`; every version lives in
 `gradle/libs.versions.toml`.
+
+## Brand (Night track)
+The theme, fonts, icons, art and launcher icon come from the brand kit in `assets/brand/`
+(RACE-001). Colours in `core/designsystem/.../theme/Color.kt` mirror `tokens.json` and are
+checked by `ContrastTest`. The resources are generated, not hand-edited: after changing the
+kit run `node scripts/brand-android.mjs` (vector drawables, fonts, launcher layers) and add
+`--art` to re-render the Fluent Emoji PNGs (needs Playwright's Chromium). Use
+`StrideIcon` (Phosphor) for new icons; Material icons are a fallback only. Dynamic colour
+stays off unless the user turns it on in Settings.
 
 ## Navigation
 Each feature contributes `EntryProviderInstaller`s (`EntryProviderScope<NavKey>.() -> Unit`)

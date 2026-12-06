@@ -23,25 +23,41 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.R
+import org.stride.core.designsystem.icon.StrideArt
+import org.stride.core.designsystem.icon.StrideArtImage
 
-/** Nothing to show yet, with an optional action to fix that. */
+/**
+ * Nothing to show yet, with an optional action to fix that. Shows Fluent Emoji [art] above
+ * the text, or a tinted Material [icon] when [art] is null.
+ */
 @Composable
 fun EmptyState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    art: StrideArt? = StrideArt.RunningShoe,
     icon: ImageVector = Icons.Outlined.DirectionsRun,
     actionLabel: String? = null,
     onAction: () -> Unit = {}
 ) {
     MessageState(
-        icon = icon,
+        graphic = {
+            if (art != null) {
+                StrideArtImage(art = art)
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+        },
         title = title,
         message = message,
         modifier = modifier,
         actionLabel = actionLabel,
-        onAction = onAction,
-        tint = MaterialTheme.colorScheme.primary
+        onAction = onAction
     )
 }
 
@@ -55,13 +71,19 @@ fun ErrorState(
     onRetry: () -> Unit = {}
 ) {
     MessageState(
-        icon = Icons.Outlined.CloudOff,
+        graphic = {
+            Icon(
+                imageVector = Icons.Outlined.CloudOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(48.dp)
+            )
+        },
         title = title,
         message = message,
         modifier = modifier,
         actionLabel = retryLabel,
-        onAction = onRetry,
-        tint = MaterialTheme.colorScheme.error
+        onAction = onRetry
     )
 }
 
@@ -81,12 +103,11 @@ fun LoadingState(modifier: Modifier = Modifier, label: String? = null) {
 
 @Composable
 private fun MessageState(
-    icon: ImageVector,
+    graphic: @Composable () -> Unit,
     title: String,
     message: String,
     actionLabel: String?,
     onAction: () -> Unit,
-    tint: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -94,7 +115,7 @@ private fun MessageState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(48.dp))
+        graphic()
         Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
             text = message,

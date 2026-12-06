@@ -1,13 +1,21 @@
 package org.stride.core.designsystem
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.stride.core.designsystem.theme.DarkScheme
+import org.stride.core.designsystem.theme.DarkStrideColors
 import org.stride.core.designsystem.theme.LightScheme
+import org.stride.core.designsystem.theme.LightStrideColors
+import org.stride.core.designsystem.theme.StrideColors
 
-/** Brand fallback colours must meet WCAG AA (4.5:1) for text on their containers (ANDF-002). */
+/**
+ * The Night track palette (assets/brand/tokens.json) must meet WCAG AA in both themes
+ * (ANDF-002, RACE-004): 4.5:1 for text, 3:1 for large text, icons and chart marks.
+ */
 class ContrastTest {
     private fun contrast(a: Color, b: Color): Double {
         val l1 = a.luminance() + 0.05
@@ -15,24 +23,133 @@ class ContrastTest {
         return maxOf(l1, l2).toDouble() / minOf(l1, l2).toDouble()
     }
 
+    private val themes = listOf(
+        Triple("light", LightScheme, LightStrideColors),
+        Triple("dark", DarkScheme, DarkStrideColors)
+    )
+
+    private fun assertContrast(min: Double, theme: String, pairs: Map<String, Pair<Color, Color>>) {
+        for ((pair, colors) in pairs) {
+            val ratio = contrast(colors.first, colors.second)
+            assertTrue(ratio >= min, "$theme $pair contrast ${"%.2f".format(ratio)} < $min")
+        }
+    }
+
+    /** Surfaces text is drawn on: the page, cards (containerLow) and stat tiles (containerHigh). */
+    private fun ColorScheme.textSurfaces() = mapOf(
+        "background" to background,
+        "surface" to surface,
+        "surfaceContainerLow" to surfaceContainerLow,
+        "surfaceContainerHigh" to surfaceContainerHigh
+    )
+
     @Test
     fun textPairsMeetAa() {
-        for ((name, s) in listOf("light" to LightScheme, "dark" to DarkScheme)) {
-            val pairs = mapOf(
+        for ((name, s, _) in themes) {
+            val pairs = mutableMapOf(
                 "onPrimary/primary" to (s.onPrimary to s.primary),
                 "onPrimaryContainer/primaryContainer" to (s.onPrimaryContainer to s.primaryContainer),
                 "onSecondary/secondary" to (s.onSecondary to s.secondary),
+                "onSecondaryContainer/secondaryContainer" to (s.onSecondaryContainer to s.secondaryContainer),
                 "onTertiary/tertiary" to (s.onTertiary to s.tertiary),
                 "onTertiaryContainer/tertiaryContainer" to (s.onTertiaryContainer to s.tertiaryContainer),
                 "onError/error" to (s.onError to s.error),
-                "onSurface/surface" to (s.onSurface to s.surface),
-                "onSurfaceVariant/surface" to (s.onSurfaceVariant to s.surface),
-                "onBackground/background" to (s.onBackground to s.background)
+                "onErrorContainer/errorContainer" to (s.onErrorContainer to s.errorContainer),
+                // The navigation bar and rail sit on surfaceContainer.
+                "onSurface/surfaceContainer" to (s.onSurface to s.surfaceContainer),
+                "onSurfaceVariant/surfaceContainer" to (s.onSurfaceVariant to s.surfaceContainer),
+                "onSurface/surfaceContainerHighest" to (s.onSurface to s.surfaceContainerHighest),
+                "onSurfaceVariant/surfaceContainerHighest" to (s.onSurfaceVariant to s.surfaceContainerHighest),
+                "inverseOnSurface/inverseSurface" to (s.inverseOnSurface to s.inverseSurface)
             )
-            for ((pair, colors) in pairs) {
-                val ratio = contrast(colors.first, colors.second)
-                assertTrue(ratio >= 4.5, "$name $pair contrast $ratio < 4.5")
+            for ((surfaceName, surface) in s.textSurfaces()) {
+                pairs["onSurface/$surfaceName"] = s.onSurface to surface
+                pairs["onSurfaceVariant/$surfaceName"] = s.onSurfaceVariant to surface
+                // Section headers, links and text buttons draw primary text on the page and cards.
+                pairs["primary/$surfaceName"] = s.primary to surface
+                pairs["error/$surfaceName"] = s.error to surface
             }
+            pairs["onBackground/background"] = s.onBackground to s.background
+            assertContrast(4.5, name, pairs)
         }
+    }
+
+    @Test
+    fun outlinesAndIconsMeetNonTextContrast() {
+        for ((name, s, _) in themes) {
+            assertContrast(
+                3.0,
+                name,
+                mapOf(
+                    "outline/background" to (s.outline to s.background),
+                    "outline/surfaceContainerLow" to (s.outline to s.surfaceContainerLow),
+                    "secondary/background" to (s.secondary to s.background),
+                    "tertiary/background" to (s.tertiary to s.background)
+                )
+            )
+        }
+    }
+
+    @Test
+    fun chartAndBandColoursMeetLargeTextContrast() {
+        for ((name, s, c) in themes) {
+            val marks = c.zones.mapIndexed { i, z -> "zone${i + 1}" to z } + listOf(
+                "fitness" to c.fitness,
+                "fatigue" to c.fatigue,
+                "form" to c.form,
+                "fresh" to c.fresh,
+                "neutral" to c.neutral,
+                "productive" to c.productive,
+                "overreaching" to c.overreaching
+            )
+            val pairs = buildMap {
+                for ((mark, color) in marks) {
+                    for ((surfaceName, surface) in s.textSurfaces()) put("$mark/$surfaceName", color to surface)
+                }
+            }
+            assertContrast(3.0, name, pairs)
+        }
+    }
+
+    @Test
+    fun semanticTextColoursMeetAa() {
+        for ((name, s, c) in themes) {
+            val pairs = buildMap {
+                for ((surfaceName, surface) in s.textSurfaces()) {
+                    put("positive/$surfaceName", c.positive to surface)
+                    put("warning/$surfaceName", c.warning to surface)
+                }
+            }
+            assertContrast(4.5, name, pairs)
+        }
+    }
+
+    @Test
+    fun usesTheNightTrackTokens() {
+        // Spot-check against assets/brand/tokens.json so the palette cannot drift silently.
+        assertEquals(Color(0xFF0B1220), DarkScheme.background, "dark bg")
+        assertEquals(Color(0xFF131C2E), DarkScheme.surfaceContainerLow, "dark surface")
+        assertEquals(Color(0xFF22D3EE), DarkScheme.primary, "dark accent")
+        assertEquals(Color(0xFFA3E635), DarkScheme.secondary, "dark accent2")
+        assertEquals(Color(0xFFE6EDF7), DarkScheme.onSurface, "dark text")
+        assertEquals(Color(0xFF94A3B8), DarkScheme.onSurfaceVariant, "dark textMuted")
+        assertEquals(Color(0xFFF6F8FB), LightScheme.background, "light bg")
+        assertEquals(Color(0xFFFFFFFF), LightScheme.surfaceContainerLow, "light surface")
+        assertEquals(Color(0xFF0E7490), LightScheme.primary, "light accentText")
+        assertEquals(Color(0xFF0B1220), LightScheme.onSurface, "light text")
+        assertEquals(Color(0xFF475569), LightScheme.onSurfaceVariant, "light textMuted")
+        val darkChart = listOf(0xFF94A3B8, 0xFF22D3EE, 0xFFA3E635, 0xFFF59E0B, 0xFFF87171).map { Color(it) }
+        val lightChart = listOf(0xFF64748B, 0xFF0891B2, 0xFF4D7C0F, 0xFFB45309, 0xFFDC2626).map { Color(it) }
+        assertEquals(darkChart, DarkStrideColors.zones, "dark chart.zones")
+        assertEquals(lightChart, LightStrideColors.zones, "light chart.zones")
+        assertBands(DarkStrideColors, fresh = 0xFF22D3EE, optimal = 0xFFA3E635, neutral = 0xFF94A3B8, over = 0xFFF87171)
+        assertBands(LightStrideColors, fresh = 0xFF0891B2, optimal = 0xFF4D7C0F, neutral = 0xFF64748B, over = 0xFFDC2626)
+    }
+
+    private fun assertBands(c: StrideColors, fresh: Long, optimal: Long, neutral: Long, over: Long) {
+        assertEquals(Color(fresh), c.fresh)
+        assertEquals(Color(optimal), c.productive)
+        assertEquals(Color(neutral), c.neutral)
+        assertEquals(Color(over), c.overreaching)
     }
 }

@@ -14,12 +14,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,6 +42,8 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.ThemePreviews
+import org.stride.core.designsystem.icon.StrideArt
+import org.stride.core.designsystem.icon.StrideArtImage
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
@@ -134,7 +134,7 @@ private fun StepTitle(title: String, subtitle: String? = null) {
 
 @Composable
 private fun WelcomeStep() {
-    Icon(Icons.AutoMirrored.Outlined.DirectionsRun, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    StrideArtImage(art = StrideArt.PersonRunning, size = 112.dp)
     StepTitle(stringResource(R.string.onboarding_welcome_title), stringResource(R.string.onboarding_welcome_subtitle))
     StrideCard(title = stringResource(R.string.onboarding_private_title)) {
         Text(stringResource(CoreUiR.string.privacy_note), style = MaterialTheme.typography.bodyMedium)
@@ -231,6 +231,7 @@ private fun DisclaimerStep(state: OnboardingUiState, onEvent: (OnboardingEvent) 
 @Composable
 private fun FinishStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Unit) {
     val name = state.profile.name.trim()
+    StrideArtImage(art = StrideArt.Trophy, size = 96.dp)
     StepTitle(
         if (name.isEmpty()) stringResource(R.string.onboarding_all_set) else stringResource(R.string.onboarding_all_set_name, name),
         stringResource(R.string.onboarding_source_question)

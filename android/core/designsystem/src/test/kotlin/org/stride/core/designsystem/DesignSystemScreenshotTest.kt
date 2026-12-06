@@ -24,6 +24,8 @@ class DesignSystemScreenshotTest {
 
     @Test fun chrome() = snap("chrome") { ComponentShowcase.Chrome() }
 
+    @Test fun iconography() = snap("iconography") { ComponentShowcase.Iconography() }
+
     private fun snap(name: String, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="stride_background">#FF111318</color>
+    <!-- Night track dark `bg` (assets/brand/tokens.json). -->
+    <color name="stride_background">#FF0B1220</color>
 </resources>

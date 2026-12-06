@@ -4,11 +4,13 @@ Stride is licensed under the Apache License 2.0 (see [`LICENSE`](LICENSE) and [`
 
 npm and Gradle dependencies are not listed here; their licences ship with the packages themselves (the Android app shows them on its Licences screen).
 
+The Android app ships copies derived from these assets by `scripts/brand-android.mjs`: the Inter and Barlow Condensed TTFs unmodified in `android/core/designsystem/src/main/res/font/`, Phosphor icons converted to vector drawables (`res/drawable/ph_*.xml`) and Fluent Emoji rendered to PNG (`res/drawable-nodpi/art_*.png`). The app's Licences screen credits all four.
+
 | Asset | Version | Licence | Files |
 |---|---|---|---|
 | [Inter](#inter) | 4.1 | OFL-1.1 | 7 |
 | [Barlow Condensed](#barlow-condensed) | 1.422 | OFL-1.1 | 5 |
-| [Phosphor Icons (core)](#phosphor-icons) | 2.0.8 | MIT | 16 |
+| [Phosphor Icons (core)](#phosphor-icons) | 2.0.8 | MIT | 22 |
 | [Microsoft Fluent Emoji](#fluent-emoji) | `1ffb34c752ec` | MIT | 9 |
 
 ## Inter
@@ -257,21 +259,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 - **Vendored under:** `assets/brand/icons/phosphor/`
 - **Files:**
   - `assets/brand/icons/phosphor/LICENSE`
+  - `assets/brand/icons/phosphor/calendar-fill.svg`
   - `assets/brand/icons/phosphor/calendar.svg`
   - `assets/brand/icons/phosphor/fire.svg`
+  - `assets/brand/icons/phosphor/heartbeat-fill.svg`
   - `assets/brand/icons/phosphor/heartbeat.svg`
   - `assets/brand/icons/phosphor/lightning.svg`
   - `assets/brand/icons/phosphor/medal.svg`
   - `assets/brand/icons/phosphor/moon.svg`
   - `assets/brand/icons/phosphor/mountains.svg`
   - `assets/brand/icons/phosphor/path.svg`
+  - `assets/brand/icons/phosphor/person-simple-run-fill.svg`
   - `assets/brand/icons/phosphor/person-simple-run.svg`
   - `assets/brand/icons/phosphor/sneaker-move.svg`
   - `assets/brand/icons/phosphor/sneaker.svg`
+  - `assets/brand/icons/phosphor/sun-fill.svg`
   - `assets/brand/icons/phosphor/sun.svg`
   - `assets/brand/icons/phosphor/thermometer.svg`
   - `assets/brand/icons/phosphor/timer.svg`
   - `assets/brand/icons/phosphor/trophy.svg`
+  - `assets/brand/icons/phosphor/user-fill.svg`
+  - `assets/brand/icons/phosphor/user.svg`
 
 ### Licence text
 
