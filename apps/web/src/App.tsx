@@ -20,6 +20,7 @@ import { PoweredByStrava } from './components/PoweredByStrava';
 import { RacePredictionsCard } from './components/RacePredictionsCard';
 import { RacesCard } from './components/RacesCard';
 import { RhrSparkline } from './components/RhrSparkline';
+import { RouteMap } from './components/RouteMap';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
 import { ShoeList } from './components/ShoeList';
 import { Skeleton } from './components/Skeleton';
@@ -518,6 +519,12 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
             ) : null}
           </div>
           <p>{data.analysis.explanation}</p>
+          {/* RACE-006: the run's route; nothing renders when it has no GPS route. */}
+          <RouteMap
+            route={data.route}
+            activityId={data.activity?.id}
+            source={data.activity?.source}
+          />
           <Disclaimer text={data.disclaimer} />
         </div>
       )}

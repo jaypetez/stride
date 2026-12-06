@@ -166,6 +166,13 @@ async function checkApi() {
       'GET /analyze/demo carries the safety disclaimer',
       `got ${JSON.stringify(analyze?.disclaimer)}`,
     );
+    assert(
+      Array.isArray(analyze?.route?.points) &&
+        analyze.route.points.length > 1 &&
+        analyze.route.bounds?.north > analyze.route.bounds?.south,
+      'GET /analyze/demo returns the decoded demo route with bounds (RACE-006)',
+      `got ${JSON.stringify(analyze?.route)?.slice(0, 160)}`,
+    );
 
     const pmc = await (await fetch(`${base}/pmc?demo=true`)).json();
     assert(Array.isArray(pmc?.pmc) && pmc.pmc.length > 0, 'GET /pmc?demo returns a PMC series');

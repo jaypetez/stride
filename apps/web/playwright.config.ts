@@ -26,7 +26,24 @@ export default defineConfig({
     baseURL: `http://localhost:${WEB_PORT}`,
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          args: [
+            // No network in e2e (RACE-006): every host but the local stack fails
+            // to resolve, so the route map's OpenFreeMap style and tiles can only
+            // load where a spec intercepts them with `page.route`.
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+            // Software WebGL so MapLibre can render in headless CI.
+            '--enable-unsafe-swiftshader',
+          ],
+        },
+      },
+    },
+  ],
   webServer: [
     {
       // No `watch`: e2e wants one stable process, not the dev reloader.

@@ -10,6 +10,7 @@ export * from './efficiency';
 export * from './heat';
 export * from './load';
 export * from './pmc';
+export * from './polyline';
 export * from './predictions';
 export * from './race';
 export * from './readiness';

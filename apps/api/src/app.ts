@@ -17,6 +17,7 @@ import {
   demoPersonalRecords,
   demoRacePredictionsView,
   demoRaceResults,
+  demoRoutePolyline,
   demoShoes,
   demoWellness,
   FORM_BANDS,
@@ -33,6 +34,7 @@ import {
   rampRatePerWeek,
   resolveNowIso,
   restingHrTrend,
+  routeFromPolyline,
   ScreeningAnswers,
   ShoeError,
   STRIDE_CORE_VERSION,
@@ -408,9 +410,17 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const analysis = await analyzeWorkout({ activity, profile, context, note, deps });
       // RACE-003: time in HR zones + the 80/20 split for the zone chart.
       const hrZones = hrZoneBreakdown(metrics, computeZones(profile).hr);
+      // RACE-006: the decoded route (points + bounds from core) for the route
+      // map, or null when the activity has no GPS route (no route, no map).
+      // The demo activity borrows a fixed demo route so its loads don't move.
+      const route = routeFromPolyline(
+        id === 'demo' ? demoRoutePolyline() : activity.summaryPolyline,
+      );
       return c.json({
         metrics,
         hrZones,
+        route,
+        activity: { id: activity.id, name: activity.name, source: activity.source },
         analysis,
         disclaimer: analysis.disclaimer,
         flags: analysis.flags,

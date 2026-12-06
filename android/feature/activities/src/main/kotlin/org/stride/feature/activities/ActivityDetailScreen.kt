@@ -113,6 +113,7 @@ fun ActivityDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HeaderStats(detail)
+                    state.route?.let { RouteCard(it) }
                     detail.metrics?.let { LoadCard(it) }
                     state.charts?.let { Charts(it) }
                     if (state.zoneShares.isNotEmpty()) HrZonesCard(state.zoneShares, detail.metrics?.hrZoneSeconds.orEmpty())

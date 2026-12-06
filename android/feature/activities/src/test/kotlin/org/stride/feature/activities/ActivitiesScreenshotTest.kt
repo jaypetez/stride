@@ -13,6 +13,7 @@ import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DataSource
+import org.stride.core.science.route.Polyline
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -80,6 +81,13 @@ class ActivitiesScreenshotTest {
     fun detail() {
         val state = demoDetail()
         snap("detail") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+    }
+
+    /** RACE-006: a run with a GPS route shows the offline route drawing under the header stats. */
+    @Test
+    fun detailRoute() {
+        val state = demoDetail().copy(route = Polyline.route(DEMO_ROUTE_POLYLINE))
+        snap("detail_route") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
     }
 
     /** Full scroll height of a Garmin-sourced run, so splits, efficiency and the attribution are covered. */
