@@ -62,6 +62,21 @@ export const Activity = z.object({
   /** Whether GPS/pace can be trusted (false for treadmill/manual). */
   trainer: z.boolean().default(false),
   manual: z.boolean().default(false),
+  /**
+   * Strava's raw `workout_type` number. Not the planned-session `WorkoutType`
+   * enum: for runs 0 = default, 1 = race, 2 = long run, 3 = workout.
+   */
+  stravaWorkoutType: z.number().int().optional(),
+  /** Whether the source marked this activity as a race (Strava run `workout_type === 1`, Garmin `eventType.typeKey === "race"`). */
+  isRaceFlagged: z.boolean().optional(),
+  /** Personal records set on this activity, as counted by the source. */
+  prCount: z.number().int().nonnegative().optional(),
+  /** Achievements (PRs, segment efforts, etc.) on this activity, as counted by the source. */
+  achievementCount: z.number().int().nonnegative().optional(),
+  /** The source's gear id (shoe) used for the activity. */
+  gearId: z.string().optional(),
+  /** Encoded summary polyline of the route (Google polyline encoding). */
+  summaryPolyline: z.string().optional(),
   streams: ActivityStreams.optional(),
   /** When Stride fetched/cached this record (ISO). Used for 7-day expiry. */
   fetchedAt: z.string().optional(),

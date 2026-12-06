@@ -72,6 +72,14 @@ class DaoTest {
     }
 
     @Test
+    fun raceFlagRoundTrips() = runTest {
+        val dao = db.activityDao()
+        dao.upsert(listOf(activity(1, 1_000).copy(isRaceFlagged = true), activity(2, 2_000)).map { it.toEntity() })
+        assertEquals(true, dao.get(1)!!.toModel().isRaceFlagged)
+        assertEquals(false, dao.get(2)!!.toModel().isRaceFlagged)
+    }
+
+    @Test
     fun localDateUsesActivityTimeZone() {
         // 23:30 UTC on 31 Oct is 00:30 on 1 Nov in Berlin (CET, UTC+1).
         val late = activity(1, java.time.Instant.parse("2026-10-31T23:30:00Z").epochSecond)

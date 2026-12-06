@@ -18,6 +18,55 @@ describe('@stride/schemas', () => {
     expect(a.trainer).toBe(false);
   });
 
+  it('parses a legacy stored activity without the race/PR/gear/route fields', () => {
+    // Shape of an activity cached before RACE-010: none of the new keys present.
+    const legacy = {
+      id: '42',
+      source: 'strava',
+      sportType: 'run',
+      name: 'Old Run',
+      startDate: '2025-05-01T06:00:00Z',
+      distance: 5000,
+      movingTime: 1500,
+      elapsedTime: 1520,
+      totalElevationGain: 12,
+      hasHeartrate: true,
+      trainer: false,
+      manual: false,
+      fetchedAt: '2025-05-01T07:00:00Z',
+    };
+    const a = Activity.parse(legacy);
+    expect(a.stravaWorkoutType).toBeUndefined();
+    expect(a.isRaceFlagged).toBeUndefined();
+    expect(a.prCount).toBeUndefined();
+    expect(a.achievementCount).toBeUndefined();
+    expect(a.gearId).toBeUndefined();
+    expect(a.summaryPolyline).toBeUndefined();
+    expect(a).toEqual(legacy);
+  });
+
+  it('parses an activity carrying the race/PR/gear/route fields', () => {
+    const a = Activity.parse({
+      id: '43',
+      source: 'strava',
+      sportType: 'run',
+      name: 'Race',
+      startDate: '2026-10-04T08:00:00Z',
+      distance: 10000,
+      movingTime: 2600,
+      elapsedTime: 2610,
+      stravaWorkoutType: 1,
+      isRaceFlagged: true,
+      prCount: 1,
+      achievementCount: 3,
+      gearId: 'g1',
+      summaryPolyline: '_p~iF~ps|U',
+    });
+    expect(a.isRaceFlagged).toBe(true);
+    expect(a.prCount).toBe(1);
+    expect(() => Activity.parse({ ...a, prCount: -1 })).toThrow();
+  });
+
   it('applies athlete profile defaults', () => {
     const p = AthleteProfile.parse({});
     expect(p.id).toBe('me');

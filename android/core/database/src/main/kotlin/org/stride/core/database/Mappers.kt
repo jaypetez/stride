@@ -42,7 +42,8 @@ fun Activity.toEntity(fallbackZone: ZoneId = ZoneOffset.UTC) = ActivityEntity(
     avgCadenceSpm = avgCadenceSpm,
     calories = calories,
     source = source.name,
-    hasStreams = hasStreams
+    hasStreams = hasStreams,
+    isRaceFlagged = isRaceFlagged
 )
 
 fun ActivityEntity.toModel() = Activity(
@@ -62,7 +63,8 @@ fun ActivityEntity.toModel() = Activity(
     avgCadenceSpm = avgCadenceSpm,
     calories = calories,
     source = runCatching { DataSource.valueOf(source) }.getOrDefault(DataSource.GARMIN),
-    hasStreams = hasStreams
+    hasStreams = hasStreams,
+    isRaceFlagged = isRaceFlagged
 )
 
 fun Lap.toEntity() =

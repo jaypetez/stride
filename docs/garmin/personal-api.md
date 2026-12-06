@@ -455,7 +455,7 @@ In total, the spec has **26 GET endpoints** plus the token POST [V].
 | Stride need (Room entity / feature) | Endpoint | Fields | Fixture |
 |---|---|---|---|
 | Key → token, expiry | `POST …/personal-api-key/token` | body = JWT, `exp` claim | `token.txt` |
-| Activity list (incremental sync, load) | `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `beginTimestamp`, `startTimeLocal`, `distance`, `duration`, `movingDuration`, `averageHR`, `maxHR`, `elevationGain`, `averageSpeed`, `activityTrainingLoad` | `activities.json` |
+| Activity list (incremental sync, load) | `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `eventType.typeKey` (race flag), `beginTimestamp`, `startTimeLocal`, `distance`, `duration`, `movingDuration`, `averageHR`, `maxHR`, `elevationGain`, `averageSpeed`, `activityTrainingLoad` | `activities.json` |
 | Activity detail (time zone, cadence, RPE) | `GET /activity-service/activity/{id}` | `timeZoneUnitDTO.timeZone`, `summaryDTO.*`, `metadataDTO.lapCount` | `activity-detail.json` |
 | Laps and streams (HR/pace/cadence) | `GET /download-service/files/activity/{id}` | ZIP → FIT `lap`/`record` messages | none (binary; MVP-002) |
 | Resting HR | `GET /usersummary-service/v2/dailysummaries` (fallback: `/wellness-service/wellness/dailyHeartRate`) | `heartRate.restingValue` (`restingHeartRate`) | `dailies.json`, `daily-heart-rate.json` |

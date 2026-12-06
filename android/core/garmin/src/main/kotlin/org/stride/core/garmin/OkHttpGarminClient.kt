@@ -121,6 +121,7 @@ class OkHttpGarminClient(
             activityId = detail.activityId,
             activityName = detail.activityName,
             activityType = detail.activityTypeDTO,
+            eventType = detail.eventTypeDTO,
             startTimeGMT = detail.summaryDTO?.startTimeGMT,
             startTimeLocal = detail.summaryDTO?.startTimeLocal
         )
