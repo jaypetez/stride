@@ -54,7 +54,7 @@ pnpm --filter @stride/web dev      # http://localhost:5173 (demo mode by default
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/screenshots/web-dashboard-dark.png">
-    <img alt="The Stride web dashboard in demo mode: current form (CTL / ATL / TSB and ACWR), the next recommended workout with its rationale, a CTL/ATL/TSB fitness-trend chart, the latest activity analysis, a recent-activities table, and an 8-week guardrail-checked training plan — with 'Powered by Strava' attribution in the footer." src="./assets/screenshots/web-dashboard.png" width="100%">
+    <img alt="The Stride web dashboard in demo mode: current form (CTL / ATL / TSB and ACWR), the next recommended workout with its rationale, the latest activity analysis, a CTL/ATL/TSB fitness-trend chart with shaded form bands, weekly-volume and time-in-zones charts, a recent-activities table, and an 8-week guardrail-checked training plan — with 'Powered by Strava' attribution in the footer." src="./assets/screenshots/web-dashboard.png" width="100%">
   </picture>
 </p>
 

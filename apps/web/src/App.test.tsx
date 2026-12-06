@@ -22,6 +22,16 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     latest: { date: '2026-07-08', ctl: 55, atl: 48, tsb: 7 },
     latestAcwr: { date: '2026-07-08', acwr: 1.1, acuteLoad: 55, chronicLoad: 50, flag: 'ok' },
     rampRatePerWeek: 2.5,
+    formBands: [
+      { key: 'fresh', label: 'Fresh', min: 5, max: null },
+      { key: 'neutral', label: 'Neutral', min: -10, max: 5 },
+      { key: 'optimal', label: 'Optimal training', min: -30, max: -10 },
+      { key: 'overreaching', label: 'Overreaching', min: null, max: -30 },
+    ],
+    weeklyVolume: [
+      { weekStart: '2026-06-29', distanceKm: 38.4, durationSec: 12_600, tss: 290 },
+      { weekStart: '2026-07-06', distanceKm: 21.6, durationSec: 7_200, tss: 160 },
+    ],
   };
   const activity = {
     id: 'demo-1',
@@ -48,6 +58,20 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
       distanceM: 10000,
       averagePaceSecPerKm: 300,
       aerobicDecouplingPct: 4,
+    },
+    hrZones: {
+      zones: [
+        { zone: 1, name: 'Recovery', minBpm: 0, maxBpm: 145, seconds: 900, pct: 30 },
+        { zone: 2, name: 'Aerobic', minBpm: 145, maxBpm: 153, seconds: 1500, pct: 50 },
+        { zone: 3, name: 'Tempo', minBpm: 153, maxBpm: 162, seconds: 300, pct: 10 },
+        { zone: 4, name: 'Threshold', minBpm: 162, maxBpm: 170, seconds: 300, pct: 10 },
+        { zone: 5, name: 'VO2max', minBpm: 170, maxBpm: 190, seconds: 0, pct: 0 },
+      ],
+      totalSec: 3000,
+      easyPct: 80,
+      hardPct: 20,
+      targetEasyPct: 80,
+      meetsTarget: true,
     },
     analysis: {
       activity,
@@ -170,6 +194,9 @@ function renderApp() {
   );
 }
 
+/** The charts are lazy-loaded (code-split Recharts): allow for the first import. */
+const LAZY = { timeout: 5000 };
+
 function card(name: string): HTMLElement {
   const heading = screen.getByRole('heading', { level: 2, name });
   const section = heading.closest('section');
@@ -190,6 +217,25 @@ describe('App', () => {
     await waitFor(() => {
       expect(within(card('Current form')).getByText(/Fitness \(CTL\)/)).toBeInTheDocument();
     });
+  });
+
+  it('renders the RACE-003 charts from the API: PMC, weekly volume and HR zones', async () => {
+    renderApp();
+    expect(
+      await within(card('Fitness trend')).findByRole(
+        'img',
+        { name: /Performance management chart/ },
+        LAZY,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await within(card('Weekly volume')).findByRole('img', { name: /Weekly distance/ }, LAZY),
+    ).toBeInTheDocument();
+    const zones = card('Time in zones');
+    expect(
+      await within(zones).findByRole('img', { name: /Time in heart-rate zones/ }, LAZY),
+    ).toBeInTheDocument();
+    expect(within(zones).getByText('Meets the 80/20 target')).toBeInTheDocument();
   });
 
   it('announces loading with role="status" and aria-busy', () => {
@@ -232,7 +278,13 @@ describe('mode toggle', () => {
 
 describe('empty states', () => {
   it('shows empty messages when live mode has no data', async () => {
-    mockApi.pmc.mockResolvedValue({ ...fixtures.pmc, pmc: [], latest: null, latestAcwr: null });
+    mockApi.pmc.mockResolvedValue({
+      ...fixtures.pmc,
+      pmc: [],
+      latest: null,
+      latestAcwr: null,
+      weeklyVolume: [],
+    });
     mockApi.activities.mockResolvedValue([]);
     mockApi.analyze.mockRejectedValue(apiError(404, 'Activity "last" not found'));
     renderApp();
@@ -240,8 +292,14 @@ describe('empty states', () => {
 
     expect(await screen.findByText('No training data yet.')).toBeInTheDocument();
     expect(await screen.findByText('No activities.')).toBeInTheDocument();
-    expect(await screen.findByText('No activity to analyze yet.')).toBeInTheDocument();
-    expect(await screen.findByText(/Not enough data yet/)).toBeInTheDocument();
+    expect(
+      await within(card('Latest analysis')).findByText('No activity to analyze yet.'),
+    ).toBeInTheDocument();
+    expect(
+      await within(card('Time in zones')).findByText('No activity to analyze yet.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/Not enough data yet/, {}, LAZY)).toBeInTheDocument();
+    expect(await screen.findByText(/No weekly volume yet/, {}, LAZY)).toBeInTheDocument();
   });
 });
 

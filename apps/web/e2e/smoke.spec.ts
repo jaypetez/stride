@@ -27,15 +27,64 @@ test('renders real demo data from the API', async ({ page }) => {
   await expect(analysis.locator('.chip', { hasText: /\d+ TSS/ })).toBeVisible();
   await expect(analysis.locator('.disclaimer')).toBeVisible();
 
-  // Fitness trend: the SVG chart with its three lines.
-  const chart = page.getByRole('img', { name: /Performance management chart/ });
+  // Fitness trend: the Recharts PMC — CTL area + ATL line on the main panel,
+  // TSB on the form panel over the core form bands (three series in all).
+  const trend = card(page, 'Fitness trend');
+  const chart = trend.getByRole('img', { name: /Performance management chart/ });
   await expect(chart).toBeVisible();
-  await expect(chart.locator('path.line')).toHaveCount(3);
+  await expect(chart.locator('path.recharts-area-curve')).toHaveCount(1);
+  await expect(chart.locator('path.recharts-line-curve')).toHaveCount(1);
+  const form = trend.getByRole('img', { name: /Form \(TSB\)/ });
+  await expect(form.locator('path.recharts-line-curve')).toHaveCount(1);
+  await expect(form.locator('.recharts-reference-area').first()).toBeVisible();
+
+  // Weekly volume bars and the HR-zone chart with its 80/20 split.
+  await expect(
+    card(page, 'Weekly volume').getByRole('img', { name: /Weekly distance/ }),
+  ).toBeVisible();
+  const zones = card(page, 'Time in zones');
+  await expect(zones.getByRole('img', { name: /Time in heart-rate zones/ })).toBeVisible();
+  await expect(zones.getByText(/80\/20 target|80% easy target/)).toBeVisible();
 
   // Recent activities table has demo rows.
   await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
 
   await expect(page.getByText('API unavailable.')).toHaveCount(0);
+});
+
+test('PMC tooltip on hover and keyboard focus, and the range selector (RACE-003)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const trend = card(page, 'Fitness trend');
+  const chart = trend.getByRole('img', { name: /Performance management chart/ });
+  await expect(chart).toBeVisible();
+  const tooltip = trend.locator('.chart-tooltip').first();
+
+  // Hover (hover() scrolls the chart into view first): all three values.
+  const box = await chart.boundingBox();
+  if (!box) throw new Error('chart has no box');
+  await chart.hover({ position: { x: box.width * 0.6, y: box.height / 2 } });
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('Fitness (CTL)');
+  await expect(tooltip).toContainText('Fatigue (ATL)');
+  await expect(tooltip).toContainText('Form (TSB)');
+  await page.mouse.move(0, 0);
+
+  // Keyboard: focus the chart and step through days with the arrow keys.
+  await chart.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('Form (TSB)');
+
+  // Range selector: aria-pressed toggle buttons.
+  const range = trend.getByRole('group', { name: 'Chart range' });
+  await range.getByRole('button', { name: '6 weeks' }).click();
+  await expect(range.getByRole('button', { name: '6 weeks' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(chart).toBeVisible();
 });
 
 test('generates a demo plan with a week table', async ({ page }) => {

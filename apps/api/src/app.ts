@@ -7,6 +7,7 @@ import {
   buildCoachContext,
   buildPmcSeries,
   computeActivityMetrics,
+  computeZones,
   createLogger,
   DEMO_PROFILE,
   demoActivity,
@@ -14,8 +15,10 @@ import {
   demoHistory,
   demoNowIso,
   demoWellness,
+  FORM_BANDS,
   generatePlan,
   heatConditionsError,
+  hrZoneBreakdown,
   latestAcwr,
   latestPmc,
   MAX_NOTE_LENGTH,
@@ -33,6 +36,7 @@ import {
   syncStrava,
   toDailyLoads,
   upsertWellnessDay,
+  weeklyVolume,
   wellnessWindow,
 } from '@stride/core';
 import {
@@ -327,6 +331,9 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         latest: latestPmc(pmc) ?? null,
         latestAcwr: latestAcwr(acwr) ?? null,
         rampRatePerWeek: rampRatePerWeek(pmc, 2),
+        // RACE-003: chart inputs computed in core, never in the component.
+        formBands: FORM_BANDS,
+        weeklyVolume: weeklyVolume(dailies, { weeks: 12 }),
       });
     })
     .get('/analyze/:id', zValidator('query', AnalyzeQuery, onInvalid), async (c) => {
@@ -365,7 +372,15 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       });
       const metrics = computeActivityMetrics(activity, profile);
       const analysis = await analyzeWorkout({ activity, profile, context, note, deps });
-      return c.json({ metrics, analysis, disclaimer: analysis.disclaimer, flags: analysis.flags });
+      // RACE-003: time in HR zones + the 80/20 split for the zone chart.
+      const hrZones = hrZoneBreakdown(metrics, computeZones(profile).hr);
+      return c.json({
+        metrics,
+        hrZones,
+        analysis,
+        disclaimer: analysis.disclaimer,
+        flags: analysis.flags,
+      });
     })
     .get('/next', zValidator('query', NextQuery, onInvalid), async (c) => {
       const { demo: demoQ, note, rhr, temp, dewpoint } = c.req.valid('query');

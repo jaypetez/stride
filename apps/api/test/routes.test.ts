@@ -238,12 +238,28 @@ const ROUTE_TESTS: Record<
         expect(body.acwr.length).toBeGreaterThan(0);
         expect(body.latest).toEqual(body.pmc.at(-1));
         expect(typeof body.rampRatePerWeek).toBe('number');
+        // RACE-003 chart inputs: core form bands + up to 12 Monday-start weeks.
+        expect(body.formBands.map((b: { key: string }) => b.key)).toEqual([
+          'fresh',
+          'neutral',
+          'optimal',
+          'overreaching',
+        ]);
+        expect(body.weeklyVolume.length).toBeGreaterThan(0);
+        expect(body.weeklyVolume.length).toBeLessThanOrEqual(12);
+        expect(body.weeklyVolume.some((w: { distanceKm: number }) => w.distanceKm > 0)).toBe(true);
       },
       'live: reads the durable daily loads (empty => nulls)': async () => {
         const { app } = await seededApp();
         expect(((await (await app.request('/pmc')).json()) as any).latest).not.toBeNull();
         const empty = (await (await (await emptyApp()).request('/pmc')).json()) as any;
-        expect(empty).toMatchObject({ pmc: [], acwr: [], latest: null, latestAcwr: null });
+        expect(empty).toMatchObject({
+          pmc: [],
+          acwr: [],
+          latest: null,
+          latestAcwr: null,
+          weeklyVolume: [],
+        });
       },
     },
     failure: {
@@ -263,7 +279,11 @@ const ROUTE_TESTS: Record<
       'demo: metrics + analysis': async () => {
         const res = await (await emptyApp()).request('/analyze/demo');
         expect(res.status).toBe(200);
-        expect(((await res.json()) as any).metrics.tss).toBeGreaterThan(0);
+        const body = (await res.json()) as any;
+        expect(body.metrics.tss).toBeGreaterThan(0);
+        // RACE-003: HR-zone breakdown with the 80/20 target for the zone chart.
+        expect(body.hrZones.zones).toHaveLength(5);
+        expect(body.hrZones.targetEasyPct).toBe(80);
       },
       'live: by id and by "last"': async () => {
         const { app } = await seededApp();
