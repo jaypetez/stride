@@ -2,6 +2,7 @@ import { heatConditionsError } from '@stride/core/science';
 import type { AcwrFlag, ReadinessLevel } from '@stride/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
+import medalArt from '../../../assets/brand/art/fluent-emoji/1st_place_medal_color.svg';
 import fireArt from '../../../assets/brand/art/fluent-emoji/fire_color.svg';
 import runnerArt from '../../../assets/brand/art/fluent-emoji/person_running_color_default.svg';
 import shoeArt from '../../../assets/brand/art/fluent-emoji/running_shoe_color.svg';
@@ -13,6 +14,7 @@ import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
 import { Icon } from './components/Icon';
 import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts';
+import { PersonalRecordsList } from './components/PersonalRecordsList';
 import { PlanCard } from './components/PlanCard';
 import { PoweredByStrava } from './components/PoweredByStrava';
 import { RacesCard } from './components/RacesCard';
@@ -129,6 +131,7 @@ export function App() {
         <VolumeCard demo={demo} />
         <ZonesCard demo={demo} note={note} />
         <ActivitiesCard demo={demo} />
+        <PersonalRecordsCard demo={demo} />
         <ShoesCard demo={demo} />
         <RacesCard demo={demo} />
         <PlanCard demo={demo} note={note} />
@@ -515,6 +518,39 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
           <p>{data.analysis.explanation}</p>
           <Disclaimer text={data.disclaimer} />
         </div>
+      )}
+    </Card>
+  );
+}
+
+/** Personal records (RACE-013): best effort per standard distance, new PRs highlighted. */
+function PersonalRecordsCard({ demo }: { demo: boolean }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['prs', demo],
+    queryFn: () => api.prs(demo),
+  });
+  const fresh = data?.records.filter((r) => r.isNew) ?? [];
+  return (
+    <Card title="Personal records" icon="trophy" busy={isLoading}>
+      {isLoading && <Skeleton />}
+      {error && <ErrorText error={error} />}
+      {data && data.records.length === 0 && (
+        <EmptyState art={medalArt}>
+          No personal records yet. Sync runs with GPS, or race a standard distance.
+        </EmptyState>
+      )}
+      {data && data.records.length > 0 && (
+        <>
+          {fresh.length > 0 && (
+            <p className="pr-alert" role="status">
+              New PR{fresh.length > 1 ? 's' : ''}: {fresh.map((r) => r.label).join(', ')}
+            </p>
+          )}
+          <PersonalRecordsList records={data.records} />
+          {data.missing.length > 0 && (
+            <p className="muted pr-note">No effort yet: {data.missing.join(', ')}.</p>
+          )}
+        </>
       )}
     </Card>
   );

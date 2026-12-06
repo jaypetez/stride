@@ -14,6 +14,7 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoPersonalRecords,
   demoRaceResults,
   demoShoes,
   demoWellness,
@@ -527,6 +528,15 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         ? upsertWellnessDay(demoWellness(asOf), day)
         : await store.upsertWellness(day);
       return c.json({ day, saved: !demo, ...(await wellnessView(demo, asOf, wellness)) });
+    })
+    // RACE-013: personal records per standard distance with PR history. Live
+    // folds the durable segment efforts + race results (overrides applied);
+    // `?demo=true` uses the bundled fixtures. Read-only.
+    .get('/prs', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      return c.json(
+        demo ? demoPersonalRecords(demoNow()) : await store.loadPersonalRecords(nowIso()),
+      );
     })
     // RACE-021: shoe mileage with retire-soon warnings. Demo is read-only.
     .get('/shoes', zValidator('query', DemoQuery, onInvalid), async (c) => {

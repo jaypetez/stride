@@ -7,6 +7,7 @@ import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
 import { planCommand } from './commands/plan';
 import { disconnectCommand, profileCommand } from './commands/profile';
+import { prsCommand } from './commands/prs';
 import { racesListCommand, racesOverrideCommand } from './commands/races';
 import { shoesCommand } from './commands/shoes';
 import { syncCommand } from './commands/sync';
@@ -199,6 +200,13 @@ program
   .command('doctor')
   .description('Preflight: show tooling, configured credentials, and what runs offline')
   .action(run(doctorCommand));
+
+program
+  .command('prs')
+  .description('Personal records per standard distance (400 m to marathon) with PR history')
+  .option('--demo', 'use bundled demo data (no Strava needed)')
+  .option('--json', 'output machine-readable JSON')
+  .action(run((opts: { demo?: boolean; json?: boolean }) => prsCommand(opts)));
 
 program
   .command('profile')

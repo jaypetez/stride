@@ -195,6 +195,18 @@ async function checkApi() {
       `status=${icsA.status} type=${icsA.headers.get('content-type')} same=${icsBody === icsB}`,
     );
 
+    // RACE-013: personal records (demo), deterministic with STRIDE_NOW pinned.
+    const prs = await (await fetch(`${base}/prs?demo=true`)).json();
+    const prs5k = prs?.records?.find((r) => r.distance === '5k');
+    assert(
+      prs5k?.best?.method === 'race' &&
+        prs5k?.best?.timeSec === 1235 &&
+        prs?.records?.some((r) => r.isNew) &&
+        prs?.missing?.includes('marathon'),
+      'GET /prs?demo=true returns the demo PR table (5k race PR, a new PR, missing marathon)',
+      JSON.stringify(prs).slice(0, 160),
+    );
+
     // RACE-023: wellness check-ins. Demo POST is read-only; a live POST is
     // saved (to the throwaway smoke store) and GET /wellness reads it back.
     const demoWellness = await (
@@ -406,7 +418,7 @@ async function checkMcp() {
     send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     await waitFor(async () => responses.has(2), 8000);
     const tools = responses.get(2)?.result?.tools ?? [];
-    assert(tools.length === 9, 'tools/list returns 9 tools', `got ${tools.length}`);
+    assert(tools.length === 10, 'tools/list returns 10 tools', `got ${tools.length}`);
 
     send({
       jsonrpc: '2.0',
@@ -422,10 +434,10 @@ async function checkMcp() {
       text.slice(0, 120),
     );
 
-    // RACE-012: the read-only get_races fact tool, appended last.
+    // RACE-012/013: get_races then get_personal_records are appended after the original eight.
     assert(
-      tools.at(-1)?.name === 'get_races',
-      'tools/list ends with get_races (stable order)',
+      tools[8]?.name === 'get_races' && tools[9]?.name === 'get_personal_records',
+      'tools/list appends get_races then get_personal_records (stable order)',
       `last=${tools.at(-1)?.name}`,
     );
     send({
@@ -556,6 +568,20 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride next --demo --temp 30 --dewpoint 20 --json emits valid JSON', String(err));
+  }
+  const prsCli = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['prs', '--demo', '--json']),
+    20000,
+  );
+  try {
+    const t = JSON.parse(prsCli.out);
+    assert(
+      prsCli.code === 0 && t?.records?.length === 5 && t?.missing?.length === 2,
+      'stride prs --demo --json prints 5 demo PRs and 2 missing distances',
+      `got exit ${prsCli.code}: ${prsCli.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride prs --demo --json emits valid JSON', String(err));
   }
   const wellnessAdd = await runToExit(
     spawnTs('apps/cli/src/index.ts', ['wellness', 'add', '--rhr', '50', '--json']),

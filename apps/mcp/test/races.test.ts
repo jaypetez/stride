@@ -110,8 +110,8 @@ describe('get_races over the MCP protocol', () => {
     const client = new Client({ name: 'test', version: '0.0.0' });
     await Promise.all([server.connect(serverT), client.connect(clientT)]);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).at(-1)).toBe('get_races');
-    expect(tools).toHaveLength(9);
+    expect(tools.map((t) => t.name)[8]).toBe('get_races');
+    expect(tools).toHaveLength(10);
     const r = await client.callTool({ name: 'get_races', arguments: { demo: true } });
     expect(r.isError).toBeFalsy();
     expect((r.content as any[])[0].text).toContain('demo-race-parkrun');

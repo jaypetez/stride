@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import {
+  activitySegmentEfforts,
   COACH_TOOLS,
   DEMO_PROFILE,
   demoActivity,
@@ -121,15 +122,20 @@ describe('MCP server over an in-memory transport', () => {
     return client;
   }
 
-  it('lists the 6 fact tools and 3 action tools in a stable order', async () => {
+  it('lists the 6 fact tools, 3 action tools and get_personal_records in a stable order', async () => {
     const client = await connect(await liveState());
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name);
     for (const t of COACH_TOOLS) expect(names).toContain(t.name);
     expect(names).toEqual(
-      expect.arrayContaining(['analyze_workout', 'suggest_next_workout', 'generate_plan']),
+      expect.arrayContaining([
+        'analyze_workout',
+        'suggest_next_workout',
+        'generate_plan',
+        'get_personal_records',
+      ]),
     );
-    expect(names).toHaveLength(9);
+    expect(names).toHaveLength(10);
     // RACE-012: get_races is appended; the original eight keep their order.
     expect(names).toEqual([
       'get_training_load',
@@ -141,7 +147,20 @@ describe('MCP server over an in-memory transport', () => {
       'suggest_next_workout',
       'generate_plan',
       'get_races',
+      'get_personal_records',
     ]);
+    await client.close();
+  });
+
+  it('get_personal_records reads the live ledger (empty, then with stored efforts)', async () => {
+    const state = await liveState();
+    const client = await connect(state);
+    const empty = await client.callTool({ name: 'get_personal_records', arguments: {} });
+    expect(empty.isError).toBeFalsy();
+    expect((empty.content as any[])[0].text).toMatch(/^No personal records yet/);
+    await state.store.upsertBestEfforts(activitySegmentEfforts(demoActivity()));
+    const r = await client.callTool({ name: 'get_personal_records', arguments: {} });
+    expect((r.content as any[])[0].text).toMatch(/^4 personal records: 400 m /);
     await client.close();
   });
 

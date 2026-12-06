@@ -4,7 +4,14 @@ import { IsoDate, PlanKind } from '@stride/schemas';
 import { z } from 'zod';
 import pkg from '../package.json' with { type: 'json' };
 import type { McpState } from './state';
-import { factTool, type ToolResult, toolAnalyze, toolNext, toolPlan } from './tools';
+import {
+  factTool,
+  type ToolResult,
+  toolAnalyze,
+  toolNext,
+  toolPersonalRecords,
+  toolPlan,
+} from './tools';
 
 /** Free-text note, bounded: it is forwarded to the LLM and the red-flag screen. */
 const noteSchema = () => z.string().max(MAX_NOTE_LENGTH).optional();
@@ -123,6 +130,17 @@ export function buildServer(state: McpState): McpServer {
     title: 'Get races',
     input: { demo: z.boolean().optional() },
   });
+  // RACE-013: appended after get_races so existing tool order is stable.
+  server.registerTool(
+    'get_personal_records',
+    {
+      title: 'Get personal records',
+      description:
+        'Personal records for 400 m, 1 km, 1 mile, 5k, 10k, half and marathon: the current best (fastest stream segment or whole-race time), the PR history, whether it is new (last 7 days), and the distances with no effort yet. Read-only, already computed.',
+      inputSchema: { demo: z.boolean().optional() },
+    },
+    async ({ demo }) => toContent(await toolPersonalRecords(state, demo ?? false)),
+  );
 
   return server;
 }

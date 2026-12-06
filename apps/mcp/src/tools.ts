@@ -9,7 +9,9 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoPersonalRecords,
   demoWellness,
+  formatEffortTime,
   generatePlan,
   loadRaceList,
   resolveNowIso,
@@ -150,6 +152,23 @@ export async function toolNext(state: McpState, demo: boolean, note?: string): P
   });
   const workout = await suggestNextWorkout({ context, profile, note, deps: deps(state) });
   return { text: `${workout.title}: ${workout.rationale}`, data: workout };
+}
+
+/**
+ * Personal records (RACE-013): the demo table, or the durable ledger folded
+ * from stored segment efforts + race results (overrides applied).
+ */
+export async function toolPersonalRecords(state: McpState, demo: boolean): Promise<ToolResult> {
+  const asOf = refNowIso(state, demo);
+  const table = demo ? demoPersonalRecords(asOf) : await state.store.loadPersonalRecords(asOf);
+  const newOnes = table.records.filter((r) => r.isNew).map((r) => r.label);
+  const text =
+    table.records.length === 0
+      ? 'No personal records yet (sync runs with GPS streams, or race a standard distance).'
+      : `${table.records.length} personal records: ${table.records
+          .map((r) => `${r.label} ${formatEffortTime(r.best.timeSec)}`)
+          .join(', ')}.${newOnes.length > 0 ? ` New: ${newOnes.join(', ')}.` : ''}`;
+  return { text, data: table };
 }
 
 export async function toolPlan(

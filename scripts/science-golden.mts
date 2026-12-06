@@ -47,6 +47,14 @@ import {
   demoWellness,
 } from '../packages/core/src/fixtures.ts';
 import {
+  activitySegmentEfforts,
+  bestEfforts,
+  buildPersonalRecords,
+  newPersonalRecords,
+  PR_DISTANCES,
+  raceEfforts,
+} from '../packages/core/src/science/best-efforts.ts';
+import {
   addDays,
   aerobicDecoupling,
   banisterTrimp,
@@ -2285,6 +2293,255 @@ function readinessFile(now: string): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// best-efforts.json — personal records (RACE-013)
+// ---------------------------------------------------------------------------
+
+function bestEffortsFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const pick = (s: ActivityStreams) => ({ time: s.time, distance: s.distance });
+  const meters = PR_DISTANCES.map((p) => p.meters);
+  const streams = {
+    noisy: pick(
+      synthStreams({
+        seed: 13,
+        samples: 700,
+        dtSec: 2,
+        speedMps: 3.6,
+        speedNoise: 0.4,
+        streams: ['time', 'distance'],
+      }),
+    ),
+    withGap: pick(
+      synthStreams({
+        seed: 14,
+        samples: 500,
+        speedMps: 3.2,
+        speedNoise: 0.2,
+        gap: { atIndex: 250, jumpSec: 45 },
+        streams: ['time', 'distance'],
+      }),
+    ),
+    withStop: pick(
+      synthStreams({
+        seed: 15,
+        samples: 600,
+        speedMps: 3.4,
+        stop: { from: 200, to: 260 },
+        streams: ['time', 'distance'],
+      }),
+    ),
+  };
+  for (const [name, s] of Object.entries(streams)) {
+    run(
+      cases,
+      `${name}: every PR distance`,
+      'bestEfforts',
+      { streams: s, distances: meters },
+      (i) => bestEfforts(i.streams, i.distances),
+    );
+  }
+  run(
+    cases,
+    'surge mid-run, interpolated edges',
+    'bestEfforts',
+    {
+      streams: {
+        time: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+        distance: [0, 30, 60, 100, 145, 190, 235, 265, 295, 325, 355],
+      },
+      distances: [100, 150, 200],
+    },
+    (i) => bestEfforts(i.streams, i.distances),
+  );
+  run(
+    cases,
+    'GPS glitch (backwards distance), repeated and NaN timestamps, invalid targets',
+    'bestEfforts',
+    {
+      streams: { time: [0, 10, 20, 20, 30, 40, 50], distance: [0, 40, 30, 999, 120, 160, 200] },
+      distances: [100, 0, -5, 500],
+    },
+    (i) => bestEfforts(i.streams, i.distances),
+  );
+  run(
+    cases,
+    'too short / missing streams',
+    'bestEfforts',
+    { streams: { time: [0], distance: [0] }, distances: [400] },
+    (i) => bestEfforts(i.streams, i.distances),
+  );
+
+  const act = (o: Partial<Activity>): Activity =>
+    Activity.parse({
+      id: 'be-1',
+      source: 'strava',
+      sportType: 'run',
+      name: 'Morning Run',
+      startDate: '2026-07-01T05:00:00Z',
+      startDateLocal: '2026-07-01T07:00:00',
+      distance: 2240,
+      movingTime: 700,
+      elapsedTime: 700,
+      streams: streams.noisy,
+      ...o,
+    });
+  run(cases, 'streamed outdoor run', 'activitySegmentEfforts', { activity: act({}) }, (i) =>
+    activitySegmentEfforts(i.activity),
+  );
+  run(
+    cases,
+    'treadmill run: no efforts',
+    'activitySegmentEfforts',
+    { activity: act({ sportType: 'treadmill_run' }) },
+    (i) => activitySegmentEfforts(i.activity),
+  );
+  run(
+    cases,
+    'no streams: no efforts',
+    'activitySegmentEfforts',
+    { activity: act({ streams: undefined }) },
+    (i) => activitySegmentEfforts(i.activity),
+  );
+
+  const race = (o: Record<string, unknown>) => ({
+    activityId: 'r',
+    name: 'Race',
+    date: '2026-06-13',
+    startDate: '2026-06-13T08:00:00Z',
+    distance: 5000,
+    movingTime: 1230,
+    elapsedTime: 1235,
+    isRace: true,
+    sportType: 'run',
+    vdot: 48.4,
+    ...o,
+  });
+  run(
+    cases,
+    'race results: ±2% match, rejected, untrusted, off-distance, elapsed fallback',
+    'raceEfforts',
+    {
+      races: [
+        race({ activityId: 'parkrun' }),
+        race({
+          activityId: 'gps-short-half',
+          distance: 20800,
+          movingTime: 5760,
+          elapsedTime: 5765,
+        }),
+        race({ activityId: 'rejected', isRace: false }),
+        race({ activityId: 'treadmill', vdot: 0 }),
+        race({ activityId: 'seven-k', distance: 7000 }),
+        race({ activityId: 'no-elapsed', distance: 10050, movingTime: 2600, elapsedTime: 0 }),
+      ],
+    },
+    (i) => raceEfforts(i.races as Parameters<typeof raceEfforts>[0]),
+  );
+
+  const e = (o: Record<string, unknown>) => ({
+    distance: '5k',
+    meters: 5000,
+    timeSec: 1300,
+    method: 'segment',
+    activityId: 'a',
+    activityName: 'Run',
+    date: '2026-06-01',
+    startDate: '2026-06-01T07:00:00Z',
+    ...o,
+  });
+  const efforts = [
+    e({ activityId: 'c', timeSec: 1250, date: '2026-06-20', startDate: '2026-06-20T07:00:00Z' }),
+    e({ activityId: 'a' }),
+    e({ activityId: 'tie', date: '2026-06-10', startDate: '2026-06-10T07:00:00Z' }),
+    e({
+      activityId: 'slower',
+      timeSec: 1280,
+      date: '2026-06-25',
+      startDate: '2026-06-25T07:00:00Z',
+    }),
+    e({
+      activityId: 'race',
+      method: 'race',
+      timeSec: 1240,
+      date: '2026-07-04',
+      startDate: '2026-07-04T08:00:00Z',
+    }),
+    e({
+      activityId: 'race',
+      timeSec: 1236.5,
+      date: '2026-07-04',
+      startDate: '2026-07-04T08:00:00Z',
+    }),
+    e({
+      activityId: 'future',
+      timeSec: 1100,
+      date: '2026-08-01',
+      startDate: '2026-08-01T07:00:00Z',
+    }),
+    e({
+      distance: '1k',
+      meters: 1000,
+      activityId: 'k',
+      timeSec: 230.25,
+      date: '2026-07-07',
+      startDate: '2026-07-07T07:00:00Z',
+    }),
+  ];
+  run(
+    cases,
+    'progression, tie, slower, same-activity, future, new window',
+    'buildPersonalRecords',
+    { efforts, asOf: now },
+    (i) => buildPersonalRecords(i.efforts as Parameters<typeof buildPersonalRecords>[0], i.asOf),
+  );
+  run(
+    cases,
+    'custom 30-day new window',
+    'buildPersonalRecords',
+    { efforts, asOf: now, newWindowDays: 30 },
+    (i) =>
+      buildPersonalRecords(
+        i.efforts as Parameters<typeof buildPersonalRecords>[0],
+        i.asOf,
+        i.newWindowDays,
+      ),
+  );
+  run(cases, 'no efforts', 'buildPersonalRecords', { efforts: [], asOf: now }, (i) =>
+    buildPersonalRecords([], i.asOf),
+  );
+  const before = buildPersonalRecords(
+    efforts.slice(0, 4) as Parameters<typeof buildPersonalRecords>[0],
+    now,
+  );
+  const after = buildPersonalRecords(efforts as Parameters<typeof buildPersonalRecords>[0], now);
+  run(cases, 'new PRs between two tables', 'newPersonalRecords', { before, after }, (i) =>
+    newPersonalRecords(i.before, i.after),
+  );
+
+  return {
+    file: 'best-efforts.json',
+    description:
+      'Personal records (RACE-013): fastest contiguous segments from streams, whole-race efforts and the PR ledger fold.',
+    functions: {
+      bestEfforts: 'packages/core/src/science/best-efforts.ts',
+      activitySegmentEfforts: 'packages/core/src/science/best-efforts.ts',
+      raceEfforts: 'packages/core/src/science/best-efforts.ts',
+      buildPersonalRecords: 'packages/core/src/science/best-efforts.ts',
+      newPersonalRecords: 'packages/core/src/science/best-efforts.ts',
+    },
+    notes: [
+      'bestEfforts: samples with a non-finite or non-advancing time are dropped; distance is clamped to its running max. Time-vs-distance is linear between samples; the optimum has an edge on a sample, so sweep segments ending at each sample, then starting at each sample (two-pointer). timeSec and startOffsetSec are rounded to 2 dp; targets <= 0, NaN or longer than the activity are omitted.',
+      'PR distances (m): 400, 1000, 1609.344, 5000, 10000, 21097.5, 42195. activitySegmentEfforts: runs only; treadmill_run, trainer and manual give none; date = toDateKey(startDateLocal ?? startDate).',
+      'raceEfforts: isRace (after overrides) and vdot > 0 and not treadmill_run; first PR distance within ±2%; timeSec = elapsedTime if > 0 else movingTime.',
+      'buildPersonalRecords: per distance, drop efforts dated after asOf; sort by startDate, timeSec, activityId, method; an effort becomes the PR only if strictly faster; if the current PR has the same activityId it is replaced in place. isNew = 0 <= daysBetween(best.date, asOf) < newWindowDays (default 7). improvementSec (2 dp) = previous - best.',
+      'newPersonalRecords: distances in `after` with no record in `before` or a strictly lower best time.',
+      'Not ported to Kotlin yet: RACE-016.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // heat.json (RACE-022)
 // ---------------------------------------------------------------------------
 
@@ -2426,6 +2683,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     safetyFile(),
     readinessFile(now),
     heatFile(),
+    bestEffortsFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

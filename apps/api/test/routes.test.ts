@@ -2,9 +2,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  activitySegmentEfforts,
   DEMO_PROFILE,
   demoActivity,
   demoHistory,
+  demoPersonalRecords,
   LocalStore,
   loadConfig,
   ShoeError,
@@ -555,6 +557,44 @@ const ROUTE_TESTS: Record<
           await expectEnvelope(await app.request('/wellness', json(bad)), 400, /Invalid request/);
         }
         expect(await store.loadWellness()).toEqual([]);
+      },
+    },
+  },
+
+  'GET /prs': {
+    success: {
+      'demo: the deterministic demo PR table': async () => {
+        const res = await (await emptyApp()).request('/prs?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toEqual(
+          JSON.parse(JSON.stringify(demoPersonalRecords('2026-07-09T00:00:00Z'))),
+        );
+        expect(body.records.find((r: any) => r.distance === '5k').best).toMatchObject({
+          method: 'race',
+          timeSec: 1235,
+        });
+      },
+      'live folds the durable efforts; an empty store is an empty table': async () => {
+        const empty = await (await emptyApp()).request('/prs');
+        expect(((await empty.json()) as any).records).toEqual([]);
+        const { app, store } = await seededApp();
+        await store.upsertBestEfforts(activitySegmentEfforts(demoActivity()));
+        const body = (await (await app.request('/prs')).json()) as any;
+        expect(body.asOf).toBe('2026-07-09');
+        expect(body.records.map((r: any) => r.distance)).toEqual(['400m', '1k', '1mi', '5k']);
+        expect(body.records[0].isNew).toBe(true);
+      },
+    },
+    failure: {
+      'a store read failure is a 500 envelope': async () => {
+        const store = await tempStore();
+        Object.assign(store, {
+          loadBestEfforts: async () => {
+            throw new Error('disk on fire');
+          },
+        });
+        await expectEnvelope(await buildApp({ config, store, llm: null }).request('/prs'), 500);
       },
     },
   },
