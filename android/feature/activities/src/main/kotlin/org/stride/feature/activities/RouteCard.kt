@@ -63,12 +63,14 @@ fun RouteCard(route: Route, modifier: Modifier = Modifier) {
                 for (i in 1 until p.xs.size) lineTo(p.xs[i], p.ys[i])
             }
             drawPath(path, line, style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            fun dot(x: Float, y: Float, color: Color, r: Float) {
-                drawCircle(ring, radius = r + 2.dp.toPx(), center = Offset(x, y))
-                drawCircle(color, radius = r, center = Offset(x, y))
-            }
-            dot(p.xs.first(), p.ys.first(), start, 6.dp.toPx())
-            dot(p.xs.last(), p.ys.last(), finish, 4.5.dp.toPx())
+            // On a loop the ends coincide: the larger start dot stays visible as a ring
+            // around the finish dot drawn on top of it.
+            val s = Offset(p.xs.first(), p.ys.first())
+            val f = Offset(p.xs.last(), p.ys.last())
+            drawCircle(ring, radius = 9.dp.toPx(), center = s)
+            drawCircle(start, radius = 7.dp.toPx(), center = s)
+            drawCircle(ring, radius = 4.5.dp.toPx(), center = f)
+            drawCircle(finish, radius = 3.5.dp.toPx(), center = f)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Key(start)
