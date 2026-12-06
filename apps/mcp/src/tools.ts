@@ -11,6 +11,7 @@ import {
   demoNowIso,
   demoWellness,
   generatePlan,
+  loadRaceList,
   resolveNowIso,
   runCoachTool,
   seedSummary,
@@ -92,7 +93,12 @@ export async function buildProvider(state: McpState, demo: boolean): Promise<Coa
     wellness,
   });
   const zones = computeZones(profile);
-  return { getContext: () => context, getZones: () => zones };
+  // RACE-012: demo scores the bundled history (read-only); live reads the
+  // store's durable race results with the user's overrides applied.
+  const races = await loadRaceList(
+    demo ? { demo: true, nowIso: refNowIso(state, true) } : { demo: false, store: state.store },
+  );
+  return { getContext: () => context, getZones: () => zones, getRaces: () => races };
 }
 
 /** Run one of the shared read-only §8 fact tools by name. */

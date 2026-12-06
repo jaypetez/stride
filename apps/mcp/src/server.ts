@@ -16,8 +16,10 @@ function toContent(r: ToolResult) {
   };
 }
 
+type FactToolSpec = { name: string; title: string; input: z.ZodRawShape };
+
 /** The read-only §8 fact tools, registered as thin wrappers over the core toolset. */
-const FACT_TOOLS: Array<{ name: string; title: string; input: z.ZodRawShape }> = [
+const FACT_TOOLS: FactToolSpec[] = [
   {
     name: 'get_training_load',
     title: 'Get training load',
@@ -41,28 +43,31 @@ const FACT_TOOLS: Array<{ name: string; title: string; input: z.ZodRawShape }> =
   { name: 'get_plan_context', title: 'Get plan context', input: { demo: z.boolean().optional() } },
 ];
 
+function registerFactTool(server: McpServer, state: McpState, t: FactToolSpec): void {
+  const def = findCoachTool(t.name);
+  server.registerTool(
+    t.name,
+    {
+      title: t.title,
+      description: def?.description ?? t.title,
+      inputSchema: t.input,
+    },
+    async (args) => toContent(await factTool(state, t.name, args as Record<string, unknown>)),
+  );
+}
+
 /**
  * Read-only Stride MCP server. Every tool calls into @stride/core — the same
  * deterministic engine behind the CLI and API. The five fact tools are thin
  * adapters over the SHARED coach toolset, so MCP and the coach expose
  * byte-identical facts. The three action tools emit the safety disclaimer and
  * accept an optional free-text `note` (threaded into red-flag detection).
+ * `get_races` (RACE-012), a sixth read-only fact tool, is appended last.
  */
 export function buildServer(state: McpState): McpServer {
   const server = new McpServer({ name: 'stride', version: pkg.version });
 
-  for (const t of FACT_TOOLS) {
-    const def = findCoachTool(t.name);
-    server.registerTool(
-      t.name,
-      {
-        title: t.title,
-        description: def?.description ?? t.title,
-        inputSchema: t.input,
-      },
-      async (args) => toContent(await factTool(state, t.name, args as Record<string, unknown>)),
-    );
-  }
+  for (const t of FACT_TOOLS) registerFactTool(server, state, t);
 
   server.registerTool(
     'analyze_workout',
@@ -111,6 +116,13 @@ export function buildServer(state: McpState): McpServer {
         await toolPlan(state, { demo: demo ?? false, kind, race, weeks, start, date, note }),
       ),
   );
+
+  // RACE-012: registered LAST so the existing tool order never shifts.
+  registerFactTool(server, state, {
+    name: 'get_races',
+    title: 'Get races',
+    input: { demo: z.boolean().optional() },
+  });
 
   return server;
 }

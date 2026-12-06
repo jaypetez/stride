@@ -7,6 +7,7 @@ import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
 import { planCommand } from './commands/plan';
 import { disconnectCommand, profileCommand } from './commands/profile';
+import { racesListCommand, racesOverrideCommand } from './commands/races';
 import { shoesCommand } from './commands/shoes';
 import { syncCommand } from './commands/sync';
 import { wellnessAddCommand } from './commands/wellness';
@@ -139,6 +140,31 @@ program
   .option('--json', 'output machine-readable JSON')
   .action(
     run((opts: { demo?: boolean; setLimit?: string[]; json?: boolean }) => shoesCommand(opts)),
+  );
+
+program
+  .command('races')
+  .description(
+    'List detected races with score and reasons; `races confirm <id>` / `races reject <id>` override',
+  )
+  .argument('[action]', 'confirm | reject (omit to list)')
+  .argument('[id]', 'activity id to confirm or reject')
+  .option('--demo', 'use bundled demo data (read-only; overrides are not saved)')
+  .option('--all', 'also list possible races below the detection threshold')
+  .option('--json', 'output machine-readable JSON')
+  .action(
+    run(
+      async (
+        action: string | undefined,
+        id: string | undefined,
+        opts: { demo?: boolean; all?: boolean; json?: boolean },
+      ) => {
+        if (action === undefined || action === 'list') return racesListCommand(opts);
+        if (action === 'confirm') return racesOverrideCommand('confirmed', id, opts);
+        if (action === 'reject') return racesOverrideCommand('rejected', id, opts);
+        throw new Error(`Unknown races action "${action}" (expected confirm or reject).`);
+      },
+    ),
   );
 
 program

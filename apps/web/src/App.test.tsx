@@ -192,6 +192,8 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     wellness: vi.fn(),
     checkIn: vi.fn(),
     shoes: vi.fn(),
+    races: vi.fn(),
+    raceVerdict: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -222,6 +224,7 @@ beforeEach(() => {
   mockApi.wellness.mockResolvedValue(fixtures.wellness());
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
   mockApi.shoes.mockResolvedValue(fixtures.shoes());
+  mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
 });
 
 function renderApp() {

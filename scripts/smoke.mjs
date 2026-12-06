@@ -282,6 +282,41 @@ async function checkApi() {
       `got ${noShoe.status}`,
     );
 
+    // RACE-012: races computed from the demo history (read-only), and a demo
+    // PATCH that applies a verdict in memory without saving.
+    const races = await (await fetch(`${base}/races?demo=true`)).json();
+    assert(
+      JSON.stringify(races?.races?.map((r) => r.activityId)) ===
+        JSON.stringify(['demo-race-half', 'demo-race-parkrun']) &&
+        races.races.every((r) => r.reasons.length > 0 && r.vdot > 0),
+      'GET /races?demo=true lists the planted demo races with reasons and VDOT',
+      `got ${JSON.stringify(races).slice(0, 200)}`,
+    );
+    const demoVerdict = await fetch(`${base}/races/demo-race-parkrun`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ override: 'rejected', demo: true }),
+    });
+    const demoVerdictBody = await demoVerdict.json();
+    assert(
+      demoVerdict.status === 200 &&
+        demoVerdictBody?.saved === false &&
+        demoVerdictBody?.race?.isRace === false,
+      'PATCH /races/:id (demo) applies the verdict without saving',
+      `status=${demoVerdict.status} body=${JSON.stringify(demoVerdictBody).slice(0, 160)}`,
+    );
+    const missingRace = await fetch(`${base}/races/nope`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ override: 'confirmed' }),
+    });
+    const missingBody = await missingRace.json();
+    assert(
+      missingRace.status === 404 && typeof missingBody?.requestId === 'string',
+      'PATCH /races/<unknown> is a 404 { error, requestId }',
+      `status=${missingRace.status}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {
@@ -371,7 +406,7 @@ async function checkMcp() {
     send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     await waitFor(async () => responses.has(2), 8000);
     const tools = responses.get(2)?.result?.tools ?? [];
-    assert(tools.length === 8, 'tools/list returns 8 tools', `got ${tools.length}`);
+    assert(tools.length === 9, 'tools/list returns 9 tools', `got ${tools.length}`);
 
     send({
       jsonrpc: '2.0',
@@ -385,6 +420,26 @@ async function checkMcp() {
       text.includes('CTL'),
       'tools/call get_training_load returns computed load',
       text.slice(0, 120),
+    );
+
+    // RACE-012: the read-only get_races fact tool, appended last.
+    assert(
+      tools.at(-1)?.name === 'get_races',
+      'tools/list ends with get_races (stable order)',
+      `last=${tools.at(-1)?.name}`,
+    );
+    send({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'get_races', arguments: { demo: true } },
+    });
+    await waitFor(async () => responses.has(4), 8000);
+    const racesText = responses.get(4)?.result?.content?.[0]?.text ?? '';
+    assert(
+      racesText.startsWith('2 race(s)') && racesText.includes('demo-race-parkrun'),
+      'tools/call get_races (demo) returns the planted races',
+      racesText.slice(0, 120),
     );
 
     // Give any stray output a beat to flush, then police stdout purity.
@@ -541,6 +596,29 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride shoes --demo --json emits valid JSON', String(err));
+  }
+
+  // RACE-012: `races --demo --json` lists the planted races, byte-identically.
+  const racesA = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['races', '--demo', '--json']),
+    20000,
+  );
+  const racesB = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['races', '--demo', '--json']),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(racesA.out);
+    assert(
+      racesA.code === 0 &&
+        racesA.out === racesB.out &&
+        JSON.stringify(parsed?.races?.map((r) => r.name)) ===
+          JSON.stringify(['City Half Marathon', 'Saturday parkrun']),
+      'stride races --demo --json lists the planted races (byte-identical)',
+      `exit=${racesA.code} same=${racesA.out === racesB.out} got ${racesA.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride races --demo --json emits valid JSON', String(err));
   }
 
   // Exit codes: a success exits 0, and a failing command (here an invalid plan

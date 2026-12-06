@@ -14,14 +14,17 @@ import {
   demoGoal,
   demoHistory,
   demoNowIso,
+  demoRaceResults,
   demoShoes,
   demoWellness,
   FORM_BANDS,
+  findRaceEntry,
   generatePlan,
   heatConditionsError,
   hrZoneBreakdown,
   latestAcwr,
   latestPmc,
+  loadRaceList,
   MAX_NOTE_LENGTH,
   planToIcs,
   rampRatePerWeek,
@@ -39,6 +42,7 @@ import {
   suggestNextWorkout,
   syncStrava,
   toDailyLoads,
+  toRaceList,
   upsertWellnessDay,
   weeklyVolume,
   wellnessWindow,
@@ -50,6 +54,7 @@ import {
   IsoDate,
   PlanKind,
   RaceGoal,
+  RaceVerdict,
   ShoeRetireLimitKm,
   type TrainingPlan,
   WellnessDay,
@@ -175,6 +180,16 @@ const WellnessBody = WellnessDay.extend({
  */
 const ShoePatchBody = z.object({
   retireLimitKm: ShoeRetireLimitKm,
+  demo: z.boolean().optional(),
+});
+
+/**
+ * A user's race verdict (RACE-012). Live calls store the override (it always
+ * wins over the scorer, also across re-syncs); `demo: true` is read-only: the
+ * verdict is applied to the demo race list in memory and nothing is written.
+ */
+const RaceOverrideBody = z.object({
+  override: RaceVerdict,
   demo: z.boolean().optional(),
 });
 
@@ -529,6 +544,36 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const report = shoesReport(shoes);
       const shoe = report.shoes.find((s) => s.id === id);
       return c.json({ saved: !demo, shoe, ...report });
+    })
+    // --- RACE-012: races (detected by RACE-011, user overrides applied) ---
+    .get('/races', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      const list = await loadRaceList(
+        demo ? { demo: true, nowIso: demoNow() } : { demo: false, store },
+      );
+      return c.json({ ...list, demo });
+    })
+    .patch('/races/:id', zValidator('json', RaceOverrideBody, onInvalid), async (c) => {
+      const id = c.req.param('id');
+      const { override, demo: demoFlag } = c.req.valid('json');
+      const demo = demoFlag ?? false;
+      const notFound = () =>
+        c.json({ error: `Race "${id}" not found`, requestId: c.get('requestId') }, 404);
+      if (demo) {
+        // Read-only, like POST /wellness {demo:true}: applied in memory only.
+        const list = toRaceList(
+          demoRaceResults(demoNow(), [{ activityId: id, verdict: override }]),
+        );
+        const race = findRaceEntry(list, id);
+        return race ? c.json({ race, saved: false }) : notFound();
+      }
+      // Only overrides for a stored race result are accepted: there is nothing
+      // to show (or confirm) for an activity the scorer never recorded.
+      const stored = await store.loadRaceResults();
+      if (!stored.some((r) => r.activityId === id)) return notFound();
+      await store.setRaceOverride(id, override, nowIso());
+      const race = findRaceEntry(await loadRaceList({ demo: false, store }), id);
+      return race ? c.json({ race, saved: true }) : notFound();
     })
     .get('/plan', async (c) => {
       const plan = await store.loadPlan();

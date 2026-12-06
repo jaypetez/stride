@@ -13,6 +13,8 @@ const client = hc<AppType>(base);
 export type RaceOption = '5k' | '10k' | 'half' | 'marathon';
 /** MVP-026: a race plan, or a no-race "build my fitness" block (4–16 weeks). */
 export type PlanKindOption = 'race' | 'build';
+/** RACE-012: the user's verdict on a detected race. */
+export type RaceVerdictOption = 'confirmed' | 'rejected';
 
 const demoQuery = (demo: boolean) => (demo ? { demo: 'true' } : {});
 /** Only send a `note` when the athlete actually typed one. */
@@ -57,6 +59,11 @@ export const api = {
     parseResponse(client.wellness.$post({ json: body })),
   /** Shoe mileage and retire-soon status (RACE-021). */
   shoes: (demo: boolean) => parseResponse(client.shoes.$get({ query: demoQuery(demo) })),
+  /** RACE-012: detected races (overrides applied) and near-miss candidates. */
+  races: (demo: boolean) => parseResponse(client.races.$get({ query: demoQuery(demo) })),
+  /** Confirm or reject one race in the live store (the UI never sends this in demo). */
+  raceVerdict: (id: string, override: RaceVerdictOption) =>
+    parseResponse(client.races[':id'].$patch({ param: { id }, json: { override } })),
   plan: (body: {
     kind?: PlanKindOption;
     race?: RaceOption;

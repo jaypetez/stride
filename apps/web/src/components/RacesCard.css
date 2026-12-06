@@ -1,0 +1,119 @@
+/* Races card (RACE-012): a vertical timeline of races, newest first. Uses only
+   the design-system tokens from theme/tokens.css, so it follows the theme. */
+
+.race-demo-note {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.race-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  position: relative;
+}
+
+/* The timeline rail, behind the markers. */
+.race-timeline::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  width: 2px;
+  background: var(--border);
+}
+
+.race-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--space-5);
+  position: relative;
+}
+
+.race-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  position: relative;
+}
+
+.race-item.is-race .race-marker {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.race-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.race-date {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.race-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-bold);
+}
+
+.race-chips {
+  margin-bottom: var(--space-3);
+}
+
+.race-status.by-user {
+  border-color: color-mix(in srgb, var(--accent2) 60%, transparent);
+}
+
+.race-why summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-text);
+}
+
+.race-why .reasons {
+  margin-top: var(--space-3);
+}
+
+.race-score {
+  font-weight: normal;
+}
+
+.race-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.race-actions .btn[aria-pressed='true'] {
+  border-color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-raised));
+}
+
+.race-candidates {
+  margin-top: var(--space-6);
+}
+
+.race-candidates > summary {
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+  margin-bottom: var(--space-5);
+}

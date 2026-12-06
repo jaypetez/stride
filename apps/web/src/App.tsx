@@ -15,6 +15,7 @@ import { Icon } from './components/Icon';
 import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts';
 import { PlanCard } from './components/PlanCard';
 import { PoweredByStrava } from './components/PoweredByStrava';
+import { RacesCard } from './components/RacesCard';
 import { RhrSparkline } from './components/RhrSparkline';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
 import { ShoeList } from './components/ShoeList';
@@ -129,6 +130,7 @@ export function App() {
         <ZonesCard demo={demo} note={note} />
         <ActivitiesCard demo={demo} />
         <ShoesCard demo={demo} />
+        <RacesCard demo={demo} />
         <PlanCard demo={demo} note={note} />
       </main>
 
