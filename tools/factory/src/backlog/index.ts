@@ -11,6 +11,7 @@ import { backlog as integ } from './integ.ts';
 import { backlog as later } from './later.ts';
 import { backlog as mvp } from './mvp.ts';
 import { backlog as qa } from './qa.ts';
+import { backlog as race } from './race.ts';
 import { backlog as rel } from './rel.ts';
 import { backlog as sec } from './sec.ts';
 import { backlog as social } from './social.ts';
@@ -31,5 +32,6 @@ export const BACKLOG: WorkstreamBacklog[] = [
   sec,
   rel,
   aud,
+  race,
   later,
 ];
