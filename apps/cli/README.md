@@ -29,7 +29,7 @@ reruns, pin the clock with `--now <ISO>` (or `STRIDE_NOW`).
 |---|---|---|
 | `analyze [id]` | Analyze a workout (most recent by default) | `--demo`, `--note <text>`, `--json` |
 | `next` | Suggest your next workout from current form | `--demo`, `--note <text>`, `--json` |
-| `plan` | Generate a periodized training plan | `--demo`, `--race <5k\|10k\|half\|marathon>`, `--weeks <n>`, `--start <date>`, `--date <race-date>`, `--note <text>`, `--json` |
+| `plan` | Generate a periodized training plan | `--demo`, `--race <5k\|10k\|half\|marathon>`, `--weeks <n>`, `--start <date>`, `--date <race-date>`, `--note <text>`, `--ics <file>` (calendar export), `--json` |
 | `doctor` | Preflight: tooling, configured credentials, what runs offline | — |
 | `profile` | Show your athlete profile + anchors; optionally run screening | `--json`, `--screen` |
 | `connect` | Authorize Stride with Strava (local loopback OAuth) | — |

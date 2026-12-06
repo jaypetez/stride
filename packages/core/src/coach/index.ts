@@ -4,6 +4,7 @@ export * from './anthropic';
 export * from './coach';
 export * from './context';
 export * from './guardrail';
+export * from './ics';
 export * from './llm-log';
 export * from './planner';
 export * from './prompts';

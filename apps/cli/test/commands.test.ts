@@ -162,6 +162,24 @@ describe('planCommand', () => {
     expect(sessions.every((s: any) => s.type === 'rest')).toBe(true);
   });
 
+  it('writes a byte-identical .ics calendar with --ics (RACE-025)', async () => {
+    const dir = process.env.STRIDE_DATA_DIR as string;
+    fs.mkdirSync(dir, { recursive: true });
+    const a = path.join(dir, 'a.ics');
+    const b = path.join(dir, 'b.ics');
+    await planCommand({ demo: true, race: '10k', weeks: '6', ics: a });
+    expect(output()).toContain('Wrote calendar to');
+    await planCommand({ demo: true, race: '10k', weeks: '6', json: true, ics: b });
+    const ics = fs.readFileSync(a, 'utf8');
+    expect(fs.readFileSync(b, 'utf8')).toBe(ics);
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+    expect(ics).toContain('DTSTAMP:20260709T000000Z');
+    expect(ics).toMatch(/UID:plan-2026-07-09-6w-\d{8}-1@stride/);
+    // --json stays a single parseable JSON document.
+    expect(lastJson().plan.weeks).toHaveLength(6);
+  });
+
   it('rejects a non-numeric --weeks instead of producing a NaN-week plan', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await planCommand({ demo: true, weeks: 'abc', json: true });

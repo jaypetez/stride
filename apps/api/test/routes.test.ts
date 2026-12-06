@@ -374,6 +374,37 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /plan.ics': {
+    success: {
+      'demo: a byte-identical text/calendar download that persists nothing': async () => {
+        const app = await emptyApp();
+        const res = await app.request('/plan.ics?demo=true');
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toBe('text/calendar; charset=utf-8');
+        expect(res.headers.get('content-disposition')).toContain('stride-plan.ics');
+        const ics = await res.text();
+        expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+        expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+        expect(ics).toContain('DTSTAMP:20260709T000000Z');
+        expect(ics).toMatch(/UID:plan-2026-07-09-8w-\d{8}-1@stride/);
+        expect(await (await app.request('/plan.ics?demo=true')).text()).toBe(ics);
+        expect((await app.request('/plan')).status).toBe(404);
+      },
+      'live: renders the saved plan': async () => {
+        const { app } = await seededApp();
+        const posted = (await (await app.request('/plan', json({ weeks: 3 }))).json()) as any;
+        const res = await app.request('/plan.ics');
+        expect(res.status).toBe(200);
+        expect(await res.text()).toContain(`UID:${posted.plan.id}-`);
+      },
+    },
+    failure: {
+      'no saved plan is a 404 envelope': async () => {
+        await expectEnvelope(await (await emptyApp()).request('/plan.ics'), 404, /No saved plan/);
+      },
+    },
+  },
+
   'POST /sync': {
     success: {
       'returns the sync result': async () => {

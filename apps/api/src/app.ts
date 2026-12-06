@@ -17,6 +17,7 @@ import {
   latestAcwr,
   latestPmc,
   MAX_NOTE_LENGTH,
+  planToIcs,
   rampRatePerWeek,
   resolveNowIso,
   ScreeningAnswers,
@@ -36,6 +37,7 @@ import {
   IsoDate,
   PlanKind,
   RaceGoal,
+  type TrainingPlan,
 } from '@stride/schemas';
 import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -375,6 +377,42 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return plan
         ? c.json(plan)
         : c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
+    })
+    // RACE-025: the plan as an RFC 5545 calendar. Live serves the saved plan;
+    // `?demo=true` renders the default demo plan (10k, 8 weeks) and is
+    // read-only. The demo plan is the deterministic skeleton (no LLM), and
+    // DTSTAMP comes from the reference clock, so a pinned STRIDE_NOW makes the
+    // bytes reproducible.
+    .get('/plan.ics', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      let plan: TrainingPlan | null;
+      let now: string;
+      if (demo) {
+        now = demoNow();
+        const goal = RaceGoal.parse({ distance: '10k', name: '10k' });
+        const context = buildCoachContext({
+          activities: demoHistory(),
+          profile: DEMO_PROFILE,
+          goal,
+          asOfDate: now,
+        });
+        ({ plan } = await generatePlan({
+          profile: DEMO_PROFILE,
+          goal,
+          weeks: 8,
+          startDate: now.slice(0, 10),
+          context,
+          deps: { nowIso: () => now },
+        }));
+      } else {
+        plan = await store.loadPlan();
+        now = nowIso();
+      }
+      if (!plan) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
+      return c.body(planToIcs(plan, { now }), 200, {
+        'content-type': 'text/calendar; charset=utf-8',
+        'content-disposition': 'attachment; filename="stride-plan.ics"',
+      });
     })
     .post('/sync', async (c) => {
       // No local try/catch: let errors propagate to `onError`, which maps them

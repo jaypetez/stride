@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   BUILD_MAX_WEEKS,
   BUILD_MIN_WEEKS,
@@ -5,6 +7,7 @@ import {
   DEMO_PROFILE,
   demoHistory,
   generatePlan,
+  planToIcs,
   seedSummary,
 } from '@stride/core';
 import {
@@ -30,6 +33,8 @@ export async function planCommand(opts: {
   date?: string;
   json?: boolean;
   note?: string;
+  /** RACE-025: also write the plan as an iCalendar (.ics) file to this path. */
+  ics?: string;
 }): Promise<void> {
   const app = loadApp();
 
@@ -123,12 +128,21 @@ export async function planCommand(opts: {
     if (!build) await app.store.saveGoal(goal);
   }
 
+  // RACE-025: the calendar export. DTSTAMP comes from the same reference clock
+  // as the plan, so the file is byte-identical across runs with STRIDE_NOW pinned.
+  let icsPath: string | undefined;
+  if (opts.ics !== undefined) {
+    icsPath = path.resolve(opts.ics);
+    await writeFile(icsPath, planToIcs(plan, { now: asOfDate }), 'utf8');
+  }
+
   if (opts.json) {
     console.log(JSON.stringify({ plan, validation, disclaimer, flags, seed }, null, 2));
     return;
   }
 
   if (!opts.demo) success(`Saved plan to ${app.store.dir}`);
+  if (icsPath) success(`Wrote calendar to ${icsPath}`);
   // Safety flags (esp. a STOP) go first so they can't be missed.
   printFlags(flags);
   if (build) {
