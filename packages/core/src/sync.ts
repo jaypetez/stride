@@ -322,19 +322,28 @@ async function runSync(
   // (6c) Personal records (RACE-013). Store each streamed run's per-distance
   // segment efforts durably before the raw streams expire, then fold the PR
   // table before/after to report which distances got a new PR this pass.
-  const priorEfforts = await store.loadBestEfforts();
-  const prsBefore = buildPersonalRecords(
-    [...priorEfforts, ...raceEfforts(resolveRaceResults(priorResults, overrides))],
-    fetchedAt,
-  );
+  // Skipped entirely (no file I/O) when nothing could have changed: no
+  // streamed runs, no deletions and an unchanged race-result set.
   const streamed = retained.filter((a) => RUN_TYPES.has(a.sportType) && a.streams?.distance);
-  const efforts = await store.upsertBestEfforts(
-    streamed.flatMap(activitySegmentEfforts),
-    streamed.map((a) => a.id),
-    deletedIds,
-  );
-  const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], fetchedAt);
-  const newPrs = newPersonalRecords(prsBefore, prsAfter);
+  const racesChanged = JSON.stringify(priorResults) !== JSON.stringify(raceResults);
+  let newPrs: PrDistance[] = [];
+  if (streamed.length > 0 || deletedIds.size > 0 || racesChanged) {
+    const priorEfforts = await store.loadBestEfforts();
+    const prsBefore = buildPersonalRecords(
+      [...priorEfforts, ...raceEfforts(resolveRaceResults(priorResults, overrides))],
+      fetchedAt,
+    );
+    const efforts =
+      streamed.length > 0 || deletedIds.size > 0
+        ? await store.upsertBestEfforts(
+            streamed.flatMap(activitySegmentEfforts),
+            streamed.map((a) => a.id),
+            deletedIds,
+          )
+        : priorEfforts;
+    const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], fetchedAt);
+    newPrs = newPersonalRecords(prsBefore, prsAfter);
+  }
 
   // A race that beats the current VDOT anchor recalibrates it (documented in
   // `recalibrateAnchorsFromRaces`: recent, confirmed-after-overrides races only).
