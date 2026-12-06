@@ -119,3 +119,57 @@ test('shows the required Strava attribution', async ({ page }) => {
   // like strava.com.evil.example (js/regex/missing-regexp-anchor).
   await expect(attribution).toHaveAttribute('href', /^https:\/\/(www\.)?strava\.com\/?$/);
 });
+
+test('the theme toggle switches, persists and is keyboard operable (RACE-002)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const html = page.locator('html');
+  const theme = page.getByRole('group', { name: 'Theme' });
+  // Night track (dark) by default on a dark OS, following the system.
+  await expect(theme.getByRole('radio', { name: 'System' })).toBeChecked();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+
+  await theme.getByRole('radio', { name: 'Light' }).check();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute(
+    'content',
+    '#F6F8FB',
+  );
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(theme.getByRole('radio', { name: 'Light' })).toBeChecked();
+
+  // Keyboard: arrow keys move the choice within the radio group.
+  await theme.getByRole('radio', { name: 'Light' }).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(theme.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});
+
+test('uses the self-hosted brand fonts, logo and favicon', async ({ page }) => {
+  const external: string[] = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') external.push(r.url());
+  });
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1 }).getByRole('img', { name: 'Stride' }),
+  ).toBeVisible();
+  await expect(card(page, 'Current form').locator('.stat-value').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const fonts = await page.evaluate(() => ({
+    inter: document.fonts.check('16px Inter'),
+    barlow: document.fonts.check('700 48px "Barlow Condensed"'),
+    numeric: getComputedStyle(document.querySelector('.stat-value') as Element).fontVariantNumeric,
+  }));
+  expect(fonts).toEqual({ inter: true, barlow: true, numeric: 'tabular-nums' });
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute(
+    'href',
+    '/favicon.svg',
+  );
+  expect((await page.request.get('/favicon.svg')).ok()).toBe(true);
+  expect(external).toEqual([]);
+});

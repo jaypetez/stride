@@ -3,3 +3,6 @@ contracts/science-golden/*.json text eol=lf
 
 # Brand kit files are pinned by SHA-256 in assets/brand/manifest.json.
 assets/brand/** -text
+
+# Web favicons are byte-identical copies of the brand kit (apps/web/src/theme/tokens.test.ts).
+apps/web/public/** -text

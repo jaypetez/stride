@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lint": "biome check ."
+    "lint": "biome check .",
+    "tokens": "vitest run src/theme/tokens.test.ts -u"
   },
   "dependencies": {
     "@stride/api": "workspace:*",

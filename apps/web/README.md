@@ -30,6 +30,26 @@ violations in any view (light and dark). Locally it reuses servers already
 running on those ports; in CI (`CI=true`) it never does, retries twice, records a
 trace on the first retry, and CI uploads `playwright-report/` on failure.
 
+## Design system (RACE-002)
+
+The look is built on the "Night track" brand kit in `assets/brand/`:
+
+- **Tokens:** `src/theme/tokens.css` is generated from `assets/brand/tokens.json`
+  by `src/theme/tokens.ts`; `src/theme/tokens.test.ts` fails on drift. Regenerate
+  with `pnpm --filter @stride/web tokens`. Never hand-edit `tokens.css`.
+- **Themes:** Night track (dark) is the base theme, with a matching light theme.
+  The header toggle (system / dark / light) persists to `localStorage`
+  (`stride-theme`) and sets `data-theme` on `<html>`; an inline script in
+  `index.html` applies the stored choice before first paint.
+- **Fonts:** Inter and Barlow Condensed WOFF2 are bundled from `assets/brand/fonts`
+  (`src/fonts.css`, `font-display: swap`). No font CDN.
+- **Icons and art:** `components/Icon.tsx` inlines the vendored Phosphor SVGs
+  (decorative = `aria-hidden`, `label` = `role="img"`); empty states use the
+  Fluent Emoji art. `public/` favicons are byte-identical copies of the brand kit.
+- **Building blocks:** `Card`, `StatTile`/`StatGrid` (hero numbers), `Skeleton`
+  (loading placeholders: `role="status"` + `aria-busy`) and `ThemeToggle`.
+  Motion respects `prefers-reduced-motion`.
+
 ## Safety and accessibility
 
 - Coach output (`/next`, `/analyze`, `/plan`) always shows its `disclaimer`, and

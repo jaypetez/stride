@@ -4,8 +4,11 @@ import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useMemo, useState } from 'react';
 import { api, type PlanKindOption, type RaceOption } from '../api';
 import { parseWeeks } from '../validate';
+import { Card } from './Card';
 import { ErrorText } from './ErrorText';
+import { Icon } from './Icon';
 import { Disclaimer, SafetyFlags } from './SafetyFlags';
+import { Skeleton } from './Skeleton';
 
 /** Weeks a build plan (MVP-026) may last; mirrors the API's `kind: 'build'` bound. */
 const BUILD_WEEKS = { min: 4, max: 16 } as const;
@@ -66,8 +69,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
   );
 
   return (
-    <section className="card wide" aria-busy={mutation.isPending}>
-      <h2>Training plan</h2>
+    <Card title="Training plan" icon="calendar" wide busy={mutation.isPending}>
       {/* Two toggle buttons (like the data-mode toggle): each exposes its state via aria-pressed. */}
       <fieldset className="mode-toggle plan-kind" aria-label="Plan type">
         <button
@@ -112,7 +114,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
             onChange={(e) => setWeeksText(e.target.value)}
           />
         </label>
-        <button type="submit" disabled={mutation.isPending}>
+        <button type="submit" className="btn btn-primary" disabled={mutation.isPending}>
           {mutation.isPending ? 'Generating…' : build ? 'Generate build plan' : 'Generate plan'}
         </button>
       </form>
@@ -127,6 +129,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
           {formError}
         </p>
       )}
+      {mutation.isPending && <Skeleton shape="table" label="Generating plan…" />}
       {mutation.isError && (
         <ErrorText
           error={mutation.error}
@@ -143,7 +146,9 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
           )}
           <p className="muted">{data.plan.summary}</p>
           {data.validation.valid ? (
-            <p className="ok">✓ Passes all guardrails.</p>
+            <p className="ok">
+              <Icon name="medal" size={18} /> Passes all guardrails.
+            </p>
           ) : (
             <div className="warn">
               <p>Guardrail issues: {violations.length}</p>
@@ -190,6 +195,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
           {icsHref && (
             <p>
               <a className="calendar-link" href={icsHref} download="stride-plan.ics">
+                <Icon name="calendar" size={16} />
                 Add to calendar
               </a>{' '}
               <span className="muted">(.ics for Google or Apple Calendar)</span>
@@ -198,6 +204,6 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
           <Disclaimer text={data.disclaimer} />
         </>
       )}
-    </section>
+    </Card>
   );
 }

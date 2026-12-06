@@ -1,52 +1,32 @@
-:root {
-  --bg: #f7f8fa;
-  --card: #ffffff;
-  --text: #1a1d23;
-  --muted: #6b7280;
-  --border: #e5e7eb;
-  --accent: #2563eb;
-  --on-accent: #ffffff;
+/*
+ * Stride dashboard styles (RACE-002). Every colour, type size, radius and space
+ * comes from the generated brand tokens in theme/tokens.css (Night track dark by
+ * default, light via data-theme or the OS). The only non-brand colours here are
+ * Strava's, used for Strava attribution and nothing else (GOAL.md §4).
+ */
+
+/* Theme-dependent extras that are not brand tokens. */
+:root,
+:root[data-theme='dark'] {
   --strava: #fc5200;
-  /* Strava orange for TEXT: #fc5200 is only ~3.2:1 on white, so text uses a
-     darker orange that meets WCAG AA 4.5:1 (the badge keeps the brand colour). */
-  --strava-text: #c2410c;
-  --ctl: #2563eb;
-  --atl: #d97706;
-  --tsb: #059669;
-  /* Text colours below are all >= 4.5:1 on --card and --bg (AUD-021). */
-  --ok: #047857;
-  --warn: #b45309;
-  --danger: #b91c1c;
-  --stop-bg: #fef2f2;
-  --stop-border: #dc2626;
-  --stop-text: #7f1d1d;
-  --warn-bg: #fffbeb;
-  --warn-border: #d97706;
-  --warn-text: #78350f;
+  /* Strava orange for TEXT: >= 4.5:1 on the dark surfaces. */
+  --strava-text: #fc5200;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -24px rgb(0 0 0 / 0.75);
+  --glow-strength: 16%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1116;
-    --card: #171b22;
-    --text: #e6e8eb;
-    --muted: #9aa4b2;
-    --border: #262c36;
-    --accent: #60a5fa;
-    --on-accent: #0e1116;
-    --strava-text: #fc5200;
-    --ctl: #60a5fa;
-    --atl: #fbbf24;
-    --tsb: #34d399;
-    --ok: #34d399;
-    --warn: #fbbf24;
-    --danger: #f87171;
-    --stop-bg: #2a1215;
-    --stop-border: #f87171;
-    --stop-text: #fecaca;
-    --warn-bg: #2a2010;
-    --warn-border: #fbbf24;
-    --warn-text: #fde68a;
+:root[data-theme='light'] {
+  /* #fc5200 is only ~3.2:1 on white, so Strava text uses a darker orange (AA 4.5:1). */
+  --strava-text: #c2410c;
+  --shadow: 0 1px 2px rgb(11 18 32 / 0.06), 0 12px 32px -20px rgb(11 18 32 / 0.25);
+  --glow-strength: 22%;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --strava-text: #c2410c;
+    --shadow: 0 1px 2px rgb(11 18 32 / 0.06), 0 12px 32px -20px rgb(11 18 32 / 0.25);
+    --glow-strength: 22%;
   }
 }
 
@@ -54,65 +34,154 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
+  background:
+    radial-gradient(
+      1100px 520px at 8% -10%,
+      color-mix(in srgb, var(--accent) var(--glow-strength), transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      900px 480px at 100% 0%,
+      color-mix(in srgb, var(--accent2) calc(var(--glow-strength) * 0.6), transparent),
+      transparent 65%
+    ),
+    var(--bg);
+  background-repeat: no-repeat;
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Every interactive element gets a visible focus ring in both themes. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .app {
-  max-width: 1100px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: var(--space-7) var(--space-6) var(--space-10);
 }
+
+/* ------------------------------------------------------------------ header */
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 8px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
-h1 {
+.brand h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   margin: 0;
-  font-size: 28px;
+  line-height: 1;
+}
+
+.brand-mark {
+  display: block;
+  filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent));
+}
+
+.brand-wordmark {
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+.brand-wordmark.on-light {
+  display: none;
+}
+
+:root[data-theme='light'] .brand-wordmark.on-dark {
+  display: none;
+}
+
+:root[data-theme='light'] .brand-wordmark.on-light {
+  display: block;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .brand-wordmark.on-dark {
+    display: none;
+  }
+  :root:not([data-theme]) .brand-wordmark.on-light {
+    display: block;
+  }
 }
 
 .tag {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--strava-text);
-  border: 1px solid var(--strava-text);
-  border-radius: 999px;
-  padding: 1px 8px;
-  vertical-align: middle;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent2-text);
+  border: 1px solid var(--accent2-text);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-3);
 }
 
 .subtitle {
-  margin: 2px 0 0;
-  color: var(--muted);
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
 }
 
-.mode-toggle {
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Segmented controls: data mode, plan kind and theme. */
+.mode-toggle,
+.theme-toggle {
   display: inline-flex;
+  gap: var(--space-1);
   margin: 0;
-  padding: 0;
+  padding: var(--space-1);
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .mode-toggle button {
   border: 0;
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--muted);
-  padding: 8px 14px;
+  color: var(--text-muted);
+  padding: var(--space-3) var(--space-5);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-sm);
   cursor: pointer;
-  font-size: 14px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.mode-toggle button:hover {
+  color: var(--text);
 }
 
 .mode-toggle button.active {
@@ -120,94 +189,419 @@ h1 {
   color: var(--on-accent);
 }
 
-.notice {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 14px;
-  color: var(--muted);
-  font-size: 14px;
+.theme-toggle label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
-.notice code,
+.theme-toggle label:hover {
+  color: var(--text);
+}
+
+.theme-toggle label.active {
+  background: var(--surface-raised);
+  color: var(--accent-text);
+}
+
+/* The native radio stays in the tab order (arrow keys move the choice) but is
+   painted by its label; the label shows the focus ring. */
+.theme-toggle input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-toggle label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  vertical-align: middle;
+}
+
+/* ------------------------------------------------------------- notice/form */
+
+.notice {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
 code {
-  background: rgba(127, 127, 127, 0.15);
-  /* Full text colour: --muted on the tinted code background is below 4.5:1. */
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  /* Full text colour: muted text on the tinted code background can fall below 4.5:1. */
   color: var(--text);
   padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 0.9em;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
 }
 
+.note-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+}
+
+.note-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent2) 16%, transparent);
+  color: var(--accent2-text);
+}
+
+.note-form label {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+input,
+select {
+  font: inherit;
+}
+
+.note-form input,
+.plan-form select,
+.plan-form input {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.note-form input:focus-visible,
+.plan-form select:focus-visible,
+.plan-form input:focus-visible {
+  border-color: var(--focus);
+  border-radius: var(--radius-md);
+}
+
+.note-form input::placeholder {
+  color: var(--text-muted);
+}
+
+button {
+  cursor: pointer;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-5);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-sm);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.btn:hover {
+  border-color: var(--accent-text);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover {
+  background: var(--cyan-300);
+  border-color: var(--cyan-300);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+/* -------------------------------------------------------------------- grid */
+
+/* Two columns; hero, chart, table and plan span both, so no row has a hole. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin-top: var(--space-6);
 }
 
 .card {
-  background: var(--card);
+  position: relative;
+  min-width: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface-raised) 45%, var(--surface)) 0%,
+    var(--surface) 120px
+  );
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px 20px;
+  border-radius: var(--radius-xl);
+  padding: var(--space-6) var(--space-7);
+  box-shadow: var(--shadow);
 }
 
 .card.wide {
   grid-column: 1 / -1;
 }
 
-.card h2 {
-  margin: 0 0 12px;
-  font-size: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+/* The hero card gets the brand's cyan -> lime lane stripe. */
+.card.hero {
+  overflow: hidden;
 }
+
+.card.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+
+.card h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text);
+}
+
+.card p {
+  margin: 0 0 var(--space-4);
+}
+
+/* -------------------------------------------------------------- stat tiles */
 
 .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.stat-tile {
+  --tone: var(--text-muted);
+  --tone-bg: var(--border);
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-raised) 55%, var(--surface));
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease;
 }
 
-.stat-value {
-  font-size: 26px;
-  font-weight: 700;
+.stat-tile:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--border));
 }
 
-.stat.accent .stat-value {
-  color: var(--accent);
+.stat-tile.tone-accent {
+  --tone: var(--accent-text);
+  --tone-bg: var(--accent);
+}
+
+.stat-tile.tone-accent2 {
+  --tone: var(--accent2-text);
+  --tone-bg: var(--accent2);
+}
+
+.stat-tile.tone-warn {
+  --tone: var(--warn-text);
+  --tone-bg: var(--warn);
+}
+
+.stat-tile.tone-danger {
+  --tone: var(--danger-text);
+  --tone-bg: var(--danger);
 }
 
 .stat-label {
-  font-size: 12px;
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone-bg) 18%, transparent);
+  color: var(--tone);
+}
+
+.stat-tile dd {
+  margin: 0;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--numeric);
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.stat-tile.tone-accent .stat-value,
+.stat-tile.tone-accent2 .stat-value,
+.stat-tile.tone-warn .stat-value,
+.stat-tile.tone-danger .stat-value {
+  color: var(--tone);
+}
+
+.stat-unit {
+  font-size: var(--text-xl);
+  color: var(--text-muted);
 }
 
 .stat-sub {
-  font-size: 11px;
-  color: var(--muted);
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 1px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tone-bg) 16%, transparent);
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
+.stat-sub::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--tone-bg);
+}
+
+/* Numbers read in tabular figures so columns line up. Scoped to numeric cells:
+   Inter's tnum also widens hyphens, which would space out names and dates. */
+.chip,
+.num {
+  font-variant-numeric: var(--numeric);
+}
+
+/* ----------------------------------------------------------- coach content */
+
 .workout-title {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.01em;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
 .chip {
-  background: rgba(127, 127, 127, 0.12);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.chip .icon {
+  color: var(--accent-text);
+}
+
+.chip-accent {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .why {
@@ -215,143 +609,160 @@ code {
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .ok {
-  color: var(--ok);
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--accent2-text);
+  font-weight: var(--weight-semibold);
 }
 
 .warn {
-  color: var(--warn);
-  font-weight: 600;
+  color: var(--warn-text);
+  font-weight: var(--weight-semibold);
 }
 
 .warn p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-2);
 }
 
 .violations {
-  margin: 0 0 12px;
-  padding-left: 20px;
-  font-weight: 400;
+  margin: 0 0 var(--space-5);
+  padding-left: var(--space-6);
+  font-weight: var(--weight-regular);
 }
 
 .error {
-  color: var(--danger);
-  font-weight: 600;
+  color: var(--danger-text);
+  font-weight: var(--weight-semibold);
 }
 
 /* Safety flags banner (AUD-018): STOP first and loudest, then warnings. */
 .flags {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
 .flag {
   border: 1px solid;
   border-left-width: 4px;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 14px;
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text);
 }
 
 .flag strong {
-  margin-right: 6px;
+  margin-right: var(--space-3);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .flag-stop {
-  background: var(--stop-bg);
-  border-color: var(--stop-border);
-  color: var(--stop-text);
-  font-weight: 600;
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  border-color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+
+.flag-stop strong {
+  color: var(--danger-text);
 }
 
 .flag-warn {
-  background: var(--warn-bg);
-  border-color: var(--warn-border);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  border-color: var(--warn);
+}
+
+.flag-warn strong {
   color: var(--warn-text);
 }
 
 .disclaimer {
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--muted);
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--border);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--text-muted);
 }
 
-.note-form {
+.card p.disclaimer {
+  margin: var(--space-5) 0 0;
+}
+
+.empty {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  margin-top: 12px;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) 0;
 }
 
-.note-form label {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.note-form input {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--text);
-  font-size: 14px;
-}
-
-.note-form button {
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 14px;
-  font-weight: 600;
+.empty p {
+  margin: 0;
 }
 
 .note-form .rhr-field {
   flex: 0 1 180px;
 }
 
+.note-form .rhr-field input {
+  font-variant-numeric: var(--numeric);
+}
+
+/* RACE-023 check-in validation message. */
 .form-error {
   flex-basis: 100%;
   margin: 0;
-  color: var(--danger);
-  font-size: 13px;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* RACE-023 readiness card: two tiles side by side, then the RHR sparkline. */
+.readiness .stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rhr-spark-wrap {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
 }
 
 .rhr-spark {
-  margin-top: 10px;
-  max-height: 90px;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .rhr-spark .rhr-band {
-  fill: var(--tsb);
-  opacity: 0.15;
+  fill: var(--chart-band-optimal);
+  opacity: 0.14;
 }
 
 .rhr-spark .rhr-baseline {
-  stroke: var(--muted);
+  stroke: var(--chart-axis);
   stroke-width: 1;
 }
 
 .rhr-spark .line.rhr {
-  stroke: var(--ctl);
+  stroke: var(--chart-fitness);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .rhr-spark .rhr-dot {
-  fill: var(--ctl);
+  fill: var(--chart-fitness);
 }
 
 .rhr-spark .rhr-dot.elevated {
@@ -359,9 +770,30 @@ code {
 }
 
 .reasons {
-  margin: 10px 0 0;
-  padding-left: 18px;
-  font-size: 14px;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.reasons li {
+  position: relative;
+  padding-left: var(--space-6);
+}
+
+.reasons li::before {
+  content: '';
+  position: absolute;
+  left: var(--space-2);
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 
 .sr-only {
@@ -376,164 +808,254 @@ code {
   border: 0;
 }
 
+/* ------------------------------------------------------------------ tables */
+
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
 }
 
 .table th,
 .table td {
   text-align: left;
-  padding: 8px 10px;
+  padding: var(--space-4) var(--space-4);
   border-bottom: 1px solid var(--border);
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .table th {
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface-raised) 50%, transparent);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table .date {
+  text-align: left;
+  color: var(--text-muted);
+  font-variant-numeric: normal;
+}
+
+.table .name {
+  font-weight: var(--weight-semibold);
+}
+
+.table .link-cell {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .strava-link {
   color: var(--strava-text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: underline;
-  font-size: 13px;
+  font-size: var(--text-xs);
+}
+
+/* -------------------------------------------------------------------- plan */
+
+.plan-kind {
+  margin-bottom: var(--space-5);
 }
 
 .plan-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
 }
 
 .plan-form label {
   display: flex;
   flex-direction: column;
-  font-size: 12px;
-  color: var(--muted);
-  gap: 4px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  gap: var(--space-2);
 }
 
-.plan-form select,
 .plan-form input {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
+  width: 96px;
 }
 
-.plan-form button,
-button {
-  cursor: pointer;
-}
-
-.plan-form button {
-  background: var(--accent);
-  color: var(--on-accent);
-  border: 0;
-  border-radius: 8px;
-  padding: 9px 16px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.plan-form button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-/* RACE-025 "Add to calendar" download: the theme accent keeps link contrast in both schemes. */
+/* RACE-025 "Add to calendar" download. */
 .calendar-link {
-  color: var(--accent);
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
 }
+
+.seed-summary {
+  font-weight: var(--weight-semibold);
+}
+
+/* ------------------------------------------------------------------- chart */
 
 /* No horizontal scroller: the SVG scales to the card (a scrollable region would
-   need to be keyboard-focusable), and the hidden data table carries the detail. */
+   need to be keyboard-focusable), and the hidden data table carries the detail.
+   The chart itself is replaced in RACE-003; only its colours come from tokens. */
 .chart-wrap {
   width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
 }
 
 .chart {
+  display: block;
   width: 100%;
   height: auto;
 }
 
 .chart .axis {
-  stroke: var(--border);
+  stroke: var(--chart-grid);
   stroke-width: 1;
 }
 
 .chart .axis-label {
-  fill: var(--muted);
+  fill: var(--chart-axis);
   font-size: 11px;
 }
 
 .chart .line {
-  stroke-width: 2;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.chart .line.ctl {
-  stroke: var(--ctl);
+.chart .line.ctl,
+.legend .key.ctl .key-swatch {
+  stroke: var(--chart-fitness);
 }
 
-.chart .line.atl {
-  stroke: var(--atl);
+.chart .line.atl,
+.legend .key.atl .key-swatch {
+  stroke: var(--chart-fatigue);
 }
 
-.chart .line.tsb {
-  stroke: var(--tsb);
+.chart .line.tsb,
+.legend .key.tsb .key-swatch {
+  stroke: var(--chart-form);
 }
 
 .legend {
   display: flex;
-  gap: 16px;
-  font-size: 13px;
-  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  font-size: var(--text-sm);
+  margin-top: var(--space-4);
+  color: var(--text-muted);
 }
 
 .legend .key-swatch {
-  margin-right: 6px;
+  margin-right: var(--space-3);
   vertical-align: middle;
   stroke-width: 2.5;
 }
 
-.legend .key.ctl .key-swatch {
-  stroke: var(--ctl);
+/* --------------------------------------------------------------- skeletons */
+
+.skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.legend .key.atl .key-swatch {
-  stroke: var(--atl);
+.skeleton-stats .skeleton-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-5);
 }
 
-.legend .key.tsb .key-swatch {
-  stroke: var(--tsb);
+.skeleton-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
+
+.skeleton-chips {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.skeleton-bar,
+.skeleton-block {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--text) 8%, transparent) 50%,
+      transparent 100%
+    )
+    0 0 / 200% 100%,
+    color-mix(in srgb, var(--text) 8%, transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-block {
+  height: 220px;
+  border-radius: var(--radius-lg);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0, 0 0;
+  }
+  to {
+    background-position: -50% 0, 0 0;
+  }
+}
+
+/* ------------------------------------------------------------------ footer */
 
 .footer {
-  margin-top: 28px;
-  padding-top: 16px;
+  margin-top: var(--space-9);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .footer-attribution {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
 }
 
 /*
@@ -562,17 +1084,39 @@ button {
   color: #fff;
 }
 
-@media (max-width: 720px) {
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 760px) {
+  .app {
+    padding: var(--space-5) var(--space-5) var(--space-9);
+  }
   .grid {
     grid-template-columns: 1fr;
   }
+  .card {
+    padding: var(--space-5);
+  }
+  .stats,
+  .skeleton-stats .skeleton-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-value {
+    font-size: var(--text-4xl);
+    line-height: var(--leading-4xl);
+  }
 }
 
-/* MVP-026: the Race | Build fitness toggle on the plan card. */
-.plan-kind {
-  margin-bottom: 12px;
-}
-
-.seed-summary {
-  font-weight: 600;
+/* Motion is decoration only: honour the OS "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .stat-tile:hover {
+    transform: none;
+  }
 }

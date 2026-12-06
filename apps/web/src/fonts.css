@@ -1,0 +1,46 @@
+/*
+ * Self-hosted brand fonts (RACE-002): the WOFF2 files vendored in the brand kit
+ * (assets/brand/fonts, OFL-1.1, see THIRD_PARTY_NOTICES.md). Vite fingerprints
+ * and bundles them; nothing is fetched from a font CDN.
+ */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../../assets/brand/fonts/inter/Inter-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../../assets/brand/fonts/inter/Inter-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../../assets/brand/fonts/inter/Inter-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../../assets/brand/fonts/barlow-condensed/BarlowCondensed-SemiBold.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../../assets/brand/fonts/barlow-condensed/BarlowCondensed-Bold.woff2')
+    format('woff2');
+}

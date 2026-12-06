@@ -1,12 +1,24 @@
+import type { AcwrFlag, ReadinessLevel } from '@stride/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
+import fireArt from '../../../assets/brand/art/fluent-emoji/fire_color.svg';
+import runnerArt from '../../../assets/brand/art/fluent-emoji/person_running_color_default.svg';
+import shoeArt from '../../../assets/brand/art/fluent-emoji/running_shoe_color.svg';
+import markUrl from '../../../assets/brand/logo/stride-mark.svg';
+import wordmarkUrl from '../../../assets/brand/logo/stride-wordmark.svg';
+import wordmarkLightUrl from '../../../assets/brand/logo/stride-wordmark-light.svg';
 import { api, errorStatus } from './api';
+import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
+import { Icon } from './components/Icon';
 import { PlanCard } from './components/PlanCard';
 import { PmcChart } from './components/PmcChart';
 import { PoweredByStrava } from './components/PoweredByStrava';
 import { RhrSparkline } from './components/RhrSparkline';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
+import { Skeleton } from './components/Skeleton';
+import { StatGrid, StatTile, type StatTone } from './components/StatTile';
+import { ThemeToggle } from './components/ThemeToggle';
 import { formatDuration, formatKm, formatPace } from './format';
 
 type Mode = 'demo' | 'live';
@@ -37,31 +49,50 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div>
+        <div className="brand">
           <h1>
-            Stride <span className="tag">beta</span>
+            <img className="brand-mark" src={markUrl} alt="" width={40} height={40} />
+            {/* One wordmark per theme (light ink on Night track, dark ink on light). */}
+            <img
+              className="brand-wordmark on-dark"
+              src={wordmarkUrl}
+              alt="Stride"
+              width={109}
+              height={24}
+            />
+            <img
+              className="brand-wordmark on-light"
+              src={wordmarkLightUrl}
+              alt="Stride"
+              width={109}
+              height={24}
+            />
+            <span className="tag">beta</span>
           </h1>
           <p className="subtitle">Your Strava agentic coach</p>
         </div>
-        {/* Two toggle buttons, not a tablist: each one exposes its state via aria-pressed. */}
-        <fieldset className="mode-toggle" aria-label="Data mode">
-          <button
-            type="button"
-            className={demo ? 'active' : ''}
-            aria-pressed={demo}
-            onClick={() => setMode('demo')}
-          >
-            Demo
-          </button>
-          <button
-            type="button"
-            className={!demo ? 'active' : ''}
-            aria-pressed={!demo}
-            onClick={() => setMode('live')}
-          >
-            My data
-          </button>
-        </fieldset>
+        <div className="topbar-controls">
+          {/* Two toggle buttons, not a tablist: each one exposes its state via aria-pressed. */}
+          <fieldset className="mode-toggle" aria-label="Data mode">
+            <button
+              type="button"
+              className={demo ? 'active' : ''}
+              aria-pressed={demo}
+              onClick={() => setMode('demo')}
+            >
+              Demo
+            </button>
+            <button
+              type="button"
+              className={!demo ? 'active' : ''}
+              aria-pressed={!demo}
+              onClick={() => setMode('live')}
+            >
+              My data
+            </button>
+          </fieldset>
+          <ThemeToggle />
+        </div>
       </header>
 
       {!demo && (
@@ -75,15 +106,15 @@ export function App() {
       <NoteForm note={note} onSubmit={checkIn} />
       {saveRhr.error && <ErrorText error={saveRhr.error} />}
 
+      {/* Two columns; every row is full, so the grid has no holes. */}
       <main className="grid">
         <FormCard demo={demo} />
         <NextCard demo={demo} note={note} rhr={rhr} />
-        <section className="card wide">
-          <h2>Fitness trend</h2>
-          <FitnessTrend demo={demo} />
-        </section>
-        <AnalysisCard demo={demo} note={note} />
         <ReadinessCard demo={demo} rhr={rhr} />
+        <AnalysisCard demo={demo} note={note} />
+        <Card title="Fitness trend" icon="mountains" wide>
+          <FitnessTrend demo={demo} />
+        </Card>
         <ActivitiesCard demo={demo} />
         <PlanCard demo={demo} note={note} />
       </main>
@@ -126,6 +157,9 @@ function NoteForm({
   };
   return (
     <form className="note-form" onSubmit={submit}>
+      <span className="note-icon">
+        <Icon name="heartbeat" size={22} />
+      </span>
       <label>
         How do you feel today? (optional — screened for safety red flags)
         <input
@@ -150,7 +184,9 @@ function NoteForm({
           onChange={(e) => setRhrDraft(e.target.value)}
         />
       </label>
-      <button type="submit">Check in</button>
+      <button type="submit" className="btn">
+        Check in
+      </button>
       {rhrInvalid && (
         <p id="rhr-error" className="form-error" role="alert">
           Resting HR must be a whole number between 25 and 150.
@@ -160,41 +196,51 @@ function NoteForm({
   );
 }
 
-/** Loading placeholder announced politely to assistive tech. */
-function Loading() {
-  return (
-    <p className="muted" role="status" aria-busy="true">
-      Loading…
-    </p>
-  );
-}
+/** ACWR flag -> tile tone: core decides the flag, the UI only colours it. */
+const ACWR_TONE: Record<AcwrFlag, StatTone> = {
+  low: 'default',
+  ok: 'accent2',
+  high: 'warn',
+  very_high: 'danger',
+};
 
-/** Error line using the API's own `error` message when it sent one. */
 function FormCard({ demo }: { demo: boolean }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['pmc', demo],
     queryFn: () => api.pmc(demo),
   });
+  const acwr = data?.latestAcwr;
   return (
-    <section className="card" aria-busy={isLoading}>
-      <h2>Current form</h2>
-      {isLoading && <Loading />}
+    <Card title="Current form" icon="lightning" wide hero busy={isLoading}>
+      {isLoading && <Skeleton shape="stats" />}
       {error && <ErrorText error={error} />}
       {data?.latest && (
-        <div className="stats">
-          <Stat label="Fitness (CTL)" value={data.latest.ctl.toFixed(0)} />
-          <Stat label="Fatigue (ATL)" value={data.latest.atl.toFixed(0)} />
-          <Stat label="Form (TSB)" value={data.latest.tsb.toFixed(0)} accent />
-          <Stat
-            label="ACWR"
-            value={data.latestAcwr ? `${data.latestAcwr.acwr}` : '—'}
-            sub={data.latestAcwr?.flag}
+        <StatGrid>
+          <StatTile
+            icon="heartbeat"
+            label="Fitness (CTL)"
+            value={data.latest.ctl.toFixed(0)}
+            tone="accent"
           />
-          <Stat label="Ramp / wk" value={data.rampRatePerWeek.toFixed(1)} />
-        </div>
+          <StatTile icon="fire" label="Fatigue (ATL)" value={data.latest.atl.toFixed(0)} />
+          <StatTile
+            icon="sneaker-move"
+            label="Form (TSB)"
+            value={data.latest.tsb.toFixed(0)}
+            tone="accent2"
+          />
+          <StatTile
+            icon="thermometer"
+            label="ACWR"
+            value={acwr ? `${acwr.acwr}` : '—'}
+            sub={acwr?.flag.replace('_', ' ')}
+            tone={acwr ? ACWR_TONE[acwr.flag] : 'default'}
+          />
+          <StatTile icon="mountains" label="Ramp / wk" value={data.rampRatePerWeek.toFixed(1)} />
+        </StatGrid>
       )}
-      {data && !data.latest && <p className="muted">No training data yet.</p>}
-    </section>
+      {data && !data.latest && <EmptyState art={runnerArt}>No training data yet.</EmptyState>}
+    </Card>
   );
 }
 
@@ -204,9 +250,8 @@ function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: numb
     queryFn: () => (rhr === undefined ? api.next(demo, note) : api.next(demo, note, rhr)),
   });
   return (
-    <section className="card" aria-busy={isLoading}>
-      <h2>Next workout</h2>
-      {isLoading && <Loading />}
+    <Card title="Next workout" icon="person-simple-run" busy={isLoading}>
+      {isLoading && <Skeleton />}
       {error && <ErrorText error={error} />}
       {data && (
         <div>
@@ -214,16 +259,28 @@ function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: numb
           <h3 className="workout-title">{data.workout.title}</h3>
           <div className="chips">
             {data.workout.targetDurationSec ? (
-              <span className="chip">{formatDuration(data.workout.targetDurationSec)}</span>
+              <span className="chip">
+                <Icon name="timer" size={14} />
+                {formatDuration(data.workout.targetDurationSec)}
+              </span>
             ) : null}
             {data.workout.targetPaceSecPerKm ? (
-              <span className="chip">{formatPace(data.workout.targetPaceSecPerKm)}</span>
+              <span className="chip">
+                <Icon name="sneaker" size={14} />
+                {formatPace(data.workout.targetPaceSecPerKm)}
+              </span>
             ) : null}
             {data.workout.targetHrZone ? (
-              <span className="chip">HR Z{data.workout.targetHrZone}</span>
+              <span className="chip">
+                <Icon name="heartbeat" size={14} />
+                HR Z{data.workout.targetHrZone}
+              </span>
             ) : null}
             {data.workout.targetTss ? (
-              <span className="chip">{data.workout.targetTss} TSS</span>
+              <span className="chip chip-accent">
+                <Icon name="fire" size={14} />
+                {data.workout.targetTss} TSS
+              </span>
             ) : null}
           </div>
           <p>{data.workout.description}</p>
@@ -231,9 +288,17 @@ function NextCard({ demo, note, rhr }: { demo: boolean; note: string; rhr?: numb
           <Disclaimer text={data.disclaimer} />
         </div>
       )}
-    </section>
+    </Card>
   );
 }
+
+/** Readiness level -> tile tone: core computes the level, the UI only colours it. */
+const READINESS_TONE: Record<ReadinessLevel, StatTone> = {
+  high: 'accent2',
+  moderate: 'accent',
+  low: 'warn',
+  unknown: 'default',
+};
 
 /** Readiness (RACE-023): the computed score, its reasons and the RHR trend. */
 function ReadinessCard({ demo, rhr }: { demo: boolean; rhr?: number }) {
@@ -242,27 +307,32 @@ function ReadinessCard({ demo, rhr }: { demo: boolean; rhr?: number }) {
     queryFn: () => (rhr === undefined ? api.wellness(demo) : api.wellness(demo, rhr)),
   });
   const r = data?.readiness;
+  const known = r && !r.insufficientData;
   return (
-    <section className="card" aria-busy={isLoading}>
-      <h2>Readiness</h2>
-      {isLoading && <Loading />}
+    <Card title="Readiness" icon="heartbeat" busy={isLoading}>
+      {isLoading && <Skeleton />}
       {error && <ErrorText error={error} />}
       {data && (
-        <div>
-          <div className="stats">
-            <Stat
+        <div className="readiness">
+          <StatGrid>
+            <StatTile
+              icon="medal"
               label="Readiness"
-              value={r && !r.insufficientData ? `${r.score}` : '—'}
+              value={known ? `${r.score}` : '—'}
               sub={r ? (r.insufficientData ? 'not enough data' : r.level) : undefined}
-              accent
+              tone={known ? READINESS_TONE[r.level] : 'default'}
             />
-            <Stat
+            <StatTile
+              icon="heartbeat"
               label="Resting HR"
               value={data.trend.latest !== null ? `${data.trend.latest}` : '—'}
+              unit={data.trend.latest !== null ? 'bpm' : undefined}
               sub={data.trend.baseline !== null ? `baseline ${data.trend.baseline}` : undefined}
             />
+          </StatGrid>
+          <div className="rhr-spark-wrap">
+            <RhrSparkline days={data.days} trend={data.trend} />
           </div>
-          <RhrSparkline days={data.days} trend={data.trend} />
           {r && (
             <ul className="reasons">
               {r.reasons.map((reason) => (
@@ -274,7 +344,7 @@ function ReadinessCard({ demo, rhr }: { demo: boolean; rhr?: number }) {
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -283,7 +353,7 @@ function FitnessTrend({ demo }: { demo: boolean }) {
     queryKey: ['pmc', demo],
     queryFn: () => api.pmc(demo),
   });
-  if (isLoading) return <Loading />;
+  if (isLoading) return <Skeleton shape="chart" />;
   if (error || !data) return <ErrorText error={error} />;
   return <PmcChart pmc={data.pmc} />;
 }
@@ -297,20 +367,25 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
   // real failure and shows the API's own message.
   const empty = error && errorStatus(error) === 404;
   return (
-    <section className="card" aria-busy={isLoading}>
-      <h2>Latest analysis</h2>
-      {isLoading && <Loading />}
-      {empty && <p className="muted">No activity to analyze yet.</p>}
+    <Card title="Latest analysis" icon="path" wide busy={isLoading}>
+      {isLoading && <Skeleton />}
+      {empty && <EmptyState art={fireArt}>No activity to analyze yet.</EmptyState>}
       {error && !empty && <ErrorText error={error} />}
       {data && (
         <div>
           <SafetyFlags flags={data.flags} />
           <h3 className="workout-title">{data.analysis.headline}</h3>
           <div className="chips">
-            <span className="chip">{data.metrics.tss} TSS</span>
+            <span className="chip chip-accent">
+              <Icon name="fire" size={14} />
+              {data.metrics.tss} TSS
+            </span>
             <span className="chip">{data.metrics.method}</span>
             {data.metrics.averagePaceSecPerKm ? (
-              <span className="chip">{formatPace(data.metrics.averagePaceSecPerKm)}</span>
+              <span className="chip">
+                <Icon name="sneaker" size={14} />
+                {formatPace(data.metrics.averagePaceSecPerKm)}
+              </span>
             ) : null}
             {data.metrics.aerobicDecouplingPct !== undefined ? (
               <span className="chip">decoup {data.metrics.aerobicDecouplingPct}%</span>
@@ -320,7 +395,7 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
           <Disclaimer text={data.disclaimer} />
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -330,19 +405,18 @@ function ActivitiesCard({ demo }: { demo: boolean }) {
     queryFn: () => api.activities(demo),
   });
   return (
-    <section className="card wide" aria-busy={isLoading}>
-      <h2>Recent activities</h2>
-      {isLoading && <Loading />}
+    <Card title="Recent activities" icon="sneaker-move" wide busy={isLoading}>
+      {isLoading && <Skeleton shape="table" />}
       {error && <ErrorText error={error} />}
-      {data && data.length === 0 && <p className="muted">No activities.</p>}
+      {data && data.length === 0 && <EmptyState art={shoeArt}>No activities.</EmptyState>}
       {data && data.length > 0 && (
         <table className="table">
           <thead>
             <tr>
               <th>Date</th>
               <th>Name</th>
-              <th>Distance</th>
-              <th>Time</th>
+              <th className="num">Distance</th>
+              <th className="num">Time</th>
               <th>
                 <span className="sr-only">Link</span>
               </th>
@@ -351,11 +425,11 @@ function ActivitiesCard({ demo }: { demo: boolean }) {
           <tbody>
             {data.slice(0, 8).map((a) => (
               <tr key={a.id}>
-                <td>{(a.startDateLocal ?? a.startDate).slice(0, 10)}</td>
-                <td>{a.name}</td>
-                <td>{formatKm(a.distance)}</td>
-                <td>{formatDuration(a.movingTime)}</td>
-                <td>
+                <td className="num date">{(a.startDateLocal ?? a.startDate).slice(0, 10)}</td>
+                <td className="name">{a.name}</td>
+                <td className="num">{formatKm(a.distance)}</td>
+                <td className="num">{formatDuration(a.movingTime)}</td>
+                <td className="link-cell">
                   {a.source === 'strava' && (
                     <a
                       className="strava-link"
@@ -372,26 +446,6 @@ function ActivitiesCard({ demo }: { demo: boolean }) {
           </tbody>
         </table>
       )}
-    </section>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  sub,
-  accent,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: boolean;
-}) {
-  return (
-    <div className={`stat ${accent ? 'accent' : ''}`}>
-      <div className="stat-value">{value}</div>
-      <div className="stat-label">{label}</div>
-      {sub && <div className="stat-sub">{sub}</div>}
-    </div>
+    </Card>
   );
 }
