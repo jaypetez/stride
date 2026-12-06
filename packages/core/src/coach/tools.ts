@@ -84,6 +84,8 @@ async function getNextWorkoutInputs(provider: CoachDataProvider): Promise<CoachT
     planPhase: ctx.planPhase ?? null,
     daysToRace: ctx.daysToRace ?? null,
     lastActivity: ctx.recentActivities[0] ?? null,
+    /** RACE-023: computed readiness (score, level, reasons); never the raw resting-HR series. */
+    readiness: ctx.readiness ?? null,
   };
   return {
     summary: `Inputs for the next-workout decision (TSB ${data.tsb ?? '—'}, phase ${data.planPhase ?? '—'}).`,
@@ -140,7 +142,7 @@ export const COACH_TOOLS: readonly CoachToolDef[] = [
   {
     name: 'get_next_workout_inputs',
     description:
-      'The pre-computed signals that drive the next-workout decision: form (TSB), ACWR flag, weekly intensity distribution, weekly volume, plan phase, days to race, and the most recent activity. Read-only.',
+      'The pre-computed signals that drive the next-workout decision: form (TSB), ACWR flag, weekly intensity distribution, weekly volume, plan phase, days to race, the most recent activity, and readiness (score + reasons, when wellness data exists). Read-only.',
     inputSchema: GetNextWorkoutInputsInput,
     examples: [{}],
     run: (p) => getNextWorkoutInputs(p),

@@ -195,6 +195,43 @@ async function checkApi() {
       `status=${icsA.status} type=${icsA.headers.get('content-type')} same=${icsBody === icsB}`,
     );
 
+    // RACE-023: wellness check-ins. Demo POST is read-only; a live POST is
+    // saved (to the throwaway smoke store) and GET /wellness reads it back.
+    const demoWellness = await (
+      await fetch(`${base}/wellness`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ demo: true, restingHr: 66 }),
+      })
+    ).json();
+    assert(
+      demoWellness?.saved === false &&
+        demoWellness?.trend?.flag === 'elevated' &&
+        demoWellness?.readiness?.level === 'low',
+      'POST /wellness (demo) computes an elevated trend + low readiness without saving',
+      `got ${JSON.stringify(demoWellness).slice(0, 200)}`,
+    );
+    const nextLow = await (await fetch(`${base}/next?demo=true&rhr=66`)).json();
+    assert(
+      ['easy', 'recovery'].includes(nextLow?.workout?.type) &&
+        nextLow?.context?.readiness?.level === 'low',
+      'GET /next?demo&rhr=66 downgrades to easy/recovery with low readiness',
+      `got ${nextLow?.workout?.type} / ${nextLow?.context?.readiness?.level}`,
+    );
+    const saved = await (
+      await fetch(`${base}/wellness`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ restingHr: 51 }),
+      })
+    ).json();
+    const readBack = await (await fetch(`${base}/wellness`)).json();
+    assert(
+      saved?.saved === true && readBack?.days?.some((d) => d.restingHr === 51),
+      'POST /wellness (live) saves a check-in that GET /wellness reads back',
+      `saved=${JSON.stringify(saved?.day)} days=${JSON.stringify(readBack?.days)}`,
+    );
+
     // Error contract: a failing request returns { error, requestId } with a
     // matching x-request-id header (routed through onError, not a bare 400).
     const bad = await fetch(`${base}/plan`, {
@@ -373,6 +410,36 @@ async function checkCli() {
     'stride plan --demo --ics <file> writes a byte-identical calendar',
     `exits=${icsRuns.map((r) => r.code).join(',')} len=${icsText.map((t) => t.length).join(',')}`,
   );
+
+  // RACE-023: `next --demo --rhr` applies today's resting HR read-only and
+  // reports the computed readiness alongside the workout.
+  const rhrNext = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['next', '--demo', '--rhr', '66', '--json']),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(rhrNext.out);
+    assert(
+      parsed?.readiness?.level === 'low' && ['easy', 'recovery'].includes(parsed?.workout?.type),
+      'stride next --demo --rhr 66 --json reports low readiness and an easy/recovery run',
+      `got ${parsed?.readiness?.level} / ${parsed?.workout?.type}`,
+    );
+  } catch (err) {
+    fail('stride next --demo --rhr 66 --json emits valid JSON', String(err));
+  }
+  const wellnessAdd = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['wellness', 'add', '--rhr', '50', '--json']),
+    20000,
+  );
+  try {
+    assert(
+      JSON.parse(wellnessAdd.out)?.saved === true && wellnessAdd.code === 0,
+      'stride wellness add --rhr 50 saves a check-in (smoke store)',
+      `got exit ${wellnessAdd.code}: ${wellnessAdd.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride wellness add --json emits valid JSON', String(err));
+  }
 
   // Exit codes: a success exits 0, and a failing command (here an invalid plan
   // date, rejected before planning) exits NON-zero so scripts/cron notice.

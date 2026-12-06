@@ -19,7 +19,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { repairPlan, validatePlan } from '../packages/core/src/coach/guardrail.ts';
+import {
+  repairPlan,
+  validateNextWorkout,
+  validatePlan,
+} from '../packages/core/src/coach/guardrail.ts';
 import {
   buildPlanSkeleton,
   makeSession,
@@ -34,7 +38,12 @@ import {
   screenReadiness,
   shouldHalt,
 } from '../packages/core/src/coach/safety.ts';
-import { DEMO_PROFILE, demoActivity, demoHistory } from '../packages/core/src/fixtures.ts';
+import {
+  DEMO_PROFILE,
+  demoActivity,
+  demoHistory,
+  demoWellness,
+} from '../packages/core/src/fixtures.ts';
 import {
   addDays,
   aerobicDecoupling,
@@ -53,10 +62,12 @@ import {
   gradeAdjustFactor,
   predictRaceTimeSec,
   rampRatePerWeek,
+  readiness,
   resolveLthr,
   resolveMaxHr,
   resolveRestingHr,
   resolveThresholdSpeed,
+  restingHrTrend,
   thresholdSpeedFromVdot,
   timeInHrZones,
   toDailyLoads,
@@ -75,6 +86,7 @@ import {
   type PlanWeek,
   RaceGoal,
   type TrainingPlan,
+  type WellnessDay,
   type WorkoutSuggestion,
   type WorkoutType,
 } from '../packages/schemas/src/index.ts';
@@ -1811,6 +1823,185 @@ function safetyFile(): GoldenFile {
   };
 }
 
+function readinessFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+  /** Readings at `asOf - n` for each `[n, bpm]`. */
+  const w = (entries: Array<[number, number]>): WellnessDay[] =>
+    entries.map(([n, restingHr]) => ({ date: addDays(asOf, -n), restingHr }));
+  /** 30 baseline days (asOf-36 .. asOf-7) from a repeating bpm pattern. */
+  const baseline = (pattern: number[]): Array<[number, number]> =>
+    Array.from({ length: 30 }, (_, i) => [i + 7, pattern[i % pattern.length] as number]);
+  const steady = baseline([49, 51]); // mean 50, SD 1 -> margin 3
+  const noisy = baseline([44, 56]); // mean 50, SD 6 -> margin 5 (bpm rule)
+  const flat = baseline([50]); // SD 0 -> SD floor 1.5 -> margin 3
+  const sparse = (entries: Array<[number, number]>) => entries.filter(([n]) => n % 3 === 0);
+
+  const trends: Array<[string, WellnessDay[], string]> = [
+    ['normal: latest inside the band', w([...steady, [0, 52], [2, 50]]), asOf],
+    ['elevated: latest above baseline + 2 SD (< +5 bpm)', w([...steady, [0, 54]]), asOf],
+    ['exactly on the upper band edge is normal', w([...steady, [0, 53]]), asOf],
+    ['noisy baseline: +5 bpm rule decides (normal at +5)', w([...noisy, [0, 55]]), asOf],
+    ['noisy baseline: elevated above +5 bpm', w([...noisy, [0, 56]]), asOf],
+    ['flat baseline: SD floor keeps +2 bpm normal', w([...flat, [0, 52]]), asOf],
+    ['flat baseline: elevated at +4 bpm', w([...flat, [0, 54]]), asOf],
+    [
+      'sustained: 7-day mean elevated though today is normal',
+      w([...steady, [6, 56], [5, 57], [4, 56], [3, 55], [2, 56], [0, 52]]),
+      asOf,
+    ],
+    ['recent week stays out of the baseline', w([...steady, [6, 70], [0, 70]]), asOf],
+    ['sparse manual logging still judged', w([...sparse(steady), [1, 51]]), asOf],
+    ['no reading in the last 7 days -> insufficient', w(steady), asOf],
+    [
+      '4 baseline readings -> insufficient',
+      w([
+        [10, 50],
+        [12, 51],
+        [14, 49],
+        [16, 50],
+        [0, 60],
+      ]),
+      asOf,
+    ],
+    [
+      '1 baseline reading -> insufficient (singular)',
+      w([
+        [10, 50],
+        [0, 60],
+      ]),
+      asOf,
+    ],
+    ['no data -> insufficient', [], asOf],
+    ['readings after asOf ignored; asOf as datetime', w([...steady, [0, 51], [-1, 80]]), now],
+    [
+      'duplicate date: last entry wins',
+      [...w([...steady, [0, 70]]), { date: asOf, restingHr: 51 }],
+      asOf,
+    ],
+    ['demo wellness at the reference clock', demoWellness(now), now],
+  ];
+  for (const [name, days, at] of trends) {
+    run(cases, name, 'restingHrTrend', { days, asOf: at }, (i) => restingHrTrend(i.days, i.asOf));
+  }
+
+  const normal = restingHrTrend(w([...steady, [0, 50]]), asOf);
+  const elevated = restingHrTrend(w([...steady, [0, 58]]), asOf);
+  const insufficient = restingHrTrend([], asOf);
+  const scores: Array<[string, Parameters<typeof readiness>[0]]> = [
+    ['normal, fresh, ok -> 100 high', { rhr: normal, tsb: 2, acwrFlag: 'ok' }],
+    ['normal, TSB -10 boundary -> 100', { rhr: normal, tsb: -10, acwrFlag: 'ok' }],
+    ['normal, TSB -10.1 -> 90', { rhr: normal, tsb: -10.1, acwrFlag: 'ok' }],
+    ['normal, TSB -20 -> 90', { rhr: normal, tsb: -20, acwrFlag: 'ok' }],
+    ['normal, TSB -25 -> 80', { rhr: normal, tsb: -25, acwrFlag: 'ok' }],
+    ['normal, TSB -25, ACWR high -> 65 moderate', { rhr: normal, tsb: -25, acwrFlag: 'high' }],
+    ['normal, TSB -35 -> 65 moderate', { rhr: normal, tsb: -35, acwrFlag: 'ok' }],
+    ['normal, TSB -35, ACWR high -> 50 low', { rhr: normal, tsb: -35, acwrFlag: 'high' }],
+    ['normal, TSB -35, very high -> 35 low', { rhr: normal, tsb: -35, acwrFlag: 'very_high' }],
+    ['normal, ACWR very high -> 70 moderate', { rhr: normal, tsb: 0, acwrFlag: 'very_high' }],
+    ['normal, ACWR low counts as fine', { rhr: normal, tsb: 0, acwrFlag: 'low' }],
+    ['elevated alone -> 55 low', { rhr: elevated, tsb: 0, acwrFlag: 'ok' }],
+    [
+      'elevated + everything bad -> clamps at 0',
+      { rhr: elevated, tsb: -40, acwrFlag: 'very_high' },
+    ],
+    ['normal, no load data -> RHR only', { rhr: normal }],
+    ['elevated, no load data -> 55 low', { rhr: elevated }],
+    [
+      'insufficient RHR -> neutral 50 unknown',
+      { rhr: insufficient, tsb: -40, acwrFlag: 'very_high' },
+    ],
+  ];
+  for (const [name, input] of scores) {
+    run(cases, name, 'readiness', { ...input }, (i) => readiness(i));
+  }
+
+  // proposeNextWorkout with readiness on the context (planner.json keeps the
+  // readiness-free cases so it stays readable by the current Kotlin model).
+  const P = PROFILES.demo;
+  const ctx = (over: Partial<CoachContext>): CoachContext => ({
+    generatedAt: '2026-07-09T00:00:00Z',
+    profile: P,
+    recentActivities: [],
+    fitness: { date: '2026-07-08', ctl: 40, atl: 45, tsb: -5 },
+    weeklyDistribution: {
+      easySec: 0,
+      moderateSec: 0,
+      hardSec: 0,
+      easyPct: 95,
+      moderatePct: 0,
+      hardPct: 5,
+    },
+    ...over,
+  });
+  const lowReady = readiness({ rhr: elevated, tsb: -5, acwrFlag: 'ok' });
+  const veryLowReady = readiness({ rhr: elevated, tsb: -35, acwrFlag: 'high' });
+  const nexts: Array<[string, CoachContext]> = [
+    [
+      'fresh + high readiness -> threshold (unchanged)',
+      ctx({ readiness: readiness({ rhr: normal, tsb: -5 }) }),
+    ],
+    [
+      'fresh + unknown readiness -> threshold (neutral)',
+      ctx({ readiness: readiness({ rhr: insufficient }) }),
+    ],
+    ['fresh + low readiness (elevated RHR) -> easy 40', ctx({ readiness: lowReady })],
+    [
+      'peak phase + low readiness -> easy 40, not intervals',
+      ctx({ planPhase: 'peak', readiness: lowReady }),
+    ],
+    ['very low readiness (< 40) -> recovery 30', ctx({ readiness: veryLowReady })],
+    [
+      'very high ACWR still wins over readiness -> recovery 30',
+      ctx({
+        acwr: { date: '2026-07-08', acwr: 1.6, acuteLoad: 60, chronicLoad: 37, flag: 'very_high' },
+        readiness: lowReady,
+      }),
+    ],
+  ];
+  for (const [name, context] of nexts) {
+    run(cases, name, 'proposeNextWorkout', { context, profile: P }, (i) =>
+      proposeNextWorkout(i.context, i.profile),
+    );
+  }
+
+  const T3 = 3.33;
+  for (const type of ['interval', 'threshold', 'long', 'easy', 'recovery'] as const) {
+    for (const [label, r] of [
+      ['low', lowReady],
+      ['high', readiness({ rhr: normal, tsb: 0 })],
+    ] as const) {
+      run(
+        cases,
+        `${type} with ${label} readiness`,
+        'validateNextWorkout',
+        { suggestion: makeSession(type, 50, T3), readiness: r },
+        (i) => validateNextWorkout(i.suggestion, i.readiness),
+      );
+    }
+  }
+
+  return {
+    file: 'readiness.json',
+    description:
+      'Resting-HR trend, readiness score and the low-readiness next-workout downgrade (RACE-023).',
+    functions: {
+      restingHrTrend: 'packages/core/src/science/readiness.ts',
+      readiness: 'packages/core/src/science/readiness.ts',
+      proposeNextWorkout: 'packages/core/src/coach/planner.ts (with context.readiness)',
+      validateNextWorkout: 'packages/core/src/coach/guardrail.ts',
+    },
+    notes: [
+      'restingHrTrend: days are deduped by date (last entry in input order wins) and dates after asOf (truncated to YYYY-MM-DD) are ignored. Recent window asOf-6..asOf; baseline window asOf-36..asOf-7 (30 days). latest = the last recent reading; mean7 = mean of recent readings; baseline = mean, sd = POPULATION SD of baseline readings.',
+      'margin = min(5, 2 * max(sd, 1.5)); bandLow/bandHigh = baseline -/+ margin. flag: insufficient_data when no recent reading, or fewer than 5 baseline readings (checked in that order); else elevated when latest > baseline + margin, else when mean7 > baseline + margin; else normal. Comparisons use UNROUNDED values; reported mean7/baseline/sd/deltas/band are toFixed(1). Reason strings are part of the contract.',
+      'readiness: insufficient_data -> score 50, level unknown, reasons [trend reason, neutral sentence], insufficientData true. Else score = clamp(100 - rhr(elevated 45) - tsb(>= -10: 0, >= -20: 10, >= -30: 20, else 35; absent: 0) - acwr(high 15, very_high 30, else 0), 0, 100); level high >= 75, moderate >= 60, else low. Reasons: trend reason, then a form sentence (or the no-load sentence when tsb is absent), then a workload sentence when acwrFlag is present.',
+      'proposeNextWorkout: after the very_high-ACWR / TSB < -25 recovery branch and before every other branch, level low returns recovery 30 min when score < 40, else easy 40 min, with the readiness rationale. Levels high/moderate/unknown change nothing.',
+      'validateNextWorkout: with level low, a quality type (tempo, threshold, interval, repetition, race) or long yields one error violation (rule readiness-low-no-hard); otherwise [].',
+    ],
+    cases,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
@@ -1828,6 +2019,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     seedFile(now),
     guardrailFile(now),
     safetyFile(),
+    readinessFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

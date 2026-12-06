@@ -295,11 +295,28 @@ const ROUTE_TESTS: Record<
         expect(live.context.fitness).toBeDefined();
         expect(typeof live.disclaimer).toBe('string');
       },
+      'readiness rides along; an elevated rhr downgrades to easy/recovery (RACE-023)': async () => {
+        const app = await emptyApp();
+        const demo = (await (await app.request('/next?demo=true')).json()) as any;
+        expect(demo.context.readiness).toMatchObject({ insufficientData: false });
+        const sick = (await (await app.request('/next?demo=true&rhr=66')).json()) as any;
+        expect(sick.context.readiness.level).toBe('low');
+        expect(['easy', 'recovery']).toContain(sick.workout.type);
+        // The live store stays empty: a GET never writes the rhr.
+        const { app: live, store } = await seededApp();
+        const res = (await (await live.request('/next?rhr=60')).json()) as any;
+        expect(res.context.readiness.insufficientData).toBe(true);
+        expect(await store.loadWellness()).toEqual([]);
+      },
     },
     failure: {
       'a Strava rate limit is a 429 envelope': async () => {
         const res = await (await failingApp(new StravaRateLimitError(undefined))).request('/next');
         await expectEnvelope(res, 429, /rate limit/);
+      },
+      'a bad rhr is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request('/next?demo=true&rhr=9');
+        await expectEnvelope(res, 400, /Invalid request/);
       },
     },
   },
@@ -401,6 +418,94 @@ const ROUTE_TESTS: Record<
     failure: {
       'no saved plan is a 404 envelope': async () => {
         await expectEnvelope(await (await emptyApp()).request('/plan.ics'), 404, /No saved plan/);
+      },
+    },
+  },
+
+  'GET /wellness': {
+    success: {
+      'demo: the charted window, a normal trend and readiness': async () => {
+        const res = await (await emptyApp()).request('/wellness?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.days.length).toBeGreaterThan(20);
+        expect(body.trend).toMatchObject({ asOf: '2026-07-09', flag: 'normal' });
+        expect(body.readiness).toMatchObject({ insufficientData: false });
+        expect(body.readiness.reasons.length).toBeGreaterThan(0);
+      },
+      'rhr query is applied in memory only (never written)': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/wellness?demo=true&rhr=62');
+        const body = (await res.json()) as any;
+        expect(body.trend).toMatchObject({ flag: 'elevated', latest: 62 });
+        expect(body.readiness.level).toBe('low');
+        expect(await store.loadWellness()).toEqual([]);
+      },
+      'live, empty store: insufficient data and a neutral readiness': async () => {
+        const res = await (await emptyApp()).request('/wellness');
+        const body = (await res.json()) as any;
+        expect(body.days).toEqual([]);
+        expect(body.trend.flag).toBe('insufficient_data');
+        expect(body.readiness).toMatchObject({ score: 50, level: 'unknown' });
+      },
+    },
+    failure: {
+      'a bad rhr query is a 400 envelope': async () => {
+        const app = await emptyApp();
+        for (const bad of ['abc', '12', '200', '55.5']) {
+          await expectEnvelope(await app.request(`/wellness?rhr=${bad}`), 400, /Invalid request/);
+        }
+      },
+    },
+  },
+
+  'POST /wellness': {
+    success: {
+      'live: upserts one check-in per day (date defaults to today)': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/wellness', json({ restingHr: 52, sleepHours: 7.5 }));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({
+          saved: true,
+          day: { date: '2026-07-09', restingHr: 52, sleepHours: 7.5 },
+        });
+        await app.request('/wellness', json({ restingHr: 54 }));
+        expect(await store.loadWellness()).toEqual([{ date: '2026-07-09', restingHr: 54 }]);
+        await app.request('/wellness', json({ restingHr: 50, date: '2026-07-01', hrv: 60 }));
+        expect((await store.loadWellness()).map((d) => d.date)).toEqual([
+          '2026-07-01',
+          '2026-07-09',
+        ]);
+      },
+      'demo: read-only — returns the merged trend, writes nothing': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/wellness', json({ demo: true, restingHr: 64 }));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.saved).toBe(false);
+        expect(body.trend).toMatchObject({ flag: 'elevated', latest: 64 });
+        expect(body.readiness.level).toBe('low');
+        expect(await store.loadWellness()).toEqual([]);
+      },
+    },
+    failure: {
+      'invalid bodies are 400 envelopes and nothing is saved': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        for (const bad of [
+          {},
+          { restingHr: 10 },
+          { restingHr: 'x' },
+          { restingHr: 50, date: '2026-13-01' },
+          { restingHr: 50, sleepHours: 30 },
+        ]) {
+          await expectEnvelope(await app.request('/wellness', json(bad)), 400, /Invalid request/);
+        }
+        expect(await store.loadWellness()).toEqual([]);
       },
     },
   },

@@ -5,9 +5,11 @@ import type {
   PlanDay,
   PlanValidation,
   PlanWeek,
+  Readiness,
   TrainingPlan,
+  WorkoutSuggestion,
 } from '@stride/schemas';
-import { addDays, buildPmcSeries, ctlRampCap } from '../science/index';
+import { addDays, buildPmcSeries, ctlRampCap, isLowReadiness } from '../science/index';
 import { makeSession, QUALITY_TYPES, rescaleSession, thresholdFromSession } from './planner';
 
 /** Max week-over-week TSS growth between loading weeks (cold-start fallback). */
@@ -487,4 +489,42 @@ export function repairPlan(
   }
 
   return { plan: { ...plan, weeks }, fixed };
+}
+
+// --- Next-workout readiness guardrail (RACE-023) ---
+
+/**
+ * Validate a single next-workout suggestion against today's readiness: with
+ * LOW readiness (e.g. an elevated resting HR) no hard (quality) session and no
+ * long run is allowed. Returns the violations (empty = allowed).
+ */
+export function validateNextWorkout(
+  suggestion: WorkoutSuggestion,
+  readiness: Readiness | undefined | null,
+): GuardrailViolation[] {
+  if (!isLowReadiness(readiness)) return [];
+  if (!QUALITY_TYPES.has(suggestion.type) && suggestion.type !== 'long') return [];
+  return [
+    {
+      rule: 'readiness-low-no-hard',
+      message: `Readiness is low (${readiness?.score}/100), so no ${suggestion.type} session is allowed today.`,
+      severity: 'error',
+    },
+  ];
+}
+
+/**
+ * Enforce {@link validateNextWorkout}: a disallowed suggestion becomes an easy
+ * 40-minute run at the athlete's own threshold anchor (recovered from the
+ * session's pace). An allowed suggestion is returned unchanged.
+ */
+export function enforceNextWorkoutReadiness(
+  suggestion: WorkoutSuggestion,
+  readiness: Readiness | undefined | null,
+): WorkoutSuggestion {
+  if (validateNextWorkout(suggestion, readiness).length === 0) return suggestion;
+  return makeSession('easy', 40, thresholdFromSession(suggestion), {
+    date: suggestion.date,
+    rationale: `Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type} session was swapped for an easy run.`,
+  });
 }

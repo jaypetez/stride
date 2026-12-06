@@ -17,6 +17,8 @@ export type PlanKindOption = 'race' | 'build';
 const demoQuery = (demo: boolean) => (demo ? { demo: 'true' } : {});
 /** Only send a `note` when the athlete actually typed one. */
 const noteQuery = (note?: string) => (note?.trim() ? { note: note.trim() } : {});
+/** Only send `rhr` when the athlete entered one. */
+const rhrQuery = (rhr?: number) => (rhr !== undefined ? { rhr: String(rhr) } : {});
 
 export const api = {
   health: () => parseResponse(client.health.$get()),
@@ -25,8 +27,17 @@ export const api = {
   activities: (demo: boolean) => parseResponse(client.activities.$get({ query: demoQuery(demo) })),
   analyze: (id: string, note?: string) =>
     parseResponse(client.analyze[':id'].$get({ param: { id }, query: noteQuery(note) })),
-  next: (demo: boolean, note?: string) =>
-    parseResponse(client.next.$get({ query: { ...demoQuery(demo), ...noteQuery(note) } })),
+  /** `rhr` (RACE-023) is applied by the API in memory for this request only. */
+  next: (demo: boolean, note?: string, rhr?: number) =>
+    parseResponse(
+      client.next.$get({ query: { ...demoQuery(demo), ...noteQuery(note), ...rhrQuery(rhr) } }),
+    ),
+  /** RHR trend, charted window and readiness. `rhr` is applied in memory only. */
+  wellness: (demo: boolean, rhr?: number) =>
+    parseResponse(client.wellness.$get({ query: { ...demoQuery(demo), ...rhrQuery(rhr) } })),
+  /** Save a morning check-in (live). `demo: true` is read-only on the API. */
+  checkIn: (body: { restingHr: number; date?: string; demo?: boolean }) =>
+    parseResponse(client.wellness.$post({ json: body })),
   plan: (body: {
     kind?: PlanKindOption;
     race?: RaceOption;

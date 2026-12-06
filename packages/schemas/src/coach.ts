@@ -3,6 +3,7 @@ import { Activity } from './activity';
 import { AthleteProfile, RaceGoal } from './athlete';
 import { IntensityLabel, LoadMethod, PlanPhase, SportType, WorkoutType } from './enums';
 import { AcwrPoint, PmcPoint, ZoneDistribution } from './metrics';
+import { Readiness } from './wellness';
 
 /**
  * The kind of plan (MVP-026). `race` periodizes toward a goal race (base ->
@@ -65,6 +66,12 @@ export const CoachContext = z.object({
   planPhase: PlanPhase.optional(),
   /** Recent training that seeds a new plan (absent with fewer than 3 recent runs). */
   fitnessSeed: FitnessSeed.optional(),
+  /**
+   * Today's readiness (RACE-023): a computed score + reasons from the resting-HR
+   * trend and form/workload. Absent when the caller supplied no wellness data.
+   * The coach never sees the raw resting-HR series, only this.
+   */
+  readiness: Readiness.optional(),
   notes: z.string().optional(),
 });
 export type CoachContext = z.infer<typeof CoachContext>;

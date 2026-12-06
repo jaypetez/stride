@@ -3,6 +3,7 @@ import {
   type ActivityStreams,
   type AthleteProfile,
   RaceGoal,
+  type WellnessDay,
 } from '@stride/schemas';
 import { addDays, toDateKey } from './science/dates';
 
@@ -44,6 +45,28 @@ export const DEMO_RACE_LEAD_DAYS = 59;
 /** The demo reference clock: an explicit pin (STRIDE_NOW / --now) wins, else {@link DEMO_NOW_ISO}. */
 export function demoNowIso(pinned?: string): string {
   return pinned ?? DEMO_NOW_ISO;
+}
+
+/** Deterministic day-to-day wobble (bpm) around the demo resting HR. */
+const DEMO_RHR_WOBBLE = [0, 1, -1, 0, 2, -1, 1, 0, -2, 1, 0, -1];
+
+/**
+ * Demo morning check-ins (RACE-023): a resting HR around the demo profile's 50
+ * bpm for the 37 days ending on the demo "today" (`nowIso`), with every 5th
+ * day skipped like real manual logging. The trend is `normal`, so demo
+ * readiness is driven by form/workload alone.
+ */
+export function demoWellness(nowIso: string = DEMO_NOW_ISO): WellnessDay[] {
+  const today = toDateKey(nowIso);
+  const out: WellnessDay[] = [];
+  for (let i = 36; i >= 0; i--) {
+    if (i % 5 === 4) continue;
+    out.push({
+      date: addDays(today, -i),
+      restingHr: 50 + (DEMO_RHR_WOBBLE[i % DEMO_RHR_WOBBLE.length] ?? 0),
+    });
+  }
+  return out;
 }
 
 /**

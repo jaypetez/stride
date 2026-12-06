@@ -1,6 +1,22 @@
-import type { PlanPhase, PlanWeek, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
+import type {
+  CoachContext,
+  PlanPhase,
+  PlanWeek,
+  Readiness,
+  TrainingPlan,
+  WorkoutSuggestion,
+} from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
-import { makeSession, repairPlan, validatePlan } from '../src/coach/index';
+import {
+  enforceNextWorkoutReadiness,
+  makeSession,
+  proposeNextWorkout,
+  QUALITY_TYPES,
+  repairPlan,
+  validateNextWorkout,
+  validatePlan,
+} from '../src/coach/index';
+import { DEMO_PROFILE } from '../src/fixtures';
 
 const THRESHOLD = 3.33;
 
@@ -321,5 +337,109 @@ describe('AUD-004 guardrail hardening', () => {
     const v = validatePlan(raceWeek);
     expect(v.violations.some((x) => x.rule === 'long_run_cap')).toBe(false);
     expect(v.valid).toBe(true);
+  });
+});
+
+describe('RACE-023 guardrail — low readiness never yields a hard session', () => {
+  const low: Readiness = {
+    score: 55,
+    level: 'low',
+    reasons: ['Resting HR 58 bpm is 8 bpm above your 30-day baseline of 50 bpm.'],
+    insufficientData: false,
+  };
+  const veryLow: Readiness = { ...low, score: 20 };
+  const recent = (tss: number, durationSec: number, distanceKm = 8) => ({
+    date: '2026-07-08',
+    name: 'Run',
+    sportType: 'run' as const,
+    distanceKm,
+    durationSec,
+    tss,
+    loadMethod: 'rtss' as const,
+  });
+  const dist = (hardPct: number) => ({
+    easySec: 0,
+    moderateSec: 0,
+    hardSec: 0,
+    easyPct: 100 - hardPct,
+    moderatePct: 0,
+    hardPct,
+  });
+
+  // Every branch of proposeNextWorkout: fresh / tired, every ACWR flag, every
+  // plan phase, with and without a hard last session or a recent long run.
+  const contexts: CoachContext[] = [];
+  for (const tsb of [15, 0, -5, -11, -15, -26, -40])
+    for (const flag of ['low', 'ok', 'high', 'very_high'] as const)
+      for (const planPhase of [undefined, 'base', 'build', 'peak', 'taper'] as const)
+        for (const hardPct of [0, 10, 30])
+          for (const recentActivities of [[], [recent(90, 3600, 12)], [recent(40, 3000, 16)]])
+            contexts.push({
+              generatedAt: '2026-07-09T00:00:00Z',
+              profile: DEMO_PROFILE,
+              fitness: { date: '2026-07-08', ctl: 40, atl: 40 - tsb, tsb },
+              acwr: { date: '2026-07-08', acwr: 1, acuteLoad: 40, chronicLoad: 40, flag },
+              weeklyDistribution: dist(hardPct),
+              recentActivities,
+              ...(planPhase ? { planPhase } : {}),
+            });
+
+  it('proposeNextWorkout returns only easy/recovery across every branch when readiness is low', () => {
+    for (const ctx of contexts) {
+      for (const readiness of [low, veryLow]) {
+        const w = proposeNextWorkout({ ...ctx, readiness }, DEMO_PROFILE);
+        expect(QUALITY_TYPES.has(w.type)).toBe(false);
+        expect(w.type).not.toBe('long');
+        expect(validateNextWorkout(w, readiness)).toEqual([]);
+      }
+    }
+  });
+
+  it('the same contexts DO produce hard sessions without low readiness (the guard does the work)', () => {
+    const types = new Set(contexts.map((c) => proposeNextWorkout(c, DEMO_PROFILE).type));
+    expect([...types].some((t) => QUALITY_TYPES.has(t))).toBe(true);
+    const moderate: Readiness = { ...low, score: 65, level: 'moderate' };
+    const unknown: Readiness = { ...low, score: 50, level: 'unknown', insufficientData: true };
+    for (const ctx of contexts) {
+      expect(proposeNextWorkout({ ...ctx, readiness: moderate }, DEMO_PROFILE)).toEqual(
+        proposeNextWorkout(ctx, DEMO_PROFILE),
+      );
+      expect(proposeNextWorkout({ ...ctx, readiness: unknown }, DEMO_PROFILE)).toEqual(
+        proposeNextWorkout(ctx, DEMO_PROFILE),
+      );
+    }
+  });
+
+  it('very low readiness (< 40) gets recovery, low gets a short easy run', () => {
+    const fresh = contexts[0] as CoachContext;
+    expect(proposeNextWorkout({ ...fresh, readiness: veryLow }, DEMO_PROFILE).type).toBe(
+      'recovery',
+    );
+    expect(proposeNextWorkout({ ...fresh, readiness: low }, DEMO_PROFILE)).toMatchObject({
+      type: 'easy',
+      targetDurationSec: 2400,
+    });
+  });
+
+  it('validateNextWorkout rejects every hard type and the long run under low readiness only', () => {
+    for (const type of ['tempo', 'threshold', 'interval', 'repetition', 'race', 'long'] as const) {
+      const s = makeSession(type, 50, THRESHOLD);
+      expect(validateNextWorkout(s, low).map((v) => v.rule)).toEqual(['readiness-low-no-hard']);
+      expect(validateNextWorkout(s, { ...low, level: 'moderate', score: 65 })).toEqual([]);
+      expect(validateNextWorkout(s, undefined)).toEqual([]);
+    }
+    for (const type of ['easy', 'recovery', 'rest', 'cross_training'] as const) {
+      expect(validateNextWorkout(makeSession(type, 30, THRESHOLD), low)).toEqual([]);
+    }
+  });
+
+  it('enforceNextWorkoutReadiness swaps a hard session for easy at the same anchor', () => {
+    const hard = makeSession('interval', 50, THRESHOLD, { date: '2026-07-09' });
+    const out = enforceNextWorkoutReadiness(hard, low);
+    expect(out).toMatchObject({ type: 'easy', date: '2026-07-09', targetDurationSec: 2400 });
+    expect(out.targetPaceSecPerKm).toBe(makeSession('easy', 40, THRESHOLD).targetPaceSecPerKm);
+    expect(out.rationale).toMatch(/readiness is low \(55\/100\)/);
+    expect(validateNextWorkout(out, low)).toEqual([]);
+    expect(enforceNextWorkoutReadiness(hard, undefined)).toBe(hard);
   });
 });
