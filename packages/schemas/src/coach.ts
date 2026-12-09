@@ -218,15 +218,31 @@ export const PlanWeek = z.object({
   focus: z.string(),
   targetTss: z.number().optional(),
   targetDistanceKm: z.number().optional(),
+  /**
+   * PLAN-013: Daniels' back-to-back Q days (an I session, then a T session the
+   * next day; DRF4 ch. 10) are allowed in this week. The load guardrail honours
+   * it only in a race week (a week holding a `race` session) of a
+   * `methodology: 'daniels'` plan. Optional and additive.
+   */
+  allowBackToBackQ: z.boolean().optional(),
   days: z.array(PlanDay),
 });
 export type PlanWeek = z.infer<typeof PlanWeek>;
+
+/**
+ * How a plan was built (PLAN-012/013). `daniels` plans get the Daniels and
+ * evidence-based load guardrails; absent = legacy plan, legacy checks only.
+ */
+export const PlanMethodology = z.enum(['daniels']);
+export type PlanMethodology = z.infer<typeof PlanMethodology>;
 
 export const TrainingPlan = z.object({
   id: z.string(),
   createdAt: z.string(),
   /** Plan kind (MVP-026); absent = `race`. Only build plans set it. */
   kind: PlanKind.optional(),
+  /** PLAN-013: the planning methodology; absent = legacy plan. Optional and additive. */
+  methodology: PlanMethodology.optional(),
   goal: RaceGoal,
   startDate: z.string(),
   endDate: z.string().optional(),
@@ -289,12 +305,21 @@ export const RedFlag = z.object({
 });
 export type RedFlag = z.infer<typeof RedFlag>;
 
+/**
+ * Strength of the evidence behind a guardrail rule (PLAN-013): `moderate` and
+ * `strong` rules may fail a plan; `weak` ones only warn.
+ */
+export const EvidenceStrength = z.enum(['strong', 'moderate', 'weak']);
+export type EvidenceStrength = z.infer<typeof EvidenceStrength>;
+
 /** A plan guardrail violation found by the deterministic validator. */
 export const GuardrailViolation = z.object({
   rule: z.string(),
   message: z.string(),
   severity: z.enum(['warning', 'error']),
   weekNumber: z.number().int().optional(),
+  /** PLAN-013: evidence rating of the rule; absent on legacy rules. */
+  evidence: EvidenceStrength.optional(),
 });
 export type GuardrailViolation = z.infer<typeof GuardrailViolation>;
 
