@@ -48,7 +48,12 @@ export function VdotCard({ demo }: { demo: boolean }) {
               />
             </StatGrid>
           )}
-          <VdotChart history={data} />
+          {data.steps.length > 0 ? (
+            <VdotChart history={data} />
+          ) : (
+            // No history: core's reason, without loading the chart chunk.
+            <p className="muted">{data.reason}</p>
+          )}
           {data.steps.length > 0 && data.bandReason && (
             <p className="muted vdot-band-reason">{data.bandReason}</p>
           )}
