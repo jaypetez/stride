@@ -1,0 +1,5 @@
+---
+"@stride/core": minor
+---
+
+Anchors and race recalibration follow the VDOT resolver (PLAN-004). One precedence rule everywhere: a threshold pace in the profile wins (source `user`, anchor VDOT = the VDOT that pace implies); otherwise threshold speed = `thresholdSpeedFromVdot` of the profile VDOT resolved through `resolveCurrentVdot` (source `profile`). New `resolveThresholdAnchor(profile)` returns `{ thresholdSpeedMps, vdot, source }`; `resolveThresholdSpeed` and `currentAnchorVdot` both read it, and new `vdotFromThresholdSpeed(speedMps)` is the inverse of `thresholdSpeedFromVdot`. `recalibrateAnchorsFromRaces(profile, races, asOfDate, dailyLoads?)` now applies the Daniels Table 9.1 break factor to the anchor and the race: a finished layoff can lower the anchor (`kind: 'break'`), one slower race never does; results add `kind`, `breakFactor` and `gapDays`, and `thresholdSpeedMps` has 4 decimals. Sync passes the durable daily loads and no longer fills a threshold pace from training when the athlete set a VDOT. `DEMO_PROFILE` VDOT is now 40.9 so it agrees with its 3.33 m/s threshold.

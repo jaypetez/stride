@@ -1349,7 +1349,7 @@
             "sex": "unspecified",
             "thresholdSpeedMps": 3.33,
             "units": "metric",
-            "vdot": 50,
+            "vdot": 40.9,
             "weightKg": 70
           },
           "readiness": {
@@ -1383,7 +1383,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -1422,7 +1422,7 @@
             "sex": "unspecified",
             "thresholdSpeedMps": 3.33,
             "units": "metric",
-            "vdot": 50,
+            "vdot": 40.9,
             "weightKg": 70
           },
           "readiness": {
@@ -1456,7 +1456,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -1495,7 +1495,7 @@
             "sex": "unspecified",
             "thresholdSpeedMps": 3.33,
             "units": "metric",
-            "vdot": 50,
+            "vdot": 40.9,
             "weightKg": 70
           },
           "readiness": {
@@ -1529,7 +1529,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -1569,7 +1569,7 @@
             "sex": "unspecified",
             "thresholdSpeedMps": 3.33,
             "units": "metric",
-            "vdot": 50,
+            "vdot": 40.9,
             "weightKg": 70
           },
           "readiness": {
@@ -1603,7 +1603,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -1642,7 +1642,7 @@
             "sex": "unspecified",
             "thresholdSpeedMps": 3.33,
             "units": "metric",
-            "vdot": 50,
+            "vdot": 40.9,
             "weightKg": 70
           },
           "readiness": {
@@ -1676,7 +1676,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -1722,7 +1722,7 @@
             "sex": "unspecified",
             "thresholdSpeedMps": 3.33,
             "units": "metric",
-            "vdot": 50,
+            "vdot": 40.9,
             "weightKg": 70
           },
           "readiness": {
@@ -1756,7 +1756,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },

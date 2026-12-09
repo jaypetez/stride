@@ -1,14 +1,16 @@
 import type {
   Activity,
   AthleteProfile,
+  DailyLoad,
   RaceOverride,
   RaceResult,
   ResolvedRaceResult,
 } from '@stride/schemas';
-import { resolveLthr, resolveThresholdSpeed } from './anchors';
+import { resolveLthr, resolveThresholdAnchor, resolveThresholdSpeed } from './anchors';
 import { addDays, daysBetween, toDateKey } from './dates';
 import { interpolate } from './util';
-import { thresholdSpeedFromVdot, vdotFromEffort, vo2FromVelocity } from './vdot';
+import { thresholdSpeedFromVdot, vdotFromEffort } from './vdot';
+import { resolveCurrentVdot } from './vdot-resolver';
 
 /**
  * Race detection (RACE-011): a pure, deterministic scorer that predicts which
@@ -417,51 +419,148 @@ export function resolveRaceResults(
   });
 }
 
-/** The profile's current VDOT anchor, derived from threshold speed when only that is set. */
+/**
+ * The profile's current VDOT anchor, by the one precedence rule of
+ * `resolveThresholdAnchor` (PLAN-004): a threshold pace wins (its implied
+ * VDOT), else the resolved profile VDOT; 0 when neither is set.
+ */
 export function currentAnchorVdot(profile: AthleteProfile): number {
-  if (profile.vdot) return profile.vdot;
-  if (profile.thresholdSpeedMps) return vo2FromVelocity(profile.thresholdSpeedMps * 60) / 0.88;
-  return 0;
-}
-
-export interface AnchorRecalibration {
-  activityId: string;
-  date: string;
-  /** The anchor VDOT before recalibration (0 when there was none). */
-  fromVdot: number;
-  vdot: number;
-  thresholdSpeedMps: number;
+  return resolveThresholdAnchor(profile)?.vdot ?? 0;
 }
 
 /**
- * Recalibrate the VDOT/threshold anchors from races. The best confirmed race
- * (`isRace` after overrides, trusted pace, so `vdot > 0`) dated within
- * {@link RACE_RECALIBRATION_WINDOW_DAYS} of `asOfDate` replaces the anchor only
- * when its VDOT (1 decimal) BEATS the current anchor: a race is the most
- * reliable fitness test there is, but an old or slower race must not drag the
- * anchor down. Returns `null` when nothing changes.
+ * Decimal places of a recalibrated threshold speed. Four, not three: under the
+ * threshold-wins rule the stored speed IS the anchor, and 1e-4 m/s is about
+ * 0.015 VDOT, so the stored pace always reads back as the same 1 dp VDOT
+ * (3 dp could drift by up to ~0.08 VDOT and recalibrate again every sync).
+ */
+export const RECALIBRATED_THRESHOLD_DP = 4;
+
+export interface AnchorRecalibration {
+  /**
+   * `race`: a confirmed race beat the anchor (after its own break factor);
+   * `break`: a finished break with no training lowered the anchor by the
+   * DRF4 Table 9.1 factor and no race beat that.
+   */
+  kind: 'race' | 'break';
+  /** The race's activity id; null for `break`. */
+  activityId: string | null;
+  /** The race's date; for `break`, the day the anchor was last set (null when unknown). */
+  date: string | null;
+  /** The anchor VDOT before recalibration (0 when there was none). */
+  fromVdot: number;
+  vdot: number;
+  /** `thresholdSpeedFromVdot(vdot)`, {@link RECALIBRATED_THRESHOLD_DP} dp. */
+  thresholdSpeedMps: number;
+  /** The Table 9.1 factor applied to the chosen source (1 when no break of 6+ days). */
+  breakFactor: number;
+  /** Longest finished gap with no logged training since the chosen source, days (0 when none counted). */
+  gapDays: number;
+}
+
+/** The latest day (YYYY-MM-DD) on or before `asOfKey` with logged training, or null. */
+export function lastTrainingDayKey(
+  dailyLoads: Array<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOfKey: string,
+): string | null {
+  let last: string | null = null;
+  for (const d of dailyLoads) {
+    if (!(d.durationSec > 0)) continue;
+    const k = toDateKey(d.date);
+    if (k <= asOfKey && (last === null || k > last)) last = k;
+  }
+  return last;
+}
+
+/**
+ * Recalibrate the VDOT/threshold anchors from races and breaks, following
+ * `resolveCurrentVdot` (PLAN-004).
+ *
+ * - **Sources.** The current anchor ({@link currentAnchorVdot}, 1 dp, dated
+ *   `profile.anchorsUpdatedAt`) and the best confirmed race (`isRace` after
+ *   overrides, trusted pace so `vdot > 0`) dated within
+ *   {@link RACE_RECALIBRATION_WINDOW_DAYS} days of `asOfDate`.
+ * - **Break factor.** Each source goes through `resolveCurrentVdot`, which
+ *   multiplies it by the DRF4 ch. 9, Table 9.1 factor for the longest gap with
+ *   no logged training (`dailyLoads`) since the source's date, when that gap is
+ *   at least 6 days. Only FINISHED breaks count: gaps are measured up to the
+ *   last training day on or before `asOfDate` ({@link lastTrainingDayKey}),
+ *   because the anchor is persisted and an ongoing break measured at every
+ *   sync would compound the factor. An undated anchor gets no break factor;
+ *   no `dailyLoads` means no break factor.
+ * - **Highest wins** (the resolver's rule): the race replaces the anchor only
+ *   when its VDOT beats the anchor's, both after their break factors. So one
+ *   slower race NEVER lowers the anchor (DRF4 ch. 2); only a break can (kind
+ *   `break`, or kind `race` when a race beats the post-break anchor but not
+ *   the old one).
+ *
+ * Returns `null` when the anchor VDOT (1 dp) would not change.
  */
 export function recalibrateAnchorsFromRaces(
   profile: AthleteProfile,
   races: Array<Pick<RaceResult, 'activityId' | 'date' | 'vdot' | 'isRace'>>,
   asOfDate: string,
+  dailyLoads: Array<Pick<DailyLoad, 'date' | 'durationSec'>> = [],
 ): AnchorRecalibration | null {
-  const from = addDays(toDateKey(asOfDate), -RACE_RECALIBRATION_WINDOW_DAYS);
+  const asOfKey = toDateKey(asOfDate);
+  const from = addDays(asOfKey, -RACE_RECALIBRATION_WINDOW_DAYS);
   let best: (typeof races)[number] | undefined;
   for (const r of races) {
     if (!r.isRace || r.vdot <= 0) continue;
-    if (r.date < from || daysBetween(r.date, asOfDate) < 0) continue;
+    if (r.date < from || daysBetween(r.date, asOfKey) < 0) continue;
     if (!best || r.vdot > best.vdot) best = r;
   }
-  if (!best) return null;
+
+  // Finished breaks only: measure gaps up to the last training day.
+  const breakAsOf = lastTrainingDayKey(dailyLoads, asOfKey);
+  const afterBreak = (vdot: number, date: string | null): Chosen => {
+    const res = resolveCurrentVdot({
+      asOf: breakAsOf ?? asOfKey,
+      profile: { vdot, updatedAt: date },
+      dailyLoads: breakAsOf === null ? [] : dailyLoads,
+    });
+    const adj = res.adjustments.find((a) => a.kind === 'detraining');
+    return { vdot: res.vdot ?? 0, breakFactor: adj?.factor ?? 1, gapDays: adj?.gapDays ?? 0 };
+  };
+
   const current = round(currentAnchorVdot(profile), 1);
-  const vdot = round(best.vdot, 1);
-  if (vdot <= current) return null;
+  const anchorDate = profile.anchorsUpdatedAt ? toDateKey(profile.anchorsUpdatedAt) : null;
+  const anchor = current > 0 ? afterBreak(current, anchorDate) : null;
+
+  if (best) {
+    const race = afterBreak(best.vdot, toDateKey(best.date));
+    if (race.vdot > (anchor?.vdot ?? 0)) {
+      return recalibration('race', best.activityId, best.date, current, race);
+    }
+  }
+  if (anchor && anchor.vdot < current) {
+    return recalibration('break', null, anchorDate, current, anchor);
+  }
+  return null;
+}
+
+interface Chosen {
+  vdot: number;
+  breakFactor: number;
+  gapDays: number;
+}
+
+function recalibration(
+  kind: AnchorRecalibration['kind'],
+  activityId: string | null,
+  date: string | null,
+  fromVdot: number,
+  chosen: Chosen,
+): AnchorRecalibration | null {
+  if (chosen.vdot <= 0 || chosen.vdot === fromVdot) return null;
   return {
-    activityId: best.activityId,
-    date: best.date,
-    fromVdot: current,
-    vdot,
-    thresholdSpeedMps: round(thresholdSpeedFromVdot(vdot), 3),
+    kind,
+    activityId,
+    date,
+    fromVdot,
+    vdot: chosen.vdot,
+    thresholdSpeedMps: round(thresholdSpeedFromVdot(chosen.vdot), RECALIBRATED_THRESHOLD_DP),
+    breakFactor: chosen.breakFactor,
+    gapDays: chosen.gapDays,
   };
 }

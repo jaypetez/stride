@@ -40,6 +40,14 @@ export function thresholdSpeedFromVdot(vdot: number): number {
   return velocityAtPercentVo2(vdot, 0.88) / 60;
 }
 
+/**
+ * The VDOT a threshold speed (m/s) implies: the inverse of
+ * {@link thresholdSpeedFromVdot} (threshold = 88% of VDOT).
+ */
+export function vdotFromThresholdSpeed(speedMps: number): number {
+  return vo2FromVelocity(speedMps * 60) / 0.88;
+}
+
 export interface TrainingSpeeds {
   /** m/s for each Daniels intensity. */
   E: number;

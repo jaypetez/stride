@@ -136,6 +136,7 @@ import {
   resolveLthr,
   resolveMaxHr,
   resolveRestingHr,
+  resolveThresholdAnchor,
   resolveThresholdSpeed,
   restingHrTrend,
   streaks,
@@ -1086,6 +1087,30 @@ function anchorsFile(): GoldenFile {
     run(cases, `profile ${name}`, 'resolveThresholdSpeed', { profile: prof }, (i) =>
       resolveThresholdSpeed(i.profile),
     );
+    run(cases, `profile ${name}`, 'resolveThresholdAnchor', { profile: prof }, (i) =>
+      resolveThresholdAnchor(i.profile),
+    );
+  }
+  // PLAN-004 precedence: a threshold pace wins over a disagreeing VDOT (both
+  // field orders), else the resolved profile VDOT (1 dp) sets the speed.
+  for (const [name, prof] of [
+    ['threshold pace wins over VDOT', profile({ id: 'both-a', thresholdSpeedMps: 3.6, vdot: 55 })],
+    [
+      'threshold pace wins (VDOT listed first)',
+      profile({ id: 'both-b', vdot: 55, thresholdSpeedMps: 3.6 }),
+    ],
+    ['VDOT only, 2 dp -> resolved to 1 dp', profile({ id: 'vdot-2dp', vdot: 47.26 })],
+    [
+      'VDOT only, dated anchors',
+      profile({ id: 'vdot-dated', vdot: 50, anchorsUpdatedAt: '2026-05-01T00:00:00Z' }),
+    ],
+  ] as const) {
+    run(cases, `precedence: ${name}`, 'resolveThresholdSpeed', { profile: prof }, (i) =>
+      resolveThresholdSpeed(i.profile),
+    );
+    run(cases, `precedence: ${name}`, 'resolveThresholdAnchor', { profile: prof }, (i) =>
+      resolveThresholdAnchor(i.profile),
+    );
   }
   return {
     file: 'anchors.json',
@@ -1096,12 +1121,14 @@ function anchorsFile(): GoldenFile {
       resolveLthr: 'packages/core/src/science/anchors.ts',
       resolveRestingHr: 'packages/core/src/science/anchors.ts',
       resolveThresholdSpeed: 'packages/core/src/science/anchors.ts',
+      resolveThresholdAnchor: 'packages/core/src/science/anchors.ts',
     },
     notes: [
       'estimateAnchors rounds vdot toFixed(1), thresholdSpeedMps toFixed(3), lthr toFixed(0) (of 0.9 x max observed HR); absent keys mean unknown.',
       'VDOT candidates: sportType in {run, trail_run, treadmill_run}, not manual, not trainer, movingTime >= 600 s, distance > 0. Max HR is taken from ALL activities.',
       'resolve* return null (absent) when unknown, except resolveRestingHr which defaults to 60.',
       'Truthiness: profile fields equal to 0 are treated as missing (JS `if (x)`).',
+      'PLAN-004 precedence: thresholdSpeedMps wins (source user, vdot = vo2FromVelocity(speed*60)/0.88 unrounded); else profile.vdot through resolveCurrentVdot (1 dp, source profile) and speed = thresholdSpeedFromVdot(that); else null. resolveThresholdSpeed is resolveThresholdAnchor(...).thresholdSpeedMps.',
     ],
     cases,
   };
@@ -1326,7 +1353,11 @@ function raceFile(now: string): GoldenFile {
       PROFILES.vdotOnly,
       [race('a', '2026-06-20', 46.1), race('b', '2026-07-04', 48.4), race('c', '2026-07-01', 47.0)],
     ],
-    ['race does not beat the anchor -> null', PROFILES.demo, [race('a', '2026-07-04', 48.4)]],
+    [
+      'race does not beat the anchor -> null',
+      profile({ id: 'vdot-50', vdot: 50 }),
+      [race('a', '2026-07-04', 48.4)],
+    ],
     ['equal after rounding -> null', PROFILES.vdotOnly, [race('a', '2026-07-04', 45.04)]],
     ['older than the window -> null', PROFILES.vdotOnly, [race('a', '2026-04-01', 52)]],
     ['dated after asOf -> null', PROFILES.vdotOnly, [race('a', '2026-07-20', 52)]],
@@ -1340,13 +1371,82 @@ function raceFile(now: string): GoldenFile {
     ['empty profile: any race recalibrates', PROFILES.empty, [race('a', '2026-07-04', 40)]],
   ];
   for (const [name, prof, races] of recal) {
-    run(cases, name, 'recalibrateAnchorsFromRaces', { profile: prof, races, asOfDate: now }, (i) =>
-      recalibrateAnchorsFromRaces(i.profile, i.races, i.asOfDate),
+    run(
+      cases,
+      name,
+      'recalibrateAnchorsFromRaces',
+      { profile: prof, races, asOfDate: now, dailyLoads: [] },
+      (i) => recalibrateAnchorsFromRaces(i.profile, i.races, i.asOfDate, i.dailyLoads),
+    );
+  }
+  // PLAN-004: break-aware recalibration (DRF4 Table 9.1 through resolveCurrentVdot).
+  type LoadRef = { date: string; durationSec: number };
+  const trainDays = (from: string, to: string, off: [string, string][] = []): LoadRef[] => {
+    const out: LoadRef[] = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      if (!off.some(([a, b]) => d >= a && d <= b)) out.push({ date: d, durationSec: 3600 });
+    }
+    return out;
+  };
+  const anchored = profile({ id: 'anchored', vdot: 50, anchorsUpdatedAt: '2026-05-01T00:00:00Z' });
+  const layoff: [string, string] = ['2026-05-11', '2026-06-21']; // 42 days, back on 06-22
+  const breakCases: Array<[string, AthleteProfile, RaceRef[], LoadRef[]]> = [
+    [
+      'finished 6-week layoff lowers the anchor by Table 9.1',
+      anchored,
+      [],
+      trainDays('2026-04-01', '2026-07-08', [layoff]),
+    ],
+    [
+      'ongoing break -> null (only finished breaks count)',
+      anchored,
+      [],
+      trainDays('2026-04-01', '2026-05-10'),
+    ],
+    [
+      'one slow race in the window, no break -> null',
+      anchored,
+      [race('a', '2026-07-04', 44)],
+      trainDays('2026-04-01', '2026-07-08'),
+    ],
+    [
+      'post-break race beats the post-break anchor -> race',
+      anchored,
+      [race('a', '2026-07-04', 46)],
+      trainDays('2026-04-01', '2026-07-08', [layoff]),
+    ],
+    [
+      'pre-break race outside the 56-day window -> break',
+      anchored,
+      [race('a', '2026-05-09', 52)],
+      trainDays('2026-04-01', '2026-07-08', [layoff]),
+    ],
+    [
+      'undated anchor: no break factor -> null',
+      PROFILES.vdotOnly,
+      [],
+      trainDays('2026-04-01', '2026-07-08', [layoff]),
+    ],
+    [
+      '5-day gap is inside the Table 9.1 grace -> null',
+      anchored,
+      [],
+      trainDays('2026-04-01', '2026-07-08', [['2026-06-01', '2026-06-05']]),
+    ],
+  ];
+  for (const [name, prof, races, dailyLoads] of breakCases) {
+    run(
+      cases,
+      name,
+      'recalibrateAnchorsFromRaces',
+      { profile: prof, races, asOfDate: now, dailyLoads },
+      (i) => recalibrateAnchorsFromRaces(i.profile, i.races, i.asOfDate, i.dailyLoads),
     );
   }
   for (const [name, prof] of [
     ['vdot set', PROFILES.vdotOnly],
     ['threshold only', PROFILES.female],
+    ['threshold pace wins over VDOT', profile({ id: 'both', thresholdSpeedMps: 3.6, vdot: 55 })],
     ['nothing known', PROFILES.empty],
   ] as const) {
     run(cases, name, 'currentAnchorVdot', { profile: prof }, (i) => currentAnchorVdot(i.profile));
@@ -1369,6 +1469,7 @@ function raceFile(now: string): GoldenFile {
       'Treadmill (trainer or treadmill_run) and manual activities skip distance, vdot and pace-intensity; vdot output is 0 for them. Non-run sports score 0 with no reasons.',
       'Weekday/hour come from startDateLocal chars (no timezone math); a missing startDateLocal means no weekend signal.',
       'detectRaceResults keeps runs with isRace, score >= 0.3, or an override; sorted by startDate then activityId.',
+      'PLAN-004 recalibration: anchor = currentAnchorVdot (1 dp) dated anchorsUpdatedAt; best confirmed race in 56 days. Each goes through resolveCurrentVdot({ asOf: last training day <= asOfDate (finished breaks only), profile: { vdot, updatedAt: date }, dailyLoads }) for the Table 9.1 break factor. Race wins when its post-break VDOT > the post-break anchor (kind race); else a lower post-break anchor gives kind break; null when the 1 dp VDOT is unchanged. thresholdSpeedMps is 4 dp.',
       'Inputs use the RACE-010 Activity fields (isRaceFlagged, stravaWorkoutType); the Kotlin port (RACE-016) is android/core/science/.../race/Race.kt.',
     ],
     cases,

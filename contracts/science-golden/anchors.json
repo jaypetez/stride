@@ -820,7 +820,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -845,7 +845,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -870,7 +870,7 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
@@ -895,12 +895,37 @@
           "sex": "unspecified",
           "thresholdSpeedMps": 3.33,
           "units": "metric",
-          "vdot": 50,
+          "vdot": 40.9,
           "weightKg": 70
         }
       },
       "name": "profile demo",
       "output": 3.33
+    },
+    {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 40.9,
+          "weightKg": 70
+        }
+      },
+      "name": "profile demo",
+      "output": {"source": "user", "thresholdSpeedMps": 3.33, "vdot": 40.87140063636364}
     },
     {
       "fn": "resolveMaxHr",
@@ -979,6 +1004,25 @@
       "output": 3.5985362359335955
     },
     {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-only",
+          "injuryHistory": [],
+          "maxHr": 185,
+          "medicalClearance": false,
+          "restingHr": 55,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        }
+      },
+      "name": "profile vdotOnly",
+      "output": {"source": "profile", "thresholdSpeedMps": 3.5985362359335955, "vdot": 45}
+    },
+    {
       "fn": "resolveMaxHr",
       "input": {
         "profile": {
@@ -1047,6 +1091,23 @@
       "output": null
     },
     {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "age": 40,
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "age-only",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        }
+      },
+      "name": "profile ageOnly",
+      "output": null
+    },
+    {
       "fn": "resolveMaxHr",
       "input": {
         "profile": {
@@ -1099,6 +1160,23 @@
     },
     {
       "fn": "resolveThresholdSpeed",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "lthr-only",
+          "injuryHistory": [],
+          "lthr": 160,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        }
+      },
+      "name": "profile lthrOnly",
+      "output": null
+    },
+    {
+      "fn": "resolveThresholdAnchor",
       "input": {
         "profile": {
           "experienceLevel": "intermediate",
@@ -1195,6 +1273,26 @@
       "output": 3.6
     },
     {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "female",
+          "injuryHistory": [],
+          "lthr": 172,
+          "maxHr": 192,
+          "medicalClearance": false,
+          "restingHr": 52,
+          "sex": "female",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric"
+        }
+      },
+      "name": "profile female",
+      "output": {"source": "user", "thresholdSpeedMps": 3.6, "vdot": 45.02267272727273}
+    },
+    {
       "fn": "resolveMaxHr",
       "input": {
         "profile": {
@@ -1271,6 +1369,25 @@
       "output": 4.1
     },
     {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "male",
+          "injuryHistory": [],
+          "maxHr": 190,
+          "medicalClearance": false,
+          "restingHr": 48,
+          "sex": "male",
+          "thresholdSpeedMps": 4.1,
+          "units": "metric"
+        }
+      },
+      "name": "profile male",
+      "output": {"source": "user", "thresholdSpeedMps": 4.1, "vdot": 52.874013636363635}
+    },
+    {
       "fn": "resolveMaxHr",
       "input": {
         "profile": {
@@ -1320,6 +1437,22 @@
     },
     {
       "fn": "resolveThresholdSpeed",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "empty",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        }
+      },
+      "name": "profile empty",
+      "output": null
+    },
+    {
+      "fn": "resolveThresholdAnchor",
       "input": {
         "profile": {
           "experienceLevel": "intermediate",
@@ -1401,10 +1534,169 @@
       },
       "name": "profile beginner",
       "output": 2.8
+    },
+    {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "beginner",
+          "healthFlags": [],
+          "id": "beginner",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 2.8,
+          "units": "metric"
+        }
+      },
+      "name": "profile beginner",
+      "output": {"source": "user", "thresholdSpeedMps": 2.8, "vdot": 32.903000000000006}
+    },
+    {
+      "fn": "resolveThresholdSpeed",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "both-a",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric",
+          "vdot": 55
+        }
+      },
+      "name": "precedence: threshold pace wins over VDOT",
+      "output": 3.6
+    },
+    {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "both-a",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric",
+          "vdot": 55
+        }
+      },
+      "name": "precedence: threshold pace wins over VDOT",
+      "output": {"source": "user", "thresholdSpeedMps": 3.6, "vdot": 45.02267272727273}
+    },
+    {
+      "fn": "resolveThresholdSpeed",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "both-b",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric",
+          "vdot": 55
+        }
+      },
+      "name": "precedence: threshold pace wins (VDOT listed first)",
+      "output": 3.6
+    },
+    {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "both-b",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.6,
+          "units": "metric",
+          "vdot": 55
+        }
+      },
+      "name": "precedence: threshold pace wins (VDOT listed first)",
+      "output": {"source": "user", "thresholdSpeedMps": 3.6, "vdot": 45.02267272727273}
+    },
+    {
+      "fn": "resolveThresholdSpeed",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-2dp",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 47.26
+        }
+      },
+      "name": "precedence: VDOT only, 2 dp -> resolved to 1 dp",
+      "output": 3.746430687871491
+    },
+    {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-2dp",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 47.26
+        }
+      },
+      "name": "precedence: VDOT only, 2 dp -> resolved to 1 dp",
+      "output": {"source": "profile", "thresholdSpeedMps": 3.746430687871491, "vdot": 47.3}
+    },
+    {
+      "fn": "resolveThresholdSpeed",
+      "input": {
+        "profile": {
+          "anchorsUpdatedAt": "2026-05-01T00:00:00Z",
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-dated",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 50
+        }
+      },
+      "name": "precedence: VDOT only, dated anchors",
+      "output": 3.918539190672815
+    },
+    {
+      "fn": "resolveThresholdAnchor",
+      "input": {
+        "profile": {
+          "anchorsUpdatedAt": "2026-05-01T00:00:00Z",
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "vdot-dated",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 50
+        }
+      },
+      "name": "precedence: VDOT only, dated anchors",
+      "output": {"source": "profile", "thresholdSpeedMps": 3.918539190672815, "vdot": 50}
     }
   ],
   "meta": {
-    "caseCount": 37,
+    "caseCount": 53,
     "description": "Physiological anchors: estimation from history and profile resolution chains.",
     "formatVersion": 1,
     "functions": {
@@ -1412,10 +1704,11 @@
       "resolveLthr": "packages/core/src/science/anchors.ts",
       "resolveMaxHr": "packages/core/src/science/anchors.ts",
       "resolveRestingHr": "packages/core/src/science/anchors.ts",
+      "resolveThresholdAnchor": "packages/core/src/science/anchors.ts",
       "resolveThresholdSpeed": "packages/core/src/science/anchors.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["estimateAnchors rounds vdot toFixed(1), thresholdSpeedMps toFixed(3), lthr toFixed(0) (of 0.9 x max observed HR); absent keys mean unknown.", "VDOT candidates: sportType in {run, trail_run, treadmill_run}, not manual, not trainer, movingTime >= 600 s, distance > 0. Max HR is taken from ALL activities.", "resolve* return null (absent) when unknown, except resolveRestingHr which defaults to 60.", "Truthiness: profile fields equal to 0 are treated as missing (JS `if (x)`)."],
+    "notes": ["estimateAnchors rounds vdot toFixed(1), thresholdSpeedMps toFixed(3), lthr toFixed(0) (of 0.9 x max observed HR); absent keys mean unknown.", "VDOT candidates: sportType in {run, trail_run, treadmill_run}, not manual, not trainer, movingTime >= 600 s, distance > 0. Max HR is taken from ALL activities.", "resolve* return null (absent) when unknown, except resolveRestingHr which defaults to 60.", "Truthiness: profile fields equal to 0 are treated as missing (JS `if (x)`).", "PLAN-004 precedence: thresholdSpeedMps wins (source user, vdot = vo2FromVelocity(speed*60)/0.88 unrounded); else profile.vdot through resolveCurrentVdot (1 dp, source profile) and speed = thresholdSpeedFromVdot(that); else null. resolveThresholdSpeed is resolveThresholdAnchor(...).thresholdSpeedMps."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

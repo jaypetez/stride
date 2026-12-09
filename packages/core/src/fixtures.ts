@@ -27,7 +27,11 @@ export const DEMO_PROFILE: AthleteProfile = {
   lthr: 165,
   maxHr: 188,
   restingHr: 50,
-  vdot: 50,
+  // PLAN-004: the VDOT this threshold implies (thresholdSpeedFromVdot(40.9) =
+  // 3.332 m/s, within 0.01 of 3.33). The demo used to say VDOT 50, which means
+  // 3.92 m/s and contradicted its own threshold; matching the threshold is the
+  // conservative fix and keeps every load/zone/plan number unchanged.
+  vdot: 40.9,
   goals: 'Run a strong 10k',
   injuryHistory: [],
   medicalClearance: true,

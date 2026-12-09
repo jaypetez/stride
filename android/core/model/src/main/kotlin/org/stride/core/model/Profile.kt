@@ -25,7 +25,11 @@ data class AthleteProfile(
     val thresholdHr: Int? = null,
     /** Threshold pace in seconds per kilometre. */
     val thresholdPaceSecPerKm: Double? = null,
-    val raceGoal: RaceGoal? = null
+    val raceGoal: RaceGoal? = null,
+    /** VDOT anchor written by race/break recalibration (PLAN-004) together with [thresholdPaceSecPerKm]. */
+    val vdot: Double? = null,
+    /** ISO instant the anchors were last recalibrated (dates the break factor); null when never. */
+    val anchorsUpdatedAt: String? = null
 )
 
 @Serializable

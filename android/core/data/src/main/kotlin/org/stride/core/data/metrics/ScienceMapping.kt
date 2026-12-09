@@ -98,5 +98,7 @@ internal fun AppProfile.toScience(today: java.time.LocalDate): SciProfile = SciP
     maxHr = maxHr?.toDouble(),
     restingHr = restingHr?.toDouble(),
     lthr = thresholdHr?.toDouble(),
-    thresholdSpeedMps = thresholdPaceSecPerKm?.takeIf { it > 0 }?.let { 1000.0 / it }
+    thresholdSpeedMps = thresholdPaceSecPerKm?.takeIf { it > 0 }?.let { 1000.0 / it },
+    vdot = vdot,
+    anchorsUpdatedAt = anchorsUpdatedAt
 )

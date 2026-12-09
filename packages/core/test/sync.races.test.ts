@@ -135,7 +135,9 @@ async function seededStore(profile: Record<string, unknown> = {}): Promise<Local
   });
   await store.saveProfile(
     AthleteProfile.parse({
-      thresholdSpeedMps: 3.0,
+      // A test that sets its own VDOT anchor gets no threshold pace: under
+      // PLAN-004 a stored threshold pace wins over the VDOT.
+      ...('vdot' in profile ? {} : { thresholdSpeedMps: 3.0 }),
       lthr: 165,
       maxHr: 190,
       restingHr: 50,

@@ -2,6 +2,7 @@ package org.stride.core.science.golden
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,6 +14,7 @@ import org.stride.core.science.anchors.estimateAnchors
 import org.stride.core.science.anchors.resolveLthr
 import org.stride.core.science.anchors.resolveMaxHr
 import org.stride.core.science.anchors.resolveRestingHr
+import org.stride.core.science.anchors.resolveThresholdAnchor
 import org.stride.core.science.anchors.resolveThresholdSpeed
 import org.stride.core.science.calendar.CalendarHeatmapOptions
 import org.stride.core.science.calendar.calendarHeatmap
@@ -93,6 +95,8 @@ import org.stride.core.science.race.recalibrateAnchorsFromRaces
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.gradeAdjustFactor
 import org.stride.core.science.vdot.AltitudePaces
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotConditions
 import org.stride.core.science.vdot.altitudeRaceAdjustmentSec
 import org.stride.core.science.vdot.altitudeTrainingPaceAdjust
@@ -100,11 +104,14 @@ import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.science.vdot.detrainingFactor
 import org.stride.core.science.vdot.easyDaysAfterRace
 import org.stride.core.science.vdot.easyDaysBeforeRace
+import org.stride.core.science.vdot.longestTrainingGapDays
 import org.stride.core.science.vdot.normalizeVdotForConditions
 import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.vdot.returnToRunPlan
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.vdot.trainingSpeeds
+import org.stride.core.science.vdot.vdotFreshness
 import org.stride.core.science.vdot.vdotFromEffort
 import org.stride.core.science.vdot.velocityAtVo2
 import org.stride.core.science.vdot.weightAdjustedVdot
@@ -210,7 +217,8 @@ class GoldenParityTest {
                 "resolveMaxHr" runs { c -> num(resolveMaxHr(c.profile())) },
                 "resolveLthr" runs { c -> num(resolveLthr(c.profile())) },
                 "resolveRestingHr" runs { c -> num(resolveRestingHr(c.profile())) },
-                "resolveThresholdSpeed" runs { c -> num(resolveThresholdSpeed(c.profile())) }
+                "resolveThresholdSpeed" runs { c -> num(resolveThresholdSpeed(c.profile())) },
+                "resolveThresholdAnchor" runs { c -> encode(resolveThresholdAnchor(c.profile())) }
             )
         )
     }
@@ -289,6 +297,20 @@ class GoldenParityTest {
     }
 
     @Test
+    fun vdotResolver() {
+        runGoldenFile(
+            "vdot-resolver.json",
+            mapOf(
+                "vdotFreshness" runs { c -> encode(vdotFreshness(c.arg<Int>("ageDays"))) },
+                "longestTrainingGapDays" runs { c ->
+                    encode(longestTrainingGapDays(c.arg<List<TrainingDay>>("dailyLoads"), c.arg<String?>("fromKey"), c.arg("asOf")))
+                },
+                "resolveCurrentVdot" runs { c -> encode(resolveCurrentVdot(c.arg<ResolveVdotInput>("input"))) }
+            )
+        )
+    }
+
+    @Test
     fun race() {
         runGoldenFile(
             "race.json",
@@ -303,7 +325,8 @@ class GoldenParityTest {
                     encode(resolveRaceResults(c.arg<List<RaceResult>>("results"), c.arg<List<RaceOverride>>("overrides")))
                 },
                 "recalibrateAnchorsFromRaces" runs { c ->
-                    encode(recalibrateAnchorsFromRaces(c.profile(), c.arg<List<RaceAnchorRef>>("races"), c.arg("asOfDate")))
+                    val loads = if ("dailyLoads" in c.input) c.arg<List<TrainingDay>>("dailyLoads") else emptyList()
+                    encode(recalibrateAnchorsFromRaces(c.profile(), c.arg<List<RaceAnchorRef>>("races"), c.arg("asOfDate"), loads))
                 },
                 "currentAnchorVdot" runs { c -> num(currentAnchorVdot(c.profile())) }
             )
