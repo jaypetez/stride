@@ -21,4 +21,5 @@ export * from './readiness';
 export * from './seed';
 export * from './util';
 export * from './vdot';
+export * from './vdot-resolver';
 export * from './zones';

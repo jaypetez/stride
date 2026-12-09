@@ -20,6 +20,7 @@ export * from './shoes/index';
 export * from './store/index';
 export * from './strava/index';
 export * from './sync';
+export * from './time-trials';
 
 /** The release version (all @stride packages share one fixed version group). */
 export const STRIDE_CORE_VERSION: string = pkg.version;

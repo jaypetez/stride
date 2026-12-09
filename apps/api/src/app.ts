@@ -6,6 +6,7 @@ import {
   buildAcwrSeries,
   buildCoachContext,
   buildPmcSeries,
+  buildTimeTrial,
   CALENDAR_MAX_WEEKS,
   CustomDistanceM,
   computeActivityMetrics,
@@ -13,6 +14,7 @@ import {
   createLogger,
   DEMO_PROFILE,
   demoActivity,
+  demoCurrentVdot,
   demoGoal,
   demoHistory,
   demoNowIso,
@@ -32,6 +34,7 @@ import {
   hrZoneBreakdown,
   latestAcwr,
   latestPmc,
+  loadCurrentVdot,
   loadPacePlanView,
   loadPlanGoalAssessment,
   loadRaceList,
@@ -72,6 +75,7 @@ import {
   RaceGoal,
   RaceVerdict,
   ShoeRetireLimitKm,
+  TimeTrial,
   type TrainingPlan,
   WellnessDay,
 } from '@stride/schemas';
@@ -200,6 +204,23 @@ const WellnessQuery = z.object({ demo: z.string().optional(), rhr: RhrQuery.opti
  */
 const WellnessBody = WellnessDay.extend({
   date: IsoDate.optional(),
+  demo: z.boolean().optional(),
+});
+
+/**
+ * A solo time trial (PLAN-003). `date` defaults to today. Live calls UPSERT it
+ * into `time-trials.json` (the same effort is stored once); `demo: true` is
+ * read-only: it joins the demo data in memory and nothing is written. Range and
+ * date checks run in core's `buildTimeTrial`, so the CLI and API agree.
+ */
+const TimeTrialBody = z.object({
+  date: IsoDate.optional(),
+  distanceM: z.number(),
+  timeSec: z.number(),
+  altitudeM: TimeTrial.shape.altitudeM,
+  tempC: TimeTrial.shape.tempC,
+  dewPointC: TimeTrial.shape.dewPointC,
+  note: TimeTrial.shape.note,
   demo: z.boolean().optional(),
 });
 
@@ -630,6 +651,40 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         ? upsertWellnessDay(demoWellness(asOf), day)
         : await store.upsertWellness(day);
       return c.json({ day, saved: !demo, ...(await wellnessView(demo, asOf, wellness)) });
+    })
+    // PLAN-003: time trials and the resolved current VDOT (with provenance).
+    .get('/time-trials', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      if (demo) return c.json({ timeTrials: [], vdot: demoCurrentVdot(demoNow()) });
+      return c.json({
+        timeTrials: await store.loadTimeTrials(),
+        vdot: await loadCurrentVdot(store, nowIso()),
+      });
+    })
+    .post('/time-trials', zValidator('json', TimeTrialBody, onInvalid), async (c) => {
+      const { demo: demoFlag, ...entry } = c.req.valid('json');
+      const demo = demoFlag ?? false;
+      const asOf = demo ? demoNow() : nowIso();
+      const built = buildTimeTrial(entry, asOf.slice(0, 10));
+      if ('error' in built) {
+        return c.json({ error: built.error, requestId: c.get('requestId') }, 400);
+      }
+      // Demo is read-only (like POST /wellness {demo:true}): resolved in memory only.
+      if (demo) {
+        return c.json({
+          timeTrial: built.trial,
+          saved: false,
+          timeTrials: [built.trial],
+          vdot: demoCurrentVdot(asOf, [built.trial]),
+        });
+      }
+      const timeTrials = await store.upsertTimeTrial(built.trial);
+      return c.json({
+        timeTrial: built.trial,
+        saved: true,
+        timeTrials,
+        vdot: await loadCurrentVdot(store, asOf),
+      });
     })
     // RACE-013: personal records per standard distance with PR history. Live
     // folds the durable segment efforts + race results (overrides applied);

@@ -13,6 +13,7 @@ import { prsCommand } from './commands/prs';
 import { racesListCommand, racesOverrideCommand } from './commands/races';
 import { shoesCommand } from './commands/shoes';
 import { syncCommand } from './commands/sync';
+import { timeTrialAddCommand } from './commands/time-trial';
 import { wellnessAddCommand } from './commands/wellness';
 import { errorMsg } from './ui';
 
@@ -132,6 +133,36 @@ wellness
   .action(
     run((opts: { rhr: string; hrv?: string; sleep?: string; date?: string; json?: boolean }) =>
       wellnessAddCommand(opts),
+    ),
+  );
+
+const timeTrial = program
+  .command('time-trial')
+  .description('Solo all-out time trials: a VDOT source alongside races');
+
+timeTrial
+  .command('add')
+  .description('Record a time trial (the same effort recorded twice is stored once)')
+  .requiredOption('--distance <m>', 'distance in metres (1500-44300)')
+  .requiredOption('--time <m:ss>', 'finish time, m:ss or h:mm:ss (3.5-300 min)')
+  .option('--date <date>', 'the day of the effort (YYYY-MM-DD, default today)')
+  .option('--altitude <m>', 'altitude of the effort, metres (normalised to sea level)')
+  .option('--temp <c>', 'air temperature, °C')
+  .option('--dewpoint <c>', 'dew point, °C (with --temp, heat is normalised)')
+  .option('--note <text>', 'a note to keep with the effort')
+  .option('--json', 'output machine-readable JSON')
+  .action(
+    run(
+      (opts: {
+        distance: string;
+        time: string;
+        date?: string;
+        altitude?: string;
+        temp?: string;
+        dewpoint?: string;
+        note?: string;
+        json?: boolean;
+      }) => timeTrialAddCommand(opts),
     ),
   );
 

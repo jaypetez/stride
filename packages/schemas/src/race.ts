@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IsoDate } from './athlete';
 import { ActivitySource, SportType } from './enums';
 
 /**
@@ -125,3 +126,42 @@ export type PersonalRecords = z.infer<typeof PersonalRecords>;
 /** Input for the read-only `get_races` coach/MCP tool (RACE-012). */
 export const GetRacesInput = z.object({});
 export type GetRacesInput = z.infer<typeof GetRacesInput>;
+
+/**
+ * Bounds a time trial must fall inside to give a VDOT (PLAN-003). They mirror
+ * the resolver's validity window in core (`VDOT_MIN_DISTANCE_M` and friends in
+ * `science/vdot-resolver.ts`; a core test keeps the two in step): DRF4 ch. 5's
+ * VDOT tables run from 1500 m, Stride allows up to 44.3 km (a marathon plus a
+ * 5% GPS overrun), and efforts of 3.5-300 min (below 3.5 min the Daniels-Gilbert
+ * %VO2max curve is extrapolating). Engineering defaults.
+ */
+export const TIME_TRIAL_MIN_DISTANCE_M = 1500;
+export const TIME_TRIAL_MAX_DISTANCE_M = 44_300;
+export const TIME_TRIAL_MIN_TIME_SEC = 210;
+export const TIME_TRIAL_MAX_TIME_SEC = 18_000;
+
+/**
+ * A solo, all-out time trial the athlete records by hand (PLAN-003:
+ * `stride time-trial add`, `POST /time-trials`). Stored durably in the local
+ * store (`time-trials.json`); it is the athlete's own data, not Strava content,
+ * so the 7-day Strava cache expiry does not apply. The VDOT resolver accepts it
+ * as `source: 'time_trial'`. `id` is derived from date, distance and time
+ * (core's `timeTrialId`), so recording the same effort twice replaces it.
+ */
+export const TimeTrial = z.object({
+  id: z.string().min(1),
+  /** The athlete's local calendar day, YYYY-MM-DD. */
+  date: IsoDate,
+  /** Metres. */
+  distanceM: z.number().min(TIME_TRIAL_MIN_DISTANCE_M).max(TIME_TRIAL_MAX_DISTANCE_M),
+  /** Seconds. */
+  timeSec: z.number().min(TIME_TRIAL_MIN_TIME_SEC).max(TIME_TRIAL_MAX_TIME_SEC),
+  /** Altitude of the effort, metres (normalised to sea level by the resolver). */
+  altitudeM: z.number().min(-500).max(9000).optional(),
+  /** Air temperature, °C. Heat is only normalised together with `dewPointC`. */
+  tempC: z.number().min(-50).max(60).optional(),
+  /** Dew point, °C. */
+  dewPointC: z.number().min(-60).max(60).optional(),
+  note: z.string().max(500).optional(),
+});
+export type TimeTrial = z.infer<typeof TimeTrial>;
