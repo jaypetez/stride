@@ -17,19 +17,27 @@
  * ACWR is deliberately NOT used to fail or repair a plan.
  *
  * Every number is computed here, deterministically. Legacy plans (no
- * `methodology`) never reach this module, so `guardrail.json` is unchanged.
+ * `methodology`) never reach the load rules, so `guardrail.json` is unchanged.
+ *
+ * The second half of the module holds Daniels' per-session intensity caps
+ * (PLAN-012, DRF4 ch. 4): T/I/R/M volume, I/R bouts and recoveries on sessions
+ * with structured `steps`, and the long-run cap on Daniels plans, each with a
+ * repair that trims the work.
  */
 import type {
   EvidenceStrength,
   GuardrailViolation,
   PlanDay,
   PlanWeek,
+  SimpleStep,
   TrainingPlan,
+  WorkoutStep,
   WorkoutSuggestion,
 } from '@stride/schemas';
 import { daysBetween } from '../science/dates';
 import { carryPaceAnchors, makeSession, rescaleSession, thresholdFromSession } from './planner';
-import { type StepAmount, sessionTotals } from './steps';
+import { describeSteps, type StepAmount, sessionTotals, stepAmount, withSteps } from './steps';
+import { I_BOUT_LIMIT_SEC, R_BOUT_LIMIT_SEC } from './workouts';
 
 // --- Constants (each with its source and evidence) ---
 
@@ -382,8 +390,12 @@ function spikeMessage(c: SpikeCheck, policy: GuardrailPolicy): string {
  * (`rescaleSession`; steps are dropped because they no longer fit). A session
  * without a duration gets its distance set directly.
  */
-function capSessionDistance(s: WorkoutSuggestion, limitM: number): WorkoutSuggestion {
-  const rationale = `${s.rationale} Capped at ${km(limitM)} km to stay within +10% of your longest run in the last 30 days.`;
+function capSessionDistance(
+  s: WorkoutSuggestion,
+  limitM: number,
+  why = 'to stay within +10% of your longest run in the last 30 days',
+): WorkoutSuggestion {
+  const rationale = `${s.rationale} Capped at ${km(limitM)} km ${why}.`;
   const distanceM = sessionDistanceM(s);
   const durationSec = s.targetDurationSec ?? 0;
   // The speed the re-derived session will run at (its own pace may differ from
@@ -493,13 +505,15 @@ function spacingIssues(weeks: PlanWeek[], policy: GuardrailPolicy): SpacingIssue
   return issues.sort((a, b) => a.fix.abs - b.fix.abs || a.fix.si - b.fix.si);
 }
 
-function downgradeToEasy(s: WorkoutSuggestion): WorkoutSuggestion {
+function downgradeToEasy(
+  s: WorkoutSuggestion,
+  rationale = 'Downgraded to easy to keep hard sessions spaced (48 h after I/R, no long run after a quality day).',
+): WorkoutSuggestion {
   return carryPaceAnchors(
     s,
     makeSession('easy', (s.targetDurationSec ?? 2700) / 60, thresholdFromSession(s), {
       date: s.date,
-      rationale:
-        'Downgraded to easy to keep hard sessions spaced (48 h after I/R, no long run after a quality day).',
+      rationale,
     }),
   );
 }
@@ -706,5 +720,771 @@ export function repairDanielsLoad(
     }
   }
 
+  return { plan: { ...plan, weeks }, fixed };
+}
+
+// ---------------------------------------------------------------------------
+// Daniels per-session intensity caps (PLAN-012)
+// ---------------------------------------------------------------------------
+//
+// J. Daniels, *Daniels' Running Formula* 4th ed. (DRF4) ch. 4 and 16. "Weekly"
+// is the week's planned distance (the sum of its runs). Work volume comes from
+// the session's structured `steps`, so the step caps only apply to sessions
+// with steps; the long-run cap only applies to `methodology: 'daniels'` plans.
+// Legacy plans (no steps, no methodology) never trigger any of them, so
+// `guardrail.json` is unchanged.
+
+const METERS_PER_MILE = 1609.344;
+
+/** Below this weekly volume the long run may be 30% of the week (else 25%). DRF4 ch. 4. */
+export const LONG_RUN_LOW_VOLUME_KM = 64;
+/** Long-run share of the week when the week is under {@link LONG_RUN_LOW_VOLUME_KM}. */
+export const LONG_RUN_FRACTION_LOW_VOLUME = 0.3;
+/** Long-run share of the week from {@link LONG_RUN_LOW_VOLUME_KM} up. */
+export const LONG_RUN_FRACTION = 0.25;
+/** A long run never exceeds 150 min, "even if preparing for a marathon" (DRF4 ch. 4). */
+export const LONG_RUN_MAX_SEC = 150 * 60;
+/** One session's M running: at most 29 km, ... */
+export const M_SESSION_MAX_M = 29_000;
+/** ... 20% of the week (30% under {@link LONG_RUN_LOW_VOLUME_KM}) ... */
+export const M_SESSION_FRACTION = 0.2;
+export const M_SESSION_FRACTION_LOW_VOLUME = 0.3;
+/** ... and 110 min. DRF4 ch. 4. */
+export const M_SESSION_MAX_SEC = 110 * 60;
+/** One session's T running: at most 10% of the week, ... */
+export const T_SESSION_FRACTION = 0.1;
+/** ... but anyone may run a steady 20 min of T ... */
+export const T_STEADY_FLOOR_SEC = 20 * 60;
+/** ... or 30 min as cruise intervals (two or more T bouts), ... */
+export const T_CRUISE_FLOOR_SEC = 30 * 60;
+/** ... and never more than 24 km. DRF4 ch. 4. */
+export const T_SESSION_MAX_M = 24_000;
+/** One session's I (and H) running: at most 10 km and 8% of the week. DRF4 ch. 4. */
+export const I_SESSION_MAX_M = 10_000;
+export const I_SESSION_FRACTION = 0.08;
+/** H (hard by time) counts 5 min as 1 mile of I volume (DRF4 ch. 4). */
+export const H_SEC_PER_MILE = 300;
+/** At most two I sessions a week (DRF4 ch. 4). */
+export const I_MAX_SESSIONS_PER_WEEK = 2;
+/** One session's R running: at most 8 km and 5% of the week. DRF4 ch. 4. */
+export const R_SESSION_MAX_M = 8000;
+export const R_SESSION_FRACTION = 0.05;
+/** R recovery: at least 2 x the rep's time, or the same distance jogged. DRF4 ch. 4. */
+export const R_RECOVERY_MIN_RATIO = 2;
+/** I and R in one session: each at most half its stand-alone cap. */
+export const COMBINED_IR_FACTOR = 0.5;
+/** An E run should last at least 30 min (DRF4 ch. 4); shorter is a warning. */
+export const E_RUN_MIN_SEC = 30 * 60;
+/**
+ * "Perfectly fine to go a little outside the recommended ranges now and then"
+ * (DRF4): bout lengths and I/R recoveries get 10% slack. Engineering default.
+ */
+export const BOUT_TOLERANCE = 0.1;
+/**
+ * Engineering default: an R step prescribed by time of at most 30 s is a stride
+ * (DRF4: 15-20 s), part of a warm-up or an E run, not R work. Strides do not
+ * count toward any cap.
+ */
+export const STRIDE_MAX_SEC = 30;
+/** Metres of rounding slack when comparing a volume with its cap (engineering default). */
+export const CAP_TOLERANCE_M = 1;
+
+/** Every number of the session caps, for goldens and tuning. */
+export const DANIELS_CAP_POLICY = {
+  source: "J. Daniels, Daniels' Running Formula 4th ed., ch. 4 and 16",
+  longRun: {
+    lowVolumeKm: LONG_RUN_LOW_VOLUME_KM,
+    fractionLowVolume: LONG_RUN_FRACTION_LOW_VOLUME,
+    fraction: LONG_RUN_FRACTION,
+    maxSec: LONG_RUN_MAX_SEC,
+  },
+  m: {
+    maxM: M_SESSION_MAX_M,
+    fraction: M_SESSION_FRACTION,
+    fractionLowVolume: M_SESSION_FRACTION_LOW_VOLUME,
+    maxSec: M_SESSION_MAX_SEC,
+  },
+  t: {
+    fraction: T_SESSION_FRACTION,
+    steadyFloorSec: T_STEADY_FLOOR_SEC,
+    cruiseFloorSec: T_CRUISE_FLOOR_SEC,
+    maxM: T_SESSION_MAX_M,
+  },
+  i: {
+    maxM: I_SESSION_MAX_M,
+    fraction: I_SESSION_FRACTION,
+    boutMaxSec: I_BOUT_LIMIT_SEC,
+    hSecPerMile: H_SEC_PER_MILE,
+    maxSessionsPerWeek: I_MAX_SESSIONS_PER_WEEK,
+  },
+  r: {
+    maxM: R_SESSION_MAX_M,
+    fraction: R_SESSION_FRACTION,
+    boutMaxSec: R_BOUT_LIMIT_SEC,
+    recoveryMinRatio: R_RECOVERY_MIN_RATIO,
+    strideMaxSec: STRIDE_MAX_SEC,
+  },
+  combinedIrFactor: COMBINED_IR_FACTOR,
+  eRunMinSec: E_RUN_MIN_SEC,
+  boutTolerance: BOUT_TOLERANCE,
+  capToleranceM: CAP_TOLERANCE_M,
+} as const;
+
+/** Stable rule codes of the Daniels session caps. */
+export const CAP_RULES = {
+  longCap: 'daniels.long_cap',
+  longTime: 'daniels.long_time',
+  mCap: 'daniels.m_cap',
+  mTime: 'daniels.m_time',
+  tCap: 'daniels.t_cap',
+  iCap: 'daniels.i_cap',
+  iBout: 'daniels.i_bout',
+  iRecovery: 'daniels.i_recovery',
+  iSessions: 'daniels.i_sessions',
+  rCap: 'daniels.r_cap',
+  rBout: 'daniels.r_bout',
+  rRecovery: 'daniels.r_recovery',
+  irCombined: 'daniels.ir_combined',
+  eMin: 'daniels.e_min',
+} as const;
+
+/** The volume caps for one week, in metres (the T time floor is per session). */
+export interface DanielsVolumeCaps {
+  weeklyM: number;
+  longM: number;
+  longSec: number;
+  mM: number;
+  mSec: number;
+  tM: number;
+  iM: number;
+  rM: number;
+}
+
+/** Daniels' per-session volume caps for a week of `weeklyM` metres. */
+export function danielsVolumeCaps(weeklyM: number): DanielsVolumeCaps {
+  const low = weeklyM < LONG_RUN_LOW_VOLUME_KM * 1000;
+  return {
+    weeklyM,
+    longM: weeklyM * (low ? LONG_RUN_FRACTION_LOW_VOLUME : LONG_RUN_FRACTION),
+    longSec: LONG_RUN_MAX_SEC,
+    mM: Math.min(
+      M_SESSION_MAX_M,
+      weeklyM * (low ? M_SESSION_FRACTION_LOW_VOLUME : M_SESSION_FRACTION),
+    ),
+    mSec: M_SESSION_MAX_SEC,
+    tM: Math.min(T_SESSION_MAX_M, weeklyM * T_SESSION_FRACTION),
+    iM: Math.min(I_SESSION_MAX_M, weeklyM * I_SESSION_FRACTION),
+    rM: Math.min(R_SESSION_MAX_M, weeklyM * R_SESSION_FRACTION),
+  };
+}
+
+type WorkIntensity = 'M' | 'T' | 'I' | 'R';
+const WORK_INTENSITIES: readonly WorkIntensity[] = ['M', 'T', 'I', 'R'];
+
+/** One intensity's work in a session: cap volume (m), time (s) and number of bouts. */
+export interface WorkVolume {
+  volumeM: number;
+  durationSec: number;
+  bouts: number;
+}
+
+function isRepeatStep(step: WorkoutStep): step is Extract<WorkoutStep, { repeat: number }> {
+  return 'repeat' in step;
+}
+
+/** A stride: an R step prescribed by time of at most {@link STRIDE_MAX_SEC}. */
+function isStride(step: SimpleStep): boolean {
+  return (
+    step.intensity === 'R' &&
+    step.distanceM === undefined &&
+    (step.durationSec ?? 0) <= STRIDE_MAX_SEC
+  );
+}
+
+function isWorkLeaf(step: SimpleStep, i?: WorkIntensity): boolean {
+  const ok = i
+    ? step.intensity === i
+    : step.intensity === 'M' ||
+      step.intensity === 'T' ||
+      step.intensity === 'I' ||
+      step.intensity === 'R';
+  return ok && step.kind !== 'recovery' && !isStride(step);
+}
+
+/** An I or R work bout (not a stride, not a recovery). */
+function isBout(step: SimpleStep): boolean {
+  return isWorkLeaf(step, 'I') || isWorkLeaf(step, 'R');
+}
+
+/**
+ * The metres one leaf counts toward its intensity cap: its distance, except an
+ * I step given by time (H), which counts 5 min as 1 mile.
+ */
+function leafVolumeM(step: SimpleStep): number {
+  if (step.intensity === 'I' && step.distanceM === undefined && step.durationSec !== undefined) {
+    return (step.durationSec / H_SEC_PER_MILE) * METERS_PER_MILE;
+  }
+  return stepAmount(step).distanceM;
+}
+
+/** M/T/I/R work of a session's steps (repeat blocks expanded; strides and recoveries left out). */
+export function sessionWorkVolume(
+  steps: readonly WorkoutStep[],
+): Record<WorkIntensity, WorkVolume> {
+  const out = Object.fromEntries(
+    WORK_INTENSITIES.map((i) => [i, { volumeM: 0, durationSec: 0, bouts: 0 }]),
+  ) as Record<WorkIntensity, WorkVolume>;
+  const add = (leaf: SimpleStep, times: number) => {
+    if (!isWorkLeaf(leaf)) return;
+    const v = out[leaf.intensity as WorkIntensity];
+    v.volumeM += leafVolumeM(leaf) * times;
+    v.durationSec += stepAmount(leaf).durationSec * times;
+    v.bouts += times;
+  };
+  for (const step of steps) {
+    if (isRepeatStep(step)) for (const leaf of step.steps) add(leaf, step.repeat);
+    else add(step, 1);
+  }
+  return out;
+}
+
+/** One cap finding on a session (no week or day yet). */
+export interface CapFinding {
+  rule: string;
+  severity: GuardrailViolation['severity'];
+  message: string;
+}
+
+/**
+ * The metre cap of each intensity for this session: the M cap also bounded by
+ * 110 min at the session's M pace, the T cap raised to the 20/30 min floor at
+ * its T pace, and I and R halved when the session mixes them.
+ */
+function effectiveCaps(
+  vol: Record<WorkIntensity, WorkVolume>,
+  caps: DanielsVolumeCaps,
+): Record<WorkIntensity, number> {
+  const t = vol.T;
+  const floorSec = t.bouts > 1 ? T_CRUISE_FLOOR_SEC : T_STEADY_FLOOR_SEC;
+  const tFloorM = t.durationSec > 0 ? (t.volumeM * floorSec) / t.durationSec : 0;
+  const m = vol.M;
+  const mTimeM = m.durationSec > 0 ? (m.volumeM * caps.mSec) / m.durationSec : caps.mM;
+  const combined = vol.I.volumeM > 0 && vol.R.volumeM > 0 ? COMBINED_IR_FACTOR : 1;
+  return {
+    M: Math.min(caps.mM, mTimeM),
+    T: Math.min(T_SESSION_MAX_M, Math.max(caps.tM, tFloorM)),
+    I: caps.iM * combined,
+    R: caps.rM * combined,
+  };
+}
+
+/** Each I/R bout with the recovery right after it in the same list, if any. */
+function boutPairs(
+  steps: readonly WorkoutStep[],
+): Array<{ work: SimpleStep; recovery?: SimpleStep }> {
+  const out: Array<{ work: SimpleStep; recovery?: SimpleStep }> = [];
+  const scan = (list: readonly WorkoutStep[]) => {
+    list.forEach((step, i) => {
+      if (isRepeatStep(step)) {
+        scan(step.steps);
+        return;
+      }
+      if (!isBout(step)) return;
+      const next = list[i + 1];
+      const recovery = next && !isRepeatStep(next) && next.kind === 'recovery' ? next : undefined;
+      out.push({ work: step, recovery });
+    });
+  };
+  scan(steps);
+  return out;
+}
+
+/** I: recovery no longer than the rep. R: at least 2 x the rep's time, or the same distance. */
+function recoveryOk(work: SimpleStep, recovery: SimpleStep): boolean {
+  const w = stepAmount(work);
+  const r = stepAmount(recovery);
+  if (work.intensity === 'I') return r.durationSec <= w.durationSec * (1 + BOUT_TOLERANCE);
+  return (
+    r.durationSec * (1 + BOUT_TOLERANCE) >= R_RECOVERY_MIN_RATIO * w.durationSec ||
+    (w.distanceM > 0 && r.distanceM * (1 + BOUT_TOLERANCE) >= w.distanceM)
+  );
+}
+
+function boutLimitSec(step: SimpleStep): number {
+  return step.intensity === 'I' ? I_BOUT_LIMIT_SEC : R_BOUT_LIMIT_SEC;
+}
+
+/** Minutes, at most one decimal. */
+function mins(sec: number): string {
+  return String(Math.round(sec / 6) / 10);
+}
+
+/**
+ * Daniels' cap findings for one structured session in a week of `weeklyM`
+ * metres: M/T/I/R volume, I/R bout length and recovery (errors) and the 30 min
+ * E-run minimum (warning). One finding per rule. A session without steps has
+ * none; the long-run cap is plan-level ({@link validateDanielsCaps}).
+ */
+export function sessionCapFindings(session: WorkoutSuggestion, weeklyM: number): CapFinding[] {
+  const steps = session.steps;
+  if (!steps || steps.length === 0 || !isRun(session)) return [];
+  const out: CapFinding[] = [];
+  const err = (rule: string, message: string) => {
+    if (!out.some((f) => f.rule === rule)) out.push({ rule, severity: 'error', message });
+  };
+  const caps = danielsVolumeCaps(weeklyM);
+  const vol = sessionWorkVolume(steps);
+  const eff = effectiveCaps(vol, caps);
+  const tol = CAP_TOLERANCE_M;
+  const week = `a ${km(weeklyM)} km week`;
+  const mPct = weeklyM < LONG_RUN_LOW_VOLUME_KM * 1000 ? 30 : 20;
+
+  if (vol.M.volumeM > caps.mM + tol) {
+    err(
+      CAP_RULES.mCap,
+      `${km(vol.M.volumeM)} km of M is over the ${km(caps.mM)} km cap for ${week} (min(29 km, ${mPct}% of the week)).`,
+    );
+  }
+  if (vol.M.durationSec > M_SESSION_MAX_SEC) {
+    err(
+      CAP_RULES.mTime,
+      `${mins(vol.M.durationSec)} min of M is over the ${mins(M_SESSION_MAX_SEC)} min cap.`,
+    );
+  }
+  if (vol.T.volumeM > eff.T + tol) {
+    const floor = vol.T.bouts > 1 ? '30 min as cruise intervals' : '20 min steady';
+    err(
+      CAP_RULES.tCap,
+      `${km(vol.T.volumeM)} km of T is over the ${km(eff.T)} km cap for ${week} (10% of the week or ${floor}, never over 24 km).`,
+    );
+  }
+  const volumeCaps = [
+    ['I', caps.iM, CAP_RULES.iCap, 'min(10 km, 8% of the week)'],
+    ['R', caps.rM, CAP_RULES.rCap, 'min(8 km, 5% of the week)'],
+  ] as const;
+  for (const [i, cap, rule, limit] of volumeCaps) {
+    const v = vol[i].volumeM;
+    if (v > cap + tol) {
+      err(rule, `${km(v)} km of ${i} is over the ${km(cap)} km cap for ${week} (${limit}).`);
+    } else if (v > eff[i] + tol) {
+      err(
+        CAP_RULES.irCombined,
+        `${km(v)} km of ${i} is over ${km(eff[i])} km, half its cap, because the session mixes I and R.`,
+      );
+    }
+  }
+  for (const { work, recovery } of boutPairs(steps)) {
+    const w = stepAmount(work);
+    const limit = boutLimitSec(work);
+    const isI = work.intensity === 'I';
+    if (w.durationSec > limit * (1 + BOUT_TOLERANCE)) {
+      err(
+        isI ? CAP_RULES.iBout : CAP_RULES.rBout,
+        `A ${w.durationSec} s ${work.intensity} rep is over the ${limit} s bout limit.`,
+      );
+    }
+    if (recovery && !recoveryOk(work, recovery)) {
+      const r = stepAmount(recovery);
+      err(
+        isI ? CAP_RULES.iRecovery : CAP_RULES.rRecovery,
+        isI
+          ? `A ${r.durationSec} s recovery after a ${w.durationSec} s I rep is longer than the rep.`
+          : `A ${r.durationSec} s recovery after a ${w.durationSec} s R rep is under ${R_RECOVERY_MIN_RATIO} x the rep and shorter than its distance.`,
+      );
+    }
+  }
+  const totalSec = sessionTotals(steps).durationSec;
+  if ((session.type === 'easy' || session.type === 'recovery') && totalSec < E_RUN_MIN_SEC) {
+    out.push({
+      rule: CAP_RULES.eMin,
+      severity: 'warning',
+      message: `An E run of ${mins(totalSec)} min is under ${mins(E_RUN_MIN_SEC)} min; run at least 30 min or take the day off.`,
+    });
+  }
+  return out;
+}
+
+// --- Trimming (repairs) ---
+
+function withDurationOnly(step: SimpleStep, durationSec: number): SimpleStep {
+  const { distanceM: _d, ...rest } = step;
+  return { ...rest, durationSec: Math.max(1, Math.round(durationSec)) };
+}
+
+/** Shorten an I/R bout to its limit: a time rep to the limit, a distance rep to the whole 100 m that fit. */
+function shortenBout(step: SimpleStep): SimpleStep {
+  const limit = boutLimitSec(step);
+  if (step.distanceM === undefined) return { ...step, durationSec: limit };
+  const a = stepAmount(step);
+  if (a.durationSec <= 0) return step;
+  const fitM = (limit * a.distanceM) / a.durationSec;
+  return { ...step, distanceM: Math.max(100, Math.floor(fitM / 100) * 100) };
+}
+
+/** Fix I/R bout lengths, then their recoveries, in one list (a repeat's steps or the top level). */
+function fixBoutList(list: readonly WorkoutStep[], fixed: Set<string>): WorkoutStep[] {
+  const out: WorkoutStep[] = list.map((s) =>
+    isRepeatStep(s) ? { ...s, steps: fixBoutList(s.steps, fixed) as SimpleStep[] } : s,
+  );
+  for (let i = 0; i < out.length; i++) {
+    const step = out[i];
+    if (isRepeatStep(step) || !isBout(step)) continue;
+    const isI = step.intensity === 'I';
+    let work = step;
+    if (stepAmount(step).durationSec > boutLimitSec(step) * (1 + BOUT_TOLERANCE)) {
+      work = shortenBout(step);
+      out[i] = work;
+      fixed.add(isI ? CAP_RULES.iBout : CAP_RULES.rBout);
+    }
+    const next = out[i + 1];
+    if (next && !isRepeatStep(next) && next.kind === 'recovery' && !recoveryOk(work, next)) {
+      const workSec = stepAmount(work).durationSec;
+      out[i + 1] = withDurationOnly(next, isI ? workSec : R_RECOVERY_MIN_RATIO * workSec);
+      fixed.add(isI ? CAP_RULES.iRecovery : CAP_RULES.rRecovery);
+    }
+  }
+  return out;
+}
+
+function intensityVolume(steps: readonly WorkoutStep[], i: WorkIntensity): number {
+  return sessionWorkVolume(steps)[i].volumeM;
+}
+
+function scaleLeaf(step: SimpleStep, f: number): SimpleStep {
+  if (step.distanceM !== undefined) {
+    return { ...step, distanceM: Math.max(1, Math.floor(step.distanceM * f)) };
+  }
+  return { ...step, durationSec: Math.max(1, Math.floor((step.durationSec ?? 0) * f)) };
+}
+
+/** Scale every `i` work leaf by `f`, and the recovery right after each (rep length, never pace). */
+function scaleList(list: readonly SimpleStep[], i: WorkIntensity, f: number): SimpleStep[] {
+  return list.map((s, idx) => {
+    if (isWorkLeaf(s, i)) return scaleLeaf(s, f);
+    const prev = list[idx - 1];
+    if (s.kind === 'recovery' && prev && isWorkLeaf(prev, i)) return scaleLeaf(s, f);
+    return s;
+  });
+}
+
+function scaleIntensity(steps: readonly WorkoutStep[], i: WorkIntensity, f: number): WorkoutStep[] {
+  // Runs of top-level leaves are scaled as one list so a recovery follows its rep.
+  const out: WorkoutStep[] = [];
+  let run: SimpleStep[] = [];
+  const flush = () => {
+    out.push(...scaleList(run, i, f));
+    run = [];
+  };
+  for (const s of steps) {
+    if (isRepeatStep(s)) {
+      flush();
+      out.push({ ...s, steps: scaleList(s.steps, i, f) });
+    } else {
+      run.push(s);
+    }
+  }
+  flush();
+  return out;
+}
+
+/** Trim intensity `i` to `capM`: fewer reps first (the last block first), then shorter reps. */
+function trimIntensity(
+  steps: readonly WorkoutStep[],
+  i: WorkIntensity,
+  capM: number,
+): WorkoutStep[] {
+  let cur: WorkoutStep[] = [...steps];
+  for (let iter = 0; iter < 500 && intensityVolume(cur, i) > capM + CAP_TOLERANCE_M; iter++) {
+    let idx = -1;
+    cur.forEach((s, k) => {
+      if (isRepeatStep(s) && s.repeat > 1 && s.steps.some((l) => isWorkLeaf(l, i))) idx = k;
+    });
+    if (idx < 0) break;
+    cur = cur.map((s, k) => (k === idx && isRepeatStep(s) ? { ...s, repeat: s.repeat - 1 } : s));
+  }
+  for (let iter = 0; iter < 20; iter++) {
+    const v = intensityVolume(cur, i);
+    if (v <= capM + CAP_TOLERANCE_M) break;
+    cur = scaleIntensity(cur, i, Math.max(0, capM / v));
+  }
+  return cur;
+}
+
+/**
+ * Trim a structured session to Daniels' caps in a week of `weeklyM` metres
+ * (this session included): I/R bout lengths and recoveries first, then each
+ * intensity's volume, by fewer reps and then shorter reps; paces never change.
+ * The week shrinks with the session, so the caps are re-derived until it fits.
+ * Returns the same session object, and no rules, when nothing is over a cap.
+ */
+export function trimSessionToCaps(
+  session: WorkoutSuggestion,
+  weeklyM: number,
+): { session: WorkoutSuggestion; fixed: string[] } {
+  if (!session.steps || session.steps.length === 0 || !isRun(session)) {
+    return { session, fixed: [] };
+  }
+  const otherM = Math.max(0, weeklyM - sessionDistanceM(session));
+  const fixed = new Set<string>();
+  let steps: WorkoutStep[] = [...session.steps];
+  for (let pass = 0; pass < 10; pass++) {
+    const weekly = otherM + sessionTotals(steps).distanceM;
+    const findings = sessionCapFindings({ ...session, steps }, weekly).filter(
+      (f) => f.severity === 'error',
+    );
+    if (findings.length === 0) break;
+    for (const f of findings) fixed.add(f.rule);
+    steps = fixBoutList(steps, fixed);
+    const vol = sessionWorkVolume(steps);
+    const eff = effectiveCaps(vol, danielsVolumeCaps(weekly));
+    for (const i of WORK_INTENSITIES) {
+      if (vol[i].volumeM > eff[i] + CAP_TOLERANCE_M) steps = trimIntensity(steps, i, eff[i]);
+    }
+  }
+  if (fixed.size === 0) return { session, fixed: [] };
+  return {
+    session: {
+      ...withSteps(session, steps),
+      description: describeSteps(steps),
+      rationale: `${session.rationale} Trimmed to Daniels' per-session caps (DRF4 ch. 4).`,
+    },
+    fixed: [...fixed].sort(),
+  };
+}
+
+// --- Plan level ---
+
+function sessionDurationSec(s: WorkoutSuggestion): number {
+  if (s.targetDurationSec !== undefined) return s.targetDurationSec;
+  return s.steps ? sessionTotals(s.steps).durationSec : 0;
+}
+
+function hasIWork(s: WorkoutSuggestion): boolean {
+  return !!s.steps && isRun(s) && sessionWorkVolume(s.steps).I.volumeM > 0;
+}
+
+function longPct(weeklyM: number): number {
+  return weeklyM < LONG_RUN_LOW_VOLUME_KM * 1000 ? 30 : 25;
+}
+
+/**
+ * Daniels' per-session caps over a plan: each structured session's
+ * {@link sessionCapFindings} against its week's distance, at most
+ * {@link I_MAX_SESSIONS_PER_WEEK} sessions with I work a week and, for
+ * `methodology: 'daniels'` plans, the long-run cap (30% of the week under
+ * 64 km, else 25%; never over 150 min). `validatePlan` runs it on every plan;
+ * a plan without steps or methodology has no findings.
+ */
+export function validateDanielsCaps(plan: TrainingPlan): GuardrailViolation[] {
+  const daniels = plan.methodology === 'daniels';
+  const out: GuardrailViolation[] = [];
+  for (const week of sortedWeeks(plan)) {
+    const weeklyM = weekVolumeM(week);
+    const n = week.weekNumber;
+    const push = (rule: string, severity: GuardrailViolation['severity'], message: string) =>
+      out.push({ rule, severity, weekNumber: n, message });
+    let iSessions = 0;
+    for (const day of week.days) {
+      for (const s of day.sessions) {
+        if (!isRun(s)) continue;
+        const at = `Week ${n} day ${day.day}`;
+        for (const f of sessionCapFindings(s, weeklyM)) {
+          push(f.rule, f.severity, `${at}: ${f.message}`);
+        }
+        if (hasIWork(s)) iSessions++;
+        if (!daniels || s.type !== 'long') continue;
+        const d = sessionDistanceM(s);
+        const limit = danielsVolumeCaps(weeklyM).longM;
+        if (d > limit + CAP_TOLERANCE_M) {
+          push(
+            CAP_RULES.longCap,
+            'error',
+            `${at}: a ${km(d)} km long run is over ${longPct(weeklyM)}% of the ${km(weeklyM)} km week (${km(limit)} km).`,
+          );
+        }
+        const sec = sessionDurationSec(s);
+        if (sec > LONG_RUN_MAX_SEC) {
+          push(
+            CAP_RULES.longTime,
+            'error',
+            `${at}: a ${mins(sec)} min long run is over the ${mins(LONG_RUN_MAX_SEC)} min ceiling.`,
+          );
+        }
+      }
+    }
+    if (iSessions > I_MAX_SESSIONS_PER_WEEK) {
+      push(
+        CAP_RULES.iSessions,
+        'error',
+        `Week ${n} has ${iSessions} sessions with I work; at most ${I_MAX_SESSIONS_PER_WEEK}.`,
+      );
+    }
+  }
+  return out;
+}
+
+/** Resize a session to about `targetM` metres at its own re-derived pace (drops steps). */
+function resizeToDistance(s: WorkoutSuggestion, targetM: number): WorkoutSuggestion {
+  const durationSec = s.targetDurationSec ?? 0;
+  const probe = durationSec > 0 ? rescaleSession(s, durationSec / 60) : undefined;
+  const speed =
+    probe && (probe.targetDurationSec ?? 0) > 0
+      ? (probe.targetDistanceM ?? 0) / (probe.targetDurationSec ?? 1)
+      : 0;
+  if (speed <= 0) {
+    const { steps: _steps, ...rest } = s;
+    return { ...rest, targetDistanceM: Math.round(targetM) };
+  }
+  return rescaleSession(s, targetM / speed / 60);
+}
+
+/** Repairs cap the long run this many metres under its limit (engineering default). */
+const LONG_CAP_MARGIN_M = 5;
+/**
+ * Engineering default: an easy or recovery run takes on at most 25% more
+ * distance from a capped long run (keeps the week's distance without turning
+ * an easy day into a second long run).
+ */
+const LONG_EXCESS_MAX_GROWTH = 0.25;
+/** Bound the long-run cap loop; each round shrinks the overshoot by the cap fraction. */
+const LONG_CAP_ITERS = 12;
+
+/**
+ * Repair Daniels' cap errors week by week: (1) downgrade sessions with I work
+ * past the weekly maximum (the later ones) to easy; (2) trim each structured
+ * session to its caps ({@link trimSessionToCaps}: reps first, then rep length,
+ * never pace); (3) for `methodology: 'daniels'` plans, cap the long run at 150
+ * min and its share of the week, and spread the excess over the week's easy
+ * and recovery runs (each up to +25%), so the week keeps its distance when
+ * they have room; whatever they cannot take is dropped and the cap re-derived.
+ * Returns the input plan (same object) when nothing is over a cap. Week totals
+ * are not recomputed here (`repairPlan` does that).
+ */
+export function repairDanielsCaps(plan: TrainingPlan): {
+  plan: TrainingPlan;
+  fixed: GuardrailViolation[];
+} {
+  if (!validateDanielsCaps(plan).some((v) => v.severity === 'error')) return { plan, fixed: [] };
+  const daniels = plan.methodology === 'daniels';
+  const fixed: GuardrailViolation[] = [];
+  const weeks = sortedWeeks(plan);
+  const fix = (rule: string, weekNumber: number, message: string) =>
+    fixed.push({ rule, severity: 'error', weekNumber, message: `Repaired: ${message}` });
+  const slotsOf = (wi: number) => timeline([weeks[wi]]).map((s) => ({ ...s, wi }));
+
+  for (let wi = 0; wi < weeks.length; wi++) {
+    const n = weeks[wi].weekNumber;
+
+    // (1) Too many I sessions: the later ones become easy runs.
+    let iCount = 0;
+    for (const slot of slotsOf(wi)) {
+      if (!hasIWork(slot.session) || ++iCount <= I_MAX_SESSIONS_PER_WEEK) continue;
+      const easy = downgradeToEasy(
+        slot.session,
+        `Downgraded to easy: at most ${I_MAX_SESSIONS_PER_WEEK} I sessions a week (DRF4 ch. 4).`,
+      );
+      replaceSession(weeks, slot, easy);
+      fix(CAP_RULES.iSessions, n, `converted ${where(slot)} to an easy run.`);
+    }
+
+    // (2) Trim structured sessions; the week shrinks with them, so repeat.
+    for (let pass = 0; pass < 5; pass++) {
+      let changed = false;
+      for (const slot of slotsOf(wi)) {
+        const t = trimSessionToCaps(slot.session, weekVolumeM(weeks[wi]));
+        if (t.fixed.length === 0) continue;
+        replaceSession(weeks, slot, t.session);
+        changed = true;
+        for (const rule of t.fixed) {
+          fix(rule, n, `trimmed the ${where(slot)} session to Daniels' caps.`);
+        }
+      }
+      if (!changed) break;
+    }
+
+    // (3) Long-run cap (Daniels plans), the excess moved to easy runs. Capping
+    // shrinks the week when the easy runs cannot take it all, so repeat.
+    if (!daniels) continue;
+    const key = (s: { di: number; si: number }) => `${s.di}:${s.si}`;
+    const original = new Map(
+      slotsOf(wi)
+        .filter((s) => s.session.type === 'easy' || s.session.type === 'recovery')
+        .map((s) => [key(s), sessionDistanceM(s.session)]),
+    );
+    const reported = new Set<string>();
+    const fixOnce = (rule: string, slot: Slot, message: string) => {
+      if (reported.has(`${rule}@${key(slot)}`)) return;
+      reported.add(`${rule}@${key(slot)}`);
+      fix(rule, n, message);
+    };
+    for (let iter = 0; iter < LONG_CAP_ITERS; iter++) {
+      let changed = false;
+      for (const slot of slotsOf(wi)) {
+        if (slot.session.type !== 'long') continue;
+        const weeklyM = weekVolumeM(weeks[wi]);
+        const before = sessionDistanceM(slot.session);
+        // A few metres under the cap, so the easy runs' rounding cannot tip it over.
+        const limit = danielsVolumeCaps(weeklyM).longM - LONG_CAP_MARGIN_M;
+        let session = slot.session;
+        if (sessionDurationSec(session) > LONG_RUN_MAX_SEC) {
+          session = {
+            ...rescaleSession(session, LONG_RUN_MAX_SEC / 60),
+            rationale: `${session.rationale} Capped at ${mins(LONG_RUN_MAX_SEC)} min, Daniels' long-run ceiling.`,
+          };
+          fixOnce(
+            CAP_RULES.longTime,
+            slot,
+            `capped the ${where(slot)} long run at ${mins(LONG_RUN_MAX_SEC)} min.`,
+          );
+        }
+        // Only a run over its cap is touched; it is reported even when the
+        // 150 min cap already brought it within its share.
+        if (before > limit + LONG_CAP_MARGIN_M + CAP_TOLERANCE_M) {
+          if (sessionDistanceM(session) > limit + CAP_TOLERANCE_M) {
+            session = capSessionDistance(
+              session,
+              limit,
+              `to stay within ${longPct(weeklyM)}% of the week (Daniels' long-run cap)`,
+            );
+          }
+          fixOnce(
+            CAP_RULES.longCap,
+            slot,
+            `capped the ${where(slot)} long run to ${longPct(weeklyM)}% of the week.`,
+          );
+        }
+        if (session === slot.session) continue;
+        changed = true;
+        replaceSession(weeks, slot, session);
+        let left = before - sessionDistanceM(session);
+        // Spread the excess over the easy and recovery runs, each growing at
+        // most LONG_EXCESS_MAX_GROWTH over its original distance.
+        for (let round = 0; round < 3 && left > CAP_TOLERANCE_M; round++) {
+          const open = slotsOf(wi).filter((s) => {
+            const orig = original.get(key(s));
+            return (
+              orig !== undefined &&
+              orig * (1 + LONG_EXCESS_MAX_GROWTH) - sessionDistanceM(s.session) > CAP_TOLERANCE_M
+            );
+          });
+          if (open.length === 0) break;
+          const share = left / open.length;
+          for (const e of open) {
+            const d = sessionDistanceM(e.session);
+            const room = (original.get(key(e)) ?? d) * (1 + LONG_EXCESS_MAX_GROWTH) - d;
+            const add = Math.min(share, room);
+            replaceSession(weeks, e, {
+              ...resizeToDistance(e.session, d + add),
+              rationale: e.session.rationale.includes('from the capped long run')
+                ? e.session.rationale
+                : `${e.session.rationale} Took on extra distance from the capped long run.`,
+            });
+            left -= add;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+  }
   return { plan: { ...plan, weeks }, fixed };
 }

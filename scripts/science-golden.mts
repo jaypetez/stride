@@ -26,10 +26,16 @@ import {
   validatePlan,
 } from '../packages/core/src/coach/guardrail.ts';
 import {
+  DANIELS_CAP_POLICY,
+  danielsVolumeCaps,
   LOAD_GUARDRAIL_POLICY,
+  sessionCapFindings,
   sessionHardZone,
+  sessionWorkVolume,
   singleRunLimitM,
   singleRunSpikes,
+  trimSessionToCaps,
+  validateDanielsCaps,
   validateDanielsLoad,
   weekZoneTimeSec,
 } from '../packages/core/src/coach/guardrail-daniels.ts';
@@ -200,6 +206,7 @@ import {
   RaceGoal,
   type RaceOverride,
   type RaceResult,
+  type SimpleStep,
   type TrainingPlan,
   type WellnessDay,
   type WorkoutStep,
@@ -4588,9 +4595,19 @@ function danielsGuardrailFile(): GoldenFile {
     weeks,
   });
   const history = (km: number) => [{ date: '2026-07-05', distanceM: km * 1000 }];
+  // Five 85 min easy runs (~12.7 km each) keep a 21 km long run within
+  // Daniels' 25% long-run cap (PLAN-012), so only the spike rule fires.
   const fullWeek = (km: number) =>
     dgPlan(`spike-${km}`, [
-      dgWeek(1, [off(1), easy(2), easy(3), easy(4), easy(5), easy(6, 30), runKm(7, km)]),
+      dgWeek(1, [
+        off(1),
+        easy(2, 85),
+        easy(3, 85),
+        easy(4, 85),
+        easy(5, 85),
+        easy(6, 85),
+        runKm(7, km),
+      ]),
     ]);
   const lone = (km: number) => dgPlan(`lone-${km}`, [dgWeek(1, [off(1), runKm(7, km, 'easy')])]);
 
@@ -4764,7 +4781,16 @@ function danielsGuardrailFile(): GoldenFile {
       dgPlan(
         'layoff',
         [1, 2, 3, 4].map((n) =>
-          dgWeek(n, [off(1), easy(2, 30), easy(4, 30), off(5), runKm(7, 20)]),
+          // Four 55 min easy runs keep a 12 km long run within Daniels' 30% cap (PLAN-012).
+          dgWeek(n, [
+            off(1),
+            easy(2, 55),
+            easy(3, 55),
+            easy(4, 55),
+            off(5),
+            easy(6, 55),
+            runKm(7, 12),
+          ]),
         ),
       ),
       [{ date: '2026-07-10', distanceM: 8000 }],
@@ -4777,6 +4803,8 @@ function danielsGuardrailFile(): GoldenFile {
     });
   }
 
+  danielsCapCases(cases, { dgPlan, dgWeek, off, runKm, LT });
+
   return {
     file: 'daniels-guardrail.json',
     description:
@@ -4788,6 +4816,12 @@ function danielsGuardrailFile(): GoldenFile {
       sessionHardZone: 'packages/core/src/coach/guardrail-daniels.ts',
       weekZoneTimeSec: 'packages/core/src/coach/guardrail-daniels.ts',
       validateDanielsLoad: 'packages/core/src/coach/guardrail-daniels.ts',
+      DANIELS_CAP_POLICY: 'packages/core/src/coach/guardrail-daniels.ts',
+      danielsVolumeCaps: 'packages/core/src/coach/guardrail-daniels.ts',
+      sessionWorkVolume: 'packages/core/src/coach/guardrail-daniels.ts',
+      sessionCapFindings: 'packages/core/src/coach/guardrail-daniels.ts',
+      trimSessionToCaps: 'packages/core/src/coach/guardrail-daniels.ts',
+      validateDanielsCaps: 'packages/core/src/coach/guardrail-daniels.ts',
       validatePlan: 'packages/core/src/coach/guardrail.ts (methodology daniels)',
       repairPlan: 'packages/core/src/coach/guardrail.ts (methodology daniels)',
     },
@@ -4797,10 +4831,207 @@ function danielsGuardrailFile(): GoldenFile {
       'sessionHardZone: with steps, any I/R amount -> z3, else any M/T -> z2; without steps, interval/repetition/race -> z3, tempo/threshold -> z2; then a long run longer than 5400 s -> z2. Quality = hard and not type long.',
       'Spacing over hard sessions in order: same day -> load.z2_spacing (load.z3_spacing when both z3); 1 day apart and both z3 -> load.z3_spacing; 1 day apart otherwise -> load.back_to_back_q unless I (z3 quality) then T (z2 quality) in one week with allowBackToBackQ that holds a race session. Any long run the day after a quality session -> load.long_after_quality (not also reported as back_to_back_q).',
       'Warnings: two-week volume (km of weeks n-1..n > 1.30 x weeks n-3..n-2); deload cadence (4th consecutive loading-phase week without a week <= 85% of the streak peak, which resets the streak); Z1 share (E+jog+walk step time, or easy/long/recovery duration, < 70% of running time).',
-      'Daniels plans skip the legacy back_to_back_hard rule. repairPlan (daniels): up to 5 passes of [spacing downgrades to easy (the later session; the quality session before a long run), then spike caps in calendar order via rescaleSession, then legacy repairs (2)-(4), where the ramp may also scale easy runs], stopping once validatePlan is valid.',
+      'Daniels plans skip the legacy back_to_back_hard rule. repairPlan (daniels): up to 5 passes of [Daniels cap repairs (PLAN-012), then spacing downgrades to easy (the later session; the quality session before a long run), then spike caps in calendar order via rescaleSession, then legacy repairs (2)-(4), where the ramp may also scale easy runs], stopping once validatePlan is valid.',
+      'PLAN-012 caps (DRF4 ch. 4): weekly W = sum of run distances (targetDistanceM, else step totals). Long run (methodology daniels, type long): distance <= W * (0.30 if W < 64 km else 0.25) + 1 m -> daniels.long_cap; duration <= 9000 s -> daniels.long_time. Structured sessions (any plan): M <= min(29 km, W * 0.30 if W < 64 km else 0.20) -> m_cap, M time <= 6600 s -> m_time; T <= min(24 km, max(0.10 W, T metres * floor / T seconds)) with floor 1200 s for one T bout else 1800 s -> t_cap; I <= min(10 km, 0.08 W) -> i_cap, R <= min(8 km, 0.05 W) -> r_cap, each halved when a session has both I and R -> ir_combined; every cap +1 m.',
+      'Volume per leaf (repeat x leaf): stepAmount distance, except an I leaf with only durationSec (H) = durationSec / 300 * 1609.344 m. An R leaf with only durationSec <= 30 s is a stride and counts nowhere; recovery-kind leaves count nowhere. Bouts: an I/R work leaf and the recovery leaf right after it in the same list: bout seconds > limit * 1.1 (I 300 s, R 120 s) -> i_bout / r_bout; I recovery seconds > 1.1 x bout seconds -> i_recovery; R recovery ok when recovery seconds * 1.1 >= 2 x bout seconds or recovery metres * 1.1 >= bout metres, else r_recovery. More than 2 sessions with I volume in a week -> i_sessions. easy/recovery sessions with steps under 1800 s -> daniels.e_min (warning). One finding per rule per session.',
+      'trimSessionToCaps(s, W): other = max(0, W - distance(s)); up to 10 passes with W = other + step-total distance: fix bouts (time rep -> limit; distance rep -> floor(limit metres / 100) * 100, min 100) and recoveries (I -> bout seconds, R -> 2 x bout seconds, as durationSec only), then for each of M, T, I, R over its cap: decrement the last repeat block holding that work (while repeat > 1), then scale that work and the recovery right after it by cap / volume (floor to whole m or s, min 1). Same object back when nothing was over.',
+      'Repair of the long run: up to 12 rounds; time cap via rescaleSession(150 min); distance over cap -> capSessionDistance to cap - 5 m; the excess goes in up to 3 equal-share rounds to easy/recovery runs (each <= 1.25 x its distance before this repair) via rescaleSession; the rest is dropped. i_sessions: the 3rd and later I sessions of a week become easy runs.',
     ],
     cases,
   };
+}
+
+/** PLAN-012: Daniels per-session intensity caps (appended to daniels-guardrail.json). */
+function danielsCapCases(
+  cases: GoldenCase[],
+  h: {
+    dgPlan: (id: string, weeks: PlanWeek[]) => TrainingPlan;
+    dgWeek: (n: number, entries: Array<[number, WorkoutSuggestion]>) => PlanWeek;
+    off: (d: number) => [number, WorkoutSuggestion];
+    runKm: (d: number, km: number, type?: WorkoutType) => [number, WorkoutSuggestion];
+    LT: number;
+  },
+): void {
+  const MI = 1609.344;
+  const leaf = (
+    intensity: SimpleStep['intensity'],
+    amount: { m?: number; sec?: number },
+    pace: number,
+    kind: SimpleStep['kind'] = 'work',
+  ): SimpleStep => ({
+    kind,
+    intensity,
+    ...(amount.m !== undefined ? { distanceM: amount.m } : {}),
+    ...(amount.sec !== undefined ? { durationSec: amount.sec } : {}),
+    paceRange: { fastSecPerKm: pace, slowSecPerKm: pace },
+  });
+  const jog = (amount: { m?: number; sec?: number }) => leaf('jog', amount, 330, 'recovery');
+  const rep = (repeat: number, ...steps: SimpleStep[]): WorkoutStep => ({ repeat, steps });
+  const wu = leaf('E', { sec: 600 }, 330, 'warmup');
+  const sess = (type: WorkoutType, steps: WorkoutStep[]) =>
+    withSteps(makeSession(type, 60, h.LT), [wu, ...steps]);
+
+  run(cases, 'cap constants', 'DANIELS_CAP_POLICY', {}, () => DANIELS_CAP_POLICY);
+  for (const weeklyM of [30_000, 60_000, 63_999, 64_000, 40 * MI, 80_000, 300_000]) {
+    run(cases, `caps for ${weeklyM} m`, 'danielsVolumeCaps', { weeklyM }, (i) =>
+      danielsVolumeCaps(i.weeklyM),
+    );
+  }
+
+  const capSessions: Array<[string, WorkoutSuggestion, number]> = [
+    ['T 6 km in 60 km passes', sess('threshold', [leaf('T', { m: 6000 }, 240)]), 60_000],
+    ['T 6.01 km in 60 km fails', sess('threshold', [leaf('T', { m: 6010 }, 240)]), 60_000],
+    ['T 4 mi in 40 mi passes', sess('threshold', [leaf('T', { m: 4 * MI }, 240)]), 40 * MI],
+    ['T 20 min steady in 30 km passes', sess('threshold', [leaf('T', { sec: 1200 }, 200)]), 30_000],
+    ['T 20:10 steady in 30 km fails', sess('threshold', [leaf('T', { sec: 1210 }, 200)]), 30_000],
+    [
+      'T 3 x 10 min cruise in 20 mi passes',
+      sess('threshold', [rep(3, leaf('T', { sec: 600 }, 200), jog({ sec: 60 }))]),
+      20 * MI,
+    ],
+    ['M 18 km in 60 km passes', sess('tempo', [leaf('M', { m: 18_000 }, 240)]), 60_000],
+    ['M 18.01 km in 60 km fails', sess('tempo', [leaf('M', { m: 18_010 }, 240)]), 60_000],
+    ['M 10 mi in 50 mi passes', sess('tempo', [leaf('M', { m: 10 * MI }, 240)]), 50 * MI],
+    ['M 29.01 km fails', sess('tempo', [leaf('M', { m: 29_010 }, 200)]), 200_000],
+    ['M 110:01 fails', sess('tempo', [leaf('M', { sec: 6601 }, 330)]), 200_000],
+    [
+      'I 8 x 1000 m in 100 km passes',
+      sess('interval', [rep(8, leaf('I', { m: 1000 }, 200), jog({ sec: 180 }))]),
+      100_000,
+    ],
+    [
+      'H 4 x 5:02 in 50 mi fails',
+      sess('interval', [rep(4, leaf('I', { sec: 302 }, 200), jog({ sec: 240 }))]),
+      50 * MI,
+    ],
+    [
+      'I bout 5:31 fails',
+      sess('interval', [rep(3, leaf('I', { sec: 331 }, 200), jog({ sec: 300 }))]),
+      150_000,
+    ],
+    [
+      'I recovery 199 s after 180 s fails',
+      sess('interval', [rep(4, leaf('I', { sec: 180 }, 200), jog({ sec: 199 }))]),
+      150_000,
+    ],
+    [
+      'R 10 x 502 m in 100 km fails',
+      sess('repetition', [rep(10, leaf('R', { m: 502 }, 150), jog({ m: 502 }))]),
+      100_000,
+    ],
+    [
+      'R bout 2:13 fails',
+      sess('repetition', [rep(3, leaf('R', { sec: 133 }, 150), jog({ sec: 270 }))]),
+      200_000,
+    ],
+    [
+      'R recovery 109 s after 60 s fails',
+      sess('repetition', [rep(4, leaf('R', { sec: 60 }, 150), jog({ sec: 109 }))]),
+      200_000,
+    ],
+    [
+      'I + R: 4 x 1003 m I fails (half cap)',
+      sess('interval', [
+        rep(4, leaf('I', { m: 1003 }, 200), jog({ sec: 180 })),
+        rep(4, leaf('R', { m: 400 }, 150), jog({ m: 400 })),
+      ]),
+      100_000,
+    ],
+    [
+      'strides do not count as R',
+      withSteps(makeSession('easy', 35, h.LT), [
+        leaf('E', { sec: 1800 }, 330, 'steady'),
+        rep(8, leaf('R', { sec: 20 }, 150), jog({ sec: 60 })),
+      ]),
+      10_000,
+    ],
+    [
+      'E run of 29 min warns',
+      withSteps(makeSession('easy', 29, h.LT), [leaf('E', { sec: 1740 }, 330, 'steady')]),
+      50_000,
+    ],
+    ['library I-E1 at VDOT 80, 90 km', danielsWorkout('I-E1', { vdot: 80, weeklyKm: 90 }), 90_000],
+    ['library M-A2 at VDOT 50, 40 km', danielsWorkout('M-A2', { vdot: 50, weeklyKm: 40 }), 40_000],
+    [
+      'library COMBO-IR at VDOT 55, 90 km',
+      danielsWorkout('COMBO-IR', { vdot: 55, weeklyKm: 90 }),
+      90_000,
+    ],
+  ];
+  for (const [name, session, weeklyM] of capSessions) {
+    run(cases, name, 'sessionWorkVolume', { steps: session.steps ?? [] }, (i) =>
+      sessionWorkVolume(i.steps),
+    );
+    run(cases, name, 'sessionCapFindings', { session, weeklyM }, (i) =>
+      sessionCapFindings(i.session, i.weeklyM),
+    );
+    run(cases, name, 'trimSessionToCaps', { session, weeklyM }, (i) =>
+      trimSessionToCaps(i.session, i.weeklyM),
+    );
+  }
+
+  const longWeek = (id: string, weeklyKm: number, longKm: number) => {
+    const easy = (weeklyKm - longKm) / 4;
+    return h.dgPlan(id, [
+      h.dgWeek(1, [
+        h.off(1),
+        h.runKm(2, easy, 'easy'),
+        h.runKm(3, easy, 'easy'),
+        h.runKm(4, easy, 'easy'),
+        h.runKm(5, easy, 'easy'),
+        h.off(6),
+        h.runKm(7, longKm),
+      ]),
+    ]);
+  };
+  const slow = longWeek('slow-long', 100, 25);
+  const slowLong = slow.weeks[0].days[6].sessions[0];
+  slow.weeks[0].days[6].sessions[0] = { ...slowLong, targetDurationSec: 25 * 390 };
+  const iSession = () =>
+    sess('interval', [rep(4, leaf('I', { sec: 180 }, 200), jog({ sec: 150 }))]);
+  const threeI = h.dgPlan('three-i', [
+    h.dgWeek(1, [
+      h.off(1),
+      [2, iSession()],
+      h.runKm(3, 10, 'easy'),
+      [4, iSession()],
+      h.runKm(5, 10, 'easy'),
+      [6, iSession()],
+      h.runKm(7, 12),
+    ]),
+  ]);
+  const libraryWeek = h.dgPlan('library-week', [
+    h.dgWeek(1, [
+      h.off(1),
+      [2, danielsWorkout('I-B5', { vdot: 45, weeklyKm: 50 })],
+      h.runKm(3, 8, 'easy'),
+      h.runKm(4, 8, 'easy'),
+      [5, danielsWorkout('T-B3', { vdot: 45, weeklyKm: 50 })],
+      h.runKm(6, 8, 'easy'),
+      h.runKm(7, 16),
+    ]),
+  ]);
+  const planCases: Array<[string, TrainingPlan, number]> = [
+    ['long run 18 km in a 60 km week passes', longWeek('long-60', 60, 18), 18],
+    ['long run 18.01 km in a 60 km week fails', longWeek('long-60-over', 60, 18.01), 18.01],
+    ['long run 20 km in an 80 km week passes', longWeek('long-80', 80, 20), 20],
+    [
+      'long run 21 km in an 80 km week: cap and move the excess',
+      longWeek('long-80-over', 80, 21),
+      21,
+    ],
+    ['slow runner: 25 km at 6:30/km is over 150 min', slow, 25],
+    ['three I sessions in a week', threeI, 12],
+    ['library week (I-B5 + T-B3 at VDOT 45, ~50 km)', libraryWeek, 16],
+  ];
+  for (const [name, plan, km] of planCases) {
+    const ctx = { recentRuns: [{ date: '2026-07-10', distanceM: km * 1000 }] };
+    run(cases, name, 'validateDanielsCaps', { plan }, (i) => validateDanielsCaps(i.plan));
+    run(cases, name, 'repairPlan', { plan, ctx }, (i) => {
+      const out = repairPlan(i.plan, i.ctx);
+      return { ...out, validation: validatePlan(out.plan, i.ctx) };
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

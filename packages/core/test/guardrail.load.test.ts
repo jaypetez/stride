@@ -76,9 +76,22 @@ const spacing = (p: TrainingPlan) => rules(p).filter((r) => SPACING.includes(r))
 
 describe('single-run spike (Frandsen 2025)', () => {
   const history = (km: number) => ({ recentRuns: [{ date: '2026-07-05', distanceM: km * 1000 }] });
-  /** A full week (4 x 40 min easy, ~6 km each) ending in a long run of `km`. */
+  /**
+   * A full week (5 x 85 min easy, ~12.7 km each) ending in a long run of `km`;
+   * the easy volume keeps a 21 km long run within Daniels' 25% cap (PLAN-012).
+   */
   const oneRun = (km: number) =>
-    daniels([week(1, [rest(1), easy(2), easy(3), easy(4), easy(5), easy(6, 30), runKm(7, km)])]);
+    daniels([
+      week(1, [
+        rest(1),
+        easy(2, 85),
+        easy(3, 85),
+        easy(4, 85),
+        easy(5, 85),
+        easy(6, 85),
+        runKm(7, km),
+      ]),
+    ]);
   /** Just one run, so the only baseline is the history. */
   const lone = (km: number) => daniels([week(1, [rest(1), runKm(7, km, 'easy')])]);
 
@@ -128,7 +141,16 @@ describe('single-run spike (Frandsen 2025)', () => {
 
   it('rebuilds the long run gradually after a layoff', () => {
     const weeks = Array.from({ length: 6 }, (_, i) =>
-      week(i + 1, [rest(1), easy(2, 30), easy(4, 30), rest(5), runKm(7, 20)]),
+      // Four 55 min easy runs keep a 12 km long run within Daniels' 30% cap (PLAN-012).
+      week(i + 1, [
+        rest(1),
+        easy(2, 55),
+        easy(3, 55),
+        easy(4, 55),
+        rest(5),
+        easy(6, 55),
+        runKm(7, 12),
+      ]),
     );
     const { plan: p } = repairPlan(daniels(weeks), {
       recentRuns: [{ date: '2026-07-10', distanceM: 8000 }],
@@ -139,7 +161,9 @@ describe('single-run spike (Frandsen 2025)', () => {
     for (let i = 1; i < longs.length; i++) {
       expect(longs[i]).toBeLessThanOrEqual(singleRunLimitM(longs[i - 1]) + 1);
     }
-    expect(longs[0]).toBeLessThanOrEqual(9001);
+    // Week 1 is capped near +10% of the longest recent run (8 km history, ~8.2 km easy days).
+    expect(longs[0]).toBeLessThanOrEqual(9300);
+    expect(longs[5]).toBeGreaterThan(longs[0]);
   });
 
   it('a race is never capped', () => {

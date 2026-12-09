@@ -13,7 +13,9 @@ import type {
 import { addDays, buildPmcSeries, ctlRampCap, isLowReadiness } from '../science/index';
 import {
   type LoadGuardrailContext,
+  repairDanielsCaps,
   repairDanielsLoad,
+  validateDanielsCaps,
   validateDanielsLoad,
 } from './guardrail-daniels';
 import {
@@ -179,6 +181,11 @@ function projectWeekRises(
  * A `methodology: 'daniels'` plan also gets the PLAN-013 load guardrail
  * (single-run spike, hard-day spacing, weekly warnings), whose spacing rule
  * replaces the legacy back-to-back check. Legacy plans are unchanged.
+ *
+ * Every plan also gets Daniels' per-session caps (PLAN-012,
+ * `validateDanielsCaps`): T/I/R/M volume, I/R bouts and recoveries on sessions
+ * with structured `steps`, and the long-run cap on Daniels plans. A plan with
+ * neither steps nor a methodology has no such findings.
  */
 export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {}): PlanValidation {
   const violations: GuardrailViolation[] = [];
@@ -275,6 +282,7 @@ export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {})
   }
 
   if (daniels) violations.push(...validateDanielsLoad(plan, ctx));
+  violations.push(...validateDanielsCaps(plan));
 
   return { valid: !violations.some((v) => v.severity === 'error'), violations, repaired: false };
 }
@@ -409,21 +417,30 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): 
  * (`repairDanielsLoad`: spacing, then single-run spikes) in place of (0)/(1),
  * then (2)-(4); the passes repeat (bounded) until the plan validates, because
  * shrinking an earlier run can lower a later run's spike baseline.
+ *
+ * Daniels' per-session caps (PLAN-012, `repairDanielsCaps`: trim structured
+ * sessions, cap the long run) run first, in every pass for a Daniels plan and
+ * once before the legacy repairs otherwise (a no-op for a plan without steps).
  */
 export function repairPlan(
   plan: TrainingPlan,
   ctx: PlanGuardrailContext = {},
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
-  if (!isDaniels(plan)) return repairLegacy(plan, ctx, false);
+  if (!isDaniels(plan)) {
+    const caps = repairDanielsCaps(plan);
+    const legacy = repairLegacy(caps.plan, ctx, false);
+    return { plan: legacy.plan, fixed: [...caps.fixed, ...legacy.fixed] };
+  }
   const fixed: GuardrailViolation[] = [];
   let current = plan;
   for (let pass = 0; pass < MAX_DANIELS_REPAIR_PASSES; pass++) {
-    const load = repairDanielsLoad(current, ctx);
+    const caps = repairDanielsCaps(current);
+    const load = repairDanielsLoad(caps.plan, ctx);
     const legacy = repairLegacy(load.plan, ctx, true);
-    fixed.push(...load.fixed, ...legacy.fixed);
+    fixed.push(...caps.fixed, ...load.fixed, ...legacy.fixed);
     current = legacy.plan;
     if (validatePlan(current, ctx).valid) break;
-    if (load.fixed.length === 0 && legacy.fixed.length === 0) break;
+    if (caps.fixed.length === 0 && load.fixed.length === 0 && legacy.fixed.length === 0) break;
   }
   return { plan: current, fixed };
 }
