@@ -977,7 +977,8 @@ const ROUTE_TESTS: Record<
       },
       'live: anchors fall back when there is no race; the stored goal is rated': async () => {
         const { app, store } = await seededApp();
-        await store.saveGoal({ distance: '10k', goalTimeSec: 2700 });
+        // The demo anchor is VDOT 40.9 (threshold 3.33 m/s), roughly a 49-50 min 10k, so a 52:30 goal rates realistic.
+        await store.saveGoal({ distance: '10k', goalTimeSec: 3150 });
         const body = (await (await app.request('/predictions')).json()) as any;
         expect(body.source.kind).toBe('anchor');
         expect(body.assessment.rating).toBe('realistic');
