@@ -1,0 +1,586 @@
+# How Stride sets your paces, caps and taper
+
+This is the methods page behind every "why this pace?" link. It says what each
+rule does, which function in `packages/core` computes it, where the rule comes
+from, and how good that evidence is. Every number on this page is either
+computed by the code it links to or quoted from the cited source. The anchors
+(`#vdot`, `#paces`, `#caps`, `#season`, `#taper`, `#predictions`,
+`#adaptation`, `#limits`) are stable: the apps link to them, and
+`scripts/science-docs.test.ts` fails if one disappears.
+
+Worked examples use a runner at **VDOT 50** (about a 19:56 5k).
+
+## Evidence labels
+
+Each rule carries one of these labels.
+
+| Label | Meaning |
+|---|---|
+| **Daniels table** | Taken from a table or explicit rule in *Daniels' Running Formula*. Coaching practice, not a trial. |
+| **Strong** | Consistent findings from large studies or meta-analyses. |
+| **Moderate** | One large study, or several smaller ones that agree. |
+| **Weak** | Small or mixed studies. Stride only warns on these, never blocks. |
+| **Engineering default** | No published source. A value Stride chose to fill a gap. Listed in [the table at the end](#engineering-defaults). |
+
+## Sources
+
+- **DRF4:** Jack Daniels, *Daniels' Running Formula*, 4th ed., Human Kinetics,
+  2022. Chapter and table numbers below refer to this edition (ch. 2, 4, 5, 6,
+  9, 10, 13, 15, 16).
+- Vickers AJ, Vertosick EA. 2016. *BMC Sports Sci Med Rehabil* 8:26.
+  doi:[10.1186/s13102-016-0052-y](https://doi.org/10.1186/s13102-016-0052-y).
+- Tanda G. 2011. *J Hum Sport Exerc* 6:511-520.
+  doi:[10.4100/jhse.2011.63.05](https://doi.org/10.4100/jhse.2011.63.05).
+- Blythe DAJ, Király FJ. 2016. *PLoS One* 11:e0157257.
+- Frandsen et al. 2025 (Garmin-RUNSAFE). *Br J Sports Med* 59:1203-10.
+  doi:[10.1136/bjsports-2024-109380](https://doi.org/10.1136/bjsports-2024-109380).
+- Bosquet L, et al. 2007. *Med Sci Sports Exerc* 39:1358-65.
+- Wang et al. 2023. *PLoS One* 18:e0282838.
+  doi:[10.1371/journal.pone.0282838](https://doi.org/10.1371/journal.pone.0282838).
+- Smyth B, Lawlor A. 2021. *Front Sports Act Living*.
+  doi:[10.3389/fspor.2021.735220](https://doi.org/10.3389/fspor.2021.735220).
+- Fokkema et al. 2020. *Scand J Med Sci Sports* 30:1692-704.
+  doi:[10.1111/sms.13725](https://doi.org/10.1111/sms.13725).
+- Feely et al. 2023. *Front Sports Act Living* 4:1096124.
+  doi:[10.3389/fspor.2022.1096124](https://doi.org/10.3389/fspor.2022.1096124).
+- Stanley J, et al. 2013. *Sports Med* 43:1259-77.
+  doi:[10.1007/s40279-013-0083-4](https://doi.org/10.1007/s40279-013-0083-4).
+- Vesterinen V, et al. 2016. *Med Sci Sports Exerc* 48:1347-54.
+- Scudamore et al. 2018. *J Strength Cond Res* 32:1137-43.
+- Also cited in the code: Nielsen et al. 2014, *J Orthop Sports Phys Ther*
+  44:739-47; Buist et al. 2008; Seiler 2010, *Int J Sports Physiol Perform*
+  5:276-91; Rosenblat et al. 2025; Houmard 1994.
+
+## What is live today
+
+Not every rule below reaches a plan yet. The building blocks are merged and
+tested; the Daniels plan builder that joins them (PLAN-023, PLAN-024) and the
+switch of the CLI, API, MCP and web plans to it (PLAN-026) are still open. Live
+now: race predictions with their 80% range, the current VDOT and its history
+chart, plan progress matching, and the guardrails for any plan marked
+`methodology: 'daniels'`.
+
+<a id="vdot"></a>
+
+## VDOT: your current fitness number
+
+**What the rule is.** VDOT is a "pseudo VO2max" read off a race result. Stride
+uses the Daniels-Gilbert equations: the oxygen cost of running at a speed, and
+the share of VO2max a runner can hold for a race of a given length. VDOT is the
+cost divided by the share
+([`vdotFromEffort`](../../packages/core/src/science/vdot.ts)).
+
+Stride keeps one current VDOT, chosen by
+[`resolveCurrentVdot`](../../packages/core/src/science/vdot-resolver.ts):
+
+1. Races and time trials from the last 112 days that are between 1500 m and
+   44.3 km and between 3.5 and 300 min long. Each is first normalised to sea
+   level and cool weather
+   ([`normalizeVdotForConditions`](../../packages/core/src/science/daniels-adjust.ts)).
+   The highest wins. A slower race never lowers VDOT, and a time trial never
+   lowers a race in the window.
+2. Else the profile VDOT, if it is not older than 112 days.
+3. Else the most recent older source, with the note "make a conservative
+   estimate".
+4. Else an estimate from training runs, flagged as an underestimate.
+
+For a marathon goal, sources shorter than 9.9 km are dropped when a longer one
+exists. A source is `fresh` up to 56 days old, `stale` to 112 days, and
+`expired` after that. A lab VO2max is never an input.
+
+Your profile anchor is updated from races by
+[`recalibrateAnchorsFromRaces`](../../packages/core/src/science/race.ts) with
+the same "highest wins" rule, using confirmed races from the last 56 days. The
+VDOT chart ([`vdotHistory`](../../packages/core/src/science/vdot-history.ts))
+replays the resolver on each evidence day (race, time trial, checkpoint or
+break), so it is a step line that only moves on evidence.
+
+**Worked example.** A 5k in 20:00 gives VDOT 49.8. A 5k in 19:56 gives VDOT 50.
+
+**Sources.** DRF4 ch. 5 (Table 5.1 starts at 1500 m; "it is usually just fine
+to use your highest value"; VDOT is what races say, not a lab test), ch. 2 (one
+bad race does not lower fitness), ch. 16 (for a marathon, use a race of at
+least 10K; with no recent race, make a conservative estimate).
+
+**Evidence.** The equations: Daniels table. The 56/112-day windows, the
+1500 m-44.3 km and 3.5-300 min limits and the 1% GPS tolerance on 10 km:
+engineering defaults.
+
+<a id="paces"></a>
+
+## Training paces
+
+**What the rule is.**
+[`danielsPaces`](../../packages/core/src/science/daniels.ts) turns a VDOT into
+the five Daniels paces: E (easy, a range), M (marathon), T (threshold),
+I (interval) and R (repetition), with the rep splits the book prints. Each pace
+is the speed whose oxygen cost is a fixed share of VDOT: T at 88%, I at 97.5%
+per km (98% per 400 m), the slow end of E at 63%, and the quick end of E at
+0.717 + 0.00028 x VDOT. M is the VDOT marathon prediction plus a small offset
+below VDOT 46 (11 s/km at VDOT 30, falling to 0), because the book's M pace is
+slower than its own race table for slower runners. R per 400 m is the I pace
+per 400 m less 8 s (up to VDOT 47), 7 s (48-49) or 6 s (from 50).
+
+These shares are not Daniels' published method. They are fitted so the output
+reproduces the printed tables, and `packages/core/test/daniels-paces.test.ts`
+checks it against them. VDOT outside 20-85 is clamped and flagged
+`outOfTable`. Below VDOT 30, M pace follows Table 5.3.
+
+A split is left blank where the book leaves it blank, because the rep would be
+too long: an I rep is at most 5 min and an R rep at most 2 min. For example a
+600 m R split is only given from VDOT 56.
+
+**Worked example at VDOT 50.** Paces in min:s, rounded to whole seconds.
+
+| Pace | Per km | Per mile | Splits |
+|---|---|---|---|
+| E | 4:56-5:34 | 7:57-8:57 | |
+| M | 4:31 | 7:16 | |
+| T | 4:15 | 6:51 | 400 m 102 s, 1000 m 4:15 |
+| I | 3:55 | 6:18 | 400 m 94 s, 1000 m 3:55, 1200 m 4:41 |
+| R | | | 200 m 44 s, 300 m 66 s, 400 m 88 s |
+
+The I mile, R 600 m and R 800 m are blank at VDOT 50.
+
+**Altitude.** At altitude
+[`altitudeTrainingPaceAdjust`](../../packages/core/src/science/daniels-adjust.ts)
+slows I by 8.75 s/km (3.5 s per 400 m) and T by 9 s/km at 2100 m and above,
+scaled linearly from nothing at 750 m. E, L, M and R stay the same (run E by
+feel; lengthen R recoveries). At 1500 m the scale is 0.56, so T at VDOT 50
+moves from 4:15 to 4:20 per km.
+
+**Heat.** Heat adjusts target paces with the temperature plus dew point table
+([`heatAdjustmentPct`](../../packages/core/src/science/heat.ts)): no change up
+to 100 °F combined, rising to 10% at 180 °F, and above 180 °F hard running is
+not recommended. Daniels' temperature-only marathon table (DRF4 Table 6.2,
+[`danielsMarathonHeatFactor`](../../packages/core/src/science/daniels-adjust.ts))
+is kept only as a cross-check. No code path applies it.
+
+**Sources.** DRF4 ch. 5, Tables 5.2 and 5.3 (paces, splits); ch. 6 (altitude
+training paces: I 3-4 s per 400 m slower, T 8-10 s/km slower at about
+2100-2250 m). The heat table is the widely used runner's rule of thumb (Mark
+Hadley's chart), not a peer-reviewed model.
+
+**Evidence.** Paces: Daniels table. Scudamore et al. 2018 found T pace well
+supported but I pace possibly slow for recreational runners. Altitude: Daniels
+table, with the 750 m start, the 2100 m reference and the midpoints as
+engineering defaults. Heat: weak.
+
+<a id="caps"></a>
+
+## Session caps and load guardrails
+
+Two sets of checks run on Daniels plans. Errors are repaired in code; warnings
+are only shown.
+
+### Daniels' per-session caps
+
+**What the rule is.**
+[`validateDanielsCaps`](../../packages/core/src/coach/guardrail-daniels.ts)
+checks each structured session against its week's planned distance
+([`danielsVolumeCaps`](../../packages/core/src/coach/guardrail-daniels.ts)),
+and [`repairDanielsCaps`](../../packages/core/src/coach/guardrail-daniels.ts)
+trims what is over: fewer reps first, then shorter reps. Paces never change.
+
+| Work | Cap per session |
+|---|---|
+| Long run | 30% of the week under 64 km/week, else 25%; never over 150 min |
+| M | the lower of 29 km and 20% of the week (30% under 64 km), and at most 110 min |
+| T | the lower of 24 km and 10% of the week, but always at least 20 min steady or 30 min as cruise intervals |
+| I | the lower of 10 km and 8% of the week; at most 2 sessions with I a week |
+| R | the lower of 8 km and 5% of the week |
+| I and R in one session | each at most half its own cap |
+| I bout | at most 5 min; recovery no longer than the rep |
+| R bout | at most 2 min; recovery at least 2 x the rep's time, or the same distance |
+| E run | at least 30 min (a warning) |
+
+Time-based I work ("H") counts 5 min as 1 mile. Bout lengths and recoveries
+get 10% slack. An R step of 30 s or less is a stride and does not count.
+
+**Worked example.** In a 50 km week the long run may be 15 km, M 15 km, T 5 km,
+I 4 km and R 2.5 km. In an 80 km week: long run 20 km, M 16 km, T 8 km, I 6.4 km,
+R 4 km.
+
+**Sources.** DRF4 ch. 4 (caps, bout limits, recoveries) and ch. 16.
+
+**Evidence.** Daniels table. The 10% slack, the 30 s stride cut-off and the
+rounding slack are engineering defaults.
+
+### Load guardrails
+
+**What the rule is.**
+[`validateDanielsLoad`](../../packages/core/src/coach/guardrail-daniels.ts)
+and [`repairDanielsLoad`](../../packages/core/src/coach/guardrail-daniels.ts):
+
+- **Single-run spike (error).** No run may be more than 10% longer than the
+  longest run of the previous 30 days. When 10% is under 1 km, +1 km is still
+  allowed. A 16 km longest run allows 17.6 km; a 4.2 km one allows 5.2 km. Race
+  sessions are never capped. Repair: shorten the run.
+- **Hard-day spacing (error).** At least 48 h between two I/R sessions, at
+  least 24 h after an M/T session before the next hard one, and no long run the
+  day after a quality session. A long run over 90 min counts as hard. Daniels'
+  race-week pattern (I one day, T the next) is the only allowed back-to-back
+  pair. Repair: turn the later session into an easy run.
+- **Two-week volume (warning).** Two weeks' running at most 1.30 x the two
+  weeks before.
+- **Deload cadence (warning).** At most 3 loading weeks in a row; a deload week
+  is at least 15% below the streak's highest week.
+- **Easy share (warning).** At least 70% of a week's running time easy.
+
+ACWR is never used to fail or repair a plan.
+
+**Sources.** Frandsen et al. 2025 (588,071 sessions): weekly ratios and ACWR
+showed no positive link with injury, while one run more than 10% longer than
+the 30-day longest raised injury hazard (HRR 1.64 for +10-30%, 2.28 above
++100%). Buist et al. 2008 (n = 532): the 10% weekly rule did not prevent
+injury. Stanley et al. 2013: about 48 h of parasympathetic recovery after
+high-intensity work, about 24 h after threshold work. Nielsen et al. 2014:
+over 30% progression in 2 weeks, HR 1.59, p = 0.07. Seiler 2010 and Rosenblat
+et al. 2025 for the easy share.
+
+**Evidence.** Spike and spacing: moderate. Two-week volume and easy share:
+weak. Deload cadence and the 90 min hard long run: engineering defaults.
+
+<a id="season"></a>
+
+## Season: phases, weekly distance and workouts
+
+**What the rule is.**
+[`allocateDanielsPhases`](../../packages/core/src/coach/season.ts) splits a
+season into Daniels' four phases: I (foundation), II (early quality),
+III (transition, the hardest) and IV (final quality). It walks the book's
+priority list, so a short season keeps the most important weeks: 6 weeks are
+3 x I and 3 x IV; 12 weeks are 3 of each; 18 weeks are 4, 4, 6, 4; 24 weeks are
+6 of each. Six weeks of regular running permit skipping phase I. Three recent
+demanding weeks on top of that permit starting in phase III. A break of 4 weeks
+or more forces at least 4 weeks of phase I back in
+([`danielsEntryOptions`](../../packages/core/src/coach/season.ts)).
+
+Weekly distance does not follow a 10% rule. It holds a level for 3 weeks (or 4,
+if chosen) and then steps up by 1.6 km per weekly run, at most 16 km
+([`progressWeeklyKm`](../../packages/core/src/coach/season.ts)). Phase II stays
+within 16 km of the end of phase I. Marathon weeks vary between 80% and 100% of
+peak ([`marathonWeeklyKmRange`](../../packages/core/src/coach/season.ts)).
+
+**Worked example.** A 12-week skeleton
+([`seasonSkeleton`](../../packages/core/src/coach/season.ts)) starting at
+40 km with 5 runs a week and a 64 km peak: the step is 8 km, giving
+phase I 40, 40, 40; phase II 48, 48, 48; phase III 56, 56, 56; phase IV 64, 64,
+64 km. The taper then cuts the last weeks (see [taper](#taper)).
+
+**The week.** [`weekTemplate`](../../packages/core/src/coach/week-template.ts)
+places the long run, the quality days and the easy days in the days you can
+run. It gives 1 quality session for up to 3 runs a week, 2 for 4-6 and 3 for 7,
+and at most 2 for a marathon (Daniels' 2Q programme). It applies the spacing
+rules above and keeps at least one rest day. Strides (6-8 x 15-20 s, on at
+least two easy days) start in week 4 of phase I. An easy day is at least
+30 min, or it is a day off.
+
+**The workouts.**
+[`danielsWorkout`](../../packages/core/src/coach/workouts.ts) fills each
+quality slot from a fixed library transcribed from DRF4 Tables 4.1-4.4 (M, T,
+I and R sessions by weekly distance) and the chapter's combination workouts.
+The model may pick a library workout but never invents one. Where the book
+gives a range of reps, a runner in the lower half of the weekly-distance
+bracket gets the lower number. An I rep that would take over 5 min switches to
+its time version; an R rep that would take over 2 min is not offered.
+[`describeSteps`](../../packages/core/src/coach/steps.ts) writes sessions in
+Daniels' notation, and
+[`danielsPoints`](../../packages/core/src/coach/steps.ts) scores them per
+minute: E 0.2, M 0.4, T 0.6, I 1.0, R 1.5.
+
+**Sources.** DRF4 ch. 10 (Figure 10.2 priorities, phase skipping), ch. 4 and
+13 (hold then step), ch. 16 (marathon), ch. 4 (Tables 4.1-4.4, Figure 4.5
+points).
+
+**Evidence.** Daniels table. Quality sessions per run day, the level band,
+the over-24-week rule and the template tie-breaks are engineering defaults.
+
+<a id="taper"></a>
+
+## Taper and race week
+
+**What the rule is.**
+[`applyTaper`](../../packages/core/src/coach/taper.ts) cuts the last weeks
+before the goal race. Length
+([`taperLengthDays`](../../packages/core/src/coach/taper.ts)): 7 days for a 5k,
+10 for a 10k, 14 for a half, and for a marathon 21 days after a block of
+12 weeks or more, else 14. Never more than 21 days.
+
+Weekly volume cuts against the mean of the last 2 non-deload weeks
+([`taperWeekCuts`](../../packages/core/src/coach/taper.ts)):
+
+| Taper weeks | Cuts, race week last |
+|---|---|
+| 1 | 50% |
+| 2 | 40%, 60% |
+| 3 | 25%, 45%, 60% |
+
+A partial first week spreads its cut over the whole week. Each taper week is at
+least 5% below the one before. Quality sessions keep their paces and lose
+40-60% of their work. Runs are shortened, not removed: at least 80% of the
+usual number of runs stays. Before an important 5k or 10k, the long run is at
+most 90 min in each of the last 4 weeks.
+
+**Race week** ([`raceWeek`](../../packages/core/src/coach/taper.ts)):
+
+- **Marathon:** 90 min E (7 days out), 60 min E, then
+  2 mi E + 5 x 800 m T with 2 min recovery + 1 mi E (5 days out), 50 min E,
+  35 min E, rest, 25 min E, race.
+- **Half (and 15K-30K):** two-thirds of the normal long run 6 days out, rest,
+  3 x 1 mile T with 2 min recovery 4 days out before a goal race (3 days out
+  otherwise), then short E runs.
+- **5k and 10k:** 3 x 1 mile T with 2 min recovery 4 days out before a goal
+  race (3 days out otherwise), then short E runs.
+
+A goal race gets 3 easy days before it, an ordinary race 2
+([`easyDaysBeforeRace`](../../packages/core/src/science/daniels-adjust.ts)).
+[`validateDanielsTaper`](../../packages/core/src/coach/guardrail-taper.ts)
+fails a taper whose mean cut is outside 30-70%, that is longer than 21 days or
+that is not strictly progressive.
+
+**Sources.** Bosquet et al. 2007 (about 2 weeks, volume cut 41-60%, intensity
+and frequency kept). Wang et al. 2023 (endurance only: 8-14 days best,
+progressive beats step). Smyth & Lawlor 2021 (158,117 marathoners: a strict
+3-week taper was about 5.5 min faster). Houmard 1994 (a 7-day taper improved
+5 km). DRF4 ch. 13 (5k/10k race week and long-run cap), ch. 15 (half), ch. 16
+(marathon), ch. 11, 13, 16 (easy days before a race).
+
+**Evidence.** Cut size and intensity kept: strong (meta-analyses). Marathon
+3 weeks: moderate (one large observational study). 5k, 10k and half lengths:
+weak, chosen inside the meta-analysis band. Race-week sessions: Daniels table.
+The exact weekly cuts, the race-week E minutes for 5k to half and most
+smoothing rules are engineering defaults.
+
+<a id="predictions"></a>
+
+## Race predictions and the marathon range
+
+**What the rule is.**
+[`predictRaces`](../../packages/core/src/science/predictions.ts) estimates
+5k, 10k, half and marathon times from your most recent race in the last 120
+days, or from your profile VDOT. Each distance gets a median and an 80% range
+from [`fusePredictions`](../../packages/core/src/science/marathon.ts).
+
+- **Up to the half:** the VDOT time and the Riegel time
+  (T2 = T1 x (D2/D1)^1.06) are combined. Riegel uses your own exponent when two
+  or more recent races allow
+  ([`individualRiegelExponent`](../../packages/core/src/science/marathon.ts)).
+- **Marathon:** the VDOT time is shown only as the optimistic bound, not used
+  in the estimate. The estimate combines Riegel with your own exponent (or 1.08
+  with fewer than 2 races), Vickers model 1 (one race plus weekly mileage),
+  Vickers model 2 (two races plus mileage) and Tanda (8-week weekly km and mean
+  training pace, used only within 30-150 km/week and 2:45-3:40 results)
+  ([`vickersModel1`](../../packages/core/src/science/marathon.ts),
+  [`vickersModel2`](../../packages/core/src/science/marathon.ts),
+  [`tandaMarathon`](../../packages/core/src/science/marathon.ts)).
+
+Your own exponent is the slope of log time on log distance over races in the
+last 183 days, clamped to 1.02-1.20, then pulled toward 1.08 with the weight
+of 2 races. The estimates are combined in log time, weighted by their spread,
+with an assumed 0.5 correlation between their errors. The range is the median
+x exp(+/-1.28 sigma). It widens by 0.5% per month of source age, and by a
+further 2% for a first marathon or under 40 km a week.
+
+Marathon training pace
+([`marathonTrainingPaceSecPerKm`](../../packages/core/src/science/marathon.ts))
+is Daniels M, except that under 80 km a week it is never faster than the
+Vickers model 1 pace.
+
+**Worked example at VDOT 50.** VDOT equivalents: 5k 19:56, 10k 41:20, half
+1:31:31, marathon 3:10:40. From that 41:20 10k at 40 km a week, Vickers
+model 1 predicts 3:29:59, about 19 min slower than the VDOT time. Daniels M is
+4:31 per km; at 40 km a week Stride trains M at 4:59 per km instead.
+
+The goal rating ([`assessGoal`](../../packages/core/src/science/predictions.ts))
+compares the VDOT your goal needs with the VDOT of the predicted median:
+within 2% is realistic, within 6% a stretch, beyond that unrealistic.
+
+**Sources.** Vickers & Vertosick 2016 (n = 2,303: Riegel was about 10 min too
+fast at the marathon for half of runners; model coefficients from their
+paper). Tanda 2011. Blythe & Király 2016 (individual exponents; population
+median 1.12, elite about 1.08). DRF4 ch. 5 (Table 5.2 M is slower than the race
+table below VDOT 46) and ch. 16 (marathon plans start 2-3 VDOT below goal).
+
+**Evidence.** The models: moderate. The spreads (3% near the source distance,
+6% further, 6.5% for Vickers, 3% for Tanda), the 0.5 correlation, the 2.5%
+floor, the prior and its weight, the extra 2% and the 80 km rule are
+engineering defaults. The 80% range has been checked only against the two
+demo races, each predicted from the other: both fell inside (see
+`packages/core/test/predictions.test.ts`). Two cases say nothing about whether
+the range really covers 80% of runners.
+
+The forward band on the VDOT chart
+([`vdotPredictionBand`](../../packages/core/src/science/vdot-history.ts))
+holds the median flat to race day, assumes no training gain, and widens by the
+same 0.5% per month.
+
+<a id="adaptation"></a>
+
+## Adapting to breaks, races and what you ran
+
+**What the rule is.**
+
+- **Breaks.** After 6 or more days with no logged training, VDOT is multiplied
+  by the Table 9.1 factor
+  ([`detrainingFactor`](../../packages/core/src/science/daniels-adjust.ts)):
+  no change up to 5 days, then 0.3% a day down to 80% at 72 days, or 0.15% a
+  day down to 90% with leg-based cross-training. 14 days off: 0.973 (0.986 with
+  cross-training); 28 days: 0.931 (0.965); 42 days: 0.889 (0.944). VDOT 50
+  after 28 days off becomes 46.6. The resolver applies the factor, and the
+  anchor only counts a break once it has ended. A weight change during the
+  break scales VDOT by old weight / new weight
+  ([`weightAdjustedVdot`](../../packages/core/src/science/daniels-adjust.ts)).
+- **Coming back.** [`returnToRunPlan`](../../packages/core/src/science/daniels-adjust.ts)
+  follows Table 9.2: all E running, as long as the break. After up to 5 days,
+  5 days at up to 100% of your old weekly distance. After 6-28 days, half the
+  time at 50% then half at 75%. After 29-56 days, thirds at 33%, 50% and
+  75% plus strides. After more than 8 weeks, five 3-week blocks at 33%, 50%,
+  70%, 85% and 100%, each with a weekly cap (48, 64, 97, 121, 145 km). From
+  50 km a week, 14 days off means 7 days at 25 km/week and 7 at 37.5 km/week.
+- **Races.** One easy day per 3 km raced after a race
+  ([`easyDaysAfterRace`](../../packages/core/src/science/daniels-adjust.ts)):
+  5k 2, 10k 3, half 7, marathon 14. A new best race raises VDOT; a slower one
+  never lowers it (see [VDOT](#vdot)).
+- **Altitude races.** [`altitudeRaceAdjustmentSec`](../../packages/core/src/science/daniels-adjust.ts)
+  follows Table 6.1 for acclimatised runners: a 20 min sea-level race takes
+  51 s longer at 2000 m. Races of 800 m or less are not slowed.
+- **What you ran.** [`matchPlan`](../../packages/core/src/coach/matching.ts)
+  matches runs to planned sessions on the same day or one day either side. A
+  session is `completed` at 80% of its planned distance or time at its
+  planned intensity or harder, `partial` from 40%, and `missed` when its day
+  ends with no match.
+
+**Not built yet.** Missed-day, illness and low-readiness handling (PLAN-033),
+VDOT checkpoints every third week (PLAN-032) and re-planning the remaining
+weeks (PLAN-031) are open. They are planned on Feely et al. 2023 (509,979
+marathons: a 7-13 day disruption cost about 4.25%, more when 3-7 weeks out)
+and Vesterinen et al. 2016 (readiness-guided training; meta-analyses show
+fewer hard sessions but no clear superiority), with the rule "defer, never add load". Fokkema et al.
+2020 (longest run under 25 km cost about 13.4 min against 30-35 km) is the
+planned basis for marathon long runs (PLAN-024).
+
+**Sources.** DRF4 ch. 9 (Tables 9.1 and 9.2, Figure 9.2), ch. 6 (Table 6.1),
+ch. 8, 13, 15, 16 (easy days after races).
+
+**Evidence.** Breaks, return and races: Daniels table. Matching thresholds:
+engineering defaults.
+
+<a id="limits"></a>
+
+## Limits
+
+- **VDOT is not VO2max.** It assumes one running economy and one curve for how
+  long a share of VO2max can be held. Two runners with the same VDOT can have
+  different lab values (DRF4 ch. 5).
+- **The curves come from trained runners.** They fit well-trained athletes
+  best. Scudamore et al. found T pace well supported at all levels, but I pace
+  may be slower than pace at VO2max for recreational runners.
+- **VDOT marathon predictions are optimistic.** Most non-elite runners run
+  slower than their VDOT marathon (Vickers & Vertosick 2016). That is why
+  Stride shows a range and treats the VDOT time as the fast bound.
+- **Low-VDOT paces were revised.** In 2019 Daniels' team changed the online
+  V.O2 calculator's paces below VDOT 39. Stride follows the printed 4th-edition
+  tables, so at the low end its paces can differ from the app by a few seconds.
+- **Heat and altitude models are narrow.** Table 6.1 covers 5-30 min races at
+  1000-2250 m for acclimatised runners. Outside that Stride extrapolates (race
+  length) or clamps (altitude) and flags the result. The heat table is a rule of thumb built on temperature and dew
+  point only.
+- **The tables are transcribed.** Daniels' tables were copied into code from
+  page images. The human check against a printed copy (PLAN-006, recorded in
+  `docs/science/daniels-verification.md`) is still open, so treat every
+  "Daniels table" value as unverified until that page exists.
+- **The prediction range is barely tested.** See [predictions](#predictions).
+- **One VDOT fits one distance best.** Using the highest VDOT overstates
+  fitness at your weaker distances.
+
+<a id="engineering-defaults"></a>
+
+## Engineering defaults
+
+Every value in `packages/core` marked "engineering default". None has a
+published source; each was chosen to fill a gap and may be tuned.
+`scripts/science-docs.test.ts` checks that each constant is listed here and
+that its value matches the code.
+
+| Constant | Value | Where | What it does |
+|---|---|---|---|
+| `VDOT_MAX_DISTANCE_M` | 44,300 m | vdot-resolver.ts | Longest effort that gives a VDOT (marathon + 5% GPS) |
+| `VDOT_MIN_DURATION_SEC` | 210 s | vdot-resolver.ts | Shortest effort that gives a VDOT (3.5 min) |
+| `VDOT_MAX_DURATION_SEC` | 18,000 s | vdot-resolver.ts | Longest effort that gives a VDOT (300 min) |
+| `VDOT_FRESH_MAX_DAYS` | 56 days | vdot-resolver.ts | A source is fresh up to this age |
+| `VDOT_STALE_MAX_DAYS` | 112 days | vdot-resolver.ts | A source is stale up to this age, then expired |
+| `VDOT_MARATHON_SOURCE_MIN_M` | 9,900 m | vdot-resolver.ts | Shortest source for a marathon goal (10 km less 1%) |
+| (no constant) | any training | vdot-resolver.ts | Cross-training days end a break (the series has no sport) |
+| `VDOT_HISTORY_MAX_WEEKS` | 104 weeks | vdot-history.ts | Longest VDOT history window |
+| `ALTITUDE_THRESHOLD_M` | 750 m | daniels-adjust.ts | No altitude cost at or below this |
+| (no constant) | linear from 0 s | daniels-adjust.ts | Altitude cost for races under 5 min |
+| `ALTITUDE_TRAINING_REFERENCE_M` | 2,100 m | daniels-adjust.ts | Full altitude pace adjustment from here |
+| `ALTITUDE_I_PACE_SEC_PER_KM` | 8.75 s/km | daniels-adjust.ts | I pace at altitude (midpoint of 3-4 s per 400 m) |
+| `ALTITUDE_T_PACE_SEC_PER_KM` | 9 s/km | daniels-adjust.ts | T pace at altitude (midpoint of 8-10 s/km) |
+| `NORMALIZE_DEFAULT_DISTANCE_M` | 10,000 m | daniels-adjust.ts | Race distance assumed when normalising a VDOT |
+| (no constant) | last third | daniels-adjust.ts | Strides only in the last third of a 29-56 day return |
+| `INDIVIDUAL_RIEGEL_PRIOR` | 1.08 | marathon.ts | Exponent your own is pulled toward |
+| `INDIVIDUAL_RIEGEL_PRIOR_WEIGHT` | 2 races | marathon.ts | Weight of that prior |
+| `INDIVIDUAL_RIEGEL_MIN` | 1.02 | marathon.ts | Lowest fitted exponent |
+| `INDIVIDUAL_RIEGEL_MAX` | 1.2 | marathon.ts | Highest fitted exponent |
+| `INDIVIDUAL_RIEGEL_WINDOW_DAYS` | 183 days | marathon.ts | Races older than this do not feed the exponent |
+| `FUSION_SD_NEAR_RACE` | 3% | marathon.ts | Spread of a time scaled within 2x the source distance |
+| `FUSION_SD_FAR_RIEGEL` | 6% | marathon.ts | Spread beyond 2x the source distance |
+| `FUSION_SD_VICKERS` | 6.5% | marathon.ts | Spread of a Vickers model |
+| `FUSION_SD_TANDA` | 3% | marathon.ts | Spread of Tanda in its range |
+| `FUSION_SD_PER_MONTH` | 0.5% | marathon.ts | Added spread per month of source age |
+| `FUSION_CORRELATION` | 0.5 | marathon.ts | Assumed correlation between estimators |
+| `FUSION_SD_FLOOR` | 2.5% | marathon.ts | Narrowest spread the range may claim |
+| `FUSION_SD_INEXPERIENCE` | 2% | marathon.ts | Added for a first marathon or low volume |
+| `FUSION_LOW_VOLUME_KM` | 40 km/week | marathon.ts | Low volume for the line above |
+| `MARATHON_PACE_VOLUME_KM` | 80 km/week | marathon.ts | Below this, M pace is never faster than Vickers |
+| `MARATHON_MIN_COUNT_M` | 40,000 m | predictions.ts | A race this long counts as a completed marathon |
+| `VICKERS_PAIR_MIN_RATIO` | 1.5 | predictions.ts | Two races this far apart in distance for Vickers model 2 |
+| `SINGLE_RUN_SPIKE_FLOOR_M` | 1,000 m | guardrail-daniels.ts | Always allow +1 km over the 30-day longest |
+| `SINGLE_RUN_SPIKE_TOLERANCE_M` | 1 m | guardrail-daniels.ts | Rounding slack on the spike limit |
+| `HARD_LONG_RUN_MIN_SEC` | 5,400 s | guardrail-daniels.ts | A long run over 90 min counts as hard |
+| `DELOAD_MIN_DROP` | 15% | guardrail-daniels.ts | A deload week is at least this far below the streak's top |
+| `MAX_CONSECUTIVE_LOADING_WEEKS` | 3 weeks | guardrail-daniels.ts | Loading weeks before a deload |
+| `BOUT_TOLERANCE` | 10% | guardrail-daniels.ts | Slack on bout lengths and recoveries |
+| `STRIDE_MAX_SEC` | 30 s | guardrail-daniels.ts | An R step this short is a stride |
+| `CAP_TOLERANCE_M` | 1 m | guardrail-daniels.ts | Rounding slack on volume caps |
+| `LONG_CAP_MARGIN_M` | 5 m | guardrail-daniels.ts | Repairs cap the long run this far under its limit |
+| `LONG_EXCESS_MAX_GROWTH` | 25% | guardrail-daniels.ts | Most an easy run grows to absorb a capped long run |
+| `TAPER_GUARDRAIL_MIN_MEAN_CUT` | 30% | guardrail-taper.ts | A smaller mean cut is no taper |
+| `TAPER_GUARDRAIL_MAX_MEAN_CUT` | 70% | guardrail-taper.ts | A larger mean cut detrains |
+| `TAPER_LENGTH_DAYS` | 5k 7, 10k 10, half 14 days | taper.ts | Taper length below the marathon |
+| `MARATHON_LONG_BLOCK_MIN_WEEKS` | 12 weeks | taper.ts | Block length that earns the 3-week marathon taper |
+| `TAPER_WEEKLY_CUTS` | 50%; 40/60%; 25/45/60% | taper.ts | Weekly cuts for 1, 2 and 3 taper weeks |
+| `TAPER_MIN_RUN_FREQUENCY` | 80% | taper.ts | Share of usual runs kept |
+| `TAPER_REFERENCE_WEEKS` | 2 weeks | taper.ts | Weeks averaged for the reference volume |
+| `TAPER_MIN_STEP_CUT` | 5% | taper.ts | Each taper week this far below the last |
+| `TAPER_LONG_SHARE_MAX` | 40% | taper.ts | Long run's most of a taper week's minutes |
+| `TAPER_MIN_RUN_MIN` | 10 min | taper.ts | A shortened taper run never goes below this |
+| `RACE_WEEK_Q_MAX_SHARE` | 50% | taper.ts | Race-week quality session's most of the week |
+| `RACE_WEEK_Q_MIN_EASY_FRACTION` | 25% | taper.ts | Its warm-up and cool-down shrink no further |
+| `RACE_WEEK_MIN_RUNS` | 3 runs | taper.ts | Runs kept in race week besides the race |
+| `RACE_WEEK_Q_WARMUP_MI` | 2 mi | taper.ts | Race-week Q warm-up below the marathon (borrowed from ch. 16) |
+| `RACE_WEEK_Q_COOLDOWN_MI` | 1 mi | taper.ts | Race-week Q cool-down below the marathon |
+| `TAPER_CLASS_MAX_M` | 7.5 km, 15 km, 30 km | taper.ts | Custom distances classed as 5k, 10k, half |
+| `HALF_RACE_WEEK_E_MINUTES` | 40, 30, 20 | taper.ts | Relative minutes of the half's race-week E days |
+| `SHORT_RACE_WEEK_E_MINUTES` | 50, 40, 30, 20 | taper.ts | Relative minutes of the 5k/10k race-week E days |
+| (no constant) | midpoints | taper.ts | Marathon race week: 35 min (30-40), rest (0-20), 25 min (20-30) |
+| `TAPER_REP_CUT_TOLERANCE` | 10% | taper.ts | How far dropping whole reps may miss the asked cut |
+| `TAPER_CAP_PASSES` | 12 | taper.ts | Rounds of the taper cap pass |
+| `TAPER_LONG_CAP_MARGIN_M` | 5 m | taper.ts | Taper long run capped this far under its limit |
+| `TAPER_FIXED_SHARE_MAX` | 44% | taper.ts | No quality session over this share of a taper week |
+| (no constant) | first phase used | season.ts | Weeks over 24 extend the first phase |
+| `LEVEL_BAND_STEP_FRACTION` | 0.5 | season.ts | Weeks within half a step count as one held level |
+| `MAX_RUNS_PER_WEEK` | 14 | season.ts | Most runs a week the step rule accepts |
+| (no constant) | start + 16 km | season.ts | Phase II cap when phase I is skipped |
+| (no constant) | 1, 2 or 3 | week-template.ts | Quality sessions for up to 3, 4-6 and 7 runs a week |
+| `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side |
+| `COMPLETED_MIN_RATIO` | 80% | matching.ts | Share of plan that counts as completed |
+| `PARTIAL_MIN_RATIO` | 40% | matching.ts | Share of plan that counts as partial |
+| `QUALITY_SHARE_MIN` | 10% | matching.ts | Time above easy that makes a run moderate or hard |
+| `PARTIAL_CREDIT` | 0.5 | matching.ts | Adherence credit for a partial session |
+| `STEP_LEVEL` | E easy, M/T moderate, I/R hard | matching.ts | Intensity ladder for matching |
+| `GLYPH_MAX_GAP_SHARE` | 50% | plan-visuals.ts | Gaps in a workout glyph take at most half its width |
+| `CAP_AT_FRACTION` | 90% | plan-visuals.ts | A session this close to a cap is drawn "at" the cap |
+| `LADDER_TICK_SEC` | 30 s | plan-visuals.ts | Pace ladder tick spacing |
