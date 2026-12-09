@@ -1,5 +1,6 @@
 import { AthleteProfile, RaceGoal } from '@stride/schemas';
 import { DEMO_PROFILE, demoGoal, demoHistory } from './fixtures';
+import { toDailyLoads } from './science/pmc';
 import {
   assessGoal,
   type GoalAssessment,
@@ -11,7 +12,7 @@ import { detectRaceResults } from './science/race';
 import type { LocalStore } from './store/index';
 
 /**
- * The race-predictions view (RACE-014) every surface shows: the predictions,
+ * The race-predictions view (RACE-014, ranges PLAN-005) every surface shows: the predictions,
  * the goal they are rated against and its assessment. CLI, API, MCP and web all
  * render this one object, so they can never disagree.
  */
@@ -38,24 +39,34 @@ export function racePredictionsView(
 
 /** The demo view: races detected in the bundled history, plus the demo goal with a goal time. */
 export function demoRacePredictionsView(nowIso: string): RacePredictionsView {
-  const raceResults = detectRaceResults(demoHistory(), { profile: DEMO_PROFILE }, nowIso);
+  const history = demoHistory();
+  const raceResults = detectRaceResults(history, { profile: DEMO_PROFILE }, nowIso);
+  const dailyLoads = toDailyLoads(history, DEMO_PROFILE);
   const goal = RaceGoal.parse({ ...demoGoal(nowIso), goalTimeSec: DEMO_GOAL_TIME_SEC });
-  return racePredictionsView({ profile: DEMO_PROFILE, raceResults, goal, asOfDate: nowIso });
+  return racePredictionsView({
+    profile: DEMO_PROFILE,
+    raceResults,
+    dailyLoads,
+    goal,
+    asOfDate: nowIso,
+  });
 }
 
-/** The live view from the local store: profile, resolved race results (overrides win) and goal. */
+/** The live view from the local store: profile, resolved race results (overrides win), daily loads and goal. */
 export async function loadRacePredictionsView(
   store: LocalStore,
   asOfDate: string,
 ): Promise<RacePredictionsView> {
-  const [profile, raceResults, goal] = await Promise.all([
+  const [profile, raceResults, goal, dailyLoads] = await Promise.all([
     store.loadProfile(),
     store.loadResolvedRaceResults(),
     store.loadGoal(),
+    store.loadDailyLoads(),
   ]);
   return racePredictionsView({
     profile: profile ?? AthleteProfile.parse({}),
     raceResults,
+    dailyLoads,
     goal,
     asOfDate,
   });

@@ -12,6 +12,7 @@ export * from './dates';
 export * from './efficiency';
 export * from './heat';
 export * from './load';
+export * from './marathon';
 export * from './pacing';
 export * from './pmc';
 export * from './polyline';

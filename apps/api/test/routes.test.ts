@@ -963,7 +963,7 @@ const ROUTE_TESTS: Record<
         }
         expect(body.assessment).toMatchObject({
           rating: 'stretch',
-          gapSec: 80,
+          gapSec: 69,
           requiredVdot: 49.1,
         });
       },

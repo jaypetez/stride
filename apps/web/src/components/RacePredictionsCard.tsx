@@ -17,8 +17,8 @@ const RATING_TONE: Record<GoalRating, StatTone> = {
 };
 
 /**
- * Race predictions (RACE-014): Daniels VDOT estimates with a Riegel
- * cross-check, the source effort, confidence, and the goal-time gauge. Every
+ * Race predictions (RACE-014): the fused estimate with its 80% range
+ * (PLAN-005), the Daniels VDOT and Riegel times behind it, the source effort, confidence, and the goal-time gauge. Every
  * number comes from core; when there is not enough data the card shows core's
  * reason instead of numbers.
  */
@@ -66,7 +66,9 @@ export function RacePredictionsCard({ demo }: { demo: boolean }) {
             <thead>
               <tr>
                 <th>Distance</th>
-                <th className="num">VDOT estimate</th>
+                <th className="num">Estimate</th>
+                <th className="num">80% range</th>
+                <th className="num">VDOT</th>
                 <th className="num">Riegel</th>
                 <th>Confidence</th>
               </tr>
@@ -75,6 +77,12 @@ export function RacePredictionsCard({ demo }: { demo: boolean }) {
               {data.predictions.map((p) => (
                 <tr key={p.distance}>
                   <td className="name">{p.label}</td>
+                  <td className="num">{formatRaceTime(p.range?.medianSec ?? p.vdotTimeSec)}</td>
+                  <td className="num">
+                    {p.range
+                      ? `${formatRaceTime(p.range.lowSec)}–${formatRaceTime(p.range.highSec)}`
+                      : '—'}
+                  </td>
                   <td className="num">{formatRaceTime(p.vdotTimeSec)}</td>
                   <td className="num">{formatRaceTime(p.riegelTimeSec)}</td>
                   <td className="confidence">{p.confidenceLevel}</td>

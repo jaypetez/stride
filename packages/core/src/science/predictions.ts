@@ -1,5 +1,26 @@
-import type { AthleteProfile, RaceGoal, RaceResult } from '@stride/schemas';
+import type { AthleteProfile, DailyLoad, RaceGoal, RaceResult } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from './dates';
+import {
+  ageSd,
+  FUSION_LOW_VOLUME_KM,
+  FUSION_SD_FAR_RIEGEL,
+  FUSION_SD_INEXPERIENCE,
+  FUSION_SD_NEAR_RACE,
+  FUSION_SD_TANDA,
+  FUSION_SD_VICKERS,
+  type FusedRange,
+  fusePredictions,
+  INDIVIDUAL_RIEGEL_PRIOR,
+  INDIVIDUAL_RIEGEL_WINDOW_DAYS,
+  individualRiegelExponent,
+  MARATHON_M,
+  type MaximalEffort,
+  milesPerWeek,
+  tandaMarathon,
+  trainingVolume,
+  vickersModel1,
+  vickersModel2,
+} from './marathon';
 import { currentAnchorVdot } from './race';
 import { predictRaceTimeSec, vdotFromEffort } from './vdot';
 
@@ -37,10 +58,23 @@ import { predictRaceTimeSec, vdotFromEffort } from './vdot';
  *   0.75 for an anchor.
  * - level: `high` ≥ 0.75, `medium` ≥ 0.5, else `low`.
  *
+ * **Range (PLAN-005):** every distance also gets `estimators[]` and a fused
+ * `range` (median + 80% interval, `fusePredictions` in `./marathon`). Up to
+ * the half, the VDOT and Riegel times are fused (3% SD within 2x the source
+ * distance, else 6%, +0.5%/month of source age); Riegel uses the runner's
+ * individual exponent when ≥ 2 recent races allow, else 1.06. For the
+ * marathon, raw Riegel 1.06 is never used: Riegel takes the individual
+ * exponent (or its 1.08 prior), Vickers Model 1/2 and Tanda add training
+ * volume from `dailyLoads`, and the VDOT time is reported only as the
+ * optimistic bound. `assessGoal` rates the goal against the fused median.
+ *
  * Times are whole seconds; VDOT is 1 decimal.
  */
 
-/** Riegel's fatigue exponent: T2 = T1 × (D2 / D1)^1.06. */
+/**
+ * Riegel's fatigue exponent: T2 = T1 × (D2 / D1)^1.06. Since PLAN-005 only the
+ * population default up to the half marathon; never used for the marathon.
+ */
 export const RIEGEL_EXPONENT = 1.06;
 /** Races older than this (days before `asOfDate`) are not used as the source. */
 export const PREDICTION_RACE_WINDOW_DAYS = 120;
@@ -101,7 +135,27 @@ export interface PredictionContext {
   raceResults?: PredictionRace[];
   /** Reference day (YYYY-MM-DD or ISO). */
   asOfDate: string;
+  /** Durable daily-load series: weekly volume and pace for Vickers and Tanda (PLAN-005). */
+  dailyLoads?: readonly DailyLoad[];
 }
+
+export type EstimatorId = 'vdot' | 'riegel' | 'vickers1' | 'vickers2' | 'tanda';
+
+/** One model's estimate for a distance (PLAN-005). */
+export interface PredictionEstimator {
+  id: EstimatorId;
+  /** Whole seconds. */
+  timeSec: number;
+  /** `fused` feeds the range; `optimistic-bound` (marathon VDOT) is shown, not fused. */
+  role: 'fused' | 'optimistic-bound';
+  /** Relative SD used in the fusion, 4 decimals; null for the optimistic bound. */
+  relSd: number | null;
+  /** One-line human description of the inputs. */
+  detail: string;
+}
+
+/** Fused median and 80% interval, whole seconds (PLAN-005). */
+export type PredictionRange = Omit<FusedRange, 'sigma'>;
 
 /** The effort every prediction is scaled from. */
 export interface PredictionSource {
@@ -138,6 +192,10 @@ export interface RacePrediction {
   /** 0..1, 2 decimals. */
   confidence: number;
   confidenceLevel: ConfidenceLevel;
+  /** Fused median + 80% interval of the `fused` estimators (PLAN-005). */
+  range?: PredictionRange;
+  /** Every estimator behind `range`, plus the optimistic VDOT bound for the marathon. */
+  estimators?: PredictionEstimator[];
 }
 
 export interface RacePredictions {
@@ -151,6 +209,10 @@ export interface RacePredictions {
   /** Why there are no predictions (only set when `predictions` is empty). */
   reason?: string;
   notes: readonly string[];
+  /** Mean weekly km and pace over the last 8 weeks, when the daily-load series covers them. */
+  volume?: { weeklyKm: number; paceSecPerKm: number | null } | null;
+  /** The individual Riegel exponent, when ≥ 2 recent races at different distances allow one. */
+  riegelExponent?: { exponent: number; rawExponent: number; n: number } | null;
 }
 
 export type GoalRating = 'realistic' | 'stretch' | 'unrealistic';
@@ -162,15 +224,19 @@ export interface GoalAssessment {
   reason?: string;
   goalDistanceM?: number;
   goalTimeSec?: number;
-  /** Current Daniels VDOT prediction at the goal distance, whole seconds. */
+  /** Fused median prediction at the goal distance (PLAN-005), whole seconds. */
   predictedTimeSec?: number;
   /** Riegel prediction at the goal distance from the source effort, whole seconds. */
   riegelTimeSec?: number;
+  /** Daniels VDOT time at the goal distance, whole seconds (the optimistic bound for the marathon). */
+  vdotTimeSec?: number;
+  /** Fused 80% interval at the goal distance, whole seconds. */
+  range?: { lowSec: number; highSec: number };
   /** predictedTimeSec − goalTimeSec: seconds to find. ≤ 0 means the prediction already beats the goal. */
   gapSec?: number;
   /** VDOT the goal time needs, 1 decimal. */
   requiredVdot?: number;
-  /** Current source VDOT, 1 decimal. */
+  /** VDOT equivalent of the fused median at the goal distance, 1 decimal. */
   currentVdot?: number;
   /** requiredVdot / currentVdot − 1, 3 decimals (negative = already faster). */
   improvementPct?: number;
@@ -183,9 +249,14 @@ function round(x: number, dp: number): number {
 }
 
 /** Riegel's endurance model: time for `d2` meters given `t1` seconds over `d1` meters. */
-export function riegelTimeSec(t1Sec: number, d1M: number, d2M: number): number {
+export function riegelTimeSec(
+  t1Sec: number,
+  d1M: number,
+  d2M: number,
+  exponent: number = RIEGEL_EXPONENT,
+): number {
   if (t1Sec <= 0 || d1M <= 0 || d2M <= 0) return 0;
-  return t1Sec * (d2M / d1M) ** RIEGEL_EXPONENT;
+  return t1Sec * (d2M / d1M) ** exponent;
 }
 
 /** Format seconds as `M:SS` or `H:MM:SS` (whole seconds), for every surface. */
@@ -322,10 +393,113 @@ export function predictRaces(ctx: PredictionContext): RacePredictions {
   const { source, vdot } = picked;
   const age = ageFactor(source.ageDays);
   const kind = sourceFactor(source);
+
+  // PLAN-005 inputs: recent maximal races (individual exponent, Vickers 2)
+  // and training volume (Vickers 1/2, Tanda).
+  const recent = recentRaces(ctx, asOfDate);
+  const efforts: MaximalEffort[] = recent.map((r) => ({
+    distanceM: r.distance,
+    timeSec: Math.round(r.movingTime),
+    date: r.date,
+  }));
+  const indiv = individualRiegelExponent(efforts, asOfDate);
+  const vol = ctx.dailyLoads ? trainingVolume(ctx.dailyLoads, asOfDate) : null;
+  const firstMarathon = !(ctx.raceResults ?? []).some(
+    (r) => r.isRace && r.distance >= MARATHON_MIN_COUNT_M,
+  );
+  const sourceAgeSd = ageSd(source.ageDays);
+
   const predictions = PREDICTION_DISTANCES.map((d): RacePrediction => {
+    const isMarathon = d.meters >= MARATHON_M;
+    const exponent = indiv?.exponent ?? (isMarathon ? INDIVIDUAL_RIEGEL_PRIOR : RIEGEL_EXPONENT);
     const vdotTimeSec = Math.round(predictRaceTimeSec(vdot, d.meters));
-    const riegel = Math.round(riegelTimeSec(source.timeSec, source.distanceM, d.meters));
+    const riegel = Math.round(riegelTimeSec(source.timeSec, source.distanceM, d.meters, exponent));
     const confidence = round(age * gapFactor(d.meters, source.distanceM) * kind, 2);
+    const ratio = d.meters / source.distanceM;
+    const scaleSd =
+      (ratio <= 2 && ratio >= 0.5 ? FUSION_SD_NEAR_RACE : FUSION_SD_FAR_RIEGEL) + sourceAgeSd;
+    const expLabel = indiv
+      ? `individual exponent ${round(exponent, 3)} from ${indiv.n} races`
+      : isMarathon
+        ? `prior exponent ${INDIVIDUAL_RIEGEL_PRIOR} (fewer than 2 recent races)`
+        : `population exponent ${RIEGEL_EXPONENT}`;
+    const estimators: PredictionEstimator[] = [
+      isMarathon
+        ? {
+            id: 'vdot',
+            timeSec: vdotTimeSec,
+            role: 'optimistic-bound',
+            relSd: null,
+            detail: `Daniels VDOT ${source.vdot} equivalent: the optimistic bound, not the estimate`,
+          }
+        : {
+            id: 'vdot',
+            timeSec: vdotTimeSec,
+            role: 'fused',
+            relSd: round(scaleSd, 4),
+            detail: `Daniels VDOT ${source.vdot} equivalent`,
+          },
+      {
+        id: 'riegel',
+        timeSec: riegel,
+        role: 'fused',
+        relSd: round(scaleSd, 4),
+        detail: `Riegel from ${formatKm(source.distanceM)} with ${expLabel}`,
+      },
+    ];
+    if (isMarathon && vol) {
+      const miles = milesPerWeek(vol.weeklyKm);
+      const volLabel = `${round(vol.weeklyKm, 1)} km/week`;
+      const m1 = Math.round(vickersModel1(source.distanceM, source.timeSec, miles));
+      if (m1 > 0) {
+        estimators.push({
+          id: 'vickers1',
+          timeSec: m1,
+          role: 'fused',
+          relSd: round(FUSION_SD_VICKERS + sourceAgeSd, 4),
+          detail: `Vickers model 1: ${formatKm(source.distanceM)} in ${formatRaceTime(source.timeSec)} at ${volLabel}`,
+        });
+      }
+      const pair = source.kind === 'race' ? pairFor(source, recent) : undefined;
+      if (pair) {
+        const m2 = Math.round(
+          vickersModel2(
+            { distanceM: source.distanceM, timeSec: source.timeSec },
+            { distanceM: pair.distance, timeSec: Math.round(pair.movingTime) },
+            miles,
+          ),
+        );
+        const oldest = Math.max(source.ageDays ?? 0, daysBetween(pair.date, asOfDate));
+        if (m2 > 0) {
+          estimators.push({
+            id: 'vickers2',
+            timeSec: m2,
+            role: 'fused',
+            relSd: round(FUSION_SD_VICKERS + ageSd(oldest), 4),
+            detail: `Vickers model 2: ${formatKm(source.distanceM)} and ${formatKm(pair.distance)} at ${volLabel}`,
+          });
+        }
+      }
+      const pace = vol.paceSecPerKm;
+      const tanda = pace !== null ? tandaMarathon(vol.weeklyKm, pace) : null;
+      if (tanda !== null && pace !== null) {
+        estimators.push({
+          id: 'tanda',
+          timeSec: Math.round(tanda),
+          role: 'fused',
+          relSd: FUSION_SD_TANDA,
+          detail: `Tanda: ${volLabel} at ${formatRaceTime(pace)}/km over 8 weeks`,
+        });
+      }
+    }
+    const inexperienced =
+      isMarathon && (firstMarathon || !vol || vol.weeklyKm < FUSION_LOW_VOLUME_KM);
+    const fused = fusePredictions(
+      estimators
+        .filter((e) => e.role === 'fused' && e.relSd !== null)
+        .map((e) => ({ timeSec: e.timeSec, relSd: Number(e.relSd) })),
+      { extraSd: inexperienced ? FUSION_SD_INEXPERIENCE : 0 },
+    );
     return {
       distance: d.key,
       label: d.label,
@@ -335,9 +509,74 @@ export function predictRaces(ctx: PredictionContext): RacePredictions {
       spreadSec: riegel - vdotTimeSec,
       confidence,
       confidenceLevel: confidenceLevel(confidence),
+      ...(fused
+        ? {
+            range: {
+              medianSec: fused.medianSec,
+              lowSec: fused.lowSec,
+              highSec: fused.highSec,
+              coverage: fused.coverage,
+            },
+          }
+        : {}),
+      estimators,
     };
   });
-  return { estimate: true, asOfDate, source, predictions, notes: PREDICTION_NOTES };
+  return {
+    estimate: true,
+    asOfDate,
+    source,
+    predictions,
+    notes: PREDICTION_NOTES,
+    volume: vol
+      ? {
+          weeklyKm: round(vol.weeklyKm, 1),
+          paceSecPerKm: vol.paceSecPerKm === null ? null : Math.round(vol.paceSecPerKm),
+        }
+      : null,
+    riegelExponent: indiv
+      ? { exponent: round(indiv.exponent, 4), rawExponent: round(indiv.rawExponent, 4), n: indiv.n }
+      : null,
+  };
+}
+
+/** A race at least this long counts as a completed marathon (GPS-short courses included). Engineering default (PLAN-005). */
+export const MARATHON_MIN_COUNT_M = 40_000;
+
+/** Two races must be at least this far apart in distance for Vickers model 2. Engineering default (PLAN-005). */
+export const VICKERS_PAIR_MIN_RATIO = 1.5;
+
+/**
+ * Trusted maximal races within {@link INDIVIDUAL_RIEGEL_WINDOW_DAYS} of
+ * `asOf`, with the same filters as the prediction source.
+ */
+function recentRaces(ctx: PredictionContext, asOf: string): PredictionRace[] {
+  const from = addDays(asOf, -INDIVIDUAL_RIEGEL_WINDOW_DAYS);
+  return (ctx.raceResults ?? []).filter(
+    (r) =>
+      r.isRace &&
+      r.vdot > 0 &&
+      r.movingTime > 0 &&
+      r.distance >= PREDICTION_MIN_DISTANCE_M &&
+      r.distance <= PREDICTION_MAX_DISTANCE_M &&
+      r.date >= from &&
+      r.date <= asOf &&
+      inVdotRange(vdotFromEffort(r.distance, Math.round(r.movingTime))),
+  );
+}
+
+/** The most recent other race at a clearly different distance, for Vickers model 2. */
+function pairFor(source: PredictionSource, recent: PredictionRace[]): PredictionRace | undefined {
+  let best: PredictionRace | undefined;
+  for (const r of recent) {
+    if (r.activityId === source.activityId) continue;
+    const ratio = Math.max(r.distance, source.distanceM) / Math.min(r.distance, source.distanceM);
+    if (ratio < VICKERS_PAIR_MIN_RATIO) continue;
+    if (!best || r.date > best.date || (r.date === best.date && r.activityId < best.activityId)) {
+      best = r;
+    }
+  }
+  return best;
 }
 
 /** Goal race distance in meters (standard distances use the exact race length). */
@@ -370,11 +609,18 @@ export function assessGoal(
       `The goal distance is outside the prediction range (${PREDICTION_MIN_DISTANCE_M / 1000}-${round(PREDICTION_MAX_DISTANCE_M / 1000, 1)} km).`,
     );
   }
-  // Recompute the source VDOT from its effort (as predictRaces does) so ratings
-  // don't depend on the 1-decimal rounding.
-  const current = vdotFromEffort(source.distanceM, source.timeSec);
-  const predicted = Math.round(predictRaceTimeSec(current, distanceM));
-  const riegel = Math.round(riegelTimeSec(source.timeSec, source.distanceM, distanceM));
+  // PLAN-005: rate against the fused median at the goal distance (log-log
+  // interpolated between the standard distances for a custom goal), through
+  // its VDOT equivalent so the rating thresholds are unchanged.
+  const sourceVdot = vdotFromEffort(source.distanceM, source.timeSec);
+  const at = (pick: (p: RacePrediction) => number): number =>
+    interpolateLogLog(predictions.predictions, distanceM, pick);
+  const predicted = Math.round(at((p) => p.range?.medianSec ?? p.vdotTimeSec));
+  const vdotTime = Math.round(predictRaceTimeSec(sourceVdot, distanceM));
+  const riegel = Math.round(at((p) => p.riegelTimeSec));
+  const low = Math.round(at((p) => p.range?.lowSec ?? p.vdotTimeSec));
+  const high = Math.round(at((p) => p.range?.highSec ?? p.vdotTimeSec));
+  const current = vdotFromEffort(distanceM, predicted);
   const required = vdotFromEffort(distanceM, goal.goalTimeSec);
   const improvement = required / current - 1;
   const rating: GoalRating =
@@ -391,10 +637,32 @@ export function assessGoal(
     goalTimeSec: goal.goalTimeSec,
     predictedTimeSec: predicted,
     riegelTimeSec: riegel,
+    vdotTimeSec: vdotTime,
+    range: { lowSec: low, highSec: high },
     gapSec: Math.round(predicted - goal.goalTimeSec),
     requiredVdot: round(required, 1),
     currentVdot: round(current, 1),
     improvementPct: round(improvement, 3),
     ...(daysToRace !== undefined ? { daysToRace } : {}),
   };
+}
+
+/**
+ * A per-distance value at `meters`: exact at a standard distance, else
+ * log-time linear in log-distance between the two nearest rows (extrapolated
+ * from the end pair outside 5k-marathon).
+ */
+function interpolateLogLog(
+  rows: readonly RacePrediction[],
+  meters: number,
+  pick: (p: RacePrediction) => number,
+): number {
+  const exact = rows.find((r) => Math.abs(r.meters - meters) < 0.5);
+  if (exact) return pick(exact);
+  let i = rows.findIndex((r) => r.meters > meters);
+  if (i <= 0) i = i === 0 ? 1 : rows.length - 1;
+  const a = rows[i - 1] as RacePrediction;
+  const b = rows[i] as RacePrediction;
+  const t = Math.log(meters / a.meters) / Math.log(b.meters / a.meters);
+  return Math.exp(Math.log(pick(a)) + t * (Math.log(pick(b)) - Math.log(pick(a))));
 }

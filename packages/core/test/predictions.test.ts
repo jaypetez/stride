@@ -3,13 +3,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { AthleteProfile, RaceGoal, type RaceResult } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
-import { DEMO_PROFILE } from '../src/fixtures';
+import { DEMO_PROFILE, demoHistory } from '../src/fixtures';
 import {
   DEMO_GOAL_TIME_SEC,
   demoRacePredictionsView,
   loadRacePredictionsView,
   racePredictionsView,
 } from '../src/predictions-view';
+import {
+  FUSION_SD_INEXPERIENCE,
+  INDIVIDUAL_RIEGEL_PRIOR,
+  vickersModel1,
+} from '../src/science/marathon';
+import { toDailyLoads } from '../src/science/pmc';
 import {
   assessGoal,
   formatRaceTime,
@@ -23,6 +29,7 @@ import {
   RIEGEL_EXPONENT,
   riegelTimeSec,
 } from '../src/science/predictions';
+import { detectRaceResults } from '../src/science/race';
 import { predictRaceTimeSec, vdotFromEffort } from '../src/science/vdot';
 import { LocalStore } from '../src/store/index';
 
@@ -119,7 +126,10 @@ describe('predictRaces: source preference', () => {
     for (const d of PREDICTION_DISTANCES) {
       const p = at(preds, d.key);
       expect(p.vdotTimeSec).toBe(Math.round(predictRaceTimeSec(vdot, d.meters)));
-      expect(p.riegelTimeSec).toBe(Math.round(riegelTimeSec(1200, 5000, d.meters)));
+      // One race: no individual exponent, so 1.06 up to the half and the
+      // 1.08 prior (never raw Riegel) for the marathon (PLAN-005).
+      const k = d.key === 'marathon' ? INDIVIDUAL_RIEGEL_PRIOR : RIEGEL_EXPONENT;
+      expect(p.riegelTimeSec).toBe(Math.round(riegelTimeSec(1200, 5000, d.meters, k)));
       expect(p.spreadSec).toBe(p.riegelTimeSec - p.vdotTimeSec);
     }
   });
@@ -234,7 +244,9 @@ describe('predictRaces: confidence', () => {
 
 describe('assessGoal', () => {
   const preds = predictRaces({ profile: EMPTY, raceResults: [HALF], asOfDate: AS_OF });
-  const current = vdotFromEffort(21_097.5, 5760);
+  // PLAN-005: the rating's "current" VDOT is the fused 10k median's equivalent.
+  const median10k = at(preds, '10k').range!.medianSec;
+  const current = vdotFromEffort(10_000, median10k);
   const tenK = (goalTimeSec?: number, date?: string) =>
     RaceGoal.parse({
       distance: '10k',
@@ -286,10 +298,15 @@ describe('assessGoal', () => {
     const a = assessGoal(tenK(2400), preds);
     expect(a.rating).toBe('unrealistic');
     expect(a.requiredVdot).toBe(Number(vdotFromEffort(10_000, 2400).toFixed(1)));
-    expect(a.currentVdot).toBe(47.3);
-    expect(a.predictedTimeSec).toBe(at(preds, '10k').vdotTimeSec);
+    expect(a.currentVdot).toBe(Number(current.toFixed(1)));
+    expect(a.predictedTimeSec).toBe(median10k);
+    expect(a.vdotTimeSec).toBe(at(preds, '10k').vdotTimeSec);
     expect(a.riegelTimeSec).toBe(at(preds, '10k').riegelTimeSec);
-    expect(a.gapSec).toBe(at(preds, '10k').vdotTimeSec - 2400);
+    expect(a.range).toEqual({
+      lowSec: at(preds, '10k').range!.lowSec,
+      highSec: at(preds, '10k').range!.highSec,
+    });
+    expect(a.gapSec).toBe(median10k - 2400);
   });
 
   it('rates custom distances inside the model range', () => {
@@ -324,12 +341,121 @@ describe('assessGoal', () => {
   });
 });
 
+describe('predictRaces: fused range and estimators (PLAN-005)', () => {
+  const NOW = '2026-07-09T00:00:00Z';
+  const history = demoHistory();
+  const dailyLoads = toDailyLoads(history, DEMO_PROFILE);
+  const races = detectRaceResults(history, { profile: DEMO_PROFILE }, NOW);
+
+  it('every distance carries a range (coverage 0.8) that brackets its median', () => {
+    const preds = predictRaces({
+      profile: EMPTY,
+      raceResults: [HALF],
+      dailyLoads,
+      asOfDate: AS_OF,
+    });
+    for (const p of preds.predictions) {
+      expect(p.range?.coverage).toBe(0.8);
+      expect(p.range!.lowSec).toBeLessThan(p.range!.medianSec);
+      expect(p.range!.highSec).toBeGreaterThan(p.range!.medianSec);
+      expect(p.estimators?.length).toBeGreaterThanOrEqual(2);
+    }
+    // At the source distance both estimators agree, so the median is the race.
+    expect(at(preds, 'half').range?.medianSec).toBe(5760);
+  });
+
+  it('marathon: never raw Riegel 1.06; VDOT is only the optimistic bound', () => {
+    const preds = predictRaces({
+      profile: EMPTY,
+      raceResults: [HALF],
+      dailyLoads,
+      asOfDate: AS_OF,
+    });
+    const m = at(preds, 'marathon');
+    expect(m.riegelTimeSec).not.toBe(Math.round(riegelTimeSec(5760, 21_097.5, 42_195)));
+    expect(m.riegelTimeSec).toBe(
+      Math.round(riegelTimeSec(5760, 21_097.5, 42_195, INDIVIDUAL_RIEGEL_PRIOR)),
+    );
+    const vdot = m.estimators!.find((e) => e.id === 'vdot')!;
+    expect(vdot).toMatchObject({ role: 'optimistic-bound', relSd: null, timeSec: m.vdotTimeSec });
+    expect(m.range!.medianSec).toBeGreaterThan(m.vdotTimeSec);
+    const vol = preds.volume!;
+    const v1 = m.estimators!.find((e) => e.id === 'vickers1')!;
+    expect(v1.timeSec).toBe(
+      Math.round(vickersModel1(21_097.5, 5760, (vol.weeklyKm * 1000) / 1609.344)),
+    );
+    // Up to the half, Riegel keeps the population default and VDOT is fused.
+    expect(at(preds, '10k').riegelTimeSec).toBe(Math.round(riegelTimeSec(5760, 21_097.5, 10_000)));
+    expect(at(preds, '10k').estimators!.every((e) => e.role === 'fused')).toBe(true);
+  });
+
+  it('without daily loads the marathon falls back to Riegel at the prior, widened 2 points', () => {
+    const preds = predictRaces({ profile: EMPTY, raceResults: [HALF], asOfDate: AS_OF });
+    const m = at(preds, 'marathon');
+    expect(preds.volume).toBeNull();
+    expect(m.estimators!.map((e) => e.id)).toEqual(['vdot', 'riegel']);
+    const sigma = 0.03 + FUSION_SD_INEXPERIENCE + (0.005 * 11) / 30.44;
+    expect(m.range!.medianSec).toBe(m.riegelTimeSec);
+    expect(m.range!.highSec).toBe(Math.round(m.riegelTimeSec * Math.exp(1.28 * sigma)));
+  });
+
+  it('demo: two races give an individual exponent and Vickers model 2; Tanda in range', () => {
+    const preds = predictRaces({
+      profile: DEMO_PROFILE,
+      raceResults: races,
+      dailyLoads,
+      asOfDate: NOW,
+    });
+    expect(preds.riegelExponent?.n).toBe(2);
+    expect(preds.volume).toEqual({ weeklyKm: 37.3, paceSecPerKm: 319 });
+    const ids = at(preds, 'marathon').estimators!.map((e) => e.id);
+    expect(ids).toEqual(['vdot', 'riegel', 'vickers1', 'vickers2', 'tanda']);
+    expect(at(preds, 'marathon').range).toEqual({
+      medianSec: 12_652,
+      lowSec: 11_870,
+      highSec: 13_485,
+      coverage: 0.8,
+    });
+  });
+
+  /**
+   * Back-test on the demo fixtures (leave-one-out): predict each demo race
+   * from the other one alone, with the demo training volume, and check the
+   * actual time against the 80% interval. The demo has two races (a 5k
+   * parkrun in 20:30 and a half in 1:36:00), so this is 2 checks:
+   * - half from the 5k: median 1:34:13, 80% band 1:27:56-1:40:58 -> covered
+   * - 5k from the half: median 20:53, 80% band 19:30-22:22 -> covered
+   * Observed coverage 2/2. Two cases say nothing statistically; the test pins
+   * that the band is neither degenerate nor missing the demo's own races.
+   */
+  it('back-test: the demo races fall inside the leave-one-out 80% interval', () => {
+    const parkrun = races.find((r) => r.activityId === 'demo-race-parkrun')!;
+    const half = races.find((r) => r.activityId === 'demo-race-half')!;
+    const cases: Array<[typeof parkrun, typeof parkrun, string, '5k' | 'half']> = [
+      [half, parkrun, '2026-06-27', 'half'],
+      [parkrun, half, '2026-07-09', '5k'],
+    ];
+    let covered = 0;
+    const bands: string[] = [];
+    for (const [target, from, asOfDate, key] of cases) {
+      const preds = predictRaces({ profile: EMPTY, raceResults: [from], dailyLoads, asOfDate });
+      const r = at(preds, key).range!;
+      bands.push(
+        `${formatRaceTime(r.medianSec)} ${formatRaceTime(r.lowSec)}-${formatRaceTime(r.highSec)}`,
+      );
+      if (target.movingTime >= r.lowSec && target.movingTime <= r.highSec) covered++;
+    }
+    expect(bands).toEqual(['1:34:13 1:27:56-1:40:58', '20:53 19:30-22:22']);
+    expect(covered).toBe(2);
+  });
+});
+
 describe('predictions view', () => {
   it('demo: half marathon source, 42:00 10k goal is a stretch', () => {
     const v = demoRacePredictionsView('2026-07-09T00:00:00Z');
     expect(v.source?.activityId).toBe('demo-race-half');
     expect(v.goal?.goalTimeSec).toBe(DEMO_GOAL_TIME_SEC);
-    expect(v.assessment).toMatchObject({ rating: 'stretch', gapSec: 80, requiredVdot: 49.1 });
+    expect(v.assessment).toMatchObject({ rating: 'stretch', gapSec: 69, requiredVdot: 49.1 });
     expect(formatRaceTime(at(v, '10k').vdotTimeSec)).toBe('43:20');
   });
 

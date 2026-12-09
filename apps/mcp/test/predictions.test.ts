@@ -33,8 +33,8 @@ describe('get_race_predictions (RACE-014)', () => {
     expect(data.source.activityId).toBe('demo-race-half');
     expect(data.predictions).toHaveLength(4);
     expect(data.assessment.rating).toBe('stretch');
-    expect(r.text).toContain('10k 43:20');
-    expect(r.text).toContain('stretch (needs VDOT 49.1, now 47.3)');
+    expect(r.text).toContain('10k 43:09 (80% 40:18-46:13)');
+    expect(r.text).toContain('stretch (needs VDOT 49.1, now 47.5)');
   });
 
   it('live, empty store: the reason instead of numbers', async () => {

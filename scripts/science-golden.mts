@@ -147,6 +147,16 @@ import {
   zoneDistribution,
 } from '../packages/core/src/science/index.ts';
 import {
+  type FusionInput,
+  fusePredictions,
+  individualRiegelExponent,
+  type MaximalEffort,
+  marathonTrainingPaceSecPerKm,
+  tandaMarathon,
+  vickersModel1,
+  vickersModel2,
+} from '../packages/core/src/science/marathon.ts';
+import {
   type ElevationPoint,
   pacingInputError,
   pacingPlan,
@@ -2830,6 +2840,31 @@ function predictionsFile(now: string): GoldenFile {
       predictRaces(i.ctx),
     );
   }
+  // PLAN-005: two races (individual exponent, Vickers 2) plus 8 weeks of
+  // 6.5 km/day at 5:20/km (45.5 km/week: Vickers 1, Tanda).
+  const volumeLoads = Array.from({ length: 56 }, (_, i) => ({
+    date: addDays(asOf, -i),
+    tss: 50,
+    durationSec: 6.5 * 320,
+    distanceM: 6500,
+    method: 'rtss' as const,
+    activityIds: [],
+  }));
+  const tenK = race({ activityId: '10k', date: '2026-06-14', distance: 10_000, movingTime: 2700 });
+  run(
+    cases,
+    'PLAN-005: half + 10k + 8 weeks of volume -> marathon range',
+    'predictRaces',
+    {
+      ctx: {
+        profile: PROFILES.empty,
+        raceResults: [half, tenK],
+        dailyLoads: volumeLoads,
+        asOfDate: now,
+      },
+    },
+    (i) => predictRaces(i.ctx),
+  );
 
   const fromHalf = predictRaces({ profile: PROFILES.empty, raceResults: [half], asOfDate: now });
   const none = predictRaces({ profile: PROFILES.empty, raceResults: [], asOfDate: now });
@@ -2875,11 +2910,154 @@ function predictionsFile(now: string): GoldenFile {
       goalDistanceM: 'packages/core/src/science/predictions.ts',
     },
     notes: [
-      'Riegel: T2 = T1 * (D2/D1)^1.06 (0 for non-positive inputs).',
+      'Riegel: T2 = T1 * (D2/D1)^k, k = 1.06 by default (0 for non-positive inputs).',
+      'PLAN-005 range: estimators[] per distance and range = fusePredictions (marathon.json) of the fused ones. Up to the half: vdot and riegel (individual exponent when >= 2 recent races at distinct distances, else 1.06), each sd 0.03 when 0.5 <= d/source <= 2 else 0.06, + 0.005 per 30.44 days of source age. Marathon: vdot is the optimistic bound (not fused); riegel uses the individual exponent else 1.08; with dailyLoads covering the last 56 days: vickers1 (sd 0.065 + age), vickers2 with the most recent other recent race >= 1.5x apart (sd 0.065 + age of the older), tanda (sd 0.03, when not suppressed). +0.02 sigma for the marathon when there is no race >= 40 km, no volume, or < 40 km/week.',
       'Source: the most recent race (isRace, vdot > 0, movingTime > 0, 1500 <= distance <= 44305 m, asOf-120d <= date <= asOf, VDOT recomputed from distance and round(movingTime) within [25, 90]); same date -> higher VDOT, then lower activityId. Else the anchor VDOT (profile.vdot, else vo2(thresholdSpeed*60)/0.88) when within [25, 90]: effort = 10 km in round(predictRaceTimeSec(anchor, 10000)), and the working VDOT is recomputed from that effort. Else source null, predictions [], reason.',
       'Per distance (5k 5000, 10k 10000, half 21097.5, marathon 42195): vdotTimeSec = round(predictRaceTimeSec(vdot, d)); riegelTimeSec = round(riegel(source.timeSec, source.distanceM, d)); spreadSec = riegel - vdot.',
       'confidence = toFixed(2) of age * gap * source. age: 1 when ageDays <= 28, 0.5 when >= 120 or unknown, else 1 - 0.5 * (ageDays - 28) / 92. gap: 1 / (1 + 0.2 * |log2(d / source.distanceM)|). source: user-confirmed race 1, scorer race 0.9, anchor 0.75. Level high >= 0.75, medium >= 0.5, else low.',
-      'assessGoal: current = vdotFromEffort(source.distanceM, source.timeSec); required = vdotFromEffort(goalDistance, goalTimeSec); improvement = required / current - 1; realistic <= 0.02 < stretch <= 0.06 < unrealistic. gapSec = round(predicted) - goalTimeSec. requiredVdot/currentVdot toFixed(1), improvementPct toFixed(3). Reason strings are part of the contract.',
+      'assessGoal (PLAN-005): predicted = the fused range median at the goal distance (log-time interpolated in log-distance between standard rows for custom distances); current = vdotFromEffort(goalDistance, predicted); required = vdotFromEffort(goalDistance, goalTimeSec); improvement = required / current - 1; realistic <= 0.02 < stretch <= 0.06 < unrealistic. gapSec = round(predicted) - goalTimeSec. requiredVdot/currentVdot toFixed(1), improvementPct toFixed(3). Reason strings are part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// marathon.json (PLAN-005)
+// ---------------------------------------------------------------------------
+
+function marathonFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const HALF_M = 21_097.5;
+  for (const [name, t, miles] of [
+    ['half 1:45:00 @ 30 mi/wk -> 3:54:10', 6300, 30],
+    ['half 1:45:00 @ 50 mi/wk -> 3:44:34', 6300, 50],
+    ['half 1:30:00 @ 40 mi/wk -> 3:20:24', 5400, 40],
+    ['half 2:00:00 @ 20 mi/wk -> 4:29:41', 7200, 20],
+    ['half 1:15:00 @ 70 mi/wk -> 2:42:47', 4500, 70],
+  ] as const) {
+    run(cases, `Vickers model 1: ${name}`, 'vickersModel1', { d: HALF_M, t, miles }, (i) =>
+      vickersModel1(i.d, i.t, i.miles),
+    );
+  }
+  run(
+    cases,
+    'Vickers model 2: 10k 45:00 + half 1:40:00 @ 40 mi/wk -> 3:40:24',
+    'vickersModel2',
+    { a: { distanceM: 10_000, timeSec: 2700 }, b: { distanceM: HALF_M, timeSec: 6000 }, miles: 40 },
+    (i) => vickersModel2(i.a, i.b, i.miles),
+  );
+  for (const [name, k, p] of [
+    ['K 50, P 330 -> 3:35:12', 50, 330],
+    ['K 70, P 300 -> 3:16:00', 70, 300],
+    ['K 100, P 270 -> 2:54:25', 100, 270],
+    ['K 29.9 -> suppressed', 29.9, 330],
+    ['result slower than 3:40 -> suppressed', 40, 400],
+    ['result faster than 2:45 -> suppressed', 140, 220],
+  ] as const) {
+    run(cases, `Tanda: ${name}`, 'tandaMarathon', { k, p }, (i) => tandaMarathon(i.k, i.p));
+  }
+  const exponentCases: Array<[string, MaximalEffort[], string | undefined]> = [
+    [
+      '10k 45:00 + half 1:40:00',
+      [
+        { distanceM: 10_000, timeSec: 2700 },
+        { distanceM: HALF_M, timeSec: 6000 },
+      ],
+      undefined,
+    ],
+    [
+      'raw below 1.02 -> clamped',
+      [
+        { distanceM: 5000, timeSec: 1200 },
+        { distanceM: 10_000, timeSec: 2300 },
+      ],
+      undefined,
+    ],
+    [
+      'three races, least squares',
+      [
+        { distanceM: 5000, timeSec: 1200 },
+        { distanceM: 10_000, timeSec: 2570 },
+        { distanceM: HALF_M, timeSec: 5700 },
+      ],
+      undefined,
+    ],
+    [
+      'one race outside 6 months -> null',
+      [
+        { distanceM: 5000, timeSec: 1200, date: '2026-07-01' },
+        { distanceM: 10_000, timeSec: 2500, date: '2025-12-01' },
+      ],
+      '2026-07-09',
+    ],
+    ['single distance -> null', [{ distanceM: 5000, timeSec: 1200 }], undefined],
+  ];
+  for (const [name, efforts, asOf] of exponentCases) {
+    run(
+      cases,
+      `individual exponent: ${name}`,
+      'individualRiegelExponent',
+      { efforts, asOf: asOf ?? null },
+      (i) => individualRiegelExponent(i.efforts, i.asOf ?? undefined),
+    );
+  }
+  const fusionCases: Array<[string, FusionInput[], number]> = [
+    ['one estimator, floored', [{ timeSec: 10_000, relSd: 0.01 }], 0],
+    [
+      'two equal SDs, correlation 0.5',
+      [
+        { timeSec: 10_000, relSd: 0.04 },
+        { timeSec: 12_100, relSd: 0.04 },
+      ],
+      0,
+    ],
+    [
+      'marathon mix + inexperience',
+      [
+        { timeSec: 12_145, relSd: 0.0318 },
+        { timeSec: 13_154, relSd: 0.0668 },
+        { timeSec: 12_900, relSd: 0.0693 },
+        { timeSec: 12_970, relSd: 0.03 },
+      ],
+      0.02,
+    ],
+    ['no input -> null', [], 0],
+  ];
+  for (const [name, inputs, extraSd] of fusionCases) {
+    run(cases, `fusion: ${name}`, 'fusePredictions', { inputs, extraSd }, (i) =>
+      fusePredictions(i.inputs, { extraSd: i.extraSd }),
+    );
+  }
+  for (const [name, vdot, weeklyKm, vickersMarathonSec] of [
+    ['48 km/wk: Vickers pace wins', 44.6, 48, 14_050],
+    ['90 km/wk: Daniels M', 44.6, 90, 14_050],
+  ] as const) {
+    run(
+      cases,
+      `M pace: ${name}`,
+      'marathonTrainingPaceSecPerKm',
+      { vdot, weeklyKm, vickersMarathonSec },
+      (i) => marathonTrainingPaceSecPerKm(i.vdot, i),
+    );
+  }
+  return {
+    file: 'marathon.json',
+    description:
+      'Marathon realism (PLAN-005): individual Riegel exponent, Vickers-Vertosick models 1/2, Tanda, log-time fusion and the volume-aware M pace.',
+    functions: {
+      individualRiegelExponent: 'packages/core/src/science/marathon.ts',
+      vickersModel1: 'packages/core/src/science/marathon.ts',
+      vickersModel2: 'packages/core/src/science/marathon.ts',
+      tandaMarathon: 'packages/core/src/science/marathon.ts',
+      fusePredictions: 'packages/core/src/science/marathon.ts',
+      marathonTrainingPaceSecPerKm: 'packages/core/src/science/marathon.ts',
+    },
+    notes: [
+      'Individual exponent: efforts within 183 days of asOf (all when no asOf); null with < 2 distinct round(distance). k = least-squares slope of ln t on ln d, clamped [1.02, 1.20]; exponent = (n k + 2 * 1.08) / (n + 2).',
+      'Vickers 1: vR = 42195 / (t (42195/d)^1.07); v = 0.16018617 + 0.83076202 vR + 0.06423826 miles/10; T = 42195 / v. Vickers 2: k from the two races (r2 longer); kM = 1.4510756 - 0.23797948 k - 0.01410023 miles/10; T = t2 (42195/d2)^kM.',
+      'Tanda: Pm = 17.1 + 140 exp(-0.0053 K) + 0.55 P s/km; T = 42.195 Pm; null unless 30 <= K <= 150 and 9900 <= T <= 13200.',
+      'Fusion: w = 1/sd^2; mu = sum(w ln t)/sum(w); sigma = max(0.025, sqrt(sum_ij w_i w_j rho_ij sd_i sd_j)/sum(w)) + extraSd, rho = 0.5 off-diagonal; median/low/high = round(exp(mu), exp(mu -/+ 1.28 sigma)); sigma toFixed(4).',
+      'M pace: Daniels M (danielsPaces) unless weeklyKm < 80 and a Vickers time is given, then max(Daniels M, vickers / 42.195).',
     ],
     cases,
   };
@@ -4556,6 +4734,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     vdotResolverFile(),
     matchingFile(),
     danielsGuardrailFile(),
+    marathonFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
