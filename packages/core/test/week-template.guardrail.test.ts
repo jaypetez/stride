@@ -64,7 +64,10 @@ function seasonPlan(prefs: PlanPreferencesInput, distance: '10k' | 'marathon'): 
   };
 }
 
-describe('guardrail: every plan built from week templates passes validatePlan', () => {
+// Exhaustive grids (840 + 384 seasons); coverage instrumentation makes them slow.
+describe('guardrail: every plan built from week templates passes validatePlan', {
+  timeout: 60_000,
+}, () => {
   it('runDays 3–7 × longRunDay 1–7 × quality-day preferences × distance', () => {
     for (const runDaysPerWeek of [3, 4, 5, 6, 7]) {
       for (const longRunDay of [1, 2, 3, 4, 5, 6, 7]) {
