@@ -175,7 +175,9 @@ program
   .description('Generate a periodized training plan')
   .option('--demo', 'use bundled demo data (no credentials needed)')
   .option('--build', 'a no-race "build my fitness" plan from your recent training (4-16 weeks)')
-  .option('--race <race>', 'goal race: 5k | 10k | half | marathon')
+  .option('--race <race>', 'goal race: 5k | 10k | half | marathon | custom')
+  .option('--distance-m <m>', 'custom race distance in meters (with --race custom)')
+  .option('--goal-time <time>', 'goal finish time (h:mm:ss or mm:ss), rated against your fitness')
   .option('--weeks <n>', 'plan length in weeks (default 8; 4-16 with --build)')
   .option('--start <date>', 'plan start date (YYYY-MM-DD)')
   .option('--date <date>', 'goal race date (YYYY-MM-DD)')
@@ -189,6 +191,8 @@ program
         build?: boolean;
         ics?: string;
         race?: string;
+        distanceM?: string;
+        goalTime?: string;
         weeks?: string;
         start?: string;
         date?: string;

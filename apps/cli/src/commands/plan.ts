@@ -4,10 +4,20 @@ import {
   BUILD_MAX_WEEKS,
   BUILD_MIN_WEEKS,
   buildCoachContext,
+  CustomDistanceM,
   DEMO_PROFILE,
   demoHistory,
+  demoPlanGoalAssessment,
+  formatRaceTime,
+  GoalTimeSec,
   generatePlan,
+  loadPlanGoalAssessment,
+  PLAN_RACE_CHOICES,
+  type PlanGoalAssessment,
+  type PlanGoalErrorCode,
+  parseRaceTime,
   planToIcs,
+  resolvePlanGoal,
   seedSummary,
 } from '@stride/core';
 import {
@@ -15,19 +25,41 @@ import {
   type AthleteProfile,
   type DailyLoad,
   IsoDate,
-  RaceGoal,
+  type RaceDistance,
   type RaceGoal as RaceGoalType,
 } from '@stride/schemas';
 import { coachDeps, getProfile, loadApp, refNowIso } from '../app';
-import { dim, errorMsg, printDisclaimer, printFlags, printPlan, success } from '../ui';
+import { dim, errorMsg, printDisclaimer, printFlags, printPlan, success, warn } from '../ui';
 
-const RACE_CHOICES = ['5k', '10k', 'half', 'marathon'];
+/** PLAN-025: goal-resolution errors in the CLI's own flag names. */
+const CLI_GOAL_ERRORS: Record<PlanGoalErrorCode, string> = {
+  'build-has-no-race': 'A --build plan has no race; drop --goal-time/--distance-m.',
+  'distance-needs-custom': '--distance-m needs --race custom.',
+  'custom-needs-distance': 'A custom race needs --distance-m <meters> (e.g. --distance-m 15000).',
+};
+
+/** PLAN-025: the one-line goal rating printed above the plan (null = nothing to say). */
+export function goalAssessmentLine(a: PlanGoalAssessment): string | null {
+  if (a.rating === null || a.goalTimeSec === undefined || a.predictedTimeSec === undefined) {
+    return null;
+  }
+  const goal = formatRaceTime(a.goalTimeSec);
+  const predicted = formatRaceTime(a.predictedTimeSec);
+  const base = `Goal ${goal}: ${a.rating} (prediction ${predicted}, needs VDOT ${a.requiredVdot}, now ${a.currentVdot})`;
+  return a.suggestedGoalSec !== undefined
+    ? `${base}. Consider ${formatRaceTime(a.suggestedGoalSec)} instead.`
+    : `${base}.`;
+}
 
 export async function planCommand(opts: {
   demo?: boolean;
   /** MVP-026: a no-race "build my fitness" plan (4-16 weeks). */
   build?: boolean;
   race?: string;
+  /** PLAN-025: custom race distance in meters (with `--race custom`). */
+  distanceM?: string;
+  /** PLAN-025: goal finish time, `h:mm:ss` or `mm:ss`. */
+  goalTime?: string;
   weeks?: string;
   start?: string;
   date?: string;
@@ -55,6 +87,28 @@ export async function planCommand(opts: {
     errorMsg('A --build plan has no race; drop --race/--date (or omit --build for a race plan).');
     return;
   }
+  if (opts.race !== undefined && !(PLAN_RACE_CHOICES as readonly string[]).includes(opts.race)) {
+    errorMsg(`Unknown race "${opts.race}". Choose one of: ${PLAN_RACE_CHOICES.join(', ')}.`);
+    return;
+  }
+  let goalTimeSec: number | undefined;
+  if (opts.goalTime !== undefined) {
+    const sec = parseRaceTime(opts.goalTime);
+    if (sec === null || !GoalTimeSec.safeParse(sec).success) {
+      errorMsg(`Invalid --goal-time "${opts.goalTime}"; expected h:mm:ss or mm:ss (e.g. 41:00).`);
+      return;
+    }
+    goalTimeSec = sec;
+  }
+  let customDistanceM: number | undefined;
+  if (opts.distanceM !== undefined) {
+    const m = Number(opts.distanceM);
+    if (opts.distanceM.trim() === '' || !CustomDistanceM.safeParse(m).success) {
+      errorMsg(`Invalid --distance-m "${opts.distanceM}"; expected meters, e.g. 15000.`);
+      return;
+    }
+    customDistanceM = m;
+  }
 
   let profile: AthleteProfile = DEMO_PROFILE;
   let activities: Activity[];
@@ -70,18 +124,20 @@ export async function planCommand(opts: {
     dailyLoads = await app.store.loadDailyLoads();
   }
 
-  const distance = opts.race ?? storedGoal?.distance ?? '10k';
-  if (opts.race && !RACE_CHOICES.includes(opts.race)) {
-    errorMsg(`Unknown race "${opts.race}". Choose one of: ${RACE_CHOICES.join(', ')}.`);
+  // PLAN-025: one shared rule folds the flags into the stored goal, so a stored
+  // goal time / custom distance is kept when the flags are left out.
+  const resolved = resolvePlanGoal(storedGoal, {
+    build,
+    race: opts.race as RaceDistance | undefined,
+    date: opts.date,
+    goalTimeSec,
+    customDistanceM,
+  });
+  if ('error' in resolved) {
+    errorMsg(CLI_GOAL_ERRORS[resolved.code]);
     return;
   }
-
-  const goal = RaceGoal.parse({
-    distance,
-    name: storedGoal?.name ?? distance,
-    // A build plan has no race, so the stored race date is not used.
-    date: build ? undefined : (opts.date ?? storedGoal?.date),
-  });
+  const { goal } = resolved;
   // Guard the numeric --weeks input against NaN (e.g. `--weeks abc`) before it
   // reaches the plan engine; clamp valid values to the supported 1–52 range
   // (a build plan must be 4–16 weeks).
@@ -127,6 +183,12 @@ export async function planCommand(opts: {
     await app.store.savePlan(plan);
     if (!build) await app.store.saveGoal(goal);
   }
+  // PLAN-025: the goal time rated against current fitness (additive; the plan
+  // itself does not use it yet). A build plan has no goal race to rate.
+  const ratedGoal = build ? null : goal;
+  const goalAssessment = opts.demo
+    ? demoPlanGoalAssessment(ratedGoal, asOfDate)
+    : await loadPlanGoalAssessment(app.store, ratedGoal, profile, asOfDate);
 
   // RACE-025: the calendar export. DTSTAMP comes from the same reference clock
   // as the plan, so the file is byte-identical across runs with STRIDE_NOW pinned.
@@ -137,7 +199,9 @@ export async function planCommand(opts: {
   }
 
   if (opts.json) {
-    console.log(JSON.stringify({ plan, validation, disclaimer, flags, seed }, null, 2));
+    console.log(
+      JSON.stringify({ plan, validation, disclaimer, flags, seed, goalAssessment }, null, 2),
+    );
     return;
   }
 
@@ -145,6 +209,11 @@ export async function planCommand(opts: {
   if (icsPath) success(`Wrote calendar to ${icsPath}`);
   // Safety flags (esp. a STOP) go first so they can't be missed.
   printFlags(flags);
+  const goalLine = goalAssessmentLine(goalAssessment);
+  if (goalLine) {
+    if (goalAssessment.rating === 'realistic') dim(`  ${goalLine}`);
+    else warn(goalLine);
+  }
   if (build) {
     console.log(
       seed
