@@ -1,0 +1,2751 @@
+{
+  "cases": [
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": "5k"},
+      "name": "class 5k",
+      "output": "5k"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": "5k"},
+      "name": "5k, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": "5k"},
+      "name": "5k, 2-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": "5k"},
+      "name": "5k, 11-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": "5k"},
+      "name": "5k, 12-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": "5k"},
+      "name": "5k, 24-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": "10k"},
+      "name": "class 10k",
+      "output": "10k"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": "10k"},
+      "name": "10k, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": "10k"},
+      "name": "10k, 2-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": "10k"},
+      "name": "10k, 11-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": "10k"},
+      "name": "10k, 12-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": "10k"},
+      "name": "10k, 24-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": "half"},
+      "name": "class half",
+      "output": "half"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": "half"},
+      "name": "half, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": "half"},
+      "name": "half, 2-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": "half"},
+      "name": "half, 11-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": "half"},
+      "name": "half, 12-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": "half"},
+      "name": "half, 24-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": "marathon"},
+      "name": "class marathon",
+      "output": "marathon"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": "marathon"},
+      "name": "marathon, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": "marathon"},
+      "name": "marathon, 2-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": "marathon"},
+      "name": "marathon, 11-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": "marathon"},
+      "name": "marathon, 12-week block",
+      "output": 21
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": "marathon"},
+      "name": "marathon, 24-week block",
+      "output": 21
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": "custom"},
+      "name": "class custom",
+      "output": "10k"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": "custom"},
+      "name": "custom, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": "custom"},
+      "name": "custom, 2-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": "custom"},
+      "name": "custom, 11-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": "custom"},
+      "name": "custom, 12-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": "custom"},
+      "name": "custom, 24-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": 8000},
+      "name": "class 8000",
+      "output": "10k"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": 8000},
+      "name": "8000, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": 8000},
+      "name": "8000, 2-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": 8000},
+      "name": "8000, 11-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": 8000},
+      "name": "8000, 12-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": 8000},
+      "name": "8000, 24-week block",
+      "output": 10
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": 15000},
+      "name": "class 15000",
+      "output": "half"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": 15000},
+      "name": "15000, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": 15000},
+      "name": "15000, 2-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": 15000},
+      "name": "15000, 11-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": 15000},
+      "name": "15000, 12-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": 15000},
+      "name": "15000, 24-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": 25000},
+      "name": "class 25000",
+      "output": "half"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": 25000},
+      "name": "25000, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": 25000},
+      "name": "25000, 2-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": 25000},
+      "name": "25000, 11-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": 25000},
+      "name": "25000, 12-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": 25000},
+      "name": "25000, 24-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperDistanceClass",
+      "input": {"distance": 42195},
+      "name": "class 42195",
+      "output": "marathon"
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 1, "distance": 42195},
+      "name": "42195, 1-week block",
+      "output": 7
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 2, "distance": 42195},
+      "name": "42195, 2-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 11, "distance": 42195},
+      "name": "42195, 11-week block",
+      "output": 14
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 12, "distance": 42195},
+      "name": "42195, 12-week block",
+      "output": 21
+    },
+    {
+      "fn": "taperLengthDays",
+      "input": {"blockWeeks": 24, "distance": 42195},
+      "name": "42195, 24-week block",
+      "output": 21
+    },
+    {
+      "fn": "taperWeekCuts",
+      "input": {"lengthDays": 1},
+      "name": "1 days",
+      "output": [
+        {"cut": 0.5, "index": 1, "taperDays": 1, "weekCut": 0.07142857142857142}
+      ]
+    },
+    {
+      "fn": "taperWeekCuts",
+      "input": {"lengthDays": 3},
+      "name": "3 days",
+      "output": [
+        {"cut": 0.5, "index": 1, "taperDays": 3, "weekCut": 0.21428571428571427}
+      ]
+    },
+    {
+      "fn": "taperWeekCuts",
+      "input": {"lengthDays": 7},
+      "name": "7 days",
+      "output": [
+        {"cut": 0.5, "index": 1, "taperDays": 7, "weekCut": 0.5}
+      ]
+    },
+    {
+      "fn": "taperWeekCuts",
+      "input": {"lengthDays": 10},
+      "name": "10 days",
+      "output": [
+        {"cut": 0.4, "index": 1, "taperDays": 3, "weekCut": 0.17142857142857146},
+        {"cut": 0.6, "index": 2, "taperDays": 7, "weekCut": 0.6}
+      ]
+    },
+    {
+      "fn": "taperWeekCuts",
+      "input": {"lengthDays": 14},
+      "name": "14 days",
+      "output": [
+        {"cut": 0.4, "index": 1, "taperDays": 7, "weekCut": 0.4},
+        {"cut": 0.6, "index": 2, "taperDays": 7, "weekCut": 0.6}
+      ]
+    },
+    {
+      "fn": "taperWeekCuts",
+      "input": {"lengthDays": 21},
+      "name": "21 days",
+      "output": [
+        {"cut": 0.25, "index": 1, "taperDays": 7, "weekCut": 0.25},
+        {"cut": 0.45, "index": 2, "taperDays": 7, "weekCut": 0.45},
+        {"cut": 0.6, "index": 3, "taperDays": 7, "weekCut": 0.6}
+      ]
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "5k", "importance": "goal"},
+      "name": "5k goal",
+      "output": {
+        "days": [
+          {"daysOut": 6, "kind": "E", "minutes": 50, "source": "engineering default"},
+          {"daysOut": 5, "kind": "rest", "source": "engineering default"},
+          {
+            "daysOut": 4,
+            "kind": "Q",
+            "source": "DRF4 ch. 13",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 1609.344,
+              "reps": 3,
+              "title": "Race-week Q: 3 × 1 mile T w/2 min",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 3, "kind": "E", "minutes": 40, "source": "engineering default"},
+          {"daysOut": 2, "kind": "E", "minutes": 30, "source": "engineering default"},
+          {"daysOut": 1, "kind": "E", "minutes": 20, "source": "engineering default"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "5k",
+        "eMinutesAreMaxima": false,
+        "easyDaysBeforeRace": 3,
+        "importance": "goal",
+        "lastQDaysOut": 4
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "5k", "importance": "ordinary"},
+      "name": "5k ordinary",
+      "output": {
+        "days": [
+          {"daysOut": 6, "kind": "E", "minutes": 50, "source": "engineering default"},
+          {"daysOut": 5, "kind": "E", "minutes": 40, "source": "engineering default"},
+          {"daysOut": 4, "kind": "rest", "source": "engineering default"},
+          {
+            "daysOut": 3,
+            "kind": "Q",
+            "source": "DRF4 ch. 13",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 1609.344,
+              "reps": 3,
+              "title": "Race-week Q: 3 × 1 mile T w/2 min",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 2, "kind": "E", "minutes": 30, "source": "engineering default"},
+          {"daysOut": 1, "kind": "E", "minutes": 20, "source": "engineering default"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "5k",
+        "eMinutesAreMaxima": false,
+        "easyDaysBeforeRace": 2,
+        "importance": "ordinary",
+        "lastQDaysOut": 3
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "10k", "importance": "goal"},
+      "name": "10k goal",
+      "output": {
+        "days": [
+          {"daysOut": 6, "kind": "E", "minutes": 50, "source": "engineering default"},
+          {"daysOut": 5, "kind": "rest", "source": "engineering default"},
+          {
+            "daysOut": 4,
+            "kind": "Q",
+            "source": "DRF4 ch. 13",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 1609.344,
+              "reps": 3,
+              "title": "Race-week Q: 3 × 1 mile T w/2 min",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 3, "kind": "E", "minutes": 40, "source": "engineering default"},
+          {"daysOut": 2, "kind": "E", "minutes": 30, "source": "engineering default"},
+          {"daysOut": 1, "kind": "E", "minutes": 20, "source": "engineering default"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "10k",
+        "eMinutesAreMaxima": false,
+        "easyDaysBeforeRace": 3,
+        "importance": "goal",
+        "lastQDaysOut": 4
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "10k", "importance": "ordinary"},
+      "name": "10k ordinary",
+      "output": {
+        "days": [
+          {"daysOut": 6, "kind": "E", "minutes": 50, "source": "engineering default"},
+          {"daysOut": 5, "kind": "E", "minutes": 40, "source": "engineering default"},
+          {"daysOut": 4, "kind": "rest", "source": "engineering default"},
+          {
+            "daysOut": 3,
+            "kind": "Q",
+            "source": "DRF4 ch. 13",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 1609.344,
+              "reps": 3,
+              "title": "Race-week Q: 3 × 1 mile T w/2 min",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 2, "kind": "E", "minutes": 30, "source": "engineering default"},
+          {"daysOut": 1, "kind": "E", "minutes": 20, "source": "engineering default"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "10k",
+        "eMinutesAreMaxima": false,
+        "easyDaysBeforeRace": 2,
+        "importance": "ordinary",
+        "lastQDaysOut": 3
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "half", "importance": "goal"},
+      "name": "half goal",
+      "output": {
+        "days": [
+          {"daysOut": 6, "kind": "L", "longFraction": 0.6666666666666666, "source": "DRF4 ch. 15"},
+          {"daysOut": 5, "kind": "rest", "source": "engineering default"},
+          {
+            "daysOut": 4,
+            "kind": "Q",
+            "source": "DRF4 ch. 15",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 1609.344,
+              "reps": 3,
+              "title": "Race-week Q: 3 × 1 mile T w/2 min",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 3, "kind": "E", "minutes": 40, "source": "engineering default"},
+          {"daysOut": 2, "kind": "E", "minutes": 30, "source": "engineering default"},
+          {"daysOut": 1, "kind": "E", "minutes": 20, "source": "engineering default"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "half",
+        "eMinutesAreMaxima": false,
+        "easyDaysBeforeRace": 3,
+        "importance": "goal",
+        "lastQDaysOut": 4
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "half", "importance": "ordinary"},
+      "name": "half ordinary",
+      "output": {
+        "days": [
+          {"daysOut": 6, "kind": "L", "longFraction": 0.6666666666666666, "source": "DRF4 ch. 15"},
+          {"daysOut": 5, "kind": "rest", "source": "engineering default"},
+          {"daysOut": 4, "kind": "E", "minutes": 40, "source": "engineering default"},
+          {
+            "daysOut": 3,
+            "kind": "Q",
+            "source": "DRF4 ch. 15",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 1609.344,
+              "reps": 3,
+              "title": "Race-week Q: 3 × 1 mile T w/2 min",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 2, "kind": "E", "minutes": 30, "source": "engineering default"},
+          {"daysOut": 1, "kind": "E", "minutes": 20, "source": "engineering default"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "half",
+        "eMinutesAreMaxima": false,
+        "easyDaysBeforeRace": 2,
+        "importance": "ordinary",
+        "lastQDaysOut": 3
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "marathon", "importance": "goal"},
+      "name": "marathon goal",
+      "output": {
+        "days": [
+          {"daysOut": 7, "kind": "E", "minutes": 90, "source": "DRF4 ch. 16"},
+          {"daysOut": 6, "kind": "E", "minutes": 60, "source": "DRF4 ch. 16"},
+          {
+            "daysOut": 5,
+            "kind": "Q",
+            "source": "DRF4 ch. 16",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 800,
+              "reps": 5,
+              "title": "Race-week Q2: 2 mi E + 5 × 800 m T w/2 min + 1 mi E",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 4, "kind": "E", "minutes": 50, "source": "DRF4 ch. 16"},
+          {"daysOut": 3, "kind": "E", "minutes": 35, "source": "DRF4 ch. 16 (30–40 min, midpoint)"},
+          {"daysOut": 2, "kind": "rest", "source": "DRF4 ch. 16 (0–20 min, lower bound)"},
+          {"daysOut": 1, "kind": "E", "minutes": 25, "source": "DRF4 ch. 16 (20–30 min, midpoint)"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "marathon",
+        "eMinutesAreMaxima": true,
+        "easyDaysBeforeRace": 4,
+        "importance": "goal",
+        "lastQDaysOut": 5
+      }
+    },
+    {
+      "fn": "raceWeek",
+      "input": {"distance": "marathon", "importance": "ordinary"},
+      "name": "marathon ordinary",
+      "output": {
+        "days": [
+          {"daysOut": 7, "kind": "E", "minutes": 90, "source": "DRF4 ch. 16"},
+          {"daysOut": 6, "kind": "E", "minutes": 60, "source": "DRF4 ch. 16"},
+          {
+            "daysOut": 5,
+            "kind": "Q",
+            "source": "DRF4 ch. 16",
+            "workout": {
+              "cooldownM": 1609.344,
+              "recoverySec": 120,
+              "repDistanceM": 800,
+              "reps": 5,
+              "title": "Race-week Q2: 2 mi E + 5 × 800 m T w/2 min + 1 mi E",
+              "warmupM": 3218.688
+            }
+          },
+          {"daysOut": 4, "kind": "E", "minutes": 50, "source": "DRF4 ch. 16"},
+          {"daysOut": 3, "kind": "E", "minutes": 35, "source": "DRF4 ch. 16 (30–40 min, midpoint)"},
+          {"daysOut": 2, "kind": "rest", "source": "DRF4 ch. 16 (0–20 min, lower bound)"},
+          {"daysOut": 1, "kind": "E", "minutes": 25, "source": "DRF4 ch. 16 (20–30 min, midpoint)"},
+          {"daysOut": 0, "kind": "race", "source": "goal race"}
+        ],
+        "distance": "marathon",
+        "eMinutesAreMaxima": true,
+        "easyDaysBeforeRace": 4,
+        "importance": "ordinary",
+        "lastQDaysOut": 5
+      }
+    },
+    {
+      "fn": "goalRaceSession",
+      "input": {
+        "o": {"date": "2027-03-14", "distanceM": 10000, "goalTimeSec": 2400, "vdot": 50}
+      },
+      "name": "10k at goal pace",
+      "output": {
+        "date": "2027-03-14",
+        "description": "Race day: goal race. Warm up well, start controlled and run your goal pace.",
+        "rationale": "Race day: the taper has you fresh, so run the goal pace you trained for.",
+        "targetDistanceM": 10000,
+        "targetDurationSec": 2400,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 240,
+        "targetTss": 67,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "Race (40 min)",
+        "type": "race",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "goalRaceSession",
+      "input": {
+        "o": {"distanceM": 21097, "name": "City Half", "vdot": 48}
+      },
+      "name": "half at the predicted pace",
+      "output": {
+        "description": "Race day: City Half. Warm up well, start controlled and run your predicted pace.",
+        "rationale": "Race day: the taper has you fresh; the pace is the one your current VDOT predicts.",
+        "targetDistanceM": 21097,
+        "targetDurationSec": 5688,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 270,
+        "targetTss": 158,
+        "thresholdSpeedMps": 3.7912060331389625,
+        "title": "Race (95 min)",
+        "type": "race",
+        "vdot": 48
+      }
+    },
+    {
+      "fn": "goalRaceSession",
+      "input": {
+        "o": {"distanceM": 42195, "goalTimeSec": 11400, "marathon": true, "vdot": 52}
+      },
+      "name": "marathon at goal pace (label M)",
+      "output": {
+        "description": "Race day: goal race. Warm up well, start controlled and run your goal pace.",
+        "label": "M",
+        "rationale": "Race day: the taper has you fresh, so run the goal pace you trained for.",
+        "targetDistanceM": 42195,
+        "targetDurationSec": 11400,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 270,
+        "targetTss": 317,
+        "thresholdSpeedMps": 4.045002953228753,
+        "title": "Race (190 min)",
+        "type": "race",
+        "vdot": 52
+      }
+    },
+    {
+      "fn": "cutQualitySession",
+      "input": {
+        "q": 0.4,
+        "session": {
+          "description": "",
+          "label": "T",
+          "libraryId": "T-B1",
+          "rationale": "",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+            },
+            {
+              "repeat": 4,
+              "steps": [
+                {
+                  "durationSec": 20,
+                  "intensity": "R",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+                },
+                {
+                  "durationSec": 40,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                }
+              ]
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "durationSec": 360,
+                  "intensity": "T",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                },
+                {
+                  "durationSec": 60,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                }
+              ]
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+            }
+          ],
+          "targetDistanceM": 12692,
+          "targetDurationSec": 3540,
+          "targetPaceSecPerKm": 255,
+          "thresholdSpeedMps": 3.918539190672815,
+          "title": "",
+          "type": "threshold",
+          "vdot": 50
+        }
+      },
+      "name": "T-B1: 5 reps -> 3 (40%)",
+      "output": {
+        "description": "",
+        "label": "T",
+        "libraryId": "T-B1",
+        "rationale": "",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 360,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9488,
+        "targetDurationSec": 2700,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "cutQualitySession",
+      "input": {
+        "q": 0.5,
+        "session": {
+          "description": "",
+          "label": "T",
+          "libraryId": "T-B3",
+          "rationale": "",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+            },
+            {
+              "repeat": 4,
+              "steps": [
+                {
+                  "durationSec": 20,
+                  "intensity": "R",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+                },
+                {
+                  "durationSec": 40,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                }
+              ]
+            },
+            {
+              "repeat": 3,
+              "steps": [
+                {
+                  "durationSec": 720,
+                  "intensity": "T",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                },
+                {
+                  "durationSec": 120,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                }
+              ]
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+            }
+          ],
+          "targetDistanceM": 14297,
+          "targetDurationSec": 3960,
+          "targetPaceSecPerKm": 255,
+          "thresholdSpeedMps": 3.918539190672815,
+          "title": "",
+          "type": "threshold",
+          "vdot": 50
+        }
+      },
+      "name": "T-B3: 3 reps, 50% -> 2 shorter reps",
+      "output": {
+        "description": "",
+        "label": "T",
+        "libraryId": "T-B3",
+        "rationale": "",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 540,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9680,
+        "targetDurationSec": 2760,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "cutQualitySession",
+      "input": {
+        "q": 0.45,
+        "session": {
+          "description": "",
+          "label": "I",
+          "libraryId": "I-B2",
+          "rationale": "",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+            },
+            {
+              "repeat": 4,
+              "steps": [
+                {
+                  "durationSec": 20,
+                  "intensity": "R",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 201, "slowSecPerKm": 201}
+                },
+                {
+                  "durationSec": 40,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+                }
+              ]
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "durationSec": 180,
+                  "intensity": "I",
+                  "kind": "work",
+                  "note": "H",
+                  "paceRange": {"fastSecPerKm": 217, "slowSecPerKm": 217}
+                },
+                {
+                  "durationSec": 120,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+                }
+              ]
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+            }
+          ],
+          "targetDistanceM": 11269,
+          "targetDurationSec": 2940,
+          "targetPaceSecPerKm": 217,
+          "thresholdSpeedMps": 4.233106752079251,
+          "title": "",
+          "type": "interval",
+          "vdot": 55
+        }
+      },
+      "name": "I-B2: 5 × 3 min H, 45%",
+      "output": {
+        "description": "",
+        "label": "I",
+        "libraryId": "I-B2",
+        "rationale": "",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 201, "slowSecPerKm": 201}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 217, "slowSecPerKm": 217}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+          }
+        ],
+        "targetDistanceM": 8787,
+        "targetDurationSec": 2340,
+        "targetPaceSecPerKm": 217,
+        "thresholdSpeedMps": 4.233106752079251,
+        "title": "",
+        "type": "interval",
+        "vdot": 55
+      }
+    },
+    {
+      "fn": "cutQualitySession",
+      "input": {
+        "q": 0.17142857142857146,
+        "session": {
+          "description": "",
+          "label": "T",
+          "libraryId": "T-B3",
+          "rationale": "",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+            },
+            {
+              "repeat": 4,
+              "steps": [
+                {
+                  "durationSec": 20,
+                  "intensity": "R",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+                },
+                {
+                  "durationSec": 40,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                }
+              ]
+            },
+            {
+              "repeat": 3,
+              "steps": [
+                {
+                  "durationSec": 720,
+                  "intensity": "T",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                },
+                {
+                  "durationSec": 120,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                }
+              ]
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+            }
+          ],
+          "targetDistanceM": 14297,
+          "targetDurationSec": 3960,
+          "targetPaceSecPerKm": 255,
+          "thresholdSpeedMps": 3.918539190672815,
+          "title": "",
+          "type": "threshold",
+          "vdot": 50
+        }
+      },
+      "name": "partial week (17%)",
+      "output": {
+        "description": "",
+        "label": "T",
+        "libraryId": "T-B3",
+        "rationale": "",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 597,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12848,
+        "targetDurationSec": 3591,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "cutQualitySession",
+      "input": {
+        "q": 0.5,
+        "session": {
+          "description": "",
+          "label": "T",
+          "rationale": "",
+          "targetDistanceM": 10476,
+          "targetDurationSec": 3000,
+          "targetPaceSecPerKm": 286,
+          "targetTss": 65,
+          "title": "",
+          "type": "threshold"
+        }
+      },
+      "name": "legacy threshold, 50%",
+      "output": {
+        "description": "",
+        "label": "T",
+        "rationale": "",
+        "targetDistanceM": 5245,
+        "targetDurationSec": 1500,
+        "targetPaceSecPerKm": 286,
+        "targetTss": 32,
+        "title": "",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "applyTaper",
+      "input": {
+        "o": {"blockWeeks": 8, "distance": "5k", "goalTimeSec": 1200},
+        "weeks": [
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 7759, 2640, 340, 34],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 7759, 2640, 340, 34],
+              [7, "long", "E", 13035, 4620, 354, 63]
+            ],
+            "weekNumber": 6
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "weekNumber": 8
+          }
+        ]
+      },
+      "name": "5k, 8 weeks: 7 days, race at goal pace",
+      "output": {
+        "summary": {
+          "distance": "5k",
+          "lengthDays": 7,
+          "meanCut": 0.499779319929758,
+          "normalRuns": 5,
+          "preTaperKm": 54.542,
+          "referenceKm": 53.2445,
+          "weeks": [
+            {
+              "cut": 0.499779319929758,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 26.634,
+              "weekNumber": 8
+            }
+          ]
+        },
+        "weeks": [
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 7759, 2640, 340, 34],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 7759, 2640, 340, 34],
+              [7, "long", "E", 13035, 4620, 354, 63]
+            ],
+            "steps": [],
+            "weekNumber": 6
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "steps": [],
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "easy", "E", 5656, 1923, 340, 25],
+              [2, "rest", null, null, 0, null, 0],
+              [3, "threshold", "T", 10798, 3111, 255, 67],
+              [4, "easy", "E", 4524, 1538, 340, 20],
+              [5, "easy", "E", 3394, 1154, 340, 15],
+              [6, "easy", "E", 2262, 769, 340, 10],
+              [7, "race", null, 5000, 1200, 240, 33]
+            ],
+            "steps": [
+              {
+                "day": 3,
+                "steps": [
+                  {
+                    "distanceM": 3219,
+                    "intensity": "E",
+                    "kind": "warmup",
+                    "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                  },
+                  {
+                    "repeat": 3,
+                    "steps": [
+                      {
+                        "distanceM": 1609,
+                        "intensity": "T",
+                        "kind": "work",
+                        "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                      },
+                      {
+                        "durationSec": 120,
+                        "intensity": "jog",
+                        "kind": "recovery",
+                        "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                      }
+                    ]
+                  },
+                  {
+                    "distanceM": 1609,
+                    "intensity": "E",
+                    "kind": "cooldown",
+                    "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                  }
+                ]
+              }
+            ],
+            "targetDistanceKm": 31.6,
+            "targetTss": 170,
+            "weekNumber": 8
+          }
+        ]
+      }
+    },
+    {
+      "fn": "applyTaper",
+      "input": {
+        "o": {"blockWeeks": 10, "distance": "10k"},
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [2, "threshold", "T", 12318, 3000, 244, 65],
+              [3, "easy", "E", 15441, 4864, 315, 62],
+              [4, "interval", "I", 12953, 3000, 232, 71],
+              [5, "easy", "E", 15441, 4864, 315, 62],
+              [6, "easy", "E", 15441, 4864, 315, 62],
+              [7, "long", "E", 23854, 7824, 328, 106]
+            ],
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 12318, 3000, 244, 65],
+              [3, "easy", "E", 15441, 4864, 315, 62],
+              [4, "interval", "I", 12953, 3000, 232, 71],
+              [5, "easy", "E", 15441, 4864, 315, 62],
+              [6, "easy", "E", 15441, 4864, 315, 62],
+              [7, "long", "E", 23854, 7824, 328, 106]
+            ],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 12318, 3000, 244, 65],
+              [3, "easy", "E", 15441, 4864, 315, 62],
+              [4, "interval", "I", 12953, 3000, 232, 71],
+              [5, "easy", "E", 15441, 4864, 315, 62],
+              [6, "easy", "E", 15441, 4864, 315, 62],
+              [7, "long", "E", 23854, 7824, 328, 106]
+            ],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 12318, 3000, 244, 65],
+              [3, "easy", "E", 16368, 5156, 315, 66],
+              [4, "interval", "I", 12953, 3000, 232, 71],
+              [5, "easy", "E", 16368, 5156, 315, 66],
+              [6, "easy", "E", 16368, 5156, 315, 66],
+              [7, "long", "E", 24784, 8129, 328, 111]
+            ],
+            "weekNumber": 10
+          }
+        ]
+      },
+      "name": "10k, 10 weeks: 10 days, 90-min long-run cap, predicted pace",
+      "output": {
+        "summary": {
+          "distance": "10k",
+          "lengthDays": 10,
+          "meanCut": 0.5396924719215963,
+          "normalRuns": 6,
+          "preTaperKm": 88.057,
+          "referenceKm": 88.057,
+          "weeks": [
+            {
+              "cut": 0.1714116992402649,
+              "runs": 6,
+              "taperDays": 3,
+              "volumeKm": 72.963,
+              "weekNumber": 9
+            },
+            {
+              "cut": 0.5995775463620155,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 35.26,
+              "weekNumber": 10
+            }
+          ]
+        },
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [2, "threshold", "T", 12318, 3000, 244, 65],
+              [3, "easy", "E", 15441, 4864, 315, 62],
+              [4, "interval", "I", 12953, 3000, 232, 71],
+              [5, "easy", "E", 15441, 4864, 315, 62],
+              [6, "easy", "E", 15441, 4864, 315, 62],
+              [7, "long", "E", 16463, 5400, 328, 73]
+            ],
+            "steps": [],
+            "targetDistanceKm": 88.1,
+            "targetTss": 395,
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 12318, 3000, 244, 65],
+              [3, "easy", "E", 15441, 4864, 315, 62],
+              [4, "interval", "I", 12953, 3000, 232, 71],
+              [5, "easy", "E", 15441, 4864, 315, 62],
+              [6, "easy", "E", 15441, 4864, 315, 62],
+              [7, "long", "E", 16463, 5400, 328, 73]
+            ],
+            "steps": [],
+            "targetDistanceKm": 88.1,
+            "targetTss": 395,
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [2, "threshold", "T", 10189, 2486, 244, 53],
+              [3, "easy", "E", 12803, 4033, 315, 52],
+              [4, "interval", "I", 10716, 2486, 232, 58],
+              [5, "easy", "E", 12803, 4033, 315, 52],
+              [6, "easy", "E", 12803, 4033, 315, 52],
+              [7, "long", "E", 13649, 4477, 328, 61]
+            ],
+            "steps": [],
+            "targetDistanceKm": 73,
+            "targetTss": 328,
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "easy", "E", 8705, 2742, 315, 35],
+              [2, "rest", null, null, 0, null, 0],
+              [3, "threshold", "T", 10888, 2913, 237, 63],
+              [4, "easy", "E", 6962, 2193, 315, 28],
+              [5, "easy", "E", 5222, 1645, 315, 21],
+              [6, "easy", "E", 3483, 1097, 315, 14],
+              [7, "race", null, 10000, 2289, 229, 64]
+            ],
+            "steps": [
+              {
+                "day": 3,
+                "steps": [
+                  {
+                    "distanceM": 3219,
+                    "intensity": "E",
+                    "kind": "warmup",
+                    "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 310}
+                  },
+                  {
+                    "repeat": 3,
+                    "steps": [
+                      {
+                        "distanceM": 1609,
+                        "intensity": "T",
+                        "kind": "work",
+                        "paceRange": {"fastSecPerKm": 237, "slowSecPerKm": 237}
+                      },
+                      {
+                        "durationSec": 120,
+                        "intensity": "jog",
+                        "kind": "recovery",
+                        "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 310}
+                      }
+                    ]
+                  },
+                  {
+                    "distanceM": 1609,
+                    "intensity": "E",
+                    "kind": "cooldown",
+                    "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 310}
+                  }
+                ]
+              }
+            ],
+            "targetDistanceKm": 45.3,
+            "targetTss": 225,
+            "weekNumber": 10
+          }
+        ]
+      }
+    },
+    {
+      "fn": "applyTaper",
+      "input": {
+        "o": {"blockWeeks": 12, "distance": "half"},
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "weekNumber": 11
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "weekNumber": 12
+          }
+        ]
+      },
+      "name": "half, 12 weeks: 14 days, predicted pace",
+      "output": {
+        "summary": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.47292687076352763,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        },
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "steps": [],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "steps": [],
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [2, "threshold", "T", 6844, 1800, 263, 39],
+              [3, "easy", "E", 5291, 1799, 340, 23],
+              [4, "interval", "I", 7200, 1800, 250, 42],
+              [5, "easy", "E", 5291, 1799, 340, 23],
+              [7, "long", "E", 8895, 3149, 354, 43]
+            ],
+            "steps": [],
+            "targetDistanceKm": 33.5,
+            "targetTss": 170,
+            "weekNumber": 11
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "long", "E", 9249, 3274, 354, 45],
+              [2, "rest", null, null, 0, null, 0],
+              [3, "threshold", "T", 10798, 3111, 255, 67],
+              [4, "easy", "E", 1765, 600, 340, 8],
+              [5, "easy", "E", 1765, 600, 340, 8],
+              [6, "easy", "E", 1765, 600, 340, 8],
+              [7, "race", null, 21097, 5491, 260, 153]
+            ],
+            "steps": [
+              {
+                "day": 3,
+                "steps": [
+                  {
+                    "distanceM": 3219,
+                    "intensity": "E",
+                    "kind": "warmup",
+                    "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                  },
+                  {
+                    "repeat": 3,
+                    "steps": [
+                      {
+                        "distanceM": 1609,
+                        "intensity": "T",
+                        "kind": "work",
+                        "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                      },
+                      {
+                        "durationSec": 120,
+                        "intensity": "jog",
+                        "kind": "recovery",
+                        "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                      }
+                    ]
+                  },
+                  {
+                    "distanceM": 1609,
+                    "intensity": "E",
+                    "kind": "cooldown",
+                    "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                  }
+                ]
+              }
+            ],
+            "targetDistanceKm": 46.4,
+            "targetTss": 289,
+            "weekNumber": 12
+          }
+        ]
+      }
+    },
+    {
+      "fn": "applyTaper",
+      "input": {
+        "o": {"blockWeeks": 11, "distance": "marathon"},
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "recovery",
+            "sessions": [
+              [2, "threshold", "T", 6807, 1950, 286, 42],
+              [3, "easy", "E", 5052, 1872, 371, 24],
+              [4, "interval", "I", 7157, 1950, 272, 46],
+              [5, "easy", "E", 5052, 1872, 371, 24],
+              [7, "long", "E", 8488, 3276, 386, 45]
+            ],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 10472, 3000, 286, 65],
+              [3, "easy", "E", 7773, 2880, 371, 37],
+              [4, "interval", "I", 11012, 3000, 272, 71],
+              [5, "easy", "E", 7773, 2880, 371, 37],
+              [7, "long", "E", 13058, 5040, 386, 69]
+            ],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 10472, 3000, 286, 65],
+              [3, "easy", "E", 8421, 3120, 371, 40],
+              [4, "interval", "I", 11012, 3000, 272, 71],
+              [5, "easy", "E", 8421, 3120, 371, 40],
+              [7, "long", "E", 14147, 5460, 386, 74]
+            ],
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 10472, 3000, 286, 65],
+              [3, "easy", "E", 8421, 3120, 371, 40],
+              [4, "interval", "I", 11012, 3000, 272, 71],
+              [5, "easy", "E", 8421, 3120, 371, 40],
+              [7, "long", "E", 14147, 5460, 386, 74]
+            ],
+            "weekNumber": 11
+          }
+        ]
+      },
+      "name": "marathon, 11 weeks: 14 days",
+      "output": {
+        "summary": {
+          "distance": "marathon",
+          "lengthDays": 14,
+          "meanCut": 0.5002795080658041,
+          "normalRuns": 5,
+          "preTaperKm": 50.088,
+          "referenceKm": 50.088,
+          "weeks": [
+            {
+              "cut": 0.4004751637118671,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 30.029,
+              "weekNumber": 10
+            },
+            {
+              "cut": 0.6000838524197413,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 20.031,
+              "weekNumber": 11
+            }
+          ]
+        },
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "recovery",
+            "sessions": [
+              [2, "threshold", "T", 6807, 1950, 286, 42],
+              [3, "easy", "E", 5052, 1872, 371, 24],
+              [4, "interval", "I", 7157, 1950, 272, 46],
+              [5, "easy", "E", 5052, 1872, 371, 24],
+              [7, "long", "E", 8488, 3276, 386, 45]
+            ],
+            "steps": [],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 10472, 3000, 286, 65],
+              [3, "easy", "E", 7773, 2880, 371, 37],
+              [4, "interval", "I", 11012, 3000, 272, 71],
+              [5, "easy", "E", 7773, 2880, 371, 37],
+              [7, "long", "E", 13058, 5040, 386, 69]
+            ],
+            "steps": [],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [2, "threshold", "T", 6294, 1800, 286, 39],
+              [3, "easy", "E", 4588, 1702, 371, 22],
+              [4, "interval", "I", 6618, 1800, 272, 42],
+              [5, "easy", "E", 4588, 1702, 371, 22],
+              [7, "easy", "E", 7941, 2946, 371, 38]
+            ],
+            "steps": [],
+            "targetDistanceKm": 30,
+            "targetTss": 163,
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "easy", "E", 3716, 1375, 370, 18],
+              [2, "threshold", "T", 9428, 3024, 277, 65],
+              [3, "easy", "E", 3097, 1146, 370, 15],
+              [4, "easy", "E", 2168, 802, 370, 10],
+              [5, "rest", null, null, 0, null, 0],
+              [6, "easy", "E", 1622, 600, 370, 8],
+              [7, "race", "M", 42195, 12473, 296, 346]
+            ],
+            "steps": [
+              {
+                "day": 2,
+                "steps": [
+                  {
+                    "distanceM": 3219,
+                    "intensity": "E",
+                    "kind": "warmup",
+                    "paceRange": {"fastSecPerKm": 323, "slowSecPerKm": 363}
+                  },
+                  {
+                    "repeat": 4,
+                    "steps": [
+                      {
+                        "distanceM": 800,
+                        "intensity": "T",
+                        "kind": "work",
+                        "paceRange": {"fastSecPerKm": 277, "slowSecPerKm": 277}
+                      },
+                      {
+                        "durationSec": 120,
+                        "intensity": "jog",
+                        "kind": "recovery",
+                        "paceRange": {"fastSecPerKm": 323, "slowSecPerKm": 363}
+                      }
+                    ]
+                  },
+                  {
+                    "distanceM": 1609,
+                    "intensity": "E",
+                    "kind": "cooldown",
+                    "paceRange": {"fastSecPerKm": 323, "slowSecPerKm": 363}
+                  }
+                ]
+              }
+            ],
+            "targetDistanceKm": 62.2,
+            "targetTss": 462,
+            "weekNumber": 11
+          }
+        ]
+      }
+    },
+    {
+      "fn": "applyTaper",
+      "input": {
+        "o": {"blockWeeks": 12, "distance": "marathon", "goalTimeSec": 11700},
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "recovery",
+            "sessions": [
+              [2, "threshold", "T", 7412, 1950, 263, 42],
+              [3, "easy", "E", 5502, 1872, 340, 24],
+              [4, "interval", "I", 7794, 1950, 250, 46],
+              [5, "easy", "E", 5502, 1872, 340, 24],
+              [7, "long", "E", 9243, 3276, 354, 45]
+            ],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "weekNumber": 11
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 9169, 3120, 340, 40],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 9169, 3120, 340, 40],
+              [7, "long", "E", 15405, 5460, 354, 74]
+            ],
+            "weekNumber": 12
+          }
+        ]
+      },
+      "name": "marathon, 12 weeks: 21 days, race at goal pace",
+      "output": {
+        "summary": {
+          "distance": "marathon",
+          "lengthDays": 21,
+          "meanCut": 0.42903328321904827,
+          "normalRuns": 5,
+          "preTaperKm": 54.542,
+          "referenceKm": 54.542,
+          "weeks": [
+            {
+              "cut": 0.2495691393788273,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 40.93,
+              "weekNumber": 10
+            },
+            {
+              "cut": 0.4499101609768619,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 30.003,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5876205493014557,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 22.492,
+              "weekNumber": 12
+            }
+          ]
+        },
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "recovery",
+            "sessions": [
+              [2, "threshold", "T", 7412, 1950, 263, 42],
+              [3, "easy", "E", 5502, 1872, 340, 24],
+              [4, "interval", "I", 7794, 1950, 250, 46],
+              [5, "easy", "E", 5502, 1872, 340, 24],
+              [7, "long", "E", 9243, 3276, 354, 45]
+            ],
+            "steps": [],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "steps": [],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [2, "threshold", "T", 6844, 1800, 263, 39],
+              [3, "easy", "E", 7306, 2484, 340, 32],
+              [4, "interval", "I", 7200, 1800, 250, 42],
+              [5, "easy", "E", 7306, 2484, 340, 32],
+              [7, "long", "E", 12274, 4345, 354, 59]
+            ],
+            "steps": [],
+            "targetDistanceKm": 40.9,
+            "targetTss": 204,
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [2, "threshold", "T", 6274, 1650, 263, 35],
+              [3, "easy", "E", 4591, 1561, 340, 20],
+              [4, "interval", "I", 6600, 1650, 250, 39],
+              [5, "easy", "E", 4591, 1561, 340, 20],
+              [7, "easy", "E", 7947, 2702, 340, 35]
+            ],
+            "steps": [],
+            "targetDistanceKm": 30,
+            "targetTss": 149,
+            "weekNumber": 11
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "easy", "E", 3859, 1312, 340, 17],
+              [2, "threshold", "T", 10733, 3141, 255, 68],
+              [3, "easy", "E", 3218, 1094, 340, 14],
+              [4, "easy", "E", 2341, 796, 340, 10],
+              [5, "rest", null, null, 0, null, 0],
+              [6, "easy", "E", 2341, 796, 340, 10],
+              [7, "race", "M", 42195, 11700, 277, 325]
+            ],
+            "steps": [
+              {
+                "day": 2,
+                "steps": [
+                  {
+                    "distanceM": 3219,
+                    "intensity": "E",
+                    "kind": "warmup",
+                    "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                  },
+                  {
+                    "repeat": 5,
+                    "steps": [
+                      {
+                        "distanceM": 800,
+                        "intensity": "T",
+                        "kind": "work",
+                        "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                      },
+                      {
+                        "durationSec": 120,
+                        "intensity": "jog",
+                        "kind": "recovery",
+                        "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                      }
+                    ]
+                  },
+                  {
+                    "distanceM": 1609,
+                    "intensity": "E",
+                    "kind": "cooldown",
+                    "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                  }
+                ]
+              }
+            ],
+            "targetDistanceKm": 64.7,
+            "targetTss": 444,
+            "weekNumber": 12
+          }
+        ]
+      }
+    },
+    {
+      "fn": "applyTaper",
+      "input": {
+        "o": {"blockWeeks": 10, "distance": "half"},
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [3, "threshold", "T", 8558, 3000, 351, 65],
+              [5, "easy", "E", 4486, 2032, 453, 26],
+              [7, "long", "E", 5583, 2635, 472, 36]
+            ],
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [3, "threshold", "T", 8558, 3000, 351, 65],
+              [5, "easy", "E", 4486, 2032, 453, 26],
+              [7, "long", "E", 5583, 2635, 472, 36]
+            ],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [3, "threshold", "T", 8558, 3000, 351, 65],
+              [5, "easy", "E", 4486, 2032, 453, 26],
+              [7, "long", "E", 5583, 2635, 472, 36]
+            ],
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [3, "threshold", "T", 8558, 3000, 351, 65],
+              [5, "easy", "E", 5073, 2298, 453, 30],
+              [7, "long", "E", 5835, 2754, 472, 37]
+            ],
+            "weekNumber": 10
+          }
+        ]
+      },
+      "name": "half, 3 runs a week, low volume: the 10-min floors bind",
+      "output": {
+        "summary": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.487330219573737,
+          "normalRuns": 3,
+          "preTaperKm": 18.627,
+          "referenceKm": 18.627,
+          "weeks": [
+            {
+              "cut": 0.4000644226123369,
+              "runs": 3,
+              "taperDays": 7,
+              "volumeKm": 11.175,
+              "weekNumber": 9
+            },
+            {
+              "cut": 0.5745960165351371,
+              "runs": 4,
+              "taperDays": 7,
+              "volumeKm": 7.924,
+              "weekNumber": 10
+            }
+          ]
+        },
+        "weeks": [
+          {
+            "danielsPhase": "III",
+            "phase": "build",
+            "sessions": [
+              [3, "threshold", "T", 8558, 3000, 351, 65],
+              [5, "easy", "E", 4486, 2032, 453, 26],
+              [7, "long", "E", 5583, 2635, 472, 36]
+            ],
+            "steps": [],
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [3, "threshold", "T", 8558, 3000, 351, 65],
+              [5, "easy", "E", 4486, 2032, 453, 26],
+              [7, "long", "E", 5583, 2635, 472, 36]
+            ],
+            "steps": [],
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [3, "threshold", "T", 5128, 1800, 351, 39],
+              [5, "easy", "E", 2700, 1223, 453, 16],
+              [7, "long", "E", 3347, 1580, 472, 22]
+            ],
+            "steps": [],
+            "targetDistanceKm": 11.2,
+            "targetTss": 77,
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "long", "E", 2877, 1358, 472, 18],
+              [2, "rest", null, null, 0, null, 0],
+              [3, "threshold", "T", 3725, 1437, 341, 31],
+              [4, "easy", "E", 1322, 600, 454, 8],
+              [5, "rest", null, null, 0, null, 0],
+              [6, "rest", null, null, 0, null, 0],
+              [7, "race", null, 21097, 7471, 354, 208]
+            ],
+            "steps": [
+              {
+                "day": 3,
+                "steps": [
+                  {
+                    "distanceM": 1220,
+                    "intensity": "E",
+                    "kind": "warmup",
+                    "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 443}
+                  },
+                  {
+                    "repeat": 1,
+                    "steps": [
+                      {
+                        "distanceM": 1609,
+                        "intensity": "T",
+                        "kind": "work",
+                        "paceRange": {"fastSecPerKm": 341, "slowSecPerKm": 341}
+                      },
+                      {
+                        "durationSec": 120,
+                        "intensity": "jog",
+                        "kind": "recovery",
+                        "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 443}
+                      }
+                    ]
+                  },
+                  {
+                    "distanceM": 610,
+                    "intensity": "E",
+                    "kind": "cooldown",
+                    "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 443}
+                  }
+                ]
+              }
+            ],
+            "targetDistanceKm": 29,
+            "targetTss": 265,
+            "weekNumber": 10
+          }
+        ]
+      }
+    },
+    {
+      "fn": "taperSummaryOf",
+      "input": {
+        "o": {"blockWeeks": 8, "distance": "5k"},
+        "weeks": [
+          {
+            "danielsPhase": "IV",
+            "phase": "peak",
+            "sessions": [
+              [2, "threshold", "T", 11403, 3000, 263, 65],
+              [3, "easy", "E", 8464, 2880, 340, 37],
+              [4, "interval", "I", 11991, 3000, 250, 71],
+              [5, "easy", "E", 8464, 2880, 340, 37],
+              [7, "long", "E", 14220, 5040, 354, 69]
+            ],
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "phase": "taper",
+            "sessions": [
+              [1, "easy", "E", 5888, 2002, 340, 26],
+              [2, "rest", null, null, 0, null, 0],
+              [3, "threshold", "T", 10798, 3111, 255, 67],
+              [4, "easy", "E", 4709, 1601, 340, 21],
+              [5, "easy", "E", 3532, 1201, 340, 15],
+              [6, "easy", "E", 2356, 801, 340, 10],
+              [7, "race", null, 5000, 1196, 239, 33]
+            ],
+            "weekNumber": 8
+          }
+        ]
+      },
+      "name": "tapered 5k, measured back",
+      "output": {
+        "distance": "5k",
+        "lengthDays": 7,
+        "meanCut": 0.4997799860657842,
+        "normalRuns": 5,
+        "preTaperKm": 54.542,
+        "referenceKm": 54.542,
+        "weeks": [
+          {
+            "cut": 0.4997799860657841,
+            "runs": 6,
+            "taperDays": 7,
+            "volumeKm": 27.283,
+            "weekNumber": 8
+          }
+        ]
+      }
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.47292687076352763,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "Daniels half taper passes",
+      "output": []
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.29,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "mean cut 29% fails",
+      "output": [
+        {
+          "message": "The taper cuts volume 29% on average; keep it between 30% and 70% (41–60% is best).",
+          "rule": "daniels.taper_cut",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.3,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "mean cut 30% passes",
+      "output": []
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.71,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "mean cut 71% fails",
+      "output": [
+        {
+          "message": "The taper cuts volume 71% on average; keep it between 30% and 70% (41–60% is best).",
+          "rule": "daniels.taper_cut",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 22,
+          "meanCut": 0.47292687076352763,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "22 days fails",
+      "output": [
+        {
+          "message": "The taper lasts 22 days; it should be at most 21.",
+          "rule": "daniels.taper_length",
+          "severity": "error"
+        }
+      ]
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.47292687076352763,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "flat second week fails",
+      "output": [
+        {
+          "message": "Taper week 12 (33.5 km) is not below the week before it (33.5 km); a taper only steps down.",
+          "rule": "daniels.taper_shape",
+          "severity": "error",
+          "weekNumber": 12
+        }
+      ]
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.47292687076352763,
+          "normalRuns": 5,
+          "preTaperKm": 32.521,
+          "referenceKm": 55.8395,
+          "weeks": [
+            {
+              "cut": 0.39969018347227325,
+              "runs": 5,
+              "taperDays": 7,
+              "volumeKm": 33.521,
+              "weekNumber": 11
+            },
+            {
+              "cut": 0.5461635580547821,
+              "runs": 6,
+              "taperDays": 7,
+              "volumeKm": 25.342,
+              "weekNumber": 12
+            }
+          ]
+        }
+      },
+      "name": "rebound over the pre-taper week fails",
+      "output": [
+        {
+          "message": "Taper week 11 (33.5 km) is not below the week before it (32.5 km); a taper only steps down.",
+          "rule": "daniels.taper_shape",
+          "severity": "error",
+          "weekNumber": 11
+        }
+      ]
+    },
+    {
+      "fn": "validateTaper",
+      "input": {
+        "t": {
+          "distance": "half",
+          "lengthDays": 14,
+          "meanCut": 0.47292687076352763,
+          "normalRuns": 5,
+          "preTaperKm": 57.137,
+          "referenceKm": 55.8395,
+          "weeks": []
+        }
+      },
+      "name": "no taper weeks",
+      "output": []
+    },
+    {
+      "fn": "validateDanielsTaper",
+      "input": {
+        "plan": {
+          "createdAt": "2026-12-09T00:00:00Z",
+          "goal": {"distance": "5k"},
+          "id": "taper-5k",
+          "startDate": "2027-01-04",
+          "weeks": [
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [2, "threshold", "T", 11403, 3000, 263, 65],
+                [3, "easy", "E", 8464, 2880, 340, 37],
+                [4, "interval", "I", 11991, 3000, 250, 71],
+                [5, "easy", "E", 8464, 2880, 340, 37],
+                [7, "long", "E", 14220, 5040, 354, 69]
+              ],
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [1, "easy", "E", 5888, 2002, 340, 26],
+                [2, "rest", null, null, 0, null, 0],
+                [3, "threshold", "T", 10798, 3111, 255, 67],
+                [4, "easy", "E", 4709, 1601, 340, 21],
+                [5, "easy", "E", 3532, 1201, 340, 15],
+                [6, "easy", "E", 2356, 801, 340, 10],
+                [7, "race", null, 5000, 1196, 239, 33]
+              ],
+              "weekNumber": 8
+            }
+          ]
+        }
+      },
+      "name": "tapered 5k passes",
+      "output": []
+    },
+    {
+      "fn": "validateDanielsTaper",
+      "input": {
+        "plan": {
+          "createdAt": "2026-12-09T00:00:00Z",
+          "goal": {"distance": "5k"},
+          "id": "taper-flat",
+          "startDate": "2027-01-04",
+          "weeks": [
+            {
+              "danielsPhase": "IV",
+              "phase": "peak",
+              "sessions": [
+                [2, "threshold", "T", 11403, 3000, 263, 65],
+                [3, "easy", "E", 8464, 2880, 340, 37],
+                [4, "interval", "I", 11991, 3000, 250, 71],
+                [5, "easy", "E", 8464, 2880, 340, 37],
+                [7, "long", "E", 14220, 5040, 354, 69]
+              ],
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "IV",
+              "phase": "taper",
+              "sessions": [
+                [2, "threshold", "T", 11403, 3000, 263, 65],
+                [3, "easy", "E", 8464, 2880, 340, 37],
+                [4, "interval", "I", 11991, 3000, 250, 71],
+                [5, "easy", "E", 8464, 2880, 340, 37],
+                [7, "long", "E", 14220, 5040, 354, 69]
+              ],
+              "weekNumber": 8
+            }
+          ]
+        }
+      },
+      "name": "full-volume \"taper\" fails",
+      "output": [
+        {
+          "message": "The taper cuts volume 0% on average; keep it between 30% and 70% (41–60% is best).",
+          "rule": "daniels.taper_cut",
+          "severity": "error"
+        },
+        {
+          "message": "Taper week 8 (54.5 km) is not below the week before it (54.5 km); a taper only steps down.",
+          "rule": "daniels.taper_shape",
+          "severity": "error",
+          "weekNumber": 8
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "caseCount": 93,
+    "description": "Distance-specific progressive taper and Daniels race week (PLAN-022): Bosquet 2007 volume cuts with intensity kept, DRF4 ch. 13/15/16 race weeks, and the taper guardrail (not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "applyTaper": "packages/core/src/coach/taper.ts",
+      "cutQualitySession": "packages/core/src/coach/taper.ts",
+      "goalRaceSession": "packages/core/src/coach/taper.ts",
+      "raceWeek": "packages/core/src/coach/taper.ts",
+      "taperDistanceClass": "packages/core/src/coach/taper.ts",
+      "taperLengthDays": "packages/core/src/coach/taper.ts",
+      "taperSummaryOf": "packages/core/src/coach/taper.ts",
+      "taperWeekCuts": "packages/core/src/coach/taper.ts",
+      "validateDanielsTaper": "packages/core/src/coach/guardrail-taper.ts",
+      "validateTaper": "packages/core/src/coach/guardrail-taper.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Length: 5k 7, 10k 10, half 14 days; marathon 21 when blockWeeks >= 12 else 14; min(that, 21, 7 × blockWeeks). Custom metres: <= 7500 5k, < 15000 10k, <= 30000 half, else marathon; \"custom\" without metres is 10 km.", "Weekly cuts by taper weeks (ceil(lengthDays / 7)): 1 [0.5], 2 [0.4, 0.6], 3 [0.25, 0.45, 0.6]; a partial first week (taperDays = lengthDays - 7 × (n - 1)) applies weekCut = cut × taperDays / 7 to the whole week.", "Reference volume: mean of the last 2 weeks before the taper whose phase is not recovery/taper (km = sum of targetDistanceM, race excluded); week target = min(reference × (1 - weekCut), previous week × 0.95).", "Taper weeks: quality sessions (tempo/threshold/interval/repetition) lose q = clamp(cut, 0.4, 0.6) × taperDays / 7 of their work (cutQualitySession; stride blocks of R reps <= 30 s are kept); other runs share the remaining budget with one factor in [10 min floor, 1], each run <= 40% of the week minutes, a 5k/10k goal race caps L at 90 min in the last 4 weeks; then if a quality session is > 44% of the week minutes the other runs are water-filled up (each <= that session).; the long run is also held to Daniels long-run cap for the target week (danielsVolumeCaps(targetM).longM, 150 min, 5 m margin). Every taper week (and a week the 90-min cap shortened) then goes through capToDaniels: trimSessionToCaps on each structured session and the long-run cap against the actual week (race included), re-derived up to 12 passes", "Race week (raceWeek days 1-6 out): runs besides the race <= max(3, normal runs), shortest E dropped first; the Q is 2 mi E + reps + 1 mi E (T pace and E range from danielsPaces, whole s/km), reps dropped while its distance > 50% of the target, then E warm-up/cool-down scaled (>= 25%); E days share the budget by their minutes (marathon: factor <= 1), the half L is 2/3 of the longest reference long run (factor 1 unless the 40% share binds), floors 10 min; marathon -7 makes the previous week day 7 an easy run of min(its minutes, 90).", "Race day: makeSession(\"race\", t / 60, distanceM / t) with t = goalTimeSec or predictRaceTimeSec(vdot, distanceM), label removed (M for the marathon), targetDistanceM = round(distanceM), vdot clamped to 20-85, thresholdSpeedMps from vdot.", "meanCut = sum(reference - volume) / (reference × lengthDays / 7). Guardrail errors: daniels.taper_cut (meanCut < 0.30 or > 0.70), daniels.taper_length (> 21 days), daniels.taper_shape (a week not below the one before; the first against the pre-taper week). validateDanielsTaper on a plan with no pre-taper week only checks the length.", "Weeks are given as rows: { weekNumber, phase, danielsPhase, sessions: [[day, type, label, targetDistanceM, targetDurationSec, targetPaceSecPerKm, targetTss]] } (null when absent). The function input is rebuilt from them (fromTaperRows): days 1-7, focus/title/description/rationale \"\", no dates, absent fields left out. cutQualitySession inputs/outputs blank description, rationale, title and drop targetHrZone, source and date. applyTaper output is projected: { summary, weeks: [{ weekNumber, phase, danielsPhase, targetDistanceKm, targetTss, sessions: [[day, type, label, targetDistanceM, targetDurationSec, targetPaceSecPerKm, targetTss]], steps: [{ day, steps }] }] } (raceWeek is pinned by its own cases). Rest days in the input blocks have no session, and the blocks are held to Daniels caps (repairDanielsCaps on a Daniels plan).", "applyTaper inputs are the last TAPER_REFERENCE_WEEKS (2) + ceil(taper days / 7) weeks of a block built from weekTemplate; blockWeeks is the full block length."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
