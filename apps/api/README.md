@@ -33,7 +33,7 @@ curl -X POST http://localhost:8720/plan -H 'content-type: application/json' -d '
 | `GET /pmc` | PMC + ACWR series and latest values; query `demo`. Live reads the durable daily-load series |
 | `GET /analyze/:id` | Analyze one activity; `:id` may be `demo`, `last`, or an id; query `note`. Returns `{ metrics, analysis, disclaimer, flags }` |
 | `GET /next` | Next-workout suggestion; query `demo`, `note`. Returns `{ context, workout, disclaimer, flags }` |
-| `POST /plan` | Generate a plan; body `{ race?, weeks?, start?, date?, note?, demo? }`. Saves plan + goal when not demo |
+| `POST /plan` | Generate a plan; body `{ kind?, race?, goalTimeSec?, customDistanceM?, weeks?, start?, date?, note?, demo? }` (`race: "custom"` needs `customDistanceM`, or a stored custom goal). Returns `goalAssessment` (rating, gapSec, requiredVdot, `suggestedGoalSec` when unrealistic). Saves plan + goal when not demo |
 | `GET /plan` | The saved plan, or `404` if none |
 | `GET /plan.ics` | The saved plan as an RFC 5545 calendar (`text/calendar`, one all-day event per session), or `404`; query `demo` renders the demo 10k plan read-only |
 | `GET /shoes` | Shoe mileage against each shoe's retire limit (default 700 km; `warn` at >= 90%, `retire` at >= 100%); query `demo` |

@@ -10,23 +10,27 @@ import {
   demoHistory,
   demoNowIso,
   demoPersonalRecords,
+  demoPlanGoalAssessment,
   demoWellness,
   formatEffortTime,
+  formatRaceTime,
   generatePlan,
+  loadPlanGoalAssessment,
   loadRaceList,
   resolveNowIso,
+  resolvePlanGoal,
   runCoachTool,
   seedSummary,
   suggestNextWorkout,
 } from '@stride/core';
-import {
-  type Activity,
-  type AthleteProfile,
-  type DailyLoad,
-  type PlanKind,
-  RaceGoal,
-  type RaceGoal as RaceGoalType,
-  type WellnessDay,
+import type {
+  Activity,
+  AthleteProfile,
+  DailyLoad,
+  PlanKind,
+  RaceDistance,
+  RaceGoal as RaceGoalType,
+  WellnessDay,
 } from '@stride/schemas';
 import type { McpState } from './state';
 
@@ -177,7 +181,11 @@ export async function toolPlan(
     demo: boolean;
     /** MVP-026: `build` = a no-race fitness block (4-16 weeks, clamped). */
     kind?: PlanKind;
-    race?: string;
+    race?: RaceDistance;
+    /** PLAN-025: goal finish time, whole seconds. */
+    goalTimeSec?: number;
+    /** PLAN-025: race distance in meters (race `custom`). */
+    customDistanceM?: number;
     weeks?: number;
     start?: string;
     date?: string;
@@ -187,13 +195,23 @@ export async function toolPlan(
   const { profile, activities, goal: storedGoal, dailyLoads } = await loadCtx(state, args.demo);
   const kind: PlanKind = args.kind ?? 'race';
   const build = kind === 'build';
-  const distance = args.race ?? storedGoal?.distance ?? '10k';
-  const goal = RaceGoal.parse({
-    distance,
-    name: storedGoal?.name ?? distance,
-    // A build plan has no race, so no race date.
-    date: build ? undefined : (args.date ?? storedGoal?.date),
+  // PLAN-025: the shared rule keeps a stored goal time / custom distance when
+  // the args leave them out. A build plan has no race, so no race date.
+  const resolved = resolvePlanGoal(storedGoal, {
+    build,
+    race: args.race,
+    date: args.date,
+    goalTimeSec: args.goalTimeSec,
+    customDistanceM: args.customDistanceM,
   });
+  if ('error' in resolved) {
+    return {
+      text: `Invalid arguments: ${resolved.error}`,
+      data: { error: resolved.error },
+      isError: true,
+    };
+  }
+  const { goal } = resolved;
   const weeks = args.weeks ?? 8;
   const asOfDate = refNowIso(state, args.demo);
   const startDate = args.start ?? asOfDate.slice(0, 10);
@@ -216,10 +234,19 @@ export async function toolPlan(
       isError: true,
     };
   }
+  // PLAN-025: the goal time rated against current fitness (additive).
+  const ratedGoal = build ? null : goal;
+  const goalAssessment = args.demo
+    ? demoPlanGoalAssessment(ratedGoal, asOfDate)
+    : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
+  const rating =
+    goalAssessment.rating === null
+      ? ''
+      : ` Goal time: ${goalAssessment.rating}${goalAssessment.suggestedGoalSec !== undefined ? ` (suggested ${formatRaceTime(goalAssessment.suggestedGoalSec)})` : ''}.`;
   return {
     text: build
       ? `${plan.weeks.length}-week fitness build (valid${seed ? `; ${seedSummary(seed)}` : ''}).`
-      : `${plan.weeks.length}-week ${goal.name ?? goal.distance} plan (valid).`,
-    data: { plan, validation, disclaimer, flags, seed },
+      : `${plan.weeks.length}-week ${goal.name ?? goal.distance} plan (valid).${rating}`,
+    data: { plan, validation, disclaimer, flags, seed, goalAssessment },
   };
 }

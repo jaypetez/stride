@@ -1,0 +1,137 @@
+import { type AthleteProfile, RaceDistance, RaceGoal } from '@stride/schemas';
+import { z } from 'zod';
+import { DEMO_PROFILE, demoHistory } from './fixtures';
+import { assessGoal, type GoalAssessment, predictRaces } from './science/predictions';
+import { detectRaceResults } from './science/race';
+import type { LocalStore } from './store/index';
+
+/**
+ * PLAN-025: the goal-time and custom-distance inputs every plan surface (CLI,
+ * API, MCP) accepts, and the one rule for folding them into the stored goal.
+ * Keeping the rule here means the three surfaces can never disagree, and the
+ * fields are never silently dropped when a surface rebuilds the goal.
+ */
+
+/** Longest goal time accepted: 72 hours, comfortably past any running race. */
+export const MAX_GOAL_TIME_SEC = 72 * 3600;
+/** Longest custom race distance accepted: 500 km. */
+export const MAX_CUSTOM_DISTANCE_M = 500_000;
+
+/** A goal finish time in whole seconds. */
+export const GoalTimeSec = z.number().int().positive().max(MAX_GOAL_TIME_SEC);
+/** A custom race distance in meters (only with race `custom`). */
+export const CustomDistanceM = z.number().positive().max(MAX_CUSTOM_DISTANCE_M);
+
+/** The race choices a plan surface accepts (`custom` needs a distance). */
+export const PLAN_RACE_CHOICES = RaceDistance.options;
+
+/** Why a plan goal request was refused (surfaces map it to their own flag names). */
+export type PlanGoalErrorCode =
+  | 'build-has-no-race'
+  | 'distance-needs-custom'
+  | 'custom-needs-distance';
+
+export interface PlanGoalInput {
+  /** `build` plans have no race: no date, goal time or custom distance. */
+  build: boolean;
+  race?: RaceDistance;
+  date?: string;
+  goalTimeSec?: number;
+  customDistanceM?: number;
+}
+
+/**
+ * Build the plan's goal from the request and the stored goal.
+ *
+ * - The race distance falls back to the stored one, then `10k`.
+ * - `customDistanceM` and `goalTimeSec` fall back to the stored values when the
+ *   request leaves them out, but only while the race is the same one (same
+ *   distance, and for `custom` the same meters): a 10k goal time is never
+ *   carried onto a new marathon goal.
+ * - `custom` without a distance, a distance on a standard race, and any of the
+ *   race fields on a `build` plan are errors.
+ */
+export function resolvePlanGoal(
+  stored: RaceGoal | null | undefined,
+  input: PlanGoalInput,
+): { goal: RaceGoal } | { error: string; code: PlanGoalErrorCode } {
+  if (input.build) {
+    if (input.goalTimeSec !== undefined || input.customDistanceM !== undefined) {
+      return {
+        error: 'A build plan has no race; drop the goal time and custom distance.',
+        code: 'build-has-no-race',
+      };
+    }
+    const distance = input.race ?? stored?.distance ?? '10k';
+    return {
+      goal: RaceGoal.parse({
+        distance,
+        name: stored?.name ?? distance,
+      }),
+    };
+  }
+  const distance = input.race ?? stored?.distance ?? '10k';
+  const sameDistance = stored != null && stored.distance === distance;
+  if (distance !== 'custom' && input.customDistanceM !== undefined) {
+    return { error: 'A custom distance needs race "custom".', code: 'distance-needs-custom' };
+  }
+  const customDistanceM =
+    distance === 'custom'
+      ? (input.customDistanceM ?? (sameDistance ? stored?.customDistanceM : undefined))
+      : undefined;
+  if (distance === 'custom' && customDistanceM === undefined) {
+    return { error: 'A custom race needs a distance in meters.', code: 'custom-needs-distance' };
+  }
+  const sameRace = sameDistance && stored?.customDistanceM === customDistanceM;
+  const goalTimeSec = input.goalTimeSec ?? (sameRace ? stored?.goalTimeSec : undefined);
+  return {
+    goal: RaceGoal.parse({
+      distance,
+      name: stored?.name ?? distance,
+      date: input.date ?? stored?.date,
+      ...(customDistanceM !== undefined ? { customDistanceM } : {}),
+      ...(goalTimeSec !== undefined ? { goalTimeSec } : {}),
+    }),
+  };
+}
+
+/**
+ * The goal rating a plan response carries: {@link assessGoal}, plus
+ * `suggestedGoalSec` (the current Daniels prediction) when the goal is
+ * unrealistic, so the athlete sees a time worth aiming for instead.
+ */
+export interface PlanGoalAssessment extends GoalAssessment {
+  suggestedGoalSec?: number;
+}
+
+export function planGoalAssessment(
+  goal: RaceGoal | null,
+  ctx: {
+    profile: AthleteProfile;
+    raceResults?: Parameters<typeof predictRaces>[0]['raceResults'];
+    asOfDate: string;
+  },
+): PlanGoalAssessment {
+  const assessment = assessGoal(goal, predictRaces(ctx));
+  if (assessment.rating === 'unrealistic' && assessment.predictedTimeSec !== undefined) {
+    return { ...assessment, suggestedGoalSec: assessment.predictedTimeSec };
+  }
+  return assessment;
+}
+
+/** Demo: rated against the races detected in the bundled history. */
+export function demoPlanGoalAssessment(goal: RaceGoal | null, nowIso: string): PlanGoalAssessment {
+  const raceResults = detectRaceResults(demoHistory(), { profile: DEMO_PROFILE }, nowIso);
+  return planGoalAssessment(goal, { profile: DEMO_PROFILE, raceResults, asOfDate: nowIso });
+}
+
+/** Live: rated against the store's resolved race results (overrides win). */
+export async function loadPlanGoalAssessment(
+  store: LocalStore,
+  goal: RaceGoal | null,
+  profile: AthleteProfile,
+  asOfDate: string,
+): Promise<PlanGoalAssessment> {
+  const raceResults = await store.loadResolvedRaceResults();
+  return planGoalAssessment(goal, { profile, raceResults, asOfDate });
+}

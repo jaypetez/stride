@@ -188,6 +188,29 @@ async function checkApi() {
       'POST /plan (demo) returns a valid 6-week plan',
     );
 
+    // PLAN-025: a goal time is rated (additive goalAssessment), byte-identical
+    // with STRIDE_NOW pinned, and the demo call stays read-only.
+    const goalPlan = async () =>
+      (
+        await fetch(`${base}/plan`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ demo: true, goalTimeSec: 2460 }),
+        })
+      ).text();
+    const goalA = await goalPlan();
+    const goalB = await goalPlan();
+    const goalBody = JSON.parse(goalA);
+    assert(
+      goalBody?.goalAssessment?.rating === 'unrealistic' &&
+        goalBody.goalAssessment.goalTimeSec === 2460 &&
+        typeof goalBody.goalAssessment.suggestedGoalSec === 'number' &&
+        goalA === goalB &&
+        !fs.existsSync(path.join(DATA_DIR, 'goal.json')),
+      'POST /plan {"demo":true,"goalTimeSec":2460} returns a byte-identical goalAssessment, read-only',
+      JSON.stringify(goalBody?.goalAssessment),
+    );
+
     // RACE-025: the plan as an RFC 5545 calendar, byte-identical with STRIDE_NOW pinned.
     const icsA = await fetch(`${base}/plan.ics?demo=true`);
     const icsBody = await icsA.text();

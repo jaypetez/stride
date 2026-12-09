@@ -7,6 +7,7 @@ import {
   buildCoachContext,
   buildPmcSeries,
   CALENDAR_MAX_WEEKS,
+  CustomDistanceM,
   computeActivityMetrics,
   computeZones,
   createLogger,
@@ -17,6 +18,7 @@ import {
   demoNowIso,
   demoPacePlanView,
   demoPersonalRecords,
+  demoPlanGoalAssessment,
   demoRacePredictionsView,
   demoRaceResults,
   demoRoutePolyline,
@@ -24,19 +26,23 @@ import {
   demoWellness,
   FORM_BANDS,
   findRaceEntry,
+  GoalTimeSec,
   generatePlan,
   heatConditionsError,
   hrZoneBreakdown,
   latestAcwr,
   latestPmc,
   loadPacePlanView,
+  loadPlanGoalAssessment,
   loadRaceList,
   loadRacePredictionsView,
   MAX_NOTE_LENGTH,
+  PLAN_RACE_CHOICES,
   planToIcs,
   profileError,
   rampRatePerWeek,
   resolveNowIso,
+  resolvePlanGoal,
   restingHrTrend,
   routeFromPolyline,
   ScreeningAnswers,
@@ -109,7 +115,11 @@ const PlanBody = z
      * `build` is a no-race fitness block of 4-16 weeks (race/date ignored).
      */
     kind: PlanKind.optional(),
-    race: z.enum(['5k', '10k', 'half', 'marathon']).optional(),
+    race: z.enum(PLAN_RACE_CHOICES).optional(),
+    /** PLAN-025: goal finish time, whole seconds (kept in the stored goal). */
+    goalTimeSec: GoalTimeSec.optional(),
+    /** PLAN-025: race distance in meters; only with race `custom`. */
+    customDistanceM: CustomDistanceM.optional(),
     weeks: z.number().int().positive().max(52).optional(),
     /** Plan start, YYYY-MM-DD (validated before planning). */
     start: IsoDate.optional(),
@@ -541,14 +551,23 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const storedGoal = demo ? null : await store.loadGoal();
       const kind = body.kind ?? 'race';
       const build = kind === 'build';
-      const distance = body.race ?? storedGoal?.distance ?? '10k';
       // A build plan has no race: the stored goal's date is not used (and the
-      // stored goal is left untouched below).
-      const goal = RaceGoal.parse({
-        distance,
-        name: storedGoal?.name ?? distance,
-        date: build ? undefined : (body.date ?? storedGoal?.date),
+      // stored goal is left untouched below). PLAN-025: a stored goal time /
+      // custom distance is kept when the body leaves them out.
+      const resolved = resolvePlanGoal(storedGoal, {
+        build,
+        race: body.race,
+        date: body.date,
+        goalTimeSec: body.goalTimeSec,
+        customDistanceM: body.customDistanceM,
       });
+      if ('error' in resolved) {
+        return c.json(
+          { error: `Invalid request — ${resolved.error}`, requestId: c.get('requestId') },
+          400,
+        );
+      }
+      const { goal } = resolved;
       const weeks = body.weeks ?? 8;
       const asOfDate = demo ? demoNow() : nowIso();
       const startDate = body.start ?? asOfDate.slice(0, 10);
@@ -580,12 +599,18 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         await store.savePlan(result.plan);
         if (!build) await store.saveGoal(goal);
       }
+      // PLAN-025: the goal time rated against current fitness (additive).
+      const ratedGoal = build ? null : goal;
+      const goalAssessment = demo
+        ? demoPlanGoalAssessment(ratedGoal, asOfDate)
+        : await loadPlanGoalAssessment(store, ratedGoal, profile, asOfDate);
       return c.json({
         plan: result.plan,
         validation: result.validation,
         disclaimer: result.disclaimer,
         flags: result.flags,
         ...(result.seed ? { seed: result.seed } : {}),
+        goalAssessment,
       });
     })
     .get('/wellness', zValidator('query', WellnessQuery, onInvalid), async (c) => {

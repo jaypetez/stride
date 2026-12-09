@@ -1,5 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { findCoachTool, MAX_NOTE_LENGTH } from '@stride/core';
+import {
+  CustomDistanceM,
+  findCoachTool,
+  GoalTimeSec,
+  MAX_NOTE_LENGTH,
+  PLAN_RACE_CHOICES,
+} from '@stride/core';
 import { IsoDate, PlanKind } from '@stride/schemas';
 import { z } from 'zod';
 import pkg from '../package.json' with { type: 'json' };
@@ -113,16 +119,35 @@ export function buildServer(state: McpState): McpServer {
         kind: PlanKind.optional().describe(
           'race (default): periodize toward the goal race; build: no-race fitness block, 4-16 weeks (race/date ignored)',
         ),
-        race: z.enum(['5k', '10k', 'half', 'marathon']).optional(),
+        race: z
+          .enum(PLAN_RACE_CHOICES)
+          .optional()
+          .describe('Goal race; custom needs customDistanceM (or a stored custom goal)'),
+        goalTimeSec: GoalTimeSec.optional().describe(
+          'Goal finish time in whole seconds; rated against current fitness (goalAssessment)',
+        ),
+        customDistanceM: CustomDistanceM.optional().describe(
+          'Race distance in meters; only with race "custom"',
+        ),
         weeks: z.number().int().min(1).max(52).optional(),
         start: IsoDate.optional().describe('Plan start date (YYYY-MM-DD)'),
         date: IsoDate.optional().describe('Goal race date (YYYY-MM-DD)'),
         note: noteSchema(),
       },
     },
-    async ({ demo, kind, race, weeks, start, date, note }) =>
+    async ({ demo, kind, race, goalTimeSec, customDistanceM, weeks, start, date, note }) =>
       toContent(
-        await toolPlan(state, { demo: demo ?? false, kind, race, weeks, start, date, note }),
+        await toolPlan(state, {
+          demo: demo ?? false,
+          kind,
+          race,
+          goalTimeSec,
+          customDistanceM,
+          weeks,
+          start,
+          date,
+          note,
+        }),
       ),
   );
 
