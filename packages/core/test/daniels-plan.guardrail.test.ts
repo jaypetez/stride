@@ -1,0 +1,135 @@
+/**
+ * Guardrail test for PLAN-023 (AGENTS.md rule 2): every plan the Daniels
+ * season builder can produce passes `validatePlan` (with the PLAN-012 caps and
+ * PLAN-013 load rules) and, for race plans, the taper guardrail, with zero
+ * errors. A property grid over distance x weeks 4–24 x run days 3–7 x VDOT
+ * 30–70 x starting weekly km 20–100: every corner plus a seeded sample of the
+ * interior, so the run stays fast and deterministic.
+ */
+import type { PlanKind, PlanWeek, RaceDistance } from '@stride/schemas';
+import { describe, expect, it } from 'vitest';
+import {
+  buildDanielsPlan,
+  type DanielsPlanParams,
+  taperLengthDays,
+  validateDanielsCaps,
+  validateDanielsPlan,
+  validateDanielsTaper,
+  validatePlan,
+} from '../src/coach/index';
+
+const DISTANCES: readonly RaceDistance[] = ['5k', '10k', 'half'];
+
+interface Case {
+  distance: RaceDistance;
+  weeks: number;
+  runDays: number;
+  vdot: number;
+  km: number;
+  kind: PlanKind;
+  longRunDay?: number;
+  unavailable?: number[];
+}
+
+/** mulberry32: a seeded PRNG, so the sample is the same on every run. */
+function prng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function grid(): Case[] {
+  const out: Case[] = [];
+  // Every corner of the grid, for each distance.
+  for (const distance of DISTANCES) {
+    for (const weeks of [4, 24]) {
+      for (const runDays of [3, 7]) {
+        for (const vdot of [30, 70]) {
+          for (const km of [20, 100])
+            out.push({ distance, weeks, runDays, vdot, km, kind: 'race' });
+        }
+      }
+    }
+  }
+  // A seeded sample of the interior, build blocks and awkward availability included.
+  const rnd = prng(598);
+  const pick = (lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+  for (let i = 0; i < 120; i++) {
+    out.push({
+      distance: DISTANCES[pick(0, 2)] as RaceDistance,
+      weeks: pick(4, 24),
+      runDays: pick(3, 7),
+      vdot: pick(30, 70),
+      km: pick(20, 100),
+      kind: rnd() < 0.2 ? 'build' : 'race',
+      longRunDay: pick(1, 7),
+      ...(rnd() < 0.3 ? { unavailable: [pick(1, 7)] } : {}),
+    });
+  }
+  return out;
+}
+
+function params(c: Case): DanielsPlanParams {
+  return {
+    goal: { distance: c.distance },
+    preferences: {
+      runDaysPerWeek: c.runDays,
+      ...(c.longRunDay ? { longRunDay: c.longRunDay } : {}),
+      ...(c.unavailable ? { unavailableDays: c.unavailable } : {}),
+    },
+    vdot: c.vdot,
+    recentWeeklyKm: c.km,
+    startDate: '2027-01-04',
+    weeks: c.weeks,
+    asOf: '2026-12-09T00:00:00Z',
+    planId: 'grid',
+    kind: c.kind,
+  };
+}
+
+const label = (c: Case) =>
+  `${c.kind} ${c.distance} ${c.weeks}w ${c.runDays}d VDOT ${c.vdot} ${c.km} km${c.longRunDay ? ` L${c.longRunDay}` : ''}${c.unavailable ? ` off${c.unavailable}` : ''}`;
+
+describe('buildDanielsPlan guardrail (property grid)', () => {
+  const cases = grid();
+
+  it('covers the whole grid', () => {
+    expect(cases.length).toBeGreaterThan(150);
+    for (const d of DISTANCES) expect(cases.some((c) => c.distance === d)).toBe(true);
+    expect(cases.some((c) => c.kind === 'build')).toBe(true);
+  });
+
+  it.each(cases.map((c) => [label(c), c] as const))('%s validates with zero errors', (_n, c) => {
+    const { plan, guardrailContext } = buildDanielsPlan(params(c));
+    const errors = (vs: { severity: string; rule: string; message: string }[]) =>
+      vs.filter((v) => v.severity === 'error').map((v) => `${v.rule}: ${v.message}`);
+
+    expect(errors(validatePlan(plan, guardrailContext).violations)).toEqual([]);
+    expect(errors(validateDanielsPlan(plan, guardrailContext).violations)).toEqual([]);
+    // Daniels' caps hold on their own too.
+    expect(errors(validateDanielsCaps(plan))).toEqual([]);
+
+    const taperWeeks = plan.weeks.filter((w: PlanWeek) => w.phase === 'taper').length;
+    if (c.kind === 'build') {
+      expect(taperWeeks).toBe(0);
+      expect(JSON.stringify(plan).toLowerCase()).not.toContain('taper');
+    } else {
+      // Tapers correctly: the distance's length, strictly stepping down, 30–70% cut.
+      expect(taperWeeks).toBe(
+        Math.min(plan.weeks.length, Math.ceil(taperLengthDays(c.distance, plan.weeks.length) / 7)),
+      );
+      expect(errors(validateDanielsTaper(plan))).toEqual([]);
+      expect(plan.weeks.at(-1)?.days.at(-1)?.sessions[0]?.type).toBe('race');
+    }
+    // Every week keeps a rest day and never more than 6 runs.
+    for (const w of plan.weeks) {
+      const runs = w.days.filter((d) => d.sessions.some((s) => s.type !== 'rest')).length;
+      expect(runs).toBeLessThanOrEqual(6);
+    }
+  });
+});

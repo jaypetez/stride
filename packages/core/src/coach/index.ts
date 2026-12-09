@@ -3,6 +3,7 @@
 export * from './anthropic';
 export * from './coach';
 export * from './context';
+export * from './daniels-plan';
 export * from './guardrail';
 export * from './guardrail-daniels';
 export * from './guardrail-taper';

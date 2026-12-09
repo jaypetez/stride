@@ -1,0 +1,542 @@
+{
+  "cases": [
+    {
+      "fn": "buildDanielsPlan",
+      "input": {
+        "params": {
+          "asOf": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2027-02-28", "distance": "10k", "goalTimeSec": 2520},
+          "planId": "golden",
+          "preferences": {"runDaysPerWeek": 5},
+          "recentWeeklyKm": 50,
+          "startDate": "2027-01-04",
+          "vdot": 50,
+          "weeks": 8
+        }
+      },
+      "name": "10k, 8 weeks, 5 run days, 50 km/week, VDOT 50, race on the goal date",
+      "output": {
+        "endDate": "2027-02-28",
+        "methodology": "daniels",
+        "repairs": [],
+        "startDate": "2027-01-04",
+        "summary": "A 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.",
+        "warnings": ["load.deload_cadence@4", "load.z1_share@8"],
+        "weeks": [
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 9064, 3084, 40, null],
+              [3, "easy", null, 9064, 3084, 40, null],
+              [4, "easy", null, 9064, 3084, 40, null],
+              [5, "easy", null, 9064, 3084, 40, null],
+              [6, "rest"],
+              [7, "long", null, 13746, 4872, 66, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 50,
+            "targetTss": 226,
+            "weekNumber": 1
+          },
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 8752, 2978, 38, null],
+              [3, "easy", null, 8752, 2978, 38, null],
+              [4, "easy", null, 8752, 2978, 38, null],
+              [5, "easy", null, 8752, 2978, 38, null],
+              [6, "rest"],
+              [7, "long", null, 14995, 5315, 72, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 50,
+            "targetTss": 224,
+            "weekNumber": 2
+          },
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 8752, 2978, 38, null],
+              [3, "easy", null, 8752, 2978, 38, null],
+              [4, "easy", null, 8752, 2978, 38, null],
+              [5, "easy", null, 8752, 2978, 38, null],
+              [6, "rest"],
+              [7, "long", null, 14995, 5315, 72, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 50,
+            "targetTss": 224,
+            "weekNumber": 3
+          },
+          {
+            "danielsPhase": "II",
+            "days": [
+              [1, "rest"],
+              [2, "repetition", "R-B1", 9882, 2850, 41, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
+              [3, "easy", null, 11121, 3784, 49, null],
+              [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 11121, 3784, 49, null],
+              [6, "rest"],
+              [7, "long", null, 16488, 5844, 80, null]
+            ],
+            "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
+            "phase": "build",
+            "targetDistanceKm": 58,
+            "targetTss": 264,
+            "weekNumber": 4
+          },
+          {
+            "danielsPhase": "II",
+            "days": [
+              [1, "rest"],
+              [2, "repetition", "R-B4", 9482, 2724, 40, "10 min E + 4 × 20 s R w/40 s jg + 6 × 400 m R w/400 m jg + 10 min E"],
+              [3, "easy", null, 10868, 3698, 47, null],
+              [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10868, 3698, 47, null],
+              [6, "rest"],
+              [7, "long", null, 15235, 5400, 73, null]
+            ],
+            "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
+            "phase": "build",
+            "targetDistanceKm": 55.8,
+            "targetTss": 252,
+            "weekNumber": 5
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [3, "easy", null, 10668, 3630, 47, null],
+              [4, "repetition", "R-B1", 9882, 2850, 41, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
+              [5, "easy", null, 10668, 3630, 47, null],
+              [6, "rest"],
+              [7, "long", null, 15235, 5400, 73, null]
+            ],
+            "focus": "Phase IV, final quality: Q1 threshold (T), Q2 repetitions (R), plus the long run.",
+            "phase": "peak",
+            "targetDistanceKm": 55.8,
+            "targetTss": 253,
+            "weekNumber": 6
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-A1", 8580, 2434, 41, "10 min E + 4 × 20 s R w/40 s jg + 16:34 min T + 10 min E"],
+              [3, "easy", null, 8731, 2971, 38, null],
+              [4, "interval", "I-C1", 9406, 2672, 48, "10 min E + 4 × 20 s R w/40 s jg + 4 × 800 m I w/2 min jg + 10 min E"],
+              [5, "easy", null, 8731, 2971, 38, null],
+              [6, "rest"],
+              [7, "long", null, 9641, 3417, 47, null]
+            ],
+            "focus": "Taper week 1 of 2: volume 19% below normal, same paces, quality work cut 40%.",
+            "phase": "taper",
+            "targetDistanceKm": 45.1,
+            "targetTss": 212,
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "easy", null, 4076, 1386, 18, null],
+              [2, "rest"],
+              [3, "threshold", null, 10798, 3111, 67, "3.22 km E + 3 × 1.61 km T w/2 min jg + 1.61 km E"],
+              [4, "easy", null, 3262, 1109, 14, null],
+              [5, "easy", null, 2447, 832, 11, null],
+              [6, "easy", null, 1862, 633, 8, null],
+              [7, "race", null, 10000, 2520, 70, null]
+            ],
+            "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
+            "phase": "taper",
+            "targetDistanceKm": 22.4,
+            "targetTss": 188,
+            "weekNumber": 8
+          }
+        ]
+      }
+    },
+    {
+      "fn": "buildDanielsPlan",
+      "input": {
+        "params": {
+          "asOf": "2026-07-09T00:00:00Z",
+          "goal": {"date": "2027-03-28", "distance": "half", "name": "Spring Half"},
+          "longestRecentRunM": 18000,
+          "planId": "golden",
+          "preferences": {"longRunDay": 7, "runDaysPerWeek": 6},
+          "recentWeeklyKm": 70,
+          "startDate": "2027-01-04",
+          "vdot": 55,
+          "weeks": 12
+        }
+      },
+      "name": "half, 12 weeks, 6 run days, 70 km/week, VDOT 55, 30-day longest run 18 km",
+      "output": {
+        "endDate": "2027-03-28",
+        "methodology": "daniels",
+        "repairs": [],
+        "startDate": "2027-01-04",
+        "summary": "A 12-week Daniels Spring Half plan: phases I → II → III → IV, then a progressive taper to race day.",
+        "warnings": ["load.deload_cadence@4", "load.z1_share@12"],
+        "weeks": [
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10502, 3308, 42, null],
+              [3, "easy", null, 10502, 3308, 42, null],
+              [4, "easy", null, 10502, 3308, 42, null],
+              [5, "easy", null, 10502, 3308, 42, null],
+              [6, "easy", null, 10502, 3308, 42, null],
+              [7, "long", null, 17495, 5740, 78, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 70,
+            "targetTss": 288,
+            "weekNumber": 1
+          },
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10502, 3308, 42, null],
+              [3, "easy", null, 10502, 3308, 42, null],
+              [4, "easy", null, 10502, 3308, 42, null],
+              [5, "easy", null, 10502, 3308, 42, null],
+              [6, "easy", null, 10502, 3308, 42, null],
+              [7, "long", null, 17495, 5740, 78, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 70,
+            "targetTss": 288,
+            "weekNumber": 2
+          },
+          {
+            "danielsPhase": "I",
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10502, 3308, 42, null],
+              [3, "easy", null, 10502, 3308, 42, null],
+              [4, "easy", null, 10502, 3308, 42, null],
+              [5, "easy", null, 10502, 3308, 42, null],
+              [6, "easy", null, 10502, 3308, 42, null],
+              [7, "long", null, 17495, 5740, 78, null]
+            ],
+            "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+            "phase": "base",
+            "targetDistanceKm": 70,
+            "targetTss": 288,
+            "weekNumber": 3
+          },
+          {
+            "danielsPhase": "II",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B1", 13719, 3540, 60, "10 min E + 4 × 20 s R w/40 s jg + 5 × 6 min T w/1 min jg + 10 min E"],
+              [3, "easy", null, 11274, 3551, 46, null],
+              [4, "repetition", "R-C1", 12264, 3241, 47, "10 min E + 4 × 20 s R w/40 s jg + 8 × 200 m R w/200 m jg w/800 m jg + 8 × 200 m R w/200 m jg + 10 min E"],
+              [5, "easy", null, 11274, 3551, 46, null],
+              [6, "easy", null, 11274, 3551, 46, null],
+              [7, "long", null, 19796, 6495, 88, null]
+            ],
+            "focus": "Phase II, early quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
+            "phase": "build",
+            "targetDistanceKm": 79.6,
+            "targetTss": 333,
+            "weekNumber": 4
+          },
+          {
+            "danielsPhase": "II",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B2", 13467, 3480, 59, "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 1 × 5 min T w/1 min jg + 10 min E"],
+              [3, "easy", null, 11033, 3475, 45, null],
+              [4, "interval", "I-D1", 13149, 3425, 54, "10 min E + 4 × 20 s R w/40 s jg + 5 × 1 km I w/3 min jg + 10 min E"],
+              [5, "easy", null, 11033, 3475, 45, null],
+              [6, "easy", null, 11033, 3475, 45, null],
+              [7, "tempo", "M-B1", 19888, 5200, 92, "13:20 min E + 60 min M + 13:20 min E"]
+            ],
+            "focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "phase": "build",
+            "targetDistanceKm": 79.6,
+            "targetTss": 340,
+            "weekNumber": 5
+          },
+          {
+            "danielsPhase": "II",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B3", 11990, 3120, 52, "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 10 min E"],
+              [3, "easy", null, 12083, 3806, 49, null],
+              [4, "repetition", "R-C4", 11464, 3012, 44, "10 min E + 4 × 20 s R w/40 s jg + 4 × 400 m R w/400 m jg + 8 × 200 m R w/200 m jg + 10 min E"],
+              [5, "easy", null, 12083, 3806, 49, null],
+              [6, "easy", null, 12083, 3806, 49, null],
+              [7, "long", null, 19896, 6528, 89, null]
+            ],
+            "focus": "Phase II, early quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
+            "phase": "build",
+            "targetDistanceKm": 79.6,
+            "targetTss": 332,
+            "weekNumber": 6
+          },
+          {
+            "danielsPhase": "III",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B4", 13926, 3600, 61, "10 min E + 4 × 20 s R w/40 s jg + 2 × 15 min T w/3 min jg + 10 min E"],
+              [3, "easy", null, 13087, 4122, 53, null],
+              [4, "interval", "I-D2", 14149, 3640, 59, "10 min E + 4 × 20 s R w/40 s jg + 5 × 1.2 km I w/3 min jg + 10 min E"],
+              [5, "easy", null, 13087, 4122, 53, null],
+              [6, "easy", null, 13087, 4122, 53, null],
+              [7, "tempo", "M-B2", 21868, 5777, 100, "25:24 min E + 60 min M + 10:53 min E"]
+            ],
+            "focus": "Phase III, transition quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "phase": "build",
+            "targetDistanceKm": 89.2,
+            "targetTss": 379,
+            "weekNumber": 7
+          },
+          {
+            "danielsPhase": "III",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B5", 13720, 3540, 60, "10 min E + 4 × 20 s R w/40 s jg + 15 min T w/3 min jg + 10 min T w/2 min jg + 5 min T + 10 min E"],
+              [3, "easy", null, 13109, 4129, 53, null],
+              [4, "repetition", "R-D1", 13864, 3633, 53, "10 min E + 4 × 20 s R w/40 s jg + 10 × 200 m R w/200 m jg w/800 m jg + 10 × 200 m R w/200 m jg + 10 min E"],
+              [5, "easy", null, 13109, 4129, 53, null],
+              [6, "easy", null, 13109, 4129, 53, null],
+              [7, "long", null, 22295, 7315, 100, null]
+            ],
+            "focus": "Phase III, transition quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
+            "phase": "build",
+            "targetDistanceKm": 89.2,
+            "targetTss": 372,
+            "weekNumber": 8
+          },
+          {
+            "danielsPhase": "III",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B6", 13514, 3480, 60, "10 min E + 4 × 20 s R w/40 s jg + 20 min T w/4 min jg + 10 min T + 10 min E"],
+              [3, "easy", null, 13172, 4149, 53, null],
+              [4, "interval", "I-D3", 13884, 3600, 57, "10 min E + 4 × 20 s R w/40 s jg + 4 × 5 min I w/4 min jg + 10 min E"],
+              [5, "easy", null, 13172, 4149, 53, null],
+              [6, "easy", null, 13172, 4149, 53, null],
+              [7, "tempo", "M-B3", 22287, 5899, 101, "30:06 min E + 60 min M + 8:13 min E"]
+            ],
+            "focus": "Phase III, transition quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "phase": "build",
+            "targetDistanceKm": 89.2,
+            "targetTss": 377,
+            "weekNumber": 9
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-CRUISE-1MI", 14139, 3640, 63, "10 min E + 4 × 20 s R w/40 s jg + 5 × 1.61 km T w/1 min jg + 10 min E"],
+              [3, "easy", null, 13684, 4310, 55, null],
+              [4, "repetition", "R-D6", 13064, 3410, 51, "10 min E + 4 × 20 s R w/40 s jg + 10 × 400 m R w/400 m jg + 10 min E"],
+              [5, "easy", null, 13684, 4310, 55, null],
+              [6, "easy", null, 13684, 4310, 55, null],
+              [7, "long", null, 22746, 7463, 102, null]
+            ],
+            "focus": "Phase IV, final quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
+            "phase": "peak",
+            "targetDistanceKm": 91,
+            "targetTss": 381,
+            "weekNumber": 10
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "rest"],
+              [2, "threshold", "T-B1", 10257, 2700, 46, "10 min E + 4 × 20 s R w/40 s jg + 3 × 6 min T w/1 min jg + 10 min E"],
+              [3, "easy", null, 7083, 2231, 29, null],
+              [4, "repetition", "R-D1", 10664, 2849, 42, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/800 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
+              [5, "easy", null, 7083, 2231, 29, null],
+              [6, "easy", null, 7083, 2231, 29, null],
+              [7, "long", null, 11887, 3900, 53, null]
+            ],
+            "focus": "Taper week 1 of 2: volume 40% below normal, same paces, quality work cut 40%.",
+            "phase": "taper",
+            "targetDistanceKm": 54.1,
+            "targetTss": 228,
+            "weekNumber": 11
+          },
+          {
+            "danielsPhase": "IV",
+            "days": [
+              [1, "long", null, 12298, 4035, 55, null],
+              [2, "rest"],
+              [3, "threshold", null, 10891, 2907, 63, "3.22 km E + 3 × 1.61 km T w/2 min jg + 1.61 km E"],
+              [4, "easy", null, 5711, 1799, 23, null],
+              [5, "easy", null, 4283, 1349, 17, null],
+              [6, "easy", null, 2857, 900, 12, null],
+              [7, "race", null, 21097, 5056, 140, null]
+            ],
+            "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
+            "phase": "taper",
+            "targetDistanceKm": 36,
+            "targetTss": 310,
+            "weekNumber": 12
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "10k", "phase": "I", "phaseWeek": 1, "rotationWeek": 0},
+      "name": "10k phase I week 1",
+      "output": {
+        "long": "long",
+        "q": []
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "5k", "phase": "II", "phaseWeek": 1, "rotationWeek": 1},
+      "name": "5k phase II week 1",
+      "output": {
+        "long": "long",
+        "q": ["R", "T", "R"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "5k", "phase": "II", "phaseWeek": 3, "rotationWeek": 3},
+      "name": "5k phase II week 3",
+      "output": {
+        "long": "long",
+        "q": ["H", "M", "R"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "10k", "phase": "III", "phaseWeek": 1, "rotationWeek": 4},
+      "name": "10k phase III week 1",
+      "output": {
+        "long": "long",
+        "q": ["I", "T", "R"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "10k", "phase": "III", "phaseWeek": 2, "rotationWeek": 5},
+      "name": "10k phase III week 2",
+      "output": {
+        "long": "long",
+        "q": ["I", "M", "R"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": true, "cls": "10k", "phase": "III", "phaseWeek": 2, "rotationWeek": 5},
+      "name": "10k phase III week 2 (build)",
+      "output": {
+        "long": "long",
+        "q": ["I", "M"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "10k", "phase": "IV", "phaseWeek": 1, "rotationWeek": 6},
+      "name": "10k phase IV week 1",
+      "output": {
+        "long": "long",
+        "q": ["T", "R", "T"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "10k", "phase": "IV", "phaseWeek": 2, "rotationWeek": 7},
+      "name": "10k phase IV week 2",
+      "output": {
+        "long": "long",
+        "q": ["T", "I", "T"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "half", "phase": "II", "phaseWeek": 1, "rotationWeek": 1},
+      "name": "half phase II week 1",
+      "output": {
+        "long": "long",
+        "q": ["T", "R"]
+      }
+    },
+    {
+      "fn": "weekEmphasis",
+      "input": {"build": false, "cls": "half", "phase": "III", "phaseWeek": 1, "rotationWeek": 2},
+      "name": "half phase III week 1",
+      "output": {
+        "long": "M",
+        "q": ["T", "I"]
+      }
+    },
+    {
+      "fn": "structuredSessionTss",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 230, "slowSecPerKm": 230}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 900,
+            "intensity": "M",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 270}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ],
+        "threshold": 3.9
+      },
+      "name": "I + M session at threshold 3.9 m/s",
+      "output": 69
+    }
+  ],
+  "meta": {
+    "caseCount": 13,
+    "description": "Daniels season builder for 5k, 10k and half marathon (PLAN-023): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "buildDanielsPlan": "packages/core/src/coach/daniels-plan.ts",
+      "structuredSessionTss": "packages/core/src/coach/daniels-plan.ts",
+      "weekEmphasis": "packages/core/src/coach/daniels-plan.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: [\"rule@week\"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, \"rest\"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.", "Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has \" H \") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.", "weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].", "structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

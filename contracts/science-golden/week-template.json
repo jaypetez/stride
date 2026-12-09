@@ -1,0 +1,665 @@
+{
+  "cases": [
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "10k", "runDays": 1},
+      "name": "1 run days, 10k",
+      "output": 1
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "marathon", "runDays": 1},
+      "name": "1 run days, marathon",
+      "output": 1
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "10k", "runDays": 3},
+      "name": "3 run days, 10k",
+      "output": 1
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "marathon", "runDays": 3},
+      "name": "3 run days, marathon",
+      "output": 1
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "10k", "runDays": 4},
+      "name": "4 run days, 10k",
+      "output": 2
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "marathon", "runDays": 4},
+      "name": "4 run days, marathon",
+      "output": 2
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "10k", "runDays": 6},
+      "name": "6 run days, 10k",
+      "output": 2
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "marathon", "runDays": 6},
+      "name": "6 run days, marathon",
+      "output": 2
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "10k", "runDays": 7},
+      "name": "7 run days, 10k",
+      "output": 3
+    },
+    {
+      "fn": "qualityCountForRunDays",
+      "input": {"distance": "marathon", "runDays": 7},
+      "name": "7 run days, marathon",
+      "output": 2
+    },
+    {
+      "fn": "stridesDue",
+      "input": {"phase": "I", "phaseWeek": 1},
+      "name": "phase I week 1",
+      "output": false
+    },
+    {
+      "fn": "stridesDue",
+      "input": {"phase": "I", "phaseWeek": 3},
+      "name": "phase I week 3",
+      "output": false
+    },
+    {
+      "fn": "stridesDue",
+      "input": {"phase": "I", "phaseWeek": 4},
+      "name": "phase I week 4",
+      "output": true
+    },
+    {
+      "fn": "stridesDue",
+      "input": {"phase": "II", "phaseWeek": 1},
+      "name": "phase II week 1",
+      "output": true
+    },
+    {
+      "fn": "stridesDue",
+      "input": {"phase": "IV", "phaseWeek": 2},
+      "name": "phase IV week 2",
+      "output": true
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "II",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {}
+      },
+      "name": "defaults (5 days, Sunday long run), phase II",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {
+            "day": 3,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 4, "slot": "Q2"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": []
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "III",
+        "distance": "5k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {"runDaysPerWeek": 3}
+      },
+      "name": "3 run days, phase III",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "rest"},
+          {"day": 3, "slot": "Q1"},
+          {"day": 4, "slot": "rest"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 1,
+        "runDays": 3,
+        "stridesDue": true,
+        "targetQuality": 1,
+        "warnings": [
+          {
+            "message": "Strides on 1 E day(s) instead of 2: not enough easy days.",
+            "relaxed": "strides"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "I",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {"runDaysPerWeek": 4}
+      },
+      "name": "4 run days, phase I week 1 (no strides yet)",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {"day": 3, "minMinutes": 30, "slot": "E"},
+          {"day": 4, "slot": "Q2"},
+          {"day": 5, "slot": "rest"},
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 4,
+        "stridesDue": false,
+        "targetQuality": 2,
+        "warnings": []
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "I",
+        "distance": "10k",
+        "opts": {"phaseWeek": 4},
+        "prefs": {"runDaysPerWeek": 4}
+      },
+      "name": "4 run days, phase I week 4 (strides due)",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {
+            "day": 3,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 4, "slot": "Q2"},
+          {"day": 5, "slot": "rest"},
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 4,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {
+            "message": "Strides on 1 E day(s) instead of 2: not enough easy days.",
+            "relaxed": "strides"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "IV",
+        "distance": "half",
+        "opts": {"phaseWeek": 1},
+        "prefs": {"runDaysPerWeek": 6}
+      },
+      "name": "6 run days, phase IV",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {
+            "day": 3,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 4, "slot": "Q2"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "minMinutes": 30, "slot": "E"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 6,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": []
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "II",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {"runDaysPerWeek": 7}
+      },
+      "name": "7 run days asked: 6 runs + 1 rest, three Q",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "Q1"},
+          {
+            "day": 2,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 3, "slot": "Q2"},
+          {
+            "day": 4,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 5, "slot": "Q3"},
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 3,
+        "runDays": 6,
+        "stridesDue": true,
+        "targetQuality": 3,
+        "warnings": [
+          {
+            "message": "6 run days instead of 7: every week keeps at least 1 rest day.",
+            "relaxed": "rest"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "III",
+        "distance": "marathon",
+        "opts": {"phaseWeek": 1},
+        "prefs": {"runDaysPerWeek": 7}
+      },
+      "name": "7 run days, marathon caps Q at 2",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {
+            "day": 3,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 4, "slot": "Q2"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "minMinutes": 30, "slot": "E"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 6,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {
+            "message": "6 run days instead of 7: every week keeps at least 1 rest day.",
+            "relaxed": "rest"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "II",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {"longRunDay": 6, "runDaysPerWeek": 5}
+      },
+      "name": "long run on Saturday",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "Q1"},
+          {
+            "day": 2,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 3, "slot": "Q2"},
+          {
+            "day": 4,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 5, "slot": "rest"},
+          {"day": 6, "slot": "L"},
+          {"day": 7, "slot": "rest"}
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": []
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "III",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {
+          "qualityDays": [2, 4],
+          "runDaysPerWeek": 5
+        }
+      },
+      "name": "preferred Q days Tue/Thu",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {
+            "day": 3,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 4, "slot": "Q2"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": []
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "III",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {
+          "qualityDays": [2, 3],
+          "runDaysPerWeek": 5
+        }
+      },
+      "name": "preferred Q days back to back (Tue/Wed): one moves",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {
+            "day": 3,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 4, "slot": "Q2"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "L"}
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {"message": "Quality moved off the preferred days: Q2 on day 4.", "relaxed": "rest"}
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "II",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {
+          "runDaysPerWeek": 6,
+          "unavailableDays": [1, 2, 3]
+        }
+      },
+      "name": "unavailable Mon-Wed: fewer runs, warnings",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "rest"},
+          {"day": 3, "slot": "rest"},
+          {"day": 4, "slot": "Q1"},
+          {
+            "day": 5,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 6, "slot": "L"},
+          {"day": 7, "slot": "Q2"}
+        ],
+        "quality": 2,
+        "runDays": 4,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {"message": "4 run days instead of 6: too few available days.", "relaxed": "rest"},
+          {"message": "Long run moved from day 7 to day 6.", "relaxed": "rest"},
+          {
+            "message": "Strides on 1 E day(s) instead of 2: not enough easy days.",
+            "relaxed": "strides"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "II",
+        "distance": "half",
+        "opts": {"phaseWeek": 1},
+        "prefs": {
+          "longRunDay": 7,
+          "runDaysPerWeek": 5,
+          "unavailableDays": [7]
+        }
+      },
+      "name": "long-run day unavailable: the long run moves",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "Q1"},
+          {
+            "day": 2,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 3, "slot": "Q2"},
+          {
+            "day": 4,
+            "minMinutes": 30,
+            "slot": "E+strides",
+            "strides": {"repsMax": 8, "repsMin": 6, "secMax": 20, "secMin": 15}
+          },
+          {"day": 5, "slot": "L"},
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "rest"}
+        ],
+        "quality": 2,
+        "runDays": 5,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {"message": "Long run moved from day 7 to day 5.", "relaxed": "rest"}
+        ]
+      }
+    },
+    {
+      "fn": "weekTemplate",
+      "input": {
+        "danielsPhase": "III",
+        "distance": "10k",
+        "opts": {"phaseWeek": 1},
+        "prefs": {
+          "runDaysPerWeek": 5,
+          "unavailableDays": [1, 2, 3, 4, 5]
+        }
+      },
+      "name": "only two days available: Q1 kept, Q2 dropped",
+      "output": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "rest"},
+          {"day": 3, "slot": "rest"},
+          {"day": 4, "slot": "rest"},
+          {"day": 5, "slot": "rest"},
+          {"day": 6, "slot": "L"},
+          {"day": 7, "slot": "Q1"}
+        ],
+        "quality": 1,
+        "runDays": 2,
+        "stridesDue": true,
+        "targetQuality": 2,
+        "warnings": [
+          {"message": "2 run days instead of 5: too few available days.", "relaxed": "rest"},
+          {"message": "Long run moved from day 7 to day 6.", "relaxed": "rest"},
+          {
+            "message": "Strides on 0 E day(s) instead of 2: not enough easy days.",
+            "relaxed": "strides"
+          },
+          {
+            "message": "Q2 dropped: no day for it that keeps 48 h between quality sessions and none the day before the long run.",
+            "relaxed": "Q2"
+          }
+        ]
+      }
+    },
+    {
+      "fn": "templateSpacingViolations",
+      "input": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {"day": 3, "slot": "E"},
+          {"day": 4, "slot": "Q2"},
+          {"day": 5, "slot": "E"},
+          {"day": 6, "slot": "E"},
+          {"day": 7, "slot": "L"}
+        ]
+      },
+      "name": "valid layout",
+      "output": []
+    },
+    {
+      "fn": "templateSpacingViolations",
+      "input": {
+        "days": [
+          {"day": 1, "slot": "rest"},
+          {"day": 2, "slot": "Q1"},
+          {"day": 3, "slot": "Q2"},
+          {"day": 4, "slot": "E"},
+          {"day": 5, "slot": "E"},
+          {"day": 6, "slot": "E"},
+          {"day": 7, "slot": "L"}
+        ]
+      },
+      "name": "Q on consecutive days",
+      "output": ["Q1 on day 2 is followed by Q2 on day 3"]
+    },
+    {
+      "fn": "templateSpacingViolations",
+      "input": {
+        "days": [
+          {"day": 1, "slot": "E"},
+          {"day": 2, "slot": "Q1"},
+          {"day": 3, "slot": "E"},
+          {"day": 4, "slot": "E"},
+          {"day": 5, "slot": "E"},
+          {"day": 6, "slot": "Q2"},
+          {"day": 7, "slot": "L"}
+        ]
+      },
+      "name": "Q the day before the long run",
+      "output": ["Q2 on day 6 is followed by the long run"]
+    },
+    {
+      "fn": "templateSpacingViolations",
+      "input": {
+        "days": [
+          {"day": 1, "slot": "Q1"},
+          {"day": 2, "slot": "E"},
+          {"day": 3, "slot": "E"},
+          {"day": 4, "slot": "Q2"},
+          {"day": 5, "slot": "E"},
+          {"day": 6, "slot": "rest"},
+          {"day": 7, "slot": "Q3"}
+        ]
+      },
+      "name": "Sunday Q wraps onto Monday Q",
+      "output": ["Q3 on day 7 is followed by Q1 on day 1"]
+    }
+  ],
+  "meta": {
+    "caseCount": 32,
+    "description": "Week templates (PLAN-021): where the long run, the Q sessions, the E days (with strides) and the rest days fall, from the athlete preferences (not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "qualityCountForRunDays": "packages/core/src/coach/week-template.ts",
+      "stridesDue": "packages/core/src/coach/week-template.ts",
+      "templateSpacingViolations": "packages/core/src/coach/week-template.ts",
+      "weekTemplate": "packages/core/src/coach/week-template.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["weekTemplate: exhaustive search over the 7-day week (run days, long-run day, Q days) under the hard rules (unavailable days rest, at least 1 rest day, so 7 asked run days give 6 runs + 1 rest; no Q the day before another Q or the long run, checked cyclically: day 7 is followed by day 1). Score, lexicographic, larger wins: Q count (up to qualityCountForRunDays of the asked days), strides room (2 E days when due), run days, long run on longRunDay, Q on qualityDays, min cyclic gap between hard days, min cyclic gap between run days, a rest day after the long run, then -qMask and -runMask (bit d-1 per day). Q numbered in calendar order; the first 2 E days get strides when due.", "qualityCountForRunDays: 1 for <= 3, 2 for 4-6, 3 for 7; marathon at most 2. stridesDue: phase I from week 4, every later phase always.", "Warnings are sorted by RELAXATION_ORDER (rest, strides, Q3, Q2, Q1) and their messages are part of the contract."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
