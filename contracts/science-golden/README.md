@@ -34,14 +34,14 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `guardrail.json` | `validatePlan`, `repairPlan` |
 | `safety.json` | `PARQ_QUESTIONS`, `DISCLAIMER`, `detectRedFlags`, `shouldHalt`, `screenReadiness`, `classifierWarnings` |
 | `readiness.json` | `restingHrTrend`, `readiness`, `proposeNextWorkout` (with `context.readiness`), `validateNextWorkout` (RACE-023; ported to Kotlin in RACE-024: `core:science` `wellness/Readiness.kt` and `plan/NextWorkoutGuardrail.kt`) |
-| `heat.json` | `heatAdjustmentPct`, `heatAdjustPace`, `applyHeatToWorkout`, `validateNextWorkoutHeat`, `detectRedFlags` (with `heat`) (RACE-022; no Kotlin port yet, so the Android parity test does not read it) |
+| `heat.json` | `heatAdjustmentPct`, `heatAdjustPace`, `applyHeatToWorkout`, `validateNextWorkoutHeat`, `detectRedFlags` (with `heat`) (RACE-022; the Android parity test does not read it yet. PLAN-047 ported only `heatAdjustmentPct` (`core:science` `heat/Heat.kt`) and `applyHeatToWorkout`, which `daniels-adjust.json` and `steps.json` exercise) |
 | `predictions.json` | `riegelTimeSec`, `predictRaces`, `assessGoal`, `goalDistanceM` (RACE-014; not ported to Kotlin yet) |
 | `pacing.json` | `pacingPlan`, `pacingInputError`, `resampleProfile`, `parseGpxProfile`, `raceDayReadiness` (RACE-015; not ported to Kotlin yet) |
 | `calendar.json` | `calendarHeatmap`, `streaks` (RACE-020; ported to Kotlin in `android/core/science/.../calendar/Calendar.kt`) |
 | `season.json` | `DANIELS_PRIORITY`, `allocateDanielsPhases`, `danielsEntryOptions`, `danielsToPlanPhase`, `mileageStepKm`, `progressWeeklyKm`, `phaseIICapKm`, `marathonWeeklyKmRange`, `seasonSkeleton` (PLAN-020; not ported to Kotlin yet, so the Android parity test does not read it) |
-| `daniels-paces.json` | `velocityAtVo2`, `danielsPaces` (PLAN-001; not ported to Kotlin yet, so the Android parity test does not read it) |
-| `steps.json` | `flattenSteps`, `sessionTotals`, `describeSteps`, `danielsPoints`, `withSteps`, `thresholdFromSession` (explicit anchors), `applyHeatToWorkout` (with steps) (PLAN-010; not ported to Kotlin yet) |
-| `daniels-adjust.json` | `detrainingFactor`, `weightAdjustedVdot`, `returnToRunPlan`, `easyDaysAfterRace`, `easyDaysBeforeRace`, `altitudeRaceAdjustmentSec`, `altitudeTrainingPaceAdjust`, `normalizeVdotForConditions` (PLAN-002; not ported to Kotlin yet) |
+| `daniels-paces.json` | `velocityAtVo2`, `danielsPaces` (PLAN-001; ported to Kotlin in PLAN-047: `core:science` `vdot/Daniels.kt`) |
+| `steps.json` | `flattenSteps`, `sessionTotals`, `describeSteps`, `danielsPoints`, `withSteps`, `thresholdFromSession` (explicit anchors), `applyHeatToWorkout` (with steps) (PLAN-010; ported to Kotlin in PLAN-047: `core:science` `plan/Steps.kt`, with `thresholdFromSession`, `carryPaceAnchors` and `applyHeatToWorkout` in `coach/Planner.kt`) |
+| `daniels-adjust.json` | `detrainingFactor`, `weightAdjustedVdot`, `returnToRunPlan`, `easyDaysAfterRace`, `easyDaysBeforeRace`, `altitudeRaceAdjustmentSec`, `altitudeTrainingPaceAdjust`, `normalizeVdotForConditions` (PLAN-002; ported to Kotlin in PLAN-047: `core:science` `vdot/DanielsAdjust.kt`) |
 | `workouts.json` | `danielsWorkout`, `danielsWorkoutOffered`, `breaksBoutLimit`, `workoutsFor` (PLAN-011; not ported to Kotlin yet, so the Android parity test does not read it) |
 | `vdot-resolver.json` | `vdotFreshness`, `longestTrainingGapDays`, `resolveCurrentVdot` (PLAN-003; not ported to Kotlin yet) |
 | `matching.json` | `intensityLevelOf`, `plannedIntensityLevel`, `activityIntensityLevel`, `coverageRatio`, `planSessions`, `matchActivityToSession`, `matchPlan`, `summarizeProgress` (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet, so the Android parity test does not read it) |

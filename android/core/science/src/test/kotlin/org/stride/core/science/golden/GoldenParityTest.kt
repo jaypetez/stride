@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -19,6 +20,7 @@ import org.stride.core.science.calendar.streaks
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.science.coach.PARQ_QUESTIONS
 import org.stride.core.science.coach.RedFlagInput
+import org.stride.core.science.coach.applyHeatToWorkout
 import org.stride.core.science.coach.classifierWarnings
 import org.stride.core.science.coach.detectRedFlags
 import org.stride.core.science.coach.makeSession
@@ -26,6 +28,7 @@ import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.coach.screenReadiness
 import org.stride.core.science.coach.shouldHalt
+import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.efficiency.aerobicDecoupling
 import org.stride.core.science.efficiency.efficiencyFactor
 import org.stride.core.science.load.banisterTrimp
@@ -38,6 +41,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.ExperienceLevel
+import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.RaceGoal
@@ -45,16 +49,23 @@ import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RedFlag
 import org.stride.core.science.model.RhrTrend
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.science.plan.danielsPoints
+import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.flattenSteps
 import org.stride.core.science.plan.repairPlan
+import org.stride.core.science.plan.sessionTotals
 import org.stride.core.science.plan.validateNextWorkout
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.withSteps
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildAcwrSeries
@@ -81,10 +92,22 @@ import org.stride.core.science.race.raceEfforts
 import org.stride.core.science.race.recalibrateAnchorsFromRaces
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.gradeAdjustFactor
+import org.stride.core.science.vdot.AltitudePaces
+import org.stride.core.science.vdot.VdotConditions
+import org.stride.core.science.vdot.altitudeRaceAdjustmentSec
+import org.stride.core.science.vdot.altitudeTrainingPaceAdjust
+import org.stride.core.science.vdot.danielsPaces
+import org.stride.core.science.vdot.detrainingFactor
+import org.stride.core.science.vdot.easyDaysAfterRace
+import org.stride.core.science.vdot.easyDaysBeforeRace
+import org.stride.core.science.vdot.normalizeVdotForConditions
 import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.science.vdot.returnToRunPlan
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.vdot.trainingSpeeds
 import org.stride.core.science.vdot.vdotFromEffort
+import org.stride.core.science.vdot.velocityAtVo2
+import org.stride.core.science.vdot.weightAdjustedVdot
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.science.zones.computeHrZones
@@ -327,6 +350,64 @@ class GoldenParityTest {
                 "proposeNextWorkout" runs { c -> encode(proposeNextWorkout(c.arg<CoachContext>("context"), c.profile())) },
                 "validateNextWorkout" runs { c ->
                     encode(validateNextWorkout(c.arg<WorkoutSuggestion>("suggestion"), c.arg<Readiness?>("readiness")))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun danielsPacesGolden() {
+        runGoldenFile(
+            "daniels-paces.json",
+            mapOf(
+                "velocityAtVo2" runs { c -> num(velocityAtVo2(c.d("vo2"))) },
+                "danielsPaces" runs { c -> encode(danielsPaces(c.d("vdot"))) }
+            )
+        )
+    }
+
+    private fun GoldenCase.option(key: String): Boolean =
+        input["options"]?.jsonObject?.get(key)?.jsonPrimitive?.boolean ?: false
+
+    @Test
+    fun danielsAdjustGolden() {
+        runGoldenFile(
+            "daniels-adjust.json",
+            mapOf(
+                "detrainingFactor" runs { c -> num(detrainingFactor(c.d("days"), crossTraining = c.option("crossTraining"))) },
+                "weightAdjustedVdot" runs { c -> num(weightAdjustedVdot(c.d("vdot"), c.d("preBreakKg"), c.d("currentKg"))) },
+                "returnToRunPlan" runs { c -> encode(returnToRunPlan(c.d("breakDays"), c.d("preBreakWeeklyKm"))) },
+                "easyDaysAfterRace" runs { c -> encode(easyDaysAfterRace(c.d("distanceM"))) },
+                "easyDaysBeforeRace" runs { c -> encode(easyDaysBeforeRace(important = c.option("important"))) },
+                "altitudeRaceAdjustmentSec" runs { c ->
+                    val distanceM = c.input["options"]?.jsonObject?.get("distanceM")?.jsonPrimitive?.contentOrNull?.toDouble()
+                    encode(altitudeRaceAdjustmentSec(c.d("raceSec"), c.d("altitudeM"), distanceM))
+                },
+                "altitudeTrainingPaceAdjust" runs { c ->
+                    encode(altitudeTrainingPaceAdjust(c.arg<AltitudePaces>("paces"), c.d("altitudeM")))
+                },
+                "normalizeVdotForConditions" runs { c ->
+                    encode(normalizeVdotForConditions(c.d("raw"), c.arg<VdotConditions?>("conditions") ?: VdotConditions()))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun stepsGolden() {
+        runGoldenFile(
+            "steps.json",
+            mapOf(
+                "flattenSteps" runs { c -> encode(flattenSteps(c.arg<List<WorkoutStep>>("steps"))) },
+                "sessionTotals" runs { c -> encode(sessionTotals(c.arg<List<WorkoutStep>>("steps"))) },
+                "describeSteps" runs { c ->
+                    JsonPrimitive(describeSteps(c.arg<List<WorkoutStep>>("steps"), c.arg<Units?>("units") ?: Units.METRIC))
+                },
+                "danielsPoints" runs { c -> num(danielsPoints(c.arg<List<WorkoutStep>>("steps"))) },
+                "withSteps" runs { c -> encode(withSteps(c.arg<WorkoutSuggestion>("session"), c.arg<List<WorkoutStep>>("steps"))) },
+                "thresholdFromSession" runs { c -> num(thresholdFromSession(c.arg<WorkoutSuggestion>("session"))) },
+                "applyHeatToWorkout" runs { c ->
+                    encode(applyHeatToWorkout(c.arg<WorkoutSuggestion>("suggestion"), c.arg<HeatAdjustment?>("heat")))
                 }
             )
         )

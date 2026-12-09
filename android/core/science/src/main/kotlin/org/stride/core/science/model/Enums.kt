@@ -248,3 +248,41 @@ enum class ReadinessLevel {
     @SerialName("unknown")
     UNKNOWN
 }
+
+/** Intensity of one structured step (PLAN-010). Mirrors packages/schemas/src/enums.ts#StepIntensity. */
+@Serializable
+enum class StepIntensity {
+    E,
+    M,
+    T,
+    I,
+    R,
+
+    @SerialName("jog")
+    JOG,
+
+    @SerialName("walk")
+    WALK,
+
+    @SerialName("rest")
+    REST
+}
+
+/** Role of one structured step (PLAN-010). Mirrors packages/schemas/src/enums.ts#StepKind. */
+@Serializable
+enum class StepKind {
+    @SerialName("warmup")
+    WARMUP,
+
+    @SerialName("work")
+    WORK,
+
+    @SerialName("recovery")
+    RECOVERY,
+
+    @SerialName("cooldown")
+    COOLDOWN,
+
+    @SerialName("steady")
+    STEADY
+}
