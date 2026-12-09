@@ -1,0 +1,5 @@
+---
+"@stride/core": patch
+---
+
+Enforce Daniels' per-session intensity caps in the plan guardrail (PLAN-012, DRF4 ch. 4). On sessions with structured `steps`, `validatePlan` now checks M (min(29 km, 20% of the week, 30% under 64 km) and 110 min), T (10% of the week, or a steady 20 min / 30 min of cruise intervals, never over 24 km), I (min(10 km, 8%), H counting 5 min as 1 mile; bouts up to 5 min and recoveries no longer than the bout, +10%), R (min(8 km, 5%); bouts up to 2 min, recovery at least 2 x the bout or the same distance), I and R in one session at half their caps, at most two I sessions a week, and warns on E runs under 30 min. `methodology: "daniels"` plans also cap the long run at 30% of the week under 64 km, else 25%, and 150 min. Each rule has a stable code (`daniels.t_cap`, `daniels.i_bout`, `daniels.long_cap`, ...). `repairPlan` trims the work (fewer reps first, then shorter reps, never pace) and moves a capped long run's excess onto the week's easy runs. Legacy plans (no steps, no methodology) validate and repair unchanged; `guardrail.json` is byte-identical. New cases in `contracts/science-golden/daniels-guardrail.json`.
