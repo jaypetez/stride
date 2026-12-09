@@ -476,7 +476,6 @@ fun weekZoneTimeSec(week: PlanWeek): WeekZoneTime {
     return WeekZoneTime(z1Sec, hardSec)
 }
 
-
 private fun isLoadingPhase(week: PlanWeek) = week.phase != PlanPhase.RECOVERY && week.phase != PlanPhase.TAPER
 
 private fun pct(x: Double) = jsString(jsRound(x * 100))

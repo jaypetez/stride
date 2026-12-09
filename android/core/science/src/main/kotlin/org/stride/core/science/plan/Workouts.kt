@@ -588,7 +588,9 @@ fun breaksBoutLimit(pace: TemplatePace, distanceM: Double, vdot: Double): Boolea
 
 private fun leafDistanceM(leaf: TemplateLeaf, units: Units): Double? = when {
     leaf.m != null -> leaf.m
+
     leaf.mi != null -> leaf.mi * METERS_PER_MILE
+
     leaf.roadMi != null -> if (units == Units.IMPERIAL) {
         leaf.roadMi * METERS_PER_MILE
     } else {
