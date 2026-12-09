@@ -28,6 +28,7 @@ import { Skeleton } from './components/Skeleton';
 import { StatGrid, StatTile, type StatTone } from './components/StatTile';
 import { ThemeToggle } from './components/ThemeToggle';
 import { TrainingCalendarCard } from './components/TrainingCalendarCard';
+import { VdotCard } from './components/VdotCard';
 import { formatDuration, formatKm, formatPace } from './format';
 
 type Mode = 'demo' | 'live';
@@ -136,6 +137,7 @@ export function App() {
         <VolumeCard demo={demo} />
         <ZonesCard demo={demo} note={note} />
         <RacePredictionsCard demo={demo} />
+        <VdotCard demo={demo} />
         <PacingCard demo={demo} />
         <ActivitiesCard demo={demo} />
         <PersonalRecordsCard demo={demo} />

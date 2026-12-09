@@ -398,6 +398,18 @@ async function checkApi() {
       `got ${JSON.stringify(predictions?.assessment)}`,
     );
 
+    // PLAN-045: VDOT step history with evidence and a band to race day (read-only).
+    const vdot = await (await fetch(`${base}/vdot?demo=true&weeks=12`)).json();
+    assert(
+      vdot?.estimate === true &&
+        vdot?.steps?.length > 0 &&
+        vdot.steps.every((s) => s.vdot > 0 && s.evidence.length > 0) &&
+        vdot?.band?.estimate === true &&
+        vdot.band.points.length > 1,
+      'GET /vdot?demo=true returns evidence steps and an estimate band to race day',
+      `got ${JSON.stringify({ steps: vdot?.steps?.length, band: vdot?.bandReason })}`,
+    );
+
     // RACE-015: race-day pacing is read-only; splits sum to the target and the
     // taper check projects race-day TSB against the +5..+25 window.
     const pace = await (

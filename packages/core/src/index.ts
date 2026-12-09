@@ -22,6 +22,7 @@ export * from './store/index';
 export * from './strava/index';
 export * from './sync';
 export * from './time-trials';
+export * from './vdot-history-view';
 
 /** The release version (all @stride packages share one fixed version group). */
 export const STRIDE_CORE_VERSION: string = pkg.version;

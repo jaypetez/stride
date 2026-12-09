@@ -84,3 +84,27 @@ describe('predictCommand (RACE-014)', () => {
     expect(out).toMatch(/Goal Spring 10k in 40:00: .*stretch/);
   });
 });
+
+describe('predictCommand VDOT history (PLAN-045)', () => {
+  it('prints one compact line per evidence step and the band to race day', async () => {
+    await predictCommand({ demo: true });
+    const out = output();
+    expect(out).toContain('VDOT history (last 12 weeks');
+    expect(out).toMatch(/2026-04-16\s+40\.9\s+carried in \(profile\)/);
+    expect(out).toMatch(/2026-06-13\s+48\.4\s+race 5\.0 km in 20:30 \(VDOT 48\.4\)/);
+    expect(out).toMatch(/2026-06-28\s+48\.4\s+race 21\.1 km .*not used/);
+    expect(out).toMatch(/Band to race day 2026-09-06: 80% /);
+  });
+
+  it('adds the history to the JSON as vdotHistory', async () => {
+    await predictCommand({ demo: true, json: true });
+    const view = JSON.parse(String(logSpy.mock.calls.at(-1)?.[0]));
+    expect(view.vdotHistory.estimate).toBe(true);
+    expect(view.vdotHistory.steps).toHaveLength(3);
+  });
+
+  it('live with no data: the history reason', async () => {
+    await predictCommand({});
+    expect(output()).toMatch(/start the VDOT history/);
+  });
+});

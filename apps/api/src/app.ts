@@ -26,6 +26,7 @@ import {
   demoRaceResults,
   demoRoutePolyline,
   demoShoes,
+  demoVdotHistoryView,
   demoWellness,
   FORM_BANDS,
   findRaceEntry,
@@ -42,6 +43,7 @@ import {
   loadPlanProgressView,
   loadRaceList,
   loadRacePredictionsView,
+  loadVdotHistoryView,
   MAX_NOTE_LENGTH,
   markDemoPlanSession,
   markPlanSession,
@@ -68,6 +70,7 @@ import {
   toRaceList,
   trainingCalendar,
   upsertWellnessDay,
+  VDOT_HISTORY_MAX_WEEKS,
   weeklyVolume,
   wellnessWindow,
 } from '@stride/core';
@@ -162,6 +165,15 @@ const DemoQuery = z.object({ demo: z.string().optional() });
 const ActivitiesQuery = z.object({ demo: z.string().optional(), limit: z.string().optional() });
 const AnalyzeQuery = z.object({ note: Note.optional() });
 /** RACE-020: heatmap width in Monday-start weeks (1..CALENDAR_MAX_WEEKS, default 53). */
+/** PLAN-045: VDOT history window in weeks (1..VDOT_HISTORY_MAX_WEEKS, default 12). */
+const VdotQuery = z.object({
+  demo: z.string().optional(),
+  weeks: z
+    .string()
+    .regex(/^\d{1,3}$/, 'Expected a whole number of weeks')
+    .refine((s) => Number(s) >= 1 && Number(s) <= VDOT_HISTORY_MAX_WEEKS, 'Out of range (1-104)')
+    .optional(),
+});
 const CalendarQuery = z.object({
   demo: z.string().optional(),
   weeks: z
@@ -766,6 +778,17 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const demo = c.req.valid('query').demo === 'true';
       return c.json(
         demo ? demoRacePredictionsView(demoNow()) : await loadRacePredictionsView(store, nowIso()),
+      );
+    })
+    // PLAN-045: VDOT step history (evidence per step), the prediction band to
+    // race day and the shared VDOT/goal-time axis. Read-only in demo and live.
+    .get('/vdot', zValidator('query', VdotQuery, onInvalid), async (c) => {
+      const { demo: demoQ, weeks: w } = c.req.valid('query');
+      const weeks = w === undefined ? undefined : Number(w);
+      return c.json(
+        demoQ === 'true'
+          ? demoVdotHistoryView(demoNow(), weeks)
+          : await loadVdotHistoryView(store, nowIso(), weeks),
       );
     })
     // RACE-015: race-day target splits and the taper TSB check. A POST only to

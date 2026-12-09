@@ -648,6 +648,26 @@ export function assessGoal(
 }
 
 /**
+ * The fused median and 80% interval at any distance (PLAN-045): exact at a
+ * standard distance, else log-log interpolated as `assessGoal` does. Null
+ * without predictions or outside the prediction range.
+ */
+export function predictionRangeAt(
+  predictions: RacePredictions,
+  meters: number,
+): { medianSec: number; lowSec: number; highSec: number } | null {
+  if (predictions.predictions.length === 0) return null;
+  if (meters < PREDICTION_MIN_DISTANCE_M || meters > PREDICTION_MAX_DISTANCE_M) return null;
+  const at = (pick: (p: RacePrediction) => number): number =>
+    Math.round(interpolateLogLog(predictions.predictions, meters, pick));
+  return {
+    medianSec: at((p) => p.range?.medianSec ?? p.vdotTimeSec),
+    lowSec: at((p) => p.range?.lowSec ?? p.vdotTimeSec),
+    highSec: at((p) => p.range?.highSec ?? p.vdotTimeSec),
+  };
+}
+
+/**
  * A per-distance value at `meters`: exact at a standard distance, else
  * log-time linear in log-distance between the two nearest rows (extrapolated
  * from the end pair outside 5k-marathon).

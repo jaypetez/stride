@@ -1,0 +1,880 @@
+{
+  "cases": [
+    {
+      "fn": "vdotHistoryWeeks",
+      "input": {"weeks": null},
+      "name": "weeks undefined",
+      "output": 12
+    },
+    {
+      "fn": "vdotHistoryWeeks",
+      "input": {"weeks": 0},
+      "name": "weeks 0",
+      "output": 1
+    },
+    {
+      "fn": "vdotHistoryWeeks",
+      "input": {"weeks": 7.6},
+      "name": "weeks 7.6",
+      "output": 8
+    },
+    {
+      "fn": "vdotHistoryWeeks",
+      "input": {"weeks": 500},
+      "name": "weeks 500",
+      "output": 104
+    },
+    {
+      "fn": "trainingBreaks",
+      "input": {
+        "asOf": "2026-07-09",
+        "dailyLoads": [
+          {"date": "2026-05-10", "durationSec": 2400},
+          {"date": "2026-05-11", "durationSec": 2400},
+          {"date": "2026-05-12", "durationSec": 2400},
+          {"date": "2026-05-13", "durationSec": 2400},
+          {"date": "2026-05-14", "durationSec": 2400},
+          {"date": "2026-05-15", "durationSec": 2400},
+          {"date": "2026-05-16", "durationSec": 2400},
+          {"date": "2026-05-17", "durationSec": 2400},
+          {"date": "2026-05-18", "durationSec": 2400},
+          {"date": "2026-05-19", "durationSec": 2400},
+          {"date": "2026-05-20", "durationSec": 2400},
+          {"date": "2026-05-21", "durationSec": 2400},
+          {"date": "2026-05-22", "durationSec": 2400},
+          {"date": "2026-05-23", "durationSec": 2400},
+          {"date": "2026-05-24", "durationSec": 2400},
+          {"date": "2026-05-25", "durationSec": 2400},
+          {"date": "2026-05-26", "durationSec": 2400},
+          {"date": "2026-05-27", "durationSec": 2400},
+          {"date": "2026-05-28", "durationSec": 2400},
+          {"date": "2026-05-29", "durationSec": 2400},
+          {"date": "2026-05-30", "durationSec": 2400},
+          {"date": "2026-06-09", "durationSec": 2400},
+          {"date": "2026-06-10", "durationSec": 2400},
+          {"date": "2026-06-11", "durationSec": 2400},
+          {"date": "2026-06-12", "durationSec": 2400},
+          {"date": "2026-06-13", "durationSec": 2400},
+          {"date": "2026-06-14", "durationSec": 2400},
+          {"date": "2026-06-15", "durationSec": 2400},
+          {"date": "2026-06-16", "durationSec": 2400},
+          {"date": "2026-06-17", "durationSec": 2400},
+          {"date": "2026-06-18", "durationSec": 2400},
+          {"date": "2026-06-19", "durationSec": 2400},
+          {"date": "2026-06-20", "durationSec": 2400},
+          {"date": "2026-06-21", "durationSec": 2400},
+          {"date": "2026-06-22", "durationSec": 2400},
+          {"date": "2026-06-23", "durationSec": 2400},
+          {"date": "2026-06-24", "durationSec": 2400},
+          {"date": "2026-06-25", "durationSec": 2400},
+          {"date": "2026-06-26", "durationSec": 2400},
+          {"date": "2026-06-27", "durationSec": 2400}
+        ],
+        "from": "2026-04-16"
+      },
+      "name": "finished and ongoing breaks",
+      "output": [
+        {"date": "2026-06-09", "gapDays": 9, "ongoing": false},
+        {"date": "2026-07-09", "gapDays": 11, "ongoing": true}
+      ]
+    },
+    {
+      "fn": "vdotPredictionBand",
+      "input": {
+        "asOf": "2026-07-09",
+        "distanceM": 10000,
+        "prediction": {"highSec": 2773, "lowSec": 2418, "medianSec": 2589},
+        "raceDate": "2026-09-06"
+      },
+      "name": "weekly band to race day",
+      "output": {
+        "coverage": 0.8,
+        "distanceM": 10000,
+        "estimate": true,
+        "points": [
+          {
+            "date": "2026-07-09",
+            "daysAhead": 0,
+            "highSec": 2773,
+            "highVdot": 51.5,
+            "lowSec": 2418,
+            "lowVdot": 43.9,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-07-16",
+            "daysAhead": 7,
+            "highSec": 2777,
+            "highVdot": 51.6,
+            "lowSec": 2414,
+            "lowVdot": 43.8,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-07-23",
+            "daysAhead": 14,
+            "highSec": 2781,
+            "highVdot": 51.7,
+            "lowSec": 2410,
+            "lowVdot": 43.7,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-07-30",
+            "daysAhead": 21,
+            "highSec": 2785,
+            "highVdot": 51.8,
+            "lowSec": 2407,
+            "lowVdot": 43.7,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-08-06",
+            "daysAhead": 28,
+            "highSec": 2789,
+            "highVdot": 51.9,
+            "lowSec": 2403,
+            "lowVdot": 43.6,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-08-13",
+            "daysAhead": 35,
+            "highSec": 2793,
+            "highVdot": 51.9,
+            "lowSec": 2400,
+            "lowVdot": 43.5,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-08-20",
+            "daysAhead": 42,
+            "highSec": 2797,
+            "highVdot": 52,
+            "lowSec": 2396,
+            "lowVdot": 43.4,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-08-27",
+            "daysAhead": 49,
+            "highSec": 2801,
+            "highVdot": 52.1,
+            "lowSec": 2393,
+            "lowVdot": 43.4,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-09-03",
+            "daysAhead": 56,
+            "highSec": 2805,
+            "highVdot": 52.2,
+            "lowSec": 2389,
+            "lowVdot": 43.3,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          },
+          {
+            "date": "2026-09-06",
+            "daysAhead": 59,
+            "highSec": 2807,
+            "highVdot": 52.2,
+            "lowSec": 2388,
+            "lowVdot": 43.3,
+            "medianSec": 2589,
+            "medianVdot": 47.5
+          }
+        ],
+        "raceDate": "2026-09-06"
+      }
+    },
+    {
+      "fn": "vdotPredictionBand",
+      "input": {
+        "asOf": "2026-07-09",
+        "distanceM": 5000,
+        "prediction": {"highSec": 1200, "lowSec": 1200, "medianSec": 1200},
+        "raceDate": "2026-07-12"
+      },
+      "name": "degenerate range: fusion floor",
+      "output": {
+        "coverage": 0.8,
+        "distanceM": 5000,
+        "estimate": true,
+        "points": [
+          {
+            "date": "2026-07-09",
+            "daysAhead": 0,
+            "highSec": 1239,
+            "highVdot": 51.7,
+            "lowSec": 1162,
+            "lowVdot": 48,
+            "medianSec": 1200,
+            "medianVdot": 49.8
+          },
+          {
+            "date": "2026-07-12",
+            "daysAhead": 3,
+            "highSec": 1240,
+            "highVdot": 51.8,
+            "lowSec": 1161,
+            "lowVdot": 47.9,
+            "medianSec": 1200,
+            "medianVdot": 49.8
+          }
+        ],
+        "raceDate": "2026-07-12"
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "goal": {"date": "2026-09-06", "distanceM": 10000, "goalTimeSec": 2520, "name": "10k"},
+          "prediction": {"highSec": 2773, "lowSec": 2418, "medianSec": 2589},
+          "profile": {"updatedAt": "2026-03-31", "vdot": 44},
+          "races": [
+            {
+              "activityId": "r1",
+              "date": "2026-05-10",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1260,
+              "vdot": 47
+            },
+            {
+              "activityId": "r2",
+              "date": "2026-06-09",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.1
+            }
+          ],
+          "timeTrials": [
+            {"date": "2026-06-29", "distanceM": 5000, "id": "tt1", "timeSec": 1170}
+          ]
+        }
+      },
+      "name": "races, a time trial and a carried profile, with goal and band",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 54,
+          "min": 42,
+          "ticks": [
+            {"goalTimeSec": 2878, "vdot": 42},
+            {"goalTimeSec": 2766, "vdot": 44},
+            {"goalTimeSec": 2663, "vdot": 46},
+            {"goalTimeSec": 2568, "vdot": 48},
+            {"goalTimeSec": 2480, "vdot": 50},
+            {"goalTimeSec": 2398, "vdot": 52},
+            {"goalTimeSec": 2322, "vdot": 54}
+          ]
+        },
+        "band": {
+          "coverage": 0.8,
+          "distanceM": 10000,
+          "estimate": true,
+          "points": [
+            {
+              "date": "2026-07-09",
+              "daysAhead": 0,
+              "highSec": 2773,
+              "highVdot": 51.5,
+              "lowSec": 2418,
+              "lowVdot": 43.9,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-07-16",
+              "daysAhead": 7,
+              "highSec": 2777,
+              "highVdot": 51.6,
+              "lowSec": 2414,
+              "lowVdot": 43.8,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-07-23",
+              "daysAhead": 14,
+              "highSec": 2781,
+              "highVdot": 51.7,
+              "lowSec": 2410,
+              "lowVdot": 43.7,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-07-30",
+              "daysAhead": 21,
+              "highSec": 2785,
+              "highVdot": 51.8,
+              "lowSec": 2407,
+              "lowVdot": 43.7,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-08-06",
+              "daysAhead": 28,
+              "highSec": 2789,
+              "highVdot": 51.9,
+              "lowSec": 2403,
+              "lowVdot": 43.6,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-08-13",
+              "daysAhead": 35,
+              "highSec": 2793,
+              "highVdot": 51.9,
+              "lowSec": 2400,
+              "lowVdot": 43.5,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-08-20",
+              "daysAhead": 42,
+              "highSec": 2797,
+              "highVdot": 52,
+              "lowSec": 2396,
+              "lowVdot": 43.4,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-08-27",
+              "daysAhead": 49,
+              "highSec": 2801,
+              "highVdot": 52.1,
+              "lowSec": 2393,
+              "lowVdot": 43.4,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-09-03",
+              "daysAhead": 56,
+              "highSec": 2805,
+              "highVdot": 52.2,
+              "lowSec": 2389,
+              "lowVdot": 43.3,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            },
+            {
+              "date": "2026-09-06",
+              "daysAhead": 59,
+              "highSec": 2807,
+              "highVdot": 52.2,
+              "lowSec": 2388,
+              "lowVdot": 43.3,
+              "medianSec": 2589,
+              "medianVdot": 47.5
+            }
+          ],
+          "raceDate": "2026-09-06"
+        },
+        "current": 51.3,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": {"date": "2026-09-06", "distanceM": 10000, "goalTimeSec": 2520, "name": "10k", "vdot": 49.1},
+        "prediction": {"highSec": 2773, "lowSec": 2418, "medianSec": 2589, "vdot": 47.5},
+        "steps": [
+          {
+            "date": "2026-04-16",
+            "evidence": [
+              {
+                "date": "2026-04-16",
+                "kind": "start",
+                "note": "Carried into the window from the profile.",
+                "ref": "profile",
+                "used": true,
+                "vdot": 44
+              }
+            ],
+            "goalTimeSec": 2766,
+            "source": "profile",
+            "sourceRef": "profile",
+            "vdot": 44
+          },
+          {
+            "date": "2026-05-10",
+            "evidence": [
+              {
+                "date": "2026-05-10",
+                "distanceM": 5000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r1",
+                "timeSec": 1260,
+                "used": true,
+                "vdot": 47
+              }
+            ],
+            "goalTimeSec": 2614,
+            "source": "race",
+            "sourceRef": "r1",
+            "vdot": 47
+          },
+          {
+            "date": "2026-06-09",
+            "evidence": [
+              {
+                "date": "2026-06-09",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r2",
+                "timeSec": 2520,
+                "used": true,
+                "vdot": 49.1
+              }
+            ],
+            "goalTimeSec": 2518,
+            "source": "race",
+            "sourceRef": "r2",
+            "vdot": 49.1
+          },
+          {
+            "date": "2026-06-29",
+            "evidence": [
+              {
+                "date": "2026-06-29",
+                "distanceM": 5000,
+                "kind": "time_trial",
+                "note": "Chosen: time_trial.",
+                "ref": "tt1",
+                "timeSec": 1170,
+                "used": true,
+                "vdot": 51.3
+              }
+            ],
+            "goalTimeSec": 2426,
+            "source": "time_trial",
+            "sourceRef": "tt1",
+            "vdot": 51.3
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "fast",
+              "date": "2026-05-30",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2400,
+              "vdot": 51.9
+            },
+            {
+              "activityId": "slow",
+              "date": "2026-06-19",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2700,
+              "vdot": 45.3
+            }
+          ]
+        }
+      },
+      "name": "a slower race never lowers VDOT",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 54,
+          "min": 44,
+          "ticks": [
+            {"goalTimeSec": null, "vdot": 44},
+            {"goalTimeSec": null, "vdot": 46},
+            {"goalTimeSec": null, "vdot": 48},
+            {"goalTimeSec": null, "vdot": 50},
+            {"goalTimeSec": null, "vdot": 52},
+            {"goalTimeSec": null, "vdot": 54}
+          ]
+        },
+        "band": null,
+        "bandReason": "No goal race: no band to race day.",
+        "current": 51.9,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": null,
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-05-30",
+            "evidence": [
+              {
+                "date": "2026-05-30",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "fast",
+                "timeSec": 2400,
+                "used": true,
+                "vdot": 51.9
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "fast",
+            "vdot": 51.9
+          },
+          {
+            "date": "2026-06-19",
+            "evidence": [
+              {
+                "date": "2026-06-19",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "Lower than the chosen 51.9.",
+                "ref": "slow",
+                "timeSec": 2700,
+                "used": false,
+                "vdot": 45.3
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "fast",
+            "vdot": 51.9
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "dailyLoads": [
+            {"date": "2026-05-15", "durationSec": 2400},
+            {"date": "2026-05-16", "durationSec": 2400},
+            {"date": "2026-05-17", "durationSec": 2400},
+            {"date": "2026-05-18", "durationSec": 2400},
+            {"date": "2026-05-19", "durationSec": 2400},
+            {"date": "2026-05-20", "durationSec": 2400},
+            {"date": "2026-05-21", "durationSec": 2400},
+            {"date": "2026-05-22", "durationSec": 2400},
+            {"date": "2026-05-23", "durationSec": 2400},
+            {"date": "2026-05-24", "durationSec": 2400},
+            {"date": "2026-05-25", "durationSec": 2400},
+            {"date": "2026-05-26", "durationSec": 2400},
+            {"date": "2026-05-27", "durationSec": 2400},
+            {"date": "2026-05-28", "durationSec": 2400},
+            {"date": "2026-05-29", "durationSec": 2400},
+            {"date": "2026-05-30", "durationSec": 2400},
+            {"date": "2026-06-20", "durationSec": 2400},
+            {"date": "2026-06-21", "durationSec": 2400},
+            {"date": "2026-06-22", "durationSec": 2400},
+            {"date": "2026-06-23", "durationSec": 2400},
+            {"date": "2026-06-24", "durationSec": 2400},
+            {"date": "2026-06-25", "durationSec": 2400},
+            {"date": "2026-06-26", "durationSec": 2400},
+            {"date": "2026-06-27", "durationSec": 2400},
+            {"date": "2026-06-28", "durationSec": 2400},
+            {"date": "2026-06-29", "durationSec": 2400},
+            {"date": "2026-06-30", "durationSec": 2400}
+          ],
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-05-20",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.1
+            }
+          ]
+        }
+      },
+      "name": "break factor on the day training resumed, and an ongoing break",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 51,
+          "min": 45,
+          "ticks": [
+            {"goalTimeSec": null, "vdot": 45},
+            {"goalTimeSec": null, "vdot": 46},
+            {"goalTimeSec": null, "vdot": 47},
+            {"goalTimeSec": null, "vdot": 48},
+            {"goalTimeSec": null, "vdot": 49},
+            {"goalTimeSec": null, "vdot": 50},
+            {"goalTimeSec": null, "vdot": 51}
+          ]
+        },
+        "band": null,
+        "bandReason": "No goal race: no band to race day.",
+        "current": 46.9,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": null,
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-05-20",
+            "evidence": [
+              {
+                "date": "2026-05-20",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r",
+                "timeSec": 2520,
+                "used": true,
+                "vdot": 49.1
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 49.1
+          },
+          {
+            "date": "2026-06-20",
+            "evidence": [
+              {
+                "date": "2026-06-20",
+                "factor": 0.955,
+                "gapDays": 20,
+                "kind": "break",
+                "note": "20 days without training: Table 9.1 factor 0.955 (DRF4 ch. 9).",
+                "ref": "break",
+                "used": true,
+                "vdot": null
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 46.9
+          },
+          {
+            "date": "2026-07-09",
+            "evidence": [
+              {
+                "date": "2026-07-09",
+                "factor": 0.991,
+                "gapDays": 8,
+                "kind": "break",
+                "note": "8 days without training: Table 9.1 factor 0.991 (DRF4 ch. 9).",
+                "ref": "break",
+                "used": true,
+                "vdot": null
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 46.9
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "checkpoints": [
+            {"date": "2026-06-19", "from": 49.2, "reason": "Race-proven raise", "to": 50.6}
+          ],
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-05-20",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.1
+            }
+          ]
+        }
+      },
+      "name": "checkpoint sets VDOT on its day",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 52,
+          "min": 48,
+          "ticks": [
+            {"goalTimeSec": null, "vdot": 48},
+            {"goalTimeSec": null, "vdot": 49},
+            {"goalTimeSec": null, "vdot": 50},
+            {"goalTimeSec": null, "vdot": 51},
+            {"goalTimeSec": null, "vdot": 52}
+          ]
+        },
+        "band": null,
+        "bandReason": "No goal race: no band to race day.",
+        "current": 50.6,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": null,
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-05-20",
+            "evidence": [
+              {
+                "date": "2026-05-20",
+                "distanceM": 10000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r",
+                "timeSec": 2520,
+                "used": true,
+                "vdot": 49.1
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 49.1
+          },
+          {
+            "date": "2026-06-19",
+            "evidence": [
+              {
+                "date": "2026-06-19",
+                "kind": "checkpoint",
+                "note": "Race-proven raise",
+                "ref": "checkpoint",
+                "used": true,
+                "vdot": 50.6
+              }
+            ],
+            "goalTimeSec": null,
+            "source": "checkpoint",
+            "sourceRef": "checkpoint",
+            "vdot": 50.6
+          }
+        ],
+        "weeks": 12
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "goal": {"distanceM": 21097.5},
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-06-09",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1230,
+              "vdot": 48.4
+            }
+          ],
+          "weeks": 6
+        }
+      },
+      "name": "goal without a date: no band",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": {
+          "max": 50,
+          "min": 47,
+          "ticks": [
+            {"goalTimeSec": 5793, "vdot": 47},
+            {"goalTimeSec": 5688, "vdot": 48},
+            {"goalTimeSec": 5588, "vdot": 49},
+            {"goalTimeSec": 5491, "vdot": 50}
+          ]
+        },
+        "band": null,
+        "bandReason": "The goal race has no date: no band to race day.",
+        "current": 48.4,
+        "estimate": true,
+        "from": "2026-05-28",
+        "goal": {"date": null, "distanceM": 21097.5, "goalTimeSec": null, "name": null, "vdot": null},
+        "prediction": null,
+        "steps": [
+          {
+            "date": "2026-06-09",
+            "evidence": [
+              {
+                "date": "2026-06-09",
+                "distanceM": 5000,
+                "kind": "race",
+                "note": "Chosen: race.",
+                "ref": "r",
+                "timeSec": 1230,
+                "used": true,
+                "vdot": 48.4
+              }
+            ],
+            "goalTimeSec": 5648,
+            "source": "race",
+            "sourceRef": "r",
+            "vdot": 48.4
+          }
+        ],
+        "weeks": 6
+      }
+    },
+    {
+      "fn": "vdotHistory",
+      "input": {
+        "input": {"asOf": "2026-07-09"}
+      },
+      "name": "nothing to go on",
+      "output": {
+        "asOf": "2026-07-09",
+        "axis": null,
+        "band": null,
+        "bandReason": "No goal race: no band to race day.",
+        "current": null,
+        "estimate": true,
+        "from": "2026-04-16",
+        "goal": null,
+        "prediction": null,
+        "reason": "No race, time trial, profile value or training estimate yet: race or run a time trial to start the VDOT history.",
+        "steps": [],
+        "weeks": 12
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 13,
+    "description": "VDOT progression (PLAN-045): a step series that changes only on evidence (race, time trial, checkpoint, break), each step = resolveCurrentVdot as of its day, plus an 80% prediction band to race day that widens with ageSd and a shared VDOT / goal-time axis.",
+    "formatVersion": 1,
+    "functions": {
+      "trainingBreaks": "packages/core/src/science/vdot-history.ts",
+      "vdotHistory": "packages/core/src/science/vdot-history.ts",
+      "vdotHistoryWeeks": "packages/core/src/science/vdot-history.ts",
+      "vdotPredictionBand": "packages/core/src/science/vdot-history.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["vdotHistoryWeeks: undefined or non-finite -> 12; else round, clamp 1-104.", "trainingBreaks: active days = dailyLoads with durationSec > 0 and date <= asOf, sorted unique. A gap between consecutive active days of daysBetween - 1 >= 6 that ends (next active day) after `from` is a break dated the resume day. An ongoing gap daysBetween(last, asOf) - 1 >= 6 is a break dated asOf.", "vdotPredictionBand: mu = ln(median); s0 = ln(high/low) / (2 * 1.28), or 0.025 when high <= low; points every 7 days from asOf (day 0) and on race day; sigma = s0 + 0.005 * d / 30.44; low/median/high = round(exp(mu -/0/+ 1.28 sigma)); VDOTs = toFixed(1) of vdotFromEffort(distance, time), lowVdot from highSec.", "vdotHistory: from = asOf - 7 * weeks. Events in (from, asOf]: isRace races, time trials, checkpoints (to > 0), trainingBreaks (factor = detrainingFactor(gap, { crossTraining })). Sorted by date, then race, time_trial, checkpoint, break, then ref; same-day events form one step. Start step: resolveCurrentVdot as of `from`. Each event day: resolveCurrentVdot as of that day with goalDistanceM = goal distance, profile replaced by the newest checkpoint on or before the day ({ vdot: to, updatedAt: date }); a checkpoint day uses the checkpoint `to` instead (other evidence used = false). Days with a null VDOT are skipped.", "Evidence: race/time_trial vdot and used come from the matching resolver candidate (normalized), note = candidate reason; break used = any applied detraining adjustment; goalTimeSec = round(predictRaceTimeSec(vdot, goal distance)).", "Band only with a goal, a goal date after asOf and a prediction (else bandReason). Axis: all step and evidence VDOTs, band low/high and goal VDOT; step = first of 1, 2, 5, 10 with (ceil(max) - floor(min) + 2) / step <= 6 (else 20); min = floor((min - 1) / step) * step, max = ceil((max + 1) / step) * step. Reasons and notes are part of the contract."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

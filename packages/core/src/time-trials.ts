@@ -4,7 +4,11 @@ import { demoRaceResults } from './races';
 import { heatConditionsError } from './science/heat';
 import { toDailyLoads } from './science/pmc';
 import { fitnessSeed } from './science/seed';
-import { resolveCurrentVdot, type VdotResolution } from './science/vdot-resolver';
+import {
+  type ResolveVdotInput,
+  resolveCurrentVdot,
+  type VdotResolution,
+} from './science/vdot-resolver';
 import type { LocalStore } from './store/index';
 
 /**
@@ -72,21 +76,26 @@ function profileInput(profile: AthleteProfile | null) {
     : null;
 }
 
-/** Demo: the bundled history's races, profile and loads, plus `timeTrials` (none by default). */
-export function demoCurrentVdot(nowIso: string, timeTrials: TimeTrial[] = []): VdotResolution {
+/** Demo resolver inputs: the bundled history's races, profile and loads, plus `timeTrials`. */
+export function demoVdotInputs(nowIso: string, timeTrials: TimeTrial[] = []): ResolveVdotInput {
   const history = demoHistory();
-  return resolveCurrentVdot({
+  return {
     asOf: nowIso,
     races: demoRaceResults(nowIso),
     timeTrials,
     profile: profileInput(DEMO_PROFILE),
     trainingVdot: fitnessSeed(history, nowIso)?.vdot ?? null,
     dailyLoads: toDailyLoads(history, DEMO_PROFILE),
-  });
+  };
 }
 
-/** Live: the store's resolved races, time trials, profile, daily loads and recent runs. */
-export async function loadCurrentVdot(store: LocalStore, nowIso: string): Promise<VdotResolution> {
+/** Demo: the bundled history's races, profile and loads, plus `timeTrials` (none by default). */
+export function demoCurrentVdot(nowIso: string, timeTrials: TimeTrial[] = []): VdotResolution {
+  return resolveCurrentVdot(demoVdotInputs(nowIso, timeTrials));
+}
+
+/** Live resolver inputs: the store's resolved races, time trials, profile, daily loads and recent runs. */
+export async function loadVdotInputs(store: LocalStore, nowIso: string): Promise<ResolveVdotInput> {
   const [races, timeTrials, profile, dailyLoads, activities] = await Promise.all([
     store.loadResolvedRaceResults(),
     store.loadTimeTrials(),
@@ -94,12 +103,17 @@ export async function loadCurrentVdot(store: LocalStore, nowIso: string): Promis
     store.loadDailyLoads(),
     store.loadActivities(),
   ]);
-  return resolveCurrentVdot({
+  return {
     asOf: nowIso,
     races,
     timeTrials,
     profile: profileInput(profile),
     trainingVdot: fitnessSeed(activities, nowIso)?.vdot ?? null,
     dailyLoads,
-  });
+  };
+}
+
+/** Live: the store's resolved races, time trials, profile, daily loads and recent runs. */
+export async function loadCurrentVdot(store: LocalStore, nowIso: string): Promise<VdotResolution> {
+  return resolveCurrentVdot(await loadVdotInputs(store, nowIso));
 }
