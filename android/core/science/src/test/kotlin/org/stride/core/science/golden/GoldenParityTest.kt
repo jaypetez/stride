@@ -45,6 +45,7 @@ import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.HrZone
+import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.Readiness
@@ -56,18 +57,38 @@ import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.DANIELS_CAP_POLICY
+import org.stride.core.science.plan.DanielsWorkoutFamily
+import org.stride.core.science.plan.DanielsWorkoutOptions
+import org.stride.core.science.plan.LOAD_GUARDRAIL_POLICY
+import org.stride.core.science.plan.LoadGuardrailContext
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanSkeletonParams
+import org.stride.core.science.plan.TemplatePace
+import org.stride.core.science.plan.breaksBoutLimit
 import org.stride.core.science.plan.buildPlanSkeleton
 import org.stride.core.science.plan.danielsPoints
+import org.stride.core.science.plan.danielsVolumeCaps
+import org.stride.core.science.plan.danielsWorkout
+import org.stride.core.science.plan.danielsWorkoutOffered
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.flattenSteps
 import org.stride.core.science.plan.repairPlan
+import org.stride.core.science.plan.sessionCapFindings
+import org.stride.core.science.plan.sessionHardZone
 import org.stride.core.science.plan.sessionTotals
+import org.stride.core.science.plan.sessionWorkVolume
+import org.stride.core.science.plan.singleRunLimitM
+import org.stride.core.science.plan.singleRunSpikes
+import org.stride.core.science.plan.trimSessionToCaps
+import org.stride.core.science.plan.validateDanielsCaps
+import org.stride.core.science.plan.validateDanielsLoad
 import org.stride.core.science.plan.validateNextWorkout
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.weekZoneTimeSec
 import org.stride.core.science.plan.withSteps
+import org.stride.core.science.plan.workoutsFor
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildAcwrSeries
@@ -432,6 +453,60 @@ class GoldenParityTest {
                 "applyHeatToWorkout" runs { c ->
                     encode(applyHeatToWorkout(c.arg<WorkoutSuggestion>("suggestion"), c.arg<HeatAdjustment?>("heat")))
                 }
+            )
+        )
+    }
+
+    @Test
+    fun workoutsGolden() {
+        runGoldenFile(
+            "workouts.json",
+            mapOf(
+                "danielsWorkout" runs { c -> encode(danielsWorkout(c.arg("id"), c.arg<DanielsWorkoutOptions>("options"))) },
+                "danielsWorkoutOffered" runs { c -> JsonPrimitive(danielsWorkoutOffered(c.arg("id"), c.d("vdot"))) },
+                "breaksBoutLimit" runs { c ->
+                    JsonPrimitive(breaksBoutLimit(TemplatePace.valueOf(c.arg<String>("pace")), c.d("distanceM"), c.d("vdot")))
+                },
+                "workoutsFor" runs { c ->
+                    val vdot = c.input["options"]?.jsonObject?.get("vdot")?.jsonPrimitive?.contentOrNull?.toDouble()
+                    encode(workoutsFor(c.arg<DanielsWorkoutFamily>("family"), c.d("weeklyKm"), vdot))
+                }
+            )
+        )
+    }
+
+    /** repairPlan goldens carry the repaired plan's validation alongside `{ plan, fixed }`. */
+    private fun repairWithValidation(c: GoldenCase): JsonElement {
+        val ctx = c.arg<PlanGuardrailContext>("ctx")
+        val out = repairPlan(c.arg<TrainingPlan>("plan"), ctx)
+        return JsonObject(encode(out).jsonObject + ("validation" to encode(validatePlan(out.plan, ctx))))
+    }
+
+    @Test
+    fun danielsGuardrailGolden() {
+        runGoldenFile(
+            "daniels-guardrail.json",
+            mapOf(
+                "LOAD_GUARDRAIL_POLICY" runs { _ -> encode(LOAD_GUARDRAIL_POLICY) },
+                "singleRunLimitM" runs { c -> num(singleRunLimitM(c.d("priorMaxM"))) },
+                "singleRunSpikes" runs { c ->
+                    encode(singleRunSpikes(c.arg<TrainingPlan>("plan"), c.arg<LoadGuardrailContext>("ctx")))
+                },
+                "sessionHardZone" runs { c -> encode(sessionHardZone(c.arg<WorkoutSuggestion>("session"))) },
+                "weekZoneTimeSec" runs { c -> encode(weekZoneTimeSec(c.arg<PlanWeek>("week"))) },
+                "validateDanielsLoad" runs { c ->
+                    encode(validateDanielsLoad(c.arg<TrainingPlan>("plan"), c.arg<LoadGuardrailContext>("ctx")))
+                },
+                "validatePlan" runs { c -> encode(validatePlan(c.arg<TrainingPlan>("plan"), c.arg<PlanGuardrailContext>("ctx"))) },
+                "repairPlan" runs { c -> repairWithValidation(c) },
+                "DANIELS_CAP_POLICY" runs { _ -> encode(DANIELS_CAP_POLICY) },
+                "danielsVolumeCaps" runs { c -> encode(danielsVolumeCaps(c.d("weeklyM"))) },
+                "sessionWorkVolume" runs { c -> encode(sessionWorkVolume(c.arg<List<WorkoutStep>>("steps"))) },
+                "sessionCapFindings" runs { c ->
+                    encode(sessionCapFindings(c.arg<WorkoutSuggestion>("session"), c.d("weeklyM")))
+                },
+                "trimSessionToCaps" runs { c -> encode(trimSessionToCaps(c.arg<WorkoutSuggestion>("session"), c.d("weeklyM"))) },
+                "validateDanielsCaps" runs { c -> encode(validateDanielsCaps(c.arg<TrainingPlan>("plan"))) }
             )
         )
     }

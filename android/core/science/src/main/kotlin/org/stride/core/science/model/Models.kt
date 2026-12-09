@@ -302,7 +302,9 @@ data class PlanWeek(
     val focus: String,
     val targetTss: Double? = null,
     val targetDistanceKm: Double? = null,
-    val days: List<PlanDay>
+    val days: List<PlanDay>,
+    /** PLAN-013: allows Daniels' race-week I-then-T back-to-back Q days in this week (Daniels plans only). */
+    val allowBackToBackQ: Boolean? = null
 )
 
 /** Mirrors packages/schemas/src/coach.ts#TrainingPlan. */
@@ -316,12 +318,23 @@ data class TrainingPlan(
     val summary: String? = null,
     val weeks: List<PlanWeek>,
     /** Plan kind (MVP-026); null = a race plan. Only build plans set it. Last so positional callers keep working. */
-    val kind: PlanKind? = null
+    val kind: PlanKind? = null,
+    /** PLAN-013: the planning methodology; null = a legacy plan (legacy checks only). */
+    val methodology: PlanMethodology? = null
 )
 
-/** Mirrors packages/schemas/src/coach.ts#GuardrailViolation. [severity] is "error" or "warning". */
+/**
+ * Mirrors packages/schemas/src/coach.ts#GuardrailViolation. [severity] is "error" or "warning"; [evidence] rates the
+ * rule (PLAN-013) and is null on legacy rules.
+ */
 @Serializable
-data class GuardrailViolation(val rule: String, val message: String, val severity: String, val weekNumber: Int? = null)
+data class GuardrailViolation(
+    val rule: String,
+    val message: String,
+    val severity: String,
+    val weekNumber: Int? = null,
+    val evidence: EvidenceStrength? = null
+)
 
 /** Mirrors packages/schemas/src/coach.ts#PlanValidation. */
 @Serializable
