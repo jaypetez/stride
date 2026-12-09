@@ -1,0 +1,1218 @@
+{
+  "cases": [
+    {
+      "fn": "flattenSteps",
+      "input": {
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ]
+      },
+      "name": "classic: 2 km E + 5 × 1 km I w/3 min jg + 2 km E",
+      "output": [
+        {
+          "distanceM": 2000,
+          "intensity": "E",
+          "kind": "warmup",
+          "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+        },
+        {
+          "distanceM": 1000,
+          "intensity": "I",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+        },
+        {"durationSec": 180, "intensity": "jog", "kind": "recovery"},
+        {
+          "distanceM": 1000,
+          "intensity": "I",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+        },
+        {"durationSec": 180, "intensity": "jog", "kind": "recovery"},
+        {
+          "distanceM": 1000,
+          "intensity": "I",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+        },
+        {"durationSec": 180, "intensity": "jog", "kind": "recovery"},
+        {
+          "distanceM": 1000,
+          "intensity": "I",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+        },
+        {"durationSec": 180, "intensity": "jog", "kind": "recovery"},
+        {
+          "distanceM": 1000,
+          "intensity": "I",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+        },
+        {"durationSec": 180, "intensity": "jog", "kind": "recovery"},
+        {
+          "distanceM": 2000,
+          "intensity": "E",
+          "kind": "cooldown",
+          "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+        }
+      ]
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ]
+      },
+      "name": "classic: 2 km E + 5 × 1 km I w/3 min jg + 2 km E",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 4000, "durationSec": 1260},
+          "I": {"distanceM": 5000, "durationSec": 1210},
+          "M": {"distanceM": 0, "durationSec": 0},
+          "R": {"distanceM": 0, "durationSec": 0},
+          "T": {"distanceM": 0, "durationSec": 0},
+          "jog": {"distanceM": 0, "durationSec": 900},
+          "rest": {"distanceM": 0, "durationSec": 0},
+          "walk": {"distanceM": 0, "durationSec": 0}
+        },
+        "distanceM": 9000,
+        "durationSec": 3370
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "classic: 2 km E + 5 × 1 km I w/3 min jg + 2 km E (metric)",
+      "output": "2 km E + 5 × 1 km I w/3 min jg + 2 km E"
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "classic: 2 km E + 5 × 1 km I w/3 min jg + 2 km E (imperial)",
+      "output": "1.24 mi E + 5 × 1000 m I w/3 min jg + 1.24 mi E"
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ]
+      },
+      "name": "classic: 2 km E + 5 × 1 km I w/3 min jg + 2 km E",
+      "output": 27.4
+    },
+    {
+      "fn": "flattenSteps",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+              },
+              {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          }
+        ]
+      },
+      "name": "cruise intervals by time with odd seconds",
+      "output": [
+        {
+          "durationSec": 600,
+          "intensity": "E",
+          "kind": "warmup",
+          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+        },
+        {
+          "durationSec": 480,
+          "intensity": "T",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+        },
+        {"durationSec": 90, "intensity": "jog", "kind": "recovery"},
+        {
+          "durationSec": 480,
+          "intensity": "T",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+        },
+        {"durationSec": 90, "intensity": "jog", "kind": "recovery"},
+        {
+          "durationSec": 480,
+          "intensity": "T",
+          "kind": "work",
+          "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+        },
+        {"durationSec": 90, "intensity": "jog", "kind": "recovery"},
+        {
+          "durationSec": 600,
+          "intensity": "E",
+          "kind": "cooldown",
+          "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+        }
+      ]
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+              },
+              {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          }
+        ]
+      },
+      "name": "cruise intervals by time with odd seconds",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 3478, "durationSec": 1200},
+          "I": {"distanceM": 0, "durationSec": 0},
+          "M": {"distanceM": 0, "durationSec": 0},
+          "R": {"distanceM": 0, "durationSec": 0},
+          "T": {"distanceM": 5715, "durationSec": 1440},
+          "jog": {"distanceM": 0, "durationSec": 270},
+          "rest": {"distanceM": 0, "durationSec": 0},
+          "walk": {"distanceM": 0, "durationSec": 0}
+        },
+        "distanceM": 9193,
+        "durationSec": 2910
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+              },
+              {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "cruise intervals by time with odd seconds (metric)",
+      "output": "10 min E + 3 × 8 min T w/1:30 min jg + 10 min E"
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+              },
+              {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "cruise intervals by time with odd seconds (imperial)",
+      "output": "10 min E + 3 × 8 min T w/1:30 min jg + 10 min E"
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+              },
+              {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+          }
+        ]
+      },
+      "name": "cruise intervals by time with odd seconds",
+      "output": 19.3
+    },
+    {
+      "fn": "flattenSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 8,
+            "steps": [
+              {"durationSec": 30, "intensity": "R", "kind": "work"}
+            ]
+          },
+          {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+          {
+            "distanceM": 3218.688,
+            "intensity": "M",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 276}
+          }
+        ]
+      },
+      "name": "reps, rest between sets, a 2-mile M finish",
+      "output": [
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 30, "intensity": "R", "kind": "work"},
+        {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+        {
+          "distanceM": 3218.688,
+          "intensity": "M",
+          "kind": "steady",
+          "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 276}
+        }
+      ]
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": [
+          {
+            "repeat": 8,
+            "steps": [
+              {"durationSec": 30, "intensity": "R", "kind": "work"}
+            ]
+          },
+          {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+          {
+            "distanceM": 3218.688,
+            "intensity": "M",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 276}
+          }
+        ]
+      },
+      "name": "reps, rest between sets, a 2-mile M finish",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 0, "durationSec": 0},
+          "I": {"distanceM": 0, "durationSec": 0},
+          "M": {"distanceM": 3219, "durationSec": 879},
+          "R": {"distanceM": 0, "durationSec": 240},
+          "T": {"distanceM": 0, "durationSec": 0},
+          "jog": {"distanceM": 0, "durationSec": 0},
+          "rest": {"distanceM": 0, "durationSec": 120},
+          "walk": {"distanceM": 0, "durationSec": 0}
+        },
+        "distanceM": 3219,
+        "durationSec": 1239
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 8,
+            "steps": [
+              {"durationSec": 30, "intensity": "R", "kind": "work"}
+            ]
+          },
+          {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+          {
+            "distanceM": 3218.688,
+            "intensity": "M",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 276}
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "reps, rest between sets, a 2-mile M finish (metric)",
+      "output": "8 × 30 s R w/2 min rest + 3.22 km M"
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 8,
+            "steps": [
+              {"durationSec": 30, "intensity": "R", "kind": "work"}
+            ]
+          },
+          {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+          {
+            "distanceM": 3218.688,
+            "intensity": "M",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 276}
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "reps, rest between sets, a 2-mile M finish (imperial)",
+      "output": "8 × 30 s R w/2 min rest + 2 mi M"
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": [
+          {
+            "repeat": 8,
+            "steps": [
+              {"durationSec": 30, "intensity": "R", "kind": "work"}
+            ]
+          },
+          {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+          {
+            "distanceM": 3218.688,
+            "intensity": "M",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 270, "slowSecPerKm": 276}
+          }
+        ]
+      },
+      "name": "reps, rest between sets, a 2-mile M finish",
+      "output": 11.9
+    },
+    {
+      "fn": "flattenSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 2,
+            "steps": [
+              {"distanceM": 400, "intensity": "R", "kind": "work"},
+              {"distanceM": 200, "intensity": "R", "kind": "work"},
+              {"distanceM": 400, "intensity": "walk", "kind": "recovery"}
+            ]
+          }
+        ]
+      },
+      "name": "multi-step repeat with a walk recovery, no pace bands",
+      "output": [
+        {"distanceM": 400, "intensity": "R", "kind": "work"},
+        {"distanceM": 200, "intensity": "R", "kind": "work"},
+        {"distanceM": 400, "intensity": "walk", "kind": "recovery"},
+        {"distanceM": 400, "intensity": "R", "kind": "work"},
+        {"distanceM": 200, "intensity": "R", "kind": "work"},
+        {"distanceM": 400, "intensity": "walk", "kind": "recovery"}
+      ]
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": [
+          {
+            "repeat": 2,
+            "steps": [
+              {"distanceM": 400, "intensity": "R", "kind": "work"},
+              {"distanceM": 200, "intensity": "R", "kind": "work"},
+              {"distanceM": 400, "intensity": "walk", "kind": "recovery"}
+            ]
+          }
+        ]
+      },
+      "name": "multi-step repeat with a walk recovery, no pace bands",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 0, "durationSec": 0},
+          "I": {"distanceM": 0, "durationSec": 0},
+          "M": {"distanceM": 0, "durationSec": 0},
+          "R": {"distanceM": 1200, "durationSec": 0},
+          "T": {"distanceM": 0, "durationSec": 0},
+          "jog": {"distanceM": 0, "durationSec": 0},
+          "rest": {"distanceM": 0, "durationSec": 0},
+          "walk": {"distanceM": 800, "durationSec": 0}
+        },
+        "distanceM": 2000,
+        "durationSec": 0
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 2,
+            "steps": [
+              {"distanceM": 400, "intensity": "R", "kind": "work"},
+              {"distanceM": 200, "intensity": "R", "kind": "work"},
+              {"distanceM": 400, "intensity": "walk", "kind": "recovery"}
+            ]
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "multi-step repeat with a walk recovery, no pace bands (metric)",
+      "output": "2 × (400 m R + 200 m R w/400 m walk)"
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {
+            "repeat": 2,
+            "steps": [
+              {"distanceM": 400, "intensity": "R", "kind": "work"},
+              {"distanceM": 200, "intensity": "R", "kind": "work"},
+              {"distanceM": 400, "intensity": "walk", "kind": "recovery"}
+            ]
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "multi-step repeat with a walk recovery, no pace bands (imperial)",
+      "output": "2 × (400 m R + 200 m R w/400 m walk)"
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": [
+          {
+            "repeat": 2,
+            "steps": [
+              {"distanceM": 400, "intensity": "R", "kind": "work"},
+              {"distanceM": 200, "intensity": "R", "kind": "work"},
+              {"distanceM": 400, "intensity": "walk", "kind": "recovery"}
+            ]
+          }
+        ]
+      },
+      "name": "multi-step repeat with a walk recovery, no pace bands",
+      "output": 0
+    },
+    {
+      "fn": "flattenSteps",
+      "input": {
+        "steps": [
+          {"durationSec": 19800, "intensity": "E", "kind": "steady"},
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 300, "intensity": "T", "kind": "work"}
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 240, "intensity": "I", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "DRF4 sanity week at VDOT 50: 5.5 h E, 20 min T, 16 min I (~94 points)",
+      "output": [
+        {"durationSec": 19800, "intensity": "E", "kind": "steady"},
+        {"durationSec": 300, "intensity": "T", "kind": "work"},
+        {"durationSec": 300, "intensity": "T", "kind": "work"},
+        {"durationSec": 300, "intensity": "T", "kind": "work"},
+        {"durationSec": 300, "intensity": "T", "kind": "work"},
+        {"durationSec": 240, "intensity": "I", "kind": "work"},
+        {"durationSec": 240, "intensity": "I", "kind": "work"},
+        {"durationSec": 240, "intensity": "I", "kind": "work"},
+        {"durationSec": 240, "intensity": "I", "kind": "work"}
+      ]
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": [
+          {"durationSec": 19800, "intensity": "E", "kind": "steady"},
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 300, "intensity": "T", "kind": "work"}
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 240, "intensity": "I", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "DRF4 sanity week at VDOT 50: 5.5 h E, 20 min T, 16 min I (~94 points)",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 0, "durationSec": 19800},
+          "I": {"distanceM": 0, "durationSec": 960},
+          "M": {"distanceM": 0, "durationSec": 0},
+          "R": {"distanceM": 0, "durationSec": 0},
+          "T": {"distanceM": 0, "durationSec": 1200},
+          "jog": {"distanceM": 0, "durationSec": 0},
+          "rest": {"distanceM": 0, "durationSec": 0},
+          "walk": {"distanceM": 0, "durationSec": 0}
+        },
+        "distanceM": 0,
+        "durationSec": 21960
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {"durationSec": 19800, "intensity": "E", "kind": "steady"},
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 300, "intensity": "T", "kind": "work"}
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 240, "intensity": "I", "kind": "work"}
+            ]
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "DRF4 sanity week at VDOT 50: 5.5 h E, 20 min T, 16 min I (~94 points) (metric)",
+      "output": "330 min E + 4 × 5 min T + 4 × 4 min I"
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [
+          {"durationSec": 19800, "intensity": "E", "kind": "steady"},
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 300, "intensity": "T", "kind": "work"}
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 240, "intensity": "I", "kind": "work"}
+            ]
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "DRF4 sanity week at VDOT 50: 5.5 h E, 20 min T, 16 min I (~94 points) (imperial)",
+      "output": "330 min E + 4 × 5 min T + 4 × 4 min I"
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": [
+          {"durationSec": 19800, "intensity": "E", "kind": "steady"},
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 300, "intensity": "T", "kind": "work"}
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {"durationSec": 240, "intensity": "I", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "DRF4 sanity week at VDOT 50: 5.5 h E, 20 min T, 16 min I (~94 points)",
+      "output": 94
+    },
+    {
+      "fn": "flattenSteps",
+      "input": {
+        "steps": []
+      },
+      "name": "no steps",
+      "output": []
+    },
+    {
+      "fn": "sessionTotals",
+      "input": {
+        "steps": []
+      },
+      "name": "no steps",
+      "output": {
+        "byIntensity": {
+          "E": {"distanceM": 0, "durationSec": 0},
+          "I": {"distanceM": 0, "durationSec": 0},
+          "M": {"distanceM": 0, "durationSec": 0},
+          "R": {"distanceM": 0, "durationSec": 0},
+          "T": {"distanceM": 0, "durationSec": 0},
+          "jog": {"distanceM": 0, "durationSec": 0},
+          "rest": {"distanceM": 0, "durationSec": 0},
+          "walk": {"distanceM": 0, "durationSec": 0}
+        },
+        "distanceM": 0,
+        "durationSec": 0
+      }
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [],
+        "units": "metric"
+      },
+      "name": "no steps (metric)",
+      "output": ""
+    },
+    {
+      "fn": "describeSteps",
+      "input": {
+        "steps": [],
+        "units": "imperial"
+      },
+      "name": "no steps (imperial)",
+      "output": ""
+    },
+    {
+      "fn": "danielsPoints",
+      "input": {
+        "steps": []
+      },
+      "name": "no steps",
+      "output": 0
+    },
+    {
+      "fn": "withSteps",
+      "input": {
+        "session": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 12240,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 245,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        },
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ]
+      },
+      "name": "withSteps: targets become the step totals",
+      "output": {
+        "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+        "label": "I",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "steps": [
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 240, "slowSecPerKm": 244}
+              },
+              {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "distanceM": 2000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 300, "slowSecPerKm": 330}
+          }
+        ],
+        "targetDistanceM": 9000,
+        "targetDurationSec": 3370,
+        "targetHrZone": 5,
+        "targetPaceSecPerKm": 245,
+        "targetTss": 71,
+        "title": "Interval session (50 min)",
+        "type": "interval"
+      }
+    },
+    {
+      "fn": "thresholdFromSession",
+      "input": {
+        "session": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 11640,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 241,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "legacy: inverts the pace",
+      "output": 4.277708859135048
+    },
+    {
+      "fn": "thresholdFromSession",
+      "input": {
+        "session": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 11640,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 241,
+          "targetTss": 65,
+          "thresholdSpeedMps": 4,
+          "title": "Threshold session (50 min)",
+          "type": "threshold",
+          "vdot": 30
+        }
+      },
+      "name": "thresholdSpeedMps wins",
+      "output": 4
+    },
+    {
+      "fn": "thresholdFromSession",
+      "input": {
+        "session": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 11640,
+          "targetDurationSec": 3000,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 241,
+          "targetTss": 65,
+          "title": "Threshold session (50 min)",
+          "type": "threshold",
+          "vdot": 50
+        }
+      },
+      "name": "vdot when no thresholdSpeedMps",
+      "output": 3.918539190672815
+    },
+    {
+      "fn": "thresholdFromSession",
+      "input": {
+        "session": {
+          "description": "Full rest. Recovery is when adaptation happens.",
+          "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+          "targetDurationSec": 0,
+          "targetTss": 0,
+          "title": "Rest day",
+          "type": "easy"
+        }
+      },
+      "name": "no pace, no anchors -> default",
+      "output": 3
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 20, "notRecommended": false, "pct": 5.1, "sumF": 154, "tempC": 30},
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+            },
+            {
+              "repeat": 3,
+              "steps": [
+                {
+                  "durationSec": 480,
+                  "intensity": "T",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+                },
+                {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+              ]
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+            }
+          ],
+          "targetDistanceM": 9193,
+          "targetDurationSec": 2910,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 241,
+          "targetTss": 65,
+          "thresholdSpeedMps": 4,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "structured threshold session with an anchor, warm",
+      "output": {
+        "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+        "heat": {
+          "basePaceSecPerKm": 241,
+          "dewPointC": 20,
+          "notRecommended": false,
+          "pct": 5.1,
+          "sumF": 154,
+          "tempC": 30
+        },
+        "label": "T",
+        "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 347, "slowSecPerKm": 378}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 263, "slowSecPerKm": 267}
+              },
+              {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 347, "slowSecPerKm": 378}
+          }
+        ],
+        "targetDistanceM": 8743,
+        "targetDurationSec": 2910,
+        "targetHrZone": 4,
+        "targetPaceSecPerKm": 253,
+        "targetTss": 65,
+        "thresholdSpeedMps": 4,
+        "title": "Threshold session (50 min)",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "applyHeatToWorkout",
+      "input": {
+        "heat": {"dewPointC": 30, "notRecommended": true, "pct": null, "sumF": 190, "tempC": 40},
+        "suggestion": {
+          "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+          "label": "T",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+            },
+            {
+              "repeat": 3,
+              "steps": [
+                {
+                  "durationSec": 480,
+                  "intensity": "T",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 250, "slowSecPerKm": 254}
+                },
+                {"durationSec": 90, "intensity": "jog", "kind": "recovery"}
+              ]
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 330, "slowSecPerKm": 360}
+            }
+          ],
+          "targetDistanceM": 9193,
+          "targetDurationSec": 2910,
+          "targetHrZone": 4,
+          "targetPaceSecPerKm": 241,
+          "targetTss": 65,
+          "thresholdSpeedMps": 4,
+          "title": "Threshold session (50 min)",
+          "type": "threshold"
+        }
+      },
+      "name": "structured threshold session with an anchor, too hot",
+      "output": {
+        "description": "30 min at a conversational, aerobic pace. Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+        "heat": {
+          "basePaceSecPerKm": 333,
+          "dewPointC": 30,
+          "notRecommended": true,
+          "pct": null,
+          "sumF": 190,
+          "tempC": 40
+        },
+        "label": "E",
+        "rationale": "Temperature + dew point is 190°F (above 180°F), so hard running is not recommended: today's threshold session was swapped for a short easy run by effort.",
+        "targetDurationSec": 1800,
+        "targetHrZone": 2,
+        "targetTss": 23,
+        "thresholdSpeedMps": 4,
+        "title": "Easy run (30 min)",
+        "type": "easy"
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 37,
+    "description": "Structured workout steps: flattening, totals, Daniels notation, Daniels points, explicit pace anchors and heat on structured sessions (PLAN-010; not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "applyHeatToWorkout": "packages/core/src/coach/planner.ts (with steps)",
+      "danielsPoints": "packages/core/src/coach/steps.ts",
+      "describeSteps": "packages/core/src/coach/steps.ts",
+      "flattenSteps": "packages/core/src/coach/steps.ts",
+      "sessionTotals": "packages/core/src/coach/steps.ts",
+      "thresholdFromSession": "packages/core/src/coach/planner.ts",
+      "withSteps": "packages/core/src/coach/steps.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["flattenSteps: a repeat block contributes its steps `repeat` times, in order.", "sessionTotals: per leaf step, mid = (fast + slow) / 2 s/km when paceRange is set. distanceM = given, else round(durationSec * 1000 / mid), else 0; durationSec = given, else round(distanceM * mid / 1000), else 0. Totals and byIntensity (every StepIntensity key present) sum the rounded per-step values.", "describeSteps: leaf = amount + \" \" + label (E M T I R, jog -> jg, walk, rest). Amount is the distance when given (metric: < 1000 m -> \"<round(m)> m\", else km; imperial: < 1609.344 m -> metres, else mi; up to 2 decimals via Number(x.toFixed(2))), else the time (< 60 s -> \"N s\", whole minutes -> \"N min\", else \"M:SS min\"). Parts join with \" + \", except a kind=recovery part, which joins with \" w/\". A repeat is \"N × inner\"; the inner is parenthesised unless it is one step or one step followed by a recovery.", "danielsPoints: sum over intensities of (byIntensity.durationSec / 60) * points-per-minute (E 0.2, M 0.4, T 0.6, I 1.0, R 1.5, jog 0.2, walk 0, rest 0; DRF4 Figure 4.5 also lists 10K 0.8 and FR 2.0), Number(toFixed(1)).", "withSteps: the session with steps set and targetDistanceM/targetDurationSec = sessionTotals(steps).", "thresholdFromSession: thresholdSpeedMps when > 0, else thresholdSpeedFromVdot(vdot) when vdot > 0, else the legacy 1000 / targetPaceSecPerKm / paceIf(type), else 3.0.", "applyHeatToWorkout with steps: warm -> every paceRange bound becomes round(x * (1 + pct/100)) and the targets are recomputed with withSteps (targetPaceSecPerKm is still round(base * (1 + pct/100))). notRecommended -> as heat.json, steps are removed too; vdot/thresholdSpeedMps are carried onto the swapped easy session."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

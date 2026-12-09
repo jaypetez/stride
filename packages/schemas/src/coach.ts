@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { Activity } from './activity';
 import { AthleteProfile, RaceGoal } from './athlete';
-import { IntensityLabel, LoadMethod, PlanPhase, SportType, WorkoutType } from './enums';
+import {
+  IntensityLabel,
+  LoadMethod,
+  PlanPhase,
+  SportType,
+  StepIntensity,
+  StepKind,
+  WorkoutType,
+} from './enums';
 import { AcwrPoint, PmcPoint, ZoneDistribution } from './metrics';
 import { Readiness } from './wellness';
 
@@ -105,6 +113,50 @@ export const CoachContext = z.object({
 });
 export type CoachContext = z.infer<typeof CoachContext>;
 
+/** A pace band for a structured step (s/km); `fastSecPerKm` <= `slowSecPerKm`. */
+export const StepPaceRange = z
+  .object({
+    fastSecPerKm: z.number().positive(),
+    slowSecPerKm: z.number().positive(),
+  })
+  .refine((r) => r.fastSecPerKm <= r.slowSecPerKm, {
+    message: 'fastSecPerKm must not be slower than slowSecPerKm',
+  });
+export type StepPaceRange = z.infer<typeof StepPaceRange>;
+
+/**
+ * One leaf step of a structured workout (PLAN-010): at least one of
+ * `distanceM`/`durationSec`; the other is derived in core from the pace-range
+ * midpoint (`sessionTotals`).
+ */
+export const SimpleStep = z
+  .object({
+    kind: StepKind,
+    intensity: StepIntensity,
+    distanceM: z.number().positive().optional(),
+    durationSec: z.number().positive().optional(),
+    paceRange: StepPaceRange.optional(),
+    note: z.string().optional(),
+  })
+  .refine((s) => s.distanceM !== undefined || s.durationSec !== undefined, {
+    message: 'a step needs a distanceM or a durationSec',
+  });
+export type SimpleStep = z.infer<typeof SimpleStep>;
+
+/**
+ * A repeat block: `steps` run `repeat` times. Only one level of nesting: a
+ * repeat holds leaf steps, never another repeat.
+ */
+export const RepeatStep = z.object({
+  repeat: z.number().int().min(1),
+  steps: z.array(SimpleStep).min(1),
+});
+export type RepeatStep = z.infer<typeof RepeatStep>;
+
+/** A structured workout step: a leaf step or a one-level repeat block (PLAN-010). */
+export const WorkoutStep = z.union([RepeatStep, SimpleStep]);
+export type WorkoutStep = z.infer<typeof WorkoutStep>;
+
 /** A single prescribed workout. Also used as a plan "session." */
 export const WorkoutSuggestion = z.object({
   type: WorkoutType,
@@ -121,6 +173,19 @@ export const WorkoutSuggestion = z.object({
   rationale: z.string(),
   /** RACE-022: the heat adjustment applied to the target pace, when conditions were given. */
   heat: WorkoutHeat.optional(),
+  /**
+   * PLAN-010: the session's structure. When present, `targetDistanceM` and
+   * `targetDurationSec` equal `sessionTotals(steps)` (core). Absent on legacy sessions.
+   */
+  steps: z.array(WorkoutStep).optional(),
+  /** PLAN-010: the VDOT the session was paced from; preferred over inverting the pace. */
+  vdot: z.number().positive().optional(),
+  /** PLAN-010: the threshold speed (m/s) the session was paced from; preferred over `vdot`. */
+  thresholdSpeedMps: z.number().positive().optional(),
+  /** PLAN-010: workout-library id (filled by PLAN-011). */
+  libraryId: z.string().optional(),
+  /** PLAN-010: citation for the workout, e.g. "DRF4 Table 4.2 B3" (filled by PLAN-011). */
+  source: z.string().optional(),
 });
 export type WorkoutSuggestion = z.infer<typeof WorkoutSuggestion>;
 
