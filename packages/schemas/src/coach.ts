@@ -329,6 +329,85 @@ export const PlanResult = z.object({
 });
 export type PlanResult = z.infer<typeof PlanResult>;
 
+// --- Plan progress (PLAN-030): planned sessions matched to activities ---
+
+/**
+ * The outcome of one planned session (PLAN-030, ENGINE-006). `completed`,
+ * `partial` and `missed` come from the matcher (`matchPlan` in core);
+ * `skipped` is only ever set by the user. A new enum: no stored-plan enum
+ * (`PlanPhase`, `WorkoutType`, `IntensityLabel`) changes.
+ */
+export const PlanSessionStatus = z.enum(['completed', 'partial', 'missed', 'skipped']);
+export type PlanSessionStatus = z.infer<typeof PlanSessionStatus>;
+
+/**
+ * A user override of one session (`stride plan mark`, `PATCH /plan/progress/:key`):
+ * `done` forces `completed`, `skipped` marks it skipped, `unlink` stops any
+ * activity matching it. Overrides always win over the matcher.
+ */
+export const PlanProgressAction = z.enum(['done', 'skipped', 'unlink']);
+export type PlanProgressAction = z.infer<typeof PlanProgressAction>;
+
+/** A session key: the session's date and its index within that day, e.g. `2026-07-06.0`. */
+export const PlanSessionKey = z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d{1,2}$/);
+export type PlanSessionKey = z.infer<typeof PlanSessionKey>;
+
+/** One planned session's progress: its status and, when matched, the activity's actuals. */
+export const PlanProgressEntry = z.object({
+  key: PlanSessionKey,
+  /** The session's date (YYYY-MM-DD). */
+  date: z.string(),
+  /** The session's index within its day's `sessions`. */
+  index: z.number().int().nonnegative(),
+  status: PlanSessionStatus,
+  /** The matched activity, when one fulfils the session. */
+  activityId: z.string().optional(),
+  actualDistanceM: z.number().nonnegative().optional(),
+  actualDurationSec: z.number().nonnegative().optional(),
+  actualPaceSecPerKm: z.number().positive().optional(),
+  /** When the activity was first matched to this session (ISO). */
+  matchedAt: z.string().optional(),
+  /** Who decided the status: the matcher or a user override. */
+  source: z.enum(['matcher', 'user']),
+});
+export type PlanProgressEntry = z.infer<typeof PlanProgressEntry>;
+
+export const PlanProgressOverride = z.object({
+  key: PlanSessionKey,
+  action: PlanProgressAction,
+  setAt: z.string(),
+});
+export type PlanProgressOverride = z.infer<typeof PlanProgressOverride>;
+
+/**
+ * Durable plan progress (`plan-progress.json`), written at sync so a matched
+ * session outlives the 7-day raw Strava prune. Tied to one plan by `planId`;
+ * a new plan starts with empty progress.
+ */
+export const PlanProgress = z.object({
+  planId: z.string(),
+  updatedAt: z.string(),
+  /** Sessions with a decided status; a pending (future, unmatched) session has no entry. */
+  entries: z.array(PlanProgressEntry),
+  overrides: z.array(PlanProgressOverride).default([]),
+});
+export type PlanProgress = z.infer<typeof PlanProgress>;
+
+/** Session counts for a plan's progress (rest days are not counted). */
+export const PlanProgressSummary = z.object({
+  planId: z.string(),
+  asOf: z.string(),
+  total: z.number().int().nonnegative(),
+  completed: z.number().int().nonnegative(),
+  partial: z.number().int().nonnegative(),
+  missed: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  pending: z.number().int().nonnegative(),
+  /** Completed (partial counts half) / decided sessions, percent (0 dp); null with none decided. */
+  adherencePct: z.number().nullable(),
+});
+export type PlanProgressSummary = z.infer<typeof PlanProgressSummary>;
+
 // --- Read-only §8 tool input schemas (shared by the coach runner + MCP) ---
 
 export const GetTrainingLoadInput = z.object({});

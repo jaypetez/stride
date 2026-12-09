@@ -7,6 +7,7 @@ import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
 import { pacePlanCommand } from './commands/pace-plan';
 import { planCommand } from './commands/plan';
+import { planMarkCommand, planProgressCommand } from './commands/plan-progress';
 import { predictCommand } from './commands/predict';
 import { disconnectCommand, profileCommand } from './commands/profile';
 import { prsCommand } from './commands/prs';
@@ -203,7 +204,13 @@ program
 
 program
   .command('plan')
-  .description('Generate a periodized training plan')
+  .description(
+    'Generate a periodized training plan; `plan progress` / `plan mark <date> done|skipped|unlink` track it',
+  )
+  .argument('[action]', 'progress | mark (omit to generate a plan)')
+  .argument('[date]', 'mark: the session date (YYYY-MM-DD) or key (YYYY-MM-DD.<index>)')
+  .argument('[status]', 'mark: done | skipped | unlink')
+  .option('--index <n>', "mark: which of the day's sessions (default: the first)")
   .option('--demo', 'use bundled demo data (no credentials needed)')
   .option('--build', 'a no-race "build my fitness" plan from your recent training (4-16 weeks)')
   .option('--race <race>', 'goal race: 5k | 10k | half | marathon | custom')
@@ -217,19 +224,31 @@ program
   .option('--json', 'output machine-readable JSON')
   .action(
     run(
-      (opts: {
-        demo?: boolean;
-        build?: boolean;
-        ics?: string;
-        race?: string;
-        distanceM?: string;
-        goalTime?: string;
-        weeks?: string;
-        start?: string;
-        date?: string;
-        json?: boolean;
-        note?: string;
-      }) => planCommand(opts),
+      async (
+        action: string | undefined,
+        date: string | undefined,
+        status: string | undefined,
+        opts: {
+          demo?: boolean;
+          build?: boolean;
+          ics?: string;
+          race?: string;
+          distanceM?: string;
+          goalTime?: string;
+          weeks?: string;
+          start?: string;
+          date?: string;
+          json?: boolean;
+          note?: string;
+          index?: string;
+        },
+      ) => {
+        // PLAN-030: `plan progress` and `plan mark` share the plan command's flags.
+        if (action === undefined) return planCommand(opts);
+        if (action === 'progress') return planProgressCommand(opts);
+        if (action === 'mark') return planMarkCommand(date, status, opts);
+        throw new Error(`Unknown plan action "${action}" (expected progress or mark).`);
+      },
     ),
   );
 

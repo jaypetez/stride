@@ -359,6 +359,34 @@ async function checkApi() {
       `status=${missingRace.status}`,
     );
 
+    // PLAN-030: plan progress for the demo plan (byte-identical, read-only), and
+    // a demo PATCH that applies an override in memory without saving.
+    const progressA = await (await fetch(`${base}/plan/progress?demo=true`)).text();
+    const progressB = await (await fetch(`${base}/plan/progress?demo=true`)).text();
+    const progress = JSON.parse(progressA);
+    assert(
+      progressA === progressB &&
+        progress?.summary?.completed > 0 &&
+        progress?.summary?.missed > 0 &&
+        progress.sessions.some((s) => s.status === 'completed' && s.activityId),
+      'GET /plan/progress?demo=true is byte-identical with matched and missed sessions',
+      `got ${progressA.slice(0, 200)}`,
+    );
+    const demoMark = await fetch(`${base}/plan/progress/2026-07-07.0`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'done', demo: true }),
+    });
+    const demoMarkBody = await demoMark.json();
+    assert(
+      demoMark.status === 200 &&
+        demoMarkBody?.saved === false &&
+        demoMarkBody?.session?.status === 'completed' &&
+        demoMarkBody?.session?.source === 'user',
+      'PATCH /plan/progress/:key (demo) applies the override without saving',
+      `status=${demoMark.status} body=${JSON.stringify(demoMarkBody).slice(0, 160)}`,
+    );
+
     // RACE-014: race predictions are read-only estimates with a goal rating.
     const predictions = await (await fetch(`${base}/predictions?demo=true`)).json();
     assert(
@@ -598,6 +626,7 @@ async function checkCli() {
     ['plan', '--demo', '--race', '10k', '--weeks', '6'],
     ['predict', '--demo'],
     ['pace-plan', '--demo'],
+    ['plan', 'progress', '--demo', '--json'],
   ]) {
     const a = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);
     const b = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);

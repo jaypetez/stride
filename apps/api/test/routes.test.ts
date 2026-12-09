@@ -511,12 +511,74 @@ const ROUTE_TESTS: Record<
         const posted = (await (await app.request('/plan', json({ weeks: 3 }))).json()) as any;
         const res = await app.request('/plan');
         expect(res.status).toBe(200);
-        expect(((await res.json()) as any).id).toBe(posted.plan.id);
+        const body = (await res.json()) as any;
+        expect(body.id).toBe(posted.plan.id);
+        // PLAN-030: an additive progress summary.
+        expect(body.progress).toMatchObject({ planId: posted.plan.id, asOf: '2026-07-09' });
       },
     },
     failure: {
       'no saved plan is a 404 envelope': async () => {
         await expectEnvelope(await (await emptyApp()).request('/plan'), 404, /No saved plan/);
+      },
+    },
+  },
+
+  'GET /plan/progress': {
+    success: {
+      'demo: the demo plan matched to the bundled history, read-only': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/plan/progress?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ demo: true, summary: { completed: 16, missed: 1 } });
+        expect(await store.loadPlanProgress()).toBeNull();
+      },
+    },
+    failure: {
+      'live with no saved plan is a 404 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/progress'),
+          404,
+          /No saved plan/,
+        );
+      },
+    },
+  },
+
+  'PATCH /plan/progress/:key': {
+    success: {
+      'demo: applied in memory, nothing written': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request(
+          '/plan/progress/2026-07-07.0',
+          patch({ action: 'skipped', demo: true }),
+        );
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ saved: false, session: { status: 'skipped' } });
+        expect(await store.loadPlanProgress()).toBeNull();
+      },
+    },
+    failure: {
+      'a malformed key is a 400 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/progress/today', patch({ action: 'done' })),
+          400,
+          /key/,
+        );
+      },
+      'live with no saved plan is a 404 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request(
+            '/plan/progress/2026-07-07.0',
+            patch({ action: 'done' }),
+          ),
+          404,
+          /No saved plan/,
+        );
       },
     },
   },

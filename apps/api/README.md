@@ -34,13 +34,15 @@ curl -X POST http://localhost:8720/plan -H 'content-type: application/json' -d '
 | `GET /analyze/:id` | Analyze one activity; `:id` may be `demo`, `last`, or an id; query `note`. Returns `{ metrics, analysis, disclaimer, flags }` |
 | `GET /next` | Next-workout suggestion; query `demo`, `note`. Returns `{ context, workout, disclaimer, flags }` |
 | `POST /plan` | Generate a plan; body `{ kind?, race?, goalTimeSec?, customDistanceM?, weeks?, start?, date?, note?, demo? }` (`race: "custom"` needs `customDistanceM`, or a stored custom goal). Returns `goalAssessment` (rating, gapSec, requiredVdot, `suggestedGoalSec` when unrealistic). Saves plan + goal when not demo |
-| `GET /plan` | The saved plan, or `404` if none |
+| `GET /plan` | The saved plan plus an additive `progress` summary (completed / partial / missed / skipped / pending, adherence; computed in memory), or `404` if none |
+| `GET /plan/progress` | The saved plan's sessions matched to activities (`completed`, `partial`, `missed`, `skipped`, `pending`) with actuals; query `demo` tracks the demo plan against the bundled history. Read-only (`stride sync` stores progress) |
+| `PATCH /plan/progress/:key` | Override one session; `:key` is `<YYYY-MM-DD>.<index>`, body `{ action: "done" \| "skipped" \| "unlink", demo? }`. Writes `plan-progress.json` unless `demo`; the override always wins over the matcher. Unknown session is `404` |
 | `GET /plan.ics` | The saved plan as an RFC 5545 calendar (`text/calendar`, one all-day event per session), or `404`; query `demo` renders the demo 10k plan read-only |
 | `GET /shoes` | Shoe mileage against each shoe's retire limit (default 700 km; `warn` at >= 90%, `retire` at >= 100%); query `demo` |
 | `PATCH /shoes/:id` | Set a shoe's retire limit; body `{ retireLimitKm, demo? }`. Writes `shoes.json` unless `demo`; unknown id is `404` |
 | `POST /sync` | Sync Strava into the local store (and refresh the shoe ledger); returns the `SyncResult` |
 
-`GET /analyze/:id`, `GET /next`, `POST /plan`, `GET /plan.ics`, and `GET /pmc` accept `demo=true`
+`GET /analyze/:id`, `GET /next`, `POST /plan`, `GET /plan.ics`, `GET /plan/progress`, and `GET /pmc` accept `demo=true`
 (query) / `"demo": true` (body) to run on bundled fixtures.
 
 ## Error envelope

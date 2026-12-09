@@ -44,6 +44,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `daniels-adjust.json` | `detrainingFactor`, `weightAdjustedVdot`, `returnToRunPlan`, `easyDaysAfterRace`, `easyDaysBeforeRace`, `altitudeRaceAdjustmentSec`, `altitudeTrainingPaceAdjust`, `normalizeVdotForConditions` (PLAN-002; not ported to Kotlin yet) |
 | `workouts.json` | `danielsWorkout`, `danielsWorkoutOffered`, `breaksBoutLimit`, `workoutsFor` (PLAN-011; not ported to Kotlin yet, so the Android parity test does not read it) |
 | `vdot-resolver.json` | `vdotFreshness`, `longestTrainingGapDays`, `resolveCurrentVdot` (PLAN-003; not ported to Kotlin yet) |
+| `matching.json` | `intensityLevelOf`, `plannedIntensityLevel`, `activityIntensityLevel`, `coverageRatio`, `planSessions`, `matchActivityToSession`, `matchPlan`, `summarizeProgress` (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet, so the Android parity test does not read it) |
 
 ## Format
 

@@ -26,6 +26,16 @@ import {
   validatePlan,
 } from '../packages/core/src/coach/guardrail.ts';
 import {
+  activityIntensityLevel,
+  coverageRatio,
+  intensityLevelOf,
+  matchActivityToSession,
+  matchPlan,
+  plannedIntensityLevel,
+  planSessions,
+  summarizeProgress,
+} from '../packages/core/src/coach/matching.ts';
+import {
   applyHeatToWorkout,
   buildPlanSkeleton,
   makeSession,
@@ -165,6 +175,8 @@ import {
   type DailyLoad,
   type FitnessSeed,
   type PlanPhase,
+  type PlanProgress,
+  type PlanProgressOverride,
   type PlanWeek,
   RaceGoal,
   type RaceOverride,
@@ -4020,6 +4032,236 @@ function vdotResolverFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// matching.json (PLAN-030)
+// ---------------------------------------------------------------------------
+
+/** One week Mon 2026-07-06..Sun 07-12; `byDay` maps weekday (1..7) to sessions, else rest. */
+function matchingPlan(byDay: Record<number, WorkoutSuggestion[]>): TrainingPlan {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = `2026-07-${String(6 + i).padStart(2, '0')}`;
+    const sessions = (byDay[i + 1] ?? [makeSession('rest', 0, 3.33)]).map((s) => ({
+      ...s,
+      date,
+    }));
+    return { day: i + 1, date, sessions };
+  });
+  return {
+    id: 'plan-matching',
+    createdAt: '2026-07-01T00:00:00Z',
+    goal: RaceGoal.parse({ distance: '10k' }),
+    startDate: '2026-07-06',
+    endDate: '2026-07-12',
+    weeks: [{ weekNumber: 1, phase: 'base', focus: 'golden', days }],
+  };
+}
+
+/** A summary-only run (no streams): `km` at `secPerKm`, average HR `hr`. */
+function matchingRun(
+  id: string,
+  local: string,
+  km: number,
+  o: { secPerKm?: number; hr?: number; sport?: Activity['sportType'] } = {},
+): Activity {
+  const movingTime = Math.round(km * (o.secPerKm ?? 330));
+  return Activity.parse({
+    id,
+    source: 'strava',
+    sportType: o.sport ?? 'run',
+    name: 'Run',
+    startDate: `${local}Z`,
+    startDateLocal: local,
+    distance: km * 1000,
+    movingTime,
+    elapsedTime: movingTime,
+    averageSpeed: (km * 1000) / movingTime,
+    averageHeartrate: o.hr ?? 140,
+    hasHeartrate: true,
+  });
+}
+
+function matchingFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const profile = AthleteProfile.parse({ thresholdSpeedMps: 3.33, lthr: 165, maxHr: 188 });
+  const easy8: WorkoutSuggestion = {
+    ...makeSession('easy', 44, 3.33),
+    targetDistanceM: 8000,
+    targetDurationSec: 2640,
+  };
+  const intervals = withSteps(makeSession('interval', 50, 3.33), [
+    { kind: 'warmup', intensity: 'E', durationSec: 900 },
+    {
+      repeat: 5,
+      steps: [
+        { kind: 'work', intensity: 'I', durationSec: 180 },
+        { kind: 'recovery', intensity: 'jog', durationSec: 120 },
+      ],
+    },
+    { kind: 'cooldown', intensity: 'E', durationSec: 600 },
+  ]);
+  const strides = withSteps(makeSession('easy', 40, 3.33), [
+    { kind: 'steady', intensity: 'E', durationSec: 2300 },
+    { repeat: 4, steps: [{ kind: 'work', intensity: 'R', durationSec: 20 }] },
+  ]);
+  const { label: _label, ...unlabelled } = makeSession('repetition', 40, 3.33);
+
+  const splits: Array<[string, { easy: number; moderate: number; hard: number }]> = [
+    ['nothing', { easy: 0, moderate: 0, hard: 0 }],
+    ['mostly easy', { easy: 95, moderate: 3, hard: 2 }],
+    ['moderate at the share', { easy: 90, moderate: 10, hard: 0 }],
+    ['hard at the share', { easy: 80, moderate: 10, hard: 10 }],
+  ];
+  for (const [name, split] of splits) {
+    run(cases, name, 'intensityLevelOf', { split }, (i) => intensityLevelOf(i.split));
+  }
+  const planned: Array<[string, WorkoutSuggestion]> = [
+    ['intervals from steps', intervals],
+    ['easy with strides from steps', strides],
+    ['tempo from its label', makeSession('tempo', 40, 3.33)],
+    ['repetition from its type', unlabelled],
+  ];
+  for (const [name, session] of planned) {
+    run(cases, name, 'plannedIntensityLevel', { session }, (i) => plannedIntensityLevel(i.session));
+  }
+  const actual: Array<[string, Activity]> = [
+    ['easy HR', matchingRun('a', '2026-07-07T07:00:00', 8)],
+    ['moderate HR', matchingRun('a', '2026-07-07T07:00:00', 8, { hr: 155 })],
+    ['hard HR', matchingRun('a', '2026-07-07T07:00:00', 8, { hr: 172 })],
+  ];
+  for (const [name, activity] of actual) {
+    run(cases, name, 'activityIntensityLevel', { activity, profile }, (i) =>
+      activityIntensityLevel(i.activity, i.profile),
+    );
+  }
+  const coverage: Array<[string, number, number]> = [
+    ['distance is enough', 8000, 1000],
+    ['duration is enough', 4000, 2640],
+    ['partial', 5000, 1650],
+  ];
+  for (const [name, distanceM, durationSec] of coverage) {
+    run(cases, name, 'coverageRatio', { session: easy8, distanceM, durationSec }, (i) =>
+      coverageRatio(i.session, i.distanceM, i.durationSec),
+    );
+  }
+
+  const week = matchingPlan({ 2: [easy8], 4: [intervals], 6: [easy8], 7: [easy8] });
+  run(cases, 'matchable sessions, rest days skipped', 'planSessions', { plan: week }, (i) =>
+    planSessions(i.plan),
+  );
+  const sessions = planSessions(week);
+  const single: Array<[string, Activity]> = [
+    ['same day', matchingRun('a', '2026-07-07T07:00:00', 8)],
+    ['next day, closest coverage', matchingRun('a', '2026-07-10T07:00:00', 7)],
+    ['out of the window', matchingRun('a', '2026-07-14T07:00:00', 8)],
+    ['too short', matchingRun('a', '2026-07-07T07:00:00', 2)],
+    ['not a run', matchingRun('a', '2026-07-07T07:00:00', 8, { sport: 'walk' })],
+  ];
+  for (const [name, activity] of single) {
+    run(cases, name, 'matchActivityToSession', { activity, sessions, profile }, (i) =>
+      matchActivityToSession(i.activity, i.sessions, i.profile),
+    );
+  }
+
+  const asOf = '2026-07-11T06:00:00Z';
+  const runs = [
+    matchingRun('tue', '2026-07-07T07:00:00', 8),
+    matchingRun('thu-am', '2026-07-09T06:00:00', 4),
+    matchingRun('thu-pm', '2026-07-09T18:00:00', 9.2, { hr: 155 }),
+  ];
+  const first = matchPlan(week, runs, [], asOf, { profile });
+  const scenarios: Array<{
+    name: string;
+    activities: Activity[];
+    overrides: PlanProgressOverride[];
+    asOf: string;
+    prior?: PlanProgress;
+    removedActivityIds?: string[];
+  }> = [
+    { name: 'a week in progress', activities: runs, overrides: [], asOf },
+    {
+      name: 'overrides win: done, skipped, unlink',
+      activities: runs,
+      overrides: [
+        { key: '2026-07-09.0', action: 'done', setAt: asOf },
+        { key: '2026-07-07.0', action: 'unlink', setAt: asOf },
+        { key: '2026-07-11.0', action: 'skipped', setAt: asOf },
+      ],
+      asOf,
+    },
+    {
+      name: 'a duplicate activity does not double-count',
+      activities: [runs[0], runs[0]],
+      overrides: [],
+      asOf,
+    },
+    {
+      name: 'after the prune, prior matches are kept',
+      activities: [],
+      overrides: [],
+      asOf: '2026-07-20T00:00:00Z',
+      prior: first,
+    },
+    {
+      name: 'a match of an activity deleted upstream is dropped',
+      activities: [],
+      overrides: [],
+      asOf: '2026-07-20T00:00:00Z',
+      prior: first,
+      removedActivityIds: ['tue'],
+    },
+  ];
+  for (const sc of scenarios) {
+    run(
+      cases,
+      sc.name,
+      'matchPlan',
+      {
+        plan: week,
+        activities: sc.activities,
+        overrides: sc.overrides,
+        asOf: sc.asOf,
+        options: { profile, prior: sc.prior, removedActivityIds: sc.removedActivityIds },
+      },
+      (i) => matchPlan(i.plan, i.activities, i.overrides, i.asOf, i.options),
+    );
+  }
+  run(
+    cases,
+    'summary with a partial',
+    'summarizeProgress',
+    { plan: week, progress: first, asOf },
+    (i) => summarizeProgress(i.plan, i.progress, i.asOf),
+  );
+
+  return {
+    file: 'matching.json',
+    description:
+      'Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet).',
+    functions: {
+      intensityLevelOf: 'packages/core/src/coach/matching.ts',
+      plannedIntensityLevel: 'packages/core/src/coach/matching.ts',
+      activityIntensityLevel: 'packages/core/src/coach/matching.ts',
+      coverageRatio: 'packages/core/src/coach/matching.ts',
+      planSessions: 'packages/core/src/coach/matching.ts',
+      matchActivityToSession: 'packages/core/src/coach/matching.ts',
+      matchPlan: 'packages/core/src/coach/matching.ts',
+      summarizeProgress: 'packages/core/src/coach/matching.ts',
+    },
+    notes: [
+      'Intensity ladder: 0 easy, 1 moderate, 2 hard. intensityLevelOf: total = easy + moderate + hard; 0 when total is 0; 2 when hard / total >= 0.1; 1 when (moderate + hard) / total >= 0.1; else 0.',
+      'plannedIntensityLevel: with steps, sum sessionTotals byIntensity durationSec into easy (E, jog, walk, rest), moderate (M, T) and hard (I, R) and apply intensityLevelOf; else the label (E 0, M/T 1, I/R 2); else the type (easy/long/recovery/rest/cross_training 0, tempo/threshold/race 1, interval/repetition 2).',
+      'activityIntensityLevel: intensityLevelOf(activityZoneSeconds(activity, profile)) (zones.json).',
+      'coverageRatio: max of distance / targetDistanceM and duration / targetDurationSec over the targets that are > 0; 1 when neither is.',
+      'planSessions: every dated, non-rest session, key = "<date>.<index within the day>", sorted by date then index.',
+      'A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.',
+      'Pairs are taken greedily in order: day gap, |1 - coverage|, |planned level - actual level|, session date, session index, activity startDate, activity id; each session and activity at most once. Activities are deduplicated by id (the last copy wins).',
+      'matchPlan: overrides for unknown keys are ignored; per key the latest setAt wins. A prior entry (same planId) with an activityId that is absent from the activities, not in removedActivityIds, and not released by a skipped/unlink override is kept as-is. Per session: skipped override -> {status skipped, source user}; else the kept or matched entry (matchedAt from the prior entry when it had the same activity, else asOf); a done override then forces status completed, source user; else an unmatched session dated before asOf is missed; else no entry (pending).',
+      'summarizeProgress: counts per status over the entries of this plan; pending = sessions - decided; adherencePct = round(100 * (completed + 0.5 * partial) / decided), null when nothing is decided.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -4049,6 +4291,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     danielsAdjustFile(),
     workoutsFile(),
     vdotResolverFile(),
+    matchingFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
