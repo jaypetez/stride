@@ -6,6 +6,7 @@ export * from './context';
 export * from './guardrail';
 export * from './ics';
 export * from './llm-log';
+export * from './matching';
 export * from './planner';
 export * from './prompts';
 export * from './safety';

@@ -1,0 +1,2617 @@
+{
+  "cases": [
+    {
+      "fn": "intensityLevelOf",
+      "input": {
+        "split": {"easy": 0, "hard": 0, "moderate": 0}
+      },
+      "name": "nothing",
+      "output": 0
+    },
+    {
+      "fn": "intensityLevelOf",
+      "input": {
+        "split": {"easy": 95, "hard": 2, "moderate": 3}
+      },
+      "name": "mostly easy",
+      "output": 0
+    },
+    {
+      "fn": "intensityLevelOf",
+      "input": {
+        "split": {"easy": 90, "hard": 0, "moderate": 10}
+      },
+      "name": "moderate at the share",
+      "output": 1
+    },
+    {
+      "fn": "intensityLevelOf",
+      "input": {
+        "split": {"easy": 80, "hard": 10, "moderate": 10}
+      },
+      "name": "hard at the share",
+      "output": 2
+    },
+    {
+      "fn": "plannedIntensityLevel",
+      "input": {
+        "session": {
+          "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+          "label": "I",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "steps": [
+            {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+            {
+              "repeat": 5,
+              "steps": [
+                {"durationSec": 180, "intensity": "I", "kind": "work"},
+                {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+              ]
+            },
+            {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+          ],
+          "targetDistanceM": 0,
+          "targetDurationSec": 3000,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 294,
+          "targetTss": 71,
+          "title": "Interval session (50 min)",
+          "type": "interval"
+        }
+      },
+      "name": "intervals from steps",
+      "output": 2
+    },
+    {
+      "fn": "plannedIntensityLevel",
+      "input": {
+        "session": {
+          "description": "40 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "steps": [
+            {"durationSec": 2300, "intensity": "E", "kind": "steady"},
+            {
+              "repeat": 4,
+              "steps": [
+                {"durationSec": 20, "intensity": "R", "kind": "work"}
+              ]
+            }
+          ],
+          "targetDistanceM": 0,
+          "targetDurationSec": 2380,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 31,
+          "title": "Easy run (40 min)",
+          "type": "easy"
+        }
+      },
+      "name": "easy with strides from steps",
+      "output": 0
+    },
+    {
+      "fn": "plannedIntensityLevel",
+      "input": {
+        "session": {
+          "description": "Warm up, then a sustained comfortably-hard tempo block, then cool down (~40 min total).",
+          "label": "M",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 7193,
+          "targetDurationSec": 2400,
+          "targetHrZone": 3,
+          "targetPaceSecPerKm": 334,
+          "targetTss": 48,
+          "title": "Tempo run (40 min)",
+          "type": "tempo"
+        }
+      },
+      "name": "tempo from its label",
+      "output": 1
+    },
+    {
+      "fn": "plannedIntensityLevel",
+      "input": {
+        "session": {
+          "description": "Warm up, then short fast reps / strides for economy (e.g. 8-10 × 30s), then cool down.",
+          "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+          "targetDistanceM": 8791,
+          "targetDurationSec": 2400,
+          "targetHrZone": 5,
+          "targetPaceSecPerKm": 273,
+          "targetTss": 60,
+          "title": "Repetition / strides (40 min)",
+          "type": "repetition"
+        }
+      },
+      "name": "repetition from its type",
+      "output": 2
+    },
+    {
+      "fn": "activityIntensityLevel",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 8000,
+          "elapsedTime": 2640,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2640,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-07T07:00:00Z",
+          "startDateLocal": "2026-07-07T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        }
+      },
+      "name": "easy HR",
+      "output": 0
+    },
+    {
+      "fn": "activityIntensityLevel",
+      "input": {
+        "activity": {
+          "averageHeartrate": 155,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 8000,
+          "elapsedTime": 2640,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2640,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-07T07:00:00Z",
+          "startDateLocal": "2026-07-07T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        }
+      },
+      "name": "moderate HR",
+      "output": 1
+    },
+    {
+      "fn": "activityIntensityLevel",
+      "input": {
+        "activity": {
+          "averageHeartrate": 172,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 8000,
+          "elapsedTime": 2640,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2640,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-07T07:00:00Z",
+          "startDateLocal": "2026-07-07T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        }
+      },
+      "name": "hard HR",
+      "output": 2
+    },
+    {
+      "fn": "coverageRatio",
+      "input": {
+        "distanceM": 8000,
+        "durationSec": 1000,
+        "session": {
+          "description": "44 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2640,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 34,
+          "title": "Easy run (44 min)",
+          "type": "easy"
+        }
+      },
+      "name": "distance is enough",
+      "output": 1
+    },
+    {
+      "fn": "coverageRatio",
+      "input": {
+        "distanceM": 4000,
+        "durationSec": 2640,
+        "session": {
+          "description": "44 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2640,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 34,
+          "title": "Easy run (44 min)",
+          "type": "easy"
+        }
+      },
+      "name": "duration is enough",
+      "output": 1
+    },
+    {
+      "fn": "coverageRatio",
+      "input": {
+        "distanceM": 5000,
+        "durationSec": 1650,
+        "session": {
+          "description": "44 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+          "targetDistanceM": 8000,
+          "targetDurationSec": 2640,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 400,
+          "targetTss": 34,
+          "title": "Easy run (44 min)",
+          "type": "easy"
+        }
+      },
+      "name": "partial",
+      "output": 0.625
+    },
+    {
+      "fn": "planSessions",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "matchable sessions, rest days skipped",
+      "output": [
+        {
+          "date": "2026-07-07",
+          "index": 0,
+          "key": "2026-07-07.0",
+          "session": {
+            "date": "2026-07-07",
+            "description": "44 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+            "targetDistanceM": 8000,
+            "targetDurationSec": 2640,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 400,
+            "targetTss": 34,
+            "title": "Easy run (44 min)",
+            "type": "easy"
+          }
+        },
+        {
+          "date": "2026-07-09",
+          "index": 0,
+          "key": "2026-07-09.0",
+          "session": {
+            "date": "2026-07-09",
+            "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+            "label": "I",
+            "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+            "steps": [
+              {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+              {
+                "repeat": 5,
+                "steps": [
+                  {"durationSec": 180, "intensity": "I", "kind": "work"},
+                  {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                ]
+              },
+              {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+            ],
+            "targetDistanceM": 0,
+            "targetDurationSec": 3000,
+            "targetHrZone": 5,
+            "targetPaceSecPerKm": 294,
+            "targetTss": 71,
+            "title": "Interval session (50 min)",
+            "type": "interval"
+          }
+        },
+        {
+          "date": "2026-07-11",
+          "index": 0,
+          "key": "2026-07-11.0",
+          "session": {
+            "date": "2026-07-11",
+            "description": "44 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+            "targetDistanceM": 8000,
+            "targetDurationSec": 2640,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 400,
+            "targetTss": 34,
+            "title": "Easy run (44 min)",
+            "type": "easy"
+          }
+        },
+        {
+          "date": "2026-07-12",
+          "index": 0,
+          "key": "2026-07-12.0",
+          "session": {
+            "date": "2026-07-12",
+            "description": "44 min at a conversational, aerobic pace.",
+            "label": "E",
+            "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+            "targetDistanceM": 8000,
+            "targetDurationSec": 2640,
+            "targetHrZone": 2,
+            "targetPaceSecPerKm": 400,
+            "targetTss": 34,
+            "title": "Easy run (44 min)",
+            "type": "easy"
+          }
+        }
+      ]
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 8000,
+          "elapsedTime": 2640,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2640,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-07T07:00:00Z",
+          "startDateLocal": "2026-07-07T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "session": {
+              "date": "2026-07-07",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "session": {
+              "date": "2026-07-09",
+              "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+              "label": "I",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "steps": [
+                {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                {
+                  "repeat": 5,
+                  "steps": [
+                    {"durationSec": 180, "intensity": "I", "kind": "work"},
+                    {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                  ]
+                },
+                {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+              ],
+              "targetDistanceM": 0,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 294,
+              "targetTss": 71,
+              "title": "Interval session (50 min)",
+              "type": "interval"
+            }
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "session": {
+              "date": "2026-07-11",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          }
+        ]
+      },
+      "name": "same day",
+      "output": {
+        "actualLevel": 0,
+        "dayGap": 0,
+        "key": "2026-07-07.0",
+        "plannedLevel": 0,
+        "ratio": 1,
+        "status": "completed"
+      }
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 7000,
+          "elapsedTime": 2310,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2310,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-10T07:00:00Z",
+          "startDateLocal": "2026-07-10T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "session": {
+              "date": "2026-07-07",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "session": {
+              "date": "2026-07-09",
+              "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+              "label": "I",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "steps": [
+                {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                {
+                  "repeat": 5,
+                  "steps": [
+                    {"durationSec": 180, "intensity": "I", "kind": "work"},
+                    {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                  ]
+                },
+                {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+              ],
+              "targetDistanceM": 0,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 294,
+              "targetTss": 71,
+              "title": "Interval session (50 min)",
+              "type": "interval"
+            }
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "session": {
+              "date": "2026-07-11",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          }
+        ]
+      },
+      "name": "next day, closest coverage",
+      "output": {
+        "actualLevel": 0,
+        "dayGap": 1,
+        "key": "2026-07-11.0",
+        "plannedLevel": 0,
+        "ratio": 0.875,
+        "status": "completed"
+      }
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 8000,
+          "elapsedTime": 2640,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2640,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-14T07:00:00Z",
+          "startDateLocal": "2026-07-14T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "session": {
+              "date": "2026-07-07",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "session": {
+              "date": "2026-07-09",
+              "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+              "label": "I",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "steps": [
+                {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                {
+                  "repeat": 5,
+                  "steps": [
+                    {"durationSec": 180, "intensity": "I", "kind": "work"},
+                    {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                  ]
+                },
+                {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+              ],
+              "targetDistanceM": 0,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 294,
+              "targetTss": 71,
+              "title": "Interval session (50 min)",
+              "type": "interval"
+            }
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "session": {
+              "date": "2026-07-11",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          }
+        ]
+      },
+      "name": "out of the window",
+      "output": null
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 2000,
+          "elapsedTime": 660,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 660,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "run",
+          "startDate": "2026-07-07T07:00:00Z",
+          "startDateLocal": "2026-07-07T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "session": {
+              "date": "2026-07-07",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "session": {
+              "date": "2026-07-09",
+              "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+              "label": "I",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "steps": [
+                {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                {
+                  "repeat": 5,
+                  "steps": [
+                    {"durationSec": 180, "intensity": "I", "kind": "work"},
+                    {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                  ]
+                },
+                {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+              ],
+              "targetDistanceM": 0,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 294,
+              "targetTss": 71,
+              "title": "Interval session (50 min)",
+              "type": "interval"
+            }
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "session": {
+              "date": "2026-07-11",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          }
+        ]
+      },
+      "name": "too short",
+      "output": null
+    },
+    {
+      "fn": "matchActivityToSession",
+      "input": {
+        "activity": {
+          "averageHeartrate": 140,
+          "averageSpeed": 3.0303030303030303,
+          "distance": 8000,
+          "elapsedTime": 2640,
+          "hasHeartrate": true,
+          "id": "a",
+          "manual": false,
+          "movingTime": 2640,
+          "name": "Run",
+          "source": "strava",
+          "sportType": "walk",
+          "startDate": "2026-07-07T07:00:00Z",
+          "startDateLocal": "2026-07-07T07:00:00",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric"
+        },
+        "sessions": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "session": {
+              "date": "2026-07-07",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "session": {
+              "date": "2026-07-09",
+              "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+              "label": "I",
+              "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+              "steps": [
+                {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                {
+                  "repeat": 5,
+                  "steps": [
+                    {"durationSec": 180, "intensity": "I", "kind": "work"},
+                    {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                  ]
+                },
+                {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+              ],
+              "targetDistanceM": 0,
+              "targetDurationSec": 3000,
+              "targetHrZone": 5,
+              "targetPaceSecPerKm": 294,
+              "targetTss": 71,
+              "title": "Interval session (50 min)",
+              "type": "interval"
+            }
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "session": {
+              "date": "2026-07-11",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "session": {
+              "date": "2026-07-12",
+              "description": "44 min at a conversational, aerobic pace.",
+              "label": "E",
+              "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+              "targetDistanceM": 8000,
+              "targetDurationSec": 2640,
+              "targetHrZone": 2,
+              "targetPaceSecPerKm": 400,
+              "targetTss": 34,
+              "title": "Easy run (44 min)",
+              "type": "easy"
+            }
+          }
+        ]
+      },
+      "name": "not a run",
+      "output": null
+    },
+    {
+      "fn": "matchPlan",
+      "input": {
+        "activities": [
+          {
+            "averageHeartrate": 140,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "tue",
+            "manual": false,
+            "movingTime": 2640,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-07T07:00:00Z",
+            "startDateLocal": "2026-07-07T07:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 140,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 4000,
+            "elapsedTime": 1320,
+            "hasHeartrate": true,
+            "id": "thu-am",
+            "manual": false,
+            "movingTime": 1320,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-09T06:00:00Z",
+            "startDateLocal": "2026-07-09T06:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 155,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 9200,
+            "elapsedTime": 3036,
+            "hasHeartrate": true,
+            "id": "thu-pm",
+            "manual": false,
+            "movingTime": 3036,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-09T18:00:00Z",
+            "startDateLocal": "2026-07-09T18:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          }
+        ],
+        "asOf": "2026-07-11T06:00:00Z",
+        "options": {
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric"
+          }
+        },
+        "overrides": [],
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "a week in progress",
+      "output": {
+        "entries": [
+          {
+            "activityId": "tue",
+            "actualDistanceM": 8000,
+            "actualDurationSec": 2640,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "matcher",
+            "status": "completed"
+          },
+          {
+            "activityId": "thu-pm",
+            "actualDistanceM": 9200,
+            "actualDurationSec": 3036,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "matcher",
+            "status": "partial"
+          }
+        ],
+        "overrides": [],
+        "planId": "plan-matching",
+        "updatedAt": "2026-07-11T06:00:00Z"
+      }
+    },
+    {
+      "fn": "matchPlan",
+      "input": {
+        "activities": [
+          {
+            "averageHeartrate": 140,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "tue",
+            "manual": false,
+            "movingTime": 2640,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-07T07:00:00Z",
+            "startDateLocal": "2026-07-07T07:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 140,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 4000,
+            "elapsedTime": 1320,
+            "hasHeartrate": true,
+            "id": "thu-am",
+            "manual": false,
+            "movingTime": 1320,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-09T06:00:00Z",
+            "startDateLocal": "2026-07-09T06:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 155,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 9200,
+            "elapsedTime": 3036,
+            "hasHeartrate": true,
+            "id": "thu-pm",
+            "manual": false,
+            "movingTime": 3036,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-09T18:00:00Z",
+            "startDateLocal": "2026-07-09T18:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          }
+        ],
+        "asOf": "2026-07-11T06:00:00Z",
+        "options": {
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric"
+          }
+        },
+        "overrides": [
+          {"action": "done", "key": "2026-07-09.0", "setAt": "2026-07-11T06:00:00Z"},
+          {"action": "unlink", "key": "2026-07-07.0", "setAt": "2026-07-11T06:00:00Z"},
+          {"action": "skipped", "key": "2026-07-11.0", "setAt": "2026-07-11T06:00:00Z"}
+        ],
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "overrides win: done, skipped, unlink",
+      "output": {
+        "entries": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "source": "matcher",
+            "status": "missed"
+          },
+          {
+            "activityId": "thu-pm",
+            "actualDistanceM": 9200,
+            "actualDurationSec": 3036,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "user",
+            "status": "completed"
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "source": "user",
+            "status": "skipped"
+          }
+        ],
+        "overrides": [
+          {"action": "unlink", "key": "2026-07-07.0", "setAt": "2026-07-11T06:00:00Z"},
+          {"action": "done", "key": "2026-07-09.0", "setAt": "2026-07-11T06:00:00Z"},
+          {"action": "skipped", "key": "2026-07-11.0", "setAt": "2026-07-11T06:00:00Z"}
+        ],
+        "planId": "plan-matching",
+        "updatedAt": "2026-07-11T06:00:00Z"
+      }
+    },
+    {
+      "fn": "matchPlan",
+      "input": {
+        "activities": [
+          {
+            "averageHeartrate": 140,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "tue",
+            "manual": false,
+            "movingTime": 2640,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-07T07:00:00Z",
+            "startDateLocal": "2026-07-07T07:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          },
+          {
+            "averageHeartrate": 140,
+            "averageSpeed": 3.0303030303030303,
+            "distance": 8000,
+            "elapsedTime": 2640,
+            "hasHeartrate": true,
+            "id": "tue",
+            "manual": false,
+            "movingTime": 2640,
+            "name": "Run",
+            "source": "strava",
+            "sportType": "run",
+            "startDate": "2026-07-07T07:00:00Z",
+            "startDateLocal": "2026-07-07T07:00:00",
+            "totalElevationGain": 0,
+            "trainer": false
+          }
+        ],
+        "asOf": "2026-07-11T06:00:00Z",
+        "options": {
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric"
+          }
+        },
+        "overrides": [],
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "a duplicate activity does not double-count",
+      "output": {
+        "entries": [
+          {
+            "activityId": "tue",
+            "actualDistanceM": 8000,
+            "actualDurationSec": 2640,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "matcher",
+            "status": "completed"
+          },
+          {
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "source": "matcher",
+            "status": "missed"
+          }
+        ],
+        "overrides": [],
+        "planId": "plan-matching",
+        "updatedAt": "2026-07-11T06:00:00Z"
+      }
+    },
+    {
+      "fn": "matchPlan",
+      "input": {
+        "activities": [],
+        "asOf": "2026-07-20T00:00:00Z",
+        "options": {
+          "prior": {
+            "entries": [
+              {
+                "activityId": "tue",
+                "actualDistanceM": 8000,
+                "actualDurationSec": 2640,
+                "actualPaceSecPerKm": 330,
+                "date": "2026-07-07",
+                "index": 0,
+                "key": "2026-07-07.0",
+                "matchedAt": "2026-07-11T06:00:00Z",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "activityId": "thu-pm",
+                "actualDistanceM": 9200,
+                "actualDurationSec": 3036,
+                "actualPaceSecPerKm": 330,
+                "date": "2026-07-09",
+                "index": 0,
+                "key": "2026-07-09.0",
+                "matchedAt": "2026-07-11T06:00:00Z",
+                "source": "matcher",
+                "status": "partial"
+              }
+            ],
+            "overrides": [],
+            "planId": "plan-matching",
+            "updatedAt": "2026-07-11T06:00:00Z"
+          },
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric"
+          }
+        },
+        "overrides": [],
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "after the prune, prior matches are kept",
+      "output": {
+        "entries": [
+          {
+            "activityId": "tue",
+            "actualDistanceM": 8000,
+            "actualDurationSec": 2640,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "matcher",
+            "status": "completed"
+          },
+          {
+            "activityId": "thu-pm",
+            "actualDistanceM": 9200,
+            "actualDurationSec": 3036,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "matcher",
+            "status": "partial"
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "source": "matcher",
+            "status": "missed"
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "source": "matcher",
+            "status": "missed"
+          }
+        ],
+        "overrides": [],
+        "planId": "plan-matching",
+        "updatedAt": "2026-07-20T00:00:00Z"
+      }
+    },
+    {
+      "fn": "matchPlan",
+      "input": {
+        "activities": [],
+        "asOf": "2026-07-20T00:00:00Z",
+        "options": {
+          "prior": {
+            "entries": [
+              {
+                "activityId": "tue",
+                "actualDistanceM": 8000,
+                "actualDurationSec": 2640,
+                "actualPaceSecPerKm": 330,
+                "date": "2026-07-07",
+                "index": 0,
+                "key": "2026-07-07.0",
+                "matchedAt": "2026-07-11T06:00:00Z",
+                "source": "matcher",
+                "status": "completed"
+              },
+              {
+                "activityId": "thu-pm",
+                "actualDistanceM": 9200,
+                "actualDurationSec": 3036,
+                "actualPaceSecPerKm": 330,
+                "date": "2026-07-09",
+                "index": 0,
+                "key": "2026-07-09.0",
+                "matchedAt": "2026-07-11T06:00:00Z",
+                "source": "matcher",
+                "status": "partial"
+              }
+            ],
+            "overrides": [],
+            "planId": "plan-matching",
+            "updatedAt": "2026-07-11T06:00:00Z"
+          },
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric"
+          },
+          "removedActivityIds": ["tue"]
+        },
+        "overrides": [],
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "a match of an activity deleted upstream is dropped",
+      "output": {
+        "entries": [
+          {
+            "date": "2026-07-07",
+            "index": 0,
+            "key": "2026-07-07.0",
+            "source": "matcher",
+            "status": "missed"
+          },
+          {
+            "activityId": "thu-pm",
+            "actualDistanceM": 9200,
+            "actualDurationSec": 3036,
+            "actualPaceSecPerKm": 330,
+            "date": "2026-07-09",
+            "index": 0,
+            "key": "2026-07-09.0",
+            "matchedAt": "2026-07-11T06:00:00Z",
+            "source": "matcher",
+            "status": "partial"
+          },
+          {
+            "date": "2026-07-11",
+            "index": 0,
+            "key": "2026-07-11.0",
+            "source": "matcher",
+            "status": "missed"
+          },
+          {
+            "date": "2026-07-12",
+            "index": 0,
+            "key": "2026-07-12.0",
+            "source": "matcher",
+            "status": "missed"
+          }
+        ],
+        "overrides": [],
+        "planId": "plan-matching",
+        "updatedAt": "2026-07-20T00:00:00Z"
+      }
+    },
+    {
+      "fn": "summarizeProgress",
+      "input": {
+        "asOf": "2026-07-11T06:00:00Z",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-12",
+          "goal": {"distance": "10k"},
+          "id": "plan-matching",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "date": "2026-07-06",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-07",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-07",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-08",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "date": "2026-07-08",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-09",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-07-09",
+                      "description": "Warm up, then VO2max intervals (e.g. 5-6 × 3 min hard, equal jog recovery), then cool down (~50 min total).",
+                      "label": "I",
+                      "rationale": "Targeted intensity to drive the specific adaptation for this phase; keep the hard parts controlled.",
+                      "steps": [
+                        {"durationSec": 900, "intensity": "E", "kind": "warmup"},
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {"durationSec": 180, "intensity": "I", "kind": "work"},
+                            {"durationSec": 120, "intensity": "jog", "kind": "recovery"}
+                          ]
+                        },
+                        {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+                      ],
+                      "targetDistanceM": 0,
+                      "targetDurationSec": 3000,
+                      "targetHrZone": 5,
+                      "targetPaceSecPerKm": 294,
+                      "targetTss": 71,
+                      "title": "Interval session (50 min)",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-10",
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "date": "2026-07-10",
+                      "description": "Full rest. Recovery is when adaptation happens.",
+                      "rationale": "Rest days let fitness consolidate and reduce injury risk.",
+                      "targetDurationSec": 0,
+                      "targetTss": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-11",
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "date": "2026-07-11",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-12",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-12",
+                      "description": "44 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2640,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 400,
+                      "targetTss": 34,
+                      "title": "Easy run (44 min)",
+                      "type": "easy"
+                    }
+                  ]
+                }
+              ],
+              "focus": "golden",
+              "phase": "base",
+              "weekNumber": 1
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "activityId": "tue",
+              "actualDistanceM": 8000,
+              "actualDurationSec": 2640,
+              "actualPaceSecPerKm": 330,
+              "date": "2026-07-07",
+              "index": 0,
+              "key": "2026-07-07.0",
+              "matchedAt": "2026-07-11T06:00:00Z",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "activityId": "thu-pm",
+              "actualDistanceM": 9200,
+              "actualDurationSec": 3036,
+              "actualPaceSecPerKm": 330,
+              "date": "2026-07-09",
+              "index": 0,
+              "key": "2026-07-09.0",
+              "matchedAt": "2026-07-11T06:00:00Z",
+              "source": "matcher",
+              "status": "partial"
+            }
+          ],
+          "overrides": [],
+          "planId": "plan-matching",
+          "updatedAt": "2026-07-11T06:00:00Z"
+        }
+      },
+      "name": "summary with a partial",
+      "output": {
+        "adherencePct": 75,
+        "asOf": "2026-07-11",
+        "completed": 1,
+        "missed": 0,
+        "partial": 1,
+        "pending": 2,
+        "planId": "plan-matching",
+        "skipped": 0,
+        "total": 4
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 26,
+    "description": "Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "activityIntensityLevel": "packages/core/src/coach/matching.ts",
+      "coverageRatio": "packages/core/src/coach/matching.ts",
+      "intensityLevelOf": "packages/core/src/coach/matching.ts",
+      "matchActivityToSession": "packages/core/src/coach/matching.ts",
+      "matchPlan": "packages/core/src/coach/matching.ts",
+      "planSessions": "packages/core/src/coach/matching.ts",
+      "plannedIntensityLevel": "packages/core/src/coach/matching.ts",
+      "summarizeProgress": "packages/core/src/coach/matching.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Intensity ladder: 0 easy, 1 moderate, 2 hard. intensityLevelOf: total = easy + moderate + hard; 0 when total is 0; 2 when hard / total >= 0.1; 1 when (moderate + hard) / total >= 0.1; else 0.", "plannedIntensityLevel: with steps, sum sessionTotals byIntensity durationSec into easy (E, jog, walk, rest), moderate (M, T) and hard (I, R) and apply intensityLevelOf; else the label (E 0, M/T 1, I/R 2); else the type (easy/long/recovery/rest/cross_training 0, tempo/threshold/race 1, interval/repetition 2).", "activityIntensityLevel: intensityLevelOf(activityZoneSeconds(activity, profile)) (zones.json).", "coverageRatio: max of distance / targetDistanceM and duration / targetDurationSec over the targets that are > 0; 1 when neither is.", "planSessions: every dated, non-rest session, key = \"<date>.<index within the day>\", sorted by date then index.", "A pair (activity, session) is a candidate when the activity is a run/trail_run/treadmill_run, |local date - session date| <= 1 day and coverage >= 0.4. Status: completed when coverage >= 0.8 and actual level >= planned level, else partial. Activity facts: distance and moving time rounded; pace = round(movingTime / (distance / 1000)) when both > 0; local date = first 10 chars of startDateLocal ?? startDate.", "Pairs are taken greedily in order: day gap, |1 - coverage|, |planned level - actual level|, session date, session index, activity startDate, activity id; each session and activity at most once. Activities are deduplicated by id (the last copy wins).", "matchPlan: overrides for unknown keys are ignored; per key the latest setAt wins. A prior entry (same planId) with an activityId that is absent from the activities, not in removedActivityIds, and not released by a skipped/unlink override is kept as-is. Per session: skipped override -> {status skipped, source user}; else the kept or matched entry (matchedAt from the prior entry when it had the same activity, else asOf); a done override then forces status completed, source user; else an unmatched session dated before asOf is missed; else no entry (pending).", "summarizeProgress: counts per status over the entries of this plan; pending = sessions - decided; adherencePct = round(100 * (completed + 0.5 * partial) / decided), null when nothing is decided."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

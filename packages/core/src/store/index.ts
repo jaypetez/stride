@@ -9,6 +9,7 @@ import {
   type PersonalRecords,
   PlanPreferences,
   type PlanPreferencesInput,
+  PlanProgress,
   RaceGoal,
   RaceOverride,
   RaceResult,
@@ -441,6 +442,32 @@ export class LocalStore {
     const preferences = PlanPreferences.parse(prefs);
     await this.saveGoal({ ...goal, preferences });
     return preferences;
+  }
+
+  // --- Plan progress (PLAN-030: durable, outlives the 7-day raw prune) ---
+  async savePlanProgress(progress: PlanProgress): Promise<void> {
+    await this.writeJson('plan-progress.json', PlanProgress.parse(progress));
+  }
+
+  /** The stored plan progress, or null when none was written yet. */
+  async loadPlanProgress(): Promise<PlanProgress | null> {
+    const raw = await this.readJson('plan-progress.json');
+    return raw ? PlanProgress.parse(raw) : null;
+  }
+
+  /**
+   * Read-modify-write the plan progress inside the write queue, so a sync and
+   * a concurrent override (`PATCH /plan/progress/:key`) cannot drop each
+   * other's change. `fn` may throw to abort without writing. Returns what was stored.
+   */
+  async updatePlanProgress(
+    fn: (current: PlanProgress | null) => PlanProgress,
+  ): Promise<PlanProgress> {
+    return this.enqueueWrite(async () => {
+      const next = PlanProgress.parse(fn(await this.loadPlanProgress()));
+      await this.writeJsonUnqueued('plan-progress.json', next);
+      return next;
+    });
   }
 
   // --- Wellness check-ins (RACE-023: the athlete's own entries, durable) ---

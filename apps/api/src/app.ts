@@ -21,6 +21,7 @@ import {
   demoPacePlanView,
   demoPersonalRecords,
   demoPlanGoalAssessment,
+  demoPlanProgressView,
   demoRacePredictionsView,
   demoRaceResults,
   demoRoutePolyline,
@@ -37,9 +38,13 @@ import {
   loadCurrentVdot,
   loadPacePlanView,
   loadPlanGoalAssessment,
+  loadPlanProgressSummary,
+  loadPlanProgressView,
   loadRaceList,
   loadRacePredictionsView,
   MAX_NOTE_LENGTH,
+  markDemoPlanSession,
+  markPlanSession,
   PLAN_RACE_CHOICES,
   planToIcs,
   profileError,
@@ -72,6 +77,8 @@ import {
   type DailyLoad,
   IsoDate,
   PlanKind,
+  PlanProgressAction,
+  PlanSessionKey,
   RaceGoal,
   RaceVerdict,
   ShoeRetireLimitKm,
@@ -240,6 +247,16 @@ const ShoePatchBody = z.object({
  */
 const RaceOverrideBody = z.object({
   override: RaceVerdict,
+  demo: z.boolean().optional(),
+});
+
+/**
+ * A user override of one plan session (PLAN-030). Live calls write
+ * `plan-progress.json` (the override always wins over the matcher, also across
+ * re-syncs); `demo: true` is read-only: applied to the demo progress in memory.
+ */
+const PlanProgressPatchBody = z.object({
+  action: PlanProgressAction,
   demo: z.boolean().optional(),
 });
 
@@ -764,10 +781,52 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     })
     .get('/plan', async (c) => {
       const plan = await store.loadPlan();
-      return plan
-        ? c.json(plan)
+      if (!plan) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
+      // PLAN-030: an additive progress summary, computed in memory (never written).
+      return c.json({ ...plan, progress: await loadPlanProgressSummary(store, plan, nowIso()) });
+    })
+    // PLAN-030: the plan's sessions matched to activities (completed / partial /
+    // missed / skipped / pending). Live recomputes in memory from the saved plan,
+    // the stored progress and the activities (read-only); `?demo=true` tracks the
+    // deterministic demo plan against the bundled history.
+    .get('/plan/progress', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const demo = c.req.valid('query').demo === 'true';
+      if (demo) return c.json({ ...demoPlanProgressView(demoNow()), demo });
+      const view = await loadPlanProgressView(store, nowIso());
+      return view
+        ? c.json({ ...view, demo })
         : c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
     })
+    .patch(
+      '/plan/progress/:key',
+      zValidator('json', PlanProgressPatchBody, onInvalid),
+      async (c) => {
+        const key = c.req.param('key');
+        const { action, demo: demoFlag } = c.req.valid('json');
+        const demo = demoFlag ?? false;
+        const requestId = c.get('requestId');
+        if (!PlanSessionKey.safeParse(key).success) {
+          return c.json(
+            { error: `Invalid request — key: expected <YYYY-MM-DD>.<index>`, requestId },
+            400,
+          );
+        }
+        const result = demo
+          ? markDemoPlanSession(key, action, demoNow())
+          : await markPlanSession(store, key, action, nowIso());
+        if ('error' in result) {
+          return c.json(
+            {
+              error: result.error === 'no_plan' ? 'No saved plan' : `Session "${key}" not found`,
+              requestId,
+            },
+            404,
+          );
+        }
+        const session = result.view.sessions.find((s) => s.key === key);
+        return c.json({ saved: !demo, session, ...result.view });
+      },
+    )
     // RACE-025: the plan as an RFC 5545 calendar. Live serves the saved plan;
     // `?demo=true` renders the default demo plan (10k, 8 weeks) and is
     // read-only. The demo plan is the deterministic skeleton (no LLM), and

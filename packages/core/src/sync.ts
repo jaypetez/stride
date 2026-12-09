@@ -1,6 +1,13 @@
-import { type Activity, AthleteProfile, type PrDistance, SyncState } from '@stride/schemas';
+import {
+  type Activity,
+  AthleteProfile,
+  type PlanProgressSummary,
+  type PrDistance,
+  SyncState,
+} from '@stride/schemas';
 import { assertStravaConfigured, type StrideConfig } from './config';
 import { createLogger } from './log';
+import { refreshPlanProgress } from './plan-progress-view';
 import { toDateKey } from './science/dates';
 import {
   type AnchorRecalibration,
@@ -61,6 +68,8 @@ export interface SyncResult {
   newPrs: PrDistance[];
   /** Set when a race beat the VDOT anchor and recalibrated it this pass. */
   anchorRecalibration?: AnchorRecalibration;
+  /** The saved plan's progress after this pass (PLAN-030); absent with no saved plan. */
+  planProgress?: PlanProgressSummary;
   rateLimit?: RateLimitStatus;
 }
 
@@ -117,6 +126,8 @@ function oldestStartEpochSec(activities: Activity[]): number | undefined {
  *   6. recompute + upsert the durable daily-load series, then score races and
  *      upsert the durable race results (overrides untouched) and recalibrate
  *      anchors from a race that beats them;
+ *   6d. match the retained activities to the saved plan's sessions and store
+ *       the plan progress durably (PLAN-030; overrides untouched);
  *   7. persist the watermark / backfill state.
  *
  * The whole body runs under a cross-process advisory lock.
@@ -359,6 +370,17 @@ async function runSync(
     await store.saveProfile(currentProfile);
   }
 
+  // (6d) Plan progress (PLAN-030). Match the retained runs to the saved plan
+  // and store each match durably BEFORE its raw activity expires (same
+  // ordering argument as above). Matches of already-pruned activities are
+  // kept; reconciled deletions are dropped; user overrides always win.
+  const planProgress = await refreshPlanProgress(store, {
+    nowIso: fetchedAt,
+    activities: retained,
+    profile: currentProfile,
+    removedActivityIds: deletedIds,
+  });
+
   // (7) Persist the watermark / backfill state.
   // Incremental: ANY stop before the end (rate limit OR the page budget running
   // out) leaves unseen activities after the watermark. Backfill/rebuild: only a
@@ -402,6 +424,7 @@ async function runSync(
     races: resolvedRaces.filter((r) => r.isRace).length,
     newPrs,
     anchorRecalibration: recalibration ?? undefined,
+    ...(planProgress ? { planProgress } : {}),
     rateLimit: client.getRateLimitStatus(),
   };
 }
