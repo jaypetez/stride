@@ -132,9 +132,24 @@ export const PlanDay = z.object({
 });
 export type PlanDay = z.infer<typeof PlanDay>;
 
+/**
+ * Daniels' season phases (PLAN-020, DRF4 ch. 10): I foundation and injury
+ * prevention, II early quality, III transition quality, IV final quality.
+ * A new enum, so no stored-plan enum changes; the legacy {@link PlanPhase}
+ * is derived from it by `danielsToPlanPhase` in `@stride/core`.
+ */
+export const DanielsPhase = z.enum(['I', 'II', 'III', 'IV']);
+export type DanielsPhase = z.infer<typeof DanielsPhase>;
+
 export const PlanWeek = z.object({
   weekNumber: z.number().int().positive(),
   phase: PlanPhase,
+  /**
+   * Daniels phase of this week (PLAN-020). Optional and additive: plans
+   * written before it have none, and `phase` keeps the legacy enum via the
+   * fixed mapping I -> base, II/III -> build, IV -> peak.
+   */
+  danielsPhase: DanielsPhase.optional(),
   focus: z.string(),
   targetTss: z.number().optional(),
   targetDistanceKm: z.number().optional(),

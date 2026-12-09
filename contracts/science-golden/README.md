@@ -38,6 +38,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `predictions.json` | `riegelTimeSec`, `predictRaces`, `assessGoal`, `goalDistanceM` (RACE-014; not ported to Kotlin yet) |
 | `pacing.json` | `pacingPlan`, `pacingInputError`, `resampleProfile`, `parseGpxProfile`, `raceDayReadiness` (RACE-015; not ported to Kotlin yet) |
 | `calendar.json` | `calendarHeatmap`, `streaks` (RACE-020; ported to Kotlin in `android/core/science/.../calendar/Calendar.kt`) |
+| `season.json` | `DANIELS_PRIORITY`, `allocateDanielsPhases`, `danielsEntryOptions`, `danielsToPlanPhase`, `mileageStepKm`, `progressWeeklyKm`, `phaseIICapKm`, `marathonWeeklyKmRange`, `seasonSkeleton` (PLAN-020; not ported to Kotlin yet, so the Android parity test does not read it) |
 
 ## Format
 
