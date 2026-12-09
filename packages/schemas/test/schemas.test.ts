@@ -6,6 +6,7 @@ import {
   RaceOverride,
   RaceResult,
   Shoe,
+  TimeTrial,
   TrainingPlan,
   WorkoutSuggestion,
 } from '../src/index';
@@ -164,5 +165,36 @@ describe('IsoDate', () => {
     expect(RaceOverride.safeParse({ activityId: '1', verdict: 'maybe', setAt: 'x' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('TimeTrial (PLAN-003)', () => {
+  const base = {
+    id: 'tt-2026-07-01-5000m-1200s',
+    date: '2026-07-01',
+    distanceM: 5000,
+    timeSec: 1200,
+  };
+
+  it('parses a minimal record; a store with no time trials is an empty list', () => {
+    expect(TimeTrial.parse(base)).toEqual(base);
+    // `time-trials.json` is optional: the store reads a missing file as [].
+    expect(TimeTrial.array().parse([])).toEqual([]);
+    expect(
+      TimeTrial.parse({ ...base, altitudeM: 1600, tempC: 24, dewPointC: 12, note: 'track' }),
+    ).toMatchObject({ altitudeM: 1600, tempC: 24, dewPointC: 12, note: 'track' });
+  });
+
+  it('rejects efforts outside 1500 m-44.3 km and 3.5-300 min, and bad dates', () => {
+    for (const over of [
+      { distanceM: 1499 },
+      { distanceM: 44_301 },
+      { timeSec: 209 },
+      { timeSec: 18_001 },
+      { date: '2026-02-30' },
+      { id: '' },
+    ]) {
+      expect(TimeTrial.safeParse({ ...base, ...over }).success, JSON.stringify(over)).toBe(false);
+    }
   });
 });

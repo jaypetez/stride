@@ -153,6 +153,11 @@ import {
   toRaceResult,
 } from '../packages/core/src/science/race.ts';
 import {
+  longestTrainingGapDays,
+  resolveCurrentVdot,
+  vdotFreshness,
+} from '../packages/core/src/science/vdot-resolver.ts';
+import {
   Activity,
   type ActivityStreams,
   AthleteProfile,
@@ -3848,6 +3853,173 @@ function workoutsFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// vdot-resolver.json (PLAN-003)
+// ---------------------------------------------------------------------------
+
+function vdotResolverFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = '2026-07-09';
+  const ago = (d: number) => addDays(asOf, -d);
+  const race = (
+    id: string,
+    daysAgo: number,
+    distance: number,
+    movingTime: number,
+    vdot: number,
+  ) => ({
+    activityId: id,
+    date: ago(daysAgo),
+    distance,
+    movingTime,
+    vdot,
+    isRace: true,
+  });
+  const tt = (
+    daysAgo: number,
+    distanceM: number,
+    timeSec: number,
+    over: Record<string, number> = {},
+  ) => ({
+    id: `tt-${ago(daysAgo)}-${distanceM}m-${timeSec}s`,
+    date: ago(daysAgo),
+    distanceM,
+    timeSec,
+    ...over,
+  });
+  const days = (from: number, to: number) => {
+    const out: Array<{ date: string; durationSec: number }> = [];
+    for (let d = from; d >= to; d--) out.push({ date: ago(d), durationSec: 2400 });
+    return out;
+  };
+
+  for (const ageDays of [0, 56, 57, 112, 113]) {
+    run(cases, `freshness at ${ageDays} days`, 'vdotFreshness', { ageDays }, (i) =>
+      vdotFreshness(i.ageDays),
+    );
+  }
+
+  const gaps: Array<[string, ReturnType<typeof days>, string | null]> = [
+    ['21 days off before today', days(45, 22), ago(40)],
+    ['break before the source does not count', [...days(60, 51), ...days(40, 0)], ago(40)],
+    ['ongoing gap, no source date', days(60, 22), null],
+    ['trained today: no ongoing gap', days(10, 0), null],
+    ['empty series', [], ago(10)],
+  ];
+  for (const [name, dailyLoads, fromKey] of gaps) {
+    run(cases, name, 'longestTrainingGapDays', { dailyLoads, fromKey, asOf }, (i) =>
+      longestTrainingGapDays(i.dailyLoads, i.fromKey, i.asOf),
+    );
+  }
+
+  const resolve: Array<[string, Parameters<typeof resolveCurrentVdot>[0]]> = [
+    [
+      'newest vs highest: the higher in-window race wins',
+      { asOf, races: [race('new', 10, 10_000, 2700, 45.3), race('old', 40, 10_000, 2520, 49.2)] },
+    ],
+    [
+      'marathon goal: a 10k beats a faster 5k',
+      {
+        asOf,
+        goalDistanceM: 42_195,
+        races: [race('5k', 20, 5000, 1140, 52.4), race('10k', 30, 10_000, 2520, 49.2)],
+      },
+    ],
+    ['stale race (80 days)', { asOf, races: [race('r', 80, 10_000, 2520, 49.2)] }],
+    [
+      'expired race beats the training estimate, conservative',
+      { asOf, races: [race('r', 150, 10_000, 2520, 49.2)], trainingVdot: 44 },
+    ],
+    [
+      'dated profile beats an expired race',
+      {
+        asOf,
+        races: [race('old', 150, 10_000, 2400, 51.9)],
+        profile: { vdot: 47, updatedAt: `${ago(20)}T08:00:00Z` },
+      },
+    ],
+    [
+      'time trial below an in-window race is ignored',
+      { asOf, races: [race('r', 20, 10_000, 2520, 49.2)], timeTrials: [tt(5, 5000, 1300)] },
+    ],
+    [
+      'time trial above an in-window race wins',
+      { asOf, races: [race('r', 20, 10_000, 2700, 45.3)], timeTrials: [tt(5, 5000, 1170)] },
+    ],
+    [
+      '3.4-min effort rejected; training estimate as last resort',
+      { asOf, timeTrials: [tt(3, 1600, 204)], trainingVdot: 40 },
+    ],
+    [
+      'rejections: distance, future, untrusted pace, not a race',
+      {
+        asOf,
+        races: [
+          race('short', 5, 1400, 300, 40),
+          race('future', -2, 10_000, 2400, 51.9),
+          race('treadmill', 5, 10_000, 2400, 0),
+          { ...race('workout', 5, 10_000, 2400, 51.9), isRace: false },
+          race('ok', 6, 10_000, 2700, 45.3),
+        ],
+      },
+    ],
+    [
+      '21-day break: x 0.952',
+      { asOf, races: [race('r', 40, 10_000, 2520, 50)], dailyLoads: days(45, 22) },
+    ],
+    [
+      '21-day break with cross-training: x 0.976',
+      {
+        asOf,
+        races: [race('r', 40, 10_000, 2520, 50)],
+        dailyLoads: days(45, 22),
+        crossTraining: true,
+      },
+    ],
+    [
+      'altitude-normalised time trial',
+      {
+        asOf,
+        races: [race('sea', 10, 5000, 1255, 47.1)],
+        timeTrials: [tt(5, 5000, 1260, { altitudeM: 2000 })],
+      },
+    ],
+    [
+      'heat-normalised time trial',
+      { asOf, timeTrials: [tt(5, 10_000, 2600, { tempC: 28, dewPointC: 20 })] },
+    ],
+    [
+      'undated profile beats the training estimate',
+      { asOf, profile: { vdot: 47 }, trainingVdot: 45.2 },
+    ],
+    ['nothing to go on', { asOf }],
+  ];
+  for (const [name, input] of resolve) {
+    run(cases, name, 'resolveCurrentVdot', { input }, (i) => resolveCurrentVdot(i.input));
+  }
+
+  const src = 'packages/core/src/science/vdot-resolver.ts';
+  return {
+    file: 'vdot-resolver.json',
+    description:
+      'One authoritative current VDOT with provenance (PLAN-003): races and time trials in a 112-day window, normalised for conditions, highest wins (marathon goals prefer >= 10 km); then the profile, then the most recent expired source, then the training estimate; the Table 9.1 break factor for the longest gap since the source.',
+    functions: {
+      vdotFreshness: src,
+      longestTrainingGapDays: src,
+      resolveCurrentVdot: src,
+    },
+    notes: [
+      'vdotFreshness: <= 56 fresh, <= 112 stale, else expired.',
+      'longestTrainingGapDays: active days = dailyLoads with durationSec > 0 (no active day -> 0). fromKey null: 0 if asOf is active, else consecutive inactive days counting back from asOf - 1, stopping at the first active day. Otherwise the longest run of inactive days in [max(fromKey + 1, first active day), asOf) (asOf itself excluded).',
+      'resolveCurrentVdot: race candidates use vdot as raw and movingTime for the duration check; time trials use vdotFromEffort(distanceM, timeSec). Checks in order: future (age < 0), distance 1500-44300 m, duration 210-18000 s, raw > 0 (untrusted_pace), then normalizeVdotForConditions(raw, { altitudeM, tempC, dewPointC, distanceM }) (a throw -> invalid_conditions); a valid race with isRace false -> not_a_race.',
+      'Tiers: (1) valid race/time trial with age <= 112, marathon filter (goal >= 42195 m: drop sources < 9900 m when any >= 9900 m exist), highest unrounded normalized wins (ties: newer date, race before time trial, then sourceRef); others lower_vdot, or time_trial_below_race for a time trial under a chosen race. (2) profile with vdot > 0 and age <= 112 or no date. (3) expired races/time trials plus an expired profile, marathon filter, most recent wins (ties as tier 1), others expired, with the "conservative estimate" reason. (4) training estimate, underestimate true. Unmarked leftovers: expired when age > 112, else superseded.',
+      'Break factor: only when dailyLoads is non-empty; gap = longestTrainingGapDays(loads, chosen date or null, asOf); when gap >= 6, vdot *= detrainingFactor(gap, { crossTraining }). Freshness: training fresh, undated profile stale, else vdotFreshness(ageDays).',
+      'Output numbers (vdot, raw, candidate raw/normalized) are rounded with toFixed(1) after selection; candidates sort used first, then normalized descending, then sourceRef. Reasons and notes are part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3876,6 +4048,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     stepsFile(),
     danielsAdjustFile(),
     workoutsFile(),
+    vdotResolverFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

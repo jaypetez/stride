@@ -1,0 +1,1196 @@
+{
+  "cases": [
+    {
+      "fn": "vdotFreshness",
+      "input": {"ageDays": 0},
+      "name": "freshness at 0 days",
+      "output": "fresh"
+    },
+    {
+      "fn": "vdotFreshness",
+      "input": {"ageDays": 56},
+      "name": "freshness at 56 days",
+      "output": "fresh"
+    },
+    {
+      "fn": "vdotFreshness",
+      "input": {"ageDays": 57},
+      "name": "freshness at 57 days",
+      "output": "stale"
+    },
+    {
+      "fn": "vdotFreshness",
+      "input": {"ageDays": 112},
+      "name": "freshness at 112 days",
+      "output": "stale"
+    },
+    {
+      "fn": "vdotFreshness",
+      "input": {"ageDays": 113},
+      "name": "freshness at 113 days",
+      "output": "expired"
+    },
+    {
+      "fn": "longestTrainingGapDays",
+      "input": {
+        "asOf": "2026-07-09",
+        "dailyLoads": [
+          {"date": "2026-05-25", "durationSec": 2400},
+          {"date": "2026-05-26", "durationSec": 2400},
+          {"date": "2026-05-27", "durationSec": 2400},
+          {"date": "2026-05-28", "durationSec": 2400},
+          {"date": "2026-05-29", "durationSec": 2400},
+          {"date": "2026-05-30", "durationSec": 2400},
+          {"date": "2026-05-31", "durationSec": 2400},
+          {"date": "2026-06-01", "durationSec": 2400},
+          {"date": "2026-06-02", "durationSec": 2400},
+          {"date": "2026-06-03", "durationSec": 2400},
+          {"date": "2026-06-04", "durationSec": 2400},
+          {"date": "2026-06-05", "durationSec": 2400},
+          {"date": "2026-06-06", "durationSec": 2400},
+          {"date": "2026-06-07", "durationSec": 2400},
+          {"date": "2026-06-08", "durationSec": 2400},
+          {"date": "2026-06-09", "durationSec": 2400},
+          {"date": "2026-06-10", "durationSec": 2400},
+          {"date": "2026-06-11", "durationSec": 2400},
+          {"date": "2026-06-12", "durationSec": 2400},
+          {"date": "2026-06-13", "durationSec": 2400},
+          {"date": "2026-06-14", "durationSec": 2400},
+          {"date": "2026-06-15", "durationSec": 2400},
+          {"date": "2026-06-16", "durationSec": 2400},
+          {"date": "2026-06-17", "durationSec": 2400}
+        ],
+        "fromKey": "2026-05-30"
+      },
+      "name": "21 days off before today",
+      "output": 21
+    },
+    {
+      "fn": "longestTrainingGapDays",
+      "input": {
+        "asOf": "2026-07-09",
+        "dailyLoads": [
+          {"date": "2026-05-10", "durationSec": 2400},
+          {"date": "2026-05-11", "durationSec": 2400},
+          {"date": "2026-05-12", "durationSec": 2400},
+          {"date": "2026-05-13", "durationSec": 2400},
+          {"date": "2026-05-14", "durationSec": 2400},
+          {"date": "2026-05-15", "durationSec": 2400},
+          {"date": "2026-05-16", "durationSec": 2400},
+          {"date": "2026-05-17", "durationSec": 2400},
+          {"date": "2026-05-18", "durationSec": 2400},
+          {"date": "2026-05-19", "durationSec": 2400},
+          {"date": "2026-05-30", "durationSec": 2400},
+          {"date": "2026-05-31", "durationSec": 2400},
+          {"date": "2026-06-01", "durationSec": 2400},
+          {"date": "2026-06-02", "durationSec": 2400},
+          {"date": "2026-06-03", "durationSec": 2400},
+          {"date": "2026-06-04", "durationSec": 2400},
+          {"date": "2026-06-05", "durationSec": 2400},
+          {"date": "2026-06-06", "durationSec": 2400},
+          {"date": "2026-06-07", "durationSec": 2400},
+          {"date": "2026-06-08", "durationSec": 2400},
+          {"date": "2026-06-09", "durationSec": 2400},
+          {"date": "2026-06-10", "durationSec": 2400},
+          {"date": "2026-06-11", "durationSec": 2400},
+          {"date": "2026-06-12", "durationSec": 2400},
+          {"date": "2026-06-13", "durationSec": 2400},
+          {"date": "2026-06-14", "durationSec": 2400},
+          {"date": "2026-06-15", "durationSec": 2400},
+          {"date": "2026-06-16", "durationSec": 2400},
+          {"date": "2026-06-17", "durationSec": 2400},
+          {"date": "2026-06-18", "durationSec": 2400},
+          {"date": "2026-06-19", "durationSec": 2400},
+          {"date": "2026-06-20", "durationSec": 2400},
+          {"date": "2026-06-21", "durationSec": 2400},
+          {"date": "2026-06-22", "durationSec": 2400},
+          {"date": "2026-06-23", "durationSec": 2400},
+          {"date": "2026-06-24", "durationSec": 2400},
+          {"date": "2026-06-25", "durationSec": 2400},
+          {"date": "2026-06-26", "durationSec": 2400},
+          {"date": "2026-06-27", "durationSec": 2400},
+          {"date": "2026-06-28", "durationSec": 2400},
+          {"date": "2026-06-29", "durationSec": 2400},
+          {"date": "2026-06-30", "durationSec": 2400},
+          {"date": "2026-07-01", "durationSec": 2400},
+          {"date": "2026-07-02", "durationSec": 2400},
+          {"date": "2026-07-03", "durationSec": 2400},
+          {"date": "2026-07-04", "durationSec": 2400},
+          {"date": "2026-07-05", "durationSec": 2400},
+          {"date": "2026-07-06", "durationSec": 2400},
+          {"date": "2026-07-07", "durationSec": 2400},
+          {"date": "2026-07-08", "durationSec": 2400},
+          {"date": "2026-07-09", "durationSec": 2400}
+        ],
+        "fromKey": "2026-05-30"
+      },
+      "name": "break before the source does not count",
+      "output": 0
+    },
+    {
+      "fn": "longestTrainingGapDays",
+      "input": {
+        "asOf": "2026-07-09",
+        "dailyLoads": [
+          {"date": "2026-05-10", "durationSec": 2400},
+          {"date": "2026-05-11", "durationSec": 2400},
+          {"date": "2026-05-12", "durationSec": 2400},
+          {"date": "2026-05-13", "durationSec": 2400},
+          {"date": "2026-05-14", "durationSec": 2400},
+          {"date": "2026-05-15", "durationSec": 2400},
+          {"date": "2026-05-16", "durationSec": 2400},
+          {"date": "2026-05-17", "durationSec": 2400},
+          {"date": "2026-05-18", "durationSec": 2400},
+          {"date": "2026-05-19", "durationSec": 2400},
+          {"date": "2026-05-20", "durationSec": 2400},
+          {"date": "2026-05-21", "durationSec": 2400},
+          {"date": "2026-05-22", "durationSec": 2400},
+          {"date": "2026-05-23", "durationSec": 2400},
+          {"date": "2026-05-24", "durationSec": 2400},
+          {"date": "2026-05-25", "durationSec": 2400},
+          {"date": "2026-05-26", "durationSec": 2400},
+          {"date": "2026-05-27", "durationSec": 2400},
+          {"date": "2026-05-28", "durationSec": 2400},
+          {"date": "2026-05-29", "durationSec": 2400},
+          {"date": "2026-05-30", "durationSec": 2400},
+          {"date": "2026-05-31", "durationSec": 2400},
+          {"date": "2026-06-01", "durationSec": 2400},
+          {"date": "2026-06-02", "durationSec": 2400},
+          {"date": "2026-06-03", "durationSec": 2400},
+          {"date": "2026-06-04", "durationSec": 2400},
+          {"date": "2026-06-05", "durationSec": 2400},
+          {"date": "2026-06-06", "durationSec": 2400},
+          {"date": "2026-06-07", "durationSec": 2400},
+          {"date": "2026-06-08", "durationSec": 2400},
+          {"date": "2026-06-09", "durationSec": 2400},
+          {"date": "2026-06-10", "durationSec": 2400},
+          {"date": "2026-06-11", "durationSec": 2400},
+          {"date": "2026-06-12", "durationSec": 2400},
+          {"date": "2026-06-13", "durationSec": 2400},
+          {"date": "2026-06-14", "durationSec": 2400},
+          {"date": "2026-06-15", "durationSec": 2400},
+          {"date": "2026-06-16", "durationSec": 2400},
+          {"date": "2026-06-17", "durationSec": 2400}
+        ],
+        "fromKey": null
+      },
+      "name": "ongoing gap, no source date",
+      "output": 21
+    },
+    {
+      "fn": "longestTrainingGapDays",
+      "input": {
+        "asOf": "2026-07-09",
+        "dailyLoads": [
+          {"date": "2026-06-29", "durationSec": 2400},
+          {"date": "2026-06-30", "durationSec": 2400},
+          {"date": "2026-07-01", "durationSec": 2400},
+          {"date": "2026-07-02", "durationSec": 2400},
+          {"date": "2026-07-03", "durationSec": 2400},
+          {"date": "2026-07-04", "durationSec": 2400},
+          {"date": "2026-07-05", "durationSec": 2400},
+          {"date": "2026-07-06", "durationSec": 2400},
+          {"date": "2026-07-07", "durationSec": 2400},
+          {"date": "2026-07-08", "durationSec": 2400},
+          {"date": "2026-07-09", "durationSec": 2400}
+        ],
+        "fromKey": null
+      },
+      "name": "trained today: no ongoing gap",
+      "output": 0
+    },
+    {
+      "fn": "longestTrainingGapDays",
+      "input": {
+        "asOf": "2026-07-09",
+        "dailyLoads": [],
+        "fromKey": "2026-06-29"
+      },
+      "name": "empty series",
+      "output": 0
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "new",
+              "date": "2026-06-29",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2700,
+              "vdot": 45.3
+            },
+            {
+              "activityId": "old",
+              "date": "2026-05-30",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.2
+            }
+          ]
+        }
+      },
+      "name": "newest vs highest: the higher in-window race wins",
+      "output": {
+        "adjustments": [],
+        "ageDays": 40,
+        "candidates": [
+          {
+            "ageDays": 40,
+            "date": "2026-05-30",
+            "distanceM": 10000,
+            "normalized": 49.2,
+            "raw": 49.2,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "old",
+            "timeSec": 2520,
+            "used": true
+          },
+          {
+            "ageDays": 10,
+            "date": "2026-06-29",
+            "distanceM": 10000,
+            "normalized": 45.3,
+            "raw": 45.3,
+            "reason": "Lower than the chosen 49.2.",
+            "rejection": "lower_vdot",
+            "source": "race",
+            "sourceRef": "new",
+            "timeSec": 2700,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 49.2,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "old",
+        "underestimate": false,
+        "vdot": 49.2
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "goalDistanceM": 42195,
+          "races": [
+            {
+              "activityId": "5k",
+              "date": "2026-06-19",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1140,
+              "vdot": 52.4
+            },
+            {
+              "activityId": "10k",
+              "date": "2026-06-09",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.2
+            }
+          ]
+        }
+      },
+      "name": "marathon goal: a 10k beats a faster 5k",
+      "output": {
+        "adjustments": [],
+        "ageDays": 30,
+        "candidates": [
+          {
+            "ageDays": 30,
+            "date": "2026-06-09",
+            "distanceM": 10000,
+            "normalized": 49.2,
+            "raw": 49.2,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "10k",
+            "timeSec": 2520,
+            "used": true
+          },
+          {
+            "ageDays": 20,
+            "date": "2026-06-19",
+            "distanceM": 5000,
+            "normalized": 52.4,
+            "raw": 52.4,
+            "reason": "A marathon goal uses races of at least 10 km when there are any (DRF4 ch. 16).",
+            "rejection": "shorter_than_10k_for_marathon",
+            "source": "race",
+            "sourceRef": "5k",
+            "timeSec": 1140,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 49.2,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "10k",
+        "underestimate": false,
+        "vdot": 49.2
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-04-20",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.2
+            }
+          ]
+        }
+      },
+      "name": "stale race (80 days)",
+      "output": {
+        "adjustments": [],
+        "ageDays": 80,
+        "candidates": [
+          {
+            "ageDays": 80,
+            "date": "2026-04-20",
+            "distanceM": 10000,
+            "normalized": 49.2,
+            "raw": 49.2,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "r",
+            "timeSec": 2520,
+            "used": true
+          }
+        ],
+        "freshness": "stale",
+        "raw": 49.2,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "r",
+        "underestimate": false,
+        "vdot": 49.2
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-02-09",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.2
+            }
+          ],
+          "trainingVdot": 44
+        }
+      },
+      "name": "expired race beats the training estimate, conservative",
+      "output": {
+        "adjustments": [],
+        "ageDays": 150,
+        "candidates": [
+          {
+            "ageDays": 150,
+            "date": "2026-02-09",
+            "distanceM": 10000,
+            "normalized": 49.2,
+            "raw": 49.2,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "r",
+            "timeSec": 2520,
+            "used": true
+          },
+          {
+            "ageDays": null,
+            "date": null,
+            "distanceM": null,
+            "normalized": 44,
+            "raw": 44,
+            "reason": "A more trusted source (race) was used.",
+            "rejection": "superseded",
+            "source": "training",
+            "sourceRef": "training",
+            "timeSec": null,
+            "used": false
+          }
+        ],
+        "freshness": "expired",
+        "raw": 49.2,
+        "reasons": ["No source in the last 112 days: make a conservative estimate (DRF4 ch. 16), and race or run a time trial to update it."],
+        "source": "race",
+        "sourceRef": "r",
+        "underestimate": false,
+        "vdot": 49.2
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "profile": {"updatedAt": "2026-06-19T08:00:00Z", "vdot": 47},
+          "races": [
+            {
+              "activityId": "old",
+              "date": "2026-02-09",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2400,
+              "vdot": 51.9
+            }
+          ]
+        }
+      },
+      "name": "dated profile beats an expired race",
+      "output": {
+        "adjustments": [],
+        "ageDays": 20,
+        "candidates": [
+          {
+            "ageDays": 20,
+            "date": "2026-06-19",
+            "distanceM": null,
+            "normalized": 47,
+            "raw": 47,
+            "reason": "Chosen: profile.",
+            "rejection": null,
+            "source": "profile",
+            "sourceRef": "profile",
+            "timeSec": null,
+            "used": true
+          },
+          {
+            "ageDays": 150,
+            "date": "2026-02-09",
+            "distanceM": 10000,
+            "normalized": 51.9,
+            "raw": 51.9,
+            "reason": "Older than 112 days and a more recent source exists.",
+            "rejection": "expired",
+            "source": "race",
+            "sourceRef": "old",
+            "timeSec": 2400,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 47,
+        "reasons": [],
+        "source": "profile",
+        "sourceRef": "profile",
+        "underestimate": false,
+        "vdot": 47
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-06-19",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 49.2
+            }
+          ],
+          "timeTrials": [
+            {
+              "date": "2026-07-04",
+              "distanceM": 5000,
+              "id": "tt-2026-07-04-5000m-1300s",
+              "timeSec": 1300
+            }
+          ]
+        }
+      },
+      "name": "time trial below an in-window race is ignored",
+      "output": {
+        "adjustments": [],
+        "ageDays": 20,
+        "candidates": [
+          {
+            "ageDays": 20,
+            "date": "2026-06-19",
+            "distanceM": 10000,
+            "normalized": 49.2,
+            "raw": 49.2,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "r",
+            "timeSec": 2520,
+            "used": true
+          },
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 5000,
+            "normalized": 45.3,
+            "raw": 45.3,
+            "reason": "A time trial never lowers an in-window race VDOT.",
+            "rejection": "time_trial_below_race",
+            "source": "time_trial",
+            "sourceRef": "tt-2026-07-04-5000m-1300s",
+            "timeSec": 1300,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 49.2,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "r",
+        "underestimate": false,
+        "vdot": 49.2
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-06-19",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2700,
+              "vdot": 45.3
+            }
+          ],
+          "timeTrials": [
+            {
+              "date": "2026-07-04",
+              "distanceM": 5000,
+              "id": "tt-2026-07-04-5000m-1170s",
+              "timeSec": 1170
+            }
+          ]
+        }
+      },
+      "name": "time trial above an in-window race wins",
+      "output": {
+        "adjustments": [],
+        "ageDays": 5,
+        "candidates": [
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 5000,
+            "normalized": 51.3,
+            "raw": 51.3,
+            "reason": "Chosen: time_trial.",
+            "rejection": null,
+            "source": "time_trial",
+            "sourceRef": "tt-2026-07-04-5000m-1170s",
+            "timeSec": 1170,
+            "used": true
+          },
+          {
+            "ageDays": 20,
+            "date": "2026-06-19",
+            "distanceM": 10000,
+            "normalized": 45.3,
+            "raw": 45.3,
+            "reason": "Lower than the chosen 51.3.",
+            "rejection": "lower_vdot",
+            "source": "race",
+            "sourceRef": "r",
+            "timeSec": 2700,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 51.3,
+        "reasons": [],
+        "source": "time_trial",
+        "sourceRef": "tt-2026-07-04-5000m-1170s",
+        "underestimate": false,
+        "vdot": 51.3
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "timeTrials": [
+            {
+              "date": "2026-07-06",
+              "distanceM": 1600,
+              "id": "tt-2026-07-06-1600m-204s",
+              "timeSec": 204
+            }
+          ],
+          "trainingVdot": 40
+        }
+      },
+      "name": "3.4-min effort rejected; training estimate as last resort",
+      "output": {
+        "adjustments": [],
+        "ageDays": null,
+        "candidates": [
+          {
+            "ageDays": null,
+            "date": null,
+            "distanceM": null,
+            "normalized": 40,
+            "raw": 40,
+            "reason": "Chosen: training.",
+            "rejection": null,
+            "source": "training",
+            "sourceRef": "training",
+            "timeSec": null,
+            "used": true
+          },
+          {
+            "ageDays": 3,
+            "date": "2026-07-06",
+            "distanceM": 1600,
+            "normalized": 91.7,
+            "raw": 91.7,
+            "reason": "3.4 min is outside 3.5-300 min.",
+            "rejection": "duration_out_of_range",
+            "source": "time_trial",
+            "sourceRef": "tt-2026-07-06-1600m-204s",
+            "timeSec": 204,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 40,
+        "reasons": ["Estimated from training runs (whole-run average pace), so it underestimates: race or run a time trial for a better value."],
+        "source": "training",
+        "sourceRef": "training",
+        "underestimate": true,
+        "vdot": 40
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "short",
+              "date": "2026-07-04",
+              "distance": 1400,
+              "isRace": true,
+              "movingTime": 300,
+              "vdot": 40
+            },
+            {
+              "activityId": "future",
+              "date": "2026-07-11",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2400,
+              "vdot": 51.9
+            },
+            {
+              "activityId": "treadmill",
+              "date": "2026-07-04",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2400,
+              "vdot": 0
+            },
+            {
+              "activityId": "workout",
+              "date": "2026-07-04",
+              "distance": 10000,
+              "isRace": false,
+              "movingTime": 2400,
+              "vdot": 51.9
+            },
+            {
+              "activityId": "ok",
+              "date": "2026-07-03",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2700,
+              "vdot": 45.3
+            }
+          ]
+        }
+      },
+      "name": "rejections: distance, future, untrusted pace, not a race",
+      "output": {
+        "adjustments": [],
+        "ageDays": 6,
+        "candidates": [
+          {
+            "ageDays": 6,
+            "date": "2026-07-03",
+            "distanceM": 10000,
+            "normalized": 45.3,
+            "raw": 45.3,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "ok",
+            "timeSec": 2700,
+            "used": true
+          },
+          {
+            "ageDays": -2,
+            "date": "2026-07-11",
+            "distanceM": 10000,
+            "normalized": 51.9,
+            "raw": 51.9,
+            "reason": "Dated 2026-07-11, after the reference day.",
+            "rejection": "future",
+            "source": "race",
+            "sourceRef": "future",
+            "timeSec": 2400,
+            "used": false
+          },
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 10000,
+            "normalized": 51.9,
+            "raw": 51.9,
+            "reason": "Not a race (scorer verdict or your override).",
+            "rejection": "not_a_race",
+            "source": "race",
+            "sourceRef": "workout",
+            "timeSec": 2400,
+            "used": false
+          },
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 1400,
+            "normalized": 40,
+            "raw": 40,
+            "reason": "1400 m is outside 1500-44300 m.",
+            "rejection": "distance_out_of_range",
+            "source": "race",
+            "sourceRef": "short",
+            "timeSec": 300,
+            "used": false
+          },
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 10000,
+            "normalized": 0,
+            "raw": 0,
+            "reason": "No VDOT: the pace cannot be trusted (treadmill or manual).",
+            "rejection": "untrusted_pace",
+            "source": "race",
+            "sourceRef": "treadmill",
+            "timeSec": 2400,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 45.3,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "ok",
+        "underestimate": false,
+        "vdot": 45.3
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "dailyLoads": [
+            {"date": "2026-05-25", "durationSec": 2400},
+            {"date": "2026-05-26", "durationSec": 2400},
+            {"date": "2026-05-27", "durationSec": 2400},
+            {"date": "2026-05-28", "durationSec": 2400},
+            {"date": "2026-05-29", "durationSec": 2400},
+            {"date": "2026-05-30", "durationSec": 2400},
+            {"date": "2026-05-31", "durationSec": 2400},
+            {"date": "2026-06-01", "durationSec": 2400},
+            {"date": "2026-06-02", "durationSec": 2400},
+            {"date": "2026-06-03", "durationSec": 2400},
+            {"date": "2026-06-04", "durationSec": 2400},
+            {"date": "2026-06-05", "durationSec": 2400},
+            {"date": "2026-06-06", "durationSec": 2400},
+            {"date": "2026-06-07", "durationSec": 2400},
+            {"date": "2026-06-08", "durationSec": 2400},
+            {"date": "2026-06-09", "durationSec": 2400},
+            {"date": "2026-06-10", "durationSec": 2400},
+            {"date": "2026-06-11", "durationSec": 2400},
+            {"date": "2026-06-12", "durationSec": 2400},
+            {"date": "2026-06-13", "durationSec": 2400},
+            {"date": "2026-06-14", "durationSec": 2400},
+            {"date": "2026-06-15", "durationSec": 2400},
+            {"date": "2026-06-16", "durationSec": 2400},
+            {"date": "2026-06-17", "durationSec": 2400}
+          ],
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-05-30",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 50
+            }
+          ]
+        }
+      },
+      "name": "21-day break: x 0.952",
+      "output": {
+        "adjustments": [
+          {
+            "applied": true,
+            "factor": 0.952,
+            "gapDays": 21,
+            "kind": "detraining",
+            "note": "21 days without training: VDOT x 0.952 (DRF4 Table 9.1)."
+          }
+        ],
+        "ageDays": 40,
+        "candidates": [
+          {
+            "ageDays": 40,
+            "date": "2026-05-30",
+            "distanceM": 10000,
+            "normalized": 50,
+            "raw": 50,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "r",
+            "timeSec": 2520,
+            "used": true
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 50,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "r",
+        "underestimate": false,
+        "vdot": 47.6
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "crossTraining": true,
+          "dailyLoads": [
+            {"date": "2026-05-25", "durationSec": 2400},
+            {"date": "2026-05-26", "durationSec": 2400},
+            {"date": "2026-05-27", "durationSec": 2400},
+            {"date": "2026-05-28", "durationSec": 2400},
+            {"date": "2026-05-29", "durationSec": 2400},
+            {"date": "2026-05-30", "durationSec": 2400},
+            {"date": "2026-05-31", "durationSec": 2400},
+            {"date": "2026-06-01", "durationSec": 2400},
+            {"date": "2026-06-02", "durationSec": 2400},
+            {"date": "2026-06-03", "durationSec": 2400},
+            {"date": "2026-06-04", "durationSec": 2400},
+            {"date": "2026-06-05", "durationSec": 2400},
+            {"date": "2026-06-06", "durationSec": 2400},
+            {"date": "2026-06-07", "durationSec": 2400},
+            {"date": "2026-06-08", "durationSec": 2400},
+            {"date": "2026-06-09", "durationSec": 2400},
+            {"date": "2026-06-10", "durationSec": 2400},
+            {"date": "2026-06-11", "durationSec": 2400},
+            {"date": "2026-06-12", "durationSec": 2400},
+            {"date": "2026-06-13", "durationSec": 2400},
+            {"date": "2026-06-14", "durationSec": 2400},
+            {"date": "2026-06-15", "durationSec": 2400},
+            {"date": "2026-06-16", "durationSec": 2400},
+            {"date": "2026-06-17", "durationSec": 2400}
+          ],
+          "races": [
+            {
+              "activityId": "r",
+              "date": "2026-05-30",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2520,
+              "vdot": 50
+            }
+          ]
+        }
+      },
+      "name": "21-day break with cross-training: x 0.976",
+      "output": {
+        "adjustments": [
+          {
+            "applied": true,
+            "factor": 0.976,
+            "gapDays": 21,
+            "kind": "detraining",
+            "note": "21 days without training: VDOT x 0.976 (DRF4 Table 9.1, with cross-training)."
+          }
+        ],
+        "ageDays": 40,
+        "candidates": [
+          {
+            "ageDays": 40,
+            "date": "2026-05-30",
+            "distanceM": 10000,
+            "normalized": 50,
+            "raw": 50,
+            "reason": "Chosen: race.",
+            "rejection": null,
+            "source": "race",
+            "sourceRef": "r",
+            "timeSec": 2520,
+            "used": true
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 50,
+        "reasons": [],
+        "source": "race",
+        "sourceRef": "r",
+        "underestimate": false,
+        "vdot": 48.8
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "races": [
+            {
+              "activityId": "sea",
+              "date": "2026-06-29",
+              "distance": 5000,
+              "isRace": true,
+              "movingTime": 1255,
+              "vdot": 47.1
+            }
+          ],
+          "timeTrials": [
+            {
+              "altitudeM": 2000,
+              "date": "2026-07-04",
+              "distanceM": 5000,
+              "id": "tt-2026-07-04-5000m-1260s",
+              "timeSec": 1260
+            }
+          ]
+        }
+      },
+      "name": "altitude-normalised time trial",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 51.42857142856641,
+            "applied": true,
+            "kind": "altitude",
+            "note": "Altitude 2000 m added 51.4 s (Daniels Table 6.1)."
+          }
+        ],
+        "ageDays": 5,
+        "candidates": [
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 5000,
+            "normalized": 49.4,
+            "raw": 47,
+            "reason": "Chosen: time_trial.",
+            "rejection": null,
+            "source": "time_trial",
+            "sourceRef": "tt-2026-07-04-5000m-1260s",
+            "timeSec": 1260,
+            "used": true
+          },
+          {
+            "ageDays": 10,
+            "date": "2026-06-29",
+            "distanceM": 5000,
+            "normalized": 47.1,
+            "raw": 47.1,
+            "reason": "Lower than the chosen 49.4.",
+            "rejection": "lower_vdot",
+            "source": "race",
+            "sourceRef": "sea",
+            "timeSec": 1255,
+            "used": false
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 47,
+        "reasons": [],
+        "source": "time_trial",
+        "sourceRef": "tt-2026-07-04-5000m-1260s",
+        "underestimate": false,
+        "vdot": 49.4
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "timeTrials": [
+            {
+              "date": "2026-07-04",
+              "dewPointC": 20,
+              "distanceM": 10000,
+              "id": "tt-2026-07-04-10000m-2600s",
+              "tempC": 28,
+              "timeSec": 2600
+            }
+          ]
+        }
+      },
+      "name": "heat-normalised time trial",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 114.34034416826034,
+            "applied": true,
+            "kind": "heat",
+            "note": "Heat (150.4 °F temperature + dew point) added 4.6%."
+          }
+        ],
+        "ageDays": 5,
+        "candidates": [
+          {
+            "ageDays": 5,
+            "date": "2026-07-04",
+            "distanceM": 10000,
+            "normalized": 49.9,
+            "raw": 47.3,
+            "reason": "Chosen: time_trial.",
+            "rejection": null,
+            "source": "time_trial",
+            "sourceRef": "tt-2026-07-04-10000m-2600s",
+            "timeSec": 2600,
+            "used": true
+          }
+        ],
+        "freshness": "fresh",
+        "raw": 47.3,
+        "reasons": [],
+        "source": "time_trial",
+        "sourceRef": "tt-2026-07-04-10000m-2600s",
+        "underestimate": false,
+        "vdot": 49.9
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {
+          "asOf": "2026-07-09",
+          "profile": {"vdot": 47},
+          "trainingVdot": 45.2
+        }
+      },
+      "name": "undated profile beats the training estimate",
+      "output": {
+        "adjustments": [],
+        "ageDays": null,
+        "candidates": [
+          {
+            "ageDays": null,
+            "date": null,
+            "distanceM": null,
+            "normalized": 47,
+            "raw": 47,
+            "reason": "Chosen: profile.",
+            "rejection": null,
+            "source": "profile",
+            "sourceRef": "profile",
+            "timeSec": null,
+            "used": true
+          },
+          {
+            "ageDays": null,
+            "date": null,
+            "distanceM": null,
+            "normalized": 45.2,
+            "raw": 45.2,
+            "reason": "A more trusted source (profile) was used.",
+            "rejection": "superseded",
+            "source": "training",
+            "sourceRef": "training",
+            "timeSec": null,
+            "used": false
+          }
+        ],
+        "freshness": "stale",
+        "raw": 47,
+        "reasons": ["The profile VDOT has no date, so it counts as stale."],
+        "source": "profile",
+        "sourceRef": "profile",
+        "underestimate": false,
+        "vdot": 47
+      }
+    },
+    {
+      "fn": "resolveCurrentVdot",
+      "input": {
+        "input": {"asOf": "2026-07-09"}
+      },
+      "name": "nothing to go on",
+      "output": {
+        "adjustments": [],
+        "ageDays": null,
+        "candidates": [],
+        "freshness": null,
+        "raw": null,
+        "reasons": ["No race, time trial, profile value or training estimate: no current VDOT."],
+        "source": null,
+        "sourceRef": null,
+        "underestimate": false,
+        "vdot": null
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 25,
+    "description": "One authoritative current VDOT with provenance (PLAN-003): races and time trials in a 112-day window, normalised for conditions, highest wins (marathon goals prefer >= 10 km); then the profile, then the most recent expired source, then the training estimate; the Table 9.1 break factor for the longest gap since the source.",
+    "formatVersion": 1,
+    "functions": {
+      "longestTrainingGapDays": "packages/core/src/science/vdot-resolver.ts",
+      "resolveCurrentVdot": "packages/core/src/science/vdot-resolver.ts",
+      "vdotFreshness": "packages/core/src/science/vdot-resolver.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["vdotFreshness: <= 56 fresh, <= 112 stale, else expired.", "longestTrainingGapDays: active days = dailyLoads with durationSec > 0 (no active day -> 0). fromKey null: 0 if asOf is active, else consecutive inactive days counting back from asOf - 1, stopping at the first active day. Otherwise the longest run of inactive days in [max(fromKey + 1, first active day), asOf) (asOf itself excluded).", "resolveCurrentVdot: race candidates use vdot as raw and movingTime for the duration check; time trials use vdotFromEffort(distanceM, timeSec). Checks in order: future (age < 0), distance 1500-44300 m, duration 210-18000 s, raw > 0 (untrusted_pace), then normalizeVdotForConditions(raw, { altitudeM, tempC, dewPointC, distanceM }) (a throw -> invalid_conditions); a valid race with isRace false -> not_a_race.", "Tiers: (1) valid race/time trial with age <= 112, marathon filter (goal >= 42195 m: drop sources < 9900 m when any >= 9900 m exist), highest unrounded normalized wins (ties: newer date, race before time trial, then sourceRef); others lower_vdot, or time_trial_below_race for a time trial under a chosen race. (2) profile with vdot > 0 and age <= 112 or no date. (3) expired races/time trials plus an expired profile, marathon filter, most recent wins (ties as tier 1), others expired, with the \"conservative estimate\" reason. (4) training estimate, underestimate true. Unmarked leftovers: expired when age > 112, else superseded.", "Break factor: only when dailyLoads is non-empty; gap = longestTrainingGapDays(loads, chosen date or null, asOf); when gap >= 6, vdot *= detrainingFactor(gap, { crossTraining }). Freshness: training fresh, undated profile stale, else vdotFreshness(ageDays).", "Output numbers (vdot, raw, candidate raw/normalized) are rounded with toFixed(1) after selection; candidates sort used first, then normalized descending, then sourceRef. Reasons and notes are part of the contract."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

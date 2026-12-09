@@ -640,6 +640,80 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /time-trials': {
+    success: {
+      'demo: no time trials; the current VDOT comes from the demo data': async () => {
+        const res = await (await emptyApp()).request('/time-trials?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.timeTrials).toEqual([]);
+        expect(body.vdot.vdot).toBeGreaterThan(30);
+      },
+      'live, empty store: no time trials and no VDOT': async () => {
+        const res = await (await emptyApp()).request('/time-trials');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ timeTrials: [], vdot: { vdot: null, source: null } });
+      },
+    },
+    failure: {
+      'a store failure is a 500 envelope': async () => {
+        const store = await tempStore();
+        Object.assign(store, {
+          loadTimeTrials: async () => {
+            throw new Error('disk on fire');
+          },
+        });
+        const app = buildApp({ config, store, llm: null });
+        await expectEnvelope(await app.request('/time-trials'), 500, /Internal Server Error/);
+      },
+    },
+  },
+
+  'POST /time-trials': {
+    success: {
+      'live: upserts the time trial (date defaults to today)': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/time-trials', json({ distanceM: 5000, timeSec: 1200 }));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({
+          saved: true,
+          timeTrial: { date: '2026-07-09', distanceM: 5000, timeSec: 1200 },
+          vdot: { source: 'time_trial' },
+        });
+        expect(await store.loadTimeTrials()).toHaveLength(1);
+      },
+      'demo: read-only, writes nothing': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request(
+          '/time-trials',
+          json({ demo: true, distanceM: 5000, timeSec: 1200 }),
+        );
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as any).saved).toBe(false);
+        expect(await store.loadTimeTrials()).toEqual([]);
+      },
+    },
+    failure: {
+      'invalid bodies are 400 envelopes and nothing is saved': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        for (const bad of [
+          {},
+          { distanceM: 'x', timeSec: 1200 },
+          { distanceM: 800, timeSec: 130 },
+          { distanceM: 5000, timeSec: 1200, date: '2026-07-10' },
+        ]) {
+          await expectEnvelope(await app.request('/time-trials', json(bad)), 400);
+        }
+        expect(await store.loadTimeTrials()).toEqual([]);
+      },
+    },
+  },
+
   'GET /prs': {
     success: {
       'demo: the deterministic demo PR table': async () => {

@@ -16,6 +16,7 @@ import {
   type ResolvedRaceResult,
   Shoe,
   SyncState,
+  TimeTrial,
   TrainingPlan,
   WellnessDay,
 } from '@stride/schemas';
@@ -481,6 +482,46 @@ export class LocalStore {
     });
   }
 
+  // --- Time trials (PLAN-003: the athlete's own entries, durable) ---
+  /**
+   * Load the recorded time trials, oldest first. A store without
+   * `time-trials.json` has none; a corrupt record is skipped with a warn log
+   * instead of failing every read (like wellness).
+   */
+  async loadTimeTrials(): Promise<TimeTrial[]> {
+    const raw = await this.readJson<unknown[]>('time-trials.json');
+    if (!raw) return [];
+    if (!Array.isArray(raw)) {
+      log.warn('time-trials.json is not an array; ignoring it', {
+        file: this.file('time-trials.json'),
+      });
+      return [];
+    }
+    const out: TimeTrial[] = [];
+    raw.forEach((t, index) => {
+      const parsed = TimeTrial.safeParse(t);
+      if (parsed.success) out.push(parsed.data);
+      else log.warn('skipping invalid stored time trial', { index });
+    });
+    return sortTimeTrials(out);
+  }
+
+  /**
+   * Insert or replace a time trial by `id` (the same effort recorded twice is
+   * stored once). Runs inside the write queue. Returns the stored list.
+   */
+  async upsertTimeTrial(trial: TimeTrial): Promise<TimeTrial[]> {
+    const parsed = TimeTrial.parse(trial);
+    return this.enqueueWrite(async () => {
+      const merged = sortTimeTrials([
+        ...(await this.loadTimeTrials()).filter((t) => t.id !== parsed.id),
+        parsed,
+      ]);
+      await this.writeJsonUnqueued('time-trials.json', merged);
+      return merged;
+    });
+  }
+
   // --- Shoe ledger (RACE-021: durable, refreshed and accumulated at sync) ---
   async saveShoes(shoes: Shoe[]): Promise<void> {
     await this.writeJson('shoes.json', shoes);
@@ -523,4 +564,9 @@ export class LocalStore {
   async clear(): Promise<void> {
     await rm(this.dir, { recursive: true, force: true });
   }
+}
+
+/** Time trials oldest first (by date, then id), the order `time-trials.json` keeps. */
+function sortTimeTrials(trials: TimeTrial[]): TimeTrial[] {
+  return [...trials].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
