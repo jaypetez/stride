@@ -41,6 +41,17 @@ import {
   shouldHalt,
 } from '../packages/core/src/coach/safety.ts';
 import {
+  allocateDanielsPhases,
+  DANIELS_PRIORITY,
+  danielsEntryOptions,
+  danielsToPlanPhase,
+  marathonWeeklyKmRange,
+  mileageStepKm,
+  phaseIICapKm,
+  progressWeeklyKm,
+  seasonSkeleton,
+} from '../packages/core/src/coach/season.ts';
+import {
   DEMO_PROFILE,
   demoActivity,
   demoHistory,
@@ -3206,6 +3217,153 @@ function calendarFile(now: string): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// season.json (PLAN-020)
+// ---------------------------------------------------------------------------
+
+function seasonFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const SEASON = 'packages/core/src/coach/season.ts';
+
+  run(cases, 'DRF4 Figure 10.2 priorities', 'DANIELS_PRIORITY', {}, () => [...DANIELS_PRIORITY]);
+
+  for (let weeks = 1; weeks <= 26; weeks++) {
+    run(cases, `${weeks} weeks`, 'allocateDanielsPhases', { weeks, opts: {} }, (i) =>
+      allocateDanielsPhases(i.weeks, i.opts),
+    );
+  }
+  const variants: Array<[string, number, Record<string, boolean>]> = [
+    ['skip phase I, 6 weeks', 6, { skipPhaseI: true }],
+    ['skip phase I, 12 weeks', 12, { skipPhaseI: true }],
+    ['skip phase I, 20 weeks (overflow to II)', 20, { skipPhaseI: true }],
+    ['start at III, 6 weeks', 6, { startAtIII: true }],
+    ['start at III, 14 weeks (overflow to III)', 14, { startAtIII: true }],
+    ['after a break, 6 weeks (overrides skip)', 6, { returningFromBreak: true, skipPhaseI: true }],
+    ['after a break, 12 weeks', 12, { returningFromBreak: true }],
+    ['after a break, 3 weeks', 3, { returningFromBreak: true }],
+  ];
+  for (const [name, weeks, opts] of variants) {
+    run(cases, name, 'allocateDanielsPhases', { weeks, opts }, (i) =>
+      allocateDanielsPhases(i.weeks, i.opts),
+    );
+  }
+
+  const entries: Array<[string, Parameters<typeof danielsEntryOptions>[0]]> = [
+    ['new runner', { weeksOfRegularRunning: 2 }],
+    ['6 weeks regular -> may skip I', { weeksOfRegularRunning: 6 }],
+    ['demanding weeks -> may start at III', { weeksOfRegularRunning: 8, demandingWeeks: 3 }],
+    ['demanding but not regular -> phase I', { weeksOfRegularRunning: 2, demandingWeeks: 4 }],
+    [
+      '4-week break -> rebuild phase I',
+      { weeksOfRegularRunning: 20, demandingWeeks: 4, breakWeeks: 4 },
+    ],
+  ];
+  for (const [name, input] of entries) {
+    run(cases, name, 'danielsEntryOptions', { input }, (i) => danielsEntryOptions(i.input));
+  }
+
+  for (const phase of ['I', 'II', 'III', 'IV'] as const) {
+    run(cases, `phase ${phase}`, 'danielsToPlanPhase', { phase }, (i) =>
+      danielsToPlanPhase(i.phase),
+    );
+  }
+  run(
+    cases,
+    'taper week',
+    'danielsToPlanPhase',
+    { phase: 'IV' as const, role: 'taper' as const },
+    (i) => danielsToPlanPhase(i.phase, i.role),
+  );
+  run(
+    cases,
+    'recovery week',
+    'danielsToPlanPhase',
+    { phase: 'II' as const, role: 'recovery' as const },
+    (i) => danielsToPlanPhase(i.phase, i.role),
+  );
+
+  for (const runsPerWeek of [1, 3, 5, 7, 10, 14]) {
+    run(cases, `${runsPerWeek} runs/week`, 'mileageStepKm', { runsPerWeek }, (i) =>
+      mileageStepKm(i.runsPerWeek),
+    );
+  }
+
+  const progress: Array<[string, number[], number, number, Record<string, number>]> = [
+    ['one week -> hold', [40], 5, 100, {}],
+    ['two weeks -> hold', [40, 40], 5, 100, {}],
+    ['three weeks held -> step', [40, 40, 40], 5, 100, {}],
+    ['just stepped -> hold', [40, 40, 40, 48], 5, 100, {}],
+    ['new level held -> step', [40, 48, 48, 48], 5, 100, {}],
+    ['4-week hold, 3 held -> hold', [40, 40, 40], 5, 100, { holdWeeks: 4 }],
+    ['4-week hold, 4 held -> step', [40, 40, 40, 40], 5, 100, { holdWeeks: 4 }],
+    ['noise within half a step -> step from lowest', [30, 31, 30.5], 5, 100, {}],
+    ['spike breaks the level -> hold', [30, 36, 30.5], 5, 100, {}],
+    ['16 km cap on the step', [50, 50, 50], 12, 200, {}],
+    ['never above peak', [95, 95, 95], 10, 100, {}],
+    ['above peak -> back to peak', [120], 5, 100, {}],
+  ];
+  for (const [name, history, runsPerWeek, peakKm, opts] of progress) {
+    run(cases, name, 'progressWeeklyKm', { history, runsPerWeek, peakKm, opts }, (i) =>
+      progressWeeklyKm(i.history, i.runsPerWeek, i.peakKm, i.opts),
+    );
+  }
+
+  for (const [name, phaseIWeeksKm] of [
+    ['last three equal', [20, 30, 30, 30]],
+    ['lowest of the last three', [30, 30, 34]],
+    ['no phase I', []],
+  ] as Array<[string, number[]]>) {
+    run(cases, name, 'phaseIICapKm', { phaseIWeeksKm }, (i) => phaseIICapKm(i.phaseIWeeksKm));
+  }
+
+  run(cases, '110 km peak', 'marathonWeeklyKmRange', { peakKm: 110 }, (i) =>
+    marathonWeeklyKmRange(i.peakKm),
+  );
+
+  const seasons: Array<[string, number, Parameters<typeof seasonSkeleton>[1]]> = [
+    ['18 weeks, 6 runs, 30 -> 70 km', 18, { startKm: 30, runsPerWeek: 6, peakKm: 70 }],
+    [
+      'skip phase I: cap at start + 16',
+      20,
+      { startKm: 40, runsPerWeek: 10, peakKm: 120, skipPhaseI: true },
+    ],
+    ['4-week holds', 12, { startKm: 25, runsPerWeek: 4, peakKm: 60, holdWeeks: 4 }],
+    ['after a break', 10, { startKm: 15, runsPerWeek: 3, peakKm: 40, returningFromBreak: true }],
+    ['start above peak', 6, { startKm: 90, runsPerWeek: 6, peakKm: 80 }],
+  ];
+  for (const [name, weeks, opts] of seasons) {
+    run(cases, name, 'seasonSkeleton', { weeks, opts }, (i) => seasonSkeleton(i.weeks, i.opts));
+  }
+
+  return {
+    file: 'season.json',
+    description:
+      "Season skeleton: Daniels' phases I-IV allocation (DRF4 ch. 10, Figure 10.2), skip rules, the legacy phase mapping and stepwise weekly mileage (DRF4 ch. 4, 13, 16) (PLAN-020).",
+    functions: {
+      DANIELS_PRIORITY: SEASON,
+      allocateDanielsPhases: SEASON,
+      danielsEntryOptions: SEASON,
+      danielsToPlanPhase: SEASON,
+      mileageStepKm: SEASON,
+      progressWeeklyKm: SEASON,
+      phaseIICapKm: SEASON,
+      marathonWeeklyKmRange: SEASON,
+      seasonSkeleton: SEASON,
+    },
+    notes: [
+      'allocateDanielsPhases: walk DANIELS_PRIORITY (index i = priority i + 1), skipping the boxes of excluded phases (I when skipPhaseI; I and II when startAtIII), until N weeks are assigned; extra weeks go to the first phase used (I, II or III). returningFromBreak wins over both skips and then turns the last-assigned non-I weeks into I until phase I has min(N, 4). weeks = counts expanded in order I, II, III, IV.',
+      'danielsEntryOptions: breakWeeks >= 4 -> { returningFromBreak: true }; else skipPhaseI = weeksOfRegularRunning >= 6, startAtIII = skipPhaseI && demandingWeeks >= 3.',
+      'danielsToPlanPhase: role taper -> taper, role recovery -> recovery, else I base, II build, III build, IV peak.',
+      'mileageStepKm = toFixed(1) of min(16, 1.6 * runsPerWeek); runsPerWeek is an integer in [1, 14].',
+      'progressWeeklyKm: hold in [3, 4] (default 3). held = history has >= hold weeks and each of the last hold weeks is within 0.5 * step of the latest. next = held ? min(last hold weeks) + step : latest; output toFixed(1) of min(peakKm, next).',
+      'phaseIICapKm = toFixed(1) of min(last 3 phase I weeks) + 16; no phase I weeks -> null.',
+      'marathonWeeklyKmRange = toFixed(1) of 0.8 and 1.0 * peakKm.',
+      'seasonSkeleton: week 1 = toFixed(1) of min(peakKm, startKm); later weeks = progressWeeklyKm of all earlier weeks; a phase II week is then min(km, phaseIICapKm(phase I weeks so far) ?? toFixed(1) of startKm + 16). phase = danielsToPlanPhase(danielsPhase).',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3229,6 +3387,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     predictionsFile(now),
     pacingFile(now),
     calendarFile(now),
+    seasonFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

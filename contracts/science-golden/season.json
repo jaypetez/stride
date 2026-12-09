@@ -1,0 +1,829 @@
+{
+  "cases": [
+    {
+      "fn": "DANIELS_PRIORITY",
+      "input": {},
+      "name": "DRF4 Figure 10.2 priorities",
+      "output": ["I", "I", "I", "IV", "IV", "IV", "II", "II", "II", "III", "III", "III", "I", "III", "III", "III", "IV", "II", "II", "II", "I", "IV", "I", "IV"]
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 1
+      },
+      "name": "1 weeks",
+      "output": {
+        "counts": {"I": 1, "II": 0, "III": 0, "IV": 0},
+        "weeks": ["I"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 2
+      },
+      "name": "2 weeks",
+      "output": {
+        "counts": {"I": 2, "II": 0, "III": 0, "IV": 0},
+        "weeks": ["I", "I"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 3
+      },
+      "name": "3 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 0, "III": 0, "IV": 0},
+        "weeks": ["I", "I", "I"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 4
+      },
+      "name": "4 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 0, "III": 0, "IV": 1},
+        "weeks": ["I", "I", "I", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 5
+      },
+      "name": "5 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 0, "III": 0, "IV": 2},
+        "weeks": ["I", "I", "I", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 6
+      },
+      "name": "6 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 0, "III": 0, "IV": 3},
+        "weeks": ["I", "I", "I", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 7
+      },
+      "name": "7 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 1, "III": 0, "IV": 3},
+        "weeks": ["I", "I", "I", "II", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 8
+      },
+      "name": "8 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 2, "III": 0, "IV": 3},
+        "weeks": ["I", "I", "I", "II", "II", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 9
+      },
+      "name": "9 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 3, "III": 0, "IV": 3},
+        "weeks": ["I", "I", "I", "II", "II", "II", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 10
+      },
+      "name": "10 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 3, "III": 1, "IV": 3},
+        "weeks": ["I", "I", "I", "II", "II", "II", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 11
+      },
+      "name": "11 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 3, "III": 2, "IV": 3},
+        "weeks": ["I", "I", "I", "II", "II", "II", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 12
+      },
+      "name": "12 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 3, "III": 3, "IV": 3},
+        "weeks": ["I", "I", "I", "II", "II", "II", "III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 13
+      },
+      "name": "13 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 3, "III": 3, "IV": 3},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 14
+      },
+      "name": "14 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 3, "III": 4, "IV": 3},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "III", "III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 15
+      },
+      "name": "15 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 3, "III": 5, "IV": 3},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "III", "III", "III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 16
+      },
+      "name": "16 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 3, "III": 6, "IV": 3},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 17
+      },
+      "name": "17 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 3, "III": 6, "IV": 4},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 18
+      },
+      "name": "18 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 4, "III": 6, "IV": 4},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 19
+      },
+      "name": "19 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 5, "III": 6, "IV": 4},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 20
+      },
+      "name": "20 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 6, "III": 6, "IV": 4},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 21
+      },
+      "name": "21 weeks",
+      "output": {
+        "counts": {"I": 5, "II": 6, "III": 6, "IV": 4},
+        "weeks": ["I", "I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 22
+      },
+      "name": "22 weeks",
+      "output": {
+        "counts": {"I": 5, "II": 6, "III": 6, "IV": 5},
+        "weeks": ["I", "I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 23
+      },
+      "name": "23 weeks",
+      "output": {
+        "counts": {"I": 6, "II": 6, "III": 6, "IV": 5},
+        "weeks": ["I", "I", "I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 24
+      },
+      "name": "24 weeks",
+      "output": {
+        "counts": {"I": 6, "II": 6, "III": 6, "IV": 6},
+        "weeks": ["I", "I", "I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 25
+      },
+      "name": "25 weeks",
+      "output": {
+        "counts": {"I": 7, "II": 6, "III": 6, "IV": 6},
+        "weeks": ["I", "I", "I", "I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {},
+        "weeks": 26
+      },
+      "name": "26 weeks",
+      "output": {
+        "counts": {"I": 8, "II": 6, "III": 6, "IV": 6},
+        "weeks": ["I", "I", "I", "I", "I", "I", "I", "I", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"skipPhaseI": true},
+        "weeks": 6
+      },
+      "name": "skip phase I, 6 weeks",
+      "output": {
+        "counts": {"I": 0, "II": 3, "III": 0, "IV": 3},
+        "weeks": ["II", "II", "II", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"skipPhaseI": true},
+        "weeks": 12
+      },
+      "name": "skip phase I, 12 weeks",
+      "output": {
+        "counts": {"I": 0, "II": 3, "III": 6, "IV": 3},
+        "weeks": ["II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"skipPhaseI": true},
+        "weeks": 20
+      },
+      "name": "skip phase I, 20 weeks (overflow to II)",
+      "output": {
+        "counts": {"I": 0, "II": 8, "III": 6, "IV": 6},
+        "weeks": ["II", "II", "II", "II", "II", "II", "II", "II", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"startAtIII": true},
+        "weeks": 6
+      },
+      "name": "start at III, 6 weeks",
+      "output": {
+        "counts": {"I": 0, "II": 0, "III": 3, "IV": 3},
+        "weeks": ["III", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"startAtIII": true},
+        "weeks": 14
+      },
+      "name": "start at III, 14 weeks (overflow to III)",
+      "output": {
+        "counts": {"I": 0, "II": 0, "III": 8, "IV": 6},
+        "weeks": ["III", "III", "III", "III", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"returningFromBreak": true, "skipPhaseI": true},
+        "weeks": 6
+      },
+      "name": "after a break, 6 weeks (overrides skip)",
+      "output": {
+        "counts": {"I": 4, "II": 0, "III": 0, "IV": 2},
+        "weeks": ["I", "I", "I", "I", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"returningFromBreak": true},
+        "weeks": 12
+      },
+      "name": "after a break, 12 weeks",
+      "output": {
+        "counts": {"I": 4, "II": 3, "III": 2, "IV": 3},
+        "weeks": ["I", "I", "I", "I", "II", "II", "II", "III", "III", "IV", "IV", "IV"]
+      }
+    },
+    {
+      "fn": "allocateDanielsPhases",
+      "input": {
+        "opts": {"returningFromBreak": true},
+        "weeks": 3
+      },
+      "name": "after a break, 3 weeks",
+      "output": {
+        "counts": {"I": 3, "II": 0, "III": 0, "IV": 0},
+        "weeks": ["I", "I", "I"]
+      }
+    },
+    {
+      "fn": "danielsEntryOptions",
+      "input": {
+        "input": {"weeksOfRegularRunning": 2}
+      },
+      "name": "new runner",
+      "output": {"skipPhaseI": false, "startAtIII": false}
+    },
+    {
+      "fn": "danielsEntryOptions",
+      "input": {
+        "input": {"weeksOfRegularRunning": 6}
+      },
+      "name": "6 weeks regular -> may skip I",
+      "output": {"skipPhaseI": true, "startAtIII": false}
+    },
+    {
+      "fn": "danielsEntryOptions",
+      "input": {
+        "input": {"demandingWeeks": 3, "weeksOfRegularRunning": 8}
+      },
+      "name": "demanding weeks -> may start at III",
+      "output": {"skipPhaseI": true, "startAtIII": true}
+    },
+    {
+      "fn": "danielsEntryOptions",
+      "input": {
+        "input": {"demandingWeeks": 4, "weeksOfRegularRunning": 2}
+      },
+      "name": "demanding but not regular -> phase I",
+      "output": {"skipPhaseI": false, "startAtIII": false}
+    },
+    {
+      "fn": "danielsEntryOptions",
+      "input": {
+        "input": {"breakWeeks": 4, "demandingWeeks": 4, "weeksOfRegularRunning": 20}
+      },
+      "name": "4-week break -> rebuild phase I",
+      "output": {"returningFromBreak": true}
+    },
+    {
+      "fn": "danielsToPlanPhase",
+      "input": {"phase": "I"},
+      "name": "phase I",
+      "output": "base"
+    },
+    {
+      "fn": "danielsToPlanPhase",
+      "input": {"phase": "II"},
+      "name": "phase II",
+      "output": "build"
+    },
+    {
+      "fn": "danielsToPlanPhase",
+      "input": {"phase": "III"},
+      "name": "phase III",
+      "output": "build"
+    },
+    {
+      "fn": "danielsToPlanPhase",
+      "input": {"phase": "IV"},
+      "name": "phase IV",
+      "output": "peak"
+    },
+    {
+      "fn": "danielsToPlanPhase",
+      "input": {"phase": "IV", "role": "taper"},
+      "name": "taper week",
+      "output": "taper"
+    },
+    {
+      "fn": "danielsToPlanPhase",
+      "input": {"phase": "II", "role": "recovery"},
+      "name": "recovery week",
+      "output": "recovery"
+    },
+    {
+      "fn": "mileageStepKm",
+      "input": {"runsPerWeek": 1},
+      "name": "1 runs/week",
+      "output": 1.6
+    },
+    {
+      "fn": "mileageStepKm",
+      "input": {"runsPerWeek": 3},
+      "name": "3 runs/week",
+      "output": 4.8
+    },
+    {
+      "fn": "mileageStepKm",
+      "input": {"runsPerWeek": 5},
+      "name": "5 runs/week",
+      "output": 8
+    },
+    {
+      "fn": "mileageStepKm",
+      "input": {"runsPerWeek": 7},
+      "name": "7 runs/week",
+      "output": 11.2
+    },
+    {
+      "fn": "mileageStepKm",
+      "input": {"runsPerWeek": 10},
+      "name": "10 runs/week",
+      "output": 16
+    },
+    {
+      "fn": "mileageStepKm",
+      "input": {"runsPerWeek": 14},
+      "name": "14 runs/week",
+      "output": 16
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "one week -> hold",
+      "output": 40
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40, 40],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "two weeks -> hold",
+      "output": 40
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40, 40, 40],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "three weeks held -> step",
+      "output": 48
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40, 40, 40, 48],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "just stepped -> hold",
+      "output": 48
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40, 48, 48, 48],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "new level held -> step",
+      "output": 56
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40, 40, 40],
+        "opts": {"holdWeeks": 4},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "4-week hold, 3 held -> hold",
+      "output": 40
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [40, 40, 40, 40],
+        "opts": {"holdWeeks": 4},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "4-week hold, 4 held -> step",
+      "output": 48
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [30, 31, 30.5],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "noise within half a step -> step from lowest",
+      "output": 38
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [30, 36, 30.5],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "spike breaks the level -> hold",
+      "output": 30.5
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [50, 50, 50],
+        "opts": {},
+        "peakKm": 200,
+        "runsPerWeek": 12
+      },
+      "name": "16 km cap on the step",
+      "output": 66
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [95, 95, 95],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 10
+      },
+      "name": "never above peak",
+      "output": 100
+    },
+    {
+      "fn": "progressWeeklyKm",
+      "input": {
+        "history": [120],
+        "opts": {},
+        "peakKm": 100,
+        "runsPerWeek": 5
+      },
+      "name": "above peak -> back to peak",
+      "output": 100
+    },
+    {
+      "fn": "phaseIICapKm",
+      "input": {
+        "phaseIWeeksKm": [20, 30, 30, 30]
+      },
+      "name": "last three equal",
+      "output": 46
+    },
+    {
+      "fn": "phaseIICapKm",
+      "input": {
+        "phaseIWeeksKm": [30, 30, 34]
+      },
+      "name": "lowest of the last three",
+      "output": 46
+    },
+    {
+      "fn": "phaseIICapKm",
+      "input": {
+        "phaseIWeeksKm": []
+      },
+      "name": "no phase I",
+      "output": null
+    },
+    {
+      "fn": "marathonWeeklyKmRange",
+      "input": {"peakKm": 110},
+      "name": "110 km peak",
+      "output": {"maxKm": 110, "minKm": 88}
+    },
+    {
+      "fn": "seasonSkeleton",
+      "input": {
+        "opts": {"peakKm": 70, "runsPerWeek": 6, "startKm": 30},
+        "weeks": 18
+      },
+      "name": "18 weeks, 6 runs, 30 -> 70 km",
+      "output": [
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 1, "weeklyKm": 30},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 2, "weeklyKm": 30},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 3, "weeklyKm": 30},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 4, "weeklyKm": 39.6},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 5, "weeklyKm": 39.6},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 6, "weeklyKm": 39.6},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 7, "weeklyKm": 46},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 8, "weeklyKm": 46},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 9, "weeklyKm": 46},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 10, "weeklyKm": 55.6},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 11, "weeklyKm": 55.6},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 12, "weeklyKm": 55.6},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 13, "weeklyKm": 65.2},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 14, "weeklyKm": 65.2},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 15, "weeklyKm": 65.2},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 16, "weeklyKm": 70},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 17, "weeklyKm": 70},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 18, "weeklyKm": 70}
+      ]
+    },
+    {
+      "fn": "seasonSkeleton",
+      "input": {
+        "opts": {"peakKm": 120, "runsPerWeek": 10, "skipPhaseI": true, "startKm": 40},
+        "weeks": 20
+      },
+      "name": "skip phase I: cap at start + 16",
+      "output": [
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 1, "weeklyKm": 40},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 2, "weeklyKm": 40},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 3, "weeklyKm": 40},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 4, "weeklyKm": 56},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 5, "weeklyKm": 56},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 6, "weeklyKm": 56},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 7, "weeklyKm": 56},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 8, "weeklyKm": 56},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 9, "weeklyKm": 72},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 10, "weeklyKm": 72},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 11, "weeklyKm": 72},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 12, "weeklyKm": 88},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 13, "weeklyKm": 88},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 14, "weeklyKm": 88},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 15, "weeklyKm": 104},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 16, "weeklyKm": 104},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 17, "weeklyKm": 104},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 18, "weeklyKm": 120},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 19, "weeklyKm": 120},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 20, "weeklyKm": 120}
+      ]
+    },
+    {
+      "fn": "seasonSkeleton",
+      "input": {
+        "opts": {"holdWeeks": 4, "peakKm": 60, "runsPerWeek": 4, "startKm": 25},
+        "weeks": 12
+      },
+      "name": "4-week holds",
+      "output": [
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 1, "weeklyKm": 25},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 2, "weeklyKm": 25},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 3, "weeklyKm": 25},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 4, "weeklyKm": 25},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 5, "weeklyKm": 31.4},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 6, "weeklyKm": 31.4},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 7, "weeklyKm": 31.4},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 8, "weeklyKm": 31.4},
+        {"danielsPhase": "III", "phase": "build", "weekNumber": 9, "weeklyKm": 37.8},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 10, "weeklyKm": 37.8},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 11, "weeklyKm": 37.8},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 12, "weeklyKm": 37.8}
+      ]
+    },
+    {
+      "fn": "seasonSkeleton",
+      "input": {
+        "opts": {"peakKm": 40, "returningFromBreak": true, "runsPerWeek": 3, "startKm": 15},
+        "weeks": 10
+      },
+      "name": "after a break",
+      "output": [
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 1, "weeklyKm": 15},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 2, "weeklyKm": 15},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 3, "weeklyKm": 15},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 4, "weeklyKm": 19.8},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 5, "weeklyKm": 19.8},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 6, "weeklyKm": 19.8},
+        {"danielsPhase": "II", "phase": "build", "weekNumber": 7, "weeklyKm": 24.6},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 8, "weeklyKm": 24.6},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 9, "weeklyKm": 24.6},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 10, "weeklyKm": 29.4}
+      ]
+    },
+    {
+      "fn": "seasonSkeleton",
+      "input": {
+        "opts": {"peakKm": 80, "runsPerWeek": 6, "startKm": 90},
+        "weeks": 6
+      },
+      "name": "start above peak",
+      "output": [
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 1, "weeklyKm": 80},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 2, "weeklyKm": 80},
+        {"danielsPhase": "I", "phase": "base", "weekNumber": 3, "weeklyKm": 80},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 4, "weeklyKm": 80},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 5, "weeklyKm": 80},
+        {"danielsPhase": "IV", "phase": "peak", "weekNumber": 6, "weeklyKm": 80}
+      ]
+    }
+  ],
+  "meta": {
+    "caseCount": 73,
+    "description": "Season skeleton: Daniels' phases I-IV allocation (DRF4 ch. 10, Figure 10.2), skip rules, the legacy phase mapping and stepwise weekly mileage (DRF4 ch. 4, 13, 16) (PLAN-020).",
+    "formatVersion": 1,
+    "functions": {
+      "DANIELS_PRIORITY": "packages/core/src/coach/season.ts",
+      "allocateDanielsPhases": "packages/core/src/coach/season.ts",
+      "danielsEntryOptions": "packages/core/src/coach/season.ts",
+      "danielsToPlanPhase": "packages/core/src/coach/season.ts",
+      "marathonWeeklyKmRange": "packages/core/src/coach/season.ts",
+      "mileageStepKm": "packages/core/src/coach/season.ts",
+      "phaseIICapKm": "packages/core/src/coach/season.ts",
+      "progressWeeklyKm": "packages/core/src/coach/season.ts",
+      "seasonSkeleton": "packages/core/src/coach/season.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["allocateDanielsPhases: walk DANIELS_PRIORITY (index i = priority i + 1), skipping the boxes of excluded phases (I when skipPhaseI; I and II when startAtIII), until N weeks are assigned; extra weeks go to the first phase used (I, II or III). returningFromBreak wins over both skips and then turns the last-assigned non-I weeks into I until phase I has min(N, 4). weeks = counts expanded in order I, II, III, IV.", "danielsEntryOptions: breakWeeks >= 4 -> { returningFromBreak: true }; else skipPhaseI = weeksOfRegularRunning >= 6, startAtIII = skipPhaseI && demandingWeeks >= 3.", "danielsToPlanPhase: role taper -> taper, role recovery -> recovery, else I base, II build, III build, IV peak.", "mileageStepKm = toFixed(1) of min(16, 1.6 * runsPerWeek); runsPerWeek is an integer in [1, 14].", "progressWeeklyKm: hold in [3, 4] (default 3). held = history has >= hold weeks and each of the last hold weeks is within 0.5 * step of the latest. next = held ? min(last hold weeks) + step : latest; output toFixed(1) of min(peakKm, next).", "phaseIICapKm = toFixed(1) of min(last 3 phase I weeks) + 16; no phase I weeks -> null.", "marathonWeeklyKmRange = toFixed(1) of 0.8 and 1.0 * peakKm.", "seasonSkeleton: week 1 = toFixed(1) of min(peakKm, startKm); later weeks = progressWeeklyKm of all earlier weeks; a phase II week is then min(km, phaseIICapKm(phase I weeks so far) ?? toFixed(1) of startKm + 16). phase = danielsToPlanPhase(danielsPhase)."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
