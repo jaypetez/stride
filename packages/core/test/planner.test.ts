@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   alignToRace,
+  applyHeatToWorkout,
   buildPlanSkeleton,
   generatePlan,
   makeSession,
@@ -19,11 +20,13 @@ import {
   repairPlan,
   rescaleSession,
   resolveRaceDistanceM,
+  sessionTotals,
   thresholdFromSession,
   validatePlan,
+  withSteps,
 } from '../src/coach/index';
 import { DEMO_PROFILE } from '../src/fixtures';
-import { addDays } from '../src/science/index';
+import { addDays, heatAdjustmentPct, thresholdSpeedFromVdot } from '../src/science/index';
 
 const THRESHOLD = 3.33;
 
@@ -644,5 +647,108 @@ describe('repairPlan on a valid skeleton', () => {
   it('is a no-op for validity', () => {
     const plan = skeleton(16);
     expect(validatePlan(repairPlan(plan).plan).valid).toBe(true);
+  });
+});
+
+describe('PLAN-010 — explicit pace anchors (thresholdSpeedMps / vdot)', () => {
+  // A session paced from Daniels tables: its target pace is NOT threshold ×
+  // paceIf, so inverting the pace would recover the wrong anchor.
+  const FAST = 4.0;
+  const anchored = (type: 'threshold' | 'interval' | 'easy', min: number): WorkoutSuggestion => ({
+    ...makeSession(type, min, FAST),
+    targetPaceSecPerKm: 241,
+    thresholdSpeedMps: FAST,
+  });
+
+  it('thresholdFromSession prefers thresholdSpeedMps, then vdot, then the legacy inversion', () => {
+    const legacy = makeSession('threshold', 50, FAST);
+    expect(thresholdFromSession(anchored('threshold', 50))).toBe(FAST);
+    const { thresholdSpeedMps: _t, ...vdotOnly } = { ...anchored('threshold', 50), vdot: 50 };
+    expect(thresholdFromSession(vdotOnly)).toBeCloseTo(thresholdSpeedFromVdot(50), 12);
+    expect(thresholdFromSession({ ...anchored('threshold', 50), vdot: 30 })).toBe(FAST);
+    // Legacy: exactly the old formula.
+    expect(thresholdFromSession(legacy)).toBe(1000 / (legacy.targetPaceSecPerKm ?? 0) / 0.97);
+    expect(legacy.thresholdSpeedMps).toBeUndefined();
+  });
+
+  it('round-trips through repairPlan: the downgraded day is paced from, and keeps, the anchor', () => {
+    const plan: TrainingPlan = {
+      id: 'p',
+      createdAt: '2026-07-09T00:00:00Z',
+      goal: { distance: '10k' },
+      startDate: '2026-07-13',
+      weeks: [
+        {
+          weekNumber: 1,
+          phase: 'build',
+          focus: 'x',
+          days: [
+            { day: 1, sessions: [makeSession('rest', 0, FAST)] },
+            { day: 2, sessions: [anchored('threshold', 50)] },
+            { day: 3, sessions: [anchored('interval', 50)] },
+            { day: 4, sessions: [makeSession('rest', 0, FAST)] },
+            { day: 5, sessions: [makeSession('easy', 40, FAST)] },
+            { day: 6, sessions: [makeSession('easy', 40, FAST)] },
+            { day: 7, sessions: [makeSession('rest', 0, FAST)] },
+          ],
+        },
+      ],
+    };
+    const repaired = repairPlan(plan);
+    const day3 = repaired.plan.weeks[0].days.find((d) => d.day === 3)?.sessions[0];
+    expect(day3?.type).toBe('easy');
+    expect(day3?.thresholdSpeedMps).toBe(FAST);
+    expect(day3?.targetPaceSecPerKm).toBe(makeSession('easy', 50, FAST).targetPaceSecPerKm);
+    expect(TrainingPlan.parse(repaired.plan)).toEqual(repaired.plan);
+  });
+
+  it('rescaleSession keeps the anchors and drops steps that no longer fit', () => {
+    const s: WorkoutSuggestion = {
+      ...anchored('threshold', 50),
+      vdot: 50,
+      steps: [{ kind: 'work', intensity: 'T', durationSec: 1200 }],
+    };
+    const r = rescaleSession(s, 30);
+    expect(r.thresholdSpeedMps).toBe(FAST);
+    expect(r.vdot).toBe(50);
+    expect(r.steps).toBeUndefined();
+    expect(r.targetPaceSecPerKm).toBe(makeSession('threshold', 30, FAST).targetPaceSecPerKm);
+  });
+
+  it('round-trips through applyHeatToWorkout (warm and too hot)', () => {
+    const s = anchored('threshold', 50);
+    const w = applyHeatToWorkout(s, heatAdjustmentPct(30, 20));
+    expect(w.thresholdSpeedMps).toBe(FAST);
+    // The slowed pace does not leak into the anchor.
+    expect(thresholdFromSession(w)).toBe(FAST);
+    const h = applyHeatToWorkout(s, heatAdjustmentPct(40, 30));
+    expect(h.type).toBe('easy');
+    expect(h.thresholdSpeedMps).toBe(FAST);
+    expect(h.heat?.basePaceSecPerKm).toBe(makeSession('easy', 30, FAST).targetPaceSecPerKm);
+    expect(WorkoutSuggestion.parse(h)).toEqual(h);
+  });
+
+  it('heat with steps slows every pace band and keeps targets equal to the step totals', () => {
+    const band = (fastSecPerKm: number, slowSecPerKm: number) => ({ fastSecPerKm, slowSecPerKm });
+    const s = withSteps(anchored('threshold', 50), [
+      { kind: 'warmup', intensity: 'E', durationSec: 600, paceRange: band(330, 360) },
+      {
+        repeat: 3,
+        steps: [
+          { kind: 'work', intensity: 'T', durationSec: 480, paceRange: band(250, 254) },
+          { kind: 'recovery', intensity: 'jog', durationSec: 90 },
+        ],
+      },
+      { kind: 'cooldown', intensity: 'E', distanceM: 2000, paceRange: band(330, 360) },
+    ]);
+    const w = applyHeatToWorkout(s, heatAdjustmentPct(30, 20));
+    const totals = sessionTotals(w.steps ?? []);
+    expect(w.targetDistanceM).toBe(totals.distanceM);
+    expect(w.targetDurationSec).toBe(totals.durationSec);
+    expect(w.targetDistanceM ?? 0).toBeLessThan(s.targetDistanceM ?? 0);
+    expect(WorkoutSuggestion.parse(w)).toEqual(w);
+    const hot = applyHeatToWorkout({ ...s, type: 'easy' }, heatAdjustmentPct(40, 30));
+    expect(hot.steps).toBeUndefined();
+    expect(hot.targetDistanceM).toBeUndefined();
   });
 });

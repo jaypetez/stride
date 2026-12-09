@@ -10,7 +10,9 @@ import type {
   PlanPhase,
   PlanWeek,
   RaceGoal,
+  SimpleStep,
   TrainingPlan,
+  WorkoutStep,
   WorkoutSuggestion,
   WorkoutType,
 } from '@stride/schemas';
@@ -24,6 +26,7 @@ import {
   thresholdSpeedFromVdot,
   toDateKey,
 } from '../science/index';
+import { withSteps } from './steps';
 
 const DEFAULT_THRESHOLD_MPS = 3.0; // ~5:33/km, a conservative default
 
@@ -134,16 +137,39 @@ export function makeSession(
 }
 
 /**
- * Recover the athlete's threshold speed (m/s) from a session's own target pace,
- * inverting the `paceIf` scaling `makeSession` applied. Falls back to the
- * conservative default when the session carries no usable pace. Used to keep
- * every derived number computed in code when re-deriving a session.
+ * Recover the athlete's threshold speed (m/s) for a session. An explicit
+ * `thresholdSpeedMps` wins, then `vdot` (via `thresholdSpeedFromVdot`)
+ * (PLAN-010); a legacy session without either inverts the `paceIf` scaling
+ * `makeSession` applied to its own target pace. Falls back to the conservative
+ * default when the session carries no usable pace. Used to keep every derived
+ * number computed in code when re-deriving a session.
  */
 export function thresholdFromSession(session: WorkoutSuggestion): number {
+  if (session.thresholdSpeedMps !== undefined && session.thresholdSpeedMps > 0) {
+    return session.thresholdSpeedMps;
+  }
+  if (session.vdot !== undefined && session.vdot > 0) return thresholdSpeedFromVdot(session.vdot);
   const it = INTENSITY[session.type];
   return session.targetPaceSecPerKm && it.paceIf > 0
     ? 1000 / session.targetPaceSecPerKm / it.paceIf
     : DEFAULT_THRESHOLD_MPS;
+}
+
+/**
+ * Copy a session's explicit pace anchors (`vdot`, `thresholdSpeedMps`, PLAN-010)
+ * onto a session re-derived from it, so a repaired, readiness-swapped or
+ * heat-swapped session keeps the anchor it was paced from. Anchors absent on
+ * `from` are not added, so legacy sessions are unchanged.
+ */
+export function carryPaceAnchors(
+  from: WorkoutSuggestion,
+  to: WorkoutSuggestion,
+): WorkoutSuggestion {
+  return {
+    ...to,
+    ...(from.vdot !== undefined ? { vdot: from.vdot } : {}),
+    ...(from.thresholdSpeedMps !== undefined ? { thresholdSpeedMps: from.thresholdSpeedMps } : {}),
+  };
 }
 
 /**
@@ -156,10 +182,15 @@ export function thresholdFromSession(session: WorkoutSuggestion): number {
 export function rescaleSession(session: WorkoutSuggestion, durationMin: number): WorkoutSuggestion {
   if (session.type === 'rest') return session;
   const threshold = thresholdFromSession(session);
-  return makeSession(session.type, durationMin, threshold, {
-    date: session.date,
-    rationale: session.rationale,
-  });
+  // The rebuilt session has no `steps` (its structure no longer fits the new
+  // duration) but keeps its explicit pace anchors.
+  return carryPaceAnchors(
+    session,
+    makeSession(session.type, durationMin, threshold, {
+      date: session.date,
+      rationale: session.rationale,
+    }),
+  );
 }
 
 function describeType(type: WorkoutType, durationMin: number): string {
@@ -282,12 +313,16 @@ export function applyHeatToWorkout(
   }
   if (heat.notRecommended) {
     const base = isHardOrLong(suggestion.type)
-      ? makeSession('easy', HEAT_EASY_FALLBACK_MIN, thresholdFromSession(suggestion), {
-          date: suggestion.date,
-          rationale: `Temperature + dew point is ${heat.sumF}°F (above ${HEAT_NOT_RECOMMENDED_ABOVE_F}°F), so hard running is not recommended: today's ${suggestion.type} session was swapped for a short easy run by effort.`,
-        })
+      ? carryPaceAnchors(
+          suggestion,
+          makeSession('easy', HEAT_EASY_FALLBACK_MIN, thresholdFromSession(suggestion), {
+            date: suggestion.date,
+            rationale: `Temperature + dew point is ${heat.sumF}°F (above ${HEAT_NOT_RECOMMENDED_ABOVE_F}°F), so hard running is not recommended: today's ${suggestion.type} session was swapped for a short easy run by effort.`,
+          }),
+        )
       : suggestion;
-    const { targetPaceSecPerKm, targetDistanceM: _distance, ...rest } = base;
+    // Run by effort: no pace, no distance and no paced structure.
+    const { targetPaceSecPerKm, targetDistanceM: _distance, steps: _steps, ...rest } = base;
     return {
       ...rest,
       description: `${base.description} Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.`,
@@ -306,10 +341,34 @@ export function applyHeatToWorkout(
     targetPaceSecPerKm: pace,
     heat: { ...heat, basePaceSecPerKm: basePace },
   };
+  if (suggestion.steps) {
+    // PLAN-010: slow every step's pace band by the same percent and keep the
+    // targets equal to the step totals.
+    return withSteps(out, heatAdjustSteps(suggestion.steps, pct));
+  }
   if (suggestion.targetDurationSec !== undefined) {
     out.targetDistanceM = Math.round((suggestion.targetDurationSec * 1000) / pace);
   }
   return out;
+}
+
+/**
+ * Slow each step's pace band by `pct` (`round(x * (1 + pct/100))`). A
+ * time-based step keeps its time (its distance shrinks via the slower
+ * midpoint); a distance-based step keeps its distance.
+ */
+function heatAdjustSteps(steps: readonly WorkoutStep[], pct: number): WorkoutStep[] {
+  const slow = (s: SimpleStep): SimpleStep =>
+    s.paceRange
+      ? {
+          ...s,
+          paceRange: {
+            fastSecPerKm: Math.round(s.paceRange.fastSecPerKm * (1 + pct / 100)),
+            slowSecPerKm: Math.round(s.paceRange.slowSecPerKm * (1 + pct / 100)),
+          },
+        }
+      : s;
+  return steps.map((s) => ('repeat' in s ? { ...s, steps: s.steps.map(slow) } : slow(s)));
 }
 
 function impliedIntensity(tss: number, durationSec: number): number {

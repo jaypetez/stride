@@ -12,6 +12,7 @@ import type {
 } from '@stride/schemas';
 import { addDays, buildPmcSeries, ctlRampCap, isLowReadiness } from '../science/index';
 import {
+  carryPaceAnchors,
   isHardOrLong,
   makeSession,
   QUALITY_TYPES,
@@ -272,12 +273,23 @@ function downgradeToEasy(day: PlanDay): PlanDay {
   return {
     ...day,
     sessions: [
-      makeSession('easy', dur, threshold ?? 3.0, {
-        date: day.date,
-        rationale: 'Downgraded to easy to keep ~48h between quality sessions.',
-      }),
+      carryAnchorsFrom(
+        hard,
+        makeSession('easy', dur, threshold ?? 3.0, {
+          date: day.date,
+          rationale: 'Downgraded to easy to keep ~48h between quality sessions.',
+        }),
+      ),
     ],
   };
+}
+
+/** {@link carryPaceAnchors} when there is a source session. */
+function carryAnchorsFrom(
+  from: WorkoutSuggestion | undefined,
+  to: WorkoutSuggestion,
+): WorkoutSuggestion {
+  return from ? carryPaceAnchors(from, to) : to;
 }
 
 /** Deep-clone the plan's weeks/days/sessions so repair never mutates the input. */
@@ -530,10 +542,13 @@ export function enforceNextWorkoutReadiness(
   readiness: Readiness | undefined | null,
 ): WorkoutSuggestion {
   if (validateNextWorkout(suggestion, readiness).length === 0) return suggestion;
-  return makeSession('easy', 40, thresholdFromSession(suggestion), {
-    date: suggestion.date,
-    rationale: `Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type} session was swapped for an easy run.`,
-  });
+  return carryPaceAnchors(
+    suggestion,
+    makeSession('easy', 40, thresholdFromSession(suggestion), {
+      date: suggestion.date,
+      rationale: `Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type} session was swapped for an easy run.`,
+    }),
+  );
 }
 
 // --- Next-workout heat guardrail (RACE-022) ---

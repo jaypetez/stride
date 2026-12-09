@@ -34,6 +34,18 @@ export type LoadMethod = z.infer<typeof LoadMethod>;
 export const IntensityLabel = z.enum(['E', 'M', 'T', 'I', 'R']);
 export type IntensityLabel = z.infer<typeof IntensityLabel>;
 
+/**
+ * Intensity of one structured workout step (PLAN-010): the Daniels paces plus
+ * the recovery modes. Separate from {@link IntensityLabel}, which feeds stored
+ * plans, the LLM structured-output schema and Android and must not change.
+ */
+export const StepIntensity = z.enum(['E', 'M', 'T', 'I', 'R', 'jog', 'walk', 'rest']);
+export type StepIntensity = z.infer<typeof StepIntensity>;
+
+/** The role of one structured workout step (PLAN-010). */
+export const StepKind = z.enum(['warmup', 'work', 'recovery', 'cooldown', 'steady']);
+export type StepKind = z.infer<typeof StepKind>;
+
 export const WorkoutType = z.enum([
   'easy',
   'long',

@@ -40,6 +40,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `calendar.json` | `calendarHeatmap`, `streaks` (RACE-020; ported to Kotlin in `android/core/science/.../calendar/Calendar.kt`) |
 | `season.json` | `DANIELS_PRIORITY`, `allocateDanielsPhases`, `danielsEntryOptions`, `danielsToPlanPhase`, `mileageStepKm`, `progressWeeklyKm`, `phaseIICapKm`, `marathonWeeklyKmRange`, `seasonSkeleton` (PLAN-020; not ported to Kotlin yet, so the Android parity test does not read it) |
 | `daniels-paces.json` | `velocityAtVo2`, `danielsPaces` (PLAN-001; not ported to Kotlin yet, so the Android parity test does not read it) |
+| `steps.json` | `flattenSteps`, `sessionTotals`, `describeSteps`, `danielsPoints`, `withSteps`, `thresholdFromSession` (explicit anchors), `applyHeatToWorkout` (with steps) (PLAN-010; not ported to Kotlin yet) |
 
 ## Format
 

@@ -31,6 +31,7 @@ import {
   makeSession,
   proposeNextWorkout,
   resolveRaceDistanceM,
+  thresholdFromSession,
 } from '../packages/core/src/coach/planner.ts';
 import {
   classifierWarnings,
@@ -51,6 +52,13 @@ import {
   progressWeeklyKm,
   seasonSkeleton,
 } from '../packages/core/src/coach/season.ts';
+import {
+  danielsPoints,
+  describeSteps,
+  flattenSteps,
+  sessionTotals,
+  withSteps,
+} from '../packages/core/src/coach/steps.ts';
 import {
   DEMO_PROFILE,
   demoActivity,
@@ -140,6 +148,7 @@ import {
   type RaceResult,
   type TrainingPlan,
   type WellnessDay,
+  type WorkoutStep,
   type WorkoutSuggestion,
   type WorkoutType,
 } from '../packages/schemas/src/index.ts';
@@ -3411,6 +3420,151 @@ function danielsPacesFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// steps.json (PLAN-010)
+// ---------------------------------------------------------------------------
+
+function stepsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const band = (fastSecPerKm: number, slowSecPerKm: number) => ({ fastSecPerKm, slowSecPerKm });
+
+  const sessions: Array<[string, WorkoutStep[]]> = [
+    [
+      'classic: 2 km E + 5 × 1 km I w/3 min jg + 2 km E',
+      [
+        { kind: 'warmup', intensity: 'E', distanceM: 2000, paceRange: band(300, 330) },
+        {
+          repeat: 5,
+          steps: [
+            { kind: 'work', intensity: 'I', distanceM: 1000, paceRange: band(240, 244) },
+            { kind: 'recovery', intensity: 'jog', durationSec: 180 },
+          ],
+        },
+        { kind: 'cooldown', intensity: 'E', distanceM: 2000, paceRange: band(300, 330) },
+      ],
+    ],
+    [
+      'cruise intervals by time with odd seconds',
+      [
+        { kind: 'warmup', intensity: 'E', durationSec: 600, paceRange: band(330, 360) },
+        {
+          repeat: 3,
+          steps: [
+            { kind: 'work', intensity: 'T', durationSec: 480, paceRange: band(250, 254) },
+            { kind: 'recovery', intensity: 'jog', durationSec: 90 },
+          ],
+        },
+        { kind: 'cooldown', intensity: 'E', durationSec: 600, paceRange: band(330, 360) },
+      ],
+    ],
+    [
+      'reps, rest between sets, a 2-mile M finish',
+      [
+        { repeat: 8, steps: [{ kind: 'work', intensity: 'R', durationSec: 30 }] },
+        { kind: 'recovery', intensity: 'rest', durationSec: 120 },
+        { kind: 'steady', intensity: 'M', distanceM: 3218.688, paceRange: band(270, 276) },
+      ],
+    ],
+    [
+      'multi-step repeat with a walk recovery, no pace bands',
+      [
+        {
+          repeat: 2,
+          steps: [
+            { kind: 'work', intensity: 'R', distanceM: 400 },
+            { kind: 'work', intensity: 'R', distanceM: 200 },
+            { kind: 'recovery', intensity: 'walk', distanceM: 400 },
+          ],
+        },
+      ],
+    ],
+    [
+      'DRF4 sanity week at VDOT 50: 5.5 h E, 20 min T, 16 min I (~94 points)',
+      [
+        { kind: 'steady', intensity: 'E', durationSec: 19_800 },
+        { repeat: 4, steps: [{ kind: 'work', intensity: 'T', durationSec: 300 }] },
+        { repeat: 4, steps: [{ kind: 'work', intensity: 'I', durationSec: 240 }] },
+      ],
+    ],
+    ['no steps', []],
+  ];
+
+  for (const [name, steps] of sessions) {
+    run(cases, name, 'flattenSteps', { steps }, (i) => flattenSteps(i.steps));
+    run(cases, name, 'sessionTotals', { steps }, (i) => sessionTotals(i.steps));
+    for (const units of ['metric', 'imperial'] as const) {
+      run(cases, `${name} (${units})`, 'describeSteps', { steps, units }, (i) =>
+        describeSteps(i.steps, i.units),
+      );
+    }
+    run(cases, name, 'danielsPoints', { steps }, (i) => danielsPoints(i.steps));
+  }
+
+  const FAST = 4.0;
+  const classic = sessions[0][1];
+  run(
+    cases,
+    'withSteps: targets become the step totals',
+    'withSteps',
+    { session: makeSession('interval', 50, FAST), steps: classic },
+    (i) => withSteps(i.session, i.steps),
+  );
+
+  // A Daniels-paced session: its pace is not threshold × paceIf.
+  const anchored: WorkoutSuggestion = {
+    ...makeSession('threshold', 50, FAST),
+    targetPaceSecPerKm: 241,
+  };
+  const anchorCases: Array<[string, WorkoutSuggestion]> = [
+    ['legacy: inverts the pace', anchored],
+    ['thresholdSpeedMps wins', { ...anchored, thresholdSpeedMps: FAST, vdot: 30 }],
+    ['vdot when no thresholdSpeedMps', { ...anchored, vdot: 50 }],
+    ['no pace, no anchors -> default', { ...makeSession('rest', 0, FAST), type: 'easy' }],
+  ];
+  for (const [name, session] of anchorCases) {
+    run(cases, name, 'thresholdFromSession', { session }, (i) => thresholdFromSession(i.session));
+  }
+
+  const withAnchor = withSteps({ ...anchored, thresholdSpeedMps: FAST }, sessions[1][1]);
+  for (const [label, heat] of [
+    ['warm', heatAdjustmentPct(30, 20)],
+    ['too hot', heatAdjustmentPct(40, 30)],
+  ] as const) {
+    run(
+      cases,
+      `structured threshold session with an anchor, ${label}`,
+      'applyHeatToWorkout',
+      { suggestion: withAnchor, heat },
+      (i) => applyHeatToWorkout(i.suggestion, i.heat),
+    );
+  }
+
+  return {
+    file: 'steps.json',
+    description:
+      'Structured workout steps: flattening, totals, Daniels notation, Daniels points, explicit pace anchors and heat on structured sessions (PLAN-010; not ported to Kotlin yet).',
+    functions: {
+      flattenSteps: 'packages/core/src/coach/steps.ts',
+      sessionTotals: 'packages/core/src/coach/steps.ts',
+      describeSteps: 'packages/core/src/coach/steps.ts',
+      danielsPoints: 'packages/core/src/coach/steps.ts',
+      withSteps: 'packages/core/src/coach/steps.ts',
+      thresholdFromSession: 'packages/core/src/coach/planner.ts',
+      applyHeatToWorkout: 'packages/core/src/coach/planner.ts (with steps)',
+    },
+    notes: [
+      'flattenSteps: a repeat block contributes its steps `repeat` times, in order.',
+      'sessionTotals: per leaf step, mid = (fast + slow) / 2 s/km when paceRange is set. distanceM = given, else round(durationSec * 1000 / mid), else 0; durationSec = given, else round(distanceM * mid / 1000), else 0. Totals and byIntensity (every StepIntensity key present) sum the rounded per-step values.',
+      'describeSteps: leaf = amount + " " + label (E M T I R, jog -> jg, walk, rest). Amount is the distance when given (metric: < 1000 m -> "<round(m)> m", else km; imperial: < 1609.344 m -> metres, else mi; up to 2 decimals via Number(x.toFixed(2))), else the time (< 60 s -> "N s", whole minutes -> "N min", else "M:SS min"). Parts join with " + ", except a kind=recovery part, which joins with " w/". A repeat is "N × inner"; the inner is parenthesised unless it is one step or one step followed by a recovery.',
+      'danielsPoints: sum over intensities of (byIntensity.durationSec / 60) * points-per-minute (E 0.2, M 0.4, T 0.6, I 1.0, R 1.5, jog 0.2, walk 0, rest 0; DRF4 Figure 4.5 also lists 10K 0.8 and FR 2.0), Number(toFixed(1)).',
+      'withSteps: the session with steps set and targetDistanceM/targetDurationSec = sessionTotals(steps).',
+      'thresholdFromSession: thresholdSpeedMps when > 0, else thresholdSpeedFromVdot(vdot) when vdot > 0, else the legacy 1000 / targetPaceSecPerKm / paceIf(type), else 3.0.',
+      'applyHeatToWorkout with steps: warm -> every paceRange bound becomes round(x * (1 + pct/100)) and the targets are recomputed with withSteps (targetPaceSecPerKm is still round(base * (1 + pct/100))). notRecommended -> as heat.json, steps are removed too; vdot/thresholdSpeedMps are carried onto the swapped easy session.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3436,6 +3590,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     calendarFile(now),
     seasonFile(),
     danielsPacesFile(),
+    stepsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
