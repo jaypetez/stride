@@ -48,6 +48,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `matching.json` | `intensityLevelOf`, `plannedIntensityLevel`, `activityIntensityLevel`, `coverageRatio`, `planSessions`, `matchActivityToSession`, `matchPlan`, `summarizeProgress` (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet, so the Android parity test does not read it) |
 | `daniels-guardrail.json` | `LOAD_GUARDRAIL_POLICY`, `singleRunLimitM`, `singleRunSpikes`, `sessionHardZone`, `weekZoneTimeSec`, `validateDanielsLoad` (PLAN-013); `DANIELS_CAP_POLICY`, `danielsVolumeCaps`, `sessionWorkVolume`, `sessionCapFindings`, `trimSessionToCaps`, `validateDanielsCaps` (PLAN-012: Daniels per-session intensity caps); `validatePlan` and `repairPlan` (on `methodology: "daniels"` plans). Not ported to Kotlin yet, so the Android parity test does not read it |
 | `plan-visuals.json` | `workoutGlyph`, `seasonStrip`, `weekIntensityVsCaps`, `paceLadder`, `planA11ySummary` (PLAN-040: view-model data for the "Lanes and splits" plan views; a representative set of glyphs, a 17-week strip, caps bars, pace ladders and summary sentences). Not ported to Kotlin yet, so the Android parity test does not read it |
+| `taper.json` | `taperDistanceClass`, `taperLengthDays`, `taperWeekCuts`, `raceWeek`, `goalRaceSession`, `cutQualitySession`, `applyTaper`, `taperSummaryOf`, `validateTaper`, `validateDanielsTaper` (PLAN-022; not ported to Kotlin yet, so the Android parity test does not read it) |
 
 ## Format
 

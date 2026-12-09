@@ -29,6 +29,7 @@ import {
   DANIELS_CAP_POLICY,
   danielsVolumeCaps,
   LOAD_GUARDRAIL_POLICY,
+  repairDanielsCaps,
   sessionCapFindings,
   sessionHardZone,
   sessionWorkVolume,
@@ -39,6 +40,7 @@ import {
   validateDanielsLoad,
   weekZoneTimeSec,
 } from '../packages/core/src/coach/guardrail-daniels.ts';
+import { validateDanielsTaper, validateTaper } from '../packages/core/src/coach/guardrail-taper.ts';
 import {
   activityIntensityLevel,
   coverageRatio,
@@ -90,6 +92,20 @@ import {
   sessionTotals,
   withSteps,
 } from '../packages/core/src/coach/steps.ts';
+import {
+  applyTaper,
+  cutQualitySession,
+  goalRaceSession,
+  raceWeek,
+  TAPER_REFERENCE_WEEKS,
+  type TaperSummary,
+  type TaperSummaryWeek,
+  taperDistanceClass,
+  taperLengthDays,
+  taperSummaryOf,
+  taperWeekCuts,
+} from '../packages/core/src/coach/taper.ts';
+import { weekTemplate } from '../packages/core/src/coach/week-template.ts';
 import {
   breaksBoutLimit,
   DANIELS_WORKOUT_IDS,
@@ -207,10 +223,12 @@ import {
   type DailyLoad,
   type DanielsPhase,
   type FitnessSeed,
+  type PlanDay,
   type PlanPhase,
   type PlanProgress,
   type PlanProgressOverride,
   type PlanWeek,
+  type RaceDistance,
   RaceGoal,
   type RaceOverride,
   type RaceResult,
@@ -4168,6 +4186,388 @@ function workoutsFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// taper.json (PLAN-022)
+// ---------------------------------------------------------------------------
+
+/**
+ * A training block for the taper cases: Daniels phases, `weekTemplate` days,
+ * E days and long runs that grow 10% every 3 weeks (the long run held to 40%
+ * of the week), a recovery week every 4th week before the last 3, and Q slots
+ * filled with legacy sessions (library steps are pinned by cutQualitySession),
+ * then held to Daniels' caps (repairDanielsCaps on a Daniels plan).
+ */
+function taperBlock(o: {
+  weeks: number;
+  distance: RaceDistance;
+  vdot: number;
+  runDaysPerWeek?: number;
+  easyMin?: number;
+  longMin?: number;
+}): PlanWeek[] {
+  const threshold = thresholdSpeedFromVdot(o.vdot);
+  const qType: Record<string, WorkoutType> = {
+    Q1: 'threshold',
+    Q2: 'interval',
+    Q3: 'repetition',
+  };
+  const weeks: PlanWeek[] = allocateDanielsPhases(o.weeks).weeks.map((danielsPhase, i) => {
+    const w = i + 1;
+    const step = 1 + 0.1 * Math.floor(i / 3);
+    const recovery = w % 4 === 0 && w <= o.weeks - 3;
+    const scale = recovery ? 0.65 : 1;
+    const t = weekTemplate({ runDaysPerWeek: o.runDaysPerWeek ?? 5 }, danielsPhase, o.distance);
+    const days: PlanDay[] = t.days.map((d) => {
+      const date = addDays('2027-01-04', i * 7 + d.day - 1);
+      // Rest days carry no session (smaller golden; the taper ignores them).
+      if (d.slot === 'L' || d.slot === 'rest') return { day: d.day, date, sessions: [] };
+      const s =
+        d.slot === 'E' || d.slot === 'E+strides'
+          ? makeSession('easy', (o.easyMin ?? 40) * step * scale, threshold, { date })
+          : makeSession(qType[d.slot] as WorkoutType, 50 * scale, threshold, { date });
+      return { day: d.day, date, sessions: [s] };
+    });
+    const otherMin = days.reduce((a, d) => a + (d.sessions[0]?.targetDurationSec ?? 0) / 60, 0);
+    const longMin = Math.min(140, (o.longMin ?? 70) * step * scale, (0.4 / 0.6) * otherMin);
+    for (const d of days) {
+      if (t.days.find((x) => x.day === d.day)?.slot === 'L') {
+        d.sessions.push(makeSession('long', longMin, threshold, { date: d.date }));
+      }
+    }
+    return {
+      weekNumber: w,
+      phase: recovery ? 'recovery' : danielsToPlanPhase(danielsPhase),
+      danielsPhase,
+      focus: `Block week ${w}`,
+      days,
+    };
+  });
+  // Held to Daniels' caps, as the Daniels planner's blocks are.
+  return repairDanielsCaps({
+    id: 'block',
+    createdAt: '2026-12-09T00:00:00Z',
+    methodology: 'daniels',
+    goal: { distance: o.distance },
+    startDate: '2027-01-04',
+    weeks,
+  }).plan.weeks;
+}
+
+const TAPER_PROSE = new Set(['description', 'rationale', 'title', 'focus']);
+const TAPER_DROPPED = new Set(['targetHrZone', 'source', 'date']);
+
+/**
+ * The taper golden pins numbers, not prose: every `description`,
+ * `rationale`, `title` and `focus` is blanked, and `targetHrZone`, `source`
+ * and dates are dropped (all optional; no taper number reads them; race-day
+ * dates are pinned by the goalRaceSession cases).
+ */
+function noProse<T>(x: T): T {
+  return JSON.parse(
+    JSON.stringify(x, (k, v) => (TAPER_PROSE.has(k) ? '' : TAPER_DROPPED.has(k) ? undefined : v)),
+  ) as T;
+}
+
+/**
+ * applyTaper output as pinned: the summary, and per week its totals and one
+ * row per session, [day, type, label, targetDistanceM, targetDurationSec,
+ * targetPaceSecPerKm, targetTss] (null when absent), plus the steps of
+ * sessions that have them. raceWeek is pinned by its own cases.
+ */
+function taperProjection(r: ReturnType<typeof applyTaper>) {
+  return {
+    summary: r.summary,
+    weeks: r.weeks.map((w) => ({
+      ...taperRows([w])[0],
+      targetDistanceKm: w.targetDistanceKm,
+      targetTss: w.targetTss,
+      steps: w.days.flatMap((d) =>
+        d.sessions.flatMap((x) => (x.steps ? [{ day: d.day, steps: x.steps }] : [])),
+      ),
+    })),
+  };
+}
+
+type TaperRow = [
+  number,
+  WorkoutType,
+  string | null,
+  number | null,
+  number | null,
+  number | null,
+  number | null,
+];
+interface TaperRowWeek {
+  weekNumber: number;
+  phase: PlanPhase;
+  danielsPhase: PlanWeek['danielsPhase'] | null;
+  sessions: TaperRow[];
+}
+
+/** Weeks as compact rows: one [day, type, label, m, s, s/km, tss] per session. */
+function taperRows(weeks: readonly PlanWeek[]): TaperRowWeek[] {
+  return weeks.map((w) => ({
+    weekNumber: w.weekNumber,
+    phase: w.phase,
+    danielsPhase: w.danielsPhase ?? null,
+    sessions: w.days.flatMap((d) =>
+      d.sessions.map(
+        (x): TaperRow => [
+          d.day,
+          x.type,
+          x.label ?? null,
+          x.targetDistanceM ?? null,
+          x.targetDurationSec ?? null,
+          x.targetPaceSecPerKm ?? null,
+          x.targetTss ?? null,
+        ],
+      ),
+    ),
+  }));
+}
+
+/** Rebuild PlanWeeks from rows: days 1-7, prose blank, absent fields left out. */
+function fromTaperRows(rows: readonly TaperRowWeek[]): PlanWeek[] {
+  return rows.map((w) => ({
+    weekNumber: w.weekNumber,
+    phase: w.phase,
+    ...(w.danielsPhase ? { danielsPhase: w.danielsPhase } : {}),
+    focus: '',
+    days: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+      day,
+      sessions: w.sessions
+        .filter((r) => r[0] === day)
+        .map(([, type, label, m, sec, pace, tss]) => ({
+          type,
+          ...(label ? { label: label as WorkoutSuggestion['label'] } : {}),
+          title: '',
+          description: '',
+          rationale: '',
+          ...(m !== null ? { targetDistanceM: m } : {}),
+          ...(sec !== null ? { targetDurationSec: sec } : {}),
+          ...(pace !== null ? { targetPaceSecPerKm: pace } : {}),
+          ...(tss !== null ? { targetTss: tss } : {}),
+        })),
+    })),
+  }));
+}
+
+type TaperCase = [
+  string,
+  Parameters<typeof taperBlock>[0],
+  Omit<Parameters<typeof applyTaper>[1], 'blockWeeks'>,
+];
+
+function taperFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+
+  const distances: Array<RaceDistance | number> = [
+    '5k',
+    '10k',
+    'half',
+    'marathon',
+    'custom',
+    8000,
+    15_000,
+    25_000,
+    42_195,
+  ];
+  for (const distance of distances) {
+    run(cases, `class ${distance}`, 'taperDistanceClass', { distance }, (i) =>
+      taperDistanceClass(i.distance),
+    );
+    for (const blockWeeks of [1, 2, 11, 12, 24]) {
+      run(
+        cases,
+        `${distance}, ${blockWeeks}-week block`,
+        'taperLengthDays',
+        { distance, blockWeeks },
+        (i) => taperLengthDays(i.distance, i.blockWeeks),
+      );
+    }
+  }
+  for (const lengthDays of [1, 3, 7, 10, 14, 21]) {
+    run(cases, `${lengthDays} days`, 'taperWeekCuts', { lengthDays }, (i) =>
+      taperWeekCuts(i.lengthDays),
+    );
+  }
+  for (const distance of ['5k', '10k', 'half', 'marathon'] as const) {
+    for (const importance of ['goal', 'ordinary'] as const) {
+      run(cases, `${distance} ${importance}`, 'raceWeek', { distance, importance }, (i) =>
+        raceWeek(i.distance, i.importance),
+      );
+    }
+  }
+  const races: Array<[string, Parameters<typeof goalRaceSession>[0]]> = [
+    ['10k at goal pace', { distanceM: 10_000, goalTimeSec: 2400, vdot: 50, date: '2027-03-14' }],
+    ['half at the predicted pace', { distanceM: 21_097, vdot: 48, name: 'City Half' }],
+    [
+      'marathon at goal pace (label M)',
+      { distanceM: 42_195, goalTimeSec: 11_400, vdot: 52, marathon: true },
+    ],
+  ];
+  for (const [name, o] of races) {
+    run(cases, name, 'goalRaceSession', { o }, (i) => goalRaceSession(i.o));
+  }
+
+  const quality: Array<[string, WorkoutSuggestion, number]> = [
+    ['T-B1: 5 reps -> 3 (40%)', danielsWorkout('T-B1', { vdot: 50, weeklyKm: 66 }), 0.4],
+    [
+      'T-B3: 3 reps, 50% -> 2 shorter reps',
+      danielsWorkout('T-B3', { vdot: 50, weeklyKm: 90 }),
+      0.5,
+    ],
+    ['I-B2: 5 × 3 min H, 45%', danielsWorkout('I-B2', { vdot: 55, weeklyKm: 60 }), 0.45],
+    ['partial week (17%)', danielsWorkout('T-B3', { vdot: 50, weeklyKm: 90 }), (0.4 * 3) / 7],
+    ['legacy threshold, 50%', makeSession('threshold', 50, 3.6), 0.5],
+  ];
+  for (const [name, session, q] of quality) {
+    run(cases, name, 'cutQualitySession', { session: noProse(session), q }, (i) =>
+      noProse(cutQualitySession(i.session, i.q)),
+    );
+  }
+
+  // One case per distance and taper length (the marathon both sides of the
+  // 12-week cutoff), a low-volume block where the 10-min floors bind, and race
+  // day at goal pace vs the VDOT-predicted pace. Breadth is in the property test.
+  const tapers: TaperCase[] = [
+    [
+      '5k, 8 weeks: 7 days, race at goal pace',
+      { weeks: 8, distance: '5k', vdot: 50 },
+      { distance: '5k', goalTimeSec: 1200 },
+    ],
+    [
+      '10k, 10 weeks: 10 days, 90-min long-run cap, predicted pace',
+      { weeks: 10, distance: '10k', vdot: 55, runDaysPerWeek: 6, easyMin: 65, longMin: 120 },
+      { distance: '10k' },
+    ],
+    [
+      'half, 12 weeks: 14 days, predicted pace',
+      { weeks: 12, distance: 'half', vdot: 50 },
+      { distance: 'half' },
+    ],
+    [
+      'marathon, 11 weeks: 14 days',
+      { weeks: 11, distance: 'marathon', vdot: 45 },
+      { distance: 'marathon' },
+    ],
+    [
+      'marathon, 12 weeks: 21 days, race at goal pace',
+      { weeks: 12, distance: 'marathon', vdot: 50 },
+      { distance: 'marathon', goalTimeSec: 11_700 },
+    ],
+    [
+      'half, 3 runs a week, low volume: the 10-min floors bind',
+      { weeks: 10, distance: 'half', vdot: 35, runDaysPerWeek: 3, easyMin: 25, longMin: 40 },
+      { distance: 'half' },
+    ],
+  ];
+  // Only the reference weeks and the taper weeks go in.
+  const tail = (o: Omit<TaperCase[2], 'blockWeeks'>, weeks: number) =>
+    TAPER_REFERENCE_WEEKS + Math.ceil(taperLengthDays(o.distanceM ?? o.distance, weeks) / 7);
+  for (const [name, block, o] of tapers) {
+    const weeks = taperRows(taperBlock(block).slice(-tail(o, block.weeks)));
+    const options = { ...o, blockWeeks: block.weeks };
+    run(cases, name, 'applyTaper', { weeks, o: options }, (i) =>
+      taperProjection(applyTaper(fromTaperRows(i.weeks), i.o)),
+    );
+  }
+
+  const fiveK = applyTaper(taperBlock({ weeks: 8, distance: '5k', vdot: 50 }).slice(-2), {
+    distance: '5k',
+    blockWeeks: 8,
+  });
+  const fiveKRows = taperRows(fiveK.weeks);
+  run(
+    cases,
+    'tapered 5k, measured back',
+    'taperSummaryOf',
+    { weeks: fiveKRows, o: { distance: '5k' as RaceDistance, blockWeeks: 8 } },
+    (i) => taperSummaryOf(fromTaperRows(i.weeks), i.o),
+  );
+  const s = applyTaper(taperBlock({ weeks: 12, distance: 'half', vdot: 50 }).slice(-4), {
+    distance: 'half',
+    blockWeeks: 12,
+  }).summary;
+  const [w1, w2] = s.weeks as [TaperSummaryWeek, TaperSummaryWeek];
+  const summaries: Array<[string, TaperSummary]> = [
+    ['Daniels half taper passes', s],
+    ['mean cut 29% fails', { ...s, meanCut: 0.29 }],
+    ['mean cut 30% passes', { ...s, meanCut: 0.3 }],
+    ['mean cut 71% fails', { ...s, meanCut: 0.71 }],
+    ['22 days fails', { ...s, lengthDays: 22 }],
+    ['flat second week fails', { ...s, weeks: [w1, { ...w2, volumeKm: w1.volumeKm }] }],
+    ['rebound over the pre-taper week fails', { ...s, preTaperKm: w1.volumeKm - 1 }],
+    ['no taper weeks', { ...s, weeks: [] }],
+  ];
+  for (const [name, t] of summaries) {
+    run(cases, name, 'validateTaper', { t }, (i) => validateTaper(i.t));
+  }
+
+  const fullVolume = taperRows(
+    taperBlock({ weeks: 8, distance: '5k', vdot: 50 })
+      .slice(-2)
+      .map((w, i) => (i >= 1 ? { ...w, phase: 'taper' as const } : w)),
+  );
+  const plans: Array<[string, Omit<TrainingPlan, 'weeks'> & { weeks: TaperRowWeek[] }]> = [
+    [
+      'tapered 5k passes',
+      {
+        id: 'taper-5k',
+        createdAt: '2026-12-09T00:00:00Z',
+        goal: { distance: '5k' },
+        startDate: '2027-01-04',
+        weeks: fiveKRows,
+      },
+    ],
+    [
+      'full-volume "taper" fails',
+      {
+        id: 'taper-flat',
+        createdAt: '2026-12-09T00:00:00Z',
+        goal: { distance: '5k' },
+        startDate: '2027-01-04',
+        weeks: fullVolume,
+      },
+    ],
+  ];
+  for (const [name, p] of plans) {
+    run(cases, name, 'validateDanielsTaper', { plan: p }, (i) =>
+      validateDanielsTaper({ ...i.plan, weeks: fromTaperRows(i.plan.weeks) }),
+    );
+  }
+
+  return {
+    file: 'taper.json',
+    description:
+      'Distance-specific progressive taper and Daniels race week (PLAN-022): Bosquet 2007 volume cuts with intensity kept, DRF4 ch. 13/15/16 race weeks, and the taper guardrail (not ported to Kotlin yet).',
+    functions: {
+      taperDistanceClass: 'packages/core/src/coach/taper.ts',
+      taperLengthDays: 'packages/core/src/coach/taper.ts',
+      taperWeekCuts: 'packages/core/src/coach/taper.ts',
+      raceWeek: 'packages/core/src/coach/taper.ts',
+      goalRaceSession: 'packages/core/src/coach/taper.ts',
+      cutQualitySession: 'packages/core/src/coach/taper.ts',
+      applyTaper: 'packages/core/src/coach/taper.ts',
+      taperSummaryOf: 'packages/core/src/coach/taper.ts',
+      validateTaper: 'packages/core/src/coach/guardrail-taper.ts',
+      validateDanielsTaper: 'packages/core/src/coach/guardrail-taper.ts',
+    },
+    notes: [
+      'Length: 5k 7, 10k 10, half 14 days; marathon 21 when blockWeeks >= 12 else 14; min(that, 21, 7 × blockWeeks). Custom metres: <= 7500 5k, < 15000 10k, <= 30000 half, else marathon; "custom" without metres is 10 km.',
+      'Weekly cuts by taper weeks (ceil(lengthDays / 7)): 1 [0.5], 2 [0.4, 0.6], 3 [0.25, 0.45, 0.6]; a partial first week (taperDays = lengthDays - 7 × (n - 1)) applies weekCut = cut × taperDays / 7 to the whole week.',
+      'Reference volume: mean of the last 2 weeks before the taper whose phase is not recovery/taper (km = sum of targetDistanceM, race excluded); week target = min(reference × (1 - weekCut), previous week × 0.95).',
+      'Taper weeks: quality sessions (tempo/threshold/interval/repetition) lose q = clamp(cut, 0.4, 0.6) × taperDays / 7 of their work (cutQualitySession; stride blocks of R reps <= 30 s are kept); other runs share the remaining budget with one factor in [10 min floor, 1], each run <= 40% of the week minutes, a 5k/10k goal race caps L at 90 min in the last 4 weeks; then if a quality session is > 44% of the week minutes the other runs are water-filled up (each <= that session).; the long run is also held to Daniels long-run cap for the target week (danielsVolumeCaps(targetM).longM, 150 min, 5 m margin). Every taper week (and a week the 90-min cap shortened) then goes through capToDaniels: trimSessionToCaps on each structured session and the long-run cap against the actual week (race included), re-derived up to 12 passes',
+      'Race week (raceWeek days 1-6 out): runs besides the race <= max(3, normal runs), shortest E dropped first; the Q is 2 mi E + reps + 1 mi E (T pace and E range from danielsPaces, whole s/km), reps dropped while its distance > 50% of the target, then E warm-up/cool-down scaled (>= 25%); E days share the budget by their minutes (marathon: factor <= 1), the half L is 2/3 of the longest reference long run (factor 1 unless the 40% share binds), floors 10 min; marathon -7 makes the previous week day 7 an easy run of min(its minutes, 90).',
+      'Race day: makeSession("race", t / 60, distanceM / t) with t = goalTimeSec or predictRaceTimeSec(vdot, distanceM), label removed (M for the marathon), targetDistanceM = round(distanceM), vdot clamped to 20-85, thresholdSpeedMps from vdot.',
+      'meanCut = sum(reference - volume) / (reference × lengthDays / 7). Guardrail errors: daniels.taper_cut (meanCut < 0.30 or > 0.70), daniels.taper_length (> 21 days), daniels.taper_shape (a week not below the one before; the first against the pre-taper week). validateDanielsTaper on a plan with no pre-taper week only checks the length.',
+      'Weeks are given as rows: { weekNumber, phase, danielsPhase, sessions: [[day, type, label, targetDistanceM, targetDurationSec, targetPaceSecPerKm, targetTss]] } (null when absent). The function input is rebuilt from them (fromTaperRows): days 1-7, focus/title/description/rationale "", no dates, absent fields left out. cutQualitySession inputs/outputs blank description, rationale, title and drop targetHrZone, source and date. applyTaper output is projected: { summary, weeks: [{ weekNumber, phase, danielsPhase, targetDistanceKm, targetTss, sessions: [[day, type, label, targetDistanceM, targetDurationSec, targetPaceSecPerKm, targetTss]], steps: [{ day, steps }] }] } (raceWeek is pinned by its own cases). Rest days in the input blocks have no session, and the blocks are held to Daniels caps (repairDanielsCaps on a Daniels plan).',
+      'applyTaper inputs are the last TAPER_REFERENCE_WEEKS (2) + ceil(taper days / 7) weeks of a block built from weekTemplate; blockWeeks is the full block length.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // vdot-resolver.json (PLAN-003)
 // ---------------------------------------------------------------------------
 
@@ -5341,6 +5741,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     danielsGuardrailFile(),
     marathonFile(),
     planVisualsFile(),
+    taperFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
