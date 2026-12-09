@@ -65,6 +65,7 @@ import {
   PR_DISTANCES,
   raceEfforts,
 } from '../packages/core/src/science/best-efforts.ts';
+import { danielsPaces, velocityAtVo2 } from '../packages/core/src/science/daniels.ts';
 import {
   addDays,
   aerobicDecoupling,
@@ -3364,6 +3365,52 @@ function seasonFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// daniels-paces.json (PLAN-001)
+// ---------------------------------------------------------------------------
+
+function danielsPacesFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  for (const vo2 of [12.6, 26.4, 44, 49, 74.8]) {
+    run(cases, `vo2 ${vo2}`, 'velocityAtVo2', { vo2 }, (i) => velocityAtVo2(i.vo2));
+  }
+  // Every Table 5.2 fixture row, the Table 5.3 range, the bout-limit edges
+  // (first printed VDOT and the half step before), the R-offset seams and
+  // fractional VDOTs between rows.
+  for (const vdot of [
+    20, 22.5, 25, 29.5, 30, 33, 33.5, 34, 35, 36.5, 37, 40, 40.5, 45, 45.5, 46, 47, 47.5, 48, 49,
+    49.5, 50, 51, 52.7, 55, 55.5, 56, 60, 65, 65.5, 66, 70, 75, 76.5, 77, 80, 85,
+  ]) {
+    run(cases, `vdot ${vdot}`, 'danielsPaces', { vdot }, (i) => danielsPaces(i.vdot));
+  }
+  for (const [name, vdot] of [
+    ['below the table -> clamped to 20', 12],
+    ['above the table -> clamped to 85', 92.4],
+  ] as const) {
+    run(cases, name, 'danielsPaces', { vdot }, (i) => danielsPaces(i.vdot));
+  }
+  return {
+    file: 'daniels-paces.json',
+    description:
+      "Daniels training paces from VDOT (PLAN-001), pinned to Daniels' Running Formula 4th ed. Table 5.2 (VDOT 30-85) and Table 5.3 (M below 30).",
+    functions: {
+      velocityAtVo2: 'packages/core/src/science/daniels.ts',
+      danielsPaces: 'packages/core/src/science/daniels.ts',
+    },
+    notes: [
+      'velocityAtVo2(x) m/min = (-0.182258 + sqrt(0.182258^2 + 4*0.000104*(x + 4.6))) / (2*0.000104). secPerKm at fraction f = 60000 / velocityAtVo2(f * vdot).',
+      'vdot is clamped to [20, 85]; outOfTable = clamped !== input. NaN throws (never in these cases).',
+      'E fast f = 0.717 + 0.00028*vdot; E slow f = 0.63 + 0.0012*min(5, max(0, 35 - vdot)). T f = 0.88. I per km f = 0.975; I secPer400 uses f = 0.98 (I secPerMile follows the per-km pace).',
+      'M = predictRaceTimeSec(vdot, 42195) / 42.195 + offset, offset linear over (30,11)(31,11)(32,9)(33,8)(34,7)(35,6)(36,5)(37,5)(38,4)(39,4)(40,2.5)(41,2)(42,2)(43,1.4)(44,1.3)(45,0.9)(46,0), 0 above 46. Below 30: linear over (20,574)(25,490)(30,M(30)).',
+      'R secPer400 = I secPer400 - offset, offset linear over (47,8)(48,7)(49,7)(50,6), 8 below 47, 6 above 50. R secPerKm = 2.5 * secPer400.',
+      'PaceSet: secPerMile = secPerKm * 1.609344, secPer400 = secPerKm * 0.4 (except I secPer400, above).',
+      'Splits: T 400/1000/mile and I 400/1000/mile = Math.round of the pace times the distance; I 1200 = Math.round(3 * I secPer400). R400 = Math.round(R secPer400); R200/R300/R600 = ceil(x - 0.5) of R400 * 0.5/0.75/1.5 (halves round down); R800 = 2 * R400.',
+      'A split is null below its first printed VDOT: I1000 37, I1200 46, I mile 66, R400 34, R600 56, R800 77.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3388,6 +3435,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     pacingFile(now),
     calendarFile(now),
     seasonFile(),
+    danielsPacesFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

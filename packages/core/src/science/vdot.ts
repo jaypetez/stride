@@ -49,7 +49,13 @@ export interface TrainingSpeeds {
   R: number;
 }
 
-/** Representative training speeds (m/s) for each Daniels intensity from VDOT. */
+/**
+ * Representative training speeds (m/s) for each Daniels intensity from VDOT.
+ *
+ * @deprecated Fixed 70/84/88/98/110 % fractions that do not match Daniels'
+ * tables. Use `danielsPaces` (`./daniels.ts`). Kept unchanged because
+ * `contracts/science-golden/vdot.json` pins it for the Kotlin port.
+ */
 export function trainingSpeeds(vdot: number): TrainingSpeeds {
   const at = (pct: number) => velocityAtPercentVo2(vdot, pct) / 60;
   return {

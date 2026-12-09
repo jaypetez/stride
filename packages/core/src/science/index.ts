@@ -6,6 +6,7 @@ export * from './anchors';
 export * from './best-efforts';
 export * from './calendar';
 export * from './charts';
+export * from './daniels';
 export * from './dates';
 export * from './efficiency';
 export * from './heat';
