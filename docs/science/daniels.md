@@ -32,12 +32,14 @@ Each rule carries one of these labels.
 - Tanda G. 2011. *J Hum Sport Exerc* 6:511-520.
   doi:[10.4100/jhse.2011.63.05](https://doi.org/10.4100/jhse.2011.63.05).
 - Blythe DAJ, Király FJ. 2016. *PLoS One* 11:e0157257.
+  doi:[10.1371/journal.pone.0157257](https://doi.org/10.1371/journal.pone.0157257).
 - Frandsen et al. 2025 (Garmin-RUNSAFE). *Br J Sports Med* 59:1203-10.
   doi:[10.1136/bjsports-2024-109380](https://doi.org/10.1136/bjsports-2024-109380).
 - Bosquet L, et al. 2007. *Med Sci Sports Exerc* 39:1358-65.
+  doi:[10.1249/mss.0b013e31806010e0](https://doi.org/10.1249/mss.0b013e31806010e0).
 - Wang et al. 2023. *PLoS One* 18:e0282838.
   doi:[10.1371/journal.pone.0282838](https://doi.org/10.1371/journal.pone.0282838).
-- Smyth B, Lawlor A. 2021. *Front Sports Act Living*.
+- Smyth B, Lawlor A. 2021. *Front Sports Act Living* 3:735220.
   doi:[10.3389/fspor.2021.735220](https://doi.org/10.3389/fspor.2021.735220).
 - Fokkema et al. 2020. *Scand J Med Sci Sports* 30:1692-704.
   doi:[10.1111/sms.13725](https://doi.org/10.1111/sms.13725).
@@ -46,10 +48,12 @@ Each rule carries one of these labels.
 - Stanley J, et al. 2013. *Sports Med* 43:1259-77.
   doi:[10.1007/s40279-013-0083-4](https://doi.org/10.1007/s40279-013-0083-4).
 - Vesterinen V, et al. 2016. *Med Sci Sports Exerc* 48:1347-54.
+  doi:[10.1249/mss.0000000000000910](https://doi.org/10.1249/mss.0000000000000910).
 - Scudamore et al. 2018. *J Strength Cond Res* 32:1137-43.
+  doi:[10.1519/jsc.0000000000001942](https://doi.org/10.1519/jsc.0000000000001942).
 - Also cited in the code: Nielsen et al. 2014, *J Orthop Sports Phys Ther*
-  44:739-47; Buist et al. 2008; Seiler 2010, *Int J Sports Physiol Perform*
-  5:276-91; Rosenblat et al. 2025; Houmard 1994.
+  44:739-47 (doi:[10.2519/jospt.2014.5164](https://doi.org/10.2519/jospt.2014.5164)); Buist et al. 2008; Seiler 2010, *Int J Sports Physiol Perform*
+  5:276-91 (doi:[10.1123/ijspp.5.3.276](https://doi.org/10.1123/ijspp.5.3.276)); Rosenblat et al. 2025; Houmard 1994.
 
 ## What is live today
 
