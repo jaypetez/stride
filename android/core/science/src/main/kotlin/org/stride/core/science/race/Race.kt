@@ -7,6 +7,7 @@ import java.time.ZoneOffset
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.anchors.resolveLthr
+import org.stride.core.science.anchors.resolveThresholdAnchor
 import org.stride.core.science.anchors.resolveThresholdSpeed
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.ActivitySource
@@ -18,9 +19,13 @@ import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.toFixedString
 import org.stride.core.science.util.truthy
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.TrainingDay
+import org.stride.core.science.vdot.VdotAdjustmentKind
+import org.stride.core.science.vdot.VdotProfileInput
+import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.vdot.vdotFromEffort
-import org.stride.core.science.vdot.vo2FromVelocity
 
 /*
  * Race detection (RACE-011). Mirrors packages/core/src/science/race.ts: a pure, deterministic scorer that
@@ -235,13 +240,32 @@ data class RaceAnchorRef(val activityId: String, val date: String, val vdot: Dou
 /** Mirrors race.ts#AnchorRecalibration. */
 @Serializable
 data class AnchorRecalibration(
-    val activityId: String,
-    val date: String,
+    /** `race`: a confirmed race beat the anchor; `break`: a finished break lowered it (DRF4 Table 9.1). */
+    val kind: AnchorRecalibrationKind,
+    /** The race's activity id; null for `break`. */
+    val activityId: String?,
+    /** The race's date; for `break`, the day the anchor was last set (null when unknown). */
+    val date: String?,
     /** The anchor VDOT before recalibration (0 when there was none). */
     val fromVdot: Double,
     val vdot: Double,
-    val thresholdSpeedMps: Double
+    /** `thresholdSpeedFromVdot(vdot)`, [RECALIBRATED_THRESHOLD_DP] dp. */
+    val thresholdSpeedMps: Double,
+    /** The Table 9.1 factor applied to the chosen source (1 when no break of 6+ days). */
+    val breakFactor: Double,
+    /** Longest finished gap with no logged training since the chosen source, days (0 when none counted). */
+    val gapDays: Int
 )
+
+/** Mirrors race.ts#AnchorRecalibration `kind`. */
+@Serializable
+enum class AnchorRecalibrationKind {
+    @SerialName("race")
+    RACE,
+
+    @SerialName("break")
+    BREAK
+}
 
 private fun paceTrusted(a: Activity): Boolean = !a.trainer && !a.manual && a.sportType != SportType.TREADMILL_RUN
 
@@ -490,39 +514,99 @@ fun resolveRaceResults(results: List<RaceResult>, overrides: List<RaceOverride>)
     }
 }
 
-private const val VDOT_FROM_THRESHOLD_FRACTION = 0.88
-private const val SECONDS_PER_MINUTE = 60
+/**
+ * The profile's current VDOT anchor by the one precedence rule of [resolveThresholdAnchor] (PLAN-004): a threshold
+ * pace wins (its implied VDOT), else the resolved profile VDOT; 0 when neither is set. Mirrors race.ts#currentAnchorVdot.
+ */
+fun currentAnchorVdot(profile: AthleteProfile): Double = resolveThresholdAnchor(profile)?.vdot ?: 0.0
 
-/** The profile's current VDOT anchor, derived from threshold speed when only that is set. Mirrors race.ts#currentAnchorVdot. */
-fun currentAnchorVdot(profile: AthleteProfile): Double = when {
-    profile.vdot.truthy() -> profile.vdot!!
-    profile.thresholdSpeedMps.truthy() -> vo2FromVelocity(profile.thresholdSpeedMps!! * SECONDS_PER_MINUTE) / VDOT_FROM_THRESHOLD_FRACTION
-    else -> 0.0
+/** Decimal places of a recalibrated threshold speed (1e-4 m/s ~ 0.015 VDOT). Mirrors race.ts#RECALIBRATED_THRESHOLD_DP. */
+const val RECALIBRATED_THRESHOLD_DP = 4
+
+/** The latest day on or before [asOfKey] with logged training, or null. Mirrors race.ts#lastTrainingDayKey. */
+fun lastTrainingDayKey(dailyLoads: List<TrainingDay>, asOfKey: String): String? {
+    var last: String? = null
+    for (d in dailyLoads) {
+        if (!(d.durationSec > 0)) continue
+        val k = DateKeys.toDateKey(d.date)
+        if (k <= asOfKey && (last == null || k > last)) last = k
+    }
+    return last
 }
 
+private data class Chosen(val vdot: Double, val breakFactor: Double, val gapDays: Int)
+
 /**
- * Recalibrates the VDOT/threshold anchors from races: the best confirmed race (trusted pace) within
- * [RACE_RECALIBRATION_WINDOW_DAYS] of [asOfDate] replaces the anchor only when its VDOT (1 dp) beats the
- * current one. Null when nothing changes. Mirrors race.ts#recalibrateAnchorsFromRaces.
+ * Recalibrates the VDOT/threshold anchors from races and finished breaks, following [resolveCurrentVdot] (PLAN-004):
+ * the current anchor (1 dp, dated `anchorsUpdatedAt`) and the best confirmed race within
+ * [RACE_RECALIBRATION_WINDOW_DAYS] of [asOfDate] each get the Table 9.1 factor for the longest gap with no training
+ * since their date (measured only up to the last training day, so ongoing breaks never compound; undated anchors and
+ * no [dailyLoads] mean no factor). The race wins only when it beats the post-break anchor, so one slow race never
+ * lowers it; a break alone gives kind `break`. Null when the anchor VDOT would not change.
+ * Mirrors race.ts#recalibrateAnchorsFromRaces.
  */
-@Suppress("LoopWithTooManyJumpStatements")
-fun recalibrateAnchorsFromRaces(profile: AthleteProfile, races: List<RaceAnchorRef>, asOfDate: String): AnchorRecalibration? {
-    val from = DateKeys.addDays(DateKeys.toDateKey(asOfDate), -RACE_RECALIBRATION_WINDOW_DAYS)
+@Suppress("LoopWithTooManyJumpStatements", "CyclomaticComplexMethod") // mirrors the TS branch for branch
+fun recalibrateAnchorsFromRaces(
+    profile: AthleteProfile,
+    races: List<RaceAnchorRef>,
+    asOfDate: String,
+    dailyLoads: List<TrainingDay> = emptyList()
+): AnchorRecalibration? {
+    val asOfKey = DateKeys.toDateKey(asOfDate)
+    val from = DateKeys.addDays(asOfKey, -RACE_RECALIBRATION_WINDOW_DAYS)
     var best: RaceAnchorRef? = null
     for (r in races) {
         if (!r.isRace || r.vdot <= 0) continue
-        if (r.date < from || DateKeys.daysBetween(r.date, asOfDate) < 0) continue
+        if (r.date < from || DateKeys.daysBetween(r.date, asOfKey) < 0) continue
         if (best == null || r.vdot > best.vdot) best = r
     }
-    if (best == null) return null
+
+    // Finished breaks only: measure gaps up to the last training day.
+    val breakAsOf = lastTrainingDayKey(dailyLoads, asOfKey)
+    fun afterBreak(vdot: Double, date: String?): Chosen {
+        val res = resolveCurrentVdot(
+            ResolveVdotInput(
+                asOf = breakAsOf ?: asOfKey,
+                profile = VdotProfileInput(vdot, date),
+                dailyLoads = if (breakAsOf == null) emptyList() else dailyLoads
+            )
+        )
+        val adj = res.adjustments.find { it.kind == VdotAdjustmentKind.DETRAINING }
+        return Chosen(res.vdot ?: 0.0, adj?.factor ?: 1.0, adj?.gapDays ?: 0)
+    }
+
     val current = toFixed(currentAnchorVdot(profile), 1)
-    val vdot = toFixed(best.vdot, 1)
-    if (vdot <= current) return null
+    val anchorDate = profile.anchorsUpdatedAt?.takeIf { it.isNotEmpty() }?.let(DateKeys::toDateKey)
+    val anchor = if (current > 0) afterBreak(current, anchorDate) else null
+
+    if (best != null) {
+        val race = afterBreak(best.vdot, DateKeys.toDateKey(best.date))
+        if (race.vdot > (anchor?.vdot ?: 0.0)) {
+            return recalibration(AnchorRecalibrationKind.RACE, best.activityId, best.date, current, race)
+        }
+    }
+    if (anchor != null && anchor.vdot < current) {
+        return recalibration(AnchorRecalibrationKind.BREAK, null, anchorDate, current, anchor)
+    }
+    return null
+}
+
+private fun recalibration(
+    kind: AnchorRecalibrationKind,
+    activityId: String?,
+    date: String?,
+    fromVdot: Double,
+    chosen: Chosen
+): AnchorRecalibration? {
+    if (chosen.vdot <= 0 || chosen.vdot == fromVdot) return null
     return AnchorRecalibration(
-        activityId = best.activityId,
-        date = best.date,
-        fromVdot = current,
-        vdot = vdot,
-        thresholdSpeedMps = toFixed(thresholdSpeedFromVdot(vdot), 3)
+        kind = kind,
+        activityId = activityId,
+        date = date,
+        fromVdot = fromVdot,
+        vdot = chosen.vdot,
+        thresholdSpeedMps = toFixed(thresholdSpeedFromVdot(chosen.vdot), RECALIBRATED_THRESHOLD_DP),
+        breakFactor = chosen.breakFactor,
+        gapDays = chosen.gapDays
     )
 }

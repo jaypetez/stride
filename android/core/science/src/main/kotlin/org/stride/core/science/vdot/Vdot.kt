@@ -35,6 +35,9 @@ fun velocityAtPercentVo2(vdot: Double, pct: Double): Double {
 /** Threshold speed (m/s) at 88% of VDOT, the rTSS anchor. Mirrors vdot.ts#thresholdSpeedFromVdot. */
 fun thresholdSpeedFromVdot(vdot: Double): Double = velocityAtPercentVo2(vdot, 0.88) / 60
 
+/** The VDOT a threshold speed (m/s) implies: the inverse of [thresholdSpeedFromVdot]. Mirrors vdot.ts#vdotFromThresholdSpeed. */
+fun vdotFromThresholdSpeed(speedMps: Double): Double = vo2FromVelocity(speedMps * 60) / 0.88
+
 /** E/M/T/I/R training speeds (m/s) at 70/84/88/98/110% of VDOT. Mirrors vdot.ts#trainingSpeeds. */
 fun trainingSpeeds(vdot: Double): TrainingSpeeds {
     fun at(pct: Double) = velocityAtPercentVo2(vdot, pct) / 60

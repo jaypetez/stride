@@ -9,6 +9,7 @@ object Science {
     /**
      * Bumped whenever the port changes in a way that requires recomputing stored metrics.
      * 2: race results and the PR ledger (RACE-016), filled for existing runs by a full recompute.
+     * 3: one threshold-anchor precedence rule and break-aware race recalibration (PLAN-004).
      */
-    const val ENGINE_VERSION = 2
+    const val ENGINE_VERSION = 3
 }

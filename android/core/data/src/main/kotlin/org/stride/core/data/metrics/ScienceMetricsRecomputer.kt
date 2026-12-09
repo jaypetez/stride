@@ -35,7 +35,11 @@ import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.pmc.buildPmcSeries
+import org.stride.core.science.race.RaceAnchorRef
+import org.stride.core.science.race.ResolvedRaceResult
 import org.stride.core.science.race.activitySegmentEfforts
+import org.stride.core.science.race.recalibrateAnchorsFromRaces
+import org.stride.core.science.vdot.toTrainingDay
 import org.stride.core.science.vdot.vdotFromEffort
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.timeInHrZones
@@ -65,7 +69,11 @@ class ScienceMetricsRecomputer @Inject constructor(
     private val mutex = Mutex()
 
     override suspend fun recompute(changedActivityIds: Set<Long>?, fromDate: String?) = withContext(dispatcher) {
-        mutex.withLock { run(changedActivityIds, fromDate) }
+        mutex.withLock {
+            // A recalibrated anchor changes the anchors hash, so rebuild once with it (the second pass is stable:
+            // the stored pace reads back as the same VDOT and the new anchor date has no break behind it).
+            if (run(changedActivityIds, fromDate)) run(null, null)
+        }
     }
 
     /** Resolves the profile used for every metric: overrides first, then estimates from history. */
@@ -78,16 +86,20 @@ class ScienceMetricsRecomputer @Inject constructor(
         val today = clock.today()
         val base = prefs.current().profile.toScience(today)
         val estimated = estimateAnchors(activities.map { it.toScience(null, clock.zone()) })
-        return applyEstimatedAnchors(base, estimated)
+        // PLAN-004: a stored threshold pace wins over the VDOT, so never fill it from a training estimate when the
+        // profile already has a VDOT (mirrors packages/core/src/sync.ts).
+        val fill = if (base.vdot != null && base.thresholdSpeedMps == null) estimated.copy(thresholdSpeedMps = null) else estimated
+        return applyEstimatedAnchors(base, fill)
     }
 
-    @Suppress("CyclomaticComplexMethod") // one linear pipeline; each branch is a nullable metric
-    private suspend fun run(changedActivityIds: Set<Long>?, fromDate: String?) {
+    /** One recompute pass; true when it recalibrated (and stored) the VDOT/threshold anchor. */
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // one linear pipeline; each branch is a nullable metric
+    private suspend fun run(changedActivityIds: Set<Long>?, fromDate: String?): Boolean {
         val db = holder.db
         val activities = db.activityDao().allChronological().map { it.toModel() }
         if (activities.isEmpty()) {
             db.metricsDao().replaceDailyLoadsFrom("0000-01-01", emptyList())
-            return
+            return false
         }
         val profile = resolve(activities)
         val anchorsHash = anchorsHash(profile)
@@ -185,6 +197,39 @@ class ScienceMetricsRecomputer @Inject constructor(
             db.bestEffortDao().replaceFor(computed.map { it.activityId }, bestEfforts)
             db.raceDao().replaceResults(races)
         }
+        val resolvedRaces = org.stride.core.data.metrics.resolve(races, db.raceDao().allOverrides())
+        return recalibrateAnchors(profile, resolvedRaces, dailyLoads)
+    }
+
+    /**
+     * PLAN-004: a confirmed race that beats the anchor, or a finished break (DRF4 Table 9.1), recalibrates the
+     * VDOT/threshold anchor (core:science `recalibrateAnchorsFromRaces`, mirroring packages/core/src/sync.ts). The new
+     * anchor is stored in the profile as its VDOT, threshold pace and date. True when the profile changed.
+     */
+    private suspend fun recalibrateAnchors(
+        profile: AthleteProfile,
+        resolvedRaces: List<ResolvedRaceResult>,
+        dailyLoads: List<DailyLoad>
+    ): Boolean {
+        val nowIso = clock.now().toString()
+        val recalibration = recalibrateAnchorsFromRaces(
+            profile,
+            resolvedRaces.map { RaceAnchorRef(it.activityId, it.date, it.vdot, it.isRace) },
+            nowIso,
+            dailyLoads.map { it.toTrainingDay() }
+        ) ?: return false
+        val settings = prefs.current()
+        // Demo data must never rewrite the user's own profile.
+        if (settings.demoMode) return false
+        val stored = settings.profile
+        prefs.updateProfile(
+            stored.copy(
+                vdot = recalibration.vdot,
+                thresholdPaceSecPerKm = 1000.0 / recalibration.thresholdSpeedMps,
+                anchorsUpdatedAt = nowIso
+            )
+        )
+        return true
     }
 
     private fun bestMethod(methods: List<String>): LoadMethod = when {

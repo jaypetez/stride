@@ -1,13 +1,18 @@
 package org.stride.core.science.anchors
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.SportType
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.truthy
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.VdotProfileInput
+import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.vdot.vdotFromEffort
+import org.stride.core.science.vdot.vdotFromThresholdSpeed
 
 /*
  * Physiological anchors. Mirrors packages/core/src/science/anchors.ts. Profile values equal to 0 count as
@@ -31,12 +36,48 @@ fun resolveLthr(profile: AthleteProfile): Double? {
 /** Profile resting HR, else 60 (a null-only default: an explicit 0 is kept). Mirrors anchors.ts#resolveRestingHr. */
 fun resolveRestingHr(profile: AthleteProfile): Double = profile.restingHr ?: 60.0
 
-/** Profile threshold speed (m/s), else derived from VDOT, else null. Mirrors anchors.ts#resolveThresholdSpeed. */
-fun resolveThresholdSpeed(profile: AthleteProfile): Double? = when {
-    profile.thresholdSpeedMps.truthy() -> profile.thresholdSpeedMps
-    profile.vdot.truthy() -> thresholdSpeedFromVdot(profile.vdot!!)
-    else -> null
+/** Where the threshold anchor came from (PLAN-004). Mirrors anchors.ts#ThresholdAnchorSource. */
+@Serializable
+enum class ThresholdAnchorSource {
+    @SerialName("user")
+    USER,
+
+    @SerialName("profile")
+    PROFILE
 }
+
+/** The profile's threshold anchor; speed and VDOT always agree. Mirrors anchors.ts#ThresholdAnchor. */
+@Serializable
+data class ThresholdAnchor(val thresholdSpeedMps: Double, val vdot: Double, val source: ThresholdAnchorSource)
+
+/** Day the resolver measures an undated profile from (only provenance depends on it, never the VDOT). */
+private const val ANCHOR_UNDATED_AS_OF = "1970-01-01"
+
+/**
+ * The ONE threshold-anchor precedence rule (PLAN-004): a threshold pace in the profile wins (source `user`, VDOT =
+ * [vdotFromThresholdSpeed], unrounded); else the profile VDOT through [resolveCurrentVdot] (1 dp, source `profile`) and
+ * speed = [thresholdSpeedFromVdot]; else null. Zero counts as missing. Mirrors anchors.ts#resolveThresholdAnchor.
+ */
+fun resolveThresholdAnchor(profile: AthleteProfile): ThresholdAnchor? {
+    if (profile.thresholdSpeedMps.truthy()) {
+        val speed = profile.thresholdSpeedMps!!
+        return ThresholdAnchor(speed, vdotFromThresholdSpeed(speed), ThresholdAnchorSource.USER)
+    }
+    if (profile.vdot.truthy()) {
+        val resolved = resolveCurrentVdot(
+            ResolveVdotInput(
+                asOf = profile.anchorsUpdatedAt ?: ANCHOR_UNDATED_AS_OF,
+                profile = VdotProfileInput(profile.vdot, profile.anchorsUpdatedAt)
+            )
+        )
+        val vdot = resolved.vdot
+        if (vdot != null && vdot > 0) return ThresholdAnchor(thresholdSpeedFromVdot(vdot), vdot, ThresholdAnchorSource.PROFILE)
+    }
+    return null
+}
+
+/** Threshold speed (m/s) by the [resolveThresholdAnchor] precedence rule. Mirrors anchors.ts#resolveThresholdSpeed. */
+fun resolveThresholdSpeed(profile: AthleteProfile): Double? = resolveThresholdAnchor(profile)?.thresholdSpeedMps
 
 /** Anchors estimated from history; null means unknown. Mirrors anchors.ts#EstimatedAnchors. */
 @Serializable
