@@ -26,6 +26,14 @@ import {
   validatePlan,
 } from '../packages/core/src/coach/guardrail.ts';
 import {
+  LOAD_GUARDRAIL_POLICY,
+  sessionHardZone,
+  singleRunLimitM,
+  singleRunSpikes,
+  validateDanielsLoad,
+  weekZoneTimeSec,
+} from '../packages/core/src/coach/guardrail-daniels.ts';
+import {
   activityIntensityLevel,
   coverageRatio,
   intensityLevelOf,
@@ -4262,6 +4270,261 @@ function matchingFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// daniels-guardrail.json (PLAN-013: evidence-based load guardrails)
+// ---------------------------------------------------------------------------
+
+function danielsGuardrailFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const LT = 3.33;
+  type DgEntry = [number, WorkoutSuggestion];
+  const at = (d: number, type: WorkoutType, min: number): DgEntry => [
+    d,
+    makeSession(type, min, LT),
+  ];
+  const off = (d: number): DgEntry => at(d, 'rest', 0);
+  const easy = (d: number, min = 40): DgEntry => at(d, 'easy', min);
+  /** A run of exactly `km`, its duration from the long-run pace. */
+  const runKm = (d: number, km: number, type: WorkoutType = 'long'): DgEntry => [
+    d,
+    { ...makeSession(type, (km * 1000) / (LT * 0.72) / 60, LT), targetDistanceM: km * 1000 },
+  ];
+  const dgWeek = (
+    n: number,
+    entries: DgEntry[],
+    phase: PlanPhase = 'build',
+    extra: Partial<PlanWeek> = {},
+  ): PlanWeek => ({
+    weekNumber: n,
+    phase,
+    focus: `${phase} week`,
+    ...extra,
+    days: entries.map(([day, session]) => ({ day, sessions: [session] })),
+  });
+  const dgPlan = (id: string, weeks: PlanWeek[]): TrainingPlan => ({
+    id,
+    createdAt: '2026-07-09T00:00:00Z',
+    methodology: 'daniels',
+    goal: RaceGoal.parse({ distance: '10k' }),
+    startDate: '2026-07-13',
+    weeks,
+  });
+  const history = (km: number) => [{ date: '2026-07-05', distanceM: km * 1000 }];
+  const fullWeek = (km: number) =>
+    dgPlan(`spike-${km}`, [
+      dgWeek(1, [off(1), easy(2), easy(3), easy(4), easy(5), easy(6, 30), runKm(7, km)]),
+    ]);
+  const lone = (km: number) => dgPlan(`lone-${km}`, [dgWeek(1, [off(1), runKm(7, km, 'easy')])]);
+
+  run(cases, 'policy constants', 'LOAD_GUARDRAIL_POLICY', {}, () => LOAD_GUARDRAIL_POLICY);
+  for (const priorMaxM of [0, 4200, 9000, 10_000, 18_000, 30_000]) {
+    run(cases, `limit after ${priorMaxM} m`, 'singleRunLimitM', { priorMaxM }, (i) =>
+      singleRunLimitM(i.priorMaxM),
+    );
+  }
+
+  const spikeCases: Array<[string, TrainingPlan, number]> = [
+    ['21 km after 18 km fails (+16.7%)', fullWeek(21), 18],
+    ['19.8 km after 18 km passes (+10%)', fullWeek(19.8), 18],
+    ['5 km after 4.2 km passes (+1 km floor)', lone(5), 4.2],
+    ['5.3 km after 4.2 km fails', lone(5.3), 4.2],
+  ];
+  for (const [name, plan, km] of spikeCases) {
+    run(cases, name, 'singleRunSpikes', { plan, ctx: { recentRuns: history(km) } }, (i) =>
+      singleRunSpikes(i.plan, i.ctx),
+    );
+  }
+  run(
+    cases,
+    "plan's own earlier runs are the baseline; history older than 30 days is ignored",
+    'singleRunSpikes',
+    {
+      plan: dgPlan('two-weeks', [
+        dgWeek(1, [off(1), easy(3, 30), runKm(7, 10)]),
+        dgWeek(2, [off(1), easy(3, 30), runKm(7, 12)]),
+      ]),
+      ctx: { recentRuns: [{ date: '2026-06-01', distanceM: 30_000 }] },
+    },
+    (i) => singleRunSpikes(i.plan, i.ctx),
+  );
+
+  const zoneSessions: Array<[string, WorkoutSuggestion]> = [
+    ['interval (legacy type)', makeSession('interval', 50, LT)],
+    ['threshold (legacy type)', makeSession('threshold', 50, LT)],
+    ['long 80 min', makeSession('long', 80, LT)],
+    ['long 100 min', makeSession('long', 100, LT)],
+    [
+      'long 70 min with M steps',
+      withSteps(makeSession('long', 70, LT), [
+        { kind: 'warmup', intensity: 'E', durationSec: 3000 },
+        { kind: 'steady', intensity: 'M', durationSec: 1200 },
+      ]),
+    ],
+    [
+      'interval typed, E-only steps',
+      withSteps(makeSession('interval', 40, LT), [
+        { kind: 'steady', intensity: 'E', durationSec: 2400 },
+      ]),
+    ],
+    ['easy', makeSession('easy', 40, LT)],
+  ];
+  for (const [name, session] of zoneSessions) {
+    run(cases, name, 'sessionHardZone', { session }, (i) => sessionHardZone(i.session));
+  }
+
+  const raceWeek = (allow: boolean) =>
+    dgPlan(`race-week-${allow}`, [
+      dgWeek(
+        1,
+        [
+          off(1),
+          at(2, 'interval', 45),
+          at(3, 'threshold', 40),
+          easy(4, 30),
+          off(5),
+          easy(6, 20),
+          runKm(7, 10, 'race'),
+        ],
+        'taper',
+        allow ? { allowBackToBackQ: true } : {},
+      ),
+    ]);
+  const vol = (n: number, km: number, phase: PlanPhase = 'build') =>
+    dgWeek(
+      n,
+      [
+        off(1),
+        runKm(2, km / 4, 'easy'),
+        runKm(4, km / 4, 'easy'),
+        off(5),
+        runKm(6, km / 4, 'easy'),
+        runKm(7, km / 4),
+      ],
+      phase,
+    );
+  const z1Plan = dgPlan('z1', [
+    dgWeek(1, [
+      off(1),
+      at(2, 'threshold', 60),
+      easy(3, 30),
+      at(4, 'interval', 60),
+      easy(5, 30),
+      at(7, 'tempo', 40),
+    ]),
+  ]);
+  const validateCases: Array<[string, TrainingPlan]> = [
+    [
+      'I Tue + R Wed fails (48 h between Z3)',
+      dgPlan('i-r', [
+        dgWeek(1, [off(1), at(2, 'interval', 50), at(3, 'repetition', 45), easy(5), easy(6)]),
+      ]),
+    ],
+    [
+      'I Tue + long run Wed fails',
+      dgPlan('i-long', [dgWeek(1, [off(1), at(2, 'interval', 50), at(3, 'long', 80), easy(5)])]),
+    ],
+    [
+      'T Tue + I Thu passes',
+      dgPlan('t-i', [
+        dgWeek(1, [
+          off(1),
+          at(2, 'threshold', 50),
+          easy(3),
+          at(4, 'interval', 50),
+          easy(6),
+          at(7, 'long', 80),
+        ]),
+      ]),
+    ],
+    ['race week I then T with allowBackToBackQ passes', raceWeek(true)],
+    ['race week I then T without allowBackToBackQ fails', raceWeek(false)],
+    [
+      'two-week volume +33% warns',
+      dgPlan('two-week', [vol(1, 30), vol(2, 30), vol(3, 30), vol(4, 50)]),
+    ],
+    [
+      'four loading weeks warn (deload cadence)',
+      dgPlan('no-deload', [vol(1, 30), vol(2, 30), vol(3, 30), vol(4, 30)]),
+    ],
+    [
+      'a deload week resets the cadence',
+      dgPlan('deload', [vol(1, 30), vol(2, 30), vol(3, 30), vol(4, 25, 'recovery'), vol(5, 30)]),
+    ],
+    ['Z1 share under 70% warns', z1Plan],
+  ];
+  for (const [name, plan] of validateCases) {
+    // A recent 15 km run so the spike rule stays out of the way of these cases.
+    const ctx = { recentRuns: history(15) };
+    run(cases, name, 'validateDanielsLoad', { plan, ctx }, (i) =>
+      validateDanielsLoad(i.plan, i.ctx),
+    );
+    run(cases, name, 'validatePlan', { plan, ctx }, (i) => validatePlan(i.plan, i.ctx));
+  }
+  run(cases, 'Z1 time of a mixed week', 'weekZoneTimeSec', { week: z1Plan.weeks[0] }, (i) =>
+    weekZoneTimeSec(i.week),
+  );
+
+  const repairCases: Array<[string, TrainingPlan, Array<{ date: string; distanceM: number }>]> = [
+    ['spike: cap 21 km at the 19.8 km limit', fullWeek(21), history(18)],
+    [
+      'spacing: downgrade the R after I and the T before the long run',
+      dgPlan('spacing', [
+        dgWeek(1, [
+          off(1),
+          at(2, 'interval', 50),
+          at(3, 'repetition', 45),
+          easy(4),
+          at(5, 'threshold', 45),
+          at(6, 'long', 80),
+          easy(7),
+        ]),
+      ]),
+      [],
+    ],
+    [
+      'layoff: rebuild the long run gradually',
+      dgPlan(
+        'layoff',
+        [1, 2, 3, 4].map((n) =>
+          dgWeek(n, [off(1), easy(2, 30), easy(4, 30), off(5), runKm(7, 20)]),
+        ),
+      ),
+      [{ date: '2026-07-10', distanceM: 8000 }],
+    ],
+  ];
+  for (const [name, plan, recentRuns] of repairCases) {
+    run(cases, name, 'repairPlan', { plan, ctx: { recentRuns } }, (i) => {
+      const out = repairPlan(i.plan, i.ctx);
+      return { ...out, validation: validatePlan(out.plan, i.ctx) };
+    });
+  }
+
+  return {
+    file: 'daniels-guardrail.json',
+    description:
+      'Evidence-based load guardrails for methodology "daniels" plans: single-run spike (Frandsen 2025), hard-day spacing (Stanley 2013) and weak-evidence weekly warnings (PLAN-013; not ported to Kotlin yet).',
+    functions: {
+      LOAD_GUARDRAIL_POLICY: 'packages/core/src/coach/guardrail-daniels.ts',
+      singleRunLimitM: 'packages/core/src/coach/guardrail-daniels.ts',
+      singleRunSpikes: 'packages/core/src/coach/guardrail-daniels.ts',
+      sessionHardZone: 'packages/core/src/coach/guardrail-daniels.ts',
+      weekZoneTimeSec: 'packages/core/src/coach/guardrail-daniels.ts',
+      validateDanielsLoad: 'packages/core/src/coach/guardrail-daniels.ts',
+      validatePlan: 'packages/core/src/coach/guardrail.ts (methodology daniels)',
+      repairPlan: 'packages/core/src/coach/guardrail.ts (methodology daniels)',
+    },
+    notes: [
+      'Day index abs = (weekNumber - 1) * 7 + (day - 1) from plan.startDate; a recentRuns date maps to daysBetween(startDate, date). Hours = whole days * 24.',
+      'singleRunLimitM(p) = p + max(0.10 * p, 1000). A run (not rest/cross_training; distance = targetDistanceM, else step totals; > 0) fails when distance > limit + 1 m, where p is the max of recentRuns and earlier plan runs with abs in [abs - 30, abs - 1]. No baseline -> not checked. Races are never checked but count as baseline.',
+      'sessionHardZone: with steps, any I/R amount -> z3, else any M/T -> z2; without steps, interval/repetition/race -> z3, tempo/threshold -> z2; then a long run longer than 5400 s -> z2. Quality = hard and not type long.',
+      'Spacing over hard sessions in order: same day -> load.z2_spacing (load.z3_spacing when both z3); 1 day apart and both z3 -> load.z3_spacing; 1 day apart otherwise -> load.back_to_back_q unless I (z3 quality) then T (z2 quality) in one week with allowBackToBackQ that holds a race session. Any long run the day after a quality session -> load.long_after_quality (not also reported as back_to_back_q).',
+      'Warnings: two-week volume (km of weeks n-1..n > 1.30 x weeks n-3..n-2); deload cadence (4th consecutive loading-phase week without a week <= 85% of the streak peak, which resets the streak); Z1 share (E+jog+walk step time, or easy/long/recovery duration, < 70% of running time).',
+      'Daniels plans skip the legacy back_to_back_hard rule. repairPlan (daniels): up to 5 passes of [spacing downgrades to easy (the later session; the quality session before a long run), then spike caps in calendar order via rescaleSession, then legacy repairs (2)-(4), where the ramp may also scale easy runs], stopping once validatePlan is valid.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -4292,6 +4555,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     workoutsFile(),
     vdotResolverFile(),
     matchingFile(),
+    danielsGuardrailFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

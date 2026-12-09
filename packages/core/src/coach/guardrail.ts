@@ -12,6 +12,11 @@ import type {
 } from '@stride/schemas';
 import { addDays, buildPmcSeries, ctlRampCap, isLowReadiness } from '../science/index';
 import {
+  type LoadGuardrailContext,
+  repairDanielsLoad,
+  validateDanielsLoad,
+} from './guardrail-daniels';
+import {
   carryPaceAnchors,
   isHardOrLong,
   makeSession,
@@ -30,6 +35,8 @@ const MIN_SESSION_MIN = 10;
 const MAX_REPAIR_ITERS = 40;
 /** Arbitrary epoch for projecting the plan's daily TSS onto a calendar. */
 const PROJECTION_EPOCH = '2000-01-01';
+/** Bound the Daniels repair passes (load repair, then the legacy repairs) so they always terminate. */
+const MAX_DANIELS_REPAIR_PASSES = 5;
 
 /**
  * Optional athlete context that upgrades the ramp check from a coarse
@@ -38,10 +45,15 @@ const PROJECTION_EPOCH = '2000-01-01';
  * PMC EWMA (seeded with the athlete's current fitness) and measure how much CTL
  * each week actually adds; without it we fall back to the TSS ratio (cold start).
  */
-export interface PlanGuardrailContext {
+export interface PlanGuardrailContext extends LoadGuardrailContext {
   seedCtl?: number;
   seedAtl?: number;
   experienceLevel?: ExperienceLevel;
+}
+
+/** PLAN-013: Daniels plans get the evidence-based load guardrail (guardrail-daniels.ts). */
+function isDaniels(plan: TrainingPlan): boolean {
+  return plan.methodology === 'daniels';
 }
 
 function isHardDay(day: PlanDay): boolean {
@@ -163,9 +175,14 @@ function projectWeekRises(
  *
  * With an athlete `ctx` (seed CTL/ATL + experience) the ramp rule uses the
  * GOAL-aligned CTL cap; without it, the week-over-week TSS ratio (cold start).
+ *
+ * A `methodology: 'daniels'` plan also gets the PLAN-013 load guardrail
+ * (single-run spike, hard-day spacing, weekly warnings), whose spacing rule
+ * replaces the legacy back-to-back check. Legacy plans are unchanged.
  */
 export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {}): PlanValidation {
   const violations: GuardrailViolation[] = [];
+  const daniels = isDaniels(plan);
   const weeks = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
 
   const useCtlRamp = ctx.seedCtl !== undefined && hasTargetTss(plan);
@@ -207,7 +224,7 @@ export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {})
 
     // Back-to-back hard days, first across the week boundary (day 7 of the
     // previous week -> day 1 of this one), then within the week.
-    const prevWeek = wi > 0 ? weeks[wi - 1] : undefined;
+    const prevWeek = wi > 0 && !daniels ? weeks[wi - 1] : undefined;
     if (prevWeek && hardAcrossWeeks(prevWeek, week)) {
       violations.push({
         rule: 'back_to_back_hard',
@@ -217,7 +234,7 @@ export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {})
       });
     }
     const days = [...week.days].sort((a, b) => a.day - b.day);
-    for (let i = 1; i < days.length; i++) {
+    for (let i = 1; i < days.length && !daniels; i++) {
       if (days[i].day === days[i - 1].day + 1 && isHardDay(days[i]) && isHardDay(days[i - 1])) {
         violations.push({
           rule: 'back_to_back_hard',
@@ -256,6 +273,8 @@ export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {})
       });
     }
   }
+
+  if (daniels) violations.push(...validateDanielsLoad(plan, ctx));
 
   return { valid: !violations.some((v) => v.severity === 'error'), violations, repaired: false };
 }
@@ -351,13 +370,19 @@ function capLongRun(days: PlanDay[], weekNumber: number, fixed: GuardrailViolati
   return clone;
 }
 
-/** Scale a week's quality + long sessions down by `factor`; null if none can. */
-function scaleWeekQualityLong(week: PlanWeek, factor: number): PlanWeek | null {
+/**
+ * Scale a week's quality + long sessions down by `factor`; null if none can.
+ * With `allRuns` (Daniels plans only) every run except a race scales, for a
+ * week whose load is all easy running.
+ */
+function scaleWeekQualityLong(week: PlanWeek, factor: number, allRuns = false): PlanWeek | null {
   let changed = false;
   const days = week.days.map((d) => ({
     ...d,
     sessions: d.sessions.map((s) => {
-      const scalable = s.type === 'long' || QUALITY_TYPES.has(s.type);
+      const scalable = allRuns
+        ? s.type !== 'rest' && s.type !== 'cross_training' && s.type !== 'race'
+        : s.type === 'long' || QUALITY_TYPES.has(s.type);
       const durSec = s.targetDurationSec ?? 0;
       if (scalable && durSec > 0) {
         const newMin = (durSec * factor) / 60;
@@ -379,17 +404,47 @@ function scaleWeekQualityLong(week: PlanWeek, factor: number): PlanWeek | null {
  * insert a rest day when below the weekly minimum; (3) cap an oversized long
  * run; (4) scale a loading week down until its ramp (CTL rise when seeded, else
  * week-over-week TSS) is within cap. Re-validate afterwards to see what remains.
+ *
+ * A `methodology: 'daniels'` plan first gets the PLAN-013 load repairs
+ * (`repairDanielsLoad`: spacing, then single-run spikes) in place of (0)/(1),
+ * then (2)-(4); the passes repeat (bounded) until the plan validates, because
+ * shrinking an earlier run can lower a later run's spike baseline.
  */
 export function repairPlan(
   plan: TrainingPlan,
   ctx: PlanGuardrailContext = {},
 ): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
+  if (!isDaniels(plan)) return repairLegacy(plan, ctx, false);
+  const fixed: GuardrailViolation[] = [];
+  let current = plan;
+  for (let pass = 0; pass < MAX_DANIELS_REPAIR_PASSES; pass++) {
+    const load = repairDanielsLoad(current, ctx);
+    const legacy = repairLegacy(load.plan, ctx, true);
+    fixed.push(...load.fixed, ...legacy.fixed);
+    current = legacy.plan;
+    if (validatePlan(current, ctx).valid) break;
+    if (load.fixed.length === 0 && legacy.fixed.length === 0) break;
+  }
+  return { plan: current, fixed };
+}
+
+/**
+ * Repairs (0)-(4). With `daniels`, (0)/(1) are skipped (the load guardrail's
+ * spacing repair replaces them) and the ramp repair may scale easy runs too
+ * once no quality or long session can shrink further.
+ */
+function repairLegacy(
+  plan: TrainingPlan,
+  ctx: PlanGuardrailContext,
+  daniels: boolean,
+): { plan: TrainingPlan; fixed: GuardrailViolation[] } {
+  const backToBack = !daniels;
   const fixed: GuardrailViolation[] = [];
   let weeks = cloneWeeks(plan).sort((a, b) => a.weekNumber - b.weekNumber);
 
   // (0) Back-to-back hard across a week boundary: downgrade day 1 of the later
   // week to easy (the same fix (1) applies within a week).
-  for (let wi = 1; wi < weeks.length; wi++) {
+  for (let wi = 1; wi < weeks.length && backToBack; wi++) {
     const first = hardAcrossWeeks(weeks[wi - 1], weeks[wi]);
     if (!first) continue;
     const week = weeks[wi];
@@ -407,7 +462,7 @@ export function repairPlan(
     let days = [...week.days].sort((a, b) => a.day - b.day);
 
     // (1) Back-to-back hard: downgrade the later day to easy.
-    for (let i = 1; i < days.length; i++) {
+    for (let i = 1; i < days.length && backToBack; i++) {
       if (days[i].day === days[i - 1].day + 1 && isHardDay(days[i]) && isHardDay(days[i - 1])) {
         days[i] = downgradeToEasy(days[i]);
         fixed.push({
@@ -473,7 +528,9 @@ export function repairPlan(
           weekNumber,
         )?.rise;
         if (rise === undefined || rise <= rampCap) break;
-        const next = scaleWeekQualityLong(weeks[idx], 0.85);
+        const next =
+          scaleWeekQualityLong(weeks[idx], 0.85) ??
+          (daniels ? scaleWeekQualityLong(weeks[idx], 0.85, true) : null);
         if (!next) break;
         weeks[idx] = withWeekTotals(next);
         scaled = true;
@@ -485,7 +542,9 @@ export function repairPlan(
     ) {
       for (let iter = 0; iter < MAX_REPAIR_ITERS; iter++) {
         if (weekTss(weeks[idx]) <= prevLoadTss * MAX_WEEKLY_RAMP) break;
-        const next = scaleWeekQualityLong(weeks[idx], 0.9);
+        const next =
+          scaleWeekQualityLong(weeks[idx], 0.9) ??
+          (daniels ? scaleWeekQualityLong(weeks[idx], 0.9, true) : null);
         if (!next) break;
         weeks[idx] = withWeekTotals(next);
         scaled = true;
