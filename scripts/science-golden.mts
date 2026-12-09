@@ -75,6 +75,16 @@ import {
 } from '../packages/core/src/science/best-efforts.ts';
 import { danielsPaces, velocityAtVo2 } from '../packages/core/src/science/daniels.ts';
 import {
+  altitudeRaceAdjustmentSec,
+  altitudeTrainingPaceAdjust,
+  detrainingFactor,
+  easyDaysAfterRace,
+  easyDaysBeforeRace,
+  normalizeVdotForConditions,
+  returnToRunPlan,
+  weightAdjustedVdot,
+} from '../packages/core/src/science/daniels-adjust.ts';
+import {
   addDays,
   aerobicDecoupling,
   banisterTrimp,
@@ -3565,6 +3575,170 @@ function stepsFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// daniels-adjust.json (PLAN-002)
+// ---------------------------------------------------------------------------
+
+function danielsAdjustFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+
+  // Table 9.1: every book row in both columns, the floors, and a fractional day.
+  for (const days of [0, 5, 6, 7, 10, 14, 21, 28, 35, 42, 49, 56, 63, 70, 71, 72, 100, 42.9]) {
+    for (const crossTraining of [false, true]) {
+      run(
+        cases,
+        `${days} days off, ${crossTraining ? 'with' : 'no'} cross-training`,
+        'detrainingFactor',
+        { days, options: { crossTraining } },
+        (i) => detrainingFactor(i.days, i.options),
+      );
+    }
+  }
+
+  const weights: Array<[string, number, number, number]> = [
+    ['book example: 50 * 60 / 63.1', 50, 60, 63.1],
+    ['lost weight', 45, 70, 67.5],
+    ['unchanged', 52.3, 61, 61],
+  ];
+  for (const [name, vdot, preBreakKg, currentKg] of weights) {
+    run(cases, name, 'weightAdjustedVdot', { vdot, preBreakKg, currentKg }, (i) =>
+      weightAdjustedVdot(i.vdot, i.preBreakKg, i.currentKg),
+    );
+  }
+
+  // Table 9.2: each category edge, the book example (6 weeks, 60 mi/week) and the long-break caps.
+  const returns: Array<[string, number, number]> = [
+    ['no break', 0, 50],
+    ['3 days off', 3, 50],
+    ['5 days off', 5, 64],
+    ['6 days off: 3 + 3', 6, 50],
+    ['7 days off: odd split', 7, 50],
+    ['28 days off: 14 + 14', 28, 80],
+    ['29 days off: 9 + 10 + 10', 29, 80],
+    ['book example: 42 days off, 60 mi/week', 42, 60 * 1.609344],
+    ['56 days off: 18 + 19 + 19', 56, 80],
+    ['57 days off: five 3-week blocks under the caps', 57, 60],
+    ['120 days off: five 3-week blocks at the caps', 120, 200],
+  ];
+  for (const [name, breakDays, preBreakWeeklyKm] of returns) {
+    run(cases, name, 'returnToRunPlan', { breakDays, preBreakWeeklyKm }, (i) =>
+      returnToRunPlan(i.breakDays, i.preBreakWeeklyKm),
+    );
+  }
+
+  for (const [name, distanceM] of [
+    ['800 m', 800],
+    ['5k', 5000],
+    ['10k', 10000],
+    ['15k', 15000],
+    ['half marathon', 21097.5],
+    ['marathon', 42195],
+  ] as const) {
+    run(cases, name, 'easyDaysAfterRace', { distanceM }, (i) => easyDaysAfterRace(i.distanceM));
+  }
+  for (const important of [false, true]) {
+    run(
+      cases,
+      important ? 'important race' : 'ordinary race',
+      'easyDaysBeforeRace',
+      { options: { important } },
+      (i) => easyDaysBeforeRace(i.options),
+    );
+  }
+
+  // Table 6.1: every cell, interpolation, the 750 m ramp, the clamp, extrapolation, short races.
+  for (const altitudeM of [1000, 1500, 2000, 2250]) {
+    for (const min of [5, 10, 20, 30]) {
+      run(
+        cases,
+        `Table 6.1: ${altitudeM} m, ${min} min`,
+        'altitudeRaceAdjustmentSec',
+        { raceSec: min * 60, altitudeM, options: {} },
+        (i) => altitudeRaceAdjustmentSec(i.raceSec, i.altitudeM, i.options),
+      );
+    }
+  }
+  const altitudes: Array<[string, number, number, { distanceM?: number }]> = [
+    ['interpolated: 1750 m, 15 min', 900, 1750, {}],
+    ['interpolated: 1250 m, 10 min', 600, 1250, {}],
+    ['sea level -> 0', 1200, 0, {}],
+    ['750 m -> 0', 1200, 750, {}],
+    ['875 m: halfway up the ramp to 1000 m', 1200, 875, {}],
+    ['3000 m clamps to 2250 m (outsideSource)', 1200, 3000, {}],
+    ['marathon at 2000 m (extrapolated past 30 min)', 3 * 3600, 2000, { distanceM: 42195 }],
+    ['2:30 race at 2000 m (below 5 min)', 150, 2000, {}],
+    ['800 m race is not slowed', 120, 2250, { distanceM: 800 }],
+    ['1500 m race at 2250 m', 240, 2250, { distanceM: 1500 }],
+  ];
+  for (const [name, raceSec, altitudeM, options] of altitudes) {
+    run(cases, name, 'altitudeRaceAdjustmentSec', { raceSec, altitudeM, options }, (i) =>
+      altitudeRaceAdjustmentSec(i.raceSec, i.altitudeM, i.options),
+    );
+  }
+
+  const paces = { E: 330, L: 330, M: 290, T: 270, I: 248, R: 230 };
+  for (const altitudeM of [0, 750, 1425, 2100, 2250, 2600]) {
+    run(
+      cases,
+      `training paces at ${altitudeM} m`,
+      'altitudeTrainingPaceAdjust',
+      { paces, altitudeM },
+      (i) => altitudeTrainingPaceAdjust(i.paces, i.altitudeM),
+    );
+  }
+  run(
+    cases,
+    'only T given',
+    'altitudeTrainingPaceAdjust',
+    { paces: { T: 270 }, altitudeM: 2000 },
+    (i) => altitudeTrainingPaceAdjust(i.paces, i.altitudeM),
+  );
+
+  const conditions: Array<[string, number, Record<string, number>]> = [
+    ['no conditions', 50, {}],
+    ['5k at 2000 m', 50, { altitudeM: 2000, distanceM: 5000 }],
+    ['10k (default distance) at 1600 m', 45, { altitudeM: 1600 }],
+    ['below 750 m: no altitude cost', 50, { altitudeM: 500 }],
+    ['800 m at altitude: no cost', 60, { altitudeM: 2000, distanceM: 800 }],
+    ['temperature only: heat not applied', 50, { tempC: 30 }],
+    ['hot marathon', 50, { tempC: 30, dewPointC: 20, distanceM: 42195 }],
+    ['cool: no heat cost', 50, { tempC: 10, dewPointC: 5 }],
+    ['too hot: beyond the heat table', 50, { tempC: 40, dewPointC: 30 }],
+    ['altitude and heat', 45, { altitudeM: 1800, tempC: 28, dewPointC: 18 }],
+  ];
+  for (const [name, raw, cond] of conditions) {
+    run(cases, name, 'normalizeVdotForConditions', { raw, conditions: cond }, (i) =>
+      normalizeVdotForConditions(i.raw, i.conditions),
+    );
+  }
+
+  const src = 'packages/core/src/science/daniels-adjust.ts';
+  return {
+    file: 'daniels-adjust.json',
+    description:
+      "Daniels adjustment tables (PLAN-002, Daniels' Running Formula 4th ed.): VDOT after a break (Table 9.1), load on return (Table 9.2), easy days around races, altitude race and training-pace adjustments (Table 6.1), and VDOT normalised for conditions.",
+    functions: {
+      detrainingFactor: src,
+      weightAdjustedVdot: src,
+      returnToRunPlan: src,
+      easyDaysAfterRace: src,
+      easyDaysBeforeRace: src,
+      altitudeRaceAdjustmentSec: src,
+      altitudeTrainingPaceAdjust: src,
+      normalizeVdotForConditions: src,
+    },
+    notes: [
+      'detrainingFactor: d = floor(days); d <= 5 -> 1. Without cross-training max(800, 1000 - 3(d - 5)) / 1000; with it max(900, floor((10000 - 15(d - 5)) / 10)) / 1000 (integer arithmetic, exact).',
+      'returnToRunPlan: d = floor(breakDays). 0 -> no phases; 1-5 -> 5 days at 1; 6-28 -> floor(d/2) at 0.5 then the rest at 0.75; 29-56 -> a = floor(d/3), b = floor((d-a)/2), c = d-a-b at 1/3, 0.5, 0.75 (last with strides); > 56 -> five 21-day blocks at 1/3, 0.5, 0.7, 0.85, 1 capped at 48/64/97/121/145 km. weeklyKm = min(fraction * preBreakWeeklyKm, cap).',
+      'easyDaysAfterRace = Math.round(distanceM / 3000) (JS rounding: halves up). easyDaysBeforeRace: 2, or 3 when important.',
+      'altitudeRaceAdjustmentSec: t = raceSec/60; row(t) = t < 5 ? at5 * t/5 : at5 + rate(t - 5) with rows 1000 (1.5, 0.55), 1500 (3.75, 1.75), 2000 (6, 3), 2250 (7.75, 3.55). 0 when distanceM <= 800 or altitude <= 750; 750-1000 m scales the 1000 m row linearly from 0; linear between rows; altitude clamped to 2250 (outsideSource = altitude > 2250); extrapolated = t < 5 or t > 30.',
+      'altitudeTrainingPaceAdjust: scale = clamp((alt - 750) / (2100 - 750), 0, 1); I += 8.75 * scale, T += 9 * scale s/km; E, L, M, R unchanged; only the given keys are returned.',
+      'normalizeVdotForConditions: raceSec = predictRaceTimeSec(raw, distanceM ?? 10000). Altitude: sea-level time by fixed point s = raceSec - added(s) (start s = raceSec, stop when |change| < 1e-9, max 50 steps). Heat only with tempC and dewPointC: neutral = s / (1 + pct/100) from heatAdjustmentPct; notRecommended -> not applied. normalized = vdotFromEffort(distanceM, final s) when any adjustment applied, else raw. Notes are part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3591,6 +3765,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     seasonFile(),
     danielsPacesFile(),
     stepsFile(),
+    danielsAdjustFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

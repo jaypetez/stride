@@ -1,0 +1,1542 @@
+{
+  "cases": [
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 0,
+        "options": {"crossTraining": false}
+      },
+      "name": "0 days off, no cross-training",
+      "output": 1
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 0,
+        "options": {"crossTraining": true}
+      },
+      "name": "0 days off, with cross-training",
+      "output": 1
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 5,
+        "options": {"crossTraining": false}
+      },
+      "name": "5 days off, no cross-training",
+      "output": 1
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 5,
+        "options": {"crossTraining": true}
+      },
+      "name": "5 days off, with cross-training",
+      "output": 1
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 6,
+        "options": {"crossTraining": false}
+      },
+      "name": "6 days off, no cross-training",
+      "output": 0.997
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 6,
+        "options": {"crossTraining": true}
+      },
+      "name": "6 days off, with cross-training",
+      "output": 0.998
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 7,
+        "options": {"crossTraining": false}
+      },
+      "name": "7 days off, no cross-training",
+      "output": 0.994
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 7,
+        "options": {"crossTraining": true}
+      },
+      "name": "7 days off, with cross-training",
+      "output": 0.997
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 10,
+        "options": {"crossTraining": false}
+      },
+      "name": "10 days off, no cross-training",
+      "output": 0.985
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 10,
+        "options": {"crossTraining": true}
+      },
+      "name": "10 days off, with cross-training",
+      "output": 0.992
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 14,
+        "options": {"crossTraining": false}
+      },
+      "name": "14 days off, no cross-training",
+      "output": 0.973
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 14,
+        "options": {"crossTraining": true}
+      },
+      "name": "14 days off, with cross-training",
+      "output": 0.986
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 21,
+        "options": {"crossTraining": false}
+      },
+      "name": "21 days off, no cross-training",
+      "output": 0.952
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 21,
+        "options": {"crossTraining": true}
+      },
+      "name": "21 days off, with cross-training",
+      "output": 0.976
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 28,
+        "options": {"crossTraining": false}
+      },
+      "name": "28 days off, no cross-training",
+      "output": 0.931
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 28,
+        "options": {"crossTraining": true}
+      },
+      "name": "28 days off, with cross-training",
+      "output": 0.965
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 35,
+        "options": {"crossTraining": false}
+      },
+      "name": "35 days off, no cross-training",
+      "output": 0.91
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 35,
+        "options": {"crossTraining": true}
+      },
+      "name": "35 days off, with cross-training",
+      "output": 0.955
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 42,
+        "options": {"crossTraining": false}
+      },
+      "name": "42 days off, no cross-training",
+      "output": 0.889
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 42,
+        "options": {"crossTraining": true}
+      },
+      "name": "42 days off, with cross-training",
+      "output": 0.944
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 49,
+        "options": {"crossTraining": false}
+      },
+      "name": "49 days off, no cross-training",
+      "output": 0.868
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 49,
+        "options": {"crossTraining": true}
+      },
+      "name": "49 days off, with cross-training",
+      "output": 0.934
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 56,
+        "options": {"crossTraining": false}
+      },
+      "name": "56 days off, no cross-training",
+      "output": 0.847
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 56,
+        "options": {"crossTraining": true}
+      },
+      "name": "56 days off, with cross-training",
+      "output": 0.923
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 63,
+        "options": {"crossTraining": false}
+      },
+      "name": "63 days off, no cross-training",
+      "output": 0.826
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 63,
+        "options": {"crossTraining": true}
+      },
+      "name": "63 days off, with cross-training",
+      "output": 0.913
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 70,
+        "options": {"crossTraining": false}
+      },
+      "name": "70 days off, no cross-training",
+      "output": 0.805
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 70,
+        "options": {"crossTraining": true}
+      },
+      "name": "70 days off, with cross-training",
+      "output": 0.902
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 71,
+        "options": {"crossTraining": false}
+      },
+      "name": "71 days off, no cross-training",
+      "output": 0.802
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 71,
+        "options": {"crossTraining": true}
+      },
+      "name": "71 days off, with cross-training",
+      "output": 0.901
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 72,
+        "options": {"crossTraining": false}
+      },
+      "name": "72 days off, no cross-training",
+      "output": 0.8
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 72,
+        "options": {"crossTraining": true}
+      },
+      "name": "72 days off, with cross-training",
+      "output": 0.9
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 100,
+        "options": {"crossTraining": false}
+      },
+      "name": "100 days off, no cross-training",
+      "output": 0.8
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 100,
+        "options": {"crossTraining": true}
+      },
+      "name": "100 days off, with cross-training",
+      "output": 0.9
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 42.9,
+        "options": {"crossTraining": false}
+      },
+      "name": "42.9 days off, no cross-training",
+      "output": 0.889
+    },
+    {
+      "fn": "detrainingFactor",
+      "input": {
+        "days": 42.9,
+        "options": {"crossTraining": true}
+      },
+      "name": "42.9 days off, with cross-training",
+      "output": 0.944
+    },
+    {
+      "fn": "weightAdjustedVdot",
+      "input": {"currentKg": 63.1, "preBreakKg": 60, "vdot": 50},
+      "name": "book example: 50 * 60 / 63.1",
+      "output": 47.543581616481774
+    },
+    {
+      "fn": "weightAdjustedVdot",
+      "input": {"currentKg": 67.5, "preBreakKg": 70, "vdot": 45},
+      "name": "lost weight",
+      "output": 46.666666666666664
+    },
+    {
+      "fn": "weightAdjustedVdot",
+      "input": {"currentKg": 61, "preBreakKg": 61, "vdot": 52.3},
+      "name": "unchanged",
+      "output": 52.3
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 0, "preBreakWeeklyKm": 50},
+      "name": "no break",
+      "output": {
+        "breakDays": 0,
+        "dailyLoadFractions": [],
+        "phases": [],
+        "preBreakWeeklyKm": 50,
+        "returnDays": 0
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 3, "preBreakWeeklyKm": 50},
+      "name": "3 days off",
+      "output": {
+        "breakDays": 3,
+        "dailyLoadFractions": [1, 1, 1, 1, 1],
+        "phases": [
+          {
+            "days": 5,
+            "loadFraction": 1,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 50,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 50,
+        "returnDays": 5
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 5, "preBreakWeeklyKm": 64},
+      "name": "5 days off",
+      "output": {
+        "breakDays": 5,
+        "dailyLoadFractions": [1, 1, 1, 1, 1],
+        "phases": [
+          {
+            "days": 5,
+            "loadFraction": 1,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 64,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 64,
+        "returnDays": 5
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 6, "preBreakWeeklyKm": 50},
+      "name": "6 days off: 3 + 3",
+      "output": {
+        "breakDays": 6,
+        "dailyLoadFractions": [0.5, 0.5, 0.5, 0.75, 0.75, 0.75],
+        "phases": [
+          {
+            "days": 3,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 25,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 3,
+            "loadFraction": 0.75,
+            "quality": [],
+            "startDay": 4,
+            "weeklyKm": 37.5,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 50,
+        "returnDays": 6
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 7, "preBreakWeeklyKm": 50},
+      "name": "7 days off: odd split",
+      "output": {
+        "breakDays": 7,
+        "dailyLoadFractions": [0.5, 0.5, 0.5, 0.75, 0.75, 0.75, 0.75],
+        "phases": [
+          {
+            "days": 3,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 25,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 4,
+            "loadFraction": 0.75,
+            "quality": [],
+            "startDay": 4,
+            "weeklyKm": 37.5,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 50,
+        "returnDays": 7
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 28, "preBreakWeeklyKm": 80},
+      "name": "28 days off: 14 + 14",
+      "output": {
+        "breakDays": 28,
+        "dailyLoadFractions": [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75],
+        "phases": [
+          {
+            "days": 14,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 40,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 14,
+            "loadFraction": 0.75,
+            "quality": [],
+            "startDay": 15,
+            "weeklyKm": 60,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 80,
+        "returnDays": 28
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 29, "preBreakWeeklyKm": 80},
+      "name": "29 days off: 9 + 10 + 10",
+      "output": {
+        "breakDays": 29,
+        "dailyLoadFractions": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75],
+        "phases": [
+          {
+            "days": 9,
+            "loadFraction": 0.3333333333333333,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 26.666666666666664,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 10,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 10,
+            "weeklyKm": 40,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 10,
+            "loadFraction": 0.75,
+            "quality": ["strides"],
+            "startDay": 20,
+            "weeklyKm": 60,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 80,
+        "returnDays": 29
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 42, "preBreakWeeklyKm": 96.56064},
+      "name": "book example: 42 days off, 60 mi/week",
+      "output": {
+        "breakDays": 42,
+        "dailyLoadFractions": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75],
+        "phases": [
+          {
+            "days": 14,
+            "loadFraction": 0.3333333333333333,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 32.18688,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 14,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 15,
+            "weeklyKm": 48.28032,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 14,
+            "loadFraction": 0.75,
+            "quality": ["strides"],
+            "startDay": 29,
+            "weeklyKm": 72.42048,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 96.56064,
+        "returnDays": 42
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 56, "preBreakWeeklyKm": 80},
+      "name": "56 days off: 18 + 19 + 19",
+      "output": {
+        "breakDays": 56,
+        "dailyLoadFractions": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75],
+        "phases": [
+          {
+            "days": 18,
+            "loadFraction": 0.3333333333333333,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 26.666666666666664,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 19,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 19,
+            "weeklyKm": 40,
+            "weeklyKmCap": null
+          },
+          {
+            "days": 19,
+            "loadFraction": 0.75,
+            "quality": ["strides"],
+            "startDay": 38,
+            "weeklyKm": 60,
+            "weeklyKmCap": null
+          }
+        ],
+        "preBreakWeeklyKm": 80,
+        "returnDays": 56
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 57, "preBreakWeeklyKm": 60},
+      "name": "57 days off: five 3-week blocks under the caps",
+      "output": {
+        "breakDays": 57,
+        "dailyLoadFractions": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "phases": [
+          {
+            "days": 21,
+            "loadFraction": 0.3333333333333333,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 20,
+            "weeklyKmCap": 48
+          },
+          {
+            "days": 21,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 22,
+            "weeklyKm": 30,
+            "weeklyKmCap": 64
+          },
+          {
+            "days": 21,
+            "loadFraction": 0.7,
+            "quality": ["strides"],
+            "startDay": 43,
+            "weeklyKm": 42,
+            "weeklyKmCap": 97
+          },
+          {
+            "days": 21,
+            "loadFraction": 0.85,
+            "quality": ["strides", "R"],
+            "startDay": 64,
+            "weeklyKm": 51,
+            "weeklyKmCap": 121
+          },
+          {
+            "days": 21,
+            "loadFraction": 1,
+            "quality": ["strides", "T", "R"],
+            "startDay": 85,
+            "weeklyKm": 60,
+            "weeklyKmCap": 145
+          }
+        ],
+        "preBreakWeeklyKm": 60,
+        "returnDays": 105
+      }
+    },
+    {
+      "fn": "returnToRunPlan",
+      "input": {"breakDays": 120, "preBreakWeeklyKm": 200},
+      "name": "120 days off: five 3-week blocks at the caps",
+      "output": {
+        "breakDays": 120,
+        "dailyLoadFractions": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.3333333333333333, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "phases": [
+          {
+            "days": 21,
+            "loadFraction": 0.3333333333333333,
+            "quality": [],
+            "startDay": 1,
+            "weeklyKm": 48,
+            "weeklyKmCap": 48
+          },
+          {
+            "days": 21,
+            "loadFraction": 0.5,
+            "quality": [],
+            "startDay": 22,
+            "weeklyKm": 64,
+            "weeklyKmCap": 64
+          },
+          {
+            "days": 21,
+            "loadFraction": 0.7,
+            "quality": ["strides"],
+            "startDay": 43,
+            "weeklyKm": 97,
+            "weeklyKmCap": 97
+          },
+          {
+            "days": 21,
+            "loadFraction": 0.85,
+            "quality": ["strides", "R"],
+            "startDay": 64,
+            "weeklyKm": 121,
+            "weeklyKmCap": 121
+          },
+          {
+            "days": 21,
+            "loadFraction": 1,
+            "quality": ["strides", "T", "R"],
+            "startDay": 85,
+            "weeklyKm": 145,
+            "weeklyKmCap": 145
+          }
+        ],
+        "preBreakWeeklyKm": 200,
+        "returnDays": 105
+      }
+    },
+    {
+      "fn": "easyDaysAfterRace",
+      "input": {"distanceM": 800},
+      "name": "800 m",
+      "output": 0
+    },
+    {
+      "fn": "easyDaysAfterRace",
+      "input": {"distanceM": 5000},
+      "name": "5k",
+      "output": 2
+    },
+    {
+      "fn": "easyDaysAfterRace",
+      "input": {"distanceM": 10000},
+      "name": "10k",
+      "output": 3
+    },
+    {
+      "fn": "easyDaysAfterRace",
+      "input": {"distanceM": 15000},
+      "name": "15k",
+      "output": 5
+    },
+    {
+      "fn": "easyDaysAfterRace",
+      "input": {"distanceM": 21097.5},
+      "name": "half marathon",
+      "output": 7
+    },
+    {
+      "fn": "easyDaysAfterRace",
+      "input": {"distanceM": 42195},
+      "name": "marathon",
+      "output": 14
+    },
+    {
+      "fn": "easyDaysBeforeRace",
+      "input": {
+        "options": {"important": false}
+      },
+      "name": "ordinary race",
+      "output": 2
+    },
+    {
+      "fn": "easyDaysBeforeRace",
+      "input": {
+        "options": {"important": true}
+      },
+      "name": "important race",
+      "output": 3
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1000,
+        "options": {},
+        "raceSec": 300
+      },
+      "name": "Table 6.1: 1000 m, 5 min",
+      "output": {
+        "addedSec": 1.5,
+        "adjustedSec": 301.5,
+        "altitudeM": 1000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 300
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1000,
+        "options": {},
+        "raceSec": 600
+      },
+      "name": "Table 6.1: 1000 m, 10 min",
+      "output": {
+        "addedSec": 4.25,
+        "adjustedSec": 604.25,
+        "altitudeM": 1000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 600
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1000,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "Table 6.1: 1000 m, 20 min",
+      "output": {
+        "addedSec": 9.75,
+        "adjustedSec": 1209.75,
+        "altitudeM": 1000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1000,
+        "options": {},
+        "raceSec": 1800
+      },
+      "name": "Table 6.1: 1000 m, 30 min",
+      "output": {
+        "addedSec": 15.250000000000002,
+        "adjustedSec": 1815.25,
+        "altitudeM": 1000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1800
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1500,
+        "options": {},
+        "raceSec": 300
+      },
+      "name": "Table 6.1: 1500 m, 5 min",
+      "output": {
+        "addedSec": 3.75,
+        "adjustedSec": 303.75,
+        "altitudeM": 1500,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 300
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1500,
+        "options": {},
+        "raceSec": 600
+      },
+      "name": "Table 6.1: 1500 m, 10 min",
+      "output": {
+        "addedSec": 12.5,
+        "adjustedSec": 612.5,
+        "altitudeM": 1500,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 600
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1500,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "Table 6.1: 1500 m, 20 min",
+      "output": {
+        "addedSec": 30,
+        "adjustedSec": 1230,
+        "altitudeM": 1500,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1500,
+        "options": {},
+        "raceSec": 1800
+      },
+      "name": "Table 6.1: 1500 m, 30 min",
+      "output": {
+        "addedSec": 47.5,
+        "adjustedSec": 1847.5,
+        "altitudeM": 1500,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1800
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2000,
+        "options": {},
+        "raceSec": 300
+      },
+      "name": "Table 6.1: 2000 m, 5 min",
+      "output": {
+        "addedSec": 6,
+        "adjustedSec": 306,
+        "altitudeM": 2000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 300
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2000,
+        "options": {},
+        "raceSec": 600
+      },
+      "name": "Table 6.1: 2000 m, 10 min",
+      "output": {
+        "addedSec": 21,
+        "adjustedSec": 621,
+        "altitudeM": 2000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 600
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2000,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "Table 6.1: 2000 m, 20 min",
+      "output": {
+        "addedSec": 51,
+        "adjustedSec": 1251,
+        "altitudeM": 2000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2000,
+        "options": {},
+        "raceSec": 1800
+      },
+      "name": "Table 6.1: 2000 m, 30 min",
+      "output": {
+        "addedSec": 81,
+        "adjustedSec": 1881,
+        "altitudeM": 2000,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1800
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2250,
+        "options": {},
+        "raceSec": 300
+      },
+      "name": "Table 6.1: 2250 m, 5 min",
+      "output": {
+        "addedSec": 7.75,
+        "adjustedSec": 307.75,
+        "altitudeM": 2250,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 300
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2250,
+        "options": {},
+        "raceSec": 600
+      },
+      "name": "Table 6.1: 2250 m, 10 min",
+      "output": {
+        "addedSec": 25.5,
+        "adjustedSec": 625.5,
+        "altitudeM": 2250,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 600
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2250,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "Table 6.1: 2250 m, 20 min",
+      "output": {
+        "addedSec": 61,
+        "adjustedSec": 1261,
+        "altitudeM": 2250,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2250,
+        "options": {},
+        "raceSec": 1800
+      },
+      "name": "Table 6.1: 2250 m, 30 min",
+      "output": {
+        "addedSec": 96.5,
+        "adjustedSec": 1896.5,
+        "altitudeM": 2250,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1800
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1750,
+        "options": {},
+        "raceSec": 900
+      },
+      "name": "interpolated: 1750 m, 15 min",
+      "output": {
+        "addedSec": 28.625,
+        "adjustedSec": 928.625,
+        "altitudeM": 1750,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 900
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 1250,
+        "options": {},
+        "raceSec": 600
+      },
+      "name": "interpolated: 1250 m, 10 min",
+      "output": {
+        "addedSec": 8.375,
+        "adjustedSec": 608.375,
+        "altitudeM": 1250,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 600
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 0,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "sea level -> 0",
+      "output": {
+        "addedSec": 0,
+        "adjustedSec": 1200,
+        "altitudeM": 0,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 750,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "750 m -> 0",
+      "output": {
+        "addedSec": 0,
+        "adjustedSec": 1200,
+        "altitudeM": 750,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 875,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "875 m: halfway up the ramp to 1000 m",
+      "output": {
+        "addedSec": 4.875,
+        "adjustedSec": 1204.875,
+        "altitudeM": 875,
+        "extrapolated": false,
+        "outsideSource": false,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 3000,
+        "options": {},
+        "raceSec": 1200
+      },
+      "name": "3000 m clamps to 2250 m (outsideSource)",
+      "output": {
+        "addedSec": 61,
+        "adjustedSec": 1261,
+        "altitudeM": 3000,
+        "extrapolated": false,
+        "outsideSource": true,
+        "raceSec": 1200
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2000,
+        "options": {"distanceM": 42195},
+        "raceSec": 10800
+      },
+      "name": "marathon at 2000 m (extrapolated past 30 min)",
+      "output": {
+        "addedSec": 531,
+        "adjustedSec": 11331,
+        "altitudeM": 2000,
+        "extrapolated": true,
+        "outsideSource": false,
+        "raceSec": 10800
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2000,
+        "options": {},
+        "raceSec": 150
+      },
+      "name": "2:30 race at 2000 m (below 5 min)",
+      "output": {
+        "addedSec": 3,
+        "adjustedSec": 153,
+        "altitudeM": 2000,
+        "extrapolated": true,
+        "outsideSource": false,
+        "raceSec": 150
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2250,
+        "options": {"distanceM": 800},
+        "raceSec": 120
+      },
+      "name": "800 m race is not slowed",
+      "output": {
+        "addedSec": 0,
+        "adjustedSec": 120,
+        "altitudeM": 2250,
+        "extrapolated": true,
+        "outsideSource": false,
+        "raceSec": 120
+      }
+    },
+    {
+      "fn": "altitudeRaceAdjustmentSec",
+      "input": {
+        "altitudeM": 2250,
+        "options": {"distanceM": 1500},
+        "raceSec": 240
+      },
+      "name": "1500 m race at 2250 m",
+      "output": {
+        "addedSec": 6.2,
+        "adjustedSec": 246.2,
+        "altitudeM": 2250,
+        "extrapolated": true,
+        "outsideSource": false,
+        "raceSec": 240
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 0,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270}
+      },
+      "name": "training paces at 0 m",
+      "output": {
+        "addedSecPerKm": {"I": 0, "T": 0},
+        "altitudeM": 0,
+        "outsideSource": false,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270},
+        "scale": 0
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 750,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270}
+      },
+      "name": "training paces at 750 m",
+      "output": {
+        "addedSecPerKm": {"I": 0, "T": 0},
+        "altitudeM": 750,
+        "outsideSource": false,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270},
+        "scale": 0
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 1425,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270}
+      },
+      "name": "training paces at 1425 m",
+      "output": {
+        "addedSecPerKm": {"I": 4.375, "T": 4.5},
+        "altitudeM": 1425,
+        "outsideSource": false,
+        "paces": {"E": 330, "I": 252.375, "L": 330, "M": 290, "R": 230, "T": 274.5},
+        "scale": 0.5
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 2100,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270}
+      },
+      "name": "training paces at 2100 m",
+      "output": {
+        "addedSecPerKm": {"I": 8.75, "T": 9},
+        "altitudeM": 2100,
+        "outsideSource": false,
+        "paces": {"E": 330, "I": 256.75, "L": 330, "M": 290, "R": 230, "T": 279},
+        "scale": 1
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 2250,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270}
+      },
+      "name": "training paces at 2250 m",
+      "output": {
+        "addedSecPerKm": {"I": 8.75, "T": 9},
+        "altitudeM": 2250,
+        "outsideSource": false,
+        "paces": {"E": 330, "I": 256.75, "L": 330, "M": 290, "R": 230, "T": 279},
+        "scale": 1
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 2600,
+        "paces": {"E": 330, "I": 248, "L": 330, "M": 290, "R": 230, "T": 270}
+      },
+      "name": "training paces at 2600 m",
+      "output": {
+        "addedSecPerKm": {"I": 8.75, "T": 9},
+        "altitudeM": 2600,
+        "outsideSource": true,
+        "paces": {"E": 330, "I": 256.75, "L": 330, "M": 290, "R": 230, "T": 279},
+        "scale": 1
+      }
+    },
+    {
+      "fn": "altitudeTrainingPaceAdjust",
+      "input": {
+        "altitudeM": 2000,
+        "paces": {"T": 270}
+      },
+      "name": "only T given",
+      "output": {
+        "addedSecPerKm": {"I": 8.101851851851851, "T": 8.333333333333334},
+        "altitudeM": 2000,
+        "outsideSource": false,
+        "paces": {"T": 278.3333333333333},
+        "scale": 0.9259259259259259
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {},
+        "raw": 50
+      },
+      "name": "no conditions",
+      "output": {
+        "adjustments": [],
+        "normalized": 50,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"altitudeM": 2000, "distanceM": 5000},
+        "raw": 50
+      },
+      "name": "5k at 2000 m",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 48.3819440156073,
+            "applied": true,
+            "extrapolated": false,
+            "kind": "altitude",
+            "note": "Altitude 2000 m added 48.4 s (Daniels Table 6.1).",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 52.470307571243595,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"altitudeM": 1600},
+        "raw": 45
+      },
+      "name": "10k (default distance) at 1600 m",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 81.91906372950824,
+            "applied": true,
+            "extrapolated": true,
+            "kind": "altitude",
+            "note": "Altitude 1600 m added 81.9 s (Daniels Table 6.1).",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 46.6418849594489,
+        "raw": 45
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"altitudeM": 500},
+        "raw": 50
+      },
+      "name": "below 750 m: no altitude cost",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 0,
+            "applied": false,
+            "extrapolated": true,
+            "kind": "altitude",
+            "note": "No altitude cost at 500 m for this race.",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 50,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"altitudeM": 2000, "distanceM": 800},
+        "raw": 60
+      },
+      "name": "800 m at altitude: no cost",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 0,
+            "applied": false,
+            "extrapolated": true,
+            "kind": "altitude",
+            "note": "No altitude cost at 2000 m for this race.",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 60,
+        "raw": 60
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"tempC": 30},
+        "raw": 50
+      },
+      "name": "temperature only: heat not applied",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 0,
+            "applied": false,
+            "extrapolated": false,
+            "kind": "heat",
+            "note": "Heat needs both temperature and dew point; not applied.",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 50,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"dewPointC": 20, "distanceM": 42195, "tempC": 30},
+        "raw": 50
+      },
+      "name": "hot marathon",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 555.1159177095378,
+            "applied": true,
+            "extrapolated": false,
+            "kind": "heat",
+            "note": "Heat (154 °F temperature + dew point) added 5.1%.",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 53.03656514999934,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"dewPointC": 5, "tempC": 10},
+        "raw": 50
+      },
+      "name": "cool: no heat cost",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 0,
+            "applied": false,
+            "extrapolated": false,
+            "kind": "heat",
+            "note": "No heat cost at 91 °F temperature + dew point.",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 50,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"dewPointC": 30, "tempC": 40},
+        "raw": 50
+      },
+      "name": "too hot: beyond the heat table",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 0,
+            "applied": false,
+            "extrapolated": false,
+            "kind": "heat",
+            "note": "Temperature + dew point 190 °F is beyond the heat table; not applied.",
+            "outsideSource": true
+          }
+        ],
+        "normalized": 50,
+        "raw": 50
+      }
+    },
+    {
+      "fn": "normalizeVdotForConditions",
+      "input": {
+        "conditions": {"altitudeM": 1800, "dewPointC": 18, "tempC": 28},
+        "raw": 45
+      },
+      "name": "altitude and heat",
+      "output": {
+        "adjustments": [
+          {
+            "addedSec": 101.43563902462346,
+            "applied": true,
+            "extrapolated": true,
+            "kind": "altitude",
+            "note": "Altitude 1800 m added 101.4 s (Daniels Table 6.1).",
+            "outsideSource": false
+          },
+          {
+            "addedSec": 100.46366679192306,
+            "applied": true,
+            "extrapolated": false,
+            "kind": "heat",
+            "note": "Heat (146.8 °F temperature + dew point) added 4%.",
+            "outsideSource": false
+          }
+        ],
+        "normalized": 49.25647971619785,
+        "raw": 45
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 101,
+    "description": "Daniels adjustment tables (PLAN-002, Daniels' Running Formula 4th ed.): VDOT after a break (Table 9.1), load on return (Table 9.2), easy days around races, altitude race and training-pace adjustments (Table 6.1), and VDOT normalised for conditions.",
+    "formatVersion": 1,
+    "functions": {
+      "altitudeRaceAdjustmentSec": "packages/core/src/science/daniels-adjust.ts",
+      "altitudeTrainingPaceAdjust": "packages/core/src/science/daniels-adjust.ts",
+      "detrainingFactor": "packages/core/src/science/daniels-adjust.ts",
+      "easyDaysAfterRace": "packages/core/src/science/daniels-adjust.ts",
+      "easyDaysBeforeRace": "packages/core/src/science/daniels-adjust.ts",
+      "normalizeVdotForConditions": "packages/core/src/science/daniels-adjust.ts",
+      "returnToRunPlan": "packages/core/src/science/daniels-adjust.ts",
+      "weightAdjustedVdot": "packages/core/src/science/daniels-adjust.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["detrainingFactor: d = floor(days); d <= 5 -> 1. Without cross-training max(800, 1000 - 3(d - 5)) / 1000; with it max(900, floor((10000 - 15(d - 5)) / 10)) / 1000 (integer arithmetic, exact).", "returnToRunPlan: d = floor(breakDays). 0 -> no phases; 1-5 -> 5 days at 1; 6-28 -> floor(d/2) at 0.5 then the rest at 0.75; 29-56 -> a = floor(d/3), b = floor((d-a)/2), c = d-a-b at 1/3, 0.5, 0.75 (last with strides); > 56 -> five 21-day blocks at 1/3, 0.5, 0.7, 0.85, 1 capped at 48/64/97/121/145 km. weeklyKm = min(fraction * preBreakWeeklyKm, cap).", "easyDaysAfterRace = Math.round(distanceM / 3000) (JS rounding: halves up). easyDaysBeforeRace: 2, or 3 when important.", "altitudeRaceAdjustmentSec: t = raceSec/60; row(t) = t < 5 ? at5 * t/5 : at5 + rate(t - 5) with rows 1000 (1.5, 0.55), 1500 (3.75, 1.75), 2000 (6, 3), 2250 (7.75, 3.55). 0 when distanceM <= 800 or altitude <= 750; 750-1000 m scales the 1000 m row linearly from 0; linear between rows; altitude clamped to 2250 (outsideSource = altitude > 2250); extrapolated = t < 5 or t > 30.", "altitudeTrainingPaceAdjust: scale = clamp((alt - 750) / (2100 - 750), 0, 1); I += 8.75 * scale, T += 9 * scale s/km; E, L, M, R unchanged; only the given keys are returned.", "normalizeVdotForConditions: raceSec = predictRaceTimeSec(raw, distanceM ?? 10000). Altitude: sea-level time by fixed point s = raceSec - added(s) (start s = raceSec, stop when |change| < 1e-9, max 50 steps). Heat only with tempC and dewPointC: neutral = s / (1 + pct/100) from heatAdjustmentPct; notRecommended -> not applied. normalized = vdotFromEffort(distanceM, final s) when any adjustment applied, else raw. Notes are part of the contract."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
