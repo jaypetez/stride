@@ -25,11 +25,17 @@ const DS_RES = path.join(ROOT, 'android/core/designsystem/src/main/res');
 const APP_RES = path.join(ROOT, 'android/app/src/main/res');
 
 const PHOSPHOR = [
+  'bed',
   'calendar',
   'calendar-fill',
+  'chart-line-up',
   'fire',
+  'flag-checkered',
+  'flag-pennant',
+  'gauge',
   'heartbeat',
   'heartbeat-fill',
+  'hourglass-medium',
   'lightning',
   'medal',
   'moon',
@@ -37,15 +43,23 @@ const PHOSPHOR = [
   'path',
   'person-simple-run',
   'person-simple-run-fill',
+  'pulse',
+  'repeat',
+  'road-horizon',
+  'ruler',
   'sneaker',
   'sneaker-move',
+  'steps',
   'sun',
   'sun-fill',
+  'target',
   'thermometer',
   'timer',
   'trophy',
   'user',
   'user-fill',
+  'watch',
+  'wave-sine',
 ];
 
 const FONTS = {

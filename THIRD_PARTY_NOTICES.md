@@ -10,7 +10,7 @@ The Android app ships copies derived from these assets by `scripts/brand-android
 |---|---|---|---|
 | [Inter](#inter) | 4.1 | OFL-1.1 | 7 |
 | [Barlow Condensed](#barlow-condensed) | 1.422 | OFL-1.1 | 5 |
-| [Phosphor Icons (core)](#phosphor-icons) | 2.0.8 | MIT | 22 |
+| [Phosphor Icons (core)](#phosphor-icons) | 2.0.8 | MIT | 36 |
 | [Microsoft Fluent Emoji](#fluent-emoji) | `1ffb34c752ec` | MIT | 9 |
 
 ## Inter
@@ -259,11 +259,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 - **Vendored under:** `assets/brand/icons/phosphor/`
 - **Files:**
   - `assets/brand/icons/phosphor/LICENSE`
+  - `assets/brand/icons/phosphor/bed.svg`
   - `assets/brand/icons/phosphor/calendar-fill.svg`
   - `assets/brand/icons/phosphor/calendar.svg`
+  - `assets/brand/icons/phosphor/chart-line-up.svg`
   - `assets/brand/icons/phosphor/fire.svg`
+  - `assets/brand/icons/phosphor/flag-checkered.svg`
+  - `assets/brand/icons/phosphor/flag-pennant.svg`
+  - `assets/brand/icons/phosphor/gauge.svg`
   - `assets/brand/icons/phosphor/heartbeat-fill.svg`
   - `assets/brand/icons/phosphor/heartbeat.svg`
+  - `assets/brand/icons/phosphor/hourglass-medium.svg`
   - `assets/brand/icons/phosphor/lightning.svg`
   - `assets/brand/icons/phosphor/medal.svg`
   - `assets/brand/icons/phosphor/moon.svg`
@@ -271,15 +277,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   - `assets/brand/icons/phosphor/path.svg`
   - `assets/brand/icons/phosphor/person-simple-run-fill.svg`
   - `assets/brand/icons/phosphor/person-simple-run.svg`
+  - `assets/brand/icons/phosphor/pulse.svg`
+  - `assets/brand/icons/phosphor/repeat.svg`
+  - `assets/brand/icons/phosphor/road-horizon.svg`
+  - `assets/brand/icons/phosphor/ruler.svg`
   - `assets/brand/icons/phosphor/sneaker-move.svg`
   - `assets/brand/icons/phosphor/sneaker.svg`
+  - `assets/brand/icons/phosphor/steps.svg`
   - `assets/brand/icons/phosphor/sun-fill.svg`
   - `assets/brand/icons/phosphor/sun.svg`
+  - `assets/brand/icons/phosphor/target.svg`
   - `assets/brand/icons/phosphor/thermometer.svg`
   - `assets/brand/icons/phosphor/timer.svg`
   - `assets/brand/icons/phosphor/trophy.svg`
   - `assets/brand/icons/phosphor/user-fill.svg`
   - `assets/brand/icons/phosphor/user.svg`
+  - `assets/brand/icons/phosphor/watch.svg`
+  - `assets/brand/icons/phosphor/wave-sine.svg`
 
 ### Licence text
 

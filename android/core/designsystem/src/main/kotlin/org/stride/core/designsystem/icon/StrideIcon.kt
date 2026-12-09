@@ -19,27 +19,41 @@ import org.stride.core.designsystem.R
  * (e.g. the navigation destinations) can name an icon.
  */
 enum class StrideIcon(@DrawableRes val res: Int) {
+    Bed(R.drawable.ph_bed),
     Calendar(R.drawable.ph_calendar),
     CalendarFill(R.drawable.ph_calendar_fill),
+    ChartLineUp(R.drawable.ph_chart_line_up),
     Fire(R.drawable.ph_fire),
+    FlagCheckered(R.drawable.ph_flag_checkered),
+    FlagPennant(R.drawable.ph_flag_pennant),
+    Gauge(R.drawable.ph_gauge),
     Heartbeat(R.drawable.ph_heartbeat),
     HeartbeatFill(R.drawable.ph_heartbeat_fill),
+    HourglassMedium(R.drawable.ph_hourglass_medium),
     Lightning(R.drawable.ph_lightning),
     Medal(R.drawable.ph_medal),
     Moon(R.drawable.ph_moon),
     Mountains(R.drawable.ph_mountains),
     Path(R.drawable.ph_path),
+    Pulse(R.drawable.ph_pulse),
+    Repeat(R.drawable.ph_repeat),
+    RoadHorizon(R.drawable.ph_road_horizon),
+    Ruler(R.drawable.ph_ruler),
     Run(R.drawable.ph_person_simple_run),
     RunFill(R.drawable.ph_person_simple_run_fill),
     Sneaker(R.drawable.ph_sneaker),
     SneakerMove(R.drawable.ph_sneaker_move),
+    Steps(R.drawable.ph_steps),
     Sun(R.drawable.ph_sun),
     SunFill(R.drawable.ph_sun_fill),
+    Target(R.drawable.ph_target),
     Thermometer(R.drawable.ph_thermometer),
     Timer(R.drawable.ph_timer),
     Trophy(R.drawable.ph_trophy),
     User(R.drawable.ph_user),
-    UserFill(R.drawable.ph_user_fill)
+    UserFill(R.drawable.ph_user_fill),
+    Watch(R.drawable.ph_watch),
+    WaveSine(R.drawable.ph_wave_sine)
 }
 
 /** The icon as an [ImageVector], for `Icon(imageVector = …)` and buttons that take one. */
