@@ -13,3 +13,4 @@ export * from './season';
 export * from './steps';
 export * from './tools';
 export * from './week-template';
+export * from './workouts';
