@@ -36,7 +36,7 @@ A season is a race run in lanes. This workstream turns one race result into a VD
 | **I** Interval | 3K–5K race pace, at VO2max | 95–100% | 3–5 min bouts, jog recovery no longer than the work | \`[3]\` amber \`#F59E0B\` |
 | **R** Repetition | Mile or 1500 m race pace | 105–110% | 200–400 m reps, rest 2–3 × the work | \`[4]\` red \`#F87171\` |
 
-Paces are a function of VDOT, never of the model. At VDOT 50 the table gives E 5:34–4:56, M 4:31, T 4:15 and I 3:55 per km, and R 87 s per 400 m. Colour never stands alone: every mark also carries its letter.
+Paces are a function of VDOT, never of the model. At VDOT 50 the table gives E 5:34–4:56, M 4:31, T 4:15 and I 3:55 per km, and R 88 s per 400 m (Table 5.2). Colour never stands alone: every mark also carries its letter.
 
 ## Guardrails
 
