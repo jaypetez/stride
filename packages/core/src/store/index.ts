@@ -7,6 +7,8 @@ import {
   DailyLoad,
   PersonalBestEffort,
   type PersonalRecords,
+  PlanPreferences,
+  type PlanPreferencesInput,
   RaceGoal,
   RaceOverride,
   RaceResult,
@@ -416,6 +418,28 @@ export class LocalStore {
   async loadGoal(): Promise<RaceGoal | null> {
     const raw = await this.readJson('goal.json');
     return raw ? RaceGoal.parse(raw) : null;
+  }
+
+  /**
+   * PLAN-021: the athlete's availability, stored with the goal. A goal saved
+   * before preferences existed (or no goal at all) yields the defaults.
+   */
+  async loadPlanPreferences(): Promise<PlanPreferences> {
+    const goal = await this.loadGoal();
+    return PlanPreferences.parse(goal?.preferences ?? {});
+  }
+
+  /**
+   * Save the availability onto the stored goal (validated; defaults filled).
+   * Needs a goal: preferences never create one, since a stored goal changes
+   * what analyze/next report.
+   */
+  async savePlanPreferences(prefs: PlanPreferencesInput): Promise<PlanPreferences> {
+    const goal = await this.loadGoal();
+    if (!goal) throw new Error('Set a goal (stride plan) before saving plan preferences.');
+    const preferences = PlanPreferences.parse(prefs);
+    await this.saveGoal({ ...goal, preferences });
+    return preferences;
   }
 
   // --- Wellness check-ins (RACE-023: the athlete's own entries, durable) ---
