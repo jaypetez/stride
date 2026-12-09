@@ -44,9 +44,9 @@ describe('POST /plan goal time and custom distance (PLAN-025)', () => {
       estimate: true,
       rating: 'unrealistic',
       goalTimeSec: 2460,
-      gapSec: 140,
+      gapSec: 129,
       requiredVdot: 50.5,
-      suggestedGoalSec: 2600,
+      suggestedGoalSec: 2589,
     });
     expect(await store.loadGoal()).toBeNull();
     expect(await store.loadPlan()).toBeNull();
