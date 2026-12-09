@@ -1,7 +1,15 @@
 package org.stride.core.science.model
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonObject
 
 /*
  * Data types mirroring packages/schemas (activity.ts, athlete.ts, metrics.ts, coach.ts).
@@ -179,6 +187,81 @@ data class CoachContext(
     val readiness: Readiness? = null
 )
 
+/**
+ * Heat-adjusted pacing for the given conditions (RACE-022): °F sum and pace slowdown percent (both 1 dp); [pct] is null
+ * with [notRecommended] above 180 °F. Mirrors packages/schemas/src/coach.ts#HeatAdjustment.
+ */
+@Serializable
+data class HeatAdjustment(val tempC: Double, val dewPointC: Double, val sumF: Double, val pct: Double?, val notRecommended: Boolean)
+
+/** The heat adjustment applied to a workout, plus its unadjusted pace. Mirrors packages/schemas/src/coach.ts#WorkoutHeat. */
+@Serializable
+data class WorkoutHeat(
+    val tempC: Double,
+    val dewPointC: Double,
+    val sumF: Double,
+    val pct: Double?,
+    val notRecommended: Boolean,
+    val basePaceSecPerKm: Double? = null
+) {
+    companion object {
+        /** The adjustment with no base pace (TS `{ ...heat }`). */
+        fun of(heat: HeatAdjustment, basePaceSecPerKm: Double? = null): WorkoutHeat =
+            WorkoutHeat(heat.tempC, heat.dewPointC, heat.sumF, heat.pct, heat.notRecommended, basePaceSecPerKm)
+    }
+}
+
+/** A step's pace band (s/km); fast <= slow. Mirrors packages/schemas/src/coach.ts#StepPaceRange. */
+@Serializable
+data class StepPaceRange(val fastSecPerKm: Double, val slowSecPerKm: Double)
+
+/**
+ * One structured step (PLAN-010): a [SimpleStep] or a one-level [RepeatStep]. On the wire it is the bare object (no
+ * type discriminator, as in the TS union); a `repeat` key marks a repeat block.
+ */
+@Serializable(with = WorkoutStepSerializer::class)
+sealed interface WorkoutStep
+
+/**
+ * A leaf step: at least one of [distanceM]/[durationSec]; the other is derived from the pace-band midpoint.
+ * Mirrors packages/schemas/src/coach.ts#SimpleStep.
+ */
+@Serializable
+data class SimpleStep(
+    val kind: StepKind,
+    val intensity: StepIntensity,
+    val distanceM: Double? = null,
+    val durationSec: Double? = null,
+    val paceRange: StepPaceRange? = null,
+    val note: String? = null
+) : WorkoutStep
+
+/** [steps] run [repeat] times (leaf steps only). Mirrors packages/schemas/src/coach.ts#RepeatStep. */
+@Serializable
+data class RepeatStep(val repeat: Int, val steps: List<SimpleStep>) : WorkoutStep
+
+/** Reads and writes [WorkoutStep] as the TS union does: a JSON object with a `repeat` key is a [RepeatStep]. */
+object WorkoutStepSerializer : KSerializer<WorkoutStep> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("org.stride.core.science.model.WorkoutStep")
+
+    override fun serialize(encoder: Encoder, value: WorkoutStep) {
+        when (value) {
+            is SimpleStep -> encoder.encodeSerializableValue(SimpleStep.serializer(), value)
+            is RepeatStep -> encoder.encodeSerializableValue(RepeatStep.serializer(), value)
+        }
+    }
+
+    override fun deserialize(decoder: Decoder): WorkoutStep {
+        val input = decoder as? JsonDecoder ?: throw SerializationException("WorkoutStep can only be read from JSON")
+        val element = input.decodeJsonElement()
+        return if (element is JsonObject && "repeat" in element) {
+            input.json.decodeFromJsonElement(RepeatStep.serializer(), element)
+        } else {
+            input.json.decodeFromJsonElement(SimpleStep.serializer(), element)
+        }
+    }
+}
+
 /** A prescribed session. Mirrors packages/schemas/src/coach.ts#WorkoutSuggestion. */
 @Serializable
 data class WorkoutSuggestion(
@@ -192,7 +275,19 @@ data class WorkoutSuggestion(
     val targetPaceSecPerKm: Double? = null,
     val targetHrZone: Int? = null,
     val targetTss: Double? = null,
-    val rationale: String
+    val rationale: String,
+    /** RACE-022: the heat adjustment applied to the target pace, when conditions were given. */
+    val heat: WorkoutHeat? = null,
+    /** PLAN-010: the session's structure; when set, the distance/duration targets equal `sessionTotals(steps)`. */
+    val steps: List<WorkoutStep>? = null,
+    /** PLAN-010: the VDOT the session was paced from; preferred over inverting the pace. */
+    val vdot: Double? = null,
+    /** PLAN-010: the threshold speed (m/s) the session was paced from; preferred over [vdot]. */
+    val thresholdSpeedMps: Double? = null,
+    /** PLAN-010: workout-library id. */
+    val libraryId: String? = null,
+    /** PLAN-010: citation for the workout, e.g. "DRF4 Table 4.2 B3". */
+    val source: String? = null
 )
 
 /** Mirrors packages/schemas/src/coach.ts#PlanDay (day 1 = Monday ... 7 = Sunday). */

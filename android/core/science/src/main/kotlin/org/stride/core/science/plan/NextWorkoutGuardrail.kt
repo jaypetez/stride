@@ -1,6 +1,7 @@
 package org.stride.core.science.plan
 
 import org.stride.core.science.coach.QUALITY_TYPES
+import org.stride.core.science.coach.carryPaceAnchors
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.model.GuardrailViolation
@@ -32,12 +33,12 @@ fun validateNextWorkout(suggestion: WorkoutSuggestion, readiness: Readiness?): L
 
 /**
  * Enforces [validateNextWorkout]: a disallowed suggestion becomes an easy 40-minute run at the athlete's own
- * threshold (recovered from the session's pace); an allowed one is returned unchanged.
+ * threshold (recovered from the session, which keeps its pace anchors); an allowed one is returned unchanged.
  * Mirrors guardrail.ts#enforceNextWorkoutReadiness.
  */
 fun enforceNextWorkoutReadiness(suggestion: WorkoutSuggestion, readiness: Readiness?): WorkoutSuggestion {
     if (validateNextWorkout(suggestion, readiness).isEmpty()) return suggestion
-    return makeSession(
+    val easy = makeSession(
         WorkoutType.EASY,
         40.0,
         thresholdFromSession(suggestion),
@@ -45,4 +46,5 @@ fun enforceNextWorkoutReadiness(suggestion: WorkoutSuggestion, readiness: Readin
         rationale = "Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type.wire} session " +
             "was swapped for an easy run."
     )
+    return carryPaceAnchors(suggestion, easy)
 }

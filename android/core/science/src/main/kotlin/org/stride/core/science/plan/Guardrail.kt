@@ -5,6 +5,7 @@ import kotlin.math.max
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.DEFAULT_THRESHOLD_MPS
 import org.stride.core.science.coach.QUALITY_TYPES
+import org.stride.core.science.coach.carryPaceAnchors
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.rescaleSession
 import org.stride.core.science.coach.thresholdFromSession
@@ -291,7 +292,7 @@ private fun downgradeToEasy(day: PlanDay): PlanDay {
         date = day.date,
         rationale = "Downgraded to easy to keep ~48h between quality sessions."
     )
-    return day.copy(sessions = listOf(easy))
+    return day.copy(sessions = listOf(if (hard != null) carryPaceAnchors(hard, easy) else easy))
 }
 
 /** Repairs (1) back-to-back hard days and (2) the rest minimum in one week; returns the new day list. */

@@ -1,6 +1,8 @@
 package org.stride.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -26,9 +28,19 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RepeatStep
+import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.model.StepIntensity
+import org.stride.core.science.model.StepKind
+import org.stride.core.science.model.StepPaceRange
+import org.stride.core.science.model.WorkoutStep
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.science.plan.sessionTotals
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.withSteps
 
 /** MVP-018: plans are generated from the demo athlete, saved as JSON and only ever returned when valid. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -114,6 +126,51 @@ class PlanRepositoryTest {
         assertEquals(plan, repo.plan.first())
     }
 
+    /**
+     * PLAN-047: a plan saved before WorkoutSuggestion gained `steps`/`vdot`/`thresholdSpeedMps`/`libraryId`/`source`/`heat`
+     * still decodes (the new fields default to null), and a structured session round-trips through the store.
+     */
+    @Test
+    fun decodesAPlanSavedBeforeStructuredStepsAndRoundTripsSteps() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "legacy.preferences_pb") }
+        store.edit { it[stringPreferencesKey("plan_json")] = LEGACY_PLAN_JSON }
+        val repo = PlanRepository(store, env.holder, env.prefs, env.clock, env.recomputer, dispatcher)
+
+        val legacy = assertNotNull(repo.plan.first(), "a plan saved by the pre-PLAN-047 app still loads")
+        val sessions = legacy.weeks.single().days.flatMap { it.sessions }
+        assertEquals(7, sessions.size)
+        assertTrue(sessions.all { it.steps == null && it.vdot == null && it.thresholdSpeedMps == null && it.heat == null })
+        assertTrue(sessions.all { it.libraryId == null && it.source == null })
+        val threshold = sessions.single { it.type == WorkoutType.THRESHOLD }
+        assertEquals(241.0, threshold.targetPaceSecPerKm)
+
+        val steps = listOf<WorkoutStep>(
+            SimpleStep(StepKind.WARMUP, StepIntensity.E, durationSec = 600.0, paceRange = StepPaceRange(330.0, 360.0)),
+            RepeatStep(
+                3,
+                listOf(
+                    SimpleStep(StepKind.WORK, StepIntensity.T, durationSec = 480.0, paceRange = StepPaceRange(250.0, 254.0)),
+                    SimpleStep(StepKind.RECOVERY, StepIntensity.JOG, durationSec = 90.0)
+                )
+            ),
+            SimpleStep(StepKind.COOLDOWN, StepIntensity.E, durationSec = 600.0, paceRange = StepPaceRange(330.0, 360.0))
+        )
+        val structured = withSteps(threshold, steps).copy(vdot = 50.0, libraryId = "T-cruise-3x8", source = "DRF4 Table 4.2")
+        val updated = legacy.copy(
+            weeks = legacy.weeks.map { w ->
+                w.copy(days = w.days.map { d -> d.copy(sessions = d.sessions.map { if (it == threshold) structured else it }) })
+            }
+        )
+        repo.save(StoredPlan(updated, PlanGuardrailContext()))
+        val reloaded = assertNotNull(repo.plan.first())
+        assertEquals(updated, reloaded)
+        val reloadedThreshold = reloaded.weeks.single().days.flatMap { it.sessions }.single { it.type == WorkoutType.THRESHOLD }
+        assertEquals(steps, reloadedThreshold.steps)
+        assertEquals(sessionTotals(steps).durationSec, reloadedThreshold.targetDurationSec)
+    }
+
     /** MVP-026: a build plan is seeded, saved and leaves the profile's race goal alone. */
     @Test
     fun createBuildPlanIsSeededAndKeepsTheRaceGoal() = runTest(UnconfinedTestDispatcher()) {
@@ -133,3 +190,35 @@ class PlanRepositoryTest {
         assertEquals(goalBefore, env.prefs.current().profile.raceGoal)
     }
 }
+
+/** A StoredPlan JSON exactly as the app saved it before PLAN-047 (no step, anchor, library or heat fields). */
+private val LEGACY_PLAN_JSON = listOf(
+    "{\"plan\":{\"id\":\"plan-legacy\",\"createdAt\":\"2026-12-01T08:00:00Z\",\"goal\":{\"distance\":\"10k\",\"date\":\"2027-01-31\"},\"",
+    "startDate\":\"2026-12-07\",\"endDate\":\"2026-12-13\",\"summary\":\"1-week 10k plan.\",\"weeks\":[{\"weekNumber\":1,\"phase\":\"",
+    "base\",\"focus\":\"Aerobic base\",\"targetTss\":231.0,\"targetDistanceKm\":49.44,\"days\":[{\"day\":1,\"date\":\"2026-12-07\",\"",
+    "sessions\":[{\"type\":\"rest\",\"title\":\"Rest day\",\"description\":\"Full rest. Recovery is when adaptation happens.\",\"",
+    "date\":\"2026-12-07\",\"targetDurationSec\":0.0,\"targetTss\":0.0,\"rationale\":\"Rest days let fitness consolidate and ",
+    "reduce injury risk.\"}]},{\"day\":2,\"date\":\"2026-12-08\",\"sessions\":[{\"type\":\"easy\",\"label\":\"E\",\"title\":\"Easy run ",
+    "(45 min)\",\"description\":\"45 min at a conversational, aerobic pace.\",\"date\":\"2026-12-08\",\"targetDistanceM\":8100",
+    ".0,\"targetDurationSec\":2700.0,\"targetPaceSecPerKm\":333.0,\"targetHrZone\":2,\"targetTss\":35.0,\"rationale\":\"Most w",
+    "eekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.\"}]},{\"day\":3,",
+    "\"date\":\"2026-12-09\",\"sessions\":[{\"type\":\"threshold\",\"label\":\"T\",\"title\":\"Threshold session (50 min)\",\"descript",
+    "ion\":\"Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+    "\",\"date\":\"2026-12-09\",\"targetDistanceM\":11640.0,\"targetDurationSec\":3000.0,\"targetPaceSecPerKm\":241.0,\"targetH",
+    "rZone\":4,\"targetTss\":65.0,\"rationale\":\"Targeted intensity to drive the specific adaptation for this phase; kee",
+    "p the hard parts controlled.\"}]},{\"day\":4,\"date\":\"2026-12-10\",\"sessions\":[{\"type\":\"easy\",\"label\":\"E\",\"title\":\"",
+    "Easy run (40 min)\",\"description\":\"40 min at a conversational, aerobic pace.\",\"date\":\"2026-12-10\",\"targetDistan",
+    "ceM\":7200.0,\"targetDurationSec\":2400.0,\"targetPaceSecPerKm\":333.0,\"targetHrZone\":2,\"targetTss\":31.0,\"rationale",
+    "\":\"Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.\"}]},",
+    "{\"day\":5,\"date\":\"2026-12-11\",\"sessions\":[{\"type\":\"rest\",\"title\":\"Rest day\",\"description\":\"Full rest. Recovery ",
+    "is when adaptation happens.\",\"date\":\"2026-12-11\",\"targetDurationSec\":0.0,\"targetTss\":0.0,\"rationale\":\"Rest day",
+    "s let fitness consolidate and reduce injury risk.\"}]},{\"day\":6,\"date\":\"2026-12-12\",\"sessions\":[{\"type\":\"easy\",",
+    "\"label\":\"E\",\"title\":\"Easy run (45 min)\",\"description\":\"45 min at a conversational, aerobic pace.\",\"date\":\"2026",
+    "-12-12\",\"targetDistanceM\":8100.0,\"targetDurationSec\":2700.0,\"targetPaceSecPerKm\":333.0,\"targetHrZone\":2,\"targe",
+    "tTss\":35.0,\"rationale\":\"Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness whil",
+    "e staying fresh.\"}]},{\"day\":7,\"date\":\"2026-12-13\",\"sessions\":[{\"type\":\"long\",\"label\":\"E\",\"title\":\"Long run (80",
+    " min)\",\"description\":\"80 min steady long run to build aerobic durability.\",\"date\":\"2026-12-13\",\"targetDistance",
+    "M\":14400.0,\"targetDurationSec\":4800.0,\"targetPaceSecPerKm\":333.0,\"targetHrZone\":2,\"targetTss\":65.0,\"rationale\"",
+    ":\"Most weekly volume should be easy (the ~80/20 principle) to build aerobic fitness while staying fresh.\"}]}]}",
+    "],\"kind\":\"race\"},\"context\":{\"experienceLevel\":\"intermediate\"}}"
+).joinToString("")

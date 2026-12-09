@@ -2,16 +2,24 @@ package org.stride.core.science.coach
 
 import kotlin.math.sqrt
 import org.stride.core.science.anchors.resolveThresholdSpeed
+import org.stride.core.science.heat.HEAT_NOT_RECOMMENDED_ABOVE_F
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
+import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.IntensityLabel
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.Readiness
+import org.stride.core.science.model.RepeatStep
+import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.model.StepPaceRange
+import org.stride.core.science.model.WorkoutHeat
+import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.withSteps
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.jsString
 import org.stride.core.science.util.mpsToSecPerKm
@@ -117,19 +125,115 @@ fun makeSession(
 }
 
 /**
- * The athlete's threshold speed recovered from a session's target pace (inverting pace IF), else
+ * The athlete's threshold speed for a session: an explicit `thresholdSpeedMps` > 0 wins, then `vdot` > 0 (via
+ * [thresholdSpeedFromVdot]) (PLAN-010); a legacy session inverts pace IF on its target pace; else
  * [DEFAULT_THRESHOLD_MPS]. Mirrors planner.ts#thresholdFromSession.
  */
 fun thresholdFromSession(session: WorkoutSuggestion): Double {
+    session.thresholdSpeedMps?.takeIf { it > 0 }?.let { return it }
+    session.vdot?.takeIf { it > 0 }?.let { return thresholdSpeedFromVdot(it) }
     val paceIf = INTENSITY.getValue(session.type).paceIf
     val pace = session.targetPaceSecPerKm
     return if (pace.truthy() && paceIf > 0) 1000 / pace!! / paceIf else DEFAULT_THRESHOLD_MPS
 }
 
-/** Rebuilds [session] at a new duration, keeping date and rationale (REST unchanged). Mirrors planner.ts#rescaleSession. */
+/**
+ * Copies [from]'s explicit pace anchors (`vdot`, `thresholdSpeedMps`, PLAN-010) onto [to], a session re-derived from
+ * it; absent anchors are not added, so legacy sessions are unchanged. Mirrors planner.ts#carryPaceAnchors.
+ */
+fun carryPaceAnchors(from: WorkoutSuggestion, to: WorkoutSuggestion): WorkoutSuggestion = to.copy(
+    vdot = from.vdot ?: to.vdot,
+    thresholdSpeedMps = from.thresholdSpeedMps ?: to.thresholdSpeedMps
+)
+
+/**
+ * Rebuilds [session] at a new duration, keeping date, rationale and pace anchors but not its steps (REST unchanged).
+ * Mirrors planner.ts#rescaleSession.
+ */
 fun rescaleSession(session: WorkoutSuggestion, durationMin: Double): WorkoutSuggestion {
     if (session.type == WorkoutType.REST) return session
-    return makeSession(session.type, durationMin, thresholdFromSession(session), date = session.date, rationale = session.rationale)
+    return carryPaceAnchors(
+        session,
+        makeSession(session.type, durationMin, thresholdFromSession(session), date = session.date, rationale = session.rationale)
+    )
+}
+
+/** Length of the easy run that replaces a hard session when it is too hot. Mirrors planner.ts#HEAT_EASY_FALLBACK_MIN. */
+const val HEAT_EASY_FALLBACK_MIN = 30.0
+
+/** Session types that count as "hard running" for the heat rule. Mirrors planner.ts#isHardOrLong. */
+fun isHardOrLong(type: WorkoutType): Boolean = type in QUALITY_TYPES || type == WorkoutType.LONG
+
+private val WorkoutType.wire: String get() = name.lowercase()
+
+/**
+ * Applies today's heat adjustment to a next-workout suggestion (RACE-022). No conditions: unchanged. Rest and
+ * cross-training only record it. `notRecommended`: a hard or long session becomes an easy
+ * [HEAT_EASY_FALLBACK_MIN]-minute run (anchors carried), and pace, distance and steps are dropped (run by effort).
+ * Otherwise the pace slows by `pct` (`round(pace * (1 + pct/100))`); structured steps slow their bands the same way and
+ * the targets become the step totals, else the distance is re-derived from the duration. Mirrors
+ * planner.ts#applyHeatToWorkout.
+ */
+@Suppress("ReturnCount")
+fun applyHeatToWorkout(suggestion: WorkoutSuggestion, heat: HeatAdjustment?): WorkoutSuggestion {
+    if (heat == null) return suggestion
+    if (suggestion.type == WorkoutType.REST || suggestion.type == WorkoutType.CROSS_TRAINING) {
+        return suggestion.copy(heat = WorkoutHeat.of(heat))
+    }
+    if (heat.notRecommended) {
+        val base = if (isHardOrLong(suggestion.type)) {
+            val rationale = "Temperature + dew point is ${jsString(heat.sumF)}°F " +
+                "(above ${jsString(HEAT_NOT_RECOMMENDED_ABOVE_F)}°F), so hard running is not recommended: " +
+                "today's ${suggestion.type.wire} session was swapped for a short easy run by effort."
+            val easy = makeSession(
+                WorkoutType.EASY,
+                HEAT_EASY_FALLBACK_MIN,
+                thresholdFromSession(suggestion),
+                date = suggestion.date,
+                rationale = rationale
+            )
+            carryPaceAnchors(suggestion, easy)
+        } else {
+            suggestion
+        }
+        // Run by effort: no pace, no distance and no paced structure.
+        return base.copy(
+            targetPaceSecPerKm = null,
+            targetDistanceM = null,
+            steps = null,
+            description = "${base.description} Too hot for pace targets today: run by effort (HR zone), stay cool and hydrate.",
+            heat = WorkoutHeat.of(heat, base.targetPaceSecPerKm)
+        )
+    }
+    val pct = heat.pct ?: 0.0
+    val basePace = suggestion.targetPaceSecPerKm
+    if (basePace == null || basePace <= 0) return suggestion.copy(heat = WorkoutHeat.of(heat))
+    val pace = jsRound(basePace * (1 + pct / 100))
+    val out = suggestion.copy(targetPaceSecPerKm = pace, heat = WorkoutHeat.of(heat, basePace))
+    val steps = suggestion.steps
+    return when {
+        steps != null -> withSteps(out, heatAdjustSteps(steps, pct))
+        suggestion.targetDurationSec != null -> out.copy(targetDistanceM = jsRound((suggestion.targetDurationSec * 1000) / pace))
+        else -> out
+    }
+}
+
+/** Slows each step's pace band by [pct] (`round(x * (1 + pct/100))`). Mirrors planner.ts#heatAdjustSteps. */
+private fun heatAdjustSteps(steps: List<WorkoutStep>, pct: Double): List<WorkoutStep> {
+    fun slow(s: SimpleStep): SimpleStep = s.paceRange?.let { r ->
+        s.copy(
+            paceRange = StepPaceRange(
+                fastSecPerKm = jsRound(r.fastSecPerKm * (1 + pct / 100)),
+                slowSecPerKm = jsRound(r.slowSecPerKm * (1 + pct / 100))
+            )
+        )
+    } ?: s
+    return steps.map { step ->
+        when (step) {
+            is RepeatStep -> step.copy(steps = step.steps.map(::slow))
+            is SimpleStep -> slow(step)
+        }
+    }
 }
 
 private fun describeType(type: WorkoutType, durationMin: Double): String {
