@@ -1,0 +1,3366 @@
+{
+  "cases": [
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {},
+        "steps": [
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 1800,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 1800,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ]
+      },
+      "name": "M-D1 at VDOT 50",
+      "output": {
+        "d": "M0 13.33H8.7V20H0ZM9.7 10H27.1V20H9.7ZM28.1 6.67H31V20H28.1ZM32 10H49.4V20H32ZM50.4 6.67H53.3V20H50.4ZM54.3 10H57.2V20H54.3ZM58.2 13.33H64V20H58.2Z",
+        "durationSec": 6000,
+        "height": 20,
+        "segments": [
+          {
+            "durationSec": 900,
+            "h": 6.67,
+            "level": 2,
+            "w": 8.7,
+            "x": 0,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "durationSec": 1800,
+            "h": 10,
+            "level": 3,
+            "w": 17.4,
+            "x": 9.7,
+            "y": 10,
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "durationSec": 300,
+            "h": 13.33,
+            "level": 4,
+            "w": 2.9,
+            "x": 28.1,
+            "y": 6.67,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "durationSec": 1800,
+            "h": 10,
+            "level": 3,
+            "w": 17.4,
+            "x": 32,
+            "y": 10,
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "durationSec": 300,
+            "h": 13.33,
+            "level": 4,
+            "w": 2.9,
+            "x": 50.4,
+            "y": 6.67,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "durationSec": 300,
+            "h": 10,
+            "level": 3,
+            "w": 2.9,
+            "x": 54.3,
+            "y": 10,
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "durationSec": 600,
+            "h": 6.67,
+            "level": 2,
+            "w": 5.8,
+            "x": 58.2,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          }
+        ],
+        "width": 64
+      }
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {},
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 1200,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ]
+      },
+      "name": "T-A1 at VDOT 50",
+      "output": {
+        "d": "M0 13.33H12.27V20H0ZM13.27 0H13.68V20H13.27ZM14.68 16.67H15.5V20H14.68ZM16.5 0H16.91V20H16.5ZM17.91 16.67H18.73V20H17.91ZM19.73 0H20.14V20H19.73ZM21.14 16.67H21.95V20H21.14ZM22.95 0H23.36V20H22.95ZM24.36 16.67H25.18V20H24.36ZM26.18 6.67H50.73V20H26.18ZM51.73 13.33H64V20H51.73Z",
+        "durationSec": 2640,
+        "height": 20,
+        "segments": [
+          {
+            "durationSec": 600,
+            "h": 6.67,
+            "level": 2,
+            "w": 12.27,
+            "x": 0,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.41,
+            "x": 13.27,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.82,
+            "x": 14.68,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.41,
+            "x": 16.5,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.82,
+            "x": 17.91,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.41,
+            "x": 19.73,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.82,
+            "x": 21.14,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.41,
+            "x": 22.95,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.82,
+            "x": 24.36,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 1200,
+            "h": 13.33,
+            "level": 4,
+            "w": 24.55,
+            "x": 26.18,
+            "y": 6.67,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "durationSec": 600,
+            "h": 6.67,
+            "level": 2,
+            "w": 12.27,
+            "x": 51.73,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          }
+        ],
+        "width": 64
+      }
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {},
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H: 1609 m exceeds the I bout limit",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 240,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ]
+      },
+      "name": "I-D3 at VDOT 50",
+      "output": {
+        "d": "M0 13.33H7.83V20H0ZM8.83 0H9.09V20H8.83ZM10.09 16.67H10.62V20H10.09ZM11.62 0H11.88V20H11.62ZM12.88 16.67H13.4V20H12.88ZM14.4 0H14.66V20H14.4ZM15.66 16.67H16.18V20H15.66ZM17.18 0H17.44V20H17.18ZM18.44 16.67H18.97V20H18.44ZM19.97 3.33H23.88V20H19.97ZM24.88 16.67H28.02V20H24.88ZM29.02 3.33H32.93V20H29.02ZM33.93 16.67H37.07V20H33.93ZM38.07 3.33H41.98V20H38.07ZM42.98 16.67H46.12V20H42.98ZM47.12 3.33H51.03V20H47.12ZM52.03 16.67H55.17V20H52.03ZM56.17 13.33H64V20H56.17Z",
+        "durationSec": 3600,
+        "height": 20,
+        "segments": [
+          {
+            "durationSec": 600,
+            "h": 6.67,
+            "level": 2,
+            "w": 7.83,
+            "x": 0,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.26,
+            "x": 8.83,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.52,
+            "x": 10.09,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.26,
+            "x": 11.62,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.52,
+            "x": 12.88,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.26,
+            "x": 14.4,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.52,
+            "x": 15.66,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.26,
+            "x": 17.18,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 40,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.52,
+            "x": 18.44,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 300,
+            "h": 16.67,
+            "level": 5,
+            "w": 3.92,
+            "x": 19.97,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 240,
+            "h": 3.33,
+            "level": 1,
+            "w": 3.13,
+            "x": 24.88,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 300,
+            "h": 16.67,
+            "level": 5,
+            "w": 3.92,
+            "x": 29.02,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 240,
+            "h": 3.33,
+            "level": 1,
+            "w": 3.13,
+            "x": 33.93,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 300,
+            "h": 16.67,
+            "level": 5,
+            "w": 3.92,
+            "x": 38.07,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 240,
+            "h": 3.33,
+            "level": 1,
+            "w": 3.13,
+            "x": 42.98,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 300,
+            "h": 16.67,
+            "level": 5,
+            "w": 3.92,
+            "x": 47.12,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 240,
+            "h": 3.33,
+            "level": 1,
+            "w": 3.13,
+            "x": 52.03,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 600,
+            "h": 6.67,
+            "level": 2,
+            "w": 7.83,
+            "x": 56.17,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          }
+        ],
+        "width": 64
+      }
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {},
+        "steps": [
+          {
+            "distanceM": 9500,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 60,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ]
+      },
+      "name": "COMBO-IR at VDOT 50",
+      "output": {
+        "d": "M0 13.33H21.87V20H0ZM22.87 3.33H24.19V20H22.87ZM25.19 16.67H26.06V20H25.19ZM27.06 3.33H28.38V20H27.06ZM29.38 16.67H30.26V20H29.38ZM31.26 3.33H32.57V20H31.26ZM33.57 16.67H34.45V20H33.57ZM35.45 3.33H36.76V20H35.45ZM37.76 16.67H38.64V20H37.76ZM39.64 3.33H40.96V20H39.64ZM41.96 16.67H42.83V20H41.96ZM43.83 0H44.27V20H43.83ZM45.27 16.67H46.15V20H45.27ZM47.15 0H47.59V20H47.15ZM48.59 16.67H49.46V20H48.59ZM50.46 0H50.9V20H50.46ZM51.9 16.67H52.78V20H51.9ZM53.78 0H54.22V20H53.78ZM55.22 16.67H56.09V20H55.22ZM57.09 13.33H64V20H57.09Z",
+        "durationSec": 6158,
+        "height": 20,
+        "segments": [
+          {
+            "durationSec": 2993,
+            "h": 6.67,
+            "level": 2,
+            "w": 21.87,
+            "x": 0,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "durationSec": 180,
+            "h": 16.67,
+            "level": 5,
+            "w": 1.32,
+            "x": 22.87,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 25.19,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 180,
+            "h": 16.67,
+            "level": 5,
+            "w": 1.32,
+            "x": 27.06,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 29.38,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 180,
+            "h": 16.67,
+            "level": 5,
+            "w": 1.32,
+            "x": 31.26,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 33.57,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 180,
+            "h": 16.67,
+            "level": 5,
+            "w": 1.32,
+            "x": 35.45,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 37.76,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 180,
+            "h": 16.67,
+            "level": 5,
+            "w": 1.32,
+            "x": 39.64,
+            "y": 3.33,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 41.96,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 60,
+            "h": 20,
+            "level": 6,
+            "w": 0.44,
+            "x": 43.83,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 45.27,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 60,
+            "h": 20,
+            "level": 6,
+            "w": 0.44,
+            "x": 47.15,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 48.59,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 60,
+            "h": 20,
+            "level": 6,
+            "w": 0.44,
+            "x": 50.46,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 51.9,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 60,
+            "h": 20,
+            "level": 6,
+            "w": 0.44,
+            "x": 53.78,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 120,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.88,
+            "x": 55.22,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 945,
+            "h": 6.67,
+            "level": 2,
+            "w": 6.91,
+            "x": 57.09,
+            "y": 13.33,
+            "zone": "E",
+            "zoneIndex": 0
+          }
+        ],
+        "width": 64
+      }
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {},
+        "steps": []
+      },
+      "name": "no steps -> null",
+      "output": null
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {"height": 12, "width": 41},
+        "steps": [
+          {"distanceM": 3000, "intensity": "T", "kind": "work"},
+          {"distanceM": 1000, "intensity": "E", "kind": "work"}
+        ]
+      },
+      "name": "distance only -> weighted by distance",
+      "output": {
+        "d": "M0 4H30V12H0ZM31 8H41V12H31Z",
+        "durationSec": 0,
+        "height": 12,
+        "segments": [
+          {
+            "durationSec": 0,
+            "h": 8,
+            "level": 4,
+            "w": 30,
+            "x": 0,
+            "y": 4,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "durationSec": 0,
+            "h": 4,
+            "level": 2,
+            "w": 10,
+            "x": 31,
+            "y": 8,
+            "zone": "E",
+            "zoneIndex": 0
+          }
+        ],
+        "width": 41
+      }
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {"height": 10, "width": 32},
+        "steps": [
+          {"durationSec": 300, "intensity": "E", "kind": "warmup"},
+          {"durationSec": 300, "intensity": "E", "kind": "steady"},
+          {"durationSec": 60, "intensity": "rest", "kind": "recovery"},
+          {"durationSec": 60, "intensity": "R", "kind": "work"},
+          {"durationSec": 60, "intensity": "walk", "kind": "recovery"},
+          {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+        ]
+      },
+      "name": "rest takes time, draws nothing; neighbours merge",
+      "output": {
+        "d": "M0 6.67H20.71V10H0ZM24.79 0H26.86V10H24.79ZM27.86 8.33H32V10H27.86Z",
+        "durationSec": 840,
+        "height": 10,
+        "segments": [
+          {
+            "durationSec": 600,
+            "h": 3.33,
+            "level": 2,
+            "w": 20.71,
+            "x": 0,
+            "y": 6.67,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "durationSec": 60,
+            "h": 0,
+            "level": 0,
+            "w": 2.07,
+            "x": 21.71,
+            "y": 10,
+            "zone": "rest",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 60,
+            "h": 10,
+            "level": 6,
+            "w": 2.07,
+            "x": 24.79,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 120,
+            "h": 1.67,
+            "level": 1,
+            "w": 4.14,
+            "x": 27.86,
+            "y": 8.33,
+            "zone": "recovery",
+            "zoneIndex": null
+          }
+        ],
+        "width": 32
+      }
+    },
+    {
+      "fn": "workoutGlyph",
+      "input": {
+        "opts": {"width": 16},
+        "steps": [
+          {
+            "repeat": 5,
+            "steps": [
+              {"durationSec": 20, "intensity": "R", "kind": "work"},
+              {"durationSec": 20, "intensity": "walk", "kind": "recovery"}
+            ]
+          }
+        ]
+      },
+      "name": "10 segments in 16 units -> gaps narrowed to half the width",
+      "output": {
+        "d": "M0 0H0.8V20H0ZM1.69 16.67H2.49V20H1.69ZM3.38 0H4.18V20H3.38ZM5.07 16.67H5.87V20H5.07ZM6.76 0H7.56V20H6.76ZM8.44 16.67H9.24V20H8.44ZM10.13 0H10.93V20H10.13ZM11.82 16.67H12.62V20H11.82ZM13.51 0H14.31V20H13.51ZM15.2 16.67H16V20H15.2Z",
+        "durationSec": 200,
+        "height": 20,
+        "segments": [
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.8,
+            "x": 0,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 20,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.8,
+            "x": 1.69,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.8,
+            "x": 3.38,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 20,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.8,
+            "x": 5.07,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.8,
+            "x": 6.76,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 20,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.8,
+            "x": 8.44,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.8,
+            "x": 10.13,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 20,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.8,
+            "x": 11.82,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          },
+          {
+            "durationSec": 20,
+            "h": 20,
+            "level": 6,
+            "w": 0.8,
+            "x": 13.51,
+            "y": 0,
+            "zone": "R",
+            "zoneIndex": 4
+          },
+          {
+            "durationSec": 20,
+            "h": 3.33,
+            "level": 1,
+            "w": 0.8,
+            "x": 15.2,
+            "y": 16.67,
+            "zone": "recovery",
+            "zoneIndex": null
+          }
+        ],
+        "width": 16
+      }
+    },
+    {
+      "fn": "seasonStrip",
+      "input": {
+        "asOf": "2026-09-10T07:00:00Z",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-11-08",
+          "goal": {"date": "2026-11-08", "distance": "10k"},
+          "id": "plan-visuals-17",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-14",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-14",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-19",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-19",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 42000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            },
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-21",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-21",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-26",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-26",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 42000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 2
+            },
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-28",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-28",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-08-02",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-08-02",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 42000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 3
+            },
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-08-04",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-08-04",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "easy",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-08-09",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-08-09",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 50000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 4
+            },
+            {
+              "danielsPhase": "II",
+              "days": [
+                {
+                  "date": "2026-08-11",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-08-11",
+                      "description": "",
+                      "label": "R",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "repetition",
+                      "type": "repetition"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-08-16",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-08-16",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 50000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 5
+            },
+            {
+              "danielsPhase": "II",
+              "days": [
+                {
+                  "date": "2026-08-18",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-08-18",
+                      "description": "",
+                      "label": "R",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "repetition",
+                      "type": "repetition"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-08-23",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-08-23",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 50000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 6
+            },
+            {
+              "danielsPhase": "II",
+              "days": [
+                {
+                  "date": "2026-08-25",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-08-25",
+                      "description": "",
+                      "label": "R",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "repetition",
+                      "type": "repetition"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-08-30",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-08-30",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 58000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 7
+            },
+            {
+              "danielsPhase": "III",
+              "days": [
+                {
+                  "date": "2026-09-01",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-09-01",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-03",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-09-03",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 9000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-06",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-09-06",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 49000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 8
+            },
+            {
+              "danielsPhase": "III",
+              "days": [
+                {
+                  "date": "2026-09-08",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-09-08",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-10",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-09-10",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 9000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-13",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-09-13",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 49000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 9
+            },
+            {
+              "danielsPhase": "III",
+              "days": [
+                {
+                  "date": "2026-09-15",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-09-15",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-17",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-09-17",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 9000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-20",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-09-20",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 57000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 10
+            },
+            {
+              "danielsPhase": "III",
+              "days": [
+                {
+                  "date": "2026-09-22",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-09-22",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-24",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-09-24",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 9000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-09-27",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-09-27",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 57000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 11
+            },
+            {
+              "danielsPhase": "III",
+              "days": [
+                {
+                  "date": "2026-09-29",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-09-29",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-10-01",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-10-01",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 9000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-10-04",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-10-04",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 57000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 12
+            },
+            {
+              "danielsPhase": "III",
+              "days": [
+                {
+                  "date": "2026-10-06",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-10-06",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-10-08",
+                  "day": 4,
+                  "sessions": [
+                    {
+                      "date": "2026-10-08",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 9000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-10-11",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-10-11",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 63000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 13
+            },
+            {
+              "danielsPhase": "IV",
+              "days": [
+                {
+                  "date": "2026-10-13",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-10-13",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-10-18",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-10-18",
+                      "description": "",
+                      "label": "M",
+                      "rationale": "",
+                      "targetDistanceM": 72000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "peak",
+              "weekNumber": 14
+            },
+            {
+              "danielsPhase": "IV",
+              "days": [
+                {
+                  "date": "2026-10-20",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-10-20",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-10-25",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-10-25",
+                      "description": "",
+                      "label": "M",
+                      "rationale": "",
+                      "targetDistanceM": 72000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "peak",
+              "weekNumber": 15
+            },
+            {
+              "danielsPhase": "IV",
+              "days": [
+                {
+                  "date": "2026-10-27",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-10-27",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-11-01",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-11-01",
+                      "description": "",
+                      "label": "M",
+                      "rationale": "",
+                      "targetDistanceM": 72000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "peak",
+              "weekNumber": 16
+            },
+            {
+              "danielsPhase": "IV",
+              "days": [
+                {
+                  "date": "2026-11-03",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-11-03",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-11-08",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-11-08",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "title": "race",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "peak",
+              "weekNumber": 17
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "actualDistanceM": 8200,
+              "date": "2026-07-14",
+              "index": 0,
+              "key": "2026-07-14.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "actualDistanceM": 4100,
+              "date": "2026-07-15",
+              "index": 0,
+              "key": "2026-07-15.0",
+              "source": "matcher",
+              "status": "partial"
+            },
+            {
+              "date": "2026-07-16",
+              "index": 0,
+              "key": "2026-07-16.0",
+              "source": "matcher",
+              "status": "missed"
+            },
+            {
+              "actualDistanceM": 10400,
+              "date": "2026-09-08",
+              "index": 0,
+              "key": "2026-09-08.0",
+              "source": "matcher",
+              "status": "completed"
+            },
+            {
+              "date": "2026-09-10",
+              "index": 0,
+              "key": "2026-09-10.0",
+              "source": "user",
+              "status": "skipped"
+            }
+          ],
+          "overrides": [],
+          "planId": "plan-visuals-17",
+          "updatedAt": "2026-09-10T00:00:00Z"
+        }
+      },
+      "name": "17-week season in week 9 with progress",
+      "output": {
+        "bands": [
+          {"fromWeek": 1, "phase": "I", "toWeek": 4},
+          {"fromWeek": 5, "phase": "II", "toWeek": 7},
+          {"fromWeek": 8, "phase": "III", "toWeek": 13},
+          {"fromWeek": 14, "phase": "IV", "toWeek": 17}
+        ],
+        "maxKm": 80,
+        "raceWeek": 17,
+        "todayWeek": 9,
+        "weeks": [
+          {
+            "completedKm": 12.3,
+            "danielsPhase": "I",
+            "endDate": "2026-07-19",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 50,
+            "qualityLetters": [],
+            "startDate": "2026-07-13",
+            "weekNumber": 1
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "I",
+            "endDate": "2026-07-26",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 50,
+            "qualityLetters": [],
+            "startDate": "2026-07-20",
+            "weekNumber": 2
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "I",
+            "endDate": "2026-08-02",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 50,
+            "qualityLetters": [],
+            "startDate": "2026-07-27",
+            "weekNumber": 3
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "I",
+            "endDate": "2026-08-09",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 58,
+            "qualityLetters": [],
+            "startDate": "2026-08-03",
+            "weekNumber": 4
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "II",
+            "endDate": "2026-08-16",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 58,
+            "qualityLetters": ["R"],
+            "startDate": "2026-08-10",
+            "weekNumber": 5
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "II",
+            "endDate": "2026-08-23",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 58,
+            "qualityLetters": ["R"],
+            "startDate": "2026-08-17",
+            "weekNumber": 6
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "II",
+            "endDate": "2026-08-30",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 66,
+            "qualityLetters": ["R"],
+            "startDate": "2026-08-24",
+            "weekNumber": 7
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "III",
+            "endDate": "2026-09-06",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 66,
+            "qualityLetters": ["T", "I"],
+            "startDate": "2026-08-31",
+            "weekNumber": 8
+          },
+          {
+            "completedKm": 10.4,
+            "danielsPhase": "III",
+            "endDate": "2026-09-13",
+            "isRaceWeek": false,
+            "isToday": true,
+            "plannedKm": 66,
+            "qualityLetters": ["T", "I"],
+            "startDate": "2026-09-07",
+            "weekNumber": 9
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "III",
+            "endDate": "2026-09-20",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 74,
+            "qualityLetters": ["T", "I"],
+            "startDate": "2026-09-14",
+            "weekNumber": 10
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "III",
+            "endDate": "2026-09-27",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 74,
+            "qualityLetters": ["T", "I"],
+            "startDate": "2026-09-21",
+            "weekNumber": 11
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "III",
+            "endDate": "2026-10-04",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 74,
+            "qualityLetters": ["T", "I"],
+            "startDate": "2026-09-28",
+            "weekNumber": 12
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "III",
+            "endDate": "2026-10-11",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 80,
+            "qualityLetters": ["T", "I"],
+            "startDate": "2026-10-05",
+            "weekNumber": 13
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "IV",
+            "endDate": "2026-10-18",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 80,
+            "qualityLetters": ["T", "M"],
+            "startDate": "2026-10-12",
+            "weekNumber": 14
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "IV",
+            "endDate": "2026-10-25",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 80,
+            "qualityLetters": ["T", "M"],
+            "startDate": "2026-10-19",
+            "weekNumber": 15
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "IV",
+            "endDate": "2026-11-01",
+            "isRaceWeek": false,
+            "isToday": false,
+            "plannedKm": 80,
+            "qualityLetters": ["T", "M"],
+            "startDate": "2026-10-26",
+            "weekNumber": 16
+          },
+          {
+            "completedKm": 0,
+            "danielsPhase": "IV",
+            "endDate": "2026-11-08",
+            "isRaceWeek": true,
+            "isToday": false,
+            "plannedKm": 18,
+            "qualityLetters": ["T"],
+            "startDate": "2026-11-02",
+            "weekNumber": 17
+          }
+        ]
+      }
+    },
+    {
+      "fn": "planA11ySummary",
+      "input": {
+        "asOf": "2026-07-01",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k"},
+          "id": "plan-visuals-2",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-14",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-14",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-19",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-19",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 12000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-21",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-21",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-26",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-26",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "title": "race",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null,
+        "units": "metric"
+      },
+      "name": "before the start",
+      "output": "Week 1 of 2 starts 2026-07-13, phase I, 20 km planned, one quality session."
+    },
+    {
+      "fn": "planA11ySummary",
+      "input": {
+        "asOf": "2026-07-16",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k"},
+          "id": "plan-visuals-2",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-14",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-14",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-19",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-19",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 12000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-21",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-21",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-26",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-26",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "title": "race",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "actualDistanceM": 8000,
+              "date": "2026-07-14",
+              "index": 0,
+              "key": "2026-07-14.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "plan-visuals-2",
+          "updatedAt": "2026-07-27T00:00:00Z"
+        },
+        "units": "metric"
+      },
+      "name": "week 1 with progress",
+      "output": "Week 1 of 2, phase I, 8 of 20 km done, one quality session."
+    },
+    {
+      "fn": "planA11ySummary",
+      "input": {
+        "asOf": "2026-07-22",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k"},
+          "id": "plan-visuals-2",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-14",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-14",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-19",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-19",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 12000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-21",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-21",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-26",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-26",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "title": "race",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": null,
+        "units": "imperial"
+      },
+      "name": "race week without a phase, miles",
+      "output": "Week 2 of 2, 10 mi planned, one quality session, race week."
+    },
+    {
+      "fn": "planA11ySummary",
+      "input": {
+        "asOf": "2026-08-10",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "endDate": "2026-07-26",
+          "goal": {"date": "2026-07-26", "distance": "10k"},
+          "id": "plan-visuals-2",
+          "methodology": "daniels",
+          "startDate": "2026-07-13",
+          "weeks": [
+            {
+              "danielsPhase": "I",
+              "days": [
+                {
+                  "date": "2026-07-14",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-14",
+                      "description": "",
+                      "label": "T",
+                      "rationale": "",
+                      "targetDistanceM": 8000,
+                      "title": "threshold",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-19",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-19",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 12000,
+                      "title": "long",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "base",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "date": "2026-07-21",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "date": "2026-07-21",
+                      "description": "",
+                      "label": "I",
+                      "rationale": "",
+                      "targetDistanceM": 6000,
+                      "title": "interval",
+                      "type": "interval"
+                    }
+                  ]
+                },
+                {
+                  "date": "2026-07-26",
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "date": "2026-07-26",
+                      "description": "",
+                      "rationale": "",
+                      "targetDistanceM": 10000,
+                      "title": "race",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "",
+              "phase": "build",
+              "weekNumber": 2
+            }
+          ]
+        },
+        "progress": {
+          "entries": [
+            {
+              "actualDistanceM": 8000,
+              "date": "2026-07-14",
+              "index": 0,
+              "key": "2026-07-14.0",
+              "source": "matcher",
+              "status": "completed"
+            }
+          ],
+          "overrides": [],
+          "planId": "plan-visuals-2",
+          "updatedAt": "2026-07-27T00:00:00Z"
+        },
+        "units": "metric"
+      },
+      "name": "after the plan",
+      "output": "Plan complete: 2 weeks, 8 of 36 km done."
+    },
+    {
+      "fn": "weekIntensityVsCaps",
+      "input": {
+        "week": {
+          "danielsPhase": "III",
+          "days": [
+            {
+              "date": "2026-07-14",
+              "day": 2,
+              "sessions": [
+                {
+                  "date": "2026-07-14",
+                  "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+                  "label": "T",
+                  "libraryId": "T-A1",
+                  "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+                  "source": "DRF4 Table 4.2 A1",
+                  "steps": [
+                    {
+                      "durationSec": 600,
+                      "intensity": "E",
+                      "kind": "warmup",
+                      "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                    },
+                    {
+                      "repeat": 4,
+                      "steps": [
+                        {
+                          "durationSec": 20,
+                          "intensity": "R",
+                          "kind": "work",
+                          "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+                        },
+                        {
+                          "durationSec": 40,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                        }
+                      ]
+                    },
+                    {
+                      "durationSec": 1200,
+                      "intensity": "T",
+                      "kind": "work",
+                      "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                    },
+                    {
+                      "durationSec": 600,
+                      "intensity": "E",
+                      "kind": "cooldown",
+                      "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                    }
+                  ],
+                  "targetDistanceM": 9388,
+                  "targetDurationSec": 2640,
+                  "targetPaceSecPerKm": 255,
+                  "thresholdSpeedMps": 3.918539190672815,
+                  "title": "20 min steady T",
+                  "type": "threshold",
+                  "vdot": 50
+                }
+              ]
+            },
+            {
+              "date": "2026-07-15",
+              "day": 3,
+              "sessions": [
+                {
+                  "date": "2026-07-15",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 10000,
+                  "title": "easy",
+                  "type": "easy"
+                }
+              ]
+            },
+            {
+              "date": "2026-07-16",
+              "day": 4,
+              "sessions": [
+                {
+                  "date": "2026-07-16",
+                  "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 2 min I w/1 min jg + 10 min E",
+                  "label": "I",
+                  "libraryId": "I-A1",
+                  "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+                  "source": "DRF4 Table 4.3 A1",
+                  "steps": [
+                    {
+                      "durationSec": 600,
+                      "intensity": "E",
+                      "kind": "warmup",
+                      "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                    },
+                    {
+                      "repeat": 4,
+                      "steps": [
+                        {
+                          "durationSec": 20,
+                          "intensity": "R",
+                          "kind": "work",
+                          "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+                        },
+                        {
+                          "durationSec": 40,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                        }
+                      ]
+                    },
+                    {
+                      "repeat": 6,
+                      "steps": [
+                        {
+                          "durationSec": 120,
+                          "intensity": "I",
+                          "kind": "work",
+                          "note": "H",
+                          "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+                        },
+                        {
+                          "durationSec": 60,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                        }
+                      ]
+                    },
+                    {
+                      "durationSec": 600,
+                      "intensity": "E",
+                      "kind": "cooldown",
+                      "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                    }
+                  ],
+                  "targetDistanceM": 8888,
+                  "targetDurationSec": 2520,
+                  "targetPaceSecPerKm": 235,
+                  "thresholdSpeedMps": 3.918539190672815,
+                  "title": "5-6 × 2 min H w/1 min jg",
+                  "type": "interval",
+                  "vdot": 50
+                }
+              ]
+            },
+            {
+              "date": "2026-07-19",
+              "day": 7,
+              "sessions": [
+                {
+                  "date": "2026-07-19",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 15000,
+                  "title": "long",
+                  "type": "long"
+                }
+              ]
+            }
+          ],
+          "focus": "",
+          "phase": "build",
+          "weekNumber": 1
+        }
+      },
+      "name": "T and I sessions built for 60 km in a 43 km week",
+      "output": {
+        "long": {"capKm": 13, "capSec": 9000, "durationSec": 0, "km": 15, "status": "over"},
+        "weekKm": 43.3,
+        "weekNumber": 1,
+        "zones": [
+          {
+            "capKm": null,
+            "km": 34.8,
+            "sessionKm": null,
+            "sharePct": 80.4,
+            "status": null,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "capKm": 13,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "capKm": 4.7,
+            "km": 4.7,
+            "sessionKm": 4.7,
+            "sharePct": 10.9,
+            "status": "at",
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "capKm": 3.5,
+            "km": 3.1,
+            "sessionKm": 3.9,
+            "sharePct": 7.1,
+            "status": "over",
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "capKm": 2.2,
+            "km": 0.7,
+            "sessionKm": 0,
+            "sharePct": 1.7,
+            "status": "under",
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekIntensityVsCaps",
+      "input": {
+        "week": {
+          "danielsPhase": "III",
+          "days": [
+            {
+              "date": "2026-07-14",
+              "day": 2,
+              "sessions": [
+                {
+                  "date": "2026-07-14",
+                  "description": "",
+                  "rationale": "",
+                  "steps": [
+                    {
+                      "distanceM": 10000,
+                      "intensity": "T",
+                      "kind": "work",
+                      "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                    }
+                  ],
+                  "targetDistanceM": 10000,
+                  "targetDurationSec": 2550,
+                  "title": "threshold",
+                  "type": "threshold"
+                }
+              ]
+            },
+            {
+              "date": "2026-07-16",
+              "day": 4,
+              "sessions": [
+                {
+                  "date": "2026-07-16",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 40000,
+                  "title": "easy",
+                  "type": "easy"
+                }
+              ]
+            }
+          ],
+          "focus": "",
+          "phase": "build",
+          "weekNumber": 1
+        }
+      },
+      "name": "T over its cap in a 50 km week",
+      "output": {
+        "long": null,
+        "weekKm": 50,
+        "weekNumber": 1,
+        "zones": [
+          {
+            "capKm": null,
+            "km": 40,
+            "sessionKm": null,
+            "sharePct": 80,
+            "status": null,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "capKm": 15,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "capKm": 5,
+            "km": 10,
+            "sessionKm": 10,
+            "sharePct": 20,
+            "status": "over",
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "capKm": 4,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "capKm": 2.5,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekIntensityVsCaps",
+      "input": {
+        "week": {
+          "danielsPhase": "III",
+          "days": [
+            {
+              "date": "2026-07-14",
+              "day": 2,
+              "sessions": [
+                {
+                  "date": "2026-07-14",
+                  "description": "",
+                  "rationale": "",
+                  "steps": [
+                    {
+                      "distanceM": 4600,
+                      "intensity": "T",
+                      "kind": "work",
+                      "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+                    }
+                  ],
+                  "targetDistanceM": 4600,
+                  "targetDurationSec": 1173,
+                  "title": "threshold",
+                  "type": "threshold"
+                }
+              ]
+            },
+            {
+              "date": "2026-07-16",
+              "day": 4,
+              "sessions": [
+                {
+                  "date": "2026-07-16",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 45400,
+                  "title": "easy",
+                  "type": "easy"
+                }
+              ]
+            }
+          ],
+          "focus": "",
+          "phase": "build",
+          "weekNumber": 1
+        }
+      },
+      "name": "T near its cap (at) in a 50 km week",
+      "output": {
+        "long": null,
+        "weekKm": 50,
+        "weekNumber": 1,
+        "zones": [
+          {
+            "capKm": null,
+            "km": 45.4,
+            "sessionKm": null,
+            "sharePct": 90.8,
+            "status": null,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "capKm": 15,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "capKm": 5,
+            "km": 4.6,
+            "sessionKm": 4.6,
+            "sharePct": 9.2,
+            "status": "at",
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "capKm": 4,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "capKm": 2.5,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekIntensityVsCaps",
+      "input": {
+        "week": {
+          "danielsPhase": "III",
+          "days": [
+            {
+              "date": "2026-07-14",
+              "day": 2,
+              "sessions": [
+                {
+                  "date": "2026-07-14",
+                  "description": "9.5 km E + 5 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E",
+                  "label": "I",
+                  "libraryId": "COMBO-IR",
+                  "rationale": "A combination session works two systems in one outing.",
+                  "source": "DRF4 ch. 4 (combination workouts: I+R)",
+                  "steps": [
+                    {
+                      "distanceM": 9500,
+                      "intensity": "E",
+                      "kind": "warmup",
+                      "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                    },
+                    {
+                      "repeat": 5,
+                      "steps": [
+                        {
+                          "durationSec": 180,
+                          "intensity": "I",
+                          "kind": "work",
+                          "note": "H",
+                          "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+                        },
+                        {
+                          "durationSec": 120,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                        }
+                      ]
+                    },
+                    {
+                      "repeat": 4,
+                      "steps": [
+                        {
+                          "durationSec": 60,
+                          "intensity": "R",
+                          "kind": "work",
+                          "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+                        },
+                        {
+                          "durationSec": 120,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                        }
+                      ]
+                    },
+                    {
+                      "distanceM": 3000,
+                      "intensity": "E",
+                      "kind": "cooldown",
+                      "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+                    }
+                  ],
+                  "targetDistanceM": 20855,
+                  "targetDurationSec": 6158,
+                  "targetPaceSecPerKm": 235,
+                  "thresholdSpeedMps": 3.918539190672815,
+                  "title": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E",
+                  "type": "interval",
+                  "vdot": 50
+                }
+              ]
+            },
+            {
+              "date": "2026-07-16",
+              "day": 4,
+              "sessions": [
+                {
+                  "date": "2026-07-16",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 50000,
+                  "title": "easy",
+                  "type": "easy"
+                }
+              ]
+            }
+          ],
+          "focus": "",
+          "phase": "build",
+          "weekNumber": 1
+        }
+      },
+      "name": "mixed I and R halve both caps",
+      "output": {
+        "long": null,
+        "weekKm": 70.9,
+        "weekNumber": 1,
+        "zones": [
+          {
+            "capKm": null,
+            "km": 65.9,
+            "sessionKm": null,
+            "sharePct": 93,
+            "status": null,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "capKm": 14.2,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "capKm": 7.1,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "capKm": 2.8,
+            "km": 3.8,
+            "sessionKm": 4.8,
+            "sharePct": 5.4,
+            "status": "over",
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "capKm": 1.8,
+            "km": 1.1,
+            "sessionKm": 1.1,
+            "sharePct": 1.5,
+            "status": "under",
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "fn": "weekIntensityVsCaps",
+      "input": {
+        "week": {
+          "danielsPhase": "III",
+          "days": [
+            {
+              "date": "2026-07-14",
+              "day": 2,
+              "sessions": [
+                {
+                  "date": "2026-07-14",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 80000,
+                  "title": "easy",
+                  "type": "easy"
+                }
+              ]
+            },
+            {
+              "date": "2026-07-19",
+              "day": 7,
+              "sessions": [
+                {
+                  "date": "2026-07-19",
+                  "description": "",
+                  "rationale": "",
+                  "targetDistanceM": 20000,
+                  "targetDurationSec": 9600,
+                  "title": "long",
+                  "type": "long"
+                }
+              ]
+            }
+          ],
+          "focus": "",
+          "phase": "build",
+          "weekNumber": 1
+        }
+      },
+      "name": "long run over 150 min",
+      "output": {
+        "long": {"capKm": 25, "capSec": 9000, "durationSec": 9600, "km": 20, "status": "over"},
+        "weekKm": 100,
+        "weekNumber": 1,
+        "zones": [
+          {
+            "capKm": null,
+            "km": 100,
+            "sessionKm": null,
+            "sharePct": 100,
+            "status": null,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "capKm": 20,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "capKm": 10,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "capKm": 8,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "capKm": 5,
+            "km": 0,
+            "sessionKm": 0,
+            "sharePct": 0,
+            "status": "under",
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ]
+      }
+    },
+    {
+      "fn": "paceLadder",
+      "input": {"units": "metric", "vdot": 30},
+      "name": "VDOT 30 metric",
+      "output": {
+        "axis": {
+          "fastSec": 330,
+          "slowSec": 510,
+          "ticks": [
+            {"label": "8:30", "pos": 0, "sec": 510},
+            {"label": "8:00", "pos": 0.1667, "sec": 480},
+            {"label": "7:30", "pos": 0.3333, "sec": 450},
+            {"label": "7:00", "pos": 0.5, "sec": 420},
+            {"label": "6:30", "pos": 0.6667, "sec": 390},
+            {"label": "6:00", "pos": 0.8333, "sec": 360},
+            {"label": "5:30", "pos": 1, "sec": 330}
+          ]
+        },
+        "lanes": [
+          {
+            "fastSec": 447,
+            "from": 0.0889,
+            "label": "8:14–7:27",
+            "per400FastSec": 179,
+            "per400Label": "3:18–2:59",
+            "per400SlowSec": 198,
+            "slowSec": 494,
+            "to": 0.35,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "fastSec": 423,
+            "from": 0.4833,
+            "label": "7:03",
+            "per400FastSec": 169,
+            "per400Label": "2:49",
+            "per400SlowSec": 169,
+            "slowSec": 423,
+            "to": 0.4833,
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "fastSec": 384,
+            "from": 0.7,
+            "label": "6:24",
+            "per400FastSec": 154,
+            "per400Label": "2:34",
+            "per400SlowSec": 154,
+            "slowSec": 384,
+            "to": 0.7,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "fastSec": 354,
+            "from": 0.8667,
+            "label": "5:54",
+            "per400FastSec": 141,
+            "per400Label": "2:21",
+            "per400SlowSec": 141,
+            "slowSec": 354,
+            "to": 0.8667,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "fastSec": 333,
+            "from": 0.9833,
+            "label": "5:33",
+            "per400FastSec": 133,
+            "per400Label": "2:13",
+            "per400SlowSec": 133,
+            "slowSec": 333,
+            "to": 0.9833,
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ],
+        "per400Unit": "/400 m",
+        "unit": "/km",
+        "units": "metric",
+        "vdot": 30
+      }
+    },
+    {
+      "fn": "paceLadder",
+      "input": {"units": "metric", "vdot": 50},
+      "name": "VDOT 50 metric",
+      "output": {
+        "axis": {
+          "fastSec": 210,
+          "slowSec": 360,
+          "ticks": [
+            {"label": "6:00", "pos": 0, "sec": 360},
+            {"label": "5:30", "pos": 0.2, "sec": 330},
+            {"label": "5:00", "pos": 0.4, "sec": 300},
+            {"label": "4:30", "pos": 0.6, "sec": 270},
+            {"label": "4:00", "pos": 0.8, "sec": 240},
+            {"label": "3:30", "pos": 1, "sec": 210}
+          ]
+        },
+        "lanes": [
+          {
+            "fastSec": 296,
+            "from": 0.1733,
+            "label": "5:34–4:56",
+            "per400FastSec": 119,
+            "per400Label": "2:14–1:59",
+            "per400SlowSec": 134,
+            "slowSec": 334,
+            "to": 0.4267,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "fastSec": 271,
+            "from": 0.5933,
+            "label": "4:31",
+            "per400FastSec": 108,
+            "per400Label": "1:48",
+            "per400SlowSec": 108,
+            "slowSec": 271,
+            "to": 0.5933,
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "fastSec": 255,
+            "from": 0.7,
+            "label": "4:15",
+            "per400FastSec": 102,
+            "per400Label": "1:42",
+            "per400SlowSec": 102,
+            "slowSec": 255,
+            "to": 0.7,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "fastSec": 235,
+            "from": 0.8333,
+            "label": "3:55",
+            "per400FastSec": 94,
+            "per400Label": "1:34",
+            "per400SlowSec": 94,
+            "slowSec": 235,
+            "to": 0.8333,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "fastSec": 219,
+            "from": 0.94,
+            "label": "3:39",
+            "per400FastSec": 88,
+            "per400Label": "1:28",
+            "per400SlowSec": 88,
+            "slowSec": 219,
+            "to": 0.94,
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ],
+        "per400Unit": "/400 m",
+        "unit": "/km",
+        "units": "metric",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "paceLadder",
+      "input": {"units": "imperial", "vdot": 50},
+      "name": "VDOT 50 imperial",
+      "output": {
+        "axis": {
+          "fastSec": 330,
+          "slowSec": 540,
+          "ticks": [
+            {"label": "9:00", "pos": 0, "sec": 540},
+            {"label": "8:30", "pos": 0.1429, "sec": 510},
+            {"label": "8:00", "pos": 0.2857, "sec": 480},
+            {"label": "7:30", "pos": 0.4286, "sec": 450},
+            {"label": "7:00", "pos": 0.5714, "sec": 420},
+            {"label": "6:30", "pos": 0.7143, "sec": 390},
+            {"label": "6:00", "pos": 0.8571, "sec": 360},
+            {"label": "5:30", "pos": 1, "sec": 330}
+          ]
+        },
+        "lanes": [
+          {
+            "fastSec": 477,
+            "from": 0.0143,
+            "label": "8:57–7:57",
+            "per400FastSec": 119,
+            "per400Label": "2:14–1:59",
+            "per400SlowSec": 134,
+            "slowSec": 537,
+            "to": 0.3,
+            "zone": "E",
+            "zoneIndex": 0
+          },
+          {
+            "fastSec": 436,
+            "from": 0.4952,
+            "label": "7:16",
+            "per400FastSec": 108,
+            "per400Label": "1:48",
+            "per400SlowSec": 108,
+            "slowSec": 436,
+            "to": 0.4952,
+            "zone": "M",
+            "zoneIndex": 1
+          },
+          {
+            "fastSec": 411,
+            "from": 0.6143,
+            "label": "6:51",
+            "per400FastSec": 102,
+            "per400Label": "1:42",
+            "per400SlowSec": 102,
+            "slowSec": 411,
+            "to": 0.6143,
+            "zone": "T",
+            "zoneIndex": 2
+          },
+          {
+            "fastSec": 378,
+            "from": 0.7714,
+            "label": "6:18",
+            "per400FastSec": 94,
+            "per400Label": "1:34",
+            "per400SlowSec": 94,
+            "slowSec": 378,
+            "to": 0.7714,
+            "zone": "I",
+            "zoneIndex": 3
+          },
+          {
+            "fastSec": 352,
+            "from": 0.8952,
+            "label": "5:52",
+            "per400FastSec": 88,
+            "per400Label": "1:28",
+            "per400SlowSec": 88,
+            "slowSec": 352,
+            "to": 0.8952,
+            "zone": "R",
+            "zoneIndex": 4
+          }
+        ],
+        "per400Unit": "/400 m",
+        "unit": "/mi",
+        "units": "imperial",
+        "vdot": 50
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 21,
+    "description": "Plan visual data for the \"Lanes and splits\" views (PLAN-040): workout glyphs, season strip, caps bars, pace ladder and the accessible summary sentence (not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "paceLadder": "packages/core/src/coach/plan-visuals.ts",
+      "planA11ySummary": "packages/core/src/coach/plan-visuals.ts",
+      "seasonStrip": "packages/core/src/coach/plan-visuals.ts",
+      "weekIntensityVsCaps": "packages/core/src/coach/plan-visuals.ts",
+      "workoutGlyph": "packages/core/src/coach/plan-visuals.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["workoutGlyph(steps, { width = 64, height = 20 }): flatten repeats; weight each leaf by stepAmount().durationSec, or by distanceM when no leaf has a time; drop zero weights; merge neighbours with the same level and zone. Levels: rest 0, walk/jog 1 (zone \"recovery\"), E 2, M 3, T 4, I 5, R 6. gap = min(1, width * 0.5 / (n - 1)); bar width = weight / total * (width - gap * (n - 1)); h = height * level / 6, y = height - h. d: \"M{x0} {y}H{x1}V{height}H{x0}Z\" per level > 0, numbers rounded to 2 dp without trailing zeros. Output x, y, w, h rounded to 2 dp. null without steps.", "seasonStrip: week n covers plan.startDate + 7(n - 1) .. + 6. plannedKm = run sessions (not rest/cross_training) targetDistanceM else step totals; completedKm = actualDistanceM of completed/partial progress entries dated in the week; both / 1000 rounded to 1 dp. Quality letter: with steps, the M/T/I/R intensity (sessionWorkVolume) with the most work seconds, ties to the faster; without steps, an M/T/I/R label, else tempo/threshold T, interval I, repetition R; never race or rest. isRaceWeek: a race session or the goal date in the week. Bands: consecutive weeks with the same danielsPhase.", "weekIntensityVsCaps: W = run distance. Zone km: structured sessions add sessionTotals byIntensity M/T/I/R distance and the rest of the session to E; unstructured sessions add their whole distance to their quality letter, else E. sharePct = km / W * 100 (1 dp). M/T/I/R cap: per structured session, sessionWorkVolume volume vs sessionEffectiveCaps (the guardrail caps); the session with the highest volume / cap ratio binds; over when volume > cap + 1 m, at when volume >= 0.9 cap, else under; no such session -> volume 0 and the base danielsVolumeCaps cap. long: the longest type-long run vs danielsVolumeCaps(W).longM (+1 m) and 9000 s, the worse status.", "paceLadder: danielsPaces(vdot); per unit = round(secPerKm) or round(secPerMile); per 400 = round(secPer400) of the same pace set (E slow/fast, M, T, I, R). Axis slow = ceil(E slow / 30) * 30, fast = floor(R / 30) * 30; pos(sec) = (slow - sec) / (slow - fast) rounded to 4 dp; ticks every 30 s from slow to fast. Labels m:ss, ranges slow-fast with an en dash (U+2013), collapsed when equal.", "planA11ySummary: built from seasonStrip; km (or km / 1.609344 for imperial) rounded to whole numbers; counts 0-10 as words (\"no\", \"one\", ...); \"N of M km done\" only with progress, else \"M km planned\"."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

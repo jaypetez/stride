@@ -50,6 +50,13 @@ import {
   summarizeProgress,
 } from '../packages/core/src/coach/matching.ts';
 import {
+  paceLadder,
+  planA11ySummary,
+  seasonStrip,
+  weekIntensityVsCaps,
+  workoutGlyph,
+} from '../packages/core/src/coach/plan-visuals.ts';
+import {
   applyHeatToWorkout,
   buildPlanSkeleton,
   makeSession,
@@ -198,6 +205,7 @@ import {
   AthleteProfile,
   type CoachContext,
   type DailyLoad,
+  type DanielsPhase,
   type FitnessSeed,
   type PlanPhase,
   type PlanProgress,
@@ -208,6 +216,7 @@ import {
   type RaceResult,
   type SimpleStep,
   type TrainingPlan,
+  type Units,
   type WellnessDay,
   type WorkoutStep,
   type WorkoutSuggestion,
@@ -5038,6 +5047,270 @@ function danielsCapCases(
 // Generation / check
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// plan-visuals.json (PLAN-040)
+// ---------------------------------------------------------------------------
+
+/** A minimal unstructured session (keeps the strip fixture small). */
+function vizSession(
+  type: WorkoutSuggestion['type'],
+  km: number,
+  label?: WorkoutSuggestion['label'],
+): WorkoutSuggestion {
+  return {
+    type,
+    ...(label ? { label } : {}),
+    title: type,
+    description: '',
+    rationale: '',
+    targetDistanceM: km * 1000,
+  };
+}
+
+/** A plan from per-week { day: sessions } maps (rest days have no sessions). */
+function vizPlan(
+  id: string,
+  weeks: Array<{ phase?: DanielsPhase; days: Record<number, WorkoutSuggestion[]> }>,
+  goalDate?: string,
+): TrainingPlan {
+  const start = '2026-07-13';
+  return {
+    id,
+    createdAt: '2026-07-01T00:00:00Z',
+    methodology: 'daniels',
+    goal: RaceGoal.parse({ distance: '10k', ...(goalDate ? { date: goalDate } : {}) }),
+    startDate: start,
+    endDate: addDays(start, weeks.length * 7 - 1),
+    weeks: weeks.map((w, wi) => ({
+      weekNumber: wi + 1,
+      phase: w.phase ? danielsToPlanPhase(w.phase) : 'build',
+      ...(w.phase ? { danielsPhase: w.phase } : {}),
+      focus: '',
+      days: Object.keys(w.days)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map((day) => {
+          const date = addDays(start, wi * 7 + day - 1);
+          return { day, date, sessions: (w.days[day] ?? []).map((x) => ({ ...x, date })) };
+        }),
+    })),
+  };
+}
+
+function vizEntry(
+  date: string,
+  status: PlanProgress['entries'][number]['status'],
+  actualDistanceM?: number,
+): PlanProgress['entries'][number] {
+  return {
+    key: `${date}.0`,
+    date,
+    index: 0,
+    status,
+    ...(actualDistanceM !== undefined ? { actualDistanceM } : {}),
+    source: status === 'skipped' ? 'user' : 'matcher',
+  };
+}
+
+function tStep(distanceM: number): WorkoutStep {
+  return {
+    kind: 'work',
+    intensity: 'T',
+    distanceM,
+    paceRange: { fastSecPerKm: 255, slowSecPerKm: 255 },
+  };
+}
+
+const GLYPH_GOLDEN_IDS = ['M-D1', 'T-A1', 'I-D3', 'COMBO-IR'] as const;
+
+function planVisualsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+
+  // Glyphs: a representative set of library sessions at VDOT 50 (M, T, H-time I
+  // reps and an I + R combination), each at its
+  // bracket's lower bound. The test suite draws every library id.
+  for (const id of GLYPH_GOLDEN_IDS) {
+    const steps = danielsWorkout(id, {
+      vdot: 50,
+      weeklyKm: DANIELS_WORKOUTS[id].bracket.minKm,
+    }).steps;
+    run(cases, `${id} at VDOT 50`, 'workoutGlyph', { steps, opts: {} }, (i) =>
+      workoutGlyph(i.steps as WorkoutStep[], i.opts),
+    );
+  }
+  const glyphEdges: Array<[string, WorkoutStep[], { width?: number; height?: number }]> = [
+    ['no steps -> null', [], {}],
+    [
+      'distance only -> weighted by distance',
+      [
+        { kind: 'work', intensity: 'T', distanceM: 3000 },
+        { kind: 'work', intensity: 'E', distanceM: 1000 },
+      ],
+      { width: 41, height: 12 },
+    ],
+    [
+      'rest takes time, draws nothing; neighbours merge',
+      [
+        { kind: 'warmup', intensity: 'E', durationSec: 300 },
+        { kind: 'steady', intensity: 'E', durationSec: 300 },
+        { kind: 'recovery', intensity: 'rest', durationSec: 60 },
+        { kind: 'work', intensity: 'R', durationSec: 60 },
+        { kind: 'recovery', intensity: 'walk', durationSec: 60 },
+        { kind: 'recovery', intensity: 'jog', durationSec: 60 },
+      ],
+      { width: 32, height: 10 },
+    ],
+    [
+      '10 segments in 16 units -> gaps narrowed to half the width',
+      [
+        {
+          repeat: 5,
+          steps: [
+            { kind: 'work', intensity: 'R', durationSec: 20 },
+            { kind: 'recovery', intensity: 'walk', durationSec: 20 },
+          ],
+        },
+      ],
+      { width: 16 },
+    ],
+  ];
+  for (const [name, steps, opts] of glyphEdges) {
+    run(cases, name, 'workoutGlyph', { steps, opts }, (i) => workoutGlyph(i.steps, i.opts));
+  }
+
+  // A 17-week season: phases from seasonSkeleton, legacy sessions (label/type letters).
+  const skeleton = seasonSkeleton(17, { startKm: 50, runsPerWeek: 5, peakKm: 80 });
+  const season = vizPlan(
+    'plan-visuals-17',
+    skeleton.map((w) => {
+      const km = w.weeklyKm;
+      // Phase I: easy + long; II: R + long; III: T + I + long; IV: T + an M long run.
+      // Planned km follow the skeleton: the long run takes what the sessions leave.
+      const p = w.danielsPhase;
+      const days: Record<number, WorkoutSuggestion[]> = {
+        2: [
+          p === 'I'
+            ? vizSession('easy', 8)
+            : vizSession(p === 'II' ? 'repetition' : 'threshold', 8, p === 'II' ? 'R' : 'T'),
+        ],
+      };
+      if (p === 'III') days[4] = [vizSession('interval', 9, 'I')];
+      days[7] = [
+        vizSession('long', Math.max(10, km - (p === 'III' ? 17 : 8)), p === 'IV' ? 'M' : undefined),
+      ];
+      if (w.weekNumber === 17) days[7] = [vizSession('race', 10)];
+      return { phase: w.danielsPhase, days };
+    }),
+    addDays('2026-07-13', 16 * 7 + 6),
+  );
+  const progress: PlanProgress = {
+    planId: season.id,
+    updatedAt: '2026-09-10T00:00:00Z',
+    overrides: [],
+    entries: [
+      vizEntry('2026-07-14', 'completed', 8200),
+      vizEntry('2026-07-15', 'partial', 4100),
+      vizEntry('2026-07-16', 'missed'),
+      vizEntry('2026-09-08', 'completed', 10_400),
+      vizEntry('2026-09-10', 'skipped'),
+    ],
+  };
+  run(
+    cases,
+    '17-week season in week 9 with progress',
+    'seasonStrip',
+    { plan: season, progress, asOf: '2026-09-10T07:00:00Z' },
+    (i) => seasonStrip(i.plan, i.progress, i.asOf),
+  );
+
+  // A short plan for the other summary branches.
+  const short = vizPlan(
+    'plan-visuals-2',
+    [
+      { phase: 'I', days: { 2: [vizSession('threshold', 8, 'T')], 7: [vizSession('long', 12)] } },
+      { days: { 2: [vizSession('interval', 6, 'I')], 7: [vizSession('race', 10)] } },
+    ],
+    '2026-07-26',
+  );
+  const done: PlanProgress = {
+    planId: short.id,
+    updatedAt: '2026-07-27T00:00:00Z',
+    overrides: [],
+    entries: [vizEntry('2026-07-14', 'completed', 8000)],
+  };
+  const shortCases: Array<[string, PlanProgress | null, string, Units]> = [
+    ['before the start', null, '2026-07-01', 'metric'],
+    ['week 1 with progress', done, '2026-07-16', 'metric'],
+    ['race week without a phase, miles', null, '2026-07-22', 'imperial'],
+    ['after the plan', done, '2026-08-10', 'metric'],
+  ];
+  for (const [name, prog, asOf, units] of shortCases) {
+    run(cases, name, 'planA11ySummary', { plan: short, progress: prog, asOf, units }, (i) =>
+      planA11ySummary(i.plan, i.progress ?? undefined, i.asOf, i.units),
+    );
+  }
+
+  // Caps bars: one week around library and hand-built sessions.
+  const capWeek = (name: string, days: Record<number, WorkoutSuggestion[]>) => {
+    const week = vizPlan('caps', [{ phase: 'III', days }]).weeks[0] as PlanWeek;
+    run(cases, name, 'weekIntensityVsCaps', { week }, (i) => weekIntensityVsCaps(i.week));
+  };
+  capWeek('T and I sessions built for 60 km in a 43 km week', {
+    2: [danielsWorkout('T-A1', { vdot: 50, weeklyKm: 60 })],
+    3: [vizSession('easy', 10)],
+    4: [danielsWorkout('I-A1', { vdot: 50, weeklyKm: 60 })],
+    7: [vizSession('long', 15)],
+  });
+  capWeek('T over its cap in a 50 km week', {
+    2: [withSteps(vizSession('threshold', 10), [tStep(10_000)])],
+    4: [vizSession('easy', 40)],
+  });
+  capWeek('T near its cap (at) in a 50 km week', {
+    2: [withSteps(vizSession('threshold', 5), [tStep(4600)])],
+    4: [vizSession('easy', 45.4)],
+  });
+  capWeek('mixed I and R halve both caps', {
+    2: [danielsWorkout('COMBO-IR', { vdot: 50, weeklyKm: 70 })],
+    4: [vizSession('easy', 50)],
+  });
+  capWeek('long run over 150 min', {
+    2: [vizSession('easy', 80)],
+    7: [{ ...vizSession('long', 20), targetDurationSec: 9600 }],
+  });
+
+  for (const [vdot, units] of [
+    [30, 'metric'],
+    [50, 'metric'],
+    [50, 'imperial'],
+  ] as const) {
+    run(cases, `VDOT ${vdot} ${units}`, 'paceLadder', { vdot, units }, (i) =>
+      paceLadder(i.vdot, i.units),
+    );
+  }
+
+  const SRC = 'packages/core/src/coach/plan-visuals.ts';
+  return {
+    file: 'plan-visuals.json',
+    description:
+      'Plan visual data for the "Lanes and splits" views (PLAN-040): workout glyphs, season strip, caps bars, pace ladder and the accessible summary sentence (not ported to Kotlin yet).',
+    functions: {
+      workoutGlyph: SRC,
+      seasonStrip: SRC,
+      weekIntensityVsCaps: SRC,
+      paceLadder: SRC,
+      planA11ySummary: SRC,
+    },
+    notes: [
+      'workoutGlyph(steps, { width = 64, height = 20 }): flatten repeats; weight each leaf by stepAmount().durationSec, or by distanceM when no leaf has a time; drop zero weights; merge neighbours with the same level and zone. Levels: rest 0, walk/jog 1 (zone "recovery"), E 2, M 3, T 4, I 5, R 6. gap = min(1, width * 0.5 / (n - 1)); bar width = weight / total * (width - gap * (n - 1)); h = height * level / 6, y = height - h. d: "M{x0} {y}H{x1}V{height}H{x0}Z" per level > 0, numbers rounded to 2 dp without trailing zeros. Output x, y, w, h rounded to 2 dp. null without steps.',
+      'seasonStrip: week n covers plan.startDate + 7(n - 1) .. + 6. plannedKm = run sessions (not rest/cross_training) targetDistanceM else step totals; completedKm = actualDistanceM of completed/partial progress entries dated in the week; both / 1000 rounded to 1 dp. Quality letter: with steps, the M/T/I/R intensity (sessionWorkVolume) with the most work seconds, ties to the faster; without steps, an M/T/I/R label, else tempo/threshold T, interval I, repetition R; never race or rest. isRaceWeek: a race session or the goal date in the week. Bands: consecutive weeks with the same danielsPhase.',
+      'weekIntensityVsCaps: W = run distance. Zone km: structured sessions add sessionTotals byIntensity M/T/I/R distance and the rest of the session to E; unstructured sessions add their whole distance to their quality letter, else E. sharePct = km / W * 100 (1 dp). M/T/I/R cap: per structured session, sessionWorkVolume volume vs sessionEffectiveCaps (the guardrail caps); the session with the highest volume / cap ratio binds; over when volume > cap + 1 m, at when volume >= 0.9 cap, else under; no such session -> volume 0 and the base danielsVolumeCaps cap. long: the longest type-long run vs danielsVolumeCaps(W).longM (+1 m) and 9000 s, the worse status.',
+      'paceLadder: danielsPaces(vdot); per unit = round(secPerKm) or round(secPerMile); per 400 = round(secPer400) of the same pace set (E slow/fast, M, T, I, R). Axis slow = ceil(E slow / 30) * 30, fast = floor(R / 30) * 30; pos(sec) = (slow - sec) / (slow - fast) rounded to 4 dp; ticks every 30 s from slow to fast. Labels m:ss, ranges slow-fast with an en dash (U+2013), collapsed when equal.',
+      'planA11ySummary: built from seasonStrip; km (or km / 1.609344 for imperial) rounded to whole numbers; counts 0-10 as words ("no", "one", ...); "N of M km done" only with progress, else "M km planned".',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -5067,6 +5340,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     matchingFile(),
     danielsGuardrailFile(),
     marathonFile(),
+    planVisualsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
