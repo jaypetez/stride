@@ -1,0 +1,6280 @@
+{
+  "cases": [
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-A1", "vdot": 50},
+      "name": "M-A1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-A1",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "M-A1 at VDOT 50",
+      "output": {
+        "description": "15 min E + 50 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-A1",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 A1",
+        "steps": [
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3000,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 15832,
+        "targetDurationSec": 4500,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "15 min E + 50 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-A2", "vdot": 50},
+      "name": "M-A2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-A2",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "M-A2 at VDOT 50",
+      "output": {
+        "description": "35 min E + 50 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-A2",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 A2",
+        "steps": [
+          {
+            "durationSec": 2100,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3000,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 19642,
+        "targetDurationSec": 5700,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "35 min E + 50 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-A3", "vdot": 50},
+      "name": "M-A3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-A3",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "M-A3 at VDOT 50",
+      "output": {
+        "description": "60 min E + 50 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-A3",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 A3",
+        "steps": [
+          {
+            "durationSec": 3600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3000,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 24404,
+        "targetDurationSec": 7200,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "60 min E + 50 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-B1", "vdot": 50},
+      "name": "M-B1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-B1",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "M-B1 at VDOT 50",
+      "output": {
+        "description": "15 min E + 60 min M + 15 min E",
+        "label": "M",
+        "libraryId": "M-B1",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 B1",
+        "steps": [
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3600,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 18998,
+        "targetDurationSec": 5400,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "15 min E + 60 min M + 15 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-B2", "vdot": 50},
+      "name": "M-B2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-B2",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "M-B2 at VDOT 50",
+      "output": {
+        "description": "35 min E + 60 min M + 15 min E",
+        "label": "M",
+        "libraryId": "M-B2",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 B2",
+        "steps": [
+          {
+            "durationSec": 2100,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3600,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 22808,
+        "targetDurationSec": 6600,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "35 min E + 60 min M + 15 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-B3", "vdot": 50},
+      "name": "M-B3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-B3",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "M-B3 at VDOT 50",
+      "output": {
+        "description": "55 min E + 60 min M + 15 min E",
+        "label": "M",
+        "libraryId": "M-B3",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 B3",
+        "steps": [
+          {
+            "durationSec": 3300,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3600,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 26617,
+        "targetDurationSec": 7800,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "55 min E + 60 min M + 15 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-C1", "vdot": 50},
+      "name": "M-C1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-C1",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-C1 at VDOT 50",
+      "output": {
+        "description": "15 min E + 75 min M + 15 min E",
+        "label": "M",
+        "libraryId": "M-C1",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 C1",
+        "steps": [
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 4500,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 22319,
+        "targetDurationSec": 6300,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "15 min E + 75 min M + 15 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-C2", "vdot": 50},
+      "name": "M-C2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-C2",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-C2 at VDOT 50",
+      "output": {
+        "description": "35 min E + 75 min M + 15 min E",
+        "label": "M",
+        "libraryId": "M-C2",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 C2",
+        "steps": [
+          {
+            "durationSec": 2100,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 4500,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 26129,
+        "targetDurationSec": 7500,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "35 min E + 75 min M + 15 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-C3", "vdot": 50},
+      "name": "M-C3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-C3",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-C3 at VDOT 50",
+      "output": {
+        "description": "45 min E + 75 min M + 15 min E",
+        "label": "M",
+        "libraryId": "M-C3",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 C3",
+        "steps": [
+          {
+            "durationSec": 2700,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 4500,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 28033,
+        "targetDurationSec": 8100,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "45 min E + 75 min M + 15 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-D1", "vdot": 50},
+      "name": "M-D1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-D1",
+        "options": {"vdot": 50, "weeklyKm": 138}
+      },
+      "name": "M-D1 at VDOT 50",
+      "output": {
+        "description": "15 min E + 30 min M + 5 min T + 30 min M + 5 min T + 5 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-D1",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 D1",
+        "steps": [
+          {
+            "durationSec": 900,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 1800,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 1800,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 21505,
+        "targetDurationSec": 6000,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "15 E + 30 M + 5 T + 30 M + 5 T + 5 M + 10 E (min)",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-E1", "vdot": 50},
+      "name": "M-E1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-E1",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-E1 at VDOT 50",
+      "output": {
+        "description": "60 min E + 30 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-E1",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 E1",
+        "steps": [
+          {
+            "durationSec": 3600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 1800,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 19976,
+        "targetDurationSec": 6000,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "60 min E + 30 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-E2", "vdot": 50},
+      "name": "M-E2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-E2",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-E2 at VDOT 50",
+      "output": {
+        "description": "60 min E + 40 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-E2",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 E2",
+        "steps": [
+          {
+            "durationSec": 3600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 2400,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 22190,
+        "targetDurationSec": 6600,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "60 min E + 40 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-E3", "vdot": 50},
+      "name": "M-E3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-E3",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-E3 at VDOT 50",
+      "output": {
+        "description": "60 min E + 50 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-E3",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 E3",
+        "steps": [
+          {
+            "durationSec": 3600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3000,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 24404,
+        "targetDurationSec": 7200,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "60 min E + 50 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "M-E4", "vdot": 50},
+      "name": "M-E4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "M-E4",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "M-E4 at VDOT 50",
+      "output": {
+        "description": "60 min E + 60 min M + 10 min E",
+        "label": "M",
+        "libraryId": "M-E4",
+        "rationale": "Marathon-pace running builds race-specific endurance and pace confidence.",
+        "source": "DRF4 Table 4.1 E4",
+        "steps": [
+          {
+            "durationSec": 3600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 3600,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 26618,
+        "targetDurationSec": 7800,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "60 min E + 60 min M + 10 min E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-A1", "vdot": 50},
+      "name": "T-A1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-A1",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "T-A1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+        "label": "T",
+        "libraryId": "T-A1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 A1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 1200,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9388,
+        "targetDurationSec": 2640,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "20 min steady T",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-B1", "vdot": 50},
+      "name": "T-B1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B1",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 6 min T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-B1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 360,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12692,
+        "targetDurationSec": 3540,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 6 min T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-B2", "vdot": 50},
+      "name": "T-B2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B2",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 2 × 5 min T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-B2",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 720,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 13824,
+        "targetDurationSec": 3840,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "2 × 12 min T w/2 min + 2 × 5 min T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-B3", "vdot": 50},
+      "name": "T-B3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B3",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 12 min T w/2 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-B3",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 720,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 14297,
+        "targetDurationSec": 3960,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "3 × 12 min T w/2 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-B4", "vdot": 50},
+      "name": "T-B4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B4",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 15 min T w/3 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-B4",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 900,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12882,
+        "targetDurationSec": 3600,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "2 × 15 min T w/3 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-B5", "vdot": 50},
+      "name": "T-B5 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B5",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B5 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 15 min T w/3 min jg + 10 min T w/2 min jg + 5 min T + 10 min E",
+        "label": "T",
+        "libraryId": "T-B5",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B5",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 900,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 180,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 120,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 300,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12692,
+        "targetDurationSec": 3540,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "15 min T + 3 min jg + 10 min T + 2 min jg + 5 min T",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-B6", "vdot": 50},
+      "name": "T-B6 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B6",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B6 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T w/4 min jg + 10 min T + 10 min E",
+        "label": "T",
+        "libraryId": "T-B6",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B6",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 1200,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 240,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12503,
+        "targetDurationSec": 3480,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "20 min T + 4 min jg + 10 min T",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-C1", "vdot": 50},
+      "name": "T-C1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-C1",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "T-C1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 8 × 5 min T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-C1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 C1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 15610,
+        "targetDurationSec": 4320,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "8 × 5 min T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-C2", "vdot": 50},
+      "name": "T-C2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-C2",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "T-C2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 8 min T w/1:30 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-C2",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 C2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 90,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 15522,
+        "targetDurationSec": 4290,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5 × 8 min T w/90 s",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-C3", "vdot": 50},
+      "name": "T-C3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-C3",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "T-C3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 10 min T w/2 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-C3",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 C3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 600,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 15618,
+        "targetDurationSec": 4320,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 10 min T w/2 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-C4", "vdot": 50},
+      "name": "T-C4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-C4",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "T-C4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T w/3 min jg + 2 × 10 min T w/2 min jg + 5 min T + 10 min E",
+        "label": "T",
+        "libraryId": "T-C4",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 C4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 1200,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 180,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 600,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 300,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 16603,
+        "targetDurationSec": 4560,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "20 min T + 3 min jg + 2 × 10 min T w/2 min + 5 min T",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-D1", "vdot": 50},
+      "name": "T-D1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-D1",
+        "options": {"vdot": 50, "weeklyKm": 138}
+      },
+      "name": "T-D1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 10 × 5 min T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-D1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 D1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 10,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 18342,
+        "targetDurationSec": 5040,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "10 × 5 min T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-D2", "vdot": 50},
+      "name": "T-D2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-D2",
+        "options": {"vdot": 50, "weeklyKm": 138}
+      },
+      "name": "T-D2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 8 min T w/1:30 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-D2",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 D2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "durationSec": 480,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 90,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 17690,
+        "targetDurationSec": 4860,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "6 × 8 min T w/90 s",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-D3", "vdot": 50},
+      "name": "T-D3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-D3",
+        "options": {"vdot": 50, "weeklyKm": 138}
+      },
+      "name": "T-D3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 10 min T w/2 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-D3",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 D3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 600,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 18352,
+        "targetDurationSec": 5040,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5 × 10 min T w/2 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-D4", "vdot": 50},
+      "name": "T-D4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-D4",
+        "options": {"vdot": 50, "weeklyKm": 138}
+      },
+      "name": "T-D4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 2 × 15 min T w/3 min jg + 2 × 10 min T w/2 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-D4",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 D4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 900,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "durationSec": 600,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 18350,
+        "targetDurationSec": 5040,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "2 × 15 min T w/3 min + 2 × 10 min T w/2 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-CRUISE-1MI", "vdot": 50},
+      "name": "T-CRUISE-1MI at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-CRUISE-1MI",
+        "options": {"vdot": 50, "weeklyKm": 80}
+      },
+      "name": "T-CRUISE-1MI at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 1.61 km T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-CRUISE-1MI",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 ch. 4 (cruise intervals, Table 4.2)",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 13677,
+        "targetDurationSec": 3790,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "Cruise intervals: 5 × 1 mile T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "T-CRUISE-2MI", "vdot": 50},
+      "name": "T-CRUISE-2MI at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-CRUISE-2MI",
+        "options": {"vdot": 50, "weeklyKm": 97}
+      },
+      "name": "T-CRUISE-2MI at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 3.22 km T w/2 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-CRUISE-2MI",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 ch. 4 (cruise intervals, Table 4.2)",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "distanceM": 3218.688,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 15482,
+        "targetDurationSec": 4263,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "Cruise intervals: 3 × 2 miles T w/2 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-A1", "vdot": 50},
+      "name": "I-A1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-A1",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "I-A1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-A1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 A1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 120,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 8187,
+        "targetDurationSec": 2340,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 2 min H w/1 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-A2", "vdot": 50},
+      "name": "I-A2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-A2",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "I-A2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 3 min I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-A2",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 A2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9270,
+        "targetDurationSec": 2640,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 3 min H w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-A3", "vdot": 50},
+      "name": "I-A3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-A3",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "I-A3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 4 min I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-A3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 A3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 240,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9458,
+        "targetDurationSec": 2700,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "3 × 4 min H w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-A4", "vdot": 50},
+      "name": "I-A4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-A4",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "I-A4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 800 m I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-A4",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 A4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 800,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9406,
+        "targetDurationSec": 2672,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4-5 × 800 m I w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-B1", "vdot": 50},
+      "name": "I-B1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-B1",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "I-B1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 7 × 2 min I w/1 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-B1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 B1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 7,
+            "steps": [
+              {
+                "durationSec": 120,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9589,
+        "targetDurationSec": 2700,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "7-8 × 2 min H w/1 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-B2", "vdot": 50},
+      "name": "I-B2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-B2",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "I-B2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 3 min I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-B2",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 B2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 10417,
+        "targetDurationSec": 2940,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5 × 3 min H w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-B3", "vdot": 50},
+      "name": "I-B3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-B3",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "I-B3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 4 min I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-B3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 B3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 240,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11050,
+        "targetDurationSec": 3120,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 4 min H w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-B4", "vdot": 50},
+      "name": "I-B4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-B4",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "I-B4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 800 m I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-B4",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 B4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 800,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 10587,
+        "targetDurationSec": 2980,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 800 m I w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-B5", "vdot": 50},
+      "name": "I-B5 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-B5",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "I-B5 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 1 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-B5",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 B5",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 10966,
+        "targetDurationSec": 3100,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4-5 × 1000 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-C1", "vdot": 50},
+      "name": "I-C1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-C1",
+        "options": {"vdot": 50, "weeklyKm": 64}
+      },
+      "name": "I-C1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 800 m I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-C1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 C1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "distanceM": 800,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11768,
+        "targetDurationSec": 3288,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "6 × 800 m I w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-C2", "vdot": 50},
+      "name": "I-C2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-C2",
+        "options": {"vdot": 50, "weeklyKm": 64}
+      },
+      "name": "I-C2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 3 min I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-C2",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 C2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11564,
+        "targetDurationSec": 3240,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "6 × 3 min H w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-C3", "vdot": 50},
+      "name": "I-C3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-C3",
+        "options": {"vdot": 50, "weeklyKm": 64}
+      },
+      "name": "I-C3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 1 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-C3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 C3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12537,
+        "targetDurationSec": 3515,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5 × 1000 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-C4", "vdot": 50},
+      "name": "I-C4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-C4",
+        "options": {"vdot": 50, "weeklyKm": 64}
+      },
+      "name": "I-C4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 1.2 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-C4",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 C4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 1200,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11766,
+        "targetDurationSec": 3288,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4-5 × 1200 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-C5", "vdot": 50},
+      "name": "I-C5 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-C5",
+        "options": {"vdot": 50, "weeklyKm": 64}
+      },
+      "name": "I-C5 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 3 × 5 min I w/4 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-C5",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 C5",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 240,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 10799,
+        "targetDurationSec": 3060,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "3-4 × 5 min H w/4 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-D1", "vdot": 50},
+      "name": "I-D1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D1",
+        "options": {"vdot": 50, "weeklyKm": 74}
+      },
+      "name": "I-D1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 1 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12537,
+        "targetDurationSec": 3515,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 1000 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-D2", "vdot": 50},
+      "name": "I-D2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D2",
+        "options": {"vdot": 50, "weeklyKm": 74}
+      },
+      "name": "I-D2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 1.2 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D2",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 1200,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11766,
+        "targetDurationSec": 3288,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4-5 × 1200 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-D3", "vdot": 50},
+      "name": "I-D3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D3",
+        "options": {"vdot": 50, "weeklyKm": 74}
+      },
+      "name": "I-D3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 5 min I w/4 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H: 1609 m exceeds the I bout limit",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 240,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12838,
+        "targetDurationSec": 3600,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 1 mile I (or 5 min H) w/4 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-D4", "vdot": 50},
+      "name": "I-D4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D4",
+        "options": {"vdot": 50, "weeklyKm": 74}
+      },
+      "name": "I-D4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 4 min I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D4",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 240,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12642,
+        "targetDurationSec": 3540,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5 × 4 min H w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-D5", "vdot": 50},
+      "name": "I-D5 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D5",
+        "options": {"vdot": 50, "weeklyKm": 74}
+      },
+      "name": "I-D5 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 7 × 3 min I w/2 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D5",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D5",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 7,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12711,
+        "targetDurationSec": 3540,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "7 × 3 min H w/2 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-D6", "vdot": 50},
+      "name": "I-D6 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D6",
+        "options": {"vdot": 50, "weeklyKm": 74}
+      },
+      "name": "I-D6 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 10 × 2 min I w/1 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D6",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D6",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 10,
+            "steps": [
+              {
+                "durationSec": 120,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11692,
+        "targetDurationSec": 3240,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "10 × 2 min H w/1 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-E1", "vdot": 50},
+      "name": "I-E1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-E1",
+        "options": {"vdot": 50, "weeklyKm": 90}
+      },
+      "name": "I-E1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 1 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-E1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 E1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 14108,
+        "targetDurationSec": 3930,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "6-8 × 1000 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-E2", "vdot": 50},
+      "name": "I-E2 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-E2",
+        "options": {"vdot": 50, "weeklyKm": 90}
+      },
+      "name": "I-E2 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 1.2 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-E2",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 E2",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1200,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 13537,
+        "targetDurationSec": 3750,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 1200 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "I-E3", "vdot": 50},
+      "name": "I-E3 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-E3",
+        "options": {"vdot": 50, "weeklyKm": 90}
+      },
+      "name": "I-E3 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 5 min I w/4 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-E3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 E3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 240,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 14877,
+        "targetDurationSec": 4140,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5 × 5 min H w/4 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-A1", "vdot": 50},
+      "name": "R-A1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-A1",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "R-A1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 8 × 200 m R w/200 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-A1",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 A1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 7882,
+        "targetDurationSec": 2296,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "8 × 200 m R w/200 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-A4", "vdot": 50},
+      "name": "R-A4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-A4",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "R-A4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 300 m R w/300 m jg + 400 m R + 10 min E",
+        "label": "R",
+        "libraryId": "R-A4",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 A4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 300,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 300,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 400,
+            "intensity": "R",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 7482,
+        "targetDurationSec": 2172,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 300 m R w/300 m jg + 1 × 400 m R",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-A5", "vdot": 50},
+      "name": "R-A5 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-A5",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "R-A5 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 400 m R w/400 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-A5",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 A5",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 400,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 400,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 7882,
+        "targetDurationSec": 2296,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 400 m R w/400 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-B1", "vdot": 50},
+      "name": "R-B1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-B1",
+        "options": {"vdot": 50, "weeklyKm": 50}
+      },
+      "name": "R-B1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-B1",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 B1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 400,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9882,
+        "targetDurationSec": 2850,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "2 × (6 × 200 m R w/200 m jg) w/400 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-B4", "vdot": 50},
+      "name": "R-B4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-B4",
+        "options": {"vdot": 50, "weeklyKm": 50}
+      },
+      "name": "R-B4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 400 m R w/400 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-B4",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 B4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "distanceM": 400,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 400,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 9482,
+        "targetDurationSec": 2724,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "6 × 400 m R w/400 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-C1", "vdot": 50},
+      "name": "R-C1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-C1",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "R-C1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 8 × 200 m R w/200 m jg w/800 m jg + 8 × 200 m R w/200 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-C1",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 C1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 800,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11882,
+        "targetDurationSec": 3404,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "2 × (8 × 200 m R w/200 m jg) w/800 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-C4", "vdot": 50},
+      "name": "R-C4 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-C4",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "R-C4 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 400 m R w/400 m jg + 8 × 200 m R w/200 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-C4",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 C4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 400,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 400,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11082,
+        "targetDurationSec": 3152,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 400 m R w/400 m jg + 8 × 200 m R w/200 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-C5", "vdot": 50},
+      "name": "R-C5 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-C5",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "R-C5 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 8 × 400 m R w/400 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-C5",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 C5",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "distanceM": 400,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 400,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11082,
+        "targetDurationSec": 3152,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "8 × 400 m R w/400 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-D1", "vdot": 50},
+      "name": "R-D1 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-D1",
+        "options": {"vdot": 50, "weeklyKm": 82}
+      },
+      "name": "R-D1 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 10 × 200 m R w/200 m jg w/800 m jg + 10 × 200 m R w/200 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-D1",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 D1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 10,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 800,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 10,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 13482,
+        "targetDurationSec": 3832,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "2 × (10 × 200 m R w/200 m jg) w/800 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-D6", "vdot": 50},
+      "name": "R-D6 at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-D6",
+        "options": {"vdot": 50, "weeklyKm": 82}
+      },
+      "name": "R-D6 at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 10 × 400 m R w/400 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-D6",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 D6",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 10,
+            "steps": [
+              {
+                "distanceM": 400,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 400,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12682,
+        "targetDurationSec": 3580,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "10 × 400 m R w/400 m jg",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-D7", "vdot": 50},
+      "name": "R-D7 at VDOT 50",
+      "output": false
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "R-D12", "vdot": 50},
+      "name": "R-D12 at VDOT 50",
+      "output": false
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-ETE", "vdot": 50},
+      "name": "COMBO-ETE at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-ETE",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "COMBO-ETE at VDOT 50",
+      "output": {
+        "description": "3 km E + 3 × 1.61 km T w/1 min jg + 3 km E",
+        "label": "T",
+        "libraryId": "COMBO-ETE",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: E+T+E)",
+        "steps": [
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 3,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11397,
+        "targetDurationSec": 3300,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "E + T + E: 2 mi E + 3 × 1 mile T w/1 min + 2 mi E",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-TR", "vdot": 50},
+      "name": "COMBO-TR at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-TR",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "COMBO-TR at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T w/3 min jg + 4 × 200 m R w/200 m jg + 10 min E",
+        "label": "T",
+        "libraryId": "COMBO-TR",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: T then R)",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 1200,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "durationSec": 180,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11559,
+        "targetDurationSec": 3248,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "T then R finish: 20 min T + 4 × 200 m R w/200 m jg",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-RTR", "vdot": 50},
+      "name": "COMBO-RTR at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-RTR",
+        "options": {"vdot": 50, "weeklyKm": 50}
+      },
+      "name": "COMBO-RTR at VDOT 50",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 200 m R w/200 m jg + 2 × 1.61 km T w/1 min jg + 4 × 200 m R w/200 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "COMBO-RTR",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: R+T+R)",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 200,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "distanceM": 200,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 11480,
+        "targetDurationSec": 3236,
+        "targetPaceSecPerKm": 219,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "R + T + R: 4 × 200 m R + 2 × 1 mile T w/1 min + 4 × 200 m R",
+        "type": "repetition",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-TLT", "vdot": 50},
+      "name": "COMBO-TLT at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-TLT",
+        "options": {"vdot": 50, "weeklyKm": 80}
+      },
+      "name": "COMBO-TLT at VDOT 50",
+      "output": {
+        "description": "3 km E + 2 × 1.61 km T w/1 min jg + 30 min E + 2 × 1.61 km T w/1 min jg + 3 km E",
+        "label": "T",
+        "libraryId": "COMBO-TLT",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: T-L-T)",
+        "steps": [
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 1800,
+            "intensity": "E",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 18910,
+        "targetDurationSec": 5570,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E",
+        "type": "long",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-MT", "vdot": 50},
+      "name": "COMBO-MT at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-MT",
+        "options": {"vdot": 50, "weeklyKm": 48}
+      },
+      "name": "COMBO-MT at VDOT 50",
+      "output": {
+        "description": "5 km E + 6.5 km M + 1.5 km T + 1.5 km M + 3 km E",
+        "label": "M",
+        "libraryId": "COMBO-MT",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: M with T)",
+        "steps": [
+          {
+            "distanceM": 5000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "distanceM": 6500,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "distanceM": 1500,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+          },
+          {
+            "distanceM": 1500,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 17500,
+        "targetDurationSec": 5072,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "M with T surges: 3 mi E + 4 mi M + 1 mi T + 1 mi M + 2 mi E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-SPLITM", "vdot": 50},
+      "name": "COMBO-SPLITM at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-SPLITM",
+        "options": {"vdot": 50, "weeklyKm": 114}
+      },
+      "name": "COMBO-SPLITM at VDOT 50",
+      "output": {
+        "description": "1.5 km E + 13 km M + 1.5 km E + 9.5 km M + 1.5 km E",
+        "label": "M",
+        "libraryId": "COMBO-SPLITM",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: split M)",
+        "steps": [
+          {
+            "distanceM": 1500,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "distanceM": 13000,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "distanceM": 1500,
+            "intensity": "E",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "distanceM": 9500,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "distanceM": 1500,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 27000,
+        "targetDurationSec": 7517,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "Split M: 1 mi E + 8 mi M + 1 mi E + 6 mi M + 1 mi E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "COMBO-IR", "vdot": 50},
+      "name": "COMBO-IR at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-IR",
+        "options": {"vdot": 50, "weeklyKm": 64}
+      },
+      "name": "COMBO-IR at VDOT 50",
+      "output": {
+        "description": "9.5 km E + 5 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E",
+        "label": "I",
+        "libraryId": "COMBO-IR",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: I+R)",
+        "steps": [
+          {
+            "distanceM": 9500,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 180,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 60,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 120,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 20855,
+        "targetDurationSec": 6158,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "I + R: 6 mi E + 5 × 3 min H w/2 min jg + 4 × 1 min R w/2 min jg + 2 mi E",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkoutOffered",
+      "input": {"id": "STRIDES", "vdot": 50},
+      "name": "STRIDES at VDOT 50",
+      "output": true
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "STRIDES",
+        "options": {"vdot": 50, "weeklyKm": 0}
+      },
+      "name": "STRIDES at VDOT 50",
+      "output": {
+        "description": "20 min E + 6 × 15 s R w/45 s jg + 5 min E",
+        "label": "E",
+        "libraryId": "STRIDES",
+        "rationale": "Strides keep leg speed and form sharp without adding fatigue.",
+        "source": "DRF4 ch. 4 (strides)",
+        "steps": [
+          {
+            "durationSec": 1200,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "durationSec": 15,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 45,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 300,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 6028,
+        "targetDurationSec": 1860,
+        "targetPaceSecPerKm": 315,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "Easy run + 6-8 × 15-20 s strides w/45-60 s",
+        "type": "easy",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B1",
+        "options": {"vdot": 50, "weeklyKm": 66}
+      },
+      "name": "T-B1 below the midpoint -> 5 reps",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 6 min T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-B1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 360,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12692,
+        "targetDurationSec": 3540,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 6 min T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-B1",
+        "options": {"vdot": 50, "weeklyKm": 90}
+      },
+      "name": "T-B1 at the midpoint -> 6 reps",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 6 min T w/1 min jg + 10 min E",
+        "label": "T",
+        "libraryId": "T-B1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 B1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "durationSec": 360,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 255}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 14294,
+        "targetDurationSec": 3960,
+        "targetPaceSecPerKm": 255,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "5-6 × 6 min T w/1 min",
+        "type": "threshold",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-E1",
+        "options": {"vdot": 60, "weeklyKm": 160}
+      },
+      "name": "I-E1 above an open-ended bracket -> 8 reps",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 8 × 1 km I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-E1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 E1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 187, "slowSecPerKm": 187}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+              }
+            ]
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 203, "slowSecPerKm": 203}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+          }
+        ],
+        "targetDistanceM": 18724,
+        "targetDurationSec": 4504,
+        "targetPaceSecPerKm": 203,
+        "thresholdSpeedMps": 4.5425068243452404,
+        "title": "6-8 × 1000 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 60
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "STRIDES",
+        "options": {"vdot": 40, "weeklyKm": 50}
+      },
+      "name": "STRIDES upper ranges",
+      "output": {
+        "description": "20 min E + 8 × 20 s R w/1 min jg + 5 min E",
+        "label": "E",
+        "libraryId": "STRIDES",
+        "rationale": "Strides keep leg speed and form sharp without adding fatigue.",
+        "source": "DRF4 ch. 4 (strides)",
+        "steps": [
+          {
+            "durationSec": 1200,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 355, "slowSecPerKm": 398}
+          },
+          {
+            "repeat": 8,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 260, "slowSecPerKm": 260}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 355, "slowSecPerKm": 398}
+              }
+            ]
+          },
+          {
+            "durationSec": 300,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 355, "slowSecPerKm": 398}
+          }
+        ],
+        "targetDistanceM": 5872,
+        "targetDurationSec": 2140,
+        "targetPaceSecPerKm": 377,
+        "thresholdSpeedMps": 3.2728060023139336,
+        "title": "Easy run + 6-8 × 15-20 s strides w/45-60 s",
+        "type": "easy",
+        "vdot": 40
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-TLT",
+        "options": {"vdot": 55, "weeklyKm": 120}
+      },
+      "name": "COMBO-TLT 60 min E",
+      "output": {
+        "description": "3 km E + 2 × 1.61 km T w/1 min jg + 60 min E + 2 × 1.61 km T w/1 min jg + 3 km E",
+        "label": "T",
+        "libraryId": "COMBO-TLT",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: T-L-T)",
+        "steps": [
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 236}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+              }
+            ]
+          },
+          {
+            "durationSec": 3600,
+            "intensity": "E",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+          },
+          {
+            "repeat": 2,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "T",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 236, "slowSecPerKm": 236}
+              },
+              {
+                "durationSec": 60,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+              }
+            ]
+          },
+          {
+            "distanceM": 3000,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 274, "slowSecPerKm": 309}
+          }
+        ],
+        "targetDistanceM": 25610,
+        "targetDurationSec": 7110,
+        "targetPaceSecPerKm": 236,
+        "thresholdSpeedMps": 4.233106752079251,
+        "title": "T-L-T: 2 mi E + 2 × 1 mile T + 30-60 min E + 2 × 1 mile T + 2 mi E",
+        "type": "long",
+        "vdot": 55
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D1",
+        "options": {"vdot": 35, "weeklyKm": 80}
+      },
+      "name": "I-D1 at VDOT 35 -> H reps",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 5 min I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D1",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 442}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 292, "slowSecPerKm": 292}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 442}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H: 1000 m exceeds the I bout limit",
+                "paceRange": {"fastSecPerKm": 313, "slowSecPerKm": 313}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 442}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 396, "slowSecPerKm": 442}
+          }
+        ],
+        "targetDistanceM": 10456,
+        "targetDurationSec": 3840,
+        "targetPaceSecPerKm": 313,
+        "thresholdSpeedMps": 2.9410295054119415,
+        "title": "5-6 × 1000 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 35
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D3",
+        "options": {"vdot": 50, "weeklyKm": 80}
+      },
+      "name": "I-D3 at VDOT 50 -> 5 min H",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 5 min I w/4 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 219, "slowSecPerKm": 219}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H: 1609 m exceeds the I bout limit",
+                "paceRange": {"fastSecPerKm": 235, "slowSecPerKm": 235}
+              },
+              {
+                "durationSec": 240,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 12838,
+        "targetDurationSec": 3600,
+        "targetPaceSecPerKm": 235,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "4 × 1 mile I (or 5 min H) w/4 min jg",
+        "type": "interval",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-D3",
+        "options": {"vdot": 70, "weeklyKm": 80}
+      },
+      "name": "I-D3 at VDOT 70 -> mile reps",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 4 × 1.61 km I w/4 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-D3",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 D3",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 224, "slowSecPerKm": 255}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 163, "slowSecPerKm": 163}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 224, "slowSecPerKm": 255}
+              }
+            ]
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "distanceM": 1609.344,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 179, "slowSecPerKm": 179}
+              },
+              {
+                "durationSec": 240,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 224, "slowSecPerKm": 255}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 224, "slowSecPerKm": 255}
+          }
+        ],
+        "targetDistanceM": 16614,
+        "targetDurationSec": 3552,
+        "targetPaceSecPerKm": 179,
+        "thresholdSpeedMps": 5.146771866739402,
+        "title": "4 × 1 mile I (or 5 min H) w/4 min jg",
+        "type": "interval",
+        "vdot": 70
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "I-C4",
+        "options": {"vdot": 46, "weeklyKm": 70}
+      },
+      "name": "I-C4 at VDOT 46 -> 1200 m over 5:00 at the step pace",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 5 × 5 min I w/3 min jg + 10 min E",
+        "label": "I",
+        "libraryId": "I-C4",
+        "rationale": "Interval (I/H) work stresses aerobic power (VO2max); each bout stays within the bout limit.",
+        "source": "DRF4 Table 4.3 C4",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 317, "slowSecPerKm": 357}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 230, "slowSecPerKm": 230}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 317, "slowSecPerKm": 357}
+              }
+            ]
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "durationSec": 300,
+                "intensity": "I",
+                "kind": "work",
+                "note": "H: 1200 m exceeds the I bout limit",
+                "paceRange": {"fastSecPerKm": 251, "slowSecPerKm": 251}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 317, "slowSecPerKm": 357}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 317, "slowSecPerKm": 357}
+          }
+        ],
+        "targetDistanceM": 13029,
+        "targetDurationSec": 3840,
+        "targetPaceSecPerKm": 251,
+        "thresholdSpeedMps": 3.6629852998417034,
+        "title": "4-5 × 1200 m I w/3 min jg",
+        "type": "interval",
+        "vdot": 46
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "R-D7",
+        "options": {"vdot": 60, "weeklyKm": 90}
+      },
+      "name": "R-D7 at VDOT 60 (offered)",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 6 × 600 m R w/600 m jg + 10 min E",
+        "label": "R",
+        "libraryId": "R-D7",
+        "rationale": "Repetitions build speed and economy with full recoveries.",
+        "source": "DRF4 Table 4.4 D7",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 187, "slowSecPerKm": 187}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+              }
+            ]
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {
+                "distanceM": 600,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 187, "slowSecPerKm": 187}
+              },
+              {
+                "distanceM": 600,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+              }
+            ]
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 255, "slowSecPerKm": 289}
+          }
+        ],
+        "targetDistanceM": 12628,
+        "targetDurationSec": 3090,
+        "targetPaceSecPerKm": 187,
+        "thresholdSpeedMps": 4.5425068243452404,
+        "title": "6 × 600 m R w/600 m jg",
+        "type": "repetition",
+        "vdot": 60
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-SPLITM",
+        "options": {"units": "imperial", "vdot": 50, "weeklyKm": 120}
+      },
+      "name": "COMBO-SPLITM imperial",
+      "output": {
+        "description": "1 mi E + 8 mi M + 1 mi E + 6 mi M + 1 mi E",
+        "label": "M",
+        "libraryId": "COMBO-SPLITM",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: split M)",
+        "steps": [
+          {
+            "distanceM": 1609.344,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "distanceM": 12874.752,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "distanceM": 1609.344,
+            "intensity": "E",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          },
+          {
+            "distanceM": 9656.064,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 271, "slowSecPerKm": 271}
+          },
+          {
+            "distanceM": 1609.344,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 296, "slowSecPerKm": 334}
+          }
+        ],
+        "targetDistanceM": 27358,
+        "targetDurationSec": 7627,
+        "targetPaceSecPerKm": 271,
+        "thresholdSpeedMps": 3.918539190672815,
+        "title": "Split M: 1 mi E + 8 mi M + 1 mi E + 6 mi M + 1 mi E",
+        "type": "tempo",
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "COMBO-MT",
+        "options": {"units": "imperial", "vdot": 45, "weeklyKm": 60}
+      },
+      "name": "COMBO-MT imperial",
+      "output": {
+        "description": "3 mi E + 4 mi M + 1 mi T + 1 mi M + 2 mi E",
+        "label": "M",
+        "libraryId": "COMBO-MT",
+        "rationale": "A combination session works two systems in one outing.",
+        "source": "DRF4 ch. 4 (combination workouts: M with T)",
+        "steps": [
+          {
+            "distanceM": 4828.032,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 323, "slowSecPerKm": 363}
+          },
+          {
+            "distanceM": 6437.376,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 297, "slowSecPerKm": 297}
+          },
+          {
+            "distanceM": 1609.344,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 278, "slowSecPerKm": 278}
+          },
+          {
+            "distanceM": 1609.344,
+            "intensity": "M",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 297, "slowSecPerKm": 297}
+          },
+          {
+            "distanceM": 3218.688,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 323, "slowSecPerKm": 363}
+          }
+        ],
+        "targetDistanceM": 17702,
+        "targetDurationSec": 5597,
+        "targetPaceSecPerKm": 297,
+        "thresholdSpeedMps": 3.5985362359335955,
+        "title": "M with T surges: 3 mi E + 4 mi M + 1 mi T + 1 mi M + 2 mi E",
+        "type": "tempo",
+        "vdot": 45
+      }
+    },
+    {
+      "fn": "danielsWorkout",
+      "input": {
+        "id": "T-A1",
+        "options": {"vdot": 92, "weeklyKm": 40}
+      },
+      "name": "VDOT above the table -> clamped",
+      "output": {
+        "description": "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E",
+        "label": "T",
+        "libraryId": "T-A1",
+        "rationale": "Threshold running raises the pace you can hold comfortably hard for about an hour.",
+        "source": "DRF4 Table 4.2 A1",
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 191, "slowSecPerKm": 218}
+          },
+          {
+            "repeat": 4,
+            "steps": [
+              {
+                "durationSec": 20,
+                "intensity": "R",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 137, "slowSecPerKm": 137}
+              },
+              {
+                "durationSec": 40,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 191, "slowSecPerKm": 218}
+              }
+            ]
+          },
+          {
+            "durationSec": 1200,
+            "intensity": "T",
+            "kind": "work",
+            "paceRange": {"fastSecPerKm": 166, "slowSecPerKm": 166}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 191, "slowSecPerKm": 218}
+          }
+        ],
+        "targetDistanceM": 14465,
+        "targetDurationSec": 2640,
+        "targetPaceSecPerKm": 166,
+        "thresholdSpeedMps": 6.020000300454773,
+        "title": "20 min steady T",
+        "type": "threshold",
+        "vdot": 85
+      }
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 1000, "pace": "I", "vdot": 35},
+      "name": "1000 m I at VDOT 35",
+      "output": true
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 1000, "pace": "I", "vdot": 37},
+      "name": "1000 m I at VDOT 37",
+      "output": false
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 800, "pace": "I", "vdot": 30},
+      "name": "800 m I at VDOT 30",
+      "output": false
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 1200, "pace": "I", "vdot": 46},
+      "name": "1200 m I at VDOT 46",
+      "output": true
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 600, "pace": "R", "vdot": 45},
+      "name": "600 m R at VDOT 45",
+      "output": true
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 600, "pace": "R", "vdot": 56},
+      "name": "600 m R at VDOT 56",
+      "output": false
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 400, "pace": "R", "vdot": 33},
+      "name": "400 m R at VDOT 33",
+      "output": true
+    },
+    {
+      "fn": "breaksBoutLimit",
+      "input": {"distanceM": 300, "pace": "R", "vdot": 30},
+      "name": "300 m R at VDOT 30",
+      "output": false
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "M",
+        "options": {},
+        "weeklyKm": 120
+      },
+      "name": "M at 120 km",
+      "output": ["M-C1", "M-C2", "M-C3", "M-E1", "M-E2", "M-E3", "M-E4"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "T",
+        "options": {},
+        "weeklyKm": 50
+      },
+      "name": "T at 50 km",
+      "output": ["T-A1"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "T",
+        "options": {},
+        "weeklyKm": 90
+      },
+      "name": "T at 90 km",
+      "output": ["T-B1", "T-B2", "T-B3", "T-B4", "T-B5", "T-B6", "T-CRUISE-1MI"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "I",
+        "options": {},
+        "weeklyKm": 73
+      },
+      "name": "I at 73 km",
+      "output": ["I-C1", "I-C2", "I-C3", "I-C4", "I-C5"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "I",
+        "options": {},
+        "weeklyKm": 200
+      },
+      "name": "I at 200 km",
+      "output": ["I-E1", "I-E2", "I-E3"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "R",
+        "options": {},
+        "weeklyKm": 90
+      },
+      "name": "R at 90 km",
+      "output": ["R-D1", "R-D6", "R-D7", "R-D12"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "R",
+        "options": {"vdot": 45},
+        "weeklyKm": 90
+      },
+      "name": "R at 90 km VDOT 45",
+      "output": ["R-D1", "R-D6"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "combo",
+        "options": {},
+        "weeklyKm": 100
+      },
+      "name": "combo at 100 km",
+      "output": ["COMBO-ETE", "COMBO-TR", "COMBO-RTR", "COMBO-TLT", "COMBO-MT", "COMBO-IR"]
+    },
+    {
+      "fn": "workoutsFor",
+      "input": {
+        "family": "strides",
+        "options": {},
+        "weeklyKm": 0
+      },
+      "name": "strides at 0 km",
+      "output": ["STRIDES"]
+    }
+  ],
+  "meta": {
+    "caseCount": 176,
+    "description": "Deterministic Daniels workout library (PLAN-011) from Daniels' Running Formula 4th ed. ch. 4, Tables 4.1-4.4 plus combinations and strides (not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "breaksBoutLimit": "packages/core/src/coach/workouts.ts",
+      "danielsWorkout": "packages/core/src/coach/workouts.ts",
+      "danielsWorkoutOffered": "packages/core/src/coach/workouts.ts",
+      "workoutsFor": "packages/core/src/coach/workouts.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["The library (DANIELS_WORKOUTS) is a fixed table of templates; the port copies it entry by entry. Each case input is the library id plus the options.", "Paces: danielsPaces(vdot) (clamped to 20-85), Math.round of secPerKm. E steps and jog recoveries use paceRange { fast: E fast, slow: E slow }; M/T/I/R steps use fast = slow = that pace.", "Warm-up (entries with warmup: true): 10 min E + 4 × (20 s R + 40 s jog), then the template, then 10 min E cool-down.", "Ranges [lo, hi] (rep counts, minutes, seconds) resolve to lo when weeklyKm < (bracket.minKm + bracket.maxKm) / 2, else hi.", "Distances: m as-is; mi = n × 1609.344 in both unit systems; roadMi = n × 1609.344 in imperial, round(n × 1.609344 × 2) / 2 km in metric.", "breaksBoutLimit(pace, d, vdot): true when Table 5.2 leaves the split blank (I 1000 < 37, I 1200 < 46, I mile < 66, R 400 < 34, R 600 < 56, R 800 < 77), or when round(d × round(secPerKm) / 1000) exceeds 300 s (I) / 120 s (R).", "An I distance rep that breaks the limit becomes durationSec = min(300, max(240, floor(d × pace / 1000 / 60) × 60)) with note \"H: <d> m exceeds the I bout limit\"; time-based I reps carry note \"H\". A session with an R distance rep that breaks the limit is not offered (danielsWorkout throws).", "Output: withSteps(session, steps) where session = { type, label, title, description: describeSteps(steps, units), targetPaceSecPerKm (E: round((fast + slow) / 2), else the label pace), rationale, vdot, thresholdSpeedMps: thresholdSpeedFromVdot(vdot), libraryId, source }.", "workoutsFor: ids of the family with minKm <= weeklyKm and (weeklyKm < maxKm or openEnded), in catalogue order; with options.vdot, offered ones only."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

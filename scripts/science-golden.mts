@@ -60,6 +60,14 @@ import {
   withSteps,
 } from '../packages/core/src/coach/steps.ts';
 import {
+  breaksBoutLimit,
+  DANIELS_WORKOUT_IDS,
+  DANIELS_WORKOUTS,
+  danielsWorkout,
+  danielsWorkoutOffered,
+  workoutsFor,
+} from '../packages/core/src/coach/workouts.ts';
+import {
   DEMO_PROFILE,
   demoActivity,
   demoHistory,
@@ -3739,6 +3747,107 @@ function danielsAdjustFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// workouts.json (PLAN-011)
+// ---------------------------------------------------------------------------
+
+function workoutsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const build = (name: string, id: string, options: Parameters<typeof danielsWorkout>[1]) =>
+    run(cases, name, 'danielsWorkout', { id, options }, (i) => danielsWorkout(i.id, i.options));
+
+  // Every library id at VDOT 50, metric, at its bracket's lower bound.
+  for (const id of DANIELS_WORKOUT_IDS) {
+    const weeklyKm = DANIELS_WORKOUTS[id].bracket.minKm;
+    run(cases, `${id} at VDOT 50`, 'danielsWorkoutOffered', { id, vdot: 50 }, (i) =>
+      danielsWorkoutOffered(i.id, i.vdot),
+    );
+    if (danielsWorkoutOffered(id, 50)) build(`${id} at VDOT 50`, id, { vdot: 50, weeklyKm });
+  }
+
+  // Ranges: lower count below the bracket midpoint, else the upper.
+  build('T-B1 below the midpoint -> 5 reps', 'T-B1', { vdot: 50, weeklyKm: 66 });
+  build('T-B1 at the midpoint -> 6 reps', 'T-B1', { vdot: 50, weeklyKm: 90 });
+  build('I-E1 above an open-ended bracket -> 8 reps', 'I-E1', { vdot: 60, weeklyKm: 160 });
+  build('STRIDES upper ranges', 'STRIDES', { vdot: 40, weeklyKm: 50 });
+  build('COMBO-TLT 60 min E', 'COMBO-TLT', { vdot: 55, weeklyKm: 120 });
+
+  // Bout limits and units.
+  build('I-D1 at VDOT 35 -> H reps', 'I-D1', { vdot: 35, weeklyKm: 80 });
+  build('I-D3 at VDOT 50 -> 5 min H', 'I-D3', { vdot: 50, weeklyKm: 80 });
+  build('I-D3 at VDOT 70 -> mile reps', 'I-D3', { vdot: 70, weeklyKm: 80 });
+  build('I-C4 at VDOT 46 -> 1200 m over 5:00 at the step pace', 'I-C4', {
+    vdot: 46,
+    weeklyKm: 70,
+  });
+  build('R-D7 at VDOT 60 (offered)', 'R-D7', { vdot: 60, weeklyKm: 90 });
+  build('COMBO-SPLITM imperial', 'COMBO-SPLITM', { vdot: 50, weeklyKm: 120, units: 'imperial' });
+  build('COMBO-MT imperial', 'COMBO-MT', { vdot: 45, weeklyKm: 60, units: 'imperial' });
+  build('VDOT above the table -> clamped', 'T-A1', { vdot: 92, weeklyKm: 40 });
+  for (const [pace, distanceM, vdot] of [
+    ['I', 1000, 35],
+    ['I', 1000, 37],
+    ['I', 800, 30],
+    ['I', 1200, 46],
+    ['R', 600, 45],
+    ['R', 600, 56],
+    ['R', 400, 33],
+    ['R', 300, 30],
+  ] as const) {
+    run(
+      cases,
+      `${distanceM} m ${pace} at VDOT ${vdot}`,
+      'breaksBoutLimit',
+      { pace, distanceM, vdot },
+      (i) => breaksBoutLimit(i.pace, i.distanceM, i.vdot),
+    );
+  }
+  for (const [family, weeklyKm, vdot] of [
+    ['M', 120, undefined],
+    ['T', 50, undefined],
+    ['T', 90, undefined],
+    ['I', 73, undefined],
+    ['I', 200, undefined],
+    ['R', 90, undefined],
+    ['R', 90, 45],
+    ['combo', 100, undefined],
+    ['strides', 0, undefined],
+  ] as const) {
+    const options = vdot === undefined ? {} : { vdot };
+    run(
+      cases,
+      `${family} at ${weeklyKm} km${vdot === undefined ? '' : ` VDOT ${vdot}`}`,
+      'workoutsFor',
+      { family, weeklyKm, options },
+      (i) => workoutsFor(i.family, i.weeklyKm, i.options),
+    );
+  }
+
+  return {
+    file: 'workouts.json',
+    description:
+      "Deterministic Daniels workout library (PLAN-011) from Daniels' Running Formula 4th ed. ch. 4, Tables 4.1-4.4 plus combinations and strides (not ported to Kotlin yet).",
+    functions: {
+      danielsWorkout: 'packages/core/src/coach/workouts.ts',
+      danielsWorkoutOffered: 'packages/core/src/coach/workouts.ts',
+      breaksBoutLimit: 'packages/core/src/coach/workouts.ts',
+      workoutsFor: 'packages/core/src/coach/workouts.ts',
+    },
+    notes: [
+      'The library (DANIELS_WORKOUTS) is a fixed table of templates; the port copies it entry by entry. Each case input is the library id plus the options.',
+      'Paces: danielsPaces(vdot) (clamped to 20-85), Math.round of secPerKm. E steps and jog recoveries use paceRange { fast: E fast, slow: E slow }; M/T/I/R steps use fast = slow = that pace.',
+      'Warm-up (entries with warmup: true): 10 min E + 4 × (20 s R + 40 s jog), then the template, then 10 min E cool-down.',
+      'Ranges [lo, hi] (rep counts, minutes, seconds) resolve to lo when weeklyKm < (bracket.minKm + bracket.maxKm) / 2, else hi.',
+      'Distances: m as-is; mi = n × 1609.344 in both unit systems; roadMi = n × 1609.344 in imperial, round(n × 1.609344 × 2) / 2 km in metric.',
+      'breaksBoutLimit(pace, d, vdot): true when Table 5.2 leaves the split blank (I 1000 < 37, I 1200 < 46, I mile < 66, R 400 < 34, R 600 < 56, R 800 < 77), or when round(d × round(secPerKm) / 1000) exceeds 300 s (I) / 120 s (R).',
+      'An I distance rep that breaks the limit becomes durationSec = min(300, max(240, floor(d × pace / 1000 / 60) × 60)) with note "H: <d> m exceeds the I bout limit"; time-based I reps carry note "H". A session with an R distance rep that breaks the limit is not offered (danielsWorkout throws).',
+      'Output: withSteps(session, steps) where session = { type, label, title, description: describeSteps(steps, units), targetPaceSecPerKm (E: round((fast + slow) / 2), else the label pace), rationale, vdot, thresholdSpeedMps: thresholdSpeedFromVdot(vdot), libraryId, source }.',
+      'workoutsFor: ids of the family with minKm <= weeklyKm and (weeklyKm < maxKm or openEnded), in catalogue order; with options.vdot, offered ones only.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Generation / check
 // ---------------------------------------------------------------------------
 
@@ -3766,6 +3875,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     danielsPacesFile(),
     stepsFile(),
     danielsAdjustFile(),
+    workoutsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
