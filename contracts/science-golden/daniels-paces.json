@@ -1,0 +1,1822 @@
+{
+  "cases": [
+    {
+      "fn": "velocityAtVo2",
+      "input": {"vo2": 12.6},
+      "name": "vo2 12.6",
+      "output": 89.77298331258172
+    },
+    {
+      "fn": "velocityAtVo2",
+      "input": {"vo2": 26.4},
+      "name": "vo2 26.4",
+      "output": 156.171420193065
+    },
+    {
+      "fn": "velocityAtVo2",
+      "input": {"vo2": 44},
+      "name": "vo2 44",
+      "output": 235.11235144036888
+    },
+    {
+      "fn": "velocityAtVo2",
+      "input": {"vo2": 49},
+      "name": "vo2 49",
+      "output": 256.5357746568401
+    },
+    {
+      "fn": "velocityAtVo2",
+      "input": {"vo2": 74.8},
+      "name": "vo2 74.8",
+      "output": 361.2000180272864
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 20},
+      "name": "vdot 20",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 242.55524564423982,
+            "secPerKm": 606.3881141105995,
+            "secPerMile": 975.8870731152088
+          },
+          "slow": {
+            "secPer400": 265.5748018733489,
+            "secPerKm": 663.9370046833723,
+            "secPerMile": 1068.503034865157
+          }
+        },
+        "interval": {
+          "secPer400": 193.54160518055278,
+          "secPerKm": 485.7372251643908,
+          "secPerMile": 781.7182888949613
+        },
+        "marathon": {"secPer400": 229.60000000000002, "secPerKm": 574, "secPerMile": 923.763456},
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 185.54160518055278,
+          "secPerKm": 463.85401295138195,
+          "secPerMile": 746.5006726192288
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 194, "mile": null},
+          "repetition": {"m200": 93, "m300": 139, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 525, "m400": 210, "mile": 844}
+        },
+        "threshold": {
+          "secPer400": 209.89172504045325,
+          "secPerKm": 524.7293126011331,
+          "secPerMile": 844.469970858758
+        },
+        "vdot": 20
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 22.5},
+      "name": "vdot 22.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 222.45031982259576,
+            "secPerKm": 556.1257995564894,
+            "secPerMile": 894.9977187614388
+          },
+          "slow": {
+            "secPer400": 244.2842176121077,
+            "secPerKm": 610.7105440302693,
+            "secPerMile": 982.8433497718497
+          }
+        },
+        "interval": {
+          "secPer400": 176.84535225553554,
+          "secPerKm": 443.86191521325304,
+          "secPerMile": 714.3265100769576
+        },
+        "marathon": {"secPer400": 212.8, "secPerKm": 532, "secPerMile": 856.171008},
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 168.84535225553554,
+          "secPerKm": 422.11338063883886,
+          "secPerMile": 679.3256364508316
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 177, "mile": null},
+          "repetition": {"m200": 84, "m300": 127, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 480, "m400": 192, "mile": 773}
+        },
+        "threshold": {
+          "secPer400": 192.0534879618494,
+          "secPerKm": 480.1337199046235,
+          "secPerMile": 772.7003213261864
+        },
+        "vdot": 22.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 25},
+      "name": "vdot 25",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 205.53506261979751,
+            "secPerKm": 513.8376565494938,
+            "secPerMile": 826.9415495419885
+          },
+          "slow": {
+            "secPer400": 226.2885813948463,
+            "secPerKm": 565.7214534871157,
+            "secPerMile": 910.4404268407687
+          }
+        },
+        "interval": {
+          "secPer400": 162.9490103962272,
+          "secPerKm": 409.0034736336544,
+          "secPerMile": 658.2272862714799
+        },
+        "marathon": {"secPer400": 196, "secPerKm": 490, "secPerMile": 788.57856},
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 154.9490103962272,
+          "secPerKm": 387.372525990568,
+          "secPerMile": 623.4156504677647
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 163, "mile": null},
+          "repetition": {"m200": 77, "m300": 116, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 443, "m400": 177, "mile": 713}
+        },
+        "threshold": {
+          "secPer400": 177.15547573722665,
+          "secPerKm": 442.8886893430666,
+          "secPerMile": 712.7602548621281
+        },
+        "vdot": 25
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 29.5},
+      "name": "vdot 29.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 181.00099037838277,
+            "secPerKm": 452.50247594595686,
+            "secPerMile": 728.23214464877
+          },
+          "slow": {
+            "secPer400": 200.052777231003,
+            "secPerKm": 500.1319430775075,
+            "secPerMile": 804.8843418001283
+          }
+        },
+        "interval": {
+          "secPer400": 143.03213859076803,
+          "secPerKm": 359.03417509337083,
+          "secPerMile": 577.8094954814658
+        },
+        "marathon": {
+          "secPer400": 171.9185788520774,
+          "secPerKm": 429.7964471301934,
+          "secPerMile": 691.690333410294
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 135.03213859076803,
+          "secPerKm": 337.58034647692006,
+          "secPerMile": 543.2829051205524
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 143, "mile": null},
+          "repetition": {"m200": 67, "m300": 101, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 389, "m400": 156, "mile": 627}
+        },
+        "threshold": {
+          "secPer400": 155.72239991550884,
+          "secPerKm": 389.30599978877206,
+          "secPerMile": 626.5272749240617
+        },
+        "vdot": 29.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 30},
+      "name": "vdot 30",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 178.647718098118,
+            "secPerKm": 446.61929524529495,
+            "secPerMile": 718.764083087244
+          },
+          "slow": {
+            "secPer400": 197.52789519830384,
+            "secPerKm": 493.81973799575957,
+            "secPerMile": 794.7258324250478
+          }
+        },
+        "interval": {
+          "secPer400": 141.13626138829008,
+          "secPerKm": 354.27710146950744,
+          "secPerMile": 570.1537275873429
+        },
+        "marathon": {
+          "secPer400": 169.24286539119709,
+          "secPerKm": 423.1071634779927,
+          "secPerMile": 680.9249749003267
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 133.13626138829008,
+          "secPerKm": 332.8406534707252,
+          "secPerMile": 535.6551086191909
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 141, "mile": null},
+          "repetition": {"m200": 66, "m300": 100, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 384, "m400": 154, "mile": 618}
+        },
+        "threshold": {
+          "secPer400": 153.67728596135132,
+          "secPerKm": 384.19321490337825,
+          "secPerMile": 618.2990452454624
+        },
+        "vdot": 30
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 33},
+      "name": "vdot 33",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 165.7761017259665,
+            "secPerKm": 414.4402543149162,
+            "secPerMile": 666.9769366401845
+          },
+          "slow": {
+            "secPer400": 184.49293133421122,
+            "secPerKm": 461.23232833552805,
+            "secPerMile": 742.2814802128121
+          }
+        },
+        "interval": {
+          "secPer400": 130.81042630579026,
+          "secPerKm": 328.3662851915057,
+          "secPerMile": 528.4543108752387
+        },
+        "marathon": {
+          "secPer400": 155.9570794558803,
+          "secPerKm": 389.8926986397007,
+          "secPerMile": 627.4714751996106
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 122.81042630579027,
+          "secPerKm": 307.0260657644757,
+          "secPerMile": 494.1105567816644
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 131, "mile": null},
+          "repetition": {"m200": 61, "m300": 92, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 356, "m400": 143, "mile": 573}
+        },
+        "threshold": {
+          "secPer400": 142.52380318219852,
+          "secPerKm": 356.3095079554963,
+          "secPerMile": 573.4245687711303
+        },
+        "vdot": 33
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 33.5},
+      "name": "vdot 33.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 163.81801028710174,
+            "secPerKm": 409.5450257177543,
+            "secPerMile": 659.0988298687137
+          },
+          "slow": {
+            "secPer400": 182.50964475226687,
+            "secPerKm": 456.27411188066714,
+            "secPerMile": 734.3020043104805
+          }
+        },
+        "interval": {
+          "secPer400": 129.24605977517624,
+          "secPerKm": 324.4405612729426,
+          "secPerMile": 522.1364706412426
+        },
+        "marathon": {
+          "secPer400": 153.91878816932095,
+          "secPerKm": 384.79697042330235,
+          "secPerMile": 619.2706955689192
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 121.24605977517625,
+          "secPerKm": 303.1151494379406,
+          "secPerMile": 487.81654705705307
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 129, "mile": null},
+          "repetition": {"m200": 60, "m300": 91, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 352, "m400": 141, "mile": 567}
+        },
+        "threshold": {
+          "secPer400": 140.8318736725485,
+          "secPerKm": 352.07968418137125,
+          "secPerMile": 566.6173272591848
+        },
+        "vdot": 33.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 34},
+      "name": "vdot 34",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 161.90811045481047,
+            "secPerKm": 404.77027613702614,
+            "secPerMile": 651.4146152794663
+          },
+          "slow": {
+            "secPer400": 180.5751187946246,
+            "secPerKm": 451.43779698656147,
+            "secPerMile": 726.5187099535408
+          }
+        },
+        "interval": {
+          "secPer400": 127.72181751093227,
+          "secPerKm": 320.61547036547654,
+          "secPerMile": 515.9805835398574
+        },
+        "marathon": {
+          "secPer400": 151.92577548038363,
+          "secPerKm": 379.8144387009591,
+          "secPerMile": 611.2520880367564
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 119.72181751093227,
+          "secPerKm": 299.30454377733065,
+          "secPerMile": 481.68397170078447
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 128, "mile": null},
+          "repetition": {"m200": 60, "m300": 90, "m400": 120, "m600": null, "m800": null},
+          "threshold": {"m1000": 348, "m400": 139, "mile": 560}
+        },
+        "threshold": {
+          "secPer400": 139.18279343165727,
+          "secPerKm": 347.9569835791432,
+          "secPerMile": 559.9824837811927
+        },
+        "vdot": 34
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 35},
+      "name": "vdot 35",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 158.2259110110821,
+            "secPerKm": 395.56477752770525,
+            "secPerMile": 636.5998013255473
+          },
+          "slow": {
+            "secPer400": 176.84535225553554,
+            "secPerKm": 442.11338063883886,
+            "secPerMile": 711.5125164508315
+          }
+        },
+        "interval": {
+          "secPer400": 124.787648121525,
+          "secPerKm": 313.25200379468913,
+          "secPerMile": 504.1302327949602
+        },
+        "marathon": {
+          "secPer400": 148.0689954486347,
+          "secPerKm": 370.17248862158675,
+          "secPerMile": 595.7348735282189
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 116.787648121525,
+          "secPerKm": 291.9691203038125,
+          "secPerMile": 469.87875194621876
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 125, "mile": null},
+          "repetition": {"m200": 58, "m300": 88, "m400": 117, "m600": null, "m800": null},
+          "threshold": {"m1000": 340, "m400": 136, "mile": 547}
+        },
+        "threshold": {
+          "secPer400": 136.00679600933591,
+          "secPerKm": 340.01699002333976,
+          "secPerMile": 547.2043027921218
+        },
+        "vdot": 35
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 36.5},
+      "name": "vdot 36.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 153.02258969704457,
+            "secPerKm": 382.5564742426114,
+            "secPerMile": 615.6649664835013
+          },
+          "slow": {
+            "secPer400": 171.19441754350413,
+            "secPerKm": 427.9860438587603,
+            "secPerMile": 688.7767717678328
+          }
+        },
+        "interval": {
+          "secPer400": 120.65139524356906,
+          "secPerKm": 302.8714866157512,
+          "secPerMile": 487.42440975613954
+        },
+        "marathon": {
+          "secPer400": 142.78427223554718,
+          "secPerKm": 356.96068058886794,
+          "secPerMile": 574.472529541611
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 112.65139524356906,
+          "secPerKm": 281.6284881089226,
+          "secPerMile": 453.23711756716597
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 121, "mile": null},
+          "repetition": {"m200": 56, "m300": 85, "m400": 113, "m600": null, "m800": null},
+          "threshold": {"m1000": 329, "m400": 132, "mile": 529}
+        },
+        "threshold": {
+          "secPer400": 131.5262726178693,
+          "secPerKm": 328.8156815446732,
+          "secPerMile": 529.1775441998307
+        },
+        "vdot": 36.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 37},
+      "name": "vdot 37",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 151.36758681681968,
+            "secPerKm": 378.4189670420492,
+            "secPerMile": 609.0062940953196
+          },
+          "slow": {
+            "secPer400": 169.3954182040259,
+            "secPerKm": 423.48854551006474,
+            "secPerMile": 681.5387497853498
+          }
+        },
+        "interval": {
+          "secPer400": 119.33823336154978,
+          "secPerKm": 299.5758335760825,
+          "secPerMile": 482.120570310667
+        },
+        "marathon": {
+          "secPer400": 141.23060053666768,
+          "secPerKm": 353.0765013416692,
+          "secPerMile": 568.2215489752073
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 111.33823336154978,
+          "secPerKm": 278.34558340387446,
+          "secPerMile": 447.95379457752495
+        },
+        "splits": {
+          "interval": {"m1000": 300, "m1200": null, "m400": 119, "mile": null},
+          "repetition": {"m200": 55, "m300": 83, "m400": 111, "m600": null, "m800": null},
+          "threshold": {"m1000": 325, "m400": 130, "mile": 523}
+        },
+        "threshold": {
+          "secPer400": 130.10299296430614,
+          "secPerKm": 325.25748241076536,
+          "secPerMile": 523.4511777728708
+        },
+        "vdot": 37
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 40},
+      "name": "vdot 40",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 142.18190892440143,
+            "secPerKm": 355.4547723110035,
+            "secPerMile": 572.0490050900796
+          },
+          "slow": {
+            "secPer400": 159.39630834394757,
+            "secPerKm": 398.49077085986886,
+            "secPerMile": 641.3087311387048
+          }
+        },
+        "interval": {
+          "secPer400": 112.0710102211775,
+          "secPerKm": 281.33648568028167,
+          "secPerMile": 452.76718521064726
+        },
+        "marathon": {
+          "secPer400": 131.607145864453,
+          "secPerKm": 329.0178646611325,
+          "secPerMile": 529.5029263852056
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 104.0710102211775,
+          "secPerKm": 260.17752555294373,
+          "secPerMile": 418.7151396834767
+        },
+        "splits": {
+          "interval": {"m1000": 281, "m1200": null, "m400": 112, "mile": null},
+          "repetition": {"m200": 52, "m300": 78, "m400": 104, "m600": null, "m800": null},
+          "threshold": {"m1000": 306, "m400": 122, "mile": 492}
+        },
+        "threshold": {
+          "secPer400": 122.21928208307878,
+          "secPerKm": 305.5482052076969,
+          "secPerMile": 491.7321707617758
+        },
+        "vdot": 40
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 40.5},
+      "name": "vdot 40.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 140.7644541361118,
+            "secPerKm": 351.9111353402795,
+            "secPerMile": 566.3460741930668
+          },
+          "slow": {
+            "secPer400": 157.85119236983257,
+            "secPerKm": 394.6279809245814,
+            "secPerMile": 635.0921733330896
+          }
+        },
+        "interval": {
+          "secPer400": 110.95275412592513,
+          "secPerKm": 278.5297655384633,
+          "secPerMile": 448.25020699073275
+        },
+        "marathon": {
+          "secPer400": 130.17641375199742,
+          "secPerKm": 325.44103437999354,
+          "secPerMile": 523.7465760332364
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 102.95275412592513,
+          "secPerKm": 257.3818853148128,
+          "secPerMile": 414.2159928400821
+        },
+        "splits": {
+          "interval": {"m1000": 279, "m1200": null, "m400": 111, "mile": null},
+          "repetition": {"m200": 51, "m300": 77, "m400": 103, "m600": null, "m800": null},
+          "threshold": {"m1000": 303, "m400": 121, "mile": 487}
+        },
+        "threshold": {
+          "secPer400": 121.00510654783778,
+          "secPerKm": 302.51276636959443,
+          "secPerMile": 486.8471054803086
+        },
+        "vdot": 40.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 45},
+      "name": "vdot 45",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 129.2397578967401,
+            "secPerKm": 323.0993947418502,
+            "secPerMile": 519.9780723314282
+          },
+          "slow": {
+            "secPer400": 145.2674485147514,
+            "secPerKm": 363.16862128687853,
+            "secPerMile": 584.4632416563103
+          }
+        },
+        "interval": {
+          "secPer400": 101.89141651575373,
+          "secPerKm": 255.78557989604528,
+          "secPerMile": 411.6469882922211
+        },
+        "marathon": {
+          "secPer400": 118.81673105990492,
+          "secPerKm": 297.0418276497623,
+          "secPerMile": 478.04248307717904
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 93.89141651575375,
+          "secPerKm": 234.72854128938434,
+          "secPerMile": 377.7589695528229
+        },
+        "splits": {
+          "interval": {"m1000": 256, "m1200": null, "m400": 102, "mile": null},
+          "repetition": {"m200": 47, "m300": 70, "m400": 94, "m600": null, "m800": null},
+          "threshold": {"m1000": 278, "m400": 111, "mile": 447}
+        },
+        "threshold": {
+          "secPer400": 111.15630739125375,
+          "secPerKm": 277.89076847813436,
+          "secPerMile": 447.2218409056747
+        },
+        "vdot": 45
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 45.5},
+      "name": "vdot 45.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 128.0816806036488,
+            "secPerKm": 320.204201509122,
+            "secPerMile": 515.3187104734965
+          },
+          "slow": {
+            "secPer400": 144.0008851057714,
+            "secPerKm": 360.0022127644285,
+            "secPerMile": 579.3674010991565
+          }
+        },
+        "interval": {
+          "secPer400": 100.98385332811992,
+          "secPerKm": 253.50747104338498,
+          "secPerMile": 407.9807274788454
+        },
+        "marathon": {
+          "secPer400": 117.54953277140976,
+          "secPerKm": 293.8738319285244,
+          "secPerMile": 472.94408817117915
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 92.98385332811993,
+          "secPerKm": 232.45963332029982,
+          "secPerMile": 374.1075161262246
+        },
+        "splits": {
+          "interval": {"m1000": 254, "m1200": null, "m400": 101, "mile": null},
+          "repetition": {"m200": 46, "m300": 70, "m400": 93, "m600": null, "m800": null},
+          "threshold": {"m1000": 275, "m400": 110, "mile": 443}
+        },
+        "threshold": {
+          "secPer400": 110.1688843370997,
+          "secPerKm": 275.4222108427492,
+          "secPerMile": 443.24908248651343
+        },
+        "vdot": 45.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 46},
+      "name": "vdot 46",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 126.94552605411418,
+            "secPerKm": 317.36381513528545,
+            "secPerMile": 510.74755170508087
+          },
+          "slow": {
+            "secPer400": 142.75793361703953,
+            "secPerKm": 356.8948340425988,
+            "secPerMile": 574.3665597974522
+          }
+        },
+        "interval": {
+          "secPer400": 100.09399121823989,
+          "secPerKm": 251.2737765379244,
+          "secPerMile": 404.3859446286494
+        },
+        "marathon": {
+          "secPer400": 116.30293294060974,
+          "secPerKm": 290.7573323515243,
+          "secPerMile": 467.9285682759316
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 92.0939912182399,
+          "secPerKm": 230.23497804559975,
+          "secPerMile": 370.5272805078177
+        },
+        "splits": {
+          "interval": {"m1000": 251, "m1200": 300, "m400": 100, "mile": null},
+          "repetition": {"m200": 46, "m300": 69, "m400": 92, "m600": null, "m800": null},
+          "threshold": {"m1000": 273, "m400": 109, "mile": 439}
+        },
+        "threshold": {
+          "secPer400": 109.20054743798346,
+          "secPerKm": 273.00136859495865,
+          "secPerMile": 439.35311454008513
+        },
+        "vdot": 46
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 47},
+      "name": "vdot 47",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 124.73652622594715,
+            "secPerKm": 311.84131556486784,
+            "secPerMile": 501.8599501564267
+          },
+          "slow": {
+            "secPer400": 140.34025987667664,
+            "secPerKm": 350.8506496916916,
+            "secPerMile": 564.6393879774258
+          }
+        },
+        "interval": {
+          "secPer400": 98.36532018031896,
+          "secPerKm": 246.9344890068476,
+          "secPerMile": 397.40253827623616
+        },
+        "marathon": {
+          "secPer400": 114.2292309734183,
+          "secPerKm": 285.57307743354573,
+          "secPerMile": 459.5853187292122
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 90.36532018031897,
+          "secPerKm": 225.9133004507974,
+          "secPerMile": 363.57221460068814
+        },
+        "splits": {
+          "interval": {"m1000": 247, "m1200": 295, "m400": 98, "mile": null},
+          "repetition": {"m200": 45, "m300": 67, "m400": 90, "m600": null, "m800": null},
+          "threshold": {"m1000": 268, "m400": 107, "mile": 432}
+        },
+        "threshold": {
+          "secPer400": 107.3189433487452,
+          "secPerKm": 268.29735837186297,
+          "secPerMile": 431.78274391160744
+        },
+        "vdot": 47
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 47.5},
+      "name": "vdot 47.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 123.66250844725448,
+            "secPerKm": 309.1562711181362,
+            "secPerMile": 497.5387899863458
+          },
+          "slow": {
+            "secPer400": 139.16429380639326,
+            "secPerKm": 347.9107345159831,
+            "secPerMile": 559.9080531288903
+          }
+        },
+        "interval": {
+          "secPer400": 97.52553529759334,
+          "secPerKm": 244.826448215338,
+          "secPerMile": 394.0099754766649
+        },
+        "marathon": {
+          "secPer400": 113.22103338960993,
+          "secPerKm": 283.0525834740248,
+          "secPerMile": 455.52897689842104
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 90.02553529759335,
+          "secPerKm": 225.06383824398335,
+          "secPerMile": 362.2051376949252
+        },
+        "splits": {
+          "interval": {"m1000": 245, "m1200": 293, "m400": 98, "mile": null},
+          "repetition": {"m200": 45, "m300": 67, "m400": 90, "m600": null, "m800": null},
+          "threshold": {"m1000": 266, "m400": 106, "mile": 428}
+        },
+        "threshold": {
+          "secPer400": 106.40463364802042,
+          "secPerKm": 266.01158412005105,
+          "secPerMile": 428.1041468340994
+        },
+        "vdot": 47.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 48},
+      "name": "vdot 48",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 122.60806631847571,
+            "secPerKm": 306.52016579618925,
+            "secPerMile": 493.2963897031024
+          },
+          "slow": {
+            "secPer400": 138.00944986935153,
+            "secPerKm": 345.0236246733788,
+            "secPerMile": 555.261700226354
+          }
+        },
+        "interval": {
+          "secPer400": 96.70149772102732,
+          "secPerKm": 242.75792157299628,
+          "secPerMile": 390.68100453597214
+        },
+        "marathon": {
+          "secPer400": 112.23124138150058,
+          "secPerKm": 280.57810345375145,
+          "secPerMile": 451.5466873246742
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 89.70149772102732,
+          "secPerKm": 224.2537443025683,
+          "secPerMile": 360.9014178708725
+        },
+        "splits": {
+          "interval": {"m1000": 243, "m1200": 290, "m400": 97, "mile": null},
+          "repetition": {"m200": 45, "m300": 67, "m400": 90, "m600": null, "m800": null},
+          "threshold": {"m1000": 264, "m400": 106, "mile": 424}
+        },
+        "threshold": {
+          "secPer400": 105.5073231324272,
+          "secPerKm": 263.768307831068,
+          "secPerMile": 424.4939435980823
+        },
+        "vdot": 48
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 49},
+      "name": "vdot 49",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 120.55579274620776,
+            "secPerKm": 301.3894818655194,
+            "secPerMile": 485.03935430338237
+          },
+          "slow": {
+            "secPer400": 135.76087973230653,
+            "secPerKm": 339.40219933076634,
+            "secPerMile": 546.2148930797729
+          }
+        },
+        "interval": {
+          "secPer400": 95.09890896013135,
+          "secPerKm": 238.7350075337932,
+          "secPerMile": 384.2067519644649
+        },
+        "marathon": {
+          "secPer400": 110.30489727431501,
+          "secPerKm": 275.7622431857875,
+          "secPerMile": 443.796311497588
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 88.09890896013135,
+          "secPerKm": 220.24727240032837,
+          "secPerMile": 354.45362635383407
+        },
+        "splits": {
+          "interval": {"m1000": 239, "m1200": 285, "m400": 95, "mile": null},
+          "repetition": {"m200": 44, "m300": 66, "m400": 88, "m600": null, "m800": null},
+          "threshold": {"m1000": 259, "m400": 104, "mile": 417}
+        },
+        "threshold": {
+          "secPer400": 103.76182240997633,
+          "secPerKm": 259.4045560249408,
+          "secPerMile": 417.47116581140233
+        },
+        "vdot": 49
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 49.5},
+      "name": "vdot 49.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 119.55695045454323,
+            "secPerKm": 298.89237613635805,
+            "secPerMile": 481.020652180791
+          },
+          "slow": {
+            "secPer400": 134.66607867626044,
+            "secPerKm": 336.6651966906511,
+            "secPerMile": 541.8101143029193
+          }
+        },
+        "interval": {
+          "secPer400": 94.31952048072111,
+          "secPerKm": 236.77851999331466,
+          "secPerMile": 381.05809048012105
+        },
+        "marathon": {
+          "secPer400": 109.36740096840725,
+          "secPerKm": 273.4185024210181,
+          "secPerMile": 440.02442636025097
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 87.81952048072111,
+          "secPerKm": 219.54880120180277,
+          "secPerMile": 353.3295459213141
+        },
+        "splits": {
+          "interval": {"m1000": 237, "m1200": 283, "m400": 94, "mile": null},
+          "repetition": {"m200": 44, "m300": 66, "m400": 88, "m600": null, "m800": null},
+          "threshold": {"m1000": 257, "m400": 103, "mile": 414}
+        },
+        "threshold": {
+          "secPer400": 102.91273643768848,
+          "secPerKm": 257.2818410942212,
+          "secPerMile": 414.0549872739383
+        },
+        "vdot": 49.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 50},
+      "name": "vdot 50",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 118.5756604407387,
+            "secPerKm": 296.43915110184673,
+            "secPerMile": 477.0725691908504
+          },
+          "slow": {
+            "secPer400": 133.59024831460528,
+            "secPerKm": 333.97562078651316,
+            "secPerMile": 537.4816614590502
+          }
+        },
+        "interval": {
+          "secPer400": 93.55420323775135,
+          "secPerKm": 234.85734260699257,
+          "secPerMile": 377.9662551805079
+        },
+        "marathon": {
+          "secPer400": 108.44642024080079,
+          "secPerKm": 271.11605060200196,
+          "secPerMile": 436.3189893400283
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 87.55420323775137,
+          "secPerKm": 218.8855080943784,
+          "secPerMile": 352.2620791386393
+        },
+        "splits": {
+          "interval": {"m1000": 235, "m1200": 281, "m400": 94, "mile": null},
+          "repetition": {"m200": 44, "m300": 66, "m400": 88, "m600": null, "m800": null},
+          "threshold": {"m1000": 255, "m400": 102, "mile": 411}
+        },
+        "threshold": {
+          "secPer400": 102.07885656780171,
+          "secPerKm": 255.19714141950425,
+          "secPerMile": 410.69998836063064
+        },
+        "vdot": 50
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 51},
+      "name": "vdot 51",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 116.66390599276242,
+            "secPerKm": 291.65976498190605,
+            "secPerMile": 469.3808928150406
+          },
+          "slow": {
+            "secPer400": 131.4935495022141,
+            "secPerKm": 328.7338737555352,
+            "secPerMile": 529.045887325228
+          }
+        },
+        "interval": {
+          "secPer400": 92.0642703974062,
+          "secPerKm": 231.1171254960334,
+          "secPerMile": 371.94695921428837
+        },
+        "marathon": {
+          "secPer400": 106.65229496366642,
+          "secPerKm": 266.63073740916604,
+          "secPerMile": 429.1005774650169
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 86.0642703974062,
+          "secPerKm": 215.1606759935155,
+          "secPerMile": 346.2675429461082
+        },
+        "splits": {
+          "interval": {"m1000": 231, "m1200": 276, "m400": 92, "mile": null},
+          "repetition": {"m200": 43, "m300": 64, "m400": 86, "m600": null, "m800": null},
+          "threshold": {"m1000": 251, "m400": 100, "mile": 404}
+        },
+        "threshold": {
+          "secPer400": 100.45509588259114,
+          "secPerKm": 251.13773970647782,
+          "secPerMile": 404.16701457018183
+        },
+        "vdot": 51
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 52.7},
+      "name": "vdot 52.7",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 113.56104474356783,
+            "secPerKm": 283.90261185891956,
+            "secPerMile": 456.8969649794811
+          },
+          "slow": {
+            "secPer400": 128.08838557771742,
+            "secPerKm": 320.22096394429354,
+            "secPerMile": 515.3456869979651
+          }
+        },
+        "interval": {
+          "secPer400": 89.64900548533154,
+          "secPerKm": 225.05392395717712,
+          "secPerMile": 362.18918219693927
+        },
+        "marathon": {
+          "secPer400": 103.7408090186832,
+          "secPerKm": 259.352022546708,
+          "secPerMile": 417.38662137340924
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 83.64900548533154,
+          "secPerKm": 209.12251371332886,
+          "secPerMile": 336.55006270946353
+        },
+        "splits": {
+          "interval": {"m1000": 225, "m1200": 269, "m400": 90, "mile": null},
+          "repetition": {"m200": 42, "m300": 63, "m400": 84, "m600": null, "m800": null},
+          "threshold": {"m1000": 245, "m400": 98, "mile": 394}
+        },
+        "threshold": {
+          "secPer400": 97.82191808975078,
+          "secPerKm": 244.55479522437693,
+          "secPerMile": 393.5727923655797
+        },
+        "vdot": 52.7
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 55},
+      "name": "vdot 55",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 109.63397295676296,
+            "secPerKm": 274.0849323919074,
+            "secPerMile": 441.0969414353218
+          },
+          "slow": {
+            "secPer400": 123.77495840036214,
+            "secPerKm": 309.4373960009053,
+            "secPerMile": 497.991216629681
+          }
+        },
+        "interval": {
+          "secPer400": 86.5973544306566,
+          "secPerKm": 217.3929870233741,
+          "secPerMile": 349.860099308145
+        },
+        "marathon": {
+          "secPer400": 100.05700343847158,
+          "secPerKm": 250.14250859617894,
+          "secPerMile": 402.565345354209
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 80.5973544306566,
+          "secPerKm": 201.49338607664149,
+          "secPerMile": 324.2721719221266
+        },
+        "splits": {
+          "interval": {"m1000": 217, "m1200": 260, "m400": 87, "mile": null},
+          "repetition": {"m200": 40, "m300": 61, "m400": 81, "m600": null, "m800": null},
+          "threshold": {"m1000": 236, "m400": 94, "mile": 380}
+        },
+        "threshold": {
+          "secPer400": 94.4932465507809,
+          "secPerKm": 236.23311637695224,
+          "secPerMile": 380.1803484425498
+        },
+        "vdot": 55
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 55.5},
+      "name": "vdot 55.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 108.81849720803994,
+            "secPerKm": 272.04624302009984,
+            "secPerMile": 437.81598892693955
+          },
+          "slow": {
+            "secPer400": 122.87873197678715,
+            "secPerKm": 307.19682994196785,
+            "secPerMile": 494.3853750861263
+          }
+        },
+        "interval": {
+          "secPer400": 85.96437981431119,
+          "secPerKm": 215.80392886094964,
+          "secPerMile": 347.30275808879617
+        },
+        "marathon": {
+          "secPer400": 99.29222500425955,
+          "secPerKm": 248.23056251064887,
+          "secPerMile": 399.4883663931377
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 79.9643798143112,
+          "secPerKm": 199.91094953577797,
+          "secPerMile": 321.7254871697071
+        },
+        "splits": {
+          "interval": {"m1000": 216, "m1200": 258, "m400": 86, "mile": null},
+          "repetition": {"m200": 40, "m300": 60, "m400": 80, "m600": null, "m800": null},
+          "threshold": {"m1000": 235, "m400": 94, "mile": 377}
+        },
+        "threshold": {
+          "secPer400": 93.8025792341974,
+          "secPerKm": 234.50644808549347,
+          "secPerMile": 377.40154518770044
+        },
+        "vdot": 55.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 56},
+      "name": "vdot 56",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 108.01595636149555,
+            "secPerKm": 270.03989090373886,
+            "secPerMile": 434.5870781865867
+          },
+          "slow": {
+            "secPer400": 121.99654692824954,
+            "secPerKm": 304.99136732062385,
+            "secPerMile": 490.8360270492421
+          }
+        },
+        "interval": {
+          "secPer400": 85.34168318943546,
+          "secPerKm": 214.2406653428392,
+          "secPerMile": 344.7869293255062
+        },
+        "marathon": {"secPer400": 98.539647355992, "secPerKm": 246.34911838998, "secPerMile": 396.460475586204},
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 79.34168318943546,
+          "secPerKm": 198.35420797358864,
+          "secPerMile": 319.22015447704706
+        },
+        "splits": {
+          "interval": {"m1000": 214, "m1200": 256, "m400": 85, "mile": null},
+          "repetition": {"m200": 39, "m300": 59, "m400": 79, "m600": 118, "m800": null},
+          "threshold": {"m1000": 233, "m400": 93, "mile": 375}
+        },
+        "threshold": {
+          "secPer400": 93.12304943262292,
+          "secPerKm": 232.8076235815573,
+          "secPerMile": 374.6675521652378
+        },
+        "vdot": 56
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 60},
+      "name": "vdot 60",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 102.02629651589098,
+            "secPerKm": 255.0657412897274,
+            "secPerMile": 410.4885203501751
+          },
+          "slow": {
+            "secPer400": 115.40705332762919,
+            "secPerKm": 288.51763331907296,
+            "secPerMile": 464.32412207625015
+          }
+        },
+        "interval": {
+          "secPer400": 80.70160930722358,
+          "secPerKm": 202.59164112498866,
+          "secPerMile": 326.03964209465374
+        },
+        "marathon": {
+          "secPer400": 92.92551725928072,
+          "secPerKm": 232.3137931482018,
+          "secPerMile": 373.8728091202997
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 74.70160930722358,
+          "secPerKm": 186.75402326805894,
+          "secPerMile": 300.55146682231106
+        },
+        "splits": {
+          "interval": {"m1000": 203, "m1200": 242, "m400": 81, "mile": null},
+          "repetition": {"m200": 37, "m300": 56, "m400": 75, "m600": 112, "m800": null},
+          "threshold": {"m1000": 220, "m400": 88, "mile": 354}
+        },
+        "threshold": {
+          "secPer400": 88.05710491313488,
+          "secPerKm": 220.1427622828372,
+          "secPerMile": 354.2854336233103
+        },
+        "vdot": 60
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 65},
+      "name": "vdot 65",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 95.47294715679547,
+            "secPerKm": 238.68236789198866,
+            "secPerMile": 384.12203667276464
+          },
+          "slow": {
+            "secPer400": 108.18664635796256,
+            "secPerKm": 270.4666158949064,
+            "secPerMile": 435.27382549077225
+          }
+        },
+        "interval": {
+          "secPer400": 75.63926272808348,
+          "secPerKm": 189.8820245901339,
+          "secPerMile": 305.5854969819845
+        },
+        "marathon": {
+          "secPer400": 86.79020204475934,
+          "secPerKm": 216.97550511189834,
+          "secPerMile": 349.18822729880293
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 69.6392627280835,
+          "secPerKm": 174.09815682020871,
+          "secPerMile": 280.183824089662
+        },
+        "splits": {
+          "interval": {"m1000": 190, "m1200": 227, "m400": 76, "mile": null},
+          "repetition": {"m200": 35, "m300": 52, "m400": 70, "m600": 105, "m800": null},
+          "threshold": {"m1000": 206, "m400": 83, "mile": 332}
+        },
+        "threshold": {
+          "secPer400": 82.52551170803507,
+          "secPerKm": 206.31377927008765,
+          "secPerMile": 332.0298427856399
+        },
+        "vdot": 65
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 65.5},
+      "name": "vdot 65.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 94.86715177979366,
+            "secPerKm": 237.16787944948413,
+            "secPerMile": 381.6847037847506
+          },
+          "slow": {
+            "secPer400": 107.51862982946646,
+            "secPerKm": 268.79657457366613,
+            "secPerMile": 432.58615451068215
+          }
+        },
+        "interval": {
+          "secPer400": 75.17203249689764,
+          "secPerKm": 188.70896466749062,
+          "secPerMile": 303.69764003383807
+        },
+        "marathon": {
+          "secPer400": 86.22353848447374,
+          "secPerKm": 215.55884621118432,
+          "secPerMile": 346.90833579689223
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 69.17203249689764,
+          "secPerKm": 172.9300812422441,
+          "secPerMile": 278.3039886667181
+        },
+        "splits": {
+          "interval": {"m1000": 189, "m1200": 226, "m400": 75, "mile": null},
+          "repetition": {"m200": 34, "m300": 52, "m400": 69, "m600": 103, "m800": null},
+          "threshold": {"m1000": 205, "m400": 82, "mile": 330}
+        },
+        "threshold": {
+          "secPer400": 82.01473821438722,
+          "secPerKm": 205.03684553596804,
+          "secPerMile": 329.974817142237
+        },
+        "vdot": 65.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 66},
+      "name": "vdot 66",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 94.26961907891554,
+            "secPerKm": 235.67404769728884,
+            "secPerMile": 379.28061461734563
+          },
+          "slow": {
+            "secPer400": 106.8596332905539,
+            "secPerKm": 267.14908322638473,
+            "secPerMile": 429.9347741958829
+          }
+        },
+        "interval": {
+          "secPer400": 74.71129445308752,
+          "secPerKm": 187.55220069857344,
+          "secPerMile": 301.83600888104496
+        },
+        "marathon": {
+          "secPer400": 85.664697225249,
+          "secPerKm": 214.1617430631225,
+          "secPerMile": 344.6599162281778
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 68.71129445308752,
+          "secPerKm": 171.7782361327188,
+          "secPerMile": 276.4502736507742
+        },
+        "splits": {
+          "interval": {"m1000": 188, "m1200": 224, "m400": 75, "mile": 302},
+          "repetition": {"m200": 34, "m300": 52, "m400": 69, "m600": 103, "m800": null},
+          "threshold": {"m1000": 204, "m400": 82, "mile": 328}
+        },
+        "threshold": {
+          "secPer400": 81.51102417642565,
+          "secPerKm": 203.7775604410641,
+          "secPerMile": 327.94819423046386
+        },
+        "vdot": 66
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 70},
+      "name": "vdot 70",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 89.76739913075059,
+            "secPerKm": 224.41849782687646,
+            "secPerMile": 361.1665629666967
+          },
+          "slow": {
+            "secPer400": 101.89141651575373,
+            "secPerKm": 254.7285412893843,
+            "secPerMile": 409.94584955282295
+          }
+        },
+        "interval": {
+          "secPer400": 71.24352826342475,
+          "secPerKm": 178.8456458600461,
+          "secPerMile": 287.82416709099
+        },
+        "marathon": {
+          "secPer400": 81.4573122374998,
+          "secPerKm": 203.6432805937495,
+          "secPerMile": 327.7320917638672
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 65.24352826342475,
+          "secPerKm": 163.10882065856188,
+          "secPerMile": 262.4982018739326
+        },
+        "splits": {
+          "interval": {"m1000": 179, "m1200": 214, "m400": 71, "mile": 288},
+          "repetition": {"m200": 32, "m300": 49, "m400": 65, "m600": 97, "m800": null},
+          "threshold": {"m1000": 194, "m400": 78, "mile": 313}
+        },
+        "threshold": {
+          "secPer400": 77.71861865200742,
+          "secPerKm": 194.29654663001855,
+          "secPerMile": 312.6899815397406
+        },
+        "vdot": 70
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 75},
+      "name": "vdot 75",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 84.75382719413025,
+            "secPerKm": 211.88456798532562,
+            "secPerMile": 340.99515817977584
+          },
+          "slow": {
+            "secPer400": 96.3530489886312,
+            "secPerKm": 240.882622471578,
+            "secPerMile": 387.66300317889926
+          }
+        },
+        "interval": {
+          "secPer400": 67.38943334140458,
+          "secPerKm": 169.1688999967193,
+          "secPerMile": 272.2509541963202
+        },
+        "marathon": {
+          "secPer400": 76.78025723659998,
+          "secPerKm": 191.95064309149996,
+          "secPerMile": 308.9146157554469
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 61.38943334140458,
+          "secPerKm": 153.47358335351146,
+          "secPerMile": 246.99179052847356
+        },
+        "splits": {
+          "interval": {"m1000": 169, "m1200": 202, "m400": 67, "mile": 272},
+          "repetition": {"m200": 30, "m300": 46, "m400": 61, "m600": 91, "m800": null},
+          "threshold": {"m1000": 184, "m400": 74, "mile": 296}
+        },
+        "threshold": {
+          "secPer400": 73.50137605851234,
+          "secPerKm": 183.75344014628084,
+          "secPerMile": 295.7224963787762
+        },
+        "vdot": 75
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 76.5},
+      "name": "vdot 76.5",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 83.36602740584811,
+            "secPerKm": 208.4150685146203,
+            "secPerMile": 335.41154002359303
+          },
+          "slow": {
+            "secPer400": 94.81891604457712,
+            "secPerKm": 237.04729011144278,
+            "secPerMile": 381.4906340571098
+          }
+        },
+        "interval": {
+          "secPer400": 66.32393326019324,
+          "secPerKm": 166.49363383731534,
+          "secPerMile": 267.94553065428045
+        },
+        "marathon": {
+          "secPer400": 75.48742761412568,
+          "secPerKm": 188.71856903531418,
+          "secPerMile": 303.71309676556865
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 60.32393326019325,
+          "secPerKm": 150.80983315048312,
+          "secPerMile": 242.7049001217311
+        },
+        "splits": {
+          "interval": {"m1000": 166, "m1200": 199, "m400": 66, "mile": 268},
+          "repetition": {"m200": 30, "m300": 45, "m400": 60, "m600": 90, "m800": null},
+          "threshold": {"m1000": 181, "m400": 72, "mile": 291}
+        },
+        "threshold": {
+          "secPer400": 72.33506737408146,
+          "secPerKm": 180.83766843520365,
+          "secPerMile": 291.0300166701844
+        },
+        "vdot": 76.5
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 77},
+      "name": "vdot 77",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 82.91435509416915,
+            "secPerKm": 207.28588773542288,
+            "secPerMile": 333.59429971167646
+          },
+          "slow": {
+            "secPer400": 94.31952048072111,
+            "secPerKm": 235.79880120180275,
+            "secPerMile": 379.4813859213141
+          }
+        },
+        "interval": {
+          "secPer400": 65.97727873561067,
+          "secPerKm": 165.62324724846604,
+          "secPerMile": 266.54477921983533
+        },
+        "marathon": {
+          "secPer400": 75.06685328847934,
+          "secPerKm": 187.66713322119833,
+          "secPerMile": 302.02097484673624
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 59.97727873561067,
+          "secPerKm": 149.94319683902665,
+          "secPerMile": 241.31018417370652
+        },
+        "splits": {
+          "interval": {"m1000": 166, "m1200": 198, "m400": 66, "mile": 267},
+          "repetition": {"m200": 30, "m300": 45, "m400": 60, "m600": 90, "m800": 120},
+          "threshold": {"m1000": 180, "m400": 72, "mile": 290}
+        },
+        "threshold": {
+          "secPer400": 71.95557816334045,
+          "secPerKm": 179.8889454083511,
+          "secPerMile": 289.5031949592574
+        },
+        "vdot": 77
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 80},
+      "name": "vdot 80",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 80.31244361013037,
+            "secPerKm": 200.78110902532592,
+            "secPerMile": 323.1258731232541
+          },
+          "slow": {
+            "secPer400": 91.44177127709645,
+            "secPerKm": 228.6044281927411,
+            "secPerMile": 367.90316488541873
+          }
+        },
+        "interval": {
+          "secPer400": 63.98148095665303,
+          "secPerKm": 160.61212773897216,
+          "secPerMile": 258.4801641039484
+        },
+        "marathon": {
+          "secPer400": 72.64601957709407,
+          "secPerKm": 181.61504894273517,
+          "secPerMile": 292.2810893256972
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 57.98148095665304,
+          "secPerKm": 144.9537023916326,
+          "secPerMile": 233.28037122175957
+        },
+        "splits": {
+          "interval": {"m1000": 161, "m1200": 192, "m400": 64, "mile": 258},
+          "repetition": {"m200": 29, "m300": 43, "m400": 58, "m600": 87, "m800": 116},
+          "threshold": {"m1000": 174, "m400": 70, "mile": 281}
+        },
+        "threshold": {
+          "secPer400": 69.77039537128582,
+          "secPerKm": 174.42598842821454,
+          "secPerMile": 280.7114179210165
+        },
+        "vdot": 80
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 85},
+      "name": "vdot 85",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 76.34964608242073,
+            "secPerKm": 190.87411520605184,
+            "secPerMile": 307.1821120621683
+          },
+          "slow": {
+            "secPer400": 87.05591527458003,
+            "secPerKm": 217.63978818645006,
+            "secPerMile": 350.25728727913435
+          }
+        },
+        "interval": {
+          "secPer400": 60.94543762655536,
+          "secPerKm": 152.98901926636398,
+          "secPerMile": 246.21196022220727
+        },
+        "marathon": {
+          "secPer400": 68.96603772275009,
+          "secPerKm": 172.4150943068752,
+          "secPerMile": 277.4751975322038
+        },
+        "outOfTable": false,
+        "repetition": {
+          "secPer400": 54.94543762655536,
+          "secPerKm": 137.3635940663884,
+          "secPerMile": 221.0652759291778
+        },
+        "splits": {
+          "interval": {"m1000": 153, "m1200": 183, "m400": 61, "mile": 246},
+          "repetition": {"m200": 27, "m300": 41, "m400": 55, "m600": 82, "m800": 110},
+          "threshold": {"m1000": 166, "m400": 66, "mile": 267}
+        },
+        "threshold": {
+          "secPer400": 66.44517940801141,
+          "secPerKm": 166.11294852002854,
+          "secPerMile": 267.3328770230168
+        },
+        "vdot": 85
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 12},
+      "name": "below the table -> clamped to 20",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 242.55524564423982,
+            "secPerKm": 606.3881141105995,
+            "secPerMile": 975.8870731152088
+          },
+          "slow": {
+            "secPer400": 265.5748018733489,
+            "secPerKm": 663.9370046833723,
+            "secPerMile": 1068.503034865157
+          }
+        },
+        "interval": {
+          "secPer400": 193.54160518055278,
+          "secPerKm": 485.7372251643908,
+          "secPerMile": 781.7182888949613
+        },
+        "marathon": {"secPer400": 229.60000000000002, "secPerKm": 574, "secPerMile": 923.763456},
+        "outOfTable": true,
+        "repetition": {
+          "secPer400": 185.54160518055278,
+          "secPerKm": 463.85401295138195,
+          "secPerMile": 746.5006726192288
+        },
+        "splits": {
+          "interval": {"m1000": null, "m1200": null, "m400": 194, "mile": null},
+          "repetition": {"m200": 93, "m300": 139, "m400": null, "m600": null, "m800": null},
+          "threshold": {"m1000": 525, "m400": 210, "mile": 844}
+        },
+        "threshold": {
+          "secPer400": 209.89172504045325,
+          "secPerKm": 524.7293126011331,
+          "secPerMile": 844.469970858758
+        },
+        "vdot": 20
+      }
+    },
+    {
+      "fn": "danielsPaces",
+      "input": {"vdot": 92.4},
+      "name": "above the table -> clamped to 85",
+      "output": {
+        "easy": {
+          "fast": {
+            "secPer400": 76.34964608242073,
+            "secPerKm": 190.87411520605184,
+            "secPerMile": 307.1821120621683
+          },
+          "slow": {
+            "secPer400": 87.05591527458003,
+            "secPerKm": 217.63978818645006,
+            "secPerMile": 350.25728727913435
+          }
+        },
+        "interval": {
+          "secPer400": 60.94543762655536,
+          "secPerKm": 152.98901926636398,
+          "secPerMile": 246.21196022220727
+        },
+        "marathon": {
+          "secPer400": 68.96603772275009,
+          "secPerKm": 172.4150943068752,
+          "secPerMile": 277.4751975322038
+        },
+        "outOfTable": true,
+        "repetition": {
+          "secPer400": 54.94543762655536,
+          "secPerKm": 137.3635940663884,
+          "secPerMile": 221.0652759291778
+        },
+        "splits": {
+          "interval": {"m1000": 153, "m1200": 183, "m400": 61, "mile": 246},
+          "repetition": {"m200": 27, "m300": 41, "m400": 55, "m600": 82, "m800": 110},
+          "threshold": {"m1000": 166, "m400": 66, "mile": 267}
+        },
+        "threshold": {
+          "secPer400": 66.44517940801141,
+          "secPerKm": 166.11294852002854,
+          "secPerMile": 267.3328770230168
+        },
+        "vdot": 85
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 44,
+    "description": "Daniels training paces from VDOT (PLAN-001), pinned to Daniels' Running Formula 4th ed. Table 5.2 (VDOT 30-85) and Table 5.3 (M below 30).",
+    "formatVersion": 1,
+    "functions": {
+      "danielsPaces": "packages/core/src/science/daniels.ts",
+      "velocityAtVo2": "packages/core/src/science/daniels.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["velocityAtVo2(x) m/min = (-0.182258 + sqrt(0.182258^2 + 4*0.000104*(x + 4.6))) / (2*0.000104). secPerKm at fraction f = 60000 / velocityAtVo2(f * vdot).", "vdot is clamped to [20, 85]; outOfTable = clamped !== input. NaN throws (never in these cases).", "E fast f = 0.717 + 0.00028*vdot; E slow f = 0.63 + 0.0012*min(5, max(0, 35 - vdot)). T f = 0.88. I per km f = 0.975; I secPer400 uses f = 0.98 (I secPerMile follows the per-km pace).", "M = predictRaceTimeSec(vdot, 42195) / 42.195 + offset, offset linear over (30,11)(31,11)(32,9)(33,8)(34,7)(35,6)(36,5)(37,5)(38,4)(39,4)(40,2.5)(41,2)(42,2)(43,1.4)(44,1.3)(45,0.9)(46,0), 0 above 46. Below 30: linear over (20,574)(25,490)(30,M(30)).", "R secPer400 = I secPer400 - offset, offset linear over (47,8)(48,7)(49,7)(50,6), 8 below 47, 6 above 50. R secPerKm = 2.5 * secPer400.", "PaceSet: secPerMile = secPerKm * 1.609344, secPer400 = secPerKm * 0.4 (except I secPer400, above).", "Splits: T 400/1000/mile and I 400/1000/mile = Math.round of the pace times the distance; I 1200 = Math.round(3 * I secPer400). R400 = Math.round(R secPer400); R200/R300/R600 = ceil(x - 0.5) of R400 * 0.5/0.75/1.5 (halves round down); R800 = 2 * R400.", "A split is null below its first printed VDOT: I1000 37, I1200 46, I mile 66, R400 34, R600 56, R800 77."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
