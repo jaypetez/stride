@@ -992,6 +992,35 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /vdot': {
+    success: {
+      'demo: evidence steps and a band to race day': async () => {
+        const res = await (await emptyApp()).request('/vdot?demo=true&weeks=12');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ estimate: true, weeks: 12, current: 48.4 });
+        expect(body.band.estimate).toBe(true);
+      },
+      'live: the profile anchor is carried in; the stored goal gets a band': async () => {
+        const { app, store } = await seededApp();
+        await store.saveGoal({ distance: '10k', goalTimeSec: 2700, date: '2026-09-01' });
+        const body = (await (await app.request('/vdot')).json()) as any;
+        expect(body.steps[0].source).toBe('profile');
+        expect(body.band.raceDate).toBe('2026-09-01');
+      },
+    },
+    failure: {
+      'an out-of-range weeks is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request('/vdot?demo=true&weeks=0');
+        await expectEnvelope(res, 400);
+      },
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/vdot');
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
   'POST /pace-plan': {
     success: {
       'demo: hill-adjusted 10k splits that sum to the goal time, taper in window': async () => {

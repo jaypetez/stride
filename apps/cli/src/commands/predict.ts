@@ -1,26 +1,78 @@
 import {
   demoRacePredictionsView,
+  demoVdotHistoryView,
   formatRaceTime,
   type GoalAssessment,
   loadRacePredictionsView,
+  loadVdotHistoryView,
   type RacePredictionsView,
+  type VdotEvidence,
+  type VdotHistory,
 } from '@stride/core';
 import pc from 'picocolors';
 import { loadApp, refNowIso } from '../app';
 import { dim, heading, info } from '../ui';
 
-/** `stride predict` (RACE-014): race-time estimates and the goal-time rating. */
+/**
+ * `stride predict` (RACE-014): race-time estimates and the goal-time rating,
+ * then the VDOT step history and the band to race day (PLAN-045). `--json`
+ * adds the history as `vdotHistory`.
+ */
 export async function predictCommand(opts: { demo?: boolean; json?: boolean }): Promise<void> {
   const app = loadApp();
   const asOfDate = refNowIso(app.config, opts.demo);
-  const view = opts.demo
-    ? demoRacePredictionsView(asOfDate)
-    : await loadRacePredictionsView(app.store, asOfDate);
+  const [view, history] = opts.demo
+    ? [demoRacePredictionsView(asOfDate), demoVdotHistoryView(asOfDate)]
+    : await Promise.all([
+        loadRacePredictionsView(app.store, asOfDate),
+        loadVdotHistoryView(app.store, asOfDate),
+      ]);
   if (opts.json) {
-    console.log(JSON.stringify(view, null, 2));
+    console.log(JSON.stringify({ ...view, vdotHistory: history }, null, 2));
     return;
   }
   printPredictions(view);
+  printVdotHistory(history);
+}
+
+function evidenceLabel(e: VdotEvidence): string {
+  const effort =
+    e.distanceM && e.timeSec
+      ? ` ${(e.distanceM / 1000).toFixed(1)} km in ${formatRaceTime(e.timeSec)}`
+      : '';
+  switch (e.kind) {
+    case 'start':
+      return `carried in (${e.ref})`;
+    case 'break':
+      return `break ${e.gapDays} days (x ${e.factor})`;
+    case 'checkpoint':
+      return `checkpoint: ${e.note}`;
+    default:
+      return `${e.kind === 'race' ? 'race' : 'time trial'}${effort} (VDOT ${e.vdot ?? '—'}${e.used ? '' : ', not used'})`;
+  }
+}
+
+/** PLAN-045: one compact line per evidence step, then the band to race day. */
+export function printVdotHistory(h: VdotHistory): void {
+  heading(`VDOT history (last ${h.weeks} weeks; changes only on evidence)`);
+  if (h.steps.length === 0) {
+    info(`  ${h.reason ?? 'No VDOT history yet.'}`);
+    return;
+  }
+  for (const s of h.steps) {
+    const time = s.goalTimeSec ? pc.dim(`  ≈ ${formatRaceTime(s.goalTimeSec)}`) : '';
+    info(
+      `  ${s.date}  ${s.vdot.toFixed(1).padStart(4)}  ${s.evidence.map(evidenceLabel).join('; ')}${time}`,
+    );
+  }
+  const last = h.band?.points.at(-1);
+  if (h.band && last) {
+    dim(
+      `  Band to race day ${h.band.raceDate}: 80% ${formatRaceTime(last.lowSec)}-${formatRaceTime(last.highSec)} (VDOT ${last.lowVdot}-${last.highVdot}, estimate)`,
+    );
+  } else if (h.bandReason) {
+    dim(`  ${h.bandReason}`);
+  }
 }
 
 const RATING_COLOR = {

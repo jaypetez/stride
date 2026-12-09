@@ -1,4 +1,4 @@
-import { trainingCalendar } from '@stride/core/science';
+import { trainingCalendar, vdotHistory } from '@stride/core/science';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DetailedError } from 'hono/client';
@@ -198,6 +198,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     predictions: vi.fn(),
     pacePlan: vi.fn(),
     calendar: vi.fn(),
+    vdot: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -229,6 +230,7 @@ beforeEach(() => {
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
   mockApi.shoes.mockResolvedValue(fixtures.shoes());
   mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
+  mockApi.vdot.mockResolvedValue(vdotHistory({ asOf: '2026-07-09' }));
   mockApi.calendar.mockResolvedValue(
     trainingCalendar(
       [

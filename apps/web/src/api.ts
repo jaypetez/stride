@@ -73,6 +73,8 @@ export const api = {
   /** RACE-014: race-time estimates and the goal-time rating (read-only). */
   predictions: (demo: boolean) =>
     parseResponse(client.predictions.$get({ query: demoQuery(demo) })),
+  /** PLAN-045: VDOT step history, the prediction band to race day and the axis (read-only). */
+  vdot: (demo: boolean) => parseResponse(client.vdot.$get({ query: demoQuery(demo) })),
   /**
    * RACE-015: race-day target splits and the taper check. Read-only on the API in
    * both modes; the course profile is already parsed and resampled by core.

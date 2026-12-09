@@ -211,6 +211,12 @@ import {
   toRaceResult,
 } from '../packages/core/src/science/race.ts';
 import {
+  trainingBreaks,
+  vdotHistory,
+  vdotHistoryWeeks,
+  vdotPredictionBand,
+} from '../packages/core/src/science/vdot-history.ts';
+import {
   longestTrainingGapDays,
   resolveCurrentVdot,
   vdotFreshness,
@@ -4735,6 +4741,127 @@ function vdotResolverFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// vdot-history.json (PLAN-045)
+// ---------------------------------------------------------------------------
+
+function vdotHistoryFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = '2026-07-09';
+  const ago = (d: number) => addDays(asOf, -d);
+  const race = (id: string, daysAgo: number, distance: number, movingTime: number) => ({
+    activityId: id,
+    date: ago(daysAgo),
+    distance,
+    movingTime,
+    vdot: Number(vdotFromEffort(distance, movingTime).toFixed(1)),
+    isRace: true,
+  });
+  const days = (from: number, to: number) => {
+    const out: Array<{ date: string; durationSec: number }> = [];
+    for (let d = from; d >= to; d--) out.push({ date: ago(d), durationSec: 2400 });
+    return out;
+  };
+  const goal = { distanceM: 10_000, date: addDays(asOf, 59), goalTimeSec: 2520, name: '10k' };
+  const prediction = { medianSec: 2589, lowSec: 2418, highSec: 2773 };
+
+  for (const weeks of [undefined, 0, 7.6, 500]) {
+    run(cases, `weeks ${weeks}`, 'vdotHistoryWeeks', { weeks: weeks ?? null }, (i) =>
+      vdotHistoryWeeks(i.weeks ?? undefined),
+    );
+  }
+  run(
+    cases,
+    'finished and ongoing breaks',
+    'trainingBreaks',
+    { dailyLoads: [...days(60, 40), ...days(30, 12)], from: ago(84), asOf },
+    (i) => trainingBreaks(i.dailyLoads, i.from, i.asOf),
+  );
+  run(
+    cases,
+    'weekly band to race day',
+    'vdotPredictionBand',
+    { prediction, distanceM: 10_000, asOf, raceDate: goal.date },
+    (i) => vdotPredictionBand(i.prediction, i.distanceM, i.asOf, i.raceDate),
+  );
+  run(
+    cases,
+    'degenerate range: fusion floor',
+    'vdotPredictionBand',
+    {
+      prediction: { medianSec: 1200, lowSec: 1200, highSec: 1200 },
+      distanceM: 5000,
+      asOf,
+      raceDate: addDays(asOf, 3),
+    },
+    (i) => vdotPredictionBand(i.prediction, i.distanceM, i.asOf, i.raceDate),
+  );
+
+  const histories: Array<[string, Parameters<typeof vdotHistory>[0]]> = [
+    [
+      'races, a time trial and a carried profile, with goal and band',
+      {
+        asOf,
+        races: [race('r1', 60, 5000, 1260), race('r2', 30, 10_000, 2520)],
+        timeTrials: [{ id: 'tt1', date: ago(10), distanceM: 5000, timeSec: 1170 }],
+        profile: { vdot: 44, updatedAt: ago(100) },
+        goal,
+        prediction,
+      },
+    ],
+    [
+      'a slower race never lowers VDOT',
+      { asOf, races: [race('fast', 40, 10_000, 2400), race('slow', 20, 10_000, 2700)] },
+    ],
+    [
+      'break factor on the day training resumed, and an ongoing break',
+      {
+        asOf,
+        races: [race('r', 50, 10_000, 2520)],
+        dailyLoads: [...days(55, 40), ...days(19, 9)],
+      },
+    ],
+    [
+      'checkpoint sets VDOT on its day',
+      {
+        asOf,
+        races: [race('r', 50, 10_000, 2520)],
+        checkpoints: [{ date: ago(20), from: 49.2, to: 50.6, reason: 'Race-proven raise' }],
+      },
+    ],
+    [
+      'goal without a date: no band',
+      { asOf, weeks: 6, races: [race('r', 30, 5000, 1230)], goal: { distanceM: 21_097.5 } },
+    ],
+    ['nothing to go on', { asOf }],
+  ];
+  for (const [name, input] of histories) {
+    run(cases, name, 'vdotHistory', { input }, (i) => vdotHistory(i.input));
+  }
+
+  const src = 'packages/core/src/science/vdot-history.ts';
+  return {
+    file: 'vdot-history.json',
+    description:
+      'VDOT progression (PLAN-045): a step series that changes only on evidence (race, time trial, checkpoint, break), each step = resolveCurrentVdot as of its day, plus an 80% prediction band to race day that widens with ageSd and a shared VDOT / goal-time axis.',
+    functions: {
+      vdotHistoryWeeks: src,
+      trainingBreaks: src,
+      vdotPredictionBand: src,
+      vdotHistory: src,
+    },
+    notes: [
+      'vdotHistoryWeeks: undefined or non-finite -> 12; else round, clamp 1-104.',
+      'trainingBreaks: active days = dailyLoads with durationSec > 0 and date <= asOf, sorted unique. A gap between consecutive active days of daysBetween - 1 >= 6 that ends (next active day) after `from` is a break dated the resume day. An ongoing gap daysBetween(last, asOf) - 1 >= 6 is a break dated asOf.',
+      'vdotPredictionBand: mu = ln(median); s0 = ln(high/low) / (2 * 1.28), or 0.025 when high <= low; points every 7 days from asOf (day 0) and on race day; sigma = s0 + 0.005 * d / 30.44; low/median/high = round(exp(mu -/0/+ 1.28 sigma)); VDOTs = toFixed(1) of vdotFromEffort(distance, time), lowVdot from highSec.',
+      'vdotHistory: from = asOf - 7 * weeks. Events in (from, asOf]: isRace races, time trials, checkpoints (to > 0), trainingBreaks (factor = detrainingFactor(gap, { crossTraining })). Sorted by date, then race, time_trial, checkpoint, break, then ref; same-day events form one step. Start step: resolveCurrentVdot as of `from`. Each event day: resolveCurrentVdot as of that day with goalDistanceM = goal distance, profile replaced by the newest checkpoint on or before the day ({ vdot: to, updatedAt: date }); a checkpoint day uses the checkpoint `to` instead (other evidence used = false). Days with a null VDOT are skipped.',
+      'Evidence: race/time_trial vdot and used come from the matching resolver candidate (normalized), note = candidate reason; break used = any applied detraining adjustment; goalTimeSec = round(predictRaceTimeSec(vdot, goal distance)).',
+      'Band only with a goal, a goal date after asOf and a prediction (else bandReason). Axis: all step and evidence VDOTs, band low/high and goal VDOT; step = first of 1, 2, 5, 10 with (ceil(max) - floor(min) + 2) / step <= 6 (else 20); min = floor((min - 1) / step) * step, max = ceil((max + 1) / step) * step. Reasons and notes are part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // matching.json (PLAN-030)
 // ---------------------------------------------------------------------------
 
@@ -5742,6 +5869,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     marathonFile(),
     planVisualsFile(),
     taperFile(),
+    vdotHistoryFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

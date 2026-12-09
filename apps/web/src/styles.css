@@ -1276,6 +1276,36 @@ button {
   background: var(--chart-band-overreaching);
 }
 
+/* VDOT progression (PLAN-045): lanes and splits. Step line and band share the
+   cyan series token; the goal line is the lime series token, dashed. */
+.vdot-progression {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.chart-tooltip .swatch.vdot,
+.chart-tooltip .swatch.band {
+  background: var(--chart-series-1);
+}
+
+.legend .key.vdot .key-swatch {
+  stroke: var(--chart-series-1);
+}
+
+.legend .key.evidence .key-swatch {
+  fill: var(--chart-series-1);
+  stroke: var(--surface);
+}
+
+.legend .key.goal .key-swatch {
+  stroke: var(--chart-series-2);
+}
+
+.legend .band.band .band-swatch {
+  background: var(--chart-series-1);
+  opacity: 0.3;
+}
+
 /* 80/20 split under the zone chart: easy | hard, with a marker at the target. */
 .split {
   margin-top: var(--space-4);
