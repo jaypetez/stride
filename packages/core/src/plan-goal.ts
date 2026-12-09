@@ -48,6 +48,7 @@ export interface PlanGoalInput {
  *   request leaves them out, but only while the race is the same one (same
  *   distance, and for `custom` the same meters): a 10k goal time is never
  *   carried onto a new marathon goal.
+ * - The athlete's `preferences` (PLAN-021) are always carried over.
  * - `custom` without a distance, a distance on a standard race, and any of the
  *   race fields on a `build` plan are errors.
  */
@@ -67,6 +68,7 @@ export function resolvePlanGoal(
       goal: RaceGoal.parse({
         distance,
         name: stored?.name ?? distance,
+        ...(stored?.preferences ? { preferences: stored.preferences } : {}),
       }),
     };
   }
@@ -91,6 +93,8 @@ export function resolvePlanGoal(
       date: input.date ?? stored?.date,
       ...(customDistanceM !== undefined ? { customDistanceM } : {}),
       ...(goalTimeSec !== undefined ? { goalTimeSec } : {}),
+      // PLAN-021: availability belongs to the athlete, not the race: always kept.
+      ...(stored?.preferences ? { preferences: stored.preferences } : {}),
     }),
   };
 }

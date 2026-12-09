@@ -54,6 +54,29 @@ export const IsoDate = z
     return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === s;
   }, 'Not a real calendar date');
 
+/** A day of the plan week: 1 = Monday ... 7 = Sunday (the plan's `day` numbering). */
+export const PlanWeekday = z.number().int().min(1).max(7);
+
+/**
+ * PLAN-021: when the athlete can run. Stored with the goal (optional, so goals
+ * written before it still load); {@link PlanPreferences.parse} of `{}` gives
+ * the defaults: 5 run days, the long run on Sunday, kilometres.
+ */
+export const PlanPreferences = z.object({
+  /** Running days per week, 3–7. The week template always keeps one rest day. */
+  runDaysPerWeek: z.number().int().min(3).max(7).default(5),
+  /** The long-run day, 1 (Monday) – 7 (Sunday). */
+  longRunDay: PlanWeekday.default(7),
+  /** Preferred days for quality (Q) sessions. */
+  qualityDays: z.array(PlanWeekday).max(7).optional(),
+  /** Days the athlete cannot run; always rest. */
+  unavailableDays: z.array(PlanWeekday).max(7).optional(),
+  /** Display units for the plan. */
+  units: z.enum(['km', 'mi']).default('km'),
+});
+export type PlanPreferences = z.infer<typeof PlanPreferences>;
+export type PlanPreferencesInput = z.input<typeof PlanPreferences>;
+
 /** A goal race the plan is built toward. */
 export const RaceGoal = z.object({
   distance: RaceDistance.default('10k'),
@@ -64,5 +87,7 @@ export const RaceGoal = z.object({
   date: z.string().optional(),
   /** Optional goal finish time in seconds. */
   goalTimeSec: z.number().positive().optional(),
+  /** PLAN-021: the athlete's availability. Absent on older goals: use the defaults. */
+  preferences: PlanPreferences.optional(),
 });
 export type RaceGoal = z.infer<typeof RaceGoal>;
