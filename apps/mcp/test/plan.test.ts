@@ -36,9 +36,9 @@ describe('generate_plan goal time (PLAN-025)', () => {
       rating: 'unrealistic',
       goalTimeSec: 2460,
       requiredVdot: 50.5,
-      suggestedGoalSec: 2600,
+      suggestedGoalSec: 2589,
     });
-    expect(r.text).toContain('Goal time: unrealistic (suggested 43:20).');
+    expect(r.text).toContain('Goal time: unrealistic (suggested 43:09).');
     // Read-only.
     expect(await s.store.loadGoal()).toBeNull();
   });

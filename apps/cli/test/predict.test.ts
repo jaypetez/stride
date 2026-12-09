@@ -46,7 +46,7 @@ describe('predictCommand (RACE-014)', () => {
       'half',
       'marathon',
     ]);
-    expect(view.assessment).toMatchObject({ rating: 'stretch', goalTimeSec: 2520, gapSec: 80 });
+    expect(view.assessment).toMatchObject({ rating: 'stretch', goalTimeSec: 2520, gapSec: 69 });
   });
 
   it('prints a human table with both estimates and the goal rating', async () => {
@@ -54,7 +54,9 @@ describe('predictCommand (RACE-014)', () => {
     const out = output();
     expect(out).toContain('Race predictions (estimates)');
     expect(out).toContain('43:20');
-    expect(out).toContain('Riegel 43:31');
+    expect(out).toContain('Riegel 42:59');
+    // PLAN-005: the fused median and its 80% band.
+    expect(out).toContain('80% 40:18-46:13');
     expect(out).toContain('stretch');
     expect(out).toContain('needs VDOT 49.1');
   });

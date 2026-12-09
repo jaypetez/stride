@@ -47,7 +47,7 @@ function printAssessment(a: GoalAssessment, view: RacePredictionsView): void {
   }
   const color = RATING_COLOR[a.rating];
   info(
-    `  Goal ${label} in ${formatRaceTime(a.goalTimeSec ?? 0)}: ${color(a.rating)} (estimate ${formatRaceTime(a.predictedTimeSec ?? 0)})`,
+    `  Goal ${label} in ${formatRaceTime(a.goalTimeSec ?? 0)}: ${color(a.rating)} (estimate ${formatRaceTime(a.predictedTimeSec ?? 0)}${a.range ? `, 80% ${formatRaceTime(a.range.lowSec)}-${formatRaceTime(a.range.highSec)}` : ''})`,
   );
   const gap = a.gapSec ?? 0;
   dim(
@@ -66,9 +66,17 @@ export function printPredictions(view: RacePredictionsView): void {
   }
   dim(`  Based on: ${view.source.description} (VDOT ${view.source.vdot})`);
   for (const p of view.predictions) {
+    // PLAN-005: the fused median and its 80% band lead; VDOT and Riegel follow.
+    const median = p.range?.medianSec ?? p.vdotTimeSec;
+    const band = p.range
+      ? `80% ${formatRaceTime(p.range.lowSec)}-${formatRaceTime(p.range.highSec)}  `
+      : '';
     info(
-      `  ${p.label.padEnd(14)} ${formatRaceTime(p.vdotTimeSec).padStart(8)}  ${pc.dim(`Riegel ${formatRaceTime(p.riegelTimeSec)} (${signed(p.spreadSec)})`)}  ${pc.dim(`${p.confidenceLevel} confidence`)}`,
+      `  ${p.label.padEnd(14)} ${formatRaceTime(median).padStart(8)}  ${pc.dim(`${band}VDOT ${formatRaceTime(p.vdotTimeSec)} · Riegel ${formatRaceTime(p.riegelTimeSec)} (${signed(p.spreadSec)})`)}  ${pc.dim(`${p.confidenceLevel} confidence`)}`,
     );
+  }
+  if (view.volume) {
+    dim(`  Training volume: ${view.volume.weeklyKm} km/week over the last 8 weeks`);
   }
   printAssessment(view.assessment, view);
   for (const note of view.notes) dim(`  * ${note}`);

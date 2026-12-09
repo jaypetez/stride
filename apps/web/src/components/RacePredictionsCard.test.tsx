@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 describe('RacePredictionsCard', () => {
-  it('shows both estimates per distance, the source and the goal rating', async () => {
+  it('shows the fused estimate, its 80% range and both models per distance, the source and the goal rating', async () => {
     mockApi.predictions.mockResolvedValue(view(2520));
     renderCard();
     const table = await screen.findByRole('table');
@@ -59,6 +59,10 @@ describe('RacePredictionsCard', () => {
     expect(rows).toHaveLength(5);
     expect(within(rows[2]).getByText('43:20')).toBeInTheDocument();
     expect(within(rows[2]).getByText('43:31')).toBeInTheDocument();
+    // PLAN-005: the fused median and its 80% band lead the row.
+    expect(within(rows[2]).getByText('43:25')).toBeInTheDocument();
+    expect(within(rows[2]).getByText('40:33–46:30')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('80% range')).toBeInTheDocument();
     expect(screen.getByText(/City Half Marathon on 2026-06-28/)).toBeInTheDocument();
     expect(screen.getByText('stretch')).toBeInTheDocument();
     expect(screen.getByText('Estimate', { selector: '.tag' })).toBeInTheDocument();

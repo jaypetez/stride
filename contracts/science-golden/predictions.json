@@ -277,28 +277,79 @@
             "confidence": 0.64,
             "confidenceLevel": "medium",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1254
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.076 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1223
+              }
+            ],
             "label": "5k",
             "meters": 5000,
-            "riegelTimeSec": 1252,
-            "spreadSec": -2,
+            "range": {"coverage": 0.8, "highSec": 1326, "lowSec": 1156, "medianSec": 1238},
+            "riegelTimeSec": 1223,
+            "spreadSec": -31,
             "vdotTimeSec": 1254
           },
           {
             "confidence": 0.74,
             "confidenceLevel": "medium",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2600
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.076 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2579
+              }
+            ],
             "label": "10k",
             "meters": 10000,
-            "riegelTimeSec": 2611,
-            "spreadSec": 11,
+            "range": {"coverage": 0.8, "highSec": 2773, "lowSec": 2418, "medianSec": 2589},
+            "riegelTimeSec": 2579,
+            "spreadSec": -21,
             "vdotTimeSec": 2600
           },
           {
             "confidence": 0.9,
             "confidenceLevel": "high",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.076 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
             "riegelTimeSec": 5760,
             "spreadSec": 0,
             "vdotTimeSec": 5760
@@ -307,13 +358,31 @@
             "confidence": 0.75,
             "confidenceLevel": "high",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11983
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.076 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 12145
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12009,
-            "spreadSec": 26,
+            "range": {"coverage": 0.8, "highSec": 12978, "lowSec": 11366, "medianSec": 12145},
+            "riegelTimeSec": 12145,
+            "spreadSec": 162,
             "vdotTimeSec": 11983
           }
         ],
+        "riegelExponent": {"exponent": 1.0762, "n": 2, "rawExponent": 1.0724},
         "source": {
           "activityId": "demo-race-half",
           "ageDays": 11,
@@ -325,7 +394,8 @@
           "name": "City Half Marathon",
           "timeSec": 5760,
           "vdot": 47.3
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -374,28 +444,79 @@
             "confidence": 0.64,
             "confidenceLevel": "medium",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1254
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.085 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1208
+              }
+            ],
             "label": "5k",
             "meters": 5000,
-            "riegelTimeSec": 1252,
-            "spreadSec": -2,
+            "range": {"coverage": 0.8, "highSec": 1318, "lowSec": 1149, "medianSec": 1231},
+            "riegelTimeSec": 1208,
+            "spreadSec": -46,
             "vdotTimeSec": 1254
           },
           {
             "confidence": 0.74,
             "confidenceLevel": "medium",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2600
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.085 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2563
+              }
+            ],
             "label": "10k",
             "meters": 10000,
-            "riegelTimeSec": 2611,
-            "spreadSec": 11,
+            "range": {"coverage": 0.8, "highSec": 2764, "lowSec": 2411, "medianSec": 2581},
+            "riegelTimeSec": 2563,
+            "spreadSec": -37,
             "vdotTimeSec": 2600
           },
           {
             "confidence": 0.9,
             "confidenceLevel": "high",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.085 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
             "riegelTimeSec": 5760,
             "spreadSec": 0,
             "vdotTimeSec": 5760
@@ -404,13 +525,31 @@
             "confidence": 0.75,
             "confidenceLevel": "high",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11983
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.085 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 12217
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12009,
-            "spreadSec": 26,
+            "range": {"coverage": 0.8, "highSec": 13054, "lowSec": 11433, "medianSec": 12217},
+            "riegelTimeSec": 12217,
+            "spreadSec": 234,
             "vdotTimeSec": 11983
           }
         ],
+        "riegelExponent": {"exponent": 1.0848, "n": 2, "rawExponent": 1.0895},
         "source": {
           "activityId": "half",
           "ageDays": 11,
@@ -422,7 +561,8 @@
           "name": "Race",
           "timeSec": 5760,
           "vdot": 47.3
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -463,8 +603,25 @@
             "confidence": 0.71,
             "confidenceLevel": "medium",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1254
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1252
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
             "riegelTimeSec": 1252,
             "spreadSec": -2,
             "vdotTimeSec": 1254
@@ -473,8 +630,25 @@
             "confidence": 0.82,
             "confidenceLevel": "high",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2600
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2611
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
             "riegelTimeSec": 2611,
             "spreadSec": 11,
             "vdotTimeSec": 2600
@@ -483,8 +657,25 @@
             "confidence": 1,
             "confidenceLevel": "high",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
             "riegelTimeSec": 5760,
             "spreadSec": 0,
             "vdotTimeSec": 5760
@@ -493,13 +684,31 @@
             "confidence": 0.83,
             "confidenceLevel": "high",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11983
+              },
+              {
+                "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 12177
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12009,
-            "spreadSec": 26,
+            "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+            "riegelTimeSec": 12177,
+            "spreadSec": 194,
             "vdotTimeSec": 11983
           }
         ],
+        "riegelExponent": null,
         "source": {
           "activityId": "half",
           "ageDays": 11,
@@ -511,7 +720,8 @@
           "name": "Race",
           "timeSec": 5760,
           "vdot": 47.3
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -560,8 +770,25 @@
             "confidence": 0.9,
             "confidenceLevel": "high",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.5 equivalent",
+                "id": "vdot",
+                "relSd": 0.0308,
+                "role": "fused",
+                "timeSec": 1250
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0308,
+                "role": "fused",
+                "timeSec": 1250
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1293, "lowSec": 1208, "medianSec": 1250},
             "riegelTimeSec": 1250,
             "spreadSec": 0,
             "vdotTimeSec": 1250
@@ -570,8 +797,25 @@
             "confidence": 0.75,
             "confidenceLevel": "high",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.5 equivalent",
+                "id": "vdot",
+                "relSd": 0.0308,
+                "role": "fused",
+                "timeSec": 2592
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0308,
+                "role": "fused",
+                "timeSec": 2606
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2689, "lowSec": 2512, "medianSec": 2599},
             "riegelTimeSec": 2606,
             "spreadSec": 14,
             "vdotTimeSec": 2592
@@ -580,8 +824,25 @@
             "confidence": 0.64,
             "confidenceLevel": "medium",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.5 equivalent",
+                "id": "vdot",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 5742
+              },
+              {
+                "detail": "Riegel from 5 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 5750
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6147, "lowSec": 5371, "medianSec": 5746},
             "riegelTimeSec": 5750,
             "spreadSec": 8,
             "vdotTimeSec": 5742
@@ -590,13 +851,31 @@
             "confidence": 0.56,
             "confidenceLevel": "medium",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.5 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11947
+              },
+              {
+                "detail": "Riegel from 5 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0608,
+                "role": "fused",
+                "timeSec": 12511
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 11989,
-            "spreadSec": 42,
+            "range": {"coverage": 0.8, "highSec": 13874, "lowSec": 11282, "medianSec": 12511},
+            "riegelTimeSec": 12511,
+            "spreadSec": 564,
             "vdotTimeSec": 11947
           }
         ],
+        "riegelExponent": null,
         "source": {
           "activityId": "b",
           "ageDays": 5,
@@ -608,7 +887,8 @@
           "name": "Race",
           "timeSec": 1250,
           "vdot": 47.5
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -648,8 +928,25 @@
             "confidence": 0.32,
             "confidenceLevel": "low",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0797,
+                "role": "fused",
+                "timeSec": 1254
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0797,
+                "role": "fused",
+                "timeSec": 1252
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1369, "lowSec": 1147, "medianSec": 1253},
             "riegelTimeSec": 1252,
             "spreadSec": -2,
             "vdotTimeSec": 1254
@@ -658,8 +955,25 @@
             "confidence": 0.37,
             "confidenceLevel": "low",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0797,
+                "role": "fused",
+                "timeSec": 2600
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0797,
+                "role": "fused",
+                "timeSec": 2611
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2846, "lowSec": 2385, "medianSec": 2605},
             "riegelTimeSec": 2611,
             "spreadSec": 11,
             "vdotTimeSec": 2600
@@ -668,8 +982,25 @@
             "confidence": 0.45,
             "confidenceLevel": "low",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0497,
+                "role": "fused",
+                "timeSec": 5760
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0497,
+                "role": "fused",
+                "timeSec": 5760
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6086, "lowSec": 5451, "medianSec": 5760},
             "riegelTimeSec": 5760,
             "spreadSec": 0,
             "vdotTimeSec": 5760
@@ -678,13 +1009,31 @@
             "confidence": 0.38,
             "confidenceLevel": "low",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11983
+              },
+              {
+                "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0497,
+                "role": "fused",
+                "timeSec": 12177
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12009,
-            "spreadSec": 26,
+            "range": {"coverage": 0.8, "highSec": 13313, "lowSec": 11138, "medianSec": 12177},
+            "riegelTimeSec": 12177,
+            "spreadSec": 194,
             "vdotTimeSec": 11983
           }
         ],
+        "riegelExponent": null,
         "source": {
           "activityId": "half",
           "ageDays": 120,
@@ -696,7 +1045,8 @@
           "name": "Race",
           "timeSec": 5760,
           "vdot": 47.3
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -736,8 +1086,25 @@
             "confidence": 0.47,
             "confidenceLevel": "low",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0723,
+                "role": "fused",
+                "timeSec": 1254
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0723,
+                "role": "fused",
+                "timeSec": 1252
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1358, "lowSec": 1156, "medianSec": 1253},
             "riegelTimeSec": 1252,
             "spreadSec": -2,
             "vdotTimeSec": 1254
@@ -746,8 +1113,25 @@
             "confidence": 0.55,
             "confidenceLevel": "medium",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0723,
+                "role": "fused",
+                "timeSec": 2600
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0723,
+                "role": "fused",
+                "timeSec": 2611
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2823, "lowSec": 2405, "medianSec": 2605},
             "riegelTimeSec": 2611,
             "spreadSec": 11,
             "vdotTimeSec": 2600
@@ -756,8 +1140,25 @@
             "confidence": 0.67,
             "confidenceLevel": "medium",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0423,
+                "role": "fused",
+                "timeSec": 5760
+              },
+              {
+                "detail": "Riegel from 21.1 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0423,
+                "role": "fused",
+                "timeSec": 5760
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6037, "lowSec": 5496, "medianSec": 5760},
             "riegelTimeSec": 5760,
             "spreadSec": 0,
             "vdotTimeSec": 5760
@@ -766,13 +1167,31 @@
             "confidence": 0.56,
             "confidenceLevel": "medium",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11983
+              },
+              {
+                "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0423,
+                "role": "fused",
+                "timeSec": 12177
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12009,
-            "spreadSec": 26,
+            "range": {"coverage": 0.8, "highSec": 13188, "lowSec": 11244, "medianSec": 12177},
+            "riegelTimeSec": 12177,
+            "spreadSec": 194,
             "vdotTimeSec": 11983
           }
         ],
+        "riegelExponent": null,
         "source": {
           "activityId": "half",
           "ageDays": 75,
@@ -784,7 +1203,8 @@
           "name": "Race",
           "timeSec": 5760,
           "vdot": 47.3
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -872,8 +1292,25 @@
             "confidence": 0.31,
             "confidenceLevel": "low",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1308
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1301
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1349, "lowSec": 1262, "medianSec": 1304},
             "riegelTimeSec": 1301,
             "spreadSec": -7,
             "vdotTimeSec": 1308
@@ -882,8 +1319,25 @@
             "confidence": 0.38,
             "confidenceLevel": "low",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2713
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2713
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2805, "lowSec": 2624, "medianSec": 2713},
             "riegelTimeSec": 2713,
             "spreadSec": 0,
             "vdotTimeSec": 2713
@@ -892,8 +1346,25 @@
             "confidence": 0.31,
             "confidenceLevel": "low",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 6013
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 5986
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6412, "lowSec": 5613, "medianSec": 5999},
             "riegelTimeSec": 5986,
             "spreadSec": -27,
             "vdotTimeSec": 6013
@@ -902,20 +1373,39 @@
             "confidence": 0.26,
             "confidenceLevel": "low",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 12493
+              },
+              {
+                "detail": "Riegel from 10 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 12845
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12480,
-            "spreadSec": -13,
+            "range": {"coverage": 0.8, "highSec": 14230, "lowSec": 11595, "medianSec": 12845},
+            "riegelTimeSec": 12845,
+            "spreadSec": 352,
             "vdotTimeSec": 12493
           }
         ],
+        "riegelExponent": null,
         "source": {
           "description": "Profile anchor VDOT 45 (10k equivalent 45:13); no recent race",
           "distanceM": 10000,
           "kind": "anchor",
           "timeSec": 2713,
           "vdot": 45
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -947,8 +1437,25 @@
             "confidence": 0.59,
             "confidenceLevel": "medium",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50 equivalent",
+                "id": "vdot",
+                "relSd": 0.0362,
+                "role": "fused",
+                "timeSec": 1196
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0362,
+                "role": "fused",
+                "timeSec": 1189
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1241, "lowSec": 1146, "medianSec": 1192},
             "riegelTimeSec": 1189,
             "spreadSec": -7,
             "vdotTimeSec": 1196
@@ -957,8 +1464,25 @@
             "confidence": 0.71,
             "confidenceLevel": "medium",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50 equivalent",
+                "id": "vdot",
+                "relSd": 0.0362,
+                "role": "fused",
+                "timeSec": 2480
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0362,
+                "role": "fused",
+                "timeSec": 2480
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2582, "lowSec": 2382, "medianSec": 2480},
             "riegelTimeSec": 2480,
             "spreadSec": 0,
             "vdotTimeSec": 2480
@@ -967,8 +1491,25 @@
             "confidence": 0.58,
             "confidenceLevel": "medium",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50 equivalent",
+                "id": "vdot",
+                "relSd": 0.0662,
+                "role": "fused",
+                "timeSec": 5492
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.0662,
+                "role": "fused",
+                "timeSec": 5472
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5899, "lowSec": 5094, "medianSec": 5482},
             "riegelTimeSec": 5472,
             "spreadSec": -20,
             "vdotTimeSec": 5492
@@ -977,13 +1518,31 @@
             "confidence": 0.5,
             "confidenceLevel": "medium",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 50 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11442
+              },
+              {
+                "detail": "Riegel from 10 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.0662,
+                "role": "fused",
+                "timeSec": 11742
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 11408,
-            "spreadSec": -34,
+            "range": {"coverage": 0.8, "highSec": 13112, "lowSec": 10515, "medianSec": 11742},
+            "riegelTimeSec": 11742,
+            "spreadSec": 300,
             "vdotTimeSec": 11442
           }
         ],
+        "riegelExponent": null,
         "source": {
           "ageDays": 38,
           "date": "2026-06-01",
@@ -992,7 +1551,8 @@
           "kind": "anchor",
           "timeSec": 2480,
           "vdot": 50
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -1025,8 +1585,25 @@
             "confidence": 0.31,
             "confidenceLevel": "low",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1308
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1301
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1349, "lowSec": 1262, "medianSec": 1304},
             "riegelTimeSec": 1301,
             "spreadSec": -7,
             "vdotTimeSec": 1308
@@ -1035,8 +1612,25 @@
             "confidence": 0.38,
             "confidenceLevel": "low",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2713
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2713
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2805, "lowSec": 2624, "medianSec": 2713},
             "riegelTimeSec": 2713,
             "spreadSec": 0,
             "vdotTimeSec": 2713
@@ -1045,8 +1639,25 @@
             "confidence": 0.31,
             "confidenceLevel": "low",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 6013
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 5986
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6412, "lowSec": 5613, "medianSec": 5999},
             "riegelTimeSec": 5986,
             "spreadSec": -27,
             "vdotTimeSec": 6013
@@ -1055,20 +1666,39 @@
             "confidence": 0.26,
             "confidenceLevel": "low",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 12493
+              },
+              {
+                "detail": "Riegel from 10 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 12845
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12480,
-            "spreadSec": -13,
+            "range": {"coverage": 0.8, "highSec": 14230, "lowSec": 11595, "medianSec": 12845},
+            "riegelTimeSec": 12845,
+            "spreadSec": 352,
             "vdotTimeSec": 12493
           }
         ],
+        "riegelExponent": null,
         "source": {
           "description": "Profile anchor VDOT 45 (10k equivalent 45:13); no recent race",
           "distanceM": 10000,
           "kind": "anchor",
           "timeSec": 2713,
           "vdot": 45
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -1102,8 +1732,25 @@
             "confidence": 0.31,
             "confidenceLevel": "low",
             "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1308
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 1301
+              }
+            ],
             "label": "5k",
             "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1349, "lowSec": 1262, "medianSec": 1304},
             "riegelTimeSec": 1301,
             "spreadSec": -7,
             "vdotTimeSec": 1308
@@ -1112,8 +1759,25 @@
             "confidence": 0.38,
             "confidenceLevel": "low",
             "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2712
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 2712
+              }
+            ],
             "label": "10k",
             "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2804, "lowSec": 2623, "medianSec": 2712},
             "riegelTimeSec": 2712,
             "spreadSec": 0,
             "vdotTimeSec": 2712
@@ -1122,8 +1786,25 @@
             "confidence": 0.31,
             "confidenceLevel": "low",
             "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent",
+                "id": "vdot",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 6011
+              },
+              {
+                "detail": "Riegel from 10 km with population exponent 1.06",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 5984
+              }
+            ],
             "label": "Half marathon",
             "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 6410, "lowSec": 5612, "medianSec": 5997},
             "riegelTimeSec": 5984,
             "spreadSec": -27,
             "vdotTimeSec": 6011
@@ -1132,20 +1813,39 @@
             "confidence": 0.26,
             "confidenceLevel": "low",
             "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 45 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 12489
+              },
+              {
+                "detail": "Riegel from 10 km with prior exponent 1.08 (fewer than 2 recent races)",
+                "id": "riegel",
+                "relSd": 0.06,
+                "role": "fused",
+                "timeSec": 12840
+              }
+            ],
             "label": "Marathon",
             "meters": 42195,
-            "riegelTimeSec": 12476,
-            "spreadSec": -13,
+            "range": {"coverage": 0.8, "highSec": 14224, "lowSec": 11590, "medianSec": 12840},
+            "riegelTimeSec": 12840,
+            "spreadSec": 351,
             "vdotTimeSec": 12489
           }
         ],
+        "riegelExponent": null,
         "source": {
           "description": "Profile anchor VDOT 45 (10k equivalent 45:12); no recent race",
           "distanceM": 10000,
           "kind": "anchor",
           "timeSec": 2712,
           "vdot": 45
-        }
+        },
+        "volume": null
       }
     },
     {
@@ -1204,6 +1904,644 @@
       }
     },
     {
+      "fn": "predictRaces",
+      "input": {
+        "ctx": {
+          "asOfDate": "2026-07-09T00:00:00Z",
+          "dailyLoads": [
+            {
+              "activityIds": [],
+              "date": "2026-07-09",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-08",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-07",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-06",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-05",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-04",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-03",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-02",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-07-01",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-30",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-29",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-28",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-27",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-26",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-25",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-24",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-23",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-22",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-21",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-20",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-19",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-18",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-17",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-16",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-15",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-14",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-13",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-12",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-11",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-10",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-09",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-08",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-07",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-06",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-05",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-04",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-03",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-02",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-06-01",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-31",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-30",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-29",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-28",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-27",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-26",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-25",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-24",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-23",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-22",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-21",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-20",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-19",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-18",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-17",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-16",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            },
+            {
+              "activityIds": [],
+              "date": "2026-05-15",
+              "distanceM": 6500,
+              "durationSec": 2080,
+              "method": "rtss",
+              "tss": 50
+            }
+          ],
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "empty",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric"
+          },
+          "raceResults": [
+            {
+              "activityId": "half",
+              "date": "2026-06-28",
+              "distance": 21097.5,
+              "isRace": true,
+              "movingTime": 5760,
+              "name": "Race",
+              "vdot": 47.3
+            },
+            {
+              "activityId": "10k",
+              "date": "2026-06-14",
+              "distance": 10000,
+              "isRace": true,
+              "movingTime": 2700,
+              "name": "Race",
+              "vdot": 45.3
+            }
+          ]
+        }
+      },
+      "name": "PLAN-005: half + 10k + 8 weeks of volume -> marathon range",
+      "output": {
+        "asOfDate": "2026-07-09",
+        "estimate": true,
+        "notes": ["Estimates, not promises: they assume training for the distance, a good day and a flat course.", "Marathon estimates assume marathon-specific endurance (long runs, weekly volume) and are often optimistic without it."],
+        "predictions": [
+          {
+            "confidence": 0.64,
+            "confidenceLevel": "medium",
+            "distance": "5k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1254
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.05 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 1270
+              }
+            ],
+            "label": "5k",
+            "meters": 5000,
+            "range": {"coverage": 0.8, "highSec": 1351, "lowSec": 1178, "medianSec": 1262},
+            "riegelTimeSec": 1270,
+            "spreadSec": 16,
+            "vdotTimeSec": 1254
+          },
+          {
+            "confidence": 0.74,
+            "confidenceLevel": "medium",
+            "distance": "10k",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2600
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.05 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0618,
+                "role": "fused",
+                "timeSec": 2630
+              }
+            ],
+            "label": "10k",
+            "meters": 10000,
+            "range": {"coverage": 0.8, "highSec": 2800, "lowSec": 2442, "medianSec": 2615},
+            "riegelTimeSec": 2630,
+            "spreadSec": 30,
+            "vdotTimeSec": 2600
+          },
+          {
+            "confidence": 0.9,
+            "confidenceLevel": "high",
+            "distance": "half",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent",
+                "id": "vdot",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.05 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 5760
+              }
+            ],
+            "label": "Half marathon",
+            "meters": 21097.5,
+            "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
+            "riegelTimeSec": 5760,
+            "spreadSec": 0,
+            "vdotTimeSec": 5760
+          },
+          {
+            "confidence": 0.75,
+            "confidenceLevel": "high",
+            "distance": "marathon",
+            "estimators": [
+              {
+                "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                "id": "vdot",
+                "relSd": null,
+                "role": "optimistic-bound",
+                "timeSec": 11983
+              },
+              {
+                "detail": "Riegel from 21.1 km with individual exponent 1.05 from 2 races",
+                "id": "riegel",
+                "relSd": 0.0318,
+                "role": "fused",
+                "timeSec": 11926
+              },
+              {
+                "detail": "Vickers model 1: 21.1 km in 1:36:00 at 45.5 km/week",
+                "id": "vickers1",
+                "relSd": 0.0668,
+                "role": "fused",
+                "timeSec": 13021
+              },
+              {
+                "detail": "Vickers model 2: 21.1 km and 10 km at 45.5 km/week",
+                "id": "vickers2",
+                "relSd": 0.0691,
+                "role": "fused",
+                "timeSec": 12958
+              },
+              {
+                "detail": "Tanda: 45.5 km/week at 5:20/km over 8 weeks",
+                "id": "tanda",
+                "relSd": 0.03,
+                "role": "fused",
+                "timeSec": 12789
+              }
+            ],
+            "label": "Marathon",
+            "meters": 42195,
+            "range": {"coverage": 0.8, "highSec": 13300, "lowSec": 11707, "medianSec": 12478},
+            "riegelTimeSec": 11926,
+            "spreadSec": -57,
+            "vdotTimeSec": 11983
+          }
+        ],
+        "riegelExponent": {"exponent": 1.05, "n": 2, "rawExponent": 1.02},
+        "source": {
+          "activityId": "half",
+          "ageDays": 11,
+          "date": "2026-06-28",
+          "decidedBy": "scorer",
+          "description": "Race on 2026-06-28: 21.1 km in 1:36:00",
+          "distanceM": 21097.5,
+          "kind": "race",
+          "name": "Race",
+          "timeSec": 5760,
+          "vdot": 47.3
+        },
+        "volume": {"paceSecPerKm": 320, "weeklyKm": 45.5}
+      }
+    },
+    {
       "fn": "assessGoal",
       "input": {
         "goal": {"date": "2026-09-06", "distance": "10k", "goalTimeSec": 2700},
@@ -1216,8 +2554,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1226,8 +2581,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1236,8 +2608,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1246,13 +2635,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1264,22 +2671,25 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "10k 45:00 -> realistic (already predicted)",
       "output": {
-        "currentVdot": 47.3,
+        "currentVdot": 47.2,
         "daysToRace": 59,
         "estimate": true,
-        "gapSec": -100,
+        "gapSec": -95,
         "goalDistanceM": 10000,
         "goalTimeSec": 2700,
-        "improvementPct": -0.043,
-        "predictedTimeSec": 2600,
+        "improvementPct": -0.041,
+        "predictedTimeSec": 2605,
+        "range": {"highSec": 2790, "lowSec": 2433},
         "rating": "realistic",
         "requiredVdot": 45.3,
-        "riegelTimeSec": 2611
+        "riegelTimeSec": 2611,
+        "vdotTimeSec": 2600
       }
     },
     {
@@ -1295,8 +2705,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1305,8 +2732,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1315,8 +2759,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1325,13 +2786,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1343,21 +2822,24 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "10k 43:00 -> realistic (within 2%)",
       "output": {
-        "currentVdot": 47.3,
+        "currentVdot": 47.2,
         "estimate": true,
-        "gapSec": 20,
+        "gapSec": 25,
         "goalDistanceM": 10000,
         "goalTimeSec": 2580,
-        "improvementPct": 0.009,
-        "predictedTimeSec": 2600,
+        "improvementPct": 0.011,
+        "predictedTimeSec": 2605,
+        "range": {"highSec": 2790, "lowSec": 2433},
         "rating": "realistic",
         "requiredVdot": 47.7,
-        "riegelTimeSec": 2611
+        "riegelTimeSec": 2611,
+        "vdotTimeSec": 2600
       }
     },
     {
@@ -1373,8 +2855,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1383,8 +2882,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1393,8 +2909,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1403,13 +2936,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1421,22 +2972,25 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "10k 42:00 -> stretch",
       "output": {
-        "currentVdot": 47.3,
+        "currentVdot": 47.2,
         "daysToRace": 59,
         "estimate": true,
-        "gapSec": 80,
+        "gapSec": 85,
         "goalDistanceM": 10000,
         "goalTimeSec": 2520,
-        "improvementPct": 0.037,
-        "predictedTimeSec": 2600,
+        "improvementPct": 0.04,
+        "predictedTimeSec": 2605,
+        "range": {"highSec": 2790, "lowSec": 2433},
         "rating": "stretch",
         "requiredVdot": 49.1,
-        "riegelTimeSec": 2611
+        "riegelTimeSec": 2611,
+        "vdotTimeSec": 2600
       }
     },
     {
@@ -1452,8 +3006,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1462,8 +3033,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1472,8 +3060,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1482,13 +3087,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1500,21 +3123,24 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "10k 40:00 -> unrealistic",
       "output": {
-        "currentVdot": 47.3,
+        "currentVdot": 47.2,
         "estimate": true,
-        "gapSec": 200,
+        "gapSec": 205,
         "goalDistanceM": 10000,
         "goalTimeSec": 2400,
-        "improvementPct": 0.098,
-        "predictedTimeSec": 2600,
+        "improvementPct": 0.101,
+        "predictedTimeSec": 2605,
+        "range": {"highSec": 2790, "lowSec": 2433},
         "rating": "unrealistic",
         "requiredVdot": 51.9,
-        "riegelTimeSec": 2611
+        "riegelTimeSec": 2611,
+        "vdotTimeSec": 2600
       }
     },
     {
@@ -1530,8 +3156,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1540,8 +3183,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1550,8 +3210,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1560,13 +3237,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1578,21 +3273,24 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "marathon 3:15:00 -> stretch",
       "output": {
-        "currentVdot": 47.3,
+        "currentVdot": 46.4,
         "estimate": true,
-        "gapSec": 283,
+        "gapSec": 477,
         "goalDistanceM": 42195,
         "goalTimeSec": 11700,
-        "improvementPct": 0.029,
-        "predictedTimeSec": 11983,
+        "improvementPct": 0.049,
+        "predictedTimeSec": 12177,
+        "range": {"highSec": 13012, "lowSec": 11396},
         "rating": "stretch",
         "requiredVdot": 48.7,
-        "riegelTimeSec": 12009
+        "riegelTimeSec": 12177,
+        "vdotTimeSec": 11983
       }
     },
     {
@@ -1608,8 +3306,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1618,8 +3333,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1628,8 +3360,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1638,13 +3387,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1656,21 +3423,24 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "custom 15k",
       "output": {
-        "currentVdot": 47.3,
+        "currentVdot": 47.2,
         "estimate": true,
-        "gapSec": -200,
+        "gapSec": -192,
         "goalDistanceM": 15000,
         "goalTimeSec": 4200,
-        "improvementPct": -0.055,
-        "predictedTimeSec": 4000,
+        "improvementPct": -0.053,
+        "predictedTimeSec": 4008,
+        "range": {"highSec": 4216, "lowSec": 3811},
         "rating": "realistic",
         "requiredVdot": 44.7,
-        "riegelTimeSec": 4012
+        "riegelTimeSec": 4013,
+        "vdotTimeSec": 4000
       }
     },
     {
@@ -1686,8 +3456,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1696,8 +3483,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1706,8 +3510,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1716,13 +3537,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1734,7 +3573,8 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "custom 100k -> outside the range",
@@ -1757,8 +3597,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1767,8 +3624,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1777,8 +3651,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1787,13 +3678,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1805,7 +3714,8 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "no goal time -> reason",
@@ -1824,8 +3734,25 @@
               "confidence": 0.64,
               "confidenceLevel": "medium",
               "distance": "5k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1254
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 1252
+                }
+              ],
               "label": "5k",
               "meters": 5000,
+              "range": {"coverage": 0.8, "highSec": 1342, "lowSec": 1170, "medianSec": 1253},
               "riegelTimeSec": 1252,
               "spreadSec": -2,
               "vdotTimeSec": 1254
@@ -1834,8 +3761,25 @@
               "confidence": 0.74,
               "confidenceLevel": "medium",
               "distance": "10k",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2600
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0618,
+                  "role": "fused",
+                  "timeSec": 2611
+                }
+              ],
               "label": "10k",
               "meters": 10000,
+              "range": {"coverage": 0.8, "highSec": 2790, "lowSec": 2433, "medianSec": 2605},
               "riegelTimeSec": 2611,
               "spreadSec": 11,
               "vdotTimeSec": 2600
@@ -1844,8 +3788,25 @@
               "confidence": 0.9,
               "confidenceLevel": "high",
               "distance": "half",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent",
+                  "id": "vdot",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                },
+                {
+                  "detail": "Riegel from 21.1 km with population exponent 1.06",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 5760
+                }
+              ],
               "label": "Half marathon",
               "meters": 21097.5,
+              "range": {"coverage": 0.8, "highSec": 5967, "lowSec": 5560, "medianSec": 5760},
               "riegelTimeSec": 5760,
               "spreadSec": 0,
               "vdotTimeSec": 5760
@@ -1854,13 +3815,31 @@
               "confidence": 0.75,
               "confidenceLevel": "high",
               "distance": "marathon",
+              "estimators": [
+                {
+                  "detail": "Daniels VDOT 47.3 equivalent: the optimistic bound, not the estimate",
+                  "id": "vdot",
+                  "relSd": null,
+                  "role": "optimistic-bound",
+                  "timeSec": 11983
+                },
+                {
+                  "detail": "Riegel from 21.1 km with prior exponent 1.08 (fewer than 2 recent races)",
+                  "id": "riegel",
+                  "relSd": 0.0318,
+                  "role": "fused",
+                  "timeSec": 12177
+                }
+              ],
               "label": "Marathon",
               "meters": 42195,
-              "riegelTimeSec": 12009,
-              "spreadSec": 26,
+              "range": {"coverage": 0.8, "highSec": 13012, "lowSec": 11396, "medianSec": 12177},
+              "riegelTimeSec": 12177,
+              "spreadSec": 194,
               "vdotTimeSec": 11983
             }
           ],
+          "riegelExponent": null,
           "source": {
             "activityId": "half",
             "ageDays": 11,
@@ -1872,7 +3851,8 @@
             "name": "Race",
             "timeSec": 5760,
             "vdot": 47.3
-          }
+          },
+          "volume": null
         }
       },
       "name": "no goal -> reason",
@@ -1932,7 +3912,7 @@
     }
   ],
   "meta": {
-    "caseCount": 33,
+    "caseCount": 34,
     "description": "Race predictions (RACE-014): Daniels VDOT and Riegel times per distance, confidence, and goal feasibility.",
     "formatVersion": 1,
     "functions": {
@@ -1942,7 +3922,7 @@
       "riegelTimeSec": "packages/core/src/science/predictions.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["Riegel: T2 = T1 * (D2/D1)^1.06 (0 for non-positive inputs).", "Source: the most recent race (isRace, vdot > 0, movingTime > 0, 1500 <= distance <= 44305 m, asOf-120d <= date <= asOf, VDOT recomputed from distance and round(movingTime) within [25, 90]); same date -> higher VDOT, then lower activityId. Else the anchor VDOT (profile.vdot, else vo2(thresholdSpeed*60)/0.88) when within [25, 90]: effort = 10 km in round(predictRaceTimeSec(anchor, 10000)), and the working VDOT is recomputed from that effort. Else source null, predictions [], reason.", "Per distance (5k 5000, 10k 10000, half 21097.5, marathon 42195): vdotTimeSec = round(predictRaceTimeSec(vdot, d)); riegelTimeSec = round(riegel(source.timeSec, source.distanceM, d)); spreadSec = riegel - vdot.", "confidence = toFixed(2) of age * gap * source. age: 1 when ageDays <= 28, 0.5 when >= 120 or unknown, else 1 - 0.5 * (ageDays - 28) / 92. gap: 1 / (1 + 0.2 * |log2(d / source.distanceM)|). source: user-confirmed race 1, scorer race 0.9, anchor 0.75. Level high >= 0.75, medium >= 0.5, else low.", "assessGoal: current = vdotFromEffort(source.distanceM, source.timeSec); required = vdotFromEffort(goalDistance, goalTimeSec); improvement = required / current - 1; realistic <= 0.02 < stretch <= 0.06 < unrealistic. gapSec = round(predicted) - goalTimeSec. requiredVdot/currentVdot toFixed(1), improvementPct toFixed(3). Reason strings are part of the contract."],
+    "notes": ["Riegel: T2 = T1 * (D2/D1)^k, k = 1.06 by default (0 for non-positive inputs).", "PLAN-005 range: estimators[] per distance and range = fusePredictions (marathon.json) of the fused ones. Up to the half: vdot and riegel (individual exponent when >= 2 recent races at distinct distances, else 1.06), each sd 0.03 when 0.5 <= d/source <= 2 else 0.06, + 0.005 per 30.44 days of source age. Marathon: vdot is the optimistic bound (not fused); riegel uses the individual exponent else 1.08; with dailyLoads covering the last 56 days: vickers1 (sd 0.065 + age), vickers2 with the most recent other recent race >= 1.5x apart (sd 0.065 + age of the older), tanda (sd 0.03, when not suppressed). +0.02 sigma for the marathon when there is no race >= 40 km, no volume, or < 40 km/week.", "Source: the most recent race (isRace, vdot > 0, movingTime > 0, 1500 <= distance <= 44305 m, asOf-120d <= date <= asOf, VDOT recomputed from distance and round(movingTime) within [25, 90]); same date -> higher VDOT, then lower activityId. Else the anchor VDOT (profile.vdot, else vo2(thresholdSpeed*60)/0.88) when within [25, 90]: effort = 10 km in round(predictRaceTimeSec(anchor, 10000)), and the working VDOT is recomputed from that effort. Else source null, predictions [], reason.", "Per distance (5k 5000, 10k 10000, half 21097.5, marathon 42195): vdotTimeSec = round(predictRaceTimeSec(vdot, d)); riegelTimeSec = round(riegel(source.timeSec, source.distanceM, d)); spreadSec = riegel - vdot.", "confidence = toFixed(2) of age * gap * source. age: 1 when ageDays <= 28, 0.5 when >= 120 or unknown, else 1 - 0.5 * (ageDays - 28) / 92. gap: 1 / (1 + 0.2 * |log2(d / source.distanceM)|). source: user-confirmed race 1, scorer race 0.9, anchor 0.75. Level high >= 0.75, medium >= 0.5, else low.", "assessGoal (PLAN-005): predicted = the fused range median at the goal distance (log-time interpolated in log-distance between standard rows for custom distances); current = vdotFromEffort(goalDistance, predicted); required = vdotFromEffort(goalDistance, goalTimeSec); improvement = required / current - 1; realistic <= 0.02 < stretch <= 0.06 < unrealistic. gapSec = round(predicted) - goalTimeSec. requiredVdot/currentVdot toFixed(1), improvementPct toFixed(3). Reason strings are part of the contract."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

@@ -1,0 +1,216 @@
+{
+  "cases": [
+    {
+      "fn": "vickersModel1",
+      "input": {"d": 21097.5, "miles": 30, "t": 6300},
+      "name": "Vickers model 1: half 1:45:00 @ 30 mi/wk -> 3:54:10",
+      "output": 14050.01048809693
+    },
+    {
+      "fn": "vickersModel1",
+      "input": {"d": 21097.5, "miles": 50, "t": 6300},
+      "name": "Vickers model 1: half 1:45:00 @ 50 mi/wk -> 3:44:34",
+      "output": 13473.611203832714
+    },
+    {
+      "fn": "vickersModel1",
+      "input": {"d": 21097.5, "miles": 40, "t": 5400},
+      "name": "Vickers model 1: half 1:30:00 @ 40 mi/wk -> 3:20:24",
+      "output": 12024.26062587956
+    },
+    {
+      "fn": "vickersModel1",
+      "input": {"d": 21097.5, "miles": 20, "t": 7200},
+      "name": "Vickers model 1: half 2:00:00 @ 20 mi/wk -> 4:29:41",
+      "output": 16181.08154135502
+    },
+    {
+      "fn": "vickersModel1",
+      "input": {"d": 21097.5, "miles": 70, "t": 4500},
+      "name": "Vickers model 1: half 1:15:00 @ 70 mi/wk -> 2:42:47",
+      "output": 9766.742760566554
+    },
+    {
+      "fn": "vickersModel2",
+      "input": {
+        "a": {"distanceM": 10000, "timeSec": 2700},
+        "b": {"distanceM": 21097.5, "timeSec": 6000},
+        "miles": 40
+      },
+      "name": "Vickers model 2: 10k 45:00 + half 1:40:00 @ 40 mi/wk -> 3:40:24",
+      "output": 13224.136890956635
+    },
+    {
+      "fn": "tandaMarathon",
+      "input": {"k": 50, "p": 330},
+      "name": "Tanda: K 50, P 330 -> 3:35:12",
+      "output": 12912.042708292374
+    },
+    {
+      "fn": "tandaMarathon",
+      "input": {"k": 70, "p": 300},
+      "name": "Tanda: K 70, P 300 -> 3:16:00",
+      "output": 11760.006075970234
+    },
+    {
+      "fn": "tandaMarathon",
+      "input": {"k": 100, "p": 270},
+      "name": "Tanda: K 100, P 270 -> 2:54:25",
+      "output": 10464.558137380947
+    },
+    {
+      "fn": "tandaMarathon",
+      "input": {"k": 29.9, "p": 330},
+      "name": "Tanda: K 29.9 -> suppressed",
+      "output": null
+    },
+    {
+      "fn": "tandaMarathon",
+      "input": {"k": 40, "p": 400},
+      "name": "Tanda: result slower than 3:40 -> suppressed",
+      "output": null
+    },
+    {
+      "fn": "tandaMarathon",
+      "input": {"k": 140, "p": 220},
+      "name": "Tanda: result faster than 2:45 -> suppressed",
+      "output": null
+    },
+    {
+      "fn": "individualRiegelExponent",
+      "input": {
+        "asOf": null,
+        "efforts": [
+          {"distanceM": 10000, "timeSec": 2700},
+          {"distanceM": 21097.5, "timeSec": 6000}
+        ]
+      },
+      "name": "individual exponent: 10k 45:00 + half 1:40:00",
+      "output": {"exponent": 1.074784599524504, "n": 2, "rawExponent": 1.0695691990490077}
+    },
+    {
+      "fn": "individualRiegelExponent",
+      "input": {
+        "asOf": null,
+        "efforts": [
+          {"distanceM": 5000, "timeSec": 1200},
+          {"distanceM": 10000, "timeSec": 2300}
+        ]
+      },
+      "name": "individual exponent: raw below 1.02 -> clamped",
+      "output": {"exponent": 1.05, "n": 2, "rawExponent": 1.02}
+    },
+    {
+      "fn": "individualRiegelExponent",
+      "input": {
+        "asOf": null,
+        "efforts": [
+          {"distanceM": 5000, "timeSec": 1200},
+          {"distanceM": 10000, "timeSec": 2570},
+          {"distanceM": 21097.5, "timeSec": 5700}
+        ]
+      },
+      "name": "individual exponent: three races, least squares",
+      "output": {"exponent": 1.081237022036075, "n": 3, "rawExponent": 1.0820617033934583}
+    },
+    {
+      "fn": "individualRiegelExponent",
+      "input": {
+        "asOf": "2026-07-09",
+        "efforts": [
+          {"date": "2026-07-01", "distanceM": 5000, "timeSec": 1200},
+          {"date": "2025-12-01", "distanceM": 10000, "timeSec": 2500}
+        ]
+      },
+      "name": "individual exponent: one race outside 6 months -> null",
+      "output": null
+    },
+    {
+      "fn": "individualRiegelExponent",
+      "input": {
+        "asOf": null,
+        "efforts": [
+          {"distanceM": 5000, "timeSec": 1200}
+        ]
+      },
+      "name": "individual exponent: single distance -> null",
+      "output": null
+    },
+    {
+      "fn": "fusePredictions",
+      "input": {
+        "extraSd": 0,
+        "inputs": [
+          {"relSd": 0.01, "timeSec": 10000}
+        ]
+      },
+      "name": "fusion: one estimator, floored",
+      "output": {"coverage": 0.8, "highSec": 10325, "lowSec": 9685, "medianSec": 10000, "sigma": 0.025}
+    },
+    {
+      "fn": "fusePredictions",
+      "input": {
+        "extraSd": 0,
+        "inputs": [
+          {"relSd": 0.04, "timeSec": 10000},
+          {"relSd": 0.04, "timeSec": 12100}
+        ]
+      },
+      "name": "fusion: two equal SDs, correlation 0.5",
+      "output": {"coverage": 0.8, "highSec": 11499, "lowSec": 10523, "medianSec": 11000, "sigma": 0.0346}
+    },
+    {
+      "fn": "fusePredictions",
+      "input": {
+        "extraSd": 0.02,
+        "inputs": [
+          {"relSd": 0.0318, "timeSec": 12145},
+          {"relSd": 0.0668, "timeSec": 13154},
+          {"relSd": 0.0693, "timeSec": 12900},
+          {"relSd": 0.03, "timeSec": 12970}
+        ]
+      },
+      "name": "fusion: marathon mix + inexperience",
+      "output": {"coverage": 0.8, "highSec": 13485, "lowSec": 11870, "medianSec": 12652, "sigma": 0.0498}
+    },
+    {
+      "fn": "fusePredictions",
+      "input": {
+        "extraSd": 0,
+        "inputs": []
+      },
+      "name": "fusion: no input -> null",
+      "output": null
+    },
+    {
+      "fn": "marathonTrainingPaceSecPerKm",
+      "input": {"vdot": 44.6, "vickersMarathonSec": 14050, "weeklyKm": 48},
+      "name": "M pace: 48 km/wk: Vickers pace wins",
+      "output": 332.97784097641903
+    },
+    {
+      "fn": "marathonTrainingPaceSecPerKm",
+      "input": {"vdot": 44.6, "vickersMarathonSec": 14050, "weeklyKm": 90},
+      "name": "M pace: 90 km/wk: Daniels M",
+      "output": 299.41431201246087
+    }
+  ],
+  "meta": {
+    "caseCount": 23,
+    "description": "Marathon realism (PLAN-005): individual Riegel exponent, Vickers-Vertosick models 1/2, Tanda, log-time fusion and the volume-aware M pace.",
+    "formatVersion": 1,
+    "functions": {
+      "fusePredictions": "packages/core/src/science/marathon.ts",
+      "individualRiegelExponent": "packages/core/src/science/marathon.ts",
+      "marathonTrainingPaceSecPerKm": "packages/core/src/science/marathon.ts",
+      "tandaMarathon": "packages/core/src/science/marathon.ts",
+      "vickersModel1": "packages/core/src/science/marathon.ts",
+      "vickersModel2": "packages/core/src/science/marathon.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Individual exponent: efforts within 183 days of asOf (all when no asOf); null with < 2 distinct round(distance). k = least-squares slope of ln t on ln d, clamped [1.02, 1.20]; exponent = (n k + 2 * 1.08) / (n + 2).", "Vickers 1: vR = 42195 / (t (42195/d)^1.07); v = 0.16018617 + 0.83076202 vR + 0.06423826 miles/10; T = 42195 / v. Vickers 2: k from the two races (r2 longer); kM = 1.4510756 - 0.23797948 k - 0.01410023 miles/10; T = t2 (42195/d2)^kM.", "Tanda: Pm = 17.1 + 140 exp(-0.0053 K) + 0.55 P s/km; T = 42.195 Pm; null unless 30 <= K <= 150 and 9900 <= T <= 13200.", "Fusion: w = 1/sd^2; mu = sum(w ln t)/sum(w); sigma = max(0.025, sqrt(sum_ij w_i w_j rho_ij sd_i sd_j)/sum(w)) + extraSd, rho = 0.5 off-diagonal; median/low/high = round(exp(mu), exp(mu -/+ 1.28 sigma)); sigma toFixed(4).", "M pace: Daniels M (danielsPaces) unless weeklyKm < 80 and a Vickers time is given, then max(Daniels M, vickers / 42.195)."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

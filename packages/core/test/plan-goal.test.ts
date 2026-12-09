@@ -96,10 +96,11 @@ describe('planGoalAssessment (PLAN-025)', () => {
     const goal = RaceGoal.parse({ distance: '10k', goalTimeSec: 2460 });
     expect(demoPlanGoalAssessment(goal, NOW)).toMatchObject({
       rating: 'unrealistic',
-      predictedTimeSec: 2600,
-      gapSec: 140,
+      // PLAN-005: the fused median, not the raw VDOT time (2600).
+      predictedTimeSec: 2589,
+      gapSec: 129,
       requiredVdot: 50.5,
-      suggestedGoalSec: 2600,
+      suggestedGoalSec: 2589,
     });
   });
 

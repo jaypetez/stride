@@ -47,10 +47,10 @@ describe('stride plan --goal-time / --distance-m (PLAN-025)', () => {
     expect(out.goalAssessment).toMatchObject({
       rating: 'unrealistic',
       goalTimeSec: 2460,
-      predictedTimeSec: 2600,
-      gapSec: 140,
+      predictedTimeSec: 2589,
+      gapSec: 129,
       requiredVdot: 50.5,
-      suggestedGoalSec: 2600,
+      suggestedGoalSec: 2589,
     });
     expect(process.exitCode).toBeUndefined();
     // Demo is read-only.
@@ -60,7 +60,7 @@ describe('stride plan --goal-time / --distance-m (PLAN-025)', () => {
   it('demo: the goal rating is printed as a warning line', async () => {
     await planCommand({ demo: true, weeks: '4', goalTime: '41:00' });
     expect(output()).toContain(
-      'Goal 41:00: unrealistic (prediction 43:20, needs VDOT 50.5, now 47.3). Consider 43:20 instead.',
+      'Goal 41:00: unrealistic (prediction 43:09, needs VDOT 50.5, now 47.5). Consider 43:09 instead.',
     );
   });
 
