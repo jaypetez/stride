@@ -3,7 +3,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ICON_NAMES, ICON_PATHS, Icon } from './Icon';
+import { ICON_NAMES, ICON_PATHS, Icon, type IconName } from './Icon';
+
+const RACE_PLANNING: IconName[] = [
+  'flag-checkered',
+  'flag-pennant',
+  'road-horizon',
+  'chart-line-up',
+  'steps',
+  'gauge',
+  'target',
+  'repeat',
+  'pulse',
+  'ruler',
+  'bed',
+  'hourglass-medium',
+  'watch',
+  'wave-sine',
+];
 
 const PHOSPHOR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -23,6 +40,15 @@ describe('Icon', () => {
     for (const name of ICON_NAMES) {
       expect(ICON_PATHS[name]?.length, name).toBeGreaterThan(0);
     }
+  });
+
+  it.each(RACE_PLANNING)('exposes the race-planning icon %s (PLAN-041)', (name) => {
+    expect(ICON_NAMES).toContain(name);
+    const { container } = render(<Icon name={name} />);
+    expect(container.querySelector('svg')).toHaveAttribute('data-icon', name);
+    const raw = fs.readFileSync(path.join(PHOSPHOR, `${name}.svg`), 'utf8');
+    const d = container.querySelector('path')?.getAttribute('d');
+    expect(d && raw.includes(d)).toBe(true);
   });
 
   it('renders the vendored path data inline with currentColor', () => {

@@ -91,6 +91,10 @@
           "sha256": "b5b1f1da112d18ea2147decfd48ddc1bf2b5aeb6c265381579340e95b15a2bb2"
         },
         {
+          "path": "icons/phosphor/bed.svg",
+          "sha256": "10e70e5196e77a6a935bf64a42786568200e690884456300b6bffd6aafd8e5da"
+        },
+        {
           "path": "icons/phosphor/calendar-fill.svg",
           "sha256": "71c7fb2e276cb81b6f396869a10c8c2f78d96fa778837ea0aed9a3eb7c97431e"
         },
@@ -99,8 +103,24 @@
           "sha256": "3b589be35978b8c400a60d6c2154885ea648c20b8947e376ccabfde66ddabda5"
         },
         {
+          "path": "icons/phosphor/chart-line-up.svg",
+          "sha256": "1bcf22abc6fe9cfb6195f0781d3056509aade1a35d4279ed46de7f282cca8937"
+        },
+        {
           "path": "icons/phosphor/fire.svg",
           "sha256": "1b51020c2c8bc045e707453553753daeda2afc754375f93344d97898774a0234"
+        },
+        {
+          "path": "icons/phosphor/flag-checkered.svg",
+          "sha256": "5024bdeab540b73f3cdb8737bbe66c1d1e1b304907bf7886b2bba8b0565655cb"
+        },
+        {
+          "path": "icons/phosphor/flag-pennant.svg",
+          "sha256": "336df484ecf0410d3e904cafe309f1a2c1625835ec532714ed31c683cbc76ef1"
+        },
+        {
+          "path": "icons/phosphor/gauge.svg",
+          "sha256": "c4e6d0499a3f3feada9599ec6d67ba03c28fe3c93ee34e82e5474bf0bca1df79"
         },
         {
           "path": "icons/phosphor/heartbeat-fill.svg",
@@ -109,6 +129,10 @@
         {
           "path": "icons/phosphor/heartbeat.svg",
           "sha256": "0de85144de20e61a8435c102730d10f037d6b7ed1df5fc614a935d3da1d2a08e"
+        },
+        {
+          "path": "icons/phosphor/hourglass-medium.svg",
+          "sha256": "1df2010fee4c6780a9014bf2a9e05234c7030b6eb22180eec70dece7881217ea"
         },
         {
           "path": "icons/phosphor/lightning.svg",
@@ -139,6 +163,22 @@
           "sha256": "d76c07e6727db0dbcf3eb83a6b9a360940096ca8fcf396f11469c7053dac2bda"
         },
         {
+          "path": "icons/phosphor/pulse.svg",
+          "sha256": "9c1cc6fc4b2cd292b798294f8759c9e146b41cc5606357532fe200dd07b1323b"
+        },
+        {
+          "path": "icons/phosphor/repeat.svg",
+          "sha256": "12cef5f8ba7074921f909838088154a6847b936b11342c28daa475c62b71df86"
+        },
+        {
+          "path": "icons/phosphor/road-horizon.svg",
+          "sha256": "ccb5c1d0595d2131b4ae97690a4e980b3a562378fc400ac3b61995c8b8c53948"
+        },
+        {
+          "path": "icons/phosphor/ruler.svg",
+          "sha256": "97570b977963d6f86ec87df5b89e1778d2f5d9bc2c2fade4fb0f98de022df210"
+        },
+        {
           "path": "icons/phosphor/sneaker-move.svg",
           "sha256": "ee290ea02cb436902c72275446246322ebc7c31aea46d01707183ed9e28f4e1d"
         },
@@ -147,12 +187,20 @@
           "sha256": "9a8c0e818c23e5e62db2344cabc9a90a3e719627f739803d16ccc9d2284da28a"
         },
         {
+          "path": "icons/phosphor/steps.svg",
+          "sha256": "69cf149c8118bfca5043b2ea111da962b52895c10e023ee31a03d911681f5a63"
+        },
+        {
           "path": "icons/phosphor/sun-fill.svg",
           "sha256": "343fb225b7f7dddd7b6b80e1cec533cf7839da96e0513c6da40e88dd24306154"
         },
         {
           "path": "icons/phosphor/sun.svg",
           "sha256": "8df1c7b747774f8b2c1fe353b1b785c74aac35bfa50f2ed7d8d9a85a4191b2ac"
+        },
+        {
+          "path": "icons/phosphor/target.svg",
+          "sha256": "7a99698f0610001a199629de58b8df97f67020a65c808ab4af1969a6cc0142d8"
         },
         {
           "path": "icons/phosphor/thermometer.svg",
@@ -173,6 +221,14 @@
         {
           "path": "icons/phosphor/user.svg",
           "sha256": "787434f7fef95f20e137d309d3c6b8b471548c55c9dfc137ae10625d70959d11"
+        },
+        {
+          "path": "icons/phosphor/watch.svg",
+          "sha256": "485ec06c2a37636766b357f2e0888781c310f99f70d10e92f9e7d1906bcdc267"
+        },
+        {
+          "path": "icons/phosphor/wave-sine.svg",
+          "sha256": "3be689afd9a500b9c522b5a8097ddec584dd1dd2d261cf1a7bfb9504c97c4bd3"
         }
       ]
     },

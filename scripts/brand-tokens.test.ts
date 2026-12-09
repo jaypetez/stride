@@ -326,6 +326,21 @@ describe('assets/brand manifest and THIRD_PARTY_NOTICES.md', () => {
       'lightning',
       'moon',
       'sun',
+      // Race planning (PLAN-041)
+      'flag-checkered',
+      'flag-pennant',
+      'road-horizon',
+      'chart-line-up',
+      'steps',
+      'gauge',
+      'target',
+      'repeat',
+      'pulse',
+      'ruler',
+      'bed',
+      'hourglass-medium',
+      'watch',
+      'wave-sine',
     ]) {
       expect(has(`icons/phosphor/${icon}.svg`), icon).toBe(true);
     }
