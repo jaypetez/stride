@@ -10,7 +10,7 @@ A season is a race run in lanes. This workstream turns one race result into a VD
 
 ## How to read this board
 
-- **One lane per epic.** The five epics below are the lanes; each issue is a sub-issue of one of them.
+- **One lane per epic.** The six epics below are the lanes; each issue is a sub-issue of one of them.
 - **Status** is the only traffic light: Backlog, Ready, In progress, In review, Done.
 - **\`agent:ok\`** issues are pulled by agents with \`pnpm factory next --workstream PLAN\`; \`human-only\` issues wait for a maintainer.
 - **Start from the inside lane.** The engine comes first; surfaces and art read only what core computes.
@@ -24,6 +24,7 @@ A season is a race run in lanes. This workstream turns one race result into a VD
 | 3 | Season builder | Phases I–IV, shortened seasons, the mileage step, taper |
 | 4 | Adaptive plan | Re-planning after races, missed weeks and breaks |
 | 5 | Lanes & splits | Pace ladder, season strip and race-week views on web and Android, plus this art |
+| 6 | Android: adaptive plan & parity | Matching, re-plan, checkpoints, illness and readiness on device; VDOT chart, coach facts and calendar export, so Android gets everything web does |
 
 ## Daniels paces
 

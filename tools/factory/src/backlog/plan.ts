@@ -56,7 +56,7 @@ export const backlog: WorkstreamBacklog = {
     title: 'Race planning · Daniels VDOT',
     area: 'race-plan',
     description:
-      "Rebuild Stride's race planning on Jack Daniels' VDOT method (Daniels' Running Formula, 4th ed.) and the peer-reviewed evidence around it. One authoritative current VDOT with provenance; Daniels' E/M/T/I/R paces pinned to his tables; structured workouts (warm-up, reps, recoveries, cool-down) from his workout library; per-session intensity caps, the single-run spike rule and an evidence-based progressive taper as guardrails; distance-specific seasons built from Daniels' Phases I–IV and the marathon 2Q plan, shaped by the runner's available days and goal time; plans that adapt to new races, missed training, illness and readiness without ever adding load; and a \"Lanes and splits\" experience (season strip, pace ladder, workout shape glyphs, caps bars, VDOT chart with a prediction band) on web, CLI, MCP and Android. Every number is computed and tested in `packages/core` (compute-in-code, reason-in-LLM); every plan feature ships with a guardrail test.",
+      "Rebuild Stride's race planning on Jack Daniels' VDOT method (Daniels' Running Formula, 4th ed.) and the peer-reviewed evidence around it. One authoritative current VDOT with provenance; Daniels' E/M/T/I/R paces pinned to his tables; structured workouts (warm-up, reps, recoveries, cool-down) from his workout library; per-session intensity caps, the single-run spike rule and an evidence-based progressive taper as guardrails; distance-specific seasons built from Daniels' Phases I–IV and the marathon 2Q plan, shaped by the runner's available days and goal time; plans that adapt to new races, missed training, illness and readiness without ever adding load; and a \"Lanes and splits\" experience (season strip, pace ladder, workout shape glyphs, caps bars, VDOT chart with a prediction band) on web, CLI, MCP and Android, with full Android parity including the adaptive plan. Every number is computed and tested in `packages/core` (compute-in-code, reason-in-LLM); every plan feature ships with a guardrail test.",
     readme: PLAN_README,
   },
   epics: [
@@ -94,6 +94,13 @@ export const backlog: WorkstreamBacklog = {
       phase: 'MVP',
       summary:
         'The plan drawn the way a timing company draws a night track meet: a season strip, week lanes with workout shape glyphs, a pace ladder, intensity bars against Daniels caps and a VDOT step chart with a prediction band, on web and Android, plus rich CLI output, structured ICS, a methods page with citations behind every "why this pace?" link, and Kotlin ports for golden parity.',
+    },
+    {
+      key: 'PLAN-E6',
+      title: 'Android: adaptive plan & parity',
+      phase: 'MVP',
+      summary:
+        'Everything the web gets, the Solo Garmin Android app gets too, computed on device. Kotlin ports (golden-exact) of activity matching, re-planning, VDOT checkpoints and disruption handling; durable plan progress in Room filled at Garmin sync; checkpoints, gaps and Garmin resting-HR readiness evaluated after every sync and applied through re-plan with one-level undo; day statuses, mark done/skipped, re-plan banner, illness check-in and deferred sessions in the UI; the VDOT progression chart with a prediction band; Daniels-aware coach facts and "why this pace?"; and calendar export with structured steps.',
     },
   ],
   issues: [
@@ -1688,6 +1695,301 @@ Smoke requires byte-identical \`plan\` and \`plan --ics\` reruns with \`STRIDE_N
         'android/maestro/plan.yaml',
       ],
       dependsOn: ['PLAN-049', 'PLAN-041'],
+    },
+
+    // ── PLAN-E6 Android: adaptive plan & parity ──────────────────────────────
+    {
+      key: 'PLAN-060',
+      epic: 'PLAN-E6',
+      title: 'Kotlin port: activity matching and re-plan with golden parity',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'L',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** The Solo Garmin app (ADR 0010) computes everything on device, so the adaptive core from PLAN-030 and PLAN-031 must exist in Kotlin and match TS exactly. Without it Android plans stay one-shot snapshots while web plans adapt.
+
+**Port** into \`android/core/science\`:
+- \`matchActivityToSession\` / \`matchPlan\` (\`packages/core/src/coach/matching.ts\`) → \`plan/Matching.kt\`. Same tolerances (named constants), statuses \`completed | partial | missed | skipped\`, override precedence and re-sync idempotence.
+- \`replan\` (\`packages/core/src/coach/replan.ts\`) → \`plan/Replan.kt\`. Past days immutable, completed sessions this week kept, remaining weeks re-allocated with \`allocateDanielsPhases\` (ported by PLAN-049), race date and taper preserved, never compress missed load, full Kotlin guardrail re-run.
+- Additive \`TrainingPlan.revision\`, \`replannedFrom\`, \`replanReason\` and the \`PlanProgress\` model in \`model/Models.kt\`. \`Golden.kt\` uses \`ignoreUnknownKeys = false\`, so models must include every emitted field.
+
+**Goldens.** \`matching.json\` exists from PLAN-030. PLAN-031 has no golden file, so **add \`contracts/science-golden/replan.json\`** in this PR: new cases in \`scripts/science-golden.mts\` covering asOf × distance × missed-day patterns. Both files flip to "ported to Kotlin" in the README.
+
+Use \`util/Js.kt\` helpers for JS-identical rounding and date maths. Don't bump \`ENGINE_VERSION\` unless a pinned output changes.`,
+      acceptance: [
+        '`GoldenParityTest.kt` reads `matching.json` and the new `replan.json`; every case matches exactly',
+        'Kotlin property test: for random `asOf`, days before it are unchanged and completed sessions this week are unchanged; every replanned plan passes the Kotlin guardrail',
+        '`StoredPlan` still decodes a plan saved before this change (`PlanRepositoryTest` back-compat case)',
+        '`contracts/science-golden/README.md` rows updated to "ported to Kotlin"',
+        GOLDEN,
+        ANDROID_GATE,
+        GATE,
+      ],
+      testPlan: [
+        '`GoldenParityTest.kt` extended; `android/core/science/src/test/.../plan/ReplanPropertyTest.kt`',
+        '`pnpm science:golden --check` (new `replan.json`)',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/science/src/main/kotlin/org/stride/core/science/plan/Matching.kt',
+        'android/core/science/src/main/kotlin/org/stride/core/science/plan/Replan.kt',
+        'android/core/science/src/main/kotlin/org/stride/core/science/model/Models.kt',
+        'android/core/science/src/test/kotlin/org/stride/core/science/**',
+        'scripts/science-golden.mts',
+        'contracts/science-golden/replan.json',
+        'contracts/science-golden/README.md',
+      ],
+      dependsOn: ['PLAN-030', 'PLAN-031', 'PLAN-049'],
+    },
+    {
+      key: 'PLAN-061',
+      epic: 'PLAN-E6',
+      title: 'Kotlin port: VDOT checkpoints and disruption adaptations',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'L',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Second Android adaptive step: the rules that decide *when* to re-plan, ported from PLAN-032 and PLAN-033 so a Garmin-only runner gets the same Daniels behaviour as web.
+
+**Port** into \`android/core/science\`, matching \`checkpoints.json\` and \`disruptions.json\` exactly:
+- \`evaluateCheckpoint\` → \`plan/Checkpoints.kt\`. Race-proven raise (> 2% trigger, 3% cap), no raise more often than every 3rd week (DRF4 ch. 13), the +1 unproven step after ≥ 4 weeks with ≥ 80% Q completion, never lower for one slower race, deload on a slower race plus a readiness flag. Additive \`checkpoints[]\` on the plan model.
+- \`detectGap\`, \`adaptForGap\`, \`adaptForIllness\`, \`applyReadinessToPlan\` → \`plan/Disruptions.kt\`. The gap bands (1–2 / 3–6 / 7–13 / 14–27 / ≥ 28 days, Feely et al. 2023), Daniels' detraining factor (already ported by PLAN-047), the neck-check illness rules, and readiness that defers but never adds load.
+- Every \`reasons[]\` string identical to TS: parity compares them, and the UI and coach show them.
+
+**Safety.** The cardiac red-flag path (chest pain, palpitations, fainting) must halt with the same safety message as TS \`coach/safety.ts\` and produce no plan; check against the Android port of the safety screen, if there is one, or add a minimal Kotlin port of just these red flags with its own golden cases.`,
+      acceptance: [
+        '`GoldenParityTest.kt` reads `checkpoints.json` and `disruptions.json`; every case, including `reasons[]` strings, matches exactly',
+        'Kotlin property tests: readiness never adds intensity or volume; no week after a gap exceeds its pre-gap planned volume',
+        'Cardiac red flags halt with no plan (test)',
+        '`contracts/science-golden/README.md` rows updated to "ported to Kotlin"',
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`GoldenParityTest.kt` extended; `DisruptionsPropertyTest.kt`; `CheckpointsTest.kt`',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/science/src/main/kotlin/org/stride/core/science/plan/Checkpoints.kt',
+        'android/core/science/src/main/kotlin/org/stride/core/science/plan/Disruptions.kt',
+        'android/core/science/src/main/kotlin/org/stride/core/science/model/Models.kt',
+        'android/core/science/src/test/kotlin/org/stride/core/science/**',
+        'contracts/science-golden/README.md',
+      ],
+      dependsOn: ['PLAN-032', 'PLAN-033', 'PLAN-060'],
+    },
+    {
+      key: 'PLAN-062',
+      epic: 'PLAN-E6',
+      title: 'Android plan progress in Room, matched at every Garmin sync',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** On web, progress is matched at Strava sync and stored in \`plan-progress.json\` (PLAN-030). Android needs the same durable record, fed by Garmin rather than Strava.
+
+**Build:**
+- **Room storage:** a \`plan_progress\` entity (planId, session key = date + index, status, activityId, actual distance/duration/avg pace, matchedAt, overridden) and a DAO in \`android/core/database\`, with a schema version bump, an exported schema JSON and a migration covered by \`MigrationTest\`.
+- **Sync hook:** after \`GarminSyncer\` (\`android/core/data/.../sync/GarminSyncer.kt\`) finishes its recompute, run Kotlin \`matchPlan\` (PLAN-060) over the activities that changed and the stored plan, then upsert progress. Garmin activities stay in Room, so there is no 7-day prune, but re-sync must still be idempotent.
+- **Overrides:** \`PlanProgressRepository.mark(key, done | skipped | unlink)\`; user overrides always beat the matcher, including on later syncs.
+- **Lifecycle:** progress is keyed by planId, so deleting or regenerating a plan clears its rows.
+
+Local Windows Android checks are unreliable for Room \`MigrationTest\`; trust Ubuntu CI.`,
+      acceptance: [
+        '`plan_progress` entity, DAO and Room migration with exported schema; `MigrationTest` covers it',
+        'Sync runs the matcher after recompute and upserts progress; a second identical sync changes nothing (test with `core/data-testing` fakes)',
+        'User overrides survive later syncs; deleting the plan clears its progress',
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`PlanProgressRepositoryTest.kt`; `GarminSyncerTest.kt` extended; Room `MigrationTest`',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/database/src/main/kotlin/org/stride/core/database/**',
+        'android/core/database/schemas/**',
+        'android/core/data/src/main/kotlin/org/stride/core/data/plan/**',
+        'android/core/data/src/main/kotlin/org/stride/core/data/sync/GarminSyncer.kt',
+        'android/core/data/src/test/kotlin/org/stride/core/data/**',
+      ],
+      dependsOn: ['PLAN-060'],
+    },
+    {
+      key: 'PLAN-063',
+      epic: 'PLAN-E6',
+      title: 'Android adaptation loop: checkpoints, gaps and readiness after sync',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** With progress stored (PLAN-062) and the rules ported (PLAN-061), Android needs the orchestration that web gets in \`sync.ts\`: decide after each sync whether the plan should change, then apply it safely.
+
+**\`PlanAdaptation\` use case** in \`android/core/data/.../plan/\`, run after progress matching in the sync pipeline (\`SyncWorker\` / \`GarminSyncer\`) and on app open when the last run was on an earlier day:
+1. \`evaluateCheckpoint\` against the resolver VDOT (PLAN-004 port) → raise or deload through \`replan\`.
+2. \`detectGap\` over daily load → \`adaptForGap\`.
+3. **Readiness** from Garmin resting HR (\`core/science/.../wellness/Readiness.kt\`, RACE Garmin wellness): low readiness on a Z2/Z3 day → \`applyReadinessToPlan\`, which defers and never adds. Suspended during the taper.
+4. Illness comes only from the user's check-in (PLAN-064), never inferred.
+
+**Applying a change:** store the new revision, keep the previous one for a single undo (\`StoredPlan.previous\`, additive), and record the reasons for the UI banner. Never apply more than one re-plan per day automatically; the rest queue up as reasons. Deterministic, with an injected clock.`,
+      acceptance: [
+        '`PlanAdaptation` runs after sync and on first open of a new day; each path (checkpoint raise, deload, gap band, readiness defer) has a test using fakes',
+        'One automatic re-plan per day at most; undo restores the previous revision exactly',
+        'Readiness never adds load (test); no adaptation inside the taper except illness and gap',
+        'Stored plans written before this change still load',
+        ANDROID_GATE,
+      ],
+      testPlan: ['`PlanAdaptationTest.kt`; `PlanRepositoryTest.kt` undo cases', ANDROID_GATE],
+      files: [
+        'android/core/data/src/main/kotlin/org/stride/core/data/plan/**',
+        'android/core/data/src/main/kotlin/org/stride/core/data/sync/**',
+        'android/core/data/src/test/kotlin/org/stride/core/data/**',
+      ],
+      dependsOn: ['PLAN-061', 'PLAN-062', 'PLAN-004'],
+    },
+    {
+      key: 'PLAN-064',
+      epic: 'PLAN-E6',
+      title: 'Android adaptive plan UI: day status, mark done, re-plan, illness check-in',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'L',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Adaptation only helps if the runner can see it and steer it. This brings the PLAN-E4 experience to the Android plan and Today screens, in the "Lanes and splits" style set by PLAN-050.
+
+**Plan screen** (\`android/feature/plan\`):
+- Each day row carries a status mark: completed (lime check), partial (half-filled lane), missed (slate strike), skipped. Always a glyph plus text, never colour alone.
+- A long press or overflow menu offers **Mark done / Skipped / Unlink** through \`PlanProgressRepository\`.
+- A **re-plan banner** above the current week lists the adaptation reasons with **Undo** (snackbar plus a banner action), and a **Re-plan now** action.
+- Checkpoint events appear as lime ticks on the season strip.
+
+**Illness check-in:** a bottom sheet reached from the plan screen and Today, using the neck-check questions (above the neck without fever / fever, chest, aches or GI / cardiac red flags). It feeds \`adaptForIllness\`; cardiac red flags show the safety message with no plan and no "continue" button.
+
+**Today** (\`android/feature/today\`): a deferred session shows its reason ("Moved to Thursday: resting HR 7 bpm above baseline").
+
+**Keep:** maestro \`plan.yaml\` strings; Roborazzi baselines re-recorded on Linux CI only; TalkBack labels for every status and action; 48 dp targets; \`LocalReduceMotion\` respected.`,
+      acceptance: [
+        'Day rows show status glyph and text; mark done/skipped/unlink persists and survives sync',
+        'Re-plan banner with reasons and undo; "Re-plan now" works; checkpoint ticks on the season strip',
+        'Illness sheet drives `adaptForIllness`; cardiac red flags show only the safety message (test)',
+        'Today shows the deferred session with its reason',
+        'TalkBack, font scale 150/200% and RTL screenshots pass; maestro `plan.yaml` unchanged and green',
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`PlanScreenshotTest.kt` and `TodayScreenshotTest.kt` new states; `PlanViewModelTest.kt`; Robolectric a11y tests; new maestro flow `android/maestro/plan-adapt.yaml`',
+        ANDROID_GATE,
+      ],
+      files: ['android/feature/plan/**', 'android/feature/today/**', 'android/maestro/**'],
+      dependsOn: ['PLAN-063', 'PLAN-050'],
+    },
+    {
+      key: 'PLAN-065',
+      epic: 'PLAN-E6',
+      title: 'Android VDOT progression chart with prediction band and marathon range',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Web gets the VDOT step chart (PLAN-045) and the fused marathon range (PLAN-005). Android's Fitness screen still predicts from the best-ever anchor (\`android/core/data/.../insights/Insights.kt:283-285\`), so the two apps disagree.
+
+**Build:**
+- Port \`vdotHistory\` (\`packages/core/src/science/vdot-history.ts\`) → \`core/science/.../vdot/VdotHistory.kt\`, matching \`vdot-history.json\` exactly.
+- Fitness predictions switch to the resolver VDOT (PLAN-004) and the fused range (\`marathon.json\` port from PLAN-049): show a range, not a point, for the half and marathon.
+- **Chart** in \`android/feature/fitness\`: a Vico step line with a dot per evidence point (race, time trial, checkpoint, break), the forward band to race day (drawn on Canvas if Vico has no range-area layer), a dashed lime goal line and a hero numeral for the predicted time in Barlow Condensed. \`ChartSummary\` phrases for TalkBack.`,
+      acceptance: [
+        '`GoldenParityTest.kt` reads `vdot-history.json`; all cases match',
+        'Fitness predictions use the resolver VDOT and show the fused range; numbers equal the TS demo for the same fixture',
+        'Chart with step line, evidence dots, band and goal line; TalkBack summary; reduced motion honoured',
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`GoldenParityTest.kt`; `FitnessViewModelTest.kt`; `FitnessScreenshotTest.kt` new states',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/science/src/main/kotlin/org/stride/core/science/vdot/VdotHistory.kt',
+        'android/core/data/src/main/kotlin/org/stride/core/data/insights/**',
+        'android/feature/fitness/**',
+        'android/core/designsystem/src/main/kotlin/org/stride/core/designsystem/chart/**',
+        'contracts/science-golden/README.md',
+      ],
+      dependsOn: ['PLAN-045', 'PLAN-049', 'PLAN-061'],
+    },
+    {
+      key: 'PLAN-066',
+      epic: 'PLAN-E6',
+      title: 'Android coach narrates Daniels sessions; "why this pace?" on device',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** PLAN-027 teaches the TS coach to narrate structured Daniels sessions, and PLAN-042/044 put a "why this pace?" link next to every pace. The Android coach (\`android/feature/coach\`: \`CoachFacts.kt\`, \`CoachFactsSource.kt\`, \`NumberCheck.kt\`, \`AnthropicClient.kt\`) only knows legacy single-pace sessions.
+
+**Build:**
+- \`CoachFacts\` gains the current VDOT and its provenance, the E range and M/T/I/R paces, today's session steps, the season phase (I–IV), and any adaptation reasons (PLAN-063). Compute-in-code: the model gets facts, never asks for numbers.
+- \`NumberCheck\` accepts pace and VDOT numbers that appear in the facts and rejects invented ones (extend its tests).
+- Keep the prompt changes consistent with the TS prompt from PLAN-027 (same wording for the Daniels instructions).
+- **"Why this pace?"** next to each pace on the plan and pace ladder opens the matching \`docs/science/daniels.md\` anchor: bundle the page as an asset rendered in-app (offline-first) and use the same anchor ids as web. Extend \`scripts/science-docs.test.ts\` (PLAN-042) to check the Android anchor list too.`,
+      acceptance: [
+        '`CoachFacts` includes VDOT and provenance, paces, steps, phase and adaptation reasons; tests pin the facts JSON for a fixture plan',
+        '`NumberCheck` rejects a pace not present in the facts (test)',
+        '"Why this pace?" opens the bundled methods page at the right anchor offline; the anchor test covers Android ids',
+        ANDROID_GATE,
+        GATE,
+      ],
+      testPlan: [
+        '`CoachFactsTest.kt`, `NumberCheckTest.kt` extended; Robolectric test for the methods-page link',
+        '`scripts/science-docs.test.ts` extended',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/feature/coach/**',
+        'android/feature/plan/**',
+        'scripts/science-docs.test.ts',
+      ],
+      dependsOn: ['PLAN-027', 'PLAN-042', 'PLAN-050'],
+    },
+    {
+      key: 'PLAN-067',
+      epic: 'PLAN-E6',
+      title: 'Android plan calendar export with structured steps (.ics share)',
+      phase: 'MVP',
+      priority: 'low',
+      size: 'S',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Web and CLI export the plan as \`.ics\` with structured steps (PLAN-046, \`packages/core/src/coach/ics.ts\`). Android has no export.
+
+**Build:**
+- Port \`planToIcs\` → \`core/science/.../plan/Ics.kt\`, byte-identical to TS for the same plan. Add \`contracts/science-golden/ics.json\` (plan in, ICS text out) via \`scripts/science-golden.mts\`.
+- An **Add to calendar** action on the plan screen writes the file to the cache dir and shares it through \`FileProvider\` with an \`ACTION_SEND\` / \`ACTION_VIEW\` chooser (\`text/calendar\`). No calendar permission: the user's calendar app imports it.
+- Regenerating after a re-plan exports the new revision; event UIDs stay stable per session key, so calendar apps update events rather than duplicating them.`,
+      acceptance: [
+        '`GoldenParityTest.kt` reads the new `ics.json`; output is byte-identical to TS',
+        'Share intent with `text/calendar` via `FileProvider`; no new permissions in the manifest (test)',
+        'Stable UIDs across re-plans (test)',
+        GOLDEN,
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`GoldenParityTest.kt`; Robolectric intent test in `PlanScreenTest.kt`',
+        '`pnpm science:golden --check`',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/science/src/main/kotlin/org/stride/core/science/plan/Ics.kt',
+        'android/feature/plan/**',
+        'android/app/src/main/AndroidManifest.xml',
+        'scripts/science-golden.mts',
+        'contracts/science-golden/ics.json',
+      ],
+      dependsOn: ['PLAN-046', 'PLAN-049'],
     },
   ],
 };
