@@ -149,6 +149,9 @@ export function renderEpicBody(
   return stamp(e.key, parts.join('\n'));
 }
 
+const RUNBOOK_PATH = 'docs/factory/README.md';
+const RUNBOOK_LINE = `Runbook: \`${RUNBOOK_PATH}\`.`;
+
 export function renderProjectReadme(ws: Workstream | null, backlogs: WorkstreamBacklog[]): string {
   if (!ws) {
     return [
@@ -165,5 +168,9 @@ export function renderProjectReadme(ws: Workstream | null, backlogs: WorkstreamB
       'Runbook: `docs/factory/README.md` in jaypetez/stride.',
     ].join('\n');
   }
-  return [`# ${ws.title}`, '', ws.description, '', 'Runbook: `docs/factory/README.md`.'].join('\n');
+  if (ws.readme) {
+    const readme = ws.readme.trim();
+    return readme.includes(RUNBOOK_PATH) ? readme : `${readme}\n\n${RUNBOOK_LINE}`;
+  }
+  return [`# ${ws.title}`, '', ws.description, '', RUNBOOK_LINE].join('\n');
 }

@@ -55,6 +55,12 @@ export interface Workstream {
   /** One-paragraph Project README / short description. */
   description: string;
   /**
+   * Full markdown README for the workstream's GitHub Project. Overrides the
+   * default (`# title`, description, runbook). The runbook pointer is appended
+   * when the text does not already mention `docs/factory/README.md`.
+   */
+  readme?: string;
+  /**
    * Also add every issue (from any workstream) in these phases to this
    * workstream's Project — e.g. the MVP Project collects re-phased ANDF/GOV work.
    */

@@ -3,7 +3,13 @@ import { BACKLOG } from '../src/backlog/index.ts';
 import { FOCUS_PHASE } from '../src/focus.ts';
 import type { GhClient } from '../src/gh.ts';
 import { type Candidate, isReady, pick, rank } from '../src/next.ts';
-import { factoryLabels, parseHash, parseKey, renderIssueBody } from '../src/render.ts';
+import {
+  factoryLabels,
+  parseHash,
+  parseKey,
+  renderIssueBody,
+  renderProjectReadme,
+} from '../src/render.ts';
 import { projectFieldSpecs, projectKeys, seed, topoOrder } from '../src/seed.ts';
 import type { Issue, WorkstreamBacklog } from '../src/types.ts';
 import { ANCHORS, phaseIndex, validateBacklog } from '../src/validate.ts';
@@ -119,6 +125,27 @@ describe('render', () => {
     const after = renderIssueBody(b!.workstream, b!.issues[0]!, () => 42);
     expect(after).toContain('#42');
     expect(parseHash(after)).not.toBe(parseHash(before));
+  });
+});
+
+describe('renderProjectReadme', () => {
+  const ws = { key: 'AAA', title: 'A', area: 'a', description: 'd' };
+  it('renders title, description and runbook by default', () => {
+    expect(renderProjectReadme(ws, [])).toBe('# A\n\nd\n\nRunbook: `docs/factory/README.md`.');
+  });
+  it('uses a custom readme verbatim when it already points at the runbook', () => {
+    const readme = '# Custom\n\nSee `docs/factory/README.md`.\n';
+    expect(renderProjectReadme({ ...ws, readme }, [])).toBe(readme.trim());
+  });
+  it('appends the runbook line to a custom readme that lacks it', () => {
+    expect(renderProjectReadme({ ...ws, readme: '# Custom' }, [])).toBe(
+      '# Custom\n\nRunbook: `docs/factory/README.md`.',
+    );
+  });
+  it('gives every real workstream a README that names the runbook', () => {
+    for (const { workstream } of BACKLOG) {
+      expect(renderProjectReadme(workstream, BACKLOG)).toContain('docs/factory/README.md');
+    }
   });
 });
 
