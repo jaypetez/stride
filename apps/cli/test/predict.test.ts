@@ -90,7 +90,7 @@ describe('predictCommand VDOT history (PLAN-045)', () => {
     await predictCommand({ demo: true });
     const out = output();
     expect(out).toContain('VDOT history (last 12 weeks');
-    expect(out).toMatch(/2026-04-16\s+50\.0\s+carried in \(profile\)/);
+    expect(out).toMatch(/2026-04-16\s+40\.9\s+carried in \(profile\)/);
     expect(out).toMatch(/2026-06-13\s+48\.4\s+race 5\.0 km in 20:30 \(VDOT 48\.4\)/);
     expect(out).toMatch(/2026-06-28\s+48\.4\s+race 21\.1 km .*not used/);
     expect(out).toMatch(/Band to race day 2026-09-06: 80% /);

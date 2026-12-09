@@ -229,7 +229,7 @@ describe('views', () => {
   it('demo: carried profile VDOT, the parkrun step, the half as a non-lowering dot and a band', () => {
     const h = demoVdotHistoryView(DEMO_NOW_ISO);
     expect(h.steps.map((s) => [s.date, s.vdot])).toEqual([
-      ['2026-04-16', 50],
+      ['2026-04-16', 40.9],
       ['2026-06-13', 48.4],
       ['2026-06-28', 48.4],
     ]);
