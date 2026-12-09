@@ -286,3 +286,23 @@ enum class StepKind {
     @SerialName("steady")
     STEADY
 }
+
+/** Planning methodology (PLAN-013); null on a plan = legacy. Mirrors packages/schemas/src/coach.ts#PlanMethodology. */
+@Serializable
+enum class PlanMethodology {
+    @SerialName("daniels")
+    DANIELS
+}
+
+/** Strength of the evidence behind a guardrail rule (PLAN-013). Mirrors packages/schemas/src/coach.ts#EvidenceStrength. */
+@Serializable
+enum class EvidenceStrength {
+    @SerialName("strong")
+    STRONG,
+
+    @SerialName("moderate")
+    MODERATE,
+
+    @SerialName("weak")
+    WEAK
+}
