@@ -1,5 +1,6 @@
 import type { Activity, AthleteProfile } from '@stride/schemas';
-import { thresholdSpeedFromVdot, vdotFromEffort } from './vdot';
+import { thresholdSpeedFromVdot, vdotFromEffort, vdotFromThresholdSpeed } from './vdot';
+import { resolveCurrentVdot } from './vdot-resolver';
 
 /**
  * Physiological anchors resolve threshold pace/speed and HR references from the
@@ -23,10 +24,74 @@ export function resolveRestingHr(profile: AthleteProfile): number {
   return profile.restingHr ?? 60;
 }
 
-export function resolveThresholdSpeed(profile: AthleteProfile): number | undefined {
-  if (profile.thresholdSpeedMps) return profile.thresholdSpeedMps;
-  if (profile.vdot) return thresholdSpeedFromVdot(profile.vdot);
+/**
+ * Where the profile's threshold anchor came from (PLAN-004): `user` when the
+ * profile holds a threshold pace, `profile` when it was derived from the
+ * profile VDOT through {@link resolveCurrentVdot}.
+ */
+export type ThresholdAnchorSource = 'user' | 'profile';
+
+/** The profile's threshold anchor: speed and VDOT always agree. */
+export interface ThresholdAnchor {
+  /** Threshold speed, m/s. */
+  thresholdSpeedMps: number;
+  /**
+   * The anchor VDOT. `user`: the VDOT that threshold speed implies
+   * ({@link vdotFromThresholdSpeed}, unrounded); `profile`: the resolver's VDOT
+   * (1 dp).
+   */
+  vdot: number;
+  source: ThresholdAnchorSource;
+}
+
+/**
+ * Day the resolver measures the profile's age from when the anchors carry no
+ * date. Only the provenance depends on it, never the VDOT (no loads are passed).
+ */
+const ANCHOR_UNDATED_AS_OF = '1970-01-01';
+
+/**
+ * The ONE threshold-anchor precedence rule (PLAN-004), used by every surface
+ * (load, zones, race detection, planner, predictions, race recalibration):
+ *
+ * 1. A threshold pace in the profile (`thresholdSpeedMps`, entered by the
+ *    athlete or written by a recalibration together with its VDOT) wins,
+ *    source `user`; the anchor VDOT is the VDOT that pace implies.
+ * 2. Otherwise the profile VDOT goes through {@link resolveCurrentVdot} and
+ *    threshold speed = `thresholdSpeedFromVdot(resolved VDOT)`, source
+ *    `profile`.
+ * 3. Otherwise there is no anchor (`undefined`).
+ *
+ * So `resolveThresholdSpeed` and `currentAnchorVdot` can never disagree.
+ * Zero values count as missing (JS truthiness), as before.
+ */
+export function resolveThresholdAnchor(profile: AthleteProfile): ThresholdAnchor | undefined {
+  if (profile.thresholdSpeedMps) {
+    return {
+      thresholdSpeedMps: profile.thresholdSpeedMps,
+      vdot: vdotFromThresholdSpeed(profile.thresholdSpeedMps),
+      source: 'user',
+    };
+  }
+  if (profile.vdot) {
+    const resolved = resolveCurrentVdot({
+      asOf: profile.anchorsUpdatedAt ?? ANCHOR_UNDATED_AS_OF,
+      profile: { vdot: profile.vdot, updatedAt: profile.anchorsUpdatedAt ?? null },
+    });
+    if (resolved.vdot !== null && resolved.vdot > 0) {
+      return {
+        thresholdSpeedMps: thresholdSpeedFromVdot(resolved.vdot),
+        vdot: resolved.vdot,
+        source: 'profile',
+      };
+    }
+  }
   return undefined;
+}
+
+/** Threshold speed (m/s) by the {@link resolveThresholdAnchor} precedence rule. */
+export function resolveThresholdSpeed(profile: AthleteProfile): number | undefined {
+  return resolveThresholdAnchor(profile)?.thresholdSpeedMps;
 }
 
 export interface EstimatedAnchors {

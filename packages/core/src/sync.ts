@@ -66,7 +66,7 @@ export interface SyncResult {
   races: number;
   /** Distances whose personal record changed this pass (RACE-013), shortest first. */
   newPrs: PrDistance[];
-  /** Set when a race beat the VDOT anchor and recalibrated it this pass. */
+  /** Set when a race beat the VDOT anchor, or a finished break lowered it, this pass. */
   anchorRecalibration?: AnchorRecalibration;
   /** The saved plan's progress after this pass (PLAN-030); absent with no saved plan. */
   planProgress?: PlanProgressSummary;
@@ -298,7 +298,10 @@ async function runSync(
     const nowIso = fetchedAt;
     currentProfile = AthleteProfile.parse({
       ...profile,
-      thresholdSpeedMps: profile.thresholdSpeedMps ?? anchors.thresholdSpeedMps,
+      // PLAN-004: a stored threshold pace wins over the VDOT, so never fill it
+      // from a training estimate when the athlete already set a VDOT.
+      thresholdSpeedMps:
+        profile.thresholdSpeedMps ?? (profile.vdot ? undefined : anchors.thresholdSpeedMps),
       vdot: profile.vdot ?? anchors.vdot,
       maxHr: profile.maxHr ?? anchors.maxHr,
       lthr: profile.lthr ?? anchors.lthr,
@@ -356,9 +359,15 @@ async function runSync(
     newPrs = newPersonalRecords(prsBefore, prsAfter);
   }
 
-  // A race that beats the current VDOT anchor recalibrates it (documented in
-  // `recalibrateAnchorsFromRaces`: recent, confirmed-after-overrides races only).
-  const recalibration = recalibrateAnchorsFromRaces(currentProfile, resolvedRaces, fetchedAt);
+  // A race that beats the current VDOT anchor, or a finished break (DRF4
+  // Table 9.1), recalibrates it (documented in `recalibrateAnchorsFromRaces`:
+  // recent, confirmed-after-overrides races; breaks from the durable loads).
+  const recalibration = recalibrateAnchorsFromRaces(
+    currentProfile,
+    resolvedRaces,
+    fetchedAt,
+    await store.loadDailyLoads(),
+  );
   if (recalibration) {
     currentProfile = AthleteProfile.parse({
       ...currentProfile,

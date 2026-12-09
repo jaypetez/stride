@@ -46,10 +46,8 @@ export function resolveRaceDistanceM(goal: RaceGoal): number {
 }
 
 function thresholdOf(profile: AthleteProfile): number {
-  return (
-    resolveThresholdSpeed(profile) ??
-    (profile.vdot ? thresholdSpeedFromVdot(profile.vdot) : DEFAULT_THRESHOLD_MPS)
-  );
+  // PLAN-004: one precedence rule (threshold pace, else the resolved VDOT).
+  return resolveThresholdSpeed(profile) ?? DEFAULT_THRESHOLD_MPS;
 }
 
 interface Intensity {

@@ -1,6 +1,9 @@
 import { Activity, AthleteProfile, type RaceResult } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROFILE, demoHistory } from '../src/fixtures';
+import { resolveThresholdAnchor, resolveThresholdSpeed } from '../src/science/anchors';
+import { detrainingFactor } from '../src/science/daniels-adjust';
+import { addDays } from '../src/science/dates';
 import {
   currentAnchorVdot,
   detectRace,
@@ -12,6 +15,7 @@ import {
   resolveRaceResults,
   toRaceResult,
 } from '../src/science/race';
+import { thresholdSpeedFromVdot, vdotFromThresholdSpeed } from '../src/science/vdot';
 
 const P = AthleteProfile.parse(DEMO_PROFILE);
 
@@ -331,5 +335,96 @@ describe('recalibrateAnchorsFromRaces', () => {
     expect(currentAnchorVdot(t)).toBeCloseTo(45.02, 2);
     expect(recalibrateAnchorsFromRaces(t, [race(45)], '2026-07-09')).toBeNull();
     expect(currentAnchorVdot(AthleteProfile.parse({}))).toBe(0);
+  });
+});
+
+describe('PLAN-004: one anchor precedence rule and break-aware recalibration', () => {
+  /** Daily loads with training every day from `from` to `to` (inclusive), except `skip`. */
+  const loads = (from: string, to: string, skip: (d: string) => boolean = () => false) => {
+    const out: Array<{ date: string; durationSec: number }> = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      if (!skip(d)) out.push({ date: d, durationSec: 3600 });
+    }
+    return out;
+  };
+  const race = (vdot: number, date: string) => ({ activityId: 'r', date, vdot, isRace: true });
+  const layoff = (d: string) => d >= '2026-05-11' && d <= '2026-06-21';
+
+  it('a threshold pace wins over the VDOT, in both field orders', () => {
+    const a = AthleteProfile.parse({ thresholdSpeedMps: 3.6, vdot: 55 });
+    const b = AthleteProfile.parse({ vdot: 55, thresholdSpeedMps: 3.6 });
+    for (const p of [a, b]) {
+      expect(resolveThresholdAnchor(p)?.source).toBe('user');
+      expect(resolveThresholdSpeed(p)).toBe(3.6);
+      expect(currentAnchorVdot(p)).toBeCloseTo(vdotFromThresholdSpeed(3.6), 10);
+      expect(thresholdSpeedFromVdot(currentAnchorVdot(p))).toBeCloseTo(3.6, 10);
+    }
+  });
+
+  it('without a threshold pace, speed comes from the resolved VDOT and both agree', () => {
+    const p = AthleteProfile.parse({ vdot: 50 });
+    const anchor = resolveThresholdAnchor(p);
+    expect(anchor?.source).toBe('profile');
+    expect(anchor?.vdot).toBe(50);
+    expect(resolveThresholdSpeed(p)).toBe(thresholdSpeedFromVdot(50));
+    expect(currentAnchorVdot(p)).toBe(50);
+    expect(resolveThresholdAnchor(AthleteProfile.parse({}))).toBeUndefined();
+  });
+
+  it('DEMO_PROFILE threshold equals thresholdSpeedFromVdot(vdot) within 0.01 m/s', () => {
+    const vdot = DEMO_PROFILE.vdot ?? 0;
+    expect(vdot).toBeGreaterThan(0);
+    expect(
+      Math.abs((DEMO_PROFILE.thresholdSpeedMps ?? 0) - thresholdSpeedFromVdot(vdot)),
+    ).toBeLessThan(0.01);
+  });
+
+  const anchored = AthleteProfile.parse({ vdot: 50, anchorsUpdatedAt: '2026-05-01T00:00:00Z' });
+
+  it('a finished 6-week layoff lowers the anchor by the Table 9.1 factor', () => {
+    // Train to 2026-05-10, 42 days off (05-11..06-21), back on 06-22.
+    const daily = loads('2026-04-01', '2026-07-08', layoff);
+    const r = recalibrateAnchorsFromRaces(anchored, [], '2026-07-09', daily);
+    const factor = detrainingFactor(42);
+    expect(factor).toBeLessThan(1);
+    expect(r).toMatchObject({ kind: 'break', activityId: null, fromVdot: 50, gapDays: 42 });
+    expect(r?.breakFactor).toBe(factor);
+    expect(r?.vdot).toBe(Number((50 * factor).toFixed(1)));
+    expect(r?.thresholdSpeedMps).toBeCloseTo(thresholdSpeedFromVdot(r?.vdot ?? 0), 4);
+    // Idempotent once persisted: the break is before the new anchor date, and
+    // the pre-break race carries the same break factor.
+    const after = AthleteProfile.parse({
+      vdot: r?.vdot,
+      thresholdSpeedMps: r?.thresholdSpeedMps,
+      anchorsUpdatedAt: '2026-07-09T00:00:00Z',
+    });
+    expect(currentAnchorVdot(after)).toBeCloseTo(r?.vdot ?? 0, 1);
+    expect(
+      recalibrateAnchorsFromRaces(after, [race(50, '2026-05-05')], '2026-07-10', daily),
+    ).toBeNull();
+  });
+
+  it('an ongoing break does not lower the anchor until training resumes', () => {
+    const daily = loads('2026-04-01', '2026-05-10');
+    expect(recalibrateAnchorsFromRaces(anchored, [], '2026-06-25', daily)).toBeNull();
+  });
+
+  it('one slow race in the window never lowers the anchor', () => {
+    const daily = loads('2026-04-01', '2026-07-08');
+    expect(
+      recalibrateAnchorsFromRaces(anchored, [race(44, '2026-07-04')], '2026-07-09', daily),
+    ).toBeNull();
+  });
+
+  it('a race after a layoff that beats the post-break anchor sets it', () => {
+    const daily = loads('2026-04-01', '2026-07-08', layoff);
+    const r = recalibrateAnchorsFromRaces(anchored, [race(46, '2026-07-04')], '2026-07-09', daily);
+    expect(r).toMatchObject({
+      kind: 'race',
+      activityId: 'r',
+      fromVdot: 50,
+      vdot: 46,
+      breakFactor: 1,
+    });
   });
 });
