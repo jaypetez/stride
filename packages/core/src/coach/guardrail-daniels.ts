@@ -978,6 +978,20 @@ function effectiveCaps(
   };
 }
 
+/**
+ * The effective metre cap of each work intensity for one structured session in
+ * a week of `weeklyM` metres: the same caps {@link sessionCapFindings} checks
+ * (M bounded by 110 min at its pace, T raised to the 20/30 min floor, I and R
+ * halved when mixed). Exported for the caps bars (PLAN-040) so the drawing and
+ * the guardrail never disagree.
+ */
+export function sessionEffectiveCaps(
+  steps: readonly WorkoutStep[],
+  weeklyM: number,
+): Record<'M' | 'T' | 'I' | 'R', number> {
+  return effectiveCaps(sessionWorkVolume(steps), danielsVolumeCaps(weeklyM));
+}
+
 /** Each I/R bout with the recovery right after it in the same list, if any. */
 function boutPairs(
   steps: readonly WorkoutStep[],

@@ -8,6 +8,7 @@ export * from './guardrail-daniels';
 export * from './ics';
 export * from './llm-log';
 export * from './matching';
+export * from './plan-visuals';
 export * from './planner';
 export * from './prompts';
 export * from './safety';
