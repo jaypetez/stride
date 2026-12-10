@@ -262,6 +262,14 @@ async function checkApi() {
       'GET /next?demo&rhr=66 downgrades to easy/recovery with low readiness',
       `got ${nextLow?.workout?.type} / ${nextLow?.context?.readiness?.level}`,
     );
+    // PLAN-033: the plan's session for today is deferred, never upgraded.
+    const QUALITY = ['tempo', 'threshold', 'interval', 'repetition'];
+    assert(
+      nextLow?.planToday !== undefined &&
+        (nextLow.planToday?.today ?? []).every((s) => !QUALITY.includes(s.type)),
+      'GET /next?demo&rhr=66 leaves no quality in the plan session for today (PLAN-033)',
+      `got ${JSON.stringify(nextLow?.planToday?.today?.map((s) => s.type))}`,
+    );
     // RACE-022: temp + dewpoint heat-adjust the target pace (never stored).
     const nextHeat = await (await fetch(`${base}/next?demo=true&temp=30&dewpoint=20`)).json();
     assert(

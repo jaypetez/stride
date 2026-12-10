@@ -24,6 +24,7 @@ import {
   demoPersonalRecords,
   demoPlanGoalAssessment,
   demoPlanProgressView,
+  demoPlanToday,
   demoPlanView,
   demoRacePredictionsView,
   demoRaceResults,
@@ -45,6 +46,7 @@ import {
   loadPacesView,
   loadPlanGoalAssessment,
   loadPlanProgressView,
+  loadPlanToday,
   loadPlanView,
   loadRaceList,
   loadRacePredictionsView,
@@ -603,7 +605,13 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           : {}),
       });
       const workout = await suggestNextWorkout({ context, profile, note, deps });
+      // PLAN-033: today's planned session after breaks, illness and readiness. Read-only.
+      const planOpts = { note, readiness: context.readiness ?? null, wellness };
+      const planToday = demo
+        ? demoPlanToday(asOfDate, planOpts)
+        : await loadPlanToday(store, asOfDate, planOpts);
       return c.json({
+        planToday,
         context: {
           fitness: context.fitness,
           acwr: context.acwr,

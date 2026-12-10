@@ -55,6 +55,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `plan-inputs.json` | `danielsPlanInputs`, `buildAthletePlan` (PLAN-026: the plan VDOT, start weekly km and spike baseline every plan surface derives from history before calling `buildDanielsPlan`; ported to Kotlin in PLAN-049: `core:science` `plan/PlanInputs.kt`; Android plan generation calls it) |
 | `plan-text.json` | `sessionStepLines`, `sessionPaceText`, `sessionSummaryText`, `glyphText`, `stripBar`, `shortDayLabel`, `planHeaderPlate`, `describeIcsSession`, `planToIcs` (PLAN-046: the plan text the CLI and the iCalendar export share, including a whole VCALENDAR as exact bytes for the Android ICS export, PLAN-067). Not ported to Kotlin yet, so the Android parity test does not read it |
 | `checkpoints.json` | `planTrainingVdot`, `evaluateCheckpoint`, `checkpointFor`, `checkpointVdot`, `readinessFlags` (PLAN-032: VDOT checkpoints during a plan; not ported to Kotlin yet, so the Android parity test does not read it) |
+| `disruptions.json` | `gapBand`, `gapReturnDays`, `classifyIllness`, `detectGap`, `adaptForGap`, `adaptForIllness`, `applyReadinessToPlan` (PLAN-033: missed days, illness, breaks and low readiness defer or reduce, never add load; not ported to Kotlin yet, so the Android parity test does not read it) |
 
 ## Format
 
