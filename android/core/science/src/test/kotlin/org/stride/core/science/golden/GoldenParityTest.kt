@@ -47,7 +47,10 @@ import org.stride.core.science.model.DanielsPhase
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.HrZone
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressOverride
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.RaceDistance
@@ -74,11 +77,14 @@ import org.stride.core.science.plan.DanielsWorkoutOptions
 import org.stride.core.science.plan.GoalRaceOptions
 import org.stride.core.science.plan.LOAD_GUARDRAIL_POLICY
 import org.stride.core.science.plan.LoadGuardrailContext
+import org.stride.core.science.plan.MatchPlanOptions
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanSkeletonParams
+import org.stride.core.science.plan.PlannedSession
 import org.stride.core.science.plan.ProgressOptions
 import org.stride.core.science.plan.RaceDistanceOrMetres
 import org.stride.core.science.plan.RaceImportance
+import org.stride.core.science.plan.ReplanScenario
 import org.stride.core.science.plan.SeasonOptions
 import org.stride.core.science.plan.SeasonWeekRole
 import org.stride.core.science.plan.TaperDistance
@@ -87,12 +93,14 @@ import org.stride.core.science.plan.TaperSummaryOptions
 import org.stride.core.science.plan.TemplatePace
 import org.stride.core.science.plan.WeekTemplateDay
 import org.stride.core.science.plan.WeekTemplateOptions
+import org.stride.core.science.plan.activityIntensityLevel
 import org.stride.core.science.plan.allocateDanielsPhases
 import org.stride.core.science.plan.applyTaper
 import org.stride.core.science.plan.breaksBoutLimit
 import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.science.plan.coverageRatio
 import org.stride.core.science.plan.cutQualitySession
 import org.stride.core.science.plan.danielsEntryOptions
 import org.stride.core.science.plan.danielsPlanInputs
@@ -105,17 +113,26 @@ import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.flattenSteps
 import org.stride.core.science.plan.goalRaceSession
+import org.stride.core.science.plan.intensityLevelOf
 import org.stride.core.science.plan.marathon2QWeek
 import org.stride.core.science.plan.marathonBaseWeeks
 import org.stride.core.science.plan.marathonLong30kWeeks
 import org.stride.core.science.plan.marathonTrainingVdot
 import org.stride.core.science.plan.marathonWeeklyKmRange
+import org.stride.core.science.plan.matchActivityToSession
+import org.stride.core.science.plan.matchPlan
 import org.stride.core.science.plan.mileageStepKm
 import org.stride.core.science.plan.phaseIICapKm
+import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.plannedIntensityLevel
 import org.stride.core.science.plan.progressWeeklyKm
 import org.stride.core.science.plan.qualityCountForRunDays
 import org.stride.core.science.plan.raceWeek
 import org.stride.core.science.plan.repairPlan
+import org.stride.core.science.plan.replanEntryOptions
+import org.stride.core.science.plan.replanProgress
+import org.stride.core.science.plan.replanWeekStart
 import org.stride.core.science.plan.seasonSkeleton
 import org.stride.core.science.plan.sessionCapFindings
 import org.stride.core.science.plan.sessionHardZone
@@ -125,6 +142,7 @@ import org.stride.core.science.plan.singleRunLimitM
 import org.stride.core.science.plan.singleRunSpikes
 import org.stride.core.science.plan.stridesDue
 import org.stride.core.science.plan.structuredSessionTss
+import org.stride.core.science.plan.summarizeProgress
 import org.stride.core.science.plan.taperDistanceClass
 import org.stride.core.science.plan.taperLengthDays
 import org.stride.core.science.plan.taperSummaryOf
@@ -199,6 +217,7 @@ import org.stride.core.science.vdot.vickersModel2
 import org.stride.core.science.vdot.weightAdjustedVdot
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
+import org.stride.core.science.zones.PolarizedSeconds
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.computePaceZones
 import org.stride.core.science.zones.computeZones
@@ -731,6 +750,65 @@ class GoldenParityTest {
                             "danielsPhases" to encode(result.plan.weeks.map { it.danielsPhase })
                         )
                     )
+                }
+            )
+        )
+    }
+
+    @Test
+    fun matchingGolden() {
+        runGoldenFile(
+            "matching.json",
+            mapOf(
+                "intensityLevelOf" runs { c ->
+                    val split = c.input.getValue("split").jsonObject
+                    fun part(k: String) = split.getValue(k).jsonPrimitive.content.toDouble()
+                    encode(intensityLevelOf(PolarizedSeconds(part("easy"), part("moderate"), part("hard"))))
+                },
+                "plannedIntensityLevel" runs { c -> encode(plannedIntensityLevel(c.arg<WorkoutSuggestion>("session"))) },
+                "activityIntensityLevel" runs { c -> encode(activityIntensityLevel(c.activity(), c.profile())) },
+                "coverageRatio" runs { c -> num(coverageRatio(c.arg<WorkoutSuggestion>("session"), c.d("distanceM"), c.d("durationSec"))) },
+                "planSessions" runs { c -> encode(planSessions(c.arg<TrainingPlan>("plan"))) },
+                "matchActivityToSession" runs { c ->
+                    encode(matchActivityToSession(c.activity(), c.arg<List<PlannedSession>>("sessions"), c.profile()))
+                },
+                "matchPlan" runs { c ->
+                    encode(
+                        matchPlan(
+                            c.arg<TrainingPlan>("plan"),
+                            c.arg<List<Activity>>("activities"),
+                            c.arg<List<PlanProgressOverride>>("overrides"),
+                            c.arg("asOf"),
+                            c.arg<MatchPlanOptions>("options")
+                        )
+                    )
+                },
+                "summarizeProgress" runs { c ->
+                    encode(summarizeProgress(c.arg<TrainingPlan>("plan"), c.arg<PlanProgress?>("progress"), c.arg("asOf")))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun replanGolden() {
+        runGoldenFile(
+            "replan.json",
+            mapOf(
+                "replan" runs { c -> replanScenarioView(c.arg<ReplanScenario>("scenario")) },
+                "replanWeekStart" runs { c -> encode(replanWeekStart(c.arg<TrainingPlan>("plan"), c.arg("asOf"))) },
+                "replanEntryOptions" runs { c -> encode(replanEntryOptions(c.arg<List<PlanWeek>>("pastWeeks"))) },
+                "replanProgress" runs { c ->
+                    encode(
+                        replanProgress(
+                            c.arg<TrainingPlan>("plan"),
+                            c.arg<PlanProgress?>("progress"),
+                            c.arg<List<String>>("regenerated").toSet()
+                        )
+                    )
+                },
+                "planDayDate" runs { c ->
+                    encode(planDayDate(c.arg<TrainingPlan>("plan"), c.arg<PlanWeek>("week"), c.arg<PlanDay>("day")))
                 }
             )
         )

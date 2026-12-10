@@ -757,12 +757,16 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
         )
         PlanDay(day, date, listOf(s))
     }
-    return withTotals(
+    return danielsWeekTotals(
         PlanWeek(weekNumber = ctx.weekNumber, phase = danielsToPlanPhase(ctx.phase), focus = "", days = days, danielsPhase = ctx.phase)
     )
 }
 
-private fun withTotals(week: PlanWeek): PlanWeek {
+/**
+ * Recomputes a Daniels week's cached totals: targetTss (0 dp) and targetDistanceKm (1 dp) of its runs (rest, cross
+ * training and the race excluded). Mirrors daniels-plan.ts#danielsWeekTotals.
+ */
+fun danielsWeekTotals(week: PlanWeek): PlanWeek {
     var tss = 0.0
     var m = 0.0
     for (d in week.days) {
@@ -1150,7 +1154,7 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
             startDate = startDate,
             endDate = DateKeys.addDays(startDate, weeks * 7 - 1),
             summary = summary,
-            weeks = planWeeks.map(::withTotals),
+            weeks = planWeeks.map(::danielsWeekTotals),
             kind = if (build) kind else null,
             methodology = PlanMethodology.DANIELS
         ),

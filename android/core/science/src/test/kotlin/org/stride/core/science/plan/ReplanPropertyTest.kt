@@ -1,0 +1,187 @@
+package org.stride.core.science.plan
+
+import kotlin.math.floor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.util.jsRound
+
+/**
+ * Guardrail test for the Kotlin re-plan (PLAN-060, AGENTS.md rule 2): the TS property grid of
+ * packages/core/test/replan.guardrail.test.ts (distance x weeks x weekly km x VDOT x a random asOf inside the plan x
+ * how the past went x with or without the CTL seed, the same seeded mulberry32 sample). Every case asserts that the
+ * history survives, the season keeps its shape, the result validates against the real runs, and no regenerated run
+ * is a single-run spike over the real history.
+ */
+class ReplanPropertyTest {
+    /** mulberry32, as the TS test seeds it. */
+    private class Prng(seed: Int) {
+        private var a = seed
+
+        fun next(): Double {
+            a += 0x6d2b79f5
+            var t = a
+            t = (t xor (t ushr 15)) * (t or 1)
+            t = t xor (t + (t xor (t ushr 7)) * (t or 61))
+            return ((t xor (t ushr 14)).toLong() and 0xffffffffL).toDouble() / 4294967296.0
+        }
+    }
+
+    private val goals: List<ScenarioGoal> = listOf(
+        ScenarioGoal(RaceGoal(distance = RaceDistance.FIVE_K, name = "5k")),
+        ScenarioGoal(RaceGoal(distance = RaceDistance.TEN_K, name = "10k")),
+        ScenarioGoal(RaceGoal(distance = RaceDistance.HALF, name = "half")),
+        ScenarioGoal(RaceGoal(distance = RaceDistance.MARATHON, name = "marathon")),
+        ScenarioGoal(RaceGoal(distance = RaceDistance.CUSTOM, name = "50k", customDistanceM = 50_000.0)),
+        ScenarioGoal(null)
+    )
+
+    private fun grid(): List<ReplanScenario> {
+        val rnd = Prng(604)
+        val out = mutableListOf<ReplanScenario>()
+        for (goal in goals) {
+            for (past in ReplanPast.entries) {
+                repeat(6) {
+                    val weeks = if (goal.isBuild) {
+                        4 + floor(rnd.next() * 13).toInt()
+                    } else {
+                        2 + floor(rnd.next() * (if (goal.race?.distance == RaceDistance.MARATHON) 19 else 17)).toInt()
+                    }
+                    out += ReplanScenario(
+                        goal = goal,
+                        weeks = weeks,
+                        km = listOf(20.0, 35.0, 55.0, 77.0, 100.0)[floor(rnd.next() * 5).toInt()],
+                        vdot = 32.0 + floor(rnd.next() * 36),
+                        asOfDay = floor(rnd.next() * weeks * 7).toInt(),
+                        past = past,
+                        seeded = rnd.next() < 0.5,
+                        todayDone = rnd.next() < 0.3
+                    )
+                }
+            }
+        }
+        return out
+    }
+
+    private fun dayMap(p: TrainingPlan): Map<String, PlanDay> = p.weeks.flatMap { w -> w.days.map { planDayDate(p, w, it) to it } }.toMap()
+
+    @Test
+    fun coversTheGrid() {
+        assertEquals(goals.size * ReplanPast.entries.size * 6, grid().size)
+    }
+
+    @Test
+    fun everyReplannedPlanValidatesAndKeepsItsHistory() {
+        val failures = mutableListOf<String>()
+        var checked = 0
+        grid().forEachIndexed { i, c ->
+            val plan = try {
+                scenarioPlan(c)
+            } catch (_: IllegalArgumentException) {
+                return@forEachIndexed // the builder's own corners: not a re-plan case
+            } catch (_: IllegalStateException) {
+                return@forEachIndexed
+            }
+            try {
+                checkCase(c, plan)
+                checked++
+            } catch (e: AssertionError) {
+                failures += "case $i $c: ${e.message}"
+            } catch (e: ReplanException) {
+                failures += "case $i $c: threw ${e.code} ${e.message}"
+            }
+        }
+        assertTrue(failures.isEmpty(), "${failures.size} re-plan cases failed:\n" + failures.take(10).joinToString("\n"))
+        assertTrue(checked > grid().size / 2, "only $checked cases built a plan")
+    }
+
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // the five TS assertions
+    private fun checkCase(c: ReplanScenario, plan: TrainingPlan) {
+        val lived = livedPlan(c, plan)
+        val asOf = lived.asOf
+        val entries = lived.progress.entries
+        val ranStatuses = setOf(PlanSessionStatus.COMPLETED, PlanSessionStatus.PARTIAL)
+        val ran = entries.filter { it.status in ranStatuses }.map { it.date }.toSet()
+        val realRuns = lived.runs.filter { it.date < asOf }.map { RecentRun(it.date, jsRound(it.distanceM)) }
+
+        val r = replan(plan, lived.progress, scenarioOptions(c, lived))
+
+        // 1. History is unchanged: days before asOf, and completed or partial days of the current week.
+        val now = dayMap(r.plan)
+        for ((date, d) in dayMap(plan)) {
+            if (date < asOf || date in ran) assertEquals(d, now[date], "day $date changed")
+        }
+        // 2. Progress of kept days is unchanged; none on a regenerated day.
+        val regenerated = r.regeneratedDays.toSet()
+        assertEquals(entries.filter { it.date !in regenerated }, r.progress?.entries)
+        assertTrue(ran.none { it in regenerated }, "a run day was regenerated")
+        assertTrue(r.regeneratedDays.all { it >= asOf }, "a past day was regenerated")
+        // 3. Same season.
+        assertEquals(plan.weeks.size, r.plan.weeks.size)
+        assertEquals(plan.startDate, r.plan.startDate)
+        assertEquals(plan.endDate, r.plan.endDate)
+        assertEquals(plan.goal, r.plan.goal)
+        assertEquals(plan.kind, r.plan.kind)
+        assertEquals((plan.revision ?: 1) + 1, r.plan.revision)
+        if (!c.goal.isBuild) {
+            val raceDay = r.plan.weeks.last().days.find { it.date == plan.goal.date }
+            assertTrue(raceDay?.sessions?.any { it.type == WorkoutType.RACE } == true, "no race on race day")
+        }
+        // 4. Valid against the real runs. The one allowance: a kept session's week-relative cap in the current week,
+        // reported as a warning.
+        assertTrue(r.validation.valid, "not valid: ${r.validation.violations}")
+        val v = validatePlan(r.plan, PlanGuardrailContext(recentRuns = realRuns))
+        for (e in v.violations.filter { it.severity == "error" }) {
+            val at = assertNotNull(Regex("""^Week (\d+) day (\d)\b""").find(e.message), e.message)
+            val week = r.plan.weeks[at.groupValues[1].toInt() - 1]
+            val day = week.days.first { it.day == at.groupValues[2].toInt() }
+            assertTrue(planDayDate(r.plan, week, day) !in regenerated, e.message)
+            assertTrue(week.days.any { planDayDate(r.plan, week, it) in regenerated }, e.message)
+            assertTrue(e.rule.startsWith("daniels."), e.message)
+            assertTrue(r.validation.violations.any { it.severity == "warning" && it.message.startsWith(e.message) }, e.message)
+        }
+        // 5. No regenerated run spikes over the real history (missed sessions are rest).
+        val real = r.plan.copy(
+            weeks = r.plan.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        val date = planDayDate(r.plan, w, d)
+                        if (date < asOf && date !in ran) d.copy(sessions = emptyList()) else d
+                    }
+                )
+            }
+        )
+        val spikes = singleRunSpikes(real, LoadGuardrailContext(realRuns)).filter { s ->
+            val week = r.plan.weeks.getOrNull(s.weekNumber - 1)
+            val day = week?.days?.find { it.day == s.day }
+            week != null && day != null && planDayDate(r.plan, week, day) in regenerated
+        }
+        assertEquals(emptyList(), spikes)
+    }
+
+    @Test
+    fun aPlanThatIsOverIsRefused() {
+        val c = ReplanScenario(goals[1], 6, 40.0, 48.0, 43, ReplanPast.DONE, seeded = false, todayDone = false)
+        val lived = livedPlan(c)
+        val e = runCatching { replan(lived.plan, lived.progress, scenarioOptions(c, lived)) }.exceptionOrNull()
+        assertEquals(ReplanErrorCode.PLAN_FINISHED, (e as? ReplanException)?.code)
+    }
+
+    @Test
+    fun theReasonIsTrimmedAndCapped() {
+        val reason = " " + "x".repeat(600)
+        val c = ReplanScenario(goals[1], 8, 40.0, 48.0, 20, ReplanPast.DONE, seeded = false, todayDone = false, reason = reason)
+        val lived = livedPlan(c)
+        val r = replan(lived.plan, lived.progress, scenarioOptions(c, lived))
+        assertEquals(REPLAN_REASON_MAX, r.plan.replanReason?.length)
+        assertEquals(DateKeys.addDays(REPLAN_START, 20), r.plan.replannedFrom)
+    }
+}

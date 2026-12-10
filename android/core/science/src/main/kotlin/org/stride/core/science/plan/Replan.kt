@@ -1,0 +1,604 @@
+package org.stride.core.science.plan
+
+import kotlin.math.max
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import org.stride.core.science.coach.makeSession
+import org.stride.core.science.coach.thresholdFromSession
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.DanielsPhase
+import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanMethodology
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.PlanValidation
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.util.jsRound
+
+/*
+ * Re-plan the rest of a season from the athlete's current state without rewriting the past (PLAN-031). Mirrors
+ * packages/core/src/coach/replan.ts (ported in PLAN-060).
+ *
+ * - Past is immutable: every day before asOf, and every later day with a completed or partial session, is kept as
+ *   is, so its progress entries stay valid. Everything else from the current week on is regenerated.
+ * - Start state from reality: the resolved current VDOT, the weekly km of the last 4 weeks and every run of the
+ *   last 30 days, read by danielsPlanInputs.
+ * - Season continuity: the remaining weeks keep the race date and are rebuilt by buildDanielsPlan over the weeks
+ *   left, so allocateDanielsPhases and the taper run again. Missed load is never moved into later weeks.
+ * - Guardrails: the joined plan passes validatePlan against the real runs, the rebuilt season passes
+ *   validateDanielsPlan, and the remaining weeks pass the single-run spike rule (and, with a CTL seed, the ramp)
+ *   against the real history. Repairs only ever touch regenerated days.
+ *
+ * Pure and deterministic.
+ */
+
+/** Engineering default: bound the validate-and-repair passes over the joined plan. */
+const val REPLAN_REPAIR_PASSES = 4
+
+/** The longest replanReason kept (the schema cap). */
+const val REPLAN_REASON_MAX = 500
+
+private const val ERROR = "error"
+private const val WARNING = "warning"
+private const val RULE_RAMP = "ramp"
+private const val RULE_LONG = "long_run_cap"
+private const val TAPER_RULE_PREFIX = "daniels.taper"
+private const val REALIZED_REST_THRESHOLD_MPS = 3.0
+
+/** Session statuses that make a day history: the athlete ran it. */
+private val RAN = setOf(PlanSessionStatus.COMPLETED, PlanSessionStatus.PARTIAL)
+
+private val RUN_SPORTS = setOf("run", "trail_run", "treadmill_run")
+
+/** A session finding names its day: "Week n day d: ...". */
+private val SESSION_FINDING = Regex("""^Week \d+ day (\d)\b""")
+
+/** Why a re-plan was refused. Mirrors replan.ts#ReplanErrorCode. */
+@Serializable
+enum class ReplanErrorCode {
+    @SerialName("plan-finished")
+    PLAN_FINISHED,
+
+    @SerialName("misaligned")
+    MISALIGNED,
+
+    @SerialName("build-failed")
+    BUILD_FAILED,
+
+    @SerialName("guardrail-failed")
+    GUARDRAIL_FAILED
+}
+
+/** A re-plan that cannot be made; [violations] is set for GUARDRAIL_FAILED. Mirrors replan.ts#ReplanError. */
+class ReplanException(
+    val code: ReplanErrorCode,
+    message: String,
+    val violations: List<GuardrailViolation> = emptyList()
+) : IllegalStateException(message)
+
+/** Mirrors replan.ts#ReplanOptions. */
+data class ReplanOptions(
+    /** The reference instant (ISO or YYYY-MM-DD): days before its date are history. */
+    val asOf: String,
+    /** The athlete's profile (the VDOT fallbacks of danielsPlanInputs). */
+    val profile: AthleteProfile,
+    /** Every real run the athlete has. */
+    val runs: List<PlanHistoryRun>,
+    /** Free-text reason, stored as replanReason. */
+    val reason: String? = null,
+    /** The resolved current VDOT (resolveCurrentVdot, PLAN-003). */
+    val currentVdot: GivenVdot? = null,
+    /** The training-estimate VDOT, for the resolver fallback. */
+    val trainingVdot: Double? = null,
+    /**
+     * The athlete side of the guardrail context. seedCtl/seedAtl must be the fitness on the day before the current
+     * week starts (see [replanWeekStart]); with them the remaining weeks get the CTL ramp cap over the real history.
+     */
+    val athleteContext: AthleteGuardrailContext? = null
+)
+
+/** Mirrors replan.ts#ReplanResult. */
+data class ReplanResult(
+    /** The joined plan: kept history plus the regenerated remainder. */
+    val plan: TrainingPlan,
+    /** The progress for the joined plan: entries of kept days unchanged, regenerated keys dropped. */
+    val progress: PlanProgress?,
+    /** The joined plan's findings plus the rebuilt season's taper findings; findings on kept history are warnings. */
+    val validation: PlanValidation,
+    /** The builder inputs the remainder was built from. */
+    val inputs: DanielsPlanInputs,
+    /** The first day that may have been regenerated (YYYY-MM-DD). */
+    val replannedFrom: String,
+    /** 1-based number of the first week the builder rebuilt. */
+    val fromWeek: Int,
+    /** Dates of the days kept verbatim from the current week on. */
+    val keptDays: List<String>,
+    /** Dates of the regenerated days. */
+    val regeneratedDays: List<String>,
+    /** What the repair passes changed on regenerated days. */
+    val repairs: List<GuardrailViolation>
+)
+
+/** A plan day's date: its own, else the plan start plus its offset. Mirrors replan.ts#planDayDate. */
+fun planDayDate(plan: TrainingPlan, week: PlanWeek, day: PlanDay): String =
+    DateKeys.toDateKey(day.date ?: DateKeys.addDays(plan.startDate, (week.weekNumber - 1) * 7 + day.day - 1))
+
+/** 0-based index of the week holding [date] (negative before the plan, >= weeks after it). */
+private fun weekIndexOf(plan: TrainingPlan, date: String): Int =
+    Math.floorDiv(DateKeys.daysBetween(DateKeys.toDateKey(plan.startDate), date), 7)
+
+/** The first day of the week a re-plan as of [asOf] regenerates from. Mirrors replan.ts#replanWeekStart. */
+fun replanWeekStart(plan: TrainingPlan, asOf: String): String {
+    val idx = max(0, weekIndexOf(plan, DateKeys.toDateKey(asOf)))
+    return DateKeys.addDays(DateKeys.toDateKey(plan.startDate), idx * 7)
+}
+
+/** Session keys with a completed or partial status (the athlete ran them). */
+private fun ranKeys(plan: TrainingPlan, progress: PlanProgress?): Map<String, PlanProgressEntry> {
+    if (progress == null || progress.planId != plan.id) return emptyMap()
+    val out = LinkedHashMap<String, PlanProgressEntry>()
+    for (e in progress.entries) if (e.status in RAN) out[e.key] = e
+    return out
+}
+
+/** True when a day is history: before asOf, or holding a session the athlete ran. */
+private fun isKeptDay(date: String, day: PlanDay, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean =
+    date < asOf || day.sessions.indices.any { sessionKey(date, it) in ran }
+
+/**
+ * Where a re-plan may start in DRF4 ch. 10's phases, from the weeks already behind the athlete: once phase II has
+ * been reached phase I is not repeated, and once phase III has been reached the season goes on from III.
+ * Mirrors replan.ts#replanEntryOptions.
+ */
+fun replanEntryOptions(pastWeeks: List<PlanWeek>): DanielsAllocationOptions {
+    val phases = pastWeeks.mapNotNull { it.danielsPhase }.toSet()
+    return when {
+        DanielsPhase.III in phases || DanielsPhase.IV in phases -> DanielsAllocationOptions(startAtIII = true)
+        DanielsPhase.II in phases -> DanielsAllocationOptions(skipPhaseI = true)
+        else -> DanielsAllocationOptions()
+    }
+}
+
+/**
+ * A day as the athlete actually ran it, for the real-history checks: a run session shrinks to the matched
+ * activity's distance (never grows), a session that was not run becomes rest. Only used for validation.
+ */
+private fun realizedDay(date: String, day: PlanDay, ran: Map<String, PlanProgressEntry>, threshold: Double): PlanDay {
+    val sessions = mutableListOf<WorkoutSuggestion>()
+    day.sessions.forEachIndexed { i, s ->
+        if (s.type == WorkoutType.REST) {
+            sessions += s
+            return@forEachIndexed
+        }
+        val e = ran[sessionKey(date, i)] ?: return@forEachIndexed
+        val planned = s.targetDistanceM ?: 0.0
+        val actual = e.actualDistanceM
+        if (actual == null || planned <= 0 || actual >= planned) {
+            sessions += s
+            return@forEachIndexed
+        }
+        val f = actual / planned
+        sessions += s.copy(
+            targetDistanceM = jsRound(actual),
+            targetDurationSec = s.targetDurationSec?.let { jsRound(it * f) },
+            targetTss = s.targetTss?.let { jsRound(it * f) },
+            steps = null
+        )
+    }
+    if (sessions.isEmpty()) sessions += makeSession(WorkoutType.REST, 0.0, threshold, date = date)
+    return day.copy(sessions = sessions)
+}
+
+/** The day of a week's longest session by duration (rest counts as 0; the first wins ties), as long_run_cap reads it. */
+private fun longestRunDay(week: PlanWeek): PlanDay? {
+    var longestSec: Double? = null
+    var longestDay: PlanDay? = null
+    for (d in week.days) {
+        for (s in d.sessions) {
+            val sec = if (s.type == WorkoutType.REST) 0.0 else (s.targetDurationSec ?: 0.0)
+            if (longestSec == null || sec > longestSec) {
+                longestSec = sec
+                longestDay = d
+            }
+        }
+    }
+    return longestDay
+}
+
+/** Only the violations the real-history checks own: single-run spikes and the CTL ramp. */
+private fun realHistoryErrors(v: PlanValidation, seeded: Boolean): List<GuardrailViolation> = v.violations.filter {
+    it.severity == ERROR && (it.rule == LoadRules.SINGLE_RUN_SPIKE || (seeded && it.rule == RULE_RAMP))
+}
+
+/** One way of re-planning: rebuild from week index `from`, keeping history. */
+private class Attempt(
+    val plan: TrainingPlan,
+    val validation: PlanValidation,
+    val errors: List<GuardrailViolation>,
+    val keptDays: List<String>,
+    val regenerated: Set<String>,
+    val repairs: List<GuardrailViolation>,
+    val inputs: DanielsPlanInputs,
+    /** 1-based number of the first rebuilt week. */
+    val fromWeek: Int,
+    /** Errors left on kept days of later weeks (reported as warnings). */
+    val historyFindings: Int
+) {
+    /** Prefer a clean result, then a valid one. */
+    val rank: Int get() = if (errors.isNotEmpty()) {
+        2
+    } else if (historyFindings > 0) {
+        1
+    } else {
+        0
+    }
+}
+
+/**
+ * Re-plan [plan] as of [opts].asOf: keep the history, rebuild the remaining weeks with the Daniels builder from the
+ * athlete's real state, and validate the result. Throws [ReplanException] when the plan is over, does not end on
+ * its race date, or cannot be made to validate.
+ *
+ * Two attempts, in order: rebuild from the current week, else rebuild from the next week and keep the current
+ * week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
+ */
+fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
+    val asOf = DateKeys.toDateKey(opts.asOf)
+    val weeks = plan.weeks.sortedBy { it.weekNumber }
+    val c = max(0, weekIndexOf(plan, asOf))
+    if (c >= weeks.size) {
+        throw ReplanException(ReplanErrorCode.PLAN_FINISHED, "The plan is over: there are no weeks left to re-plan.")
+    }
+    val first = attemptReplan(plan, weeks, progress, opts, asOf, c, c)
+    var chosen = first
+    if (first.rank > 0) {
+        val second = attemptReplan(plan, weeks, progress, opts, asOf, c, c + 1)
+        if (second.rank < first.rank) chosen = second
+    }
+    if (chosen.errors.isNotEmpty()) {
+        throw ReplanException(
+            ReplanErrorCode.GUARDRAIL_FAILED,
+            "The re-planned weeks do not pass the guardrails:\n" + chosen.errors.joinToString("\n") { "${it.rule}: ${it.message}" },
+            chosen.errors
+        )
+    }
+    return ReplanResult(
+        plan = chosen.plan,
+        progress = replanProgress(chosen.plan, progress, chosen.regenerated),
+        validation = chosen.validation.copy(repaired = chosen.repairs.isNotEmpty()),
+        inputs = chosen.inputs,
+        replannedFrom = chosen.plan.replannedFrom ?: asOf,
+        fromWeek = chosen.fromWeek,
+        keptDays = chosen.keptDays.sorted(),
+        regeneratedDays = chosen.regenerated.sorted(),
+        repairs = chosen.repairs
+    )
+}
+
+/** The rebuilt remainder of a season: [buildAthletePlan] over the weeks from [from]. */
+private fun rebuildRemainder(
+    plan: TrainingPlan,
+    weeks: List<PlanWeek>,
+    opts: ReplanOptions,
+    inputs: DanielsPlanInputs,
+    from: Int
+): TrainingPlan {
+    val remaining = weeks.size - from
+    val fromStart = DateKeys.addDays(DateKeys.toDateKey(plan.startDate), from * 7)
+    val build = plan.kind == PlanKind.BUILD
+    // A build block is at least BUILD_MIN_WEEKS long; a shorter remainder takes the first weeks of one.
+    val buildWeeks = if (build) max(BUILD_MIN_WEEKS, remaining) else remaining
+    if (remaining <= 0) return plan.copy(startDate = fromStart, weeks = emptyList())
+    return try {
+        buildAthletePlan(
+            inputs,
+            AthletePlanParams(
+                goal = plan.goal,
+                startDate = fromStart,
+                weeks = buildWeeks,
+                asOf = plan.createdAt,
+                planId = plan.id,
+                entry = replanEntryOptions(weeks.take(from)),
+                kind = if (build) PlanKind.BUILD else null,
+                athleteContext = opts.athleteContext
+            )
+        ).result.plan
+    } catch (e: IllegalArgumentException) {
+        throw ReplanException(ReplanErrorCode.BUILD_FAILED, "The remaining weeks could not be built: ${e.message}")
+    } catch (e: IllegalStateException) {
+        throw ReplanException(ReplanErrorCode.BUILD_FAILED, "The remaining weeks could not be built: ${e.message}")
+    }
+}
+
+/** The three guardrail views of one re-plan and their actionable errors. */
+private class Check(
+    val whole: List<GuardrailViolation>,
+    val tail: List<GuardrailViolation>,
+    val wholeErrors: List<GuardrailViolation>,
+    val tailErrors: List<GuardrailViolation>,
+    val realErrors: List<GuardrailViolation>
+) {
+    val count: Int get() = wholeErrors.size + tailErrors.size + realErrors.size
+}
+
+@Suppress("CyclomaticComplexMethod", "LongMethod", "LongParameterList") // mirrors the TS function step for step
+private fun attemptReplan(
+    plan: TrainingPlan,
+    weeks: List<PlanWeek>,
+    progress: PlanProgress?,
+    opts: ReplanOptions,
+    asOf: String,
+    c: Int,
+    from: Int
+): Attempt {
+    val start = DateKeys.toDateKey(plan.startDate)
+    val total = weeks.size
+    val remaining = total - from
+    val fromStart = DateKeys.addDays(start, from * 7)
+
+    val inputs = danielsPlanInputs(
+        DanielsPlanInputsParams(
+            profile = opts.profile,
+            runs = opts.runs,
+            asOf = asOf,
+            currentVdot = opts.currentVdot,
+            trainingVdot = opts.trainingVdot
+        )
+    )
+    val rebuilt = rebuildRemainder(plan, weeks, opts, inputs, from)
+    if (DateKeys.toDateKey(rebuilt.startDate) != fromStart) {
+        throw ReplanException(
+            ReplanErrorCode.MISALIGNED,
+            "The plan's weeks do not end on its race date (${plan.goal.date ?: "none"}); make a new plan instead."
+        )
+    }
+
+    val ran = ranKeys(plan, progress)
+    val keptDays = mutableListOf<String>()
+    val regenerated = LinkedHashSet<String>()
+    val newWeeks = rebuilt.weeks.sortedBy { it.weekNumber }
+
+    val joinedWeeks = weeks.mapIndexed { w, old ->
+        when {
+            w < c -> old
+
+            w < from -> {
+                // The current week when rebuilding from the next one: its remaining days stay as planned but are
+                // re-checked (and may be repaired) like new ones.
+                for (d in old.days) {
+                    val date = planDayDate(plan, old, d)
+                    if (isKeptDay(date, d, asOf, ran)) keptDays += date else regenerated += date
+                }
+                old
+            }
+
+            else -> {
+                val fresh = newWeeks[w - from]
+                val byDate = LinkedHashMap<String, PlanDay>()
+                var anyKept = false
+                var anyNew = false
+                for (d in old.days) {
+                    val date = planDayDate(plan, old, d)
+                    if (isKeptDay(date, d, asOf, ran)) {
+                        byDate[date] = d
+                        keptDays += date
+                        anyKept = true
+                    }
+                }
+                for (d in fresh.days) {
+                    val date = planDayDate(rebuilt, fresh, d)
+                    if (date in byDate) continue
+                    byDate[date] = d
+                    regenerated += date
+                    anyNew = true
+                }
+                if (!anyNew) {
+                    old
+                } else {
+                    val days = byDate.entries.sortedBy { it.key }.map { it.value }
+                    val week = fresh.copy(weekNumber = old.weekNumber, days = days)
+                    if (anyKept) danielsWeekTotals(week) else week
+                }
+            }
+        }
+    }
+
+    val reason = opts.reason?.trim()
+    var joined = plan.copy(
+        methodology = PlanMethodology.DANIELS,
+        endDate = DateKeys.addDays(start, total * 7 - 1),
+        summary = if (remaining > 0) rebuilt.summary else plan.summary,
+        revision = (plan.revision ?: 1) + 1,
+        replannedFrom = if (asOf < start) start else asOf,
+        replanReason = reason?.takeIf { it.isNotEmpty() }?.take(REPLAN_REASON_MAX),
+        weeks = joinedWeeks
+    )
+
+    // The real history: every run before asOf (the spike walker keeps its 30 days).
+    val realRuns = opts.runs
+        .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < asOf }
+        .map { RecentRun(DateKeys.toDateKey(it.date), jsRound(it.distanceM)) }
+        .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
+    val athlete = opts.athleteContext
+    // (1) The joined plan as stored, against the real runs: validatePlan's rules.
+    val joinedCtx = PlanGuardrailContext(recentRuns = realRuns, experienceLevel = athlete?.experienceLevel)
+    // (2) The weeks from `from` as stored: the rebuilt season, taper included.
+    val tailCtx = PlanGuardrailContext(recentRuns = realRuns)
+    // (3) The weeks from the current one with past days as actually run: the spike rule and, when seeded, the ramp.
+    val seeded = athlete?.seedCtl != null
+    val viewCtx = PlanGuardrailContext(
+        seedCtl = athlete?.seedCtl,
+        seedAtl = athlete?.seedAtl,
+        experienceLevel = athlete?.experienceLevel,
+        recentRuns = realRuns
+    )
+
+    val builtByDate = HashMap<String, PlanDay>()
+    for (wk in newWeeks) for (d in wk.days) builtByDate[planDayDate(rebuilt, wk, d)] = d
+
+    /**
+     * The weeks from [at] as their own plan. `real`: past days as actually run. Otherwise (`season`): kept days
+     * replaced by the rebuilt plan's own days, i.e. the rebuilt season with its repairs (the taper check).
+     */
+    fun slice(p: TrainingPlan, at: Int, real: Boolean): TrainingPlan {
+        val ws = p.weeks.sortedBy { it.weekNumber }.drop(at)
+        return p.copy(
+            startDate = DateKeys.addDays(start, at * 7),
+            weeks = ws.mapIndexed { i, wk ->
+                val days = wk.days.map { d ->
+                    val date = planDayDate(p, wk, d)
+                    when {
+                        date in regenerated -> d.copy(date = date)
+
+                        !real -> (builtByDate[date] ?: d).copy(date = date)
+
+                        date >= asOf -> d.copy(date = date)
+
+                        else -> {
+                            val threshold = d.sessions.map(::thresholdFromSession).firstOrNull { it > 0 } ?: REALIZED_REST_THRESHOLD_MPS
+                            realizedDay(date, d, ran, threshold).copy(date = date)
+                        }
+                    }
+                }
+                danielsWeekTotals(wk.copy(weekNumber = i + 1, days = days))
+            }
+        )
+    }
+
+    /** Copy the regenerated days of [src] (the joined plan or a slice of it) into `joined`. */
+    fun takeRegenerated(src: TrainingPlan): TrainingPlan {
+        val byDate = HashMap<String, PlanDay>()
+        for (wk in src.weeks) {
+            for (d in wk.days) {
+                val date = planDayDate(src, wk, d)
+                if (date in regenerated) byDate[date] = d
+            }
+        }
+        val current = joined
+        return current.copy(
+            weeks = current.weeks.map { wk ->
+                var changed = false
+                val days = wk.days.map { d ->
+                    val next = byDate[planDayDate(current, wk, d)]
+                    if (next == null) {
+                        d
+                    } else {
+                        val withDate = if (d.date == null) next else next.copy(date = d.date)
+                        if (withDate == d) {
+                            d
+                        } else {
+                            changed = true
+                            withDate
+                        }
+                    }
+                }
+                if (changed) danielsWeekTotals(wk.copy(days = days)) else wk
+            }
+        )
+    }
+
+    /**
+     * True when a finding is about kept history only, which no re-plan can change: anything in a past week, a
+     * session finding on a kept day, or a long-run share whose longest run is on a kept day. [offset] maps a
+     * slice's week numbers back to the joined plan's.
+     */
+    fun onHistory(v: GuardrailViolation, offset: Int): Boolean {
+        val wi = (v.weekNumber ?: return false) - 1 + offset
+        if (wi < c) return true
+        val week = joined.weeks.getOrNull(wi) ?: return false
+        val at = SESSION_FINDING.find(v.message)
+        val day = when {
+            at != null -> week.days.find { it.day == at.groupValues[1].toInt() }
+            v.rule == RULE_LONG -> longestRunDay(week)
+            else -> null
+        }
+        return day != null && planDayDate(joined, week, day) !in regenerated
+    }
+
+    fun actionable(vs: List<GuardrailViolation>, offset: Int) = vs.filter { it.severity == ERROR && !onHistory(it, offset) }
+
+    fun check(): Check {
+        val whole = validatePlan(joined, joinedCtx).violations
+        val tail = validateDanielsPlan(slice(joined, from, real = false), tailCtx).violations
+        val real = realHistoryErrors(validatePlan(slice(joined, c, real = true), viewCtx), seeded)
+        return Check(whole, tail, actionable(whole, 0), actionable(tail, from), actionable(real, c))
+    }
+
+    val repairs = mutableListOf<GuardrailViolation>()
+    var state = check()
+    var pass = 0
+    while (pass++ < REPLAN_REPAIR_PASSES && state.count > 0) {
+        if (state.wholeErrors.isNotEmpty()) {
+            val r = repairPlan(joined, joinedCtx)
+            repairs += r.fixed
+            joined = takeRegenerated(r.plan)
+        }
+        val tail = slice(joined, from, real = false)
+        if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).isNotEmpty()) {
+            val r = repairPlan(tail, tailCtx)
+            repairs += r.fixed
+            joined = takeRegenerated(r.plan)
+        }
+        // The real view only owns spikes and the seeded ramp, so only those are repaired there: its realized week
+        // is light by design (missed days are rest), and the week-shape repairs would shrink the rest of it.
+        val view = slice(joined, c, real = true)
+        val real = actionable(realHistoryErrors(validatePlan(view, viewCtx), seeded), c)
+        if (real.any { it.rule == LoadRules.SINGLE_RUN_SPIKE }) {
+            val r = repairDanielsLoad(view, viewCtx.load)
+            repairs += r.fixed
+            joined = takeRegenerated(r.plan)
+        } else if (real.isNotEmpty()) {
+            val r = repairPlan(view, viewCtx)
+            repairs += r.fixed
+            joined = takeRegenerated(r.plan)
+        }
+        state = check()
+    }
+    val errors = (state.wholeErrors + state.tailErrors + state.realErrors).distinctBy { "${it.rule}|${it.message}" }
+
+    // The reported validation: the joined plan's findings plus the rebuilt season's taper; findings on kept history
+    // are kept as warnings.
+    fun asReported(v: GuardrailViolation, offset: Int): GuardrailViolation =
+        if (v.severity == ERROR && onHistory(v, offset)) {
+            v.copy(severity = WARNING, message = "${v.message} (kept history, not re-planned)")
+        } else {
+            v
+        }
+    val validation = PlanValidation(
+        valid = errors.isEmpty(),
+        violations = state.whole.map { asReported(it, 0) } +
+            state.tail.filter { it.rule.startsWith(TAPER_RULE_PREFIX) }.map { asReported(it, from) },
+        repaired = false
+    )
+    return Attempt(
+        plan = joined,
+        validation = validation,
+        errors = errors,
+        keptDays = keptDays,
+        regenerated = regenerated,
+        repairs = repairs,
+        inputs = inputs,
+        fromWeek = from + 1,
+        historyFindings = state.whole.count { it.severity == ERROR && (it.weekNumber ?: 0) > c && onHistory(it, 0) }
+    )
+}
+
+/**
+ * The progress of a re-planned plan: entries and overrides of kept days stay as they are; those keyed to a
+ * regenerated day are dropped (they described a session that no longer exists). Mirrors replan.ts#replanProgress.
+ */
+fun replanProgress(plan: TrainingPlan, progress: PlanProgress?, regenerated: Set<String>): PlanProgress? {
+    if (progress == null || progress.planId != plan.id) return progress
+    fun keep(key: String) = key.take(10) !in regenerated
+    return progress.copy(
+        entries = progress.entries.filter { keep(it.key) },
+        overrides = progress.overrides.filter { keep(it.key) }
+    )
+}
