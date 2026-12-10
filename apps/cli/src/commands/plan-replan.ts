@@ -18,7 +18,7 @@ function refusal(r: ReplanViewError): string {
   return `Re-plan refused: ${r.message}`;
 }
 
-function printReplan(view: ReplanView, saved: boolean): void {
+function printReplan(view: ReplanView, saved: boolean, asOf: string): void {
   const r = view.replan;
   if (saved) success(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); saved.`);
   else info(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); demo, not saved.`);
@@ -26,7 +26,8 @@ function printReplan(view: ReplanView, saved: boolean): void {
     `  Kept ${r.keptDays.length} day(s) from this week on as history; rebuilt ${r.regeneratedDays.length} day(s) from week ${r.fromWeek} at VDOT ${r.vdot} (${r.vdotSource}) and ${r.recentWeeklyKm} km/week (measured ${r.measuredWeeklyKm}).`,
   );
   if (r.reason) dim(`  Reason: ${r.reason}`);
-  printPlan(view.plan, view.validation);
+  // PLAN-046: "this week" and the plan summary follow the reference clock.
+  printPlan(view.plan, view.validation, { asOf });
   if (saved) dim('\n  Undo with `stride plan --undo-replan`.');
 }
 
@@ -64,7 +65,7 @@ export async function planReplanCommand(opts: {
     console.log(JSON.stringify({ saved, demo: Boolean(opts.demo), ...result }, null, 2));
     return;
   }
-  printReplan(result, saved);
+  printReplan(result, saved, nowIso);
 }
 
 /** `stride plan --undo-replan [--json]`: restore the plan the last re-plan replaced. */

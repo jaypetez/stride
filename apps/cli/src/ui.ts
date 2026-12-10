@@ -1,11 +1,34 @@
-import { formatPace } from '@stride/core';
+import {
+  DANIELS_PHASE_NAME,
+  describeSteps,
+  formatPace,
+  formatPlanKm,
+  GLYPH_TEXT_COLS,
+  glyphText,
+  PACES_DOCS_URL,
+  paceLadder,
+  planA11ySummary,
+  planDisplayUnits,
+  planHeaderPlate,
+  planVdot,
+  qualityLetter,
+  seasonStrip,
+  seasonStripText,
+  sessionDateKey,
+  sessionPaceText,
+  sessionTotalsText,
+  shortDayLabel,
+  workoutGlyph,
+} from '@stride/core';
 import type {
   Activity,
   ActivityMetrics,
+  PlanProgress,
   PlanValidation,
   Readiness,
   RhrTrend,
   TrainingPlan,
+  Units,
   WorkoutSuggestion,
 } from '@stride/schemas';
 import pc from 'picocolors';
@@ -128,23 +151,159 @@ export function printWorkout(w: WorkoutSuggestion): void {
   console.log(pc.dim(`\n  Why: ${w.rationale}`));
 }
 
-export function printPlan(plan: TrainingPlan, validation: PlanValidation): void {
+/** PLAN-046: what `printPlan` shows beyond the plan itself. */
+export interface PrintPlanOptions {
+  /** Distances and paces; defaults to the plan's own units. */
+  units?: Units;
+  /** Show only this week (1-based `weekNumber`). */
+  week?: number;
+  /** The reference clock (today); defaults to the plan's `createdAt`. */
+  asOf?: string;
+  /** Plan progress, for the season strip's "done" row. */
+  progress?: PlanProgress;
+  /** The VDOT provenance plate (`pacesProvenance(...).plate`), for the header. */
+  vdotPlate?: readonly string[] | null;
+}
+
+/** Zone colours from the CLI palette; the letter is always printed too. */
+const ZONE_COLOR: Record<string, (s: string) => string> = {
+  E: pc.green,
+  M: pc.cyan,
+  T: pc.yellow,
+  I: pc.magenta,
+  R: pc.red,
+};
+const zoneColor = (letter: string) => ZONE_COLOR[letter] ?? ((s: string) => s);
+
+/** A session's one-letter tag: its quality letter, else its label, else `·`. */
+function sessionLetter(s: WorkoutSuggestion): string {
+  if (s.type === 'rest') return '·';
+  if (s.type === 'race') return '⚑';
+  return qualityLetter(s) ?? s.label ?? '·';
+}
+
+const LABEL_WIDTH = 9;
+const STRIP_CELL = 4;
+const cell = (text: string) => text.padEnd(STRIP_CELL);
+/** A strip cell whose text is coloured; the padding stays outside the colour codes. */
+const colourCell = (text: string, colour: (s: string) => string) =>
+  `${colour(text)}${' '.repeat(Math.max(1, STRIP_CELL - [...text].length))}`;
+
+/** The season strip (PLAN-040 `seasonStrip`): phases, planned and done bars, quality letters. */
+function printSeasonStrip(plan: TrainingPlan, opts: PrintPlanOptions, asOf: string): void {
+  const weeks = seasonStripText(seasonStrip(plan, opts.progress, asOf));
+  if (weeks.length === 0) return;
+  const row = (label: string, cells: string[]) =>
+    console.log(`  ${pc.dim(label.padEnd(LABEL_WIDTH))}${cells.join('').trimEnd()}`);
+  if (weeks.some((w) => w.phaseLabel !== ''))
+    row(
+      'Phase',
+      weeks.map((w) => cell(w.phaseLabel)),
+    );
+  row(
+    'Planned',
+    weeks.map((w) => colourCell(w.planned, pc.cyan)),
+  );
+  row(
+    'Done',
+    weeks.map((w) => colourCell(w.done, pc.green)),
+  );
+  row(
+    'Quality',
+    weeks.map((w) =>
+      colourCell(w.qualityLetters, (t) => [...t].map((l) => zoneColor(l)(l)).join('')),
+    ),
+  );
+  row(
+    'Week',
+    weeks.map((w) => cell(`${w.weekNumber}${w.isRaceWeek ? '⚑' : w.isToday ? '▲' : ''}`)),
+  );
+  console.log(
+    pc.dim(`  ${''.padEnd(LABEL_WIDTH)}▲ this week · ⚑ race week · letters: quality sessions`),
+  );
+}
+
+/** The five Daniels paces at the plan's VDOT (PLAN-040 `paceLadder`), one line. */
+function printPaces(vdot: number, units: Units): void {
+  const ladder = paceLadder(vdot, units);
+  const lanes = ladder.lanes.map((l) => `${zoneColor(l.zone)(l.zone)} ${l.label}`).join(' · ');
+  console.log(`  Paces at VDOT ${ladder.vdot.toFixed(1)}: ${lanes} ${ladder.unit}`);
+  console.log(pc.dim(`  Why this pace? ${PACES_DOCS_URL}`));
+}
+
+/** Width of the day label, glyph and letter columns, so detail lines line up under the title. */
+const DAY_WIDTH = 9;
+const DETAIL_INDENT = ' '.repeat(2 + DAY_WIDTH + 2 + GLYPH_TEXT_COLS + 2 + 1 + 2);
+
+/**
+ * Print a plan (PLAN-046): the header plate, the accessible summary, the
+ * season strip, the pace ladder, then per week one row per day with a text
+ * glyph of the session's shape, its letter, title and totals, then its step
+ * text and pace ranges. Every number comes from core's view models and
+ * formatters; this only lays text out. A legacy plan (no steps, no VDOT)
+ * prints without glyphs, step text or the pace ladder.
+ */
+export function printPlan(
+  plan: TrainingPlan,
+  validation: PlanValidation,
+  opts: PrintPlanOptions = {},
+): void {
+  const units = opts.units ?? planDisplayUnits(plan);
+  const asOf = opts.asOf ?? plan.createdAt;
+  const vdot = planVdot(plan);
   heading(
     plan.kind === 'build'
       ? `${plan.weeks.length}-week fitness build (no race)`
       : `${plan.weeks.length}-week plan → ${plan.goal.name ?? plan.goal.distance}`,
   );
-  if (plan.summary) console.log(`  ${plan.summary}\n`);
-  for (const week of plan.weeks) {
-    const tag = pc.bold(`Week ${week.weekNumber}`);
+  const plate = planHeaderPlate(plan, { vdotPlate: opts.vdotPlate, vdot });
+  console.log(`  ${plate.map((p) => pc.bold(p)).join(pc.dim(' │ '))}`);
+  console.log(pc.dim(`  ${planA11ySummary(plan, opts.progress, asOf, units)}`));
+  if (plan.summary) console.log(`\n  ${plan.summary}`);
+  console.log('');
+  printSeasonStrip(plan, opts, asOf);
+  if (vdot !== null) {
+    console.log('');
+    printPaces(vdot, units);
+  }
+  const weeks =
+    opts.week === undefined ? plan.weeks : plan.weeks.filter((w) => w.weekNumber === opts.week);
+  for (const week of weeks) {
+    const phase = week.danielsPhase
+      ? `Phase ${week.danielsPhase} (${DANIELS_PHASE_NAME[week.danielsPhase]})`
+      : week.phase;
+    const volume = [
+      week.targetDistanceKm !== undefined ? `~${formatPlanKm(week.targetDistanceKm, units)}` : null,
+      week.targetTss !== undefined ? `~${week.targetTss} TSS` : null,
+    ].filter((x): x is string => x !== null);
     console.log(
-      `  ${tag} ${pc.magenta(`[${week.phase}]`)} ~${week.targetTss} TSS · ~${week.targetDistanceKm} km`,
+      `\n  ${pc.bold(`Week ${week.weekNumber}`)} ${pc.magenta(`[${phase}]`)}${
+        volume.length > 0 ? ` ${volume.join(' · ')}` : ''
+      }`,
     );
-    const sessions = week.days
-      .flatMap((d) => d.sessions)
-      .filter((s) => s.type !== 'rest')
-      .map((s) => s.title.replace(/\s*\(.*\)$/, ''));
-    console.log(pc.dim(`     ${sessions.join(' · ')}`));
+    for (const day of [...week.days].sort((a, b) => a.day - b.day)) {
+      for (const s of day.sessions) {
+        const date = shortDayLabel(sessionDateKey(plan, week, day, s)).padEnd(DAY_WIDTH);
+        const glyph = glyphText(workoutGlyph(s.steps)) ?? ' '.repeat(GLYPH_TEXT_COLS);
+        const letter = sessionLetter(s);
+        if (s.type === 'rest') {
+          console.log(pc.dim(`  ${date}  ${glyph}  ${letter}  ${s.title}`));
+          continue;
+        }
+        const color = zoneColor(letter);
+        const totals = sessionTotalsText(s, units);
+        console.log(
+          `  ${date}  ${color(glyph)}  ${color(letter)}  ${pc.bold(s.title)}${
+            totals ? pc.dim(` · ${totals}`) : ''
+          }`,
+        );
+        if (s.steps && s.steps.length > 0) {
+          console.log(pc.dim(`${DETAIL_INDENT}${describeSteps(s.steps, units)}`));
+        }
+        const paces = sessionPaceText(s, units);
+        if (paces) console.log(pc.dim(`${DETAIL_INDENT}${paces}`));
+      }
+    }
   }
   if (validation.violations.length > 0) {
     console.log('');

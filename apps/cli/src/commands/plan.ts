@@ -17,6 +17,7 @@ import {
   PLAN_RACE_CHOICES,
   type PlanGoalAssessment,
   type PlanGoalErrorCode,
+  pacesProvenance,
   parseRaceTime,
   planToIcs,
   resolvePlanGoal,
@@ -30,9 +31,19 @@ import {
   type PlanPreferencesInput,
   type RaceDistance,
   type RaceGoal as RaceGoalType,
+  type Units,
 } from '@stride/schemas';
 import { coachDeps, getProfile, loadApp, refNowIso } from '../app';
-import { dim, errorMsg, printDisclaimer, printFlags, printPlan, success, warn } from '../ui';
+import {
+  dim,
+  errorMsg,
+  type PrintPlanOptions,
+  printDisclaimer,
+  printFlags,
+  printPlan,
+  success,
+  warn,
+} from '../ui';
 
 /** PLAN-025: goal-resolution errors in the CLI's own flag names. */
 const CLI_GOAL_ERRORS: Record<PlanGoalErrorCode, string> = {
@@ -88,8 +99,22 @@ export async function planCommand(opts: {
   note?: string;
   /** RACE-025: also write the plan as an iCalendar (.ics) file to this path. */
   ics?: string;
+  /** PLAN-046: print only this week of the plan (1-based). */
+  week?: string;
+  /** PLAN-046: distances and paces in miles (printed plan and calendar). */
+  miles?: boolean;
 }): Promise<void> {
   const app = loadApp();
+
+  let weekFilter: number | undefined;
+  if (opts.week !== undefined) {
+    const n = Number(opts.week);
+    if (!Number.isInteger(n) || n < 1) {
+      errorMsg(`Invalid --week "${opts.week}"; expected a week number (1, 2, ...).`);
+      return;
+    }
+    weekFilter = n;
+  }
 
   // Validate user-supplied dates BEFORE planning: garbage would otherwise
   // become NaN-NaN-NaN dates in a persisted plan.
@@ -227,11 +252,24 @@ export async function planCommand(opts: {
     deps: coachDeps(app),
   });
 
+  // PLAN-046: the printed view's units, clock and VDOT provenance plate.
+  const units: Units | undefined = opts.miles ? 'imperial' : undefined;
+  const printOpts: PrintPlanOptions = {
+    units,
+    week: weekFilter,
+    asOf: asOfDate,
+    vdotPlate: pacesProvenance(currentVdot)?.plate ?? null,
+  };
+
   // A plan that still breaks a guardrail after repair is never saved.
   if (!validation.valid) {
     if (opts.json) console.log(JSON.stringify({ validation, disclaimer, flags }, null, 2));
-    else printPlan(plan, validation);
+    else printPlan(plan, validation, printOpts);
     errorMsg('Plan failed guardrail validation after repair; it was not saved.');
+    return;
+  }
+  if (weekFilter !== undefined && !plan.weeks.some((w) => w.weekNumber === weekFilter)) {
+    errorMsg(`Invalid --week "${opts.week}"; this plan has weeks 1-${plan.weeks.length}.`);
     return;
   }
 
@@ -245,7 +283,7 @@ export async function planCommand(opts: {
   let icsPath: string | undefined;
   if (opts.ics !== undefined) {
     icsPath = path.resolve(opts.ics);
-    await writeFile(icsPath, planToIcs(plan, { now: asOfDate }), 'utf8');
+    await writeFile(icsPath, planToIcs(plan, { now: asOfDate, units }), 'utf8');
   }
 
   if (opts.json) {
@@ -271,7 +309,7 @@ export async function planCommand(opts: {
         : '  Not enough recent runs — starting from a gentle default.',
     );
   }
-  printPlan(plan, validation);
+  printPlan(plan, validation, printOpts);
   printDisclaimer(disclaimer);
   if (!app.llm) dim('\n  (Set ANTHROPIC_API_KEY for an LLM-written plan overview.)');
 }

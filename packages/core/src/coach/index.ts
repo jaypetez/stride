@@ -15,6 +15,7 @@ export * from './matching';
 export * from './paces';
 export * from './plan-facts';
 export * from './plan-inputs';
+export * from './plan-text';
 export * from './plan-view';
 export * from './plan-visuals';
 export * from './planner';

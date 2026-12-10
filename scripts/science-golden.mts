@@ -47,6 +47,7 @@ import {
   weekZoneTimeSec,
 } from '../packages/core/src/coach/guardrail-daniels.ts';
 import { validateDanielsTaper, validateTaper } from '../packages/core/src/coach/guardrail-taper.ts';
+import { describeIcsSession, planToIcs } from '../packages/core/src/coach/ics.ts';
 import {
   marathon2QWeek,
   marathonBaseWeeks,
@@ -64,6 +65,15 @@ import {
   summarizeProgress,
 } from '../packages/core/src/coach/matching.ts';
 import { buildAthletePlan, danielsPlanInputs } from '../packages/core/src/coach/plan-inputs.ts';
+import {
+  glyphText,
+  planHeaderPlate,
+  sessionPaceText,
+  sessionStepLines,
+  sessionSummaryText,
+  shortDayLabel,
+  stripBar,
+} from '../packages/core/src/coach/plan-text.ts';
 import {
   paceLadder,
   planA11ySummary,
@@ -3802,6 +3812,183 @@ function danielsPacesFile(): GoldenFile {
 }
 
 // ---------------------------------------------------------------------------
+// plan-text.json (PLAN-046)
+// ---------------------------------------------------------------------------
+
+function planTextFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const E = { fastSecPerKm: 304, slowSecPerKm: 343 };
+  const I = { fastSecPerKm: 241, slowSecPerKm: 241 };
+  const intervals: WorkoutStep[] = [
+    { kind: 'warmup', intensity: 'E', durationSec: 600, paceRange: E },
+    {
+      repeat: 5,
+      steps: [
+        { kind: 'work', intensity: 'I', distanceM: 1000, paceRange: I },
+        { kind: 'recovery', intensity: 'jog', durationSec: 180, paceRange: E },
+      ],
+    },
+    { kind: 'recovery', intensity: 'jog', distanceM: 400, paceRange: E },
+    { kind: 'cooldown', intensity: 'E', durationSec: 600, paceRange: E },
+  ];
+  const strides: WorkoutStep[] = [
+    { kind: 'steady', intensity: 'E', durationSec: 3000, paceRange: E },
+    { repeat: 6, steps: [{ kind: 'work', intensity: 'R', durationSec: 20 }] },
+  ];
+  for (const units of ['metric', 'imperial'] as const) {
+    run(cases, `intervals, ${units}`, 'sessionStepLines', { steps: intervals, units }, (i) =>
+      sessionStepLines(i.steps as WorkoutStep[], i.units),
+    );
+  }
+  run(
+    cases,
+    'no pace ranges',
+    'sessionStepLines',
+    { steps: strides.slice(1), units: 'metric' as Units },
+    (i) => sessionStepLines(i.steps as WorkoutStep[], i.units),
+  );
+
+  const structured = withSteps(
+    {
+      type: 'interval',
+      label: 'I',
+      title: '5 × 1 km I',
+      description: '10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E',
+      rationale: 'Intervals raise VO2max.',
+      vdot: 48.4,
+      source: 'DRF4 Table 4.3 A1',
+      targetTss: 62,
+    },
+    intervals,
+  );
+  const easy: WorkoutSuggestion = {
+    type: 'easy',
+    label: 'E',
+    title: 'Easy run (45 min)',
+    description: '45 min at a conversational, aerobic pace.',
+    rationale: 'Most volume should be easy.',
+    targetDistanceM: 7800,
+    targetDurationSec: 2700,
+    targetPaceSecPerKm: 349,
+    targetHrZone: 2,
+    targetTss: 35,
+    vdot: 48.4,
+  };
+  for (const units of ['metric', 'imperial'] as const) {
+    for (const [name, s] of [
+      ['structured', structured],
+      ['easy, no steps', easy],
+    ] as const) {
+      run(cases, `${name}, ${units}`, 'sessionPaceText', { session: s, units }, (i) =>
+        sessionPaceText(i.session as WorkoutSuggestion, i.units),
+      );
+      run(cases, `${name}, ${units}`, 'sessionSummaryText', { session: s, units }, (i) =>
+        sessionSummaryText(i.session as WorkoutSuggestion, i.units),
+      );
+    }
+  }
+  for (const [name, steps] of [
+    ['intervals', intervals],
+    ['easy + strides', strides],
+  ] as const) {
+    run(cases, name, 'glyphText', { steps, cols: 12 }, (i) =>
+      glyphText(workoutGlyph(i.steps as WorkoutStep[]), i.cols),
+    );
+  }
+  for (const [km, maxKm] of [
+    [0, 50],
+    [0.1, 50],
+    [25, 50],
+    [43.7, 50],
+    [50, 50],
+  ]) {
+    run(cases, `${km} of ${maxKm} km`, 'stripBar', { km, maxKm }, (i) => stripBar(i.km, i.maxKm));
+  }
+  run(cases, 'a Thursday', 'shortDayLabel', { dateKey: '2026-07-30' }, (i) =>
+    shortDayLabel(i.dateKey),
+  );
+
+  const week: PlanWeek = {
+    weekNumber: 1,
+    phase: 'build',
+    danielsPhase: 'II',
+    focus: 'Phase II, early quality',
+    targetDistanceKm: 18.4,
+    days: [
+      {
+        day: 1,
+        date: '2027-01-04',
+        sessions: [
+          {
+            type: 'rest',
+            title: 'Rest day',
+            description: 'Full rest.',
+            rationale: 'Recovery.',
+            targetDurationSec: 0,
+          },
+        ],
+      },
+      { day: 2, date: '2027-01-05', sessions: [structured] },
+      { day: 3, date: '2027-01-06', sessions: [easy] },
+    ],
+  };
+  const plan: TrainingPlan = {
+    id: 'golden-plan',
+    createdAt: '2027-01-01T08:00:00.000Z',
+    methodology: 'daniels',
+    goal: { distance: '10k', name: 'Golden 10k', date: '2027-01-10', goalTimeSec: 2520 },
+    startDate: '2027-01-04',
+    endDate: '2027-01-10',
+    weeks: [week],
+  };
+  run(
+    cases,
+    'structured session, metric',
+    'describeIcsSession',
+    { session: structured, week, units: 'metric' as Units },
+    (i) => describeIcsSession(i.session as WorkoutSuggestion, i.week as PlanWeek, i.units),
+  );
+  run(
+    cases,
+    'one Daniels week, metric',
+    'planToIcs',
+    { plan, opts: { now: '2027-01-02T03:04:05Z', tz: 'Europe/Oslo' } },
+    (i) => planToIcs(i.plan as TrainingPlan, i.opts),
+  );
+  run(
+    cases,
+    'one Daniels week, imperial',
+    'planToIcs',
+    { plan, opts: { now: '2027-01-02T03:04:05Z', units: 'imperial' } },
+    (i) => planToIcs(i.plan as TrainingPlan, i.opts as { now: string; units: 'imperial' }),
+  );
+  run(cases, 'race plan with a goal time', 'planHeaderPlate', { plan, opts: { vdot: 48.4 } }, (i) =>
+    planHeaderPlate(i.plan as TrainingPlan, i.opts),
+  );
+
+  return {
+    file: 'plan-text.json',
+    description:
+      'Plan text shared by the CLI and the iCalendar export: step lines with pace ranges, session paces and titles, text glyphs, strip bars, the header plate, ICS event descriptions and a whole VCALENDAR (PLAN-046; not ported to Kotlin yet).',
+    functions: {
+      sessionStepLines: 'packages/core/src/coach/plan-text.ts',
+      sessionPaceText: 'packages/core/src/coach/plan-text.ts',
+      sessionSummaryText: 'packages/core/src/coach/plan-text.ts',
+      glyphText: 'packages/core/src/coach/plan-text.ts (of workoutGlyph)',
+      stripBar: 'packages/core/src/coach/plan-text.ts',
+      shortDayLabel: 'packages/core/src/coach/plan-text.ts',
+      planHeaderPlate: 'packages/core/src/coach/plan-text.ts',
+      describeIcsSession: 'packages/core/src/coach/ics.ts',
+      planToIcs: 'packages/core/src/coach/ics.ts',
+    },
+    notes: [
+      'planToIcs output is the exact file bytes: CRLF line endings, 75-octet folding (between UTF-8 code points), RFC 5545 TEXT escaping.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // steps.json (PLAN-010)
 // ---------------------------------------------------------------------------
 
@@ -6301,6 +6488,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     danielsGuardrailFile(),
     marathonFile(),
     planVisualsFile(),
+    planTextFile(),
     taperFile(),
     vdotHistoryFile(),
     weekTemplateFile(),
