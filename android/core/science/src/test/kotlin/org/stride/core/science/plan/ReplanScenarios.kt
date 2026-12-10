@@ -93,7 +93,8 @@ data class ReplanScenario(
     val past: ReplanPast,
     val seeded: Boolean,
     val todayDone: Boolean,
-    val reason: String? = null
+    val reason: String? = null,
+    val gap: ReplanGap? = null
 )
 
 /** A scenario's plan, progress, runs and asOf. */
@@ -188,5 +189,6 @@ fun scenarioOptions(c: ReplanScenario, lived: LivedPlan): ReplanOptions = Replan
     runs = lived.runs,
     reason = c.reason,
     currentVdot = lived.vdot,
-    athleteContext = if (c.seeded) AthleteGuardrailContext(c.km * 0.9, c.km, ExperienceLevel.INTERMEDIATE) else null
+    athleteContext = if (c.seeded) AthleteGuardrailContext(c.km * 0.9, c.km, ExperienceLevel.INTERMEDIATE) else null,
+    gap = c.gap
 )

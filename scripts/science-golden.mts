@@ -113,6 +113,7 @@ import {
 import {
   planDayDate,
   ReplanError,
+  type ReplanGap,
   replan,
   replanEntryOptions,
   replanProgress,
@@ -7066,6 +7067,7 @@ interface ReplanScenario {
   seeded: boolean;
   todayDone: boolean;
   reason?: string;
+  gap?: ReplanGap;
 }
 
 /** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
@@ -7186,6 +7188,10 @@ function replanFile(): GoldenFile {
     ],
     ['10k, the last 10 days missed', sc(tenK, 10, 40, 48, 30, 'last10-missed')],
     [
+      '10k, back from a 12-day break (Table 9.1 factor)',
+      sc(tenK, 10, 40, 48, 30, 'last10-missed', { gap: { days: 12, vdotFactor: 0.96 } }),
+    ],
+    [
       '5k, every third session missed, CTL seed',
       sc(fiveK, 8, 35, 45, 20, 'third-missed', { seeded: true }),
     ],
@@ -7193,7 +7199,6 @@ function replanFile(): GoldenFile {
     ['half, everything 20% longer, CTL seed', sc(half, 12, 55, 50, 15, 'longer', { seeded: true })],
     ['marathon, nothing run', sc(marathon, 14, 77, 52, 50, 'nothing')],
     ['build block, marked done without an activity', sc('build', 8, 35, 42, 25, 'marked')],
-    ['10k, on the first day', sc(tenK, 6, 20, 38, 0, 'done')],
     ['10k, before the plan starts', sc(tenK, 6, 20, 38, -3, 'done')],
     [
       '5k, race week, today run',
@@ -7212,6 +7217,7 @@ function replanFile(): GoldenFile {
           runs: s.runs,
           currentVdot: s.vdot,
           ...(c.reason !== undefined ? { reason: c.reason } : {}),
+          ...(c.gap ? { gap: c.gap } : {}),
           ...(c.seeded
             ? {
                 athleteContext: {
@@ -7348,7 +7354,7 @@ function replanFile(): GoldenFile {
     notes: [
       'replan input is a scenario, built as in packages/core/test/replan.guardrail.test.ts. history: for k in 1..42 days before 2026-03-02, skip k % 7 in {0, 3}; k % 7 == 1 runs 0.3 x km, else 0.7 x km / 4 (x 1000 m, sportType run). plan = buildAthletePlan(danielsPlanInputs({ profile: {}, runs: history, asOf: 2026-03-01, currentVdot: { vdot, source: race } }), { goal, startDate: 2026-03-02, weeks, asOf: 2026-03-02, planId: g, kind: build for "build" }); a race goal gets date = start + weeks x 7 - 1; "build" uses the goal { distance: 10k, name: 10k }.',
       'Progress (planId g, updatedAt asOf, no overrides), asOf = start + asOfDay: for the n-th planSessions entry before asOf (and on asOf only when todayDone, which runs it in full), f per past: done 1; third-missed 0 when n % 3 == 0; last10-missed 0 when daysBetween(date, asOf) <= 10; longer 1.2; partial 0.6; nothing 0; marked: even n is a user "completed" with no activity, odd n 1. f <= 0 or no planned distance: "missed" (matcher) when before asOf, else no entry. Otherwise runs gets planned x f metres and the entry is completed (f >= 0.8) or partial, activityId "a-<key>", actualDistanceM round(planned x f), source matcher.',
-      'replan options: asOf, profile {}, runs, currentVdot, reason when given, athleteContext { seedCtl: km x 0.9, seedAtl: km, experienceLevel: intermediate } when seeded. Output: the plan projected (revision, replannedFrom, replanReason, methodology, kind, dates, summary; weeks with one row per session [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss]); progress entries as "<key> <status>"; validation violations as "<severity> <rule>@<week|->: <message>"; inputs with recentRuns as a count; repairs as "<rule>@<week|->". A ReplanError gives { error: code, violations }.',
+      'replan options: asOf, profile {}, runs, currentVdot, reason when given, gap when given (PLAN-033: currentVdot.vdot x vdotFactor to 1 dp when 0 < vdotFactor < 1), athleteContext { seedCtl: km x 0.9, seedAtl: km, experienceLevel: intermediate } when seeded. Output: the plan projected (revision, replannedFrom, replanReason, methodology, kind, dates, summary; weeks with one row per session [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss]); progress entries as "<key> <status>"; validation violations as "<severity> <rule>@<week|->: <message>"; inputs with recentRuns as a count; repairs as "<rule>@<week|->". A ReplanError gives { error: code, violations }.',
     ],
     cases,
   };

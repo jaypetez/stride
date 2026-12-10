@@ -13,6 +13,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.vdot.VdotSource
 
 /**
  * Guardrail test for the Kotlin re-plan (PLAN-060, AGENTS.md rule 2): the TS property grid of
@@ -173,6 +174,16 @@ class ReplanPropertyTest {
         val lived = livedPlan(c)
         val e = runCatching { replan(lived.plan, lived.progress, scenarioOptions(c, lived)) }.exceptionOrNull()
         assertEquals(ReplanErrorCode.PLAN_FINISHED, (e as? ReplanException)?.code)
+    }
+
+    @Test
+    fun aBreakScalesTheCurrentVdotOnlyWithAFactorBelowOne() {
+        val v = GivenVdot(48.0, VdotSource.RACE)
+        assertEquals(46.1, gapVdot(v, ReplanGap(12, 0.96))?.vdot)
+        assertEquals(v, gapVdot(v, ReplanGap(3, 1.0)))
+        assertEquals(v, gapVdot(v, ReplanGap(3, 0.0)))
+        assertEquals(v, gapVdot(v, null))
+        assertEquals(null, gapVdot(null, ReplanGap(12, 0.96)))
     }
 
     @Test

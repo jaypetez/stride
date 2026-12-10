@@ -21,6 +21,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.util.toFixed
 
 /*
  * Re-plan the rest of a season from the athlete's current state without rewriting the past (PLAN-031). Mirrors
@@ -101,8 +102,29 @@ data class ReplanOptions(
      * The athlete side of the guardrail context. seedCtl/seedAtl must be the fitness on the day before the current
      * week starts (see [replanWeekStart]); with them the remaining weeks get the CTL ramp cap over the real history.
      */
-    val athleteContext: AthleteGuardrailContext? = null
+    val athleteContext: AthleteGuardrailContext? = null,
+    /**
+     * PLAN-033: a break the athlete is returning from. Its vdotFactor (DRF4 Table 9.1) multiplies [currentVdot] before
+     * the rest is rebuilt; pass 1 when the resolver already applied it.
+     */
+    val gap: ReplanGap? = null
 )
+
+/** A training break a re-plan starts from (PLAN-033). Mirrors replan.ts#ReplanGap. */
+@Serializable
+data class ReplanGap(
+    /** Whole days without training. */
+    val days: Int,
+    /** DRF4 ch. 9, Table 9.1 multiplier on the current VDOT (detrainingFactor), 0-1. */
+    val vdotFactor: Double
+)
+
+/** The current VDOT after a break's Table 9.1 factor; unchanged without one. Mirrors replan.ts#gapVdot. */
+internal fun gapVdot(v: GivenVdot?, gap: ReplanGap?): GivenVdot? {
+    val vdot = v?.vdot ?: return v
+    if (gap == null || !(gap.vdotFactor > 0) || gap.vdotFactor >= 1) return v
+    return v.copy(vdot = toFixed(vdot * gap.vdotFactor, 1))
+}
 
 /** Mirrors replan.ts#ReplanResult. */
 data class ReplanResult(
@@ -348,7 +370,7 @@ private fun attemptReplan(
             profile = opts.profile,
             runs = opts.runs,
             asOf = asOf,
-            currentVdot = opts.currentVdot,
+            currentVdot = gapVdot(opts.currentVdot, opts.gap),
             trainingVdot = opts.trainingVdot
         )
     )
