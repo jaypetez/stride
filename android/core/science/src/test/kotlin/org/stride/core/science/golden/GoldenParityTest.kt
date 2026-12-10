@@ -170,6 +170,7 @@ import org.stride.core.science.plan.weekEmphasis
 import org.stride.core.science.plan.weekTemplate
 import org.stride.core.science.plan.weekZoneTimeSec
 import org.stride.core.science.plan.withSteps
+import org.stride.core.science.plan.workoutGlyph
 import org.stride.core.science.plan.workoutsFor
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.PmcOptions
@@ -809,7 +810,7 @@ class GoldenParityTest {
                 "sessionStepLines" runs { c -> encode(sessionStepLines(c.arg<List<WorkoutStep>>("steps"), c.arg<Units>("units"))) },
                 "sessionPaceText" runs { c -> encode(sessionPaceText(c.arg<WorkoutSuggestion>("session"), c.arg<Units>("units"))) },
                 "sessionSummaryText" runs { c -> encode(sessionSummaryText(c.arg<WorkoutSuggestion>("session"), c.arg<Units>("units"))) },
-                "glyphText" runs { c -> encode(glyphText(c.arg<List<WorkoutStep>>("steps"), c.arg("cols"))) },
+                "glyphText" runs { c -> encode(glyphText(workoutGlyph(c.arg<List<WorkoutStep>>("steps")), c.arg("cols"))) },
                 "stripBar" runs { c -> encode(stripBar(c.d("km"), c.d("maxKm"))) },
                 "shortDayLabel" runs { c -> encode(shortDayLabel(c.arg<String>("dateKey"))) },
                 "planHeaderPlate" runs { c -> encode(planHeaderPlate(c.arg<TrainingPlan>("plan"), c.arg<PlanHeaderOptions>("opts"))) },

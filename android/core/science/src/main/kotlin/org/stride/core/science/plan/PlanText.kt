@@ -24,7 +24,7 @@ import org.stride.core.science.util.toFixedString
 /*
  * Plan text (PLAN-046, ported for PLAN-067): the plain-text renderings of a plan that the CLI and the iCalendar export
  * share. Mirrors packages/core/src/coach/plan-text.ts; contracts/science-golden/plan-text.json pins it byte for byte.
- * Helpers that plan-visuals.ts owns in TS (formatPaceRange, the glyph segments, planWeekRange) stay private here.
+ * It builds on the PlanVisuals.kt port (formatPaceRange, workoutGlyph, planWeekRange), as the TS does.
  */
 
 private const val METERS_PER_MILE = 1609.344
@@ -44,12 +44,6 @@ fun shortDayLabel(dateKey: String): String {
     return "$weekday ${key.substring(5)}"
 }
 
-/** The first day of plan week [weekNumber]: `startDate + 7 × (weekNumber − 1)`. Mirrors plan-visuals.ts#planWeekRange (start). */
-private fun planWeekStart(plan: TrainingPlan, weekNumber: Int): String = DateKeys.addDays(
-    DateKeys.toDateKey(plan.startDate),
-    (weekNumber - 1) * 7
-)
-
 /**
  * The calendar date of a session: its own date, else its day's, else the plan start + (week − 1) × 7 + (day − 1).
  * Mirrors plan-text.ts#sessionDateKey.
@@ -57,7 +51,7 @@ private fun planWeekStart(plan: TrainingPlan, weekNumber: Int): String = DateKey
 fun sessionDateKey(plan: TrainingPlan, week: PlanWeek, day: PlanDay, session: WorkoutSuggestion): String {
     val explicit = session.date ?: day.date
     if (explicit != null) return DateKeys.toDateKey(explicit)
-    return DateKeys.addDays(planWeekStart(plan, week.weekNumber), day.day - 1)
+    return DateKeys.addDays(planWeekRange(plan, week.weekNumber).start, day.day - 1)
 }
 
 // --- Distances and paces ---------------------------------------------------------------------------------------
@@ -78,19 +72,6 @@ fun paceInUnits(secPerKm: Double, units: Units = Units.METRIC): Double =
 
 /** The unit suffix of a pace: `/km` or `/mi`. Mirrors plan-text.ts#paceUnit. */
 fun paceUnit(units: Units = Units.METRIC): String = if (units == Units.IMPERIAL) "/mi" else "/km"
-
-/** Seconds as `m:ss` (whole seconds, rounded). Mirrors plan-visuals.ts#formatMinSec. */
-private fun formatMinSec(sec: Double): String {
-    val s = max(0.0, jsRound(sec)).toLong()
-    return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
-}
-
-/** `slow–fast` in `m:ss` with an en dash; one value when they round equal. Mirrors plan-visuals.ts#formatPaceRange. */
-private fun formatPaceRange(slowSec: Double, fastSec: Double): String {
-    val a = formatMinSec(slowSec)
-    val b = formatMinSec(fastSec)
-    return if (a == b) a else "$a–$b"
-}
 
 /** A step pace range, slow–fast, e.g. `5:43–5:04/km`. Mirrors plan-text.ts#formatStepPace. */
 fun formatStepPace(range: StepPaceRange, units: Units = Units.METRIC): String {
@@ -212,80 +193,19 @@ val GLYPH_BLOCKS: List<String> = listOf("▁", "▂", "▄", "▆", "▇", "█"
 /** Default text-glyph width in terminal columns. Mirrors plan-text.ts#GLYPH_TEXT_COLS. */
 const val GLYPH_TEXT_COLS: Int = 12
 
-private const val GLYPH_LEVELS = 6
-private const val GLYPH_WIDTH = 64.0
-private const val GLYPH_GAP = 1.0
-private const val GLYPH_MAX_GAP_SHARE = 0.5
-
-/** Mirrors plan-visuals.ts#GLYPH_LEVEL. */
-private fun StepIntensity.glyphLevel(): Int = when (this) {
-    StepIntensity.REST -> 0
-    StepIntensity.WALK, StepIntensity.JOG -> 1
-    StepIntensity.E -> 2
-    StepIntensity.M -> 3
-    StepIntensity.T -> 4
-    StepIntensity.I -> 5
-    StepIntensity.R -> 6
-}
-
-/** JS `Math.round(n * 10^dp) / 10^dp`, without -0. Mirrors plan-visuals.ts#round. */
-private fun roundTo(n: Double, dp: Int): Double {
-    val f = Math.pow(10.0, dp.toDouble())
-    val r = jsRound(n * f) / f
-    return if (r == 0.0) 0.0 else r
-}
-
-/** One glyph segment's level and its rounded x and width (the fields the text glyph reads). */
-private data class GlyphBar(val level: Int, val x: Double, val w: Double)
-
 /**
- * The segments of plan-visuals.ts#workoutGlyph at the default 64-unit width: time-weighted (distance when nothing
- * has a time), neighbouring steps at the same level merged, a 1-unit gap. Null without steps.
+ * A [WorkoutGlyph] as a row of block characters [cols] wide: each column shows the highest level among the segments it
+ * overlaps, so a short fast rep is never lost between recoveries. Null for a null glyph (no steps).
+ * Mirrors plan-text.ts#glyphText.
  */
-private fun glyphBars(steps: List<WorkoutStep>?): List<GlyphBar>? {
-    if (steps.isNullOrEmpty()) return null
-    val amounts = flattenSteps(steps).map { it to stepAmount(it) }
-    val byTime = amounts.sumOf { it.second.durationSec } > 0
-    val levels = mutableListOf<Int>()
-    val weights = mutableListOf<Double>()
-    for ((step, amount) in amounts) {
-        val weight = if (byTime) amount.durationSec else amount.distanceM
-        if (weight <= 0) continue
-        val level = step.intensity.glyphLevel()
-        if (levels.isNotEmpty() && levels.last() == level) {
-            weights[weights.lastIndex] = weights.last() + weight
-        } else {
-            levels += level
-            weights += weight
-        }
-    }
-    val total = weights.sum()
-    if (levels.isEmpty() || total <= 0) return null
-    val n = levels.size
-    val gap = if (n > 1) min(GLYPH_GAP, (GLYPH_WIDTH * GLYPH_MAX_GAP_SHARE) / (n - 1)) else 0.0
-    val avail = GLYPH_WIDTH - gap * (n - 1)
-    var cursor = 0.0
-    return levels.indices.map { i ->
-        val x0 = cursor
-        val x1 = x0 + (weights[i] / total) * avail
-        cursor = x1 + gap
-        GlyphBar(levels[i], roundTo(x0, 2), roundTo(x1 - x0, 2))
-    }
-}
-
-/**
- * A session's workout glyph as a row of block characters [cols] wide: each column shows the highest level among the
- * segments it overlaps. Null without steps. Mirrors plan-text.ts#glyphText of plan-visuals.ts#workoutGlyph.
- */
-fun glyphText(steps: List<WorkoutStep>?, cols: Int = GLYPH_TEXT_COLS): String? {
-    val bars = glyphBars(steps) ?: return null
-    if (cols <= 0) return null
+fun glyphText(glyph: WorkoutGlyph?, cols: Int = GLYPH_TEXT_COLS): String? {
+    if (glyph == null || cols <= 0) return null
     val out = StringBuilder()
     for (c in 0 until cols) {
-        val from = (c * GLYPH_WIDTH) / cols
-        val to = ((c + 1) * GLYPH_WIDTH) / cols
+        val from = (c * glyph.width) / cols
+        val to = ((c + 1) * glyph.width) / cols
         var level = 0
-        for (s in bars) if (s.w > 0 && s.x < to && s.x + s.w > from) level = max(level, s.level)
+        for (s in glyph.segments) if (s.w > 0 && s.x < to && s.x + s.w > from) level = max(level, s.level)
         out.append(if (level > 0) GLYPH_BLOCKS[min(level, GLYPH_LEVELS) - 1] else " ")
     }
     return out.toString()
