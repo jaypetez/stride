@@ -69,6 +69,50 @@ class NumberCheckTest {
         assertEquals(2, checked.removed.size)
     }
 
+    // ---- PLAN-066: paces and VDOT from the plan facts ----
+
+    private val planFacts = buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution)
+    private val planJson = Json.parseToJsonElement(planFacts.toJson())
+    private val planAllowed = AllowedFacts(planJson)
+    private val plan = planFacts.plan!!
+
+    @Test
+    fun pacesAndVdotFromThePlanFactsPass() {
+        val t = plan.paces!!.paces.first { it.zone == "T" }
+        val e = plan.paces!!.paces.first { it.zone == "E" }
+        val (eSlow, eFast) = e.pace.split('–')
+        val sentence = "Today is threshold work at ${t.pace} per km, from your VDOT of 45 (now ${plan.vdot!!.current}). " +
+            "Easy runs stay between $eSlow and $eFast."
+        assertEquals(emptyList(), unverifiedNumbers(sentence, planAllowed))
+        val i400 = plan.paces!!.paces.first { it.zone == "I" }.per400m
+        assertEquals(emptyList(), unverifiedNumbers("I reps are $i400 per 400 m.", planAllowed))
+    }
+
+    @Test
+    fun aPaceOrVdotNotInTheFactsIsRejected() {
+        assertEquals(listOf("3:01"), unverifiedNumbers("Run the reps at 3:01 per km.", planAllowed))
+        assertEquals(listOf("61.5"), unverifiedNumbers("Your VDOT is 61.5.", planAllowed))
+        val reply = "Today is a threshold day. Hold 3:01 per km."
+        val checked = checkReplyNumbers(reply, planJson)
+        assertEquals(listOf("Hold 3:01 per km."), checked.removed)
+        assertEquals("Today is a threshold day.", checked.text)
+    }
+
+    @Test
+    fun numbersWrittenInTheStepsMayBeQuoted() {
+        val steps = plan.today.mapNotNull { it.steps }.first()
+        // The step text is core:science's own words, so its rep counts and distances are facts.
+        assertEquals(emptyList(), unverifiedNumbers("The session is $steps.", planAllowed), steps)
+    }
+
+    @Test
+    fun numbersInsideOtherStringsAreNotFacts() {
+        val json = Json.parseToJsonElement("""{"library_id":"t-cruise-37","steps":"2 km E"}""")
+        val allowed = AllowedFacts(json)
+        assertEquals(listOf("37"), unverifiedNumbers("Do 37 reps.", allowed))
+        assertEquals(emptyList(), unverifiedNumbers("Warm up with 2 km.", allowed))
+    }
+
     @Test
     fun numberFreeProseIsKept() {
         val checked = checkReplyNumbers("Nice steady week. Keep the easy days easy.", factsJson)

@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityRetainedComponent
 import dagger.multibindings.IntoSet
 import org.stride.core.navigation.EntryProviderInstaller
+import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.PlanRoute
 
 @Module
@@ -15,5 +16,6 @@ object PlanEntries {
     @IntoSet
     fun plan(): EntryProviderInstaller = {
         entry<PlanRoute> { PlanRoute() }
+        entry<MethodsRoute> { key -> MethodsFlow(anchor = key.anchor) }
     }
 }

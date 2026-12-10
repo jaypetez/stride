@@ -82,4 +82,10 @@
     <string name="plan_run_days">Run days per week</string>
     <string name="plan_long_run_day">Long-run day</string>
     <string name="plan_availability_hint">The week keeps at least one rest day; hard days never land back to back.</string>
+    <!-- PLAN-066: links to the bundled methods page (docs/science/daniels.md). -->
+    <string name="plan_why_pace">Why this pace?</string>
+    <string name="plan_why_vdot">Where does my VDOT come from?</string>
+    <string name="plan_why_caps">How the caps work</string>
+    <string name="plan_why_season">How the season is built</string>
+    <string name="plan_methods_title">How Stride sets your paces</string>
 </resources>

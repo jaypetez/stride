@@ -19,7 +19,7 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.ui.UiText
 
-enum class CoachSubject { ACTIVITY, TREND }
+enum class CoachSubject { ACTIVITY, TREND, PLAN }
 
 data class CoachUiState(
     val loading: Boolean = true,
@@ -153,6 +153,7 @@ class CoachViewModel @Inject constructor(
                 when (current.subject) {
                     CoachSubject.ACTIVITY -> current.activityId?.let { factsSource.activity(it) }
                     CoachSubject.TREND -> factsSource.trend()
+                    CoachSubject.PLAN -> factsSource.plan()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

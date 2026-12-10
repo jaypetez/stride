@@ -2,6 +2,8 @@ package org.stride.feature.coach
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,10 +139,14 @@ private fun CoachSetup(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
     }
 }
 
+/** The value column of a "What Stride sends" row is wider than its label: step text and paces run long. */
+private const val FACT_VALUE_WEIGHT = 1.6f
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.activityId != null) {
                 FilterChip(
                     selected = state.subject == CoachSubject.ACTIVITY,
@@ -153,33 +159,38 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
                 onClick = { onEvent(CoachEvent.SubjectChosen(CoachSubject.TREND)) },
                 label = { Text(stringResource(R.string.coach_subject_trend)) }
             )
+            FilterChip(
+                selected = state.subject == CoachSubject.PLAN,
+                onClick = { onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN)) },
+                label = { Text(stringResource(R.string.coach_subject_plan)) }
+            )
         }
         val facts = state.facts
         if (facts == null) {
             if (state.noData) {
                 EmptyState(
                     title = stringResource(R.string.coach_no_data_title),
-                    message = stringResource(R.string.coach_no_data_message),
+                    message = stringResource(
+                        if (state.subject == CoachSubject.PLAN) R.string.coach_no_plan_message else R.string.coach_no_data_message
+                    ),
                     art = StrideArt.SportsMedal
                 )
             }
         } else {
             StrideCard(title = stringResource(R.string.coach_sends_title), subtitle = stringResource(R.string.coach_sends_subtitle)) {
                 facts.describe(LocalResources.current).forEach { (label, value) ->
-                    Row(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Text(value, style = MaterialTheme.typography.bodyMedium)
+                        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(FACT_VALUE_WEIGHT))
                     }
                 }
             }
             StrideButton(
                 text = stringResource(
-                    if (state.subject ==
-                        CoachSubject.ACTIVITY
-                    ) {
-                        R.string.coach_explain_activity
-                    } else {
-                        R.string.coach_explain_trend
+                    when (state.subject) {
+                        CoachSubject.ACTIVITY -> R.string.coach_explain_activity
+                        CoachSubject.TREND -> R.string.coach_explain_trend
+                        CoachSubject.PLAN -> R.string.coach_explain_plan
                     }
                 ),
                 onClick = { onEvent(CoachEvent.Ask) },

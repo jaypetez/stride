@@ -188,10 +188,19 @@ val COACH_SYSTEM_PROMPT = """
     - Keep it under 180 words. Plain text, short paragraphs, no tables.
 """.trimIndent()
 
+/**
+ * The per-request user turn. [COACH_SYSTEM_PROMPT] never changes: a plan's Daniels instructions go here, worded as in
+ * the TS plan prompt (PLAN-027), and the plan facts follow them.
+ */
 fun coachUserPrompt(facts: CoachFacts): String {
     val question = when (facts.subject) {
         CoachFacts.SUBJECT_ACTIVITY ->
             "Explain this activity: what kind of session it was, how hard it was and what it did for my training."
+
+        CoachFacts.SUBJECT_PLAN ->
+            return "Explain today in my training plan: this week's phase and what it is for, " +
+                "today's session and its steps, and why its paces are what they are (they come from my VDOT). " +
+                "If the plan was adapted, say why. $DANIELS_NARRATION_RULE\n\nFACTS:\n${facts.toJson()}"
 
         else -> "Explain my current fitness trend: fitness, fatigue, form and how this week compares with last week."
     }

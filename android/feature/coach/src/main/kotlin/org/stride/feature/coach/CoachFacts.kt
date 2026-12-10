@@ -22,18 +22,21 @@ import org.stride.core.model.UnitSystem
 
 @Serializable
 data class CoachFacts(
-    /** "activity" or "fitness_trend". */
+    /** "activity", "fitness_trend" or "plan". */
     val subject: String,
     /** "km" or "mi": distances and paces below use this unit. */
     @SerialName("distance_unit") val distanceUnit: String,
     val activity: ActivityFacts? = null,
-    val fitness: FitnessFacts? = null
+    val fitness: FitnessFacts? = null,
+    /** PLAN-066: the saved plan's Daniels facts (`PlanFacts.kt`). */
+    val plan: PlanFacts? = null
 ) {
     fun toJson(): String = FACTS_JSON.encodeToString(serializer(), this)
 
     companion object {
         const val SUBJECT_ACTIVITY = "activity"
         const val SUBJECT_TREND = "fitness_trend"
+        const val SUBJECT_PLAN = "plan"
     }
 }
 
@@ -191,4 +194,19 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         add(R.string.coach_fact_last_week, week(f.lastWeek))
         add(R.string.coach_fact_vdot, f.vdot)
     }
+    plan?.let { p ->
+        add(R.string.coach_fact_date, p.date)
+        add(R.string.coach_fact_plan_week, res.getString(R.string.coach_fact_plan_week_value, p.week, p.weeksTotal, p.phase))
+        add(R.string.coach_fact_vdot, p.vdot?.let { v -> describeVdot(res, v) })
+        p.paces?.let { paces ->
+            add(R.string.coach_fact_paces, paces.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${paces.unit}")
+        }
+        p.today.forEach { s -> add(R.string.coach_fact_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
+        if (p.adaptations.isNotEmpty()) add(R.string.coach_fact_adaptations, p.adaptations.joinToString("; "))
+    }
+}
+
+private fun describeVdot(res: Resources, v: VdotFacts): String {
+    val current = v.current ?: return res.getString(R.string.coach_fact_vdot_plan_only, v.planVdot.toString())
+    return res.getString(R.string.coach_fact_vdot_value, current.toString(), v.source.orEmpty(), v.planVdot.toString())
 }

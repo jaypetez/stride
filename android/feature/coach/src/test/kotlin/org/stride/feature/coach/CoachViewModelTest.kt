@@ -49,6 +49,8 @@ class CoachViewModelTest {
             if (activityId == 42L) buildActivityFacts(Samples.detail, UnitSystem.METRIC, java.time.ZoneOffset.UTC) else null
 
         override suspend fun trend() = buildTrendFacts(Samples.today, 48.27, UnitSystem.METRIC)
+
+        override suspend fun plan() = buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution)
     }
 
     private inner class Env(reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7.")) {
@@ -97,6 +99,28 @@ class CoachViewModelTest {
         assertEquals("sk-ant-1", key)
         assertEquals(COACH_SYSTEM_PROMPT, system)
         assertEquals(coachUserPrompt(ready.facts!!), user)
+    }
+
+    @Test
+    fun planSubjectNarratesTheDanielsFactsAndDropsAnInventedPace() = runTest(main.testDispatcher) {
+        val t = buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution)
+            .plan!!.paces!!.paces.first { it.zone == "T" }.pace
+        val env = Env(CoachLlmResult.Ok("Today's T pace is $t per km. Try 3:01 per km instead."))
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.setActivity(null)
+        vm.uiState.first { it.enabled && it.facts != null }
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
+        val ready = vm.uiState.first { it.facts?.subject == CoachFacts.SUBJECT_PLAN }
+        vm.onEvent(CoachEvent.Ask)
+        val answered = vm.uiState.first { it.answer != null }
+        assertEquals("Today's T pace is $t per km.", answered.answer!!.text)
+        assertEquals(listOf("Try 3:01 per km instead."), answered.answer?.removed)
+        val (_, system, user) = env.llm.calls.single()
+        assertEquals(COACH_SYSTEM_PROMPT, system)
+        assertEquals(coachUserPrompt(ready.facts!!), user)
+        assertTrue(user.contains(DANIELS_NARRATION_RULE))
     }
 
     @Test
