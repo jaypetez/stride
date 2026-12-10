@@ -51,7 +51,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `plan-visuals.json` | `workoutGlyph`, `seasonStrip`, `weekIntensityVsCaps`, `paceLadder`, `planA11ySummary` (PLAN-040: view-model data for the "Lanes and splits" plan views; a representative set of glyphs, a 17-week strip, caps bars, pace ladders and summary sentences). Not ported to Kotlin yet, so the Android parity test does not read it |
 | `taper.json` | `taperDistanceClass`, `taperLengthDays`, `taperWeekCuts`, `raceWeek`, `goalRaceSession`, `cutQualitySession`, `applyTaper`, `taperSummaryOf`, `validateTaper`, `validateDanielsTaper` (PLAN-022; not ported to Kotlin yet, so the Android parity test does not read it) |
 | `week-template.json` | `qualityCountForRunDays`, `stridesDue`, `weekTemplate`, `templateSpacingViolations` (PLAN-021, added by PLAN-023; not ported to Kotlin yet, so the Android parity test does not read it) |
-| `daniels-plan.json` | `buildDanielsPlan` (a representative 10k and half plan, projected), `weekEmphasis`, `structuredSessionTss` (PLAN-023: the Daniels season builder for 5k, 10k and half marathon; not ported to Kotlin yet, so the Android parity test does not read it) |
+| `daniels-plan.json` | `buildDanielsPlan` (a representative 10k, half and 18-week marathon 2Q plan, projected), `weekEmphasis`, `structuredSessionTss`, `marathon2QWeek`, `marathonTrainingVdot`, `marathonBaseWeeks`, `marathonLong30kWeeks` (PLAN-023: the Daniels season builder for 5k, 10k and half marathon; PLAN-024: the marathon 2Q programme; not ported to Kotlin yet, so the Android parity test does not read it) |
 
 ## Format
 

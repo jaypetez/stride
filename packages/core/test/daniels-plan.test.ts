@@ -1,5 +1,6 @@
 /**
- * PLAN-023: the Daniels season builder for 5k, 10k and half marathon.
+ * PLAN-023: the Daniels season builder for 5k, 10k and half marathon (the
+ * marathon's 2Q programme is tested in `marathon-plan.test.ts`).
  * Behaviour tests; the property grid lives in `daniels-plan.guardrail.test.ts`.
  */
 import type { PlanWeek, RaceDistance, TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
@@ -240,11 +241,12 @@ describe('buildDanielsPlan', () => {
     }
   });
 
-  it('rejects bad params and marathon-length races', () => {
-    expect(() => plan('marathon')).toThrow(/marathon planner/);
-    expect(() => plan('custom', { goal: { distance: 'custom', customDistanceM: 42_195 } })).toThrow(
-      RangeError,
-    );
+  it('rejects bad params; marathon-length races run the 2Q programme (PLAN-024)', () => {
+    expect(plan('marathon').marathon).toBeDefined();
+    expect(
+      plan('custom', { goal: { distance: 'custom', customDistanceM: 42_195 } }).marathon,
+    ).toBeDefined();
+    expect(plan('half').marathon).toBeUndefined();
     expect(() => plan('10k', { vdot: 0 })).toThrow(RangeError);
     expect(() => plan('10k', { recentWeeklyKm: -1 })).toThrow(RangeError);
     expect(() => plan('10k', { weeks: 0 })).toThrow(RangeError);

@@ -293,12 +293,48 @@ Daniels' notation, and
 [`danielsPoints`](../../packages/core/src/coach/steps.ts) scores them per
 minute: E 0.2, M 0.4, T 0.6, I 1.0, R 1.5.
 
-**Sources.** DRF4 ch. 10 (Figure 10.2 priorities, phase skipping), ch. 4 and
-13 (hold then step), ch. 16 (marathon), ch. 4 (Tables 4.1-4.4, Figure 4.5
-points).
+**The marathon: Daniels' 2Q programme.** A marathon has no named phases
+([`buildDanielsPlan`](../../packages/core/src/coach/daniels-plan.ts) with
+[`marathon-plan.ts`](../../packages/core/src/coach/marathon-plan.ts)). The plan
+takes the last weeks of Daniels' 18-week 2Q template (DRF4 ch. 16, Table 16.3),
+after 3 weeks of easy base if you have not run regularly for 6 weeks (4 after
+a break), or after extra base weeks when the plan is longer than 18 weeks.
+Each week has two quality sessions:
 
-**Evidence.** Daniels table. Quality sessions per run day, the level band,
-the over-24-week rule and the template tie-breaks are engineering defaults.
+- Q1, on the long-run day, rotates every 3 weeks: an M run (week 18: 3 mi E +
+  4 mi M + 1 mi T + 1 mi M + 2 mi E), then T-L-T, then a steady long E run.
+- Q2, in the middle of the week, rotates T, then I + R, then T.
+- At least two easy days carry strides. Q2 is never the day after the long
+  run.
+- The taper weeks keep the long run and a T session.
+
+Weekly distance is 80-100% of your peak: the T-L-T week is the lighter one.
+It never runs ahead of the hold-then-step level. Training paces start at
+VDOT min(current, goal − 2) and rise by 1 every 6 weeks. They never go above
+your current VDOT until a race proves more. Under 80 km a week, M pace is
+never faster than the volume-aware Vickers marathon pace (see
+[predictions](#predictions)).
+
+The long run aims for 32 km (Fokkema et al. 2020: a longest run of 30-35 km
+beat one under 25 km by about 13 min; over 35 km added nothing). It is never
+over 35 km or 150 min, and the long-run share of the week and the single-run
+spike rule still apply. So 30 km runs only happen at high volume and speed:
+about 120 km a week at around VDOT 63 or more. Only the latest 3 long-run
+weeks may reach 30 km (2-5 if chosen); the last of them is 3-4 weeks before
+race day. If the longest run of the final 10 weeks is under 25 km, the plan
+carries a readiness warning. Under 40 km a week the plan is marked
+low-volume (the prediction range is widened). From 65 km it is the
+performance tier. The summary notes 14 easy days after the race.
+
+**Sources.** DRF4 ch. 10 (Figure 10.2 priorities, phase skipping), ch. 4 and
+13 (hold then step), ch. 16 (marathon, 2Q, Table 16.3), ch. 4 (Tables 4.1-4.4,
+Figure 4.5 points); Fokkema et al. 2020, Scand J Med Sci Sports 30:1692-704.
+
+**Evidence.** Daniels table. The marathon long-run range: moderate (one large
+observational study). The count of 30 km runs: weak. Quality sessions per run
+day, the level band, the over-24-week rule, the template tie-breaks, the 32 km
+aim, the per-week fractions of the peak, the 3 base weeks and the 65 km tier
+are engineering defaults.
 
 <a id="taper"></a>
 
@@ -461,8 +497,8 @@ weeks (PLAN-031) are open. They are planned on Feely et al. 2023 (509,979
 marathons: a 7-13 day disruption cost about 4.25%, more when 3-7 weeks out)
 and Vesterinen et al. 2016 (readiness-guided training; meta-analyses show
 fewer hard sessions but no clear superiority), with the rule "defer, never add load". Fokkema et al.
-2020 (longest run under 25 km cost about 13.4 min against 30-35 km) is the
-planned basis for marathon long runs (PLAN-024).
+2020 (longest run under 25 km cost about 13.4 min against 30-35 km) sets the
+marathon long runs (see [season](#season)).
 
 **Sources.** DRF4 ch. 9 (Tables 9.1 and 9.2, Figure 9.2), ch. 6 (Table 6.1),
 ch. 8, 13, 15, 16 (easy days after races).
@@ -589,6 +625,11 @@ that its value matches the code.
 | `SIZE_PASSES` | 10 | daniels-plan.ts | Rounds of the week-sizing pass |
 | `PAD_MIN_M` | 200 m | daniels-plan.ts | A week this close to its target gets no longer cool-downs |
 | `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
+| `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
+| `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |
+| `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |
+| `MARATHON_LONG_30K_COUNT` | 3 runs | marathon-plan.ts | Runs of 30 km or more in the last 12 weeks (weak evidence) |
+| `MARATHON_PERFORMANCE_TIER_KM` | 65 km/week | marathon-plan.ts | Peak week that makes the performance tier |
 | `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side |
 | `COMPLETED_MIN_RATIO` | 80% | matching.ts | Share of plan that counts as completed |
 | `PARTIAL_MIN_RATIO` | 40% | matching.ts | Share of plan that counts as partial |
