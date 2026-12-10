@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -150,7 +151,8 @@ class PlanViewModel @Inject constructor(
     // The date ticker moves "today" and the current week on at midnight while the screen is open (AUD-031).
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         val formAndSeed = combine(form, seed, ::Pair)
-        val planAndProgress = combine(plans.plan, progress.progress, ::Pair)
+        // The plan never waits for its progress: the strip fills in when the stored progress arrives (PLAN-062).
+        val planAndProgress = combine(plans.plan, progress.progress.onStart { emit(null) }, ::Pair)
         combine(planAndProgress, prefs.settings, formAndSeed, transient, clock.dates()) { (plan, p), settings, (f, s), t, day ->
             val todayKey = day.toString()
             initial.copy(
