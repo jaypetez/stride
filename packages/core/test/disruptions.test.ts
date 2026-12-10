@@ -468,7 +468,7 @@ describe('applyReadinessToPlan: defer, never add', () => {
       const qAfter = plannedWeekLoads(after).reduce((t, l) => t + l.quality, 0);
       expect(qAfter).toBeLessThanOrEqual(qBefore);
     }
-  });
+  }, 60_000); // 60 plans built and adapted: slow under coverage instrumentation
 });
 
 describe('adaptPlanForToday: what next shows', () => {
