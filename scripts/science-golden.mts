@@ -7120,31 +7120,31 @@ function replanScenario(c: ReplanScenario) {
   return { plan, progress, runs, asOf, vdot };
 }
 
-/** A compact projection of a re-planned plan: one row per session. */
+/** A compact projection of a re-planned plan: one row per session (absent fields are null). */
 function replanPlanView(p: TrainingPlan) {
   return {
-    revision: p.revision ?? null,
-    replannedFrom: p.replannedFrom ?? null,
-    replanReason: p.replanReason ?? null,
-    methodology: p.methodology ?? null,
-    kind: p.kind ?? null,
+    revision: p.revision,
+    replannedFrom: p.replannedFrom,
+    replanReason: p.replanReason,
+    methodology: p.methodology,
+    kind: p.kind,
     startDate: p.startDate,
-    endDate: p.endDate ?? null,
-    summary: p.summary ?? null,
+    endDate: p.endDate,
+    summary: p.summary,
     weeks: p.weeks.map((w) => ({
       weekNumber: w.weekNumber,
       phase: w.phase,
-      danielsPhase: w.danielsPhase ?? null,
-      targetDistanceKm: w.targetDistanceKm ?? null,
-      targetTss: w.targetTss ?? null,
+      danielsPhase: w.danielsPhase,
+      targetDistanceKm: w.targetDistanceKm,
+      targetTss: w.targetTss,
       sessions: w.days.flatMap((d) =>
         d.sessions.map((s) => [
           d.day,
           s.type,
-          s.libraryId ?? null,
-          s.targetDistanceM ?? null,
-          s.targetDurationSec ?? null,
-          s.targetTss ?? null,
+          s.libraryId,
+          s.targetDistanceM,
+          s.targetDurationSec,
+          s.targetTss,
         ]),
       ),
     })),
@@ -7224,7 +7224,7 @@ function replanFile(): GoldenFile {
         });
         return {
           plan: replanPlanView(r.plan),
-          progress: r.progress?.entries.map((e) => `${e.key} ${e.status}`) ?? null,
+          progress: r.progress?.entries.map((e) => `${e.key} ${e.status}`),
           validation: {
             valid: r.validation.valid,
             repaired: r.validation.repaired,

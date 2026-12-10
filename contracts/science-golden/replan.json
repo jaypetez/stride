@@ -28,7 +28,6 @@
         "keptDays": ["2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02"],
         "plan": {
           "endDate": "2026-05-10",
-          "kind": null,
           "methodology": "daniels",
           "replanReason": "Felt strong",
           "replannedFrom": "2026-04-02",
@@ -236,9 +235,7 @@
         "keptDays": ["2026-03-30", "2026-03-31"],
         "plan": {
           "endDate": "2026-05-10",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-04-01",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -444,9 +441,7 @@
         "keptDays": ["2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-21"],
         "plan": {
           "endDate": "2026-04-26",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-03-22",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -620,9 +615,7 @@
         "keptDays": ["2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10"],
         "plan": {
           "endDate": "2026-05-24",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-04-11",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -860,9 +853,7 @@
         "keptDays": ["2026-03-16"],
         "plan": {
           "endDate": "2026-05-24",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-03-17",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -1100,9 +1091,7 @@
         "keptDays": ["2026-04-20"],
         "plan": {
           "endDate": "2026-06-07",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-04-21",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -1157,7 +1146,6 @@
               "weekNumber": 3
             },
             {
-              "danielsPhase": null,
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1173,7 +1161,6 @@
               "weekNumber": 4
             },
             {
-              "danielsPhase": null,
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1189,7 +1176,6 @@
               "weekNumber": 5
             },
             {
-              "danielsPhase": null,
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1205,7 +1191,6 @@
               "weekNumber": 6
             },
             {
-              "danielsPhase": null,
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1269,7 +1254,6 @@
               "weekNumber": 10
             },
             {
-              "danielsPhase": null,
               "phase": "peak",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1285,7 +1269,6 @@
               "weekNumber": 11
             },
             {
-              "danielsPhase": null,
               "phase": "peak",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1301,7 +1284,6 @@
               "weekNumber": 12
             },
             {
-              "danielsPhase": null,
               "phase": "taper",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
@@ -1317,7 +1299,6 @@
               "weekNumber": 13
             },
             {
-              "danielsPhase": null,
               "phase": "taper",
               "sessions": [
                 [1, "easy", null, 2264, 747, 10],
@@ -1374,7 +1355,6 @@
           "endDate": "2026-04-26",
           "kind": "build",
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-03-27",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -1548,9 +1528,7 @@
         "keptDays": [],
         "plan": {
           "endDate": "2026-04-12",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-03-02",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -1692,9 +1670,7 @@
         "keptDays": [],
         "plan": {
           "endDate": "2026-04-12",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-03-02",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -1836,9 +1812,7 @@
         "keptDays": ["2026-04-06", "2026-04-07", "2026-04-08"],
         "plan": {
           "endDate": "2026-04-12",
-          "kind": null,
           "methodology": "daniels",
-          "replanReason": null,
           "replannedFrom": "2026-04-08",
           "revision": 2,
           "startDate": "2026-03-02",
