@@ -165,6 +165,13 @@ class CoachFactsTest {
     }
 
     @Test
+    fun aReplannedPlanNamesWhy() {
+        val replanned = Samples.danielsPlan.copy(replanReason = "5 days off with a cold")
+        val p = assertNotNull(buildPlanFacts(replanned, PLAN_TODAY, UnitSystem.METRIC, null, listOf("5 days off with a cold")).plan)
+        assertEquals(listOf("5 days off with a cold"), p.adaptations, "listed once")
+    }
+
+    @Test
     fun legacyPlanHasNoPacesOrVdot() {
         val legacy = Samples.danielsPlan.copy(methodology = null)
         val p = assertNotNull(buildPlanFacts(legacy, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution).plan)

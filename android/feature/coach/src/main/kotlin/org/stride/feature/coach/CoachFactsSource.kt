@@ -45,7 +45,8 @@ class RepositoryCoachFactsSource @Inject constructor(
 
     /**
      * The current VDOT is resolved from the same inputs the plan builder reads (`danielsPlanInputs`): the profile's
-     * VDOT and the training VDOT of the last weeks. Adaptation reasons arrive with PLAN-063.
+     * VDOT and the training VDOT of the last weeks. The plan's own `replanReason` is the adaptation reason; PLAN-063
+     * adds the rest.
      */
     override suspend fun plan(): CoachFacts? {
         val plan = plans.plan.first() ?: return null

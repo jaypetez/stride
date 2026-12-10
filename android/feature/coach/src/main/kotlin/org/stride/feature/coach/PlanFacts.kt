@@ -118,7 +118,7 @@ data class PlanFacts(
     val paces: PaceFacts? = null,
     /** Today's sessions; empty on a rest day or outside the plan. */
     val today: List<SessionFacts> = emptyList(),
-    /** Why the plan was last adapted (PLAN-063), newest first; empty when it never was. */
+    /** Why the plan was adapted: its `replanReason` (PLAN-060), then any PLAN-063 reasons; empty when it never was. */
     val adaptations: List<String> = emptyList()
 )
 
@@ -201,7 +201,7 @@ fun buildPlanFacts(
                 PaceFacts(ladder.unit, ladder.lanes.map { PaceFact(it.zone.name, it.label, it.per400Label) })
             },
             today = sessions,
-            adaptations = adaptations
+            adaptations = (listOfNotNull(plan.replanReason) + adaptations).distinct()
         )
     )
 }
