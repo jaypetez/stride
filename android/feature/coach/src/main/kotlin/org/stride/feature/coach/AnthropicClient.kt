@@ -197,9 +197,10 @@ fun coachUserPrompt(facts: CoachFacts): String {
         CoachFacts.SUBJECT_ACTIVITY ->
             "Explain this activity: what kind of session it was, how hard it was and what it did for my training."
 
-        CoachFacts.SUBJECT_PLAN -> return "Explain today in my training plan: this week's phase and what it is for, " +
-            "today's session and its steps, and why its paces are what they are (they come from my VDOT). " +
-            "If the plan was adapted, say why. $DANIELS_NARRATION_RULE\n\nFACTS:\n${facts.toJson()}"
+        CoachFacts.SUBJECT_PLAN ->
+            return "Explain today in my training plan: this week's phase and what it is for, " +
+                "today's session and its steps, and why its paces are what they are (they come from my VDOT). " +
+                "If the plan was adapted, say why. $DANIELS_NARRATION_RULE\n\nFACTS:\n${facts.toJson()}"
 
         else -> "Explain my current fitness trend: fitness, fatigue, form and how this week compares with last week."
     }
