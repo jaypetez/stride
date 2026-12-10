@@ -1,11 +1,7 @@
 package org.stride.feature.plan
 
-import androidx.compose.material3.Surface
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,17 +20,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.model.CheckInOutcome
-import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.Format
-import org.stride.core.ui.checkin.CheckInContent
-import org.stride.core.ui.checkin.CheckInState
 
-/** PLAN-064: TalkBack labels, 48 dp targets and the actions of the adaptive plan screen and the check-in. */
+/** PLAN-064: TalkBack labels, 48 dp targets and the actions of the adaptive plan screen (the check-in sheet is tested in core:ui). */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = "en-rGB-w411dp-h2400dp-xxhdpi")
 class PlanAdaptScreenTest {
@@ -105,54 +97,5 @@ class PlanAdaptScreenTest {
         compose.onNodeWithContentDescription("Actions for $title on ${Format.day(pending.date!!)}").performClick()
         compose.onNodeWithText("Mark done").assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("Unlink the run").fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
-    fun theCheckInIsOneRadioGroupWith48dpRows() {
-        var picked: CheckInSymptom? = null
-        compose.setContent {
-            StrideTheme { Surface { CheckInContent(state = CheckInState(open = true), onCheckIn = { picked = it }, onClose = {}) } }
-        }
-        compose.onNodeWithText("Head cold", substring = true).assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
-        compose.onNodeWithText("Check in").performClick()
-        assertEquals(CheckInSymptom.ABOVE_NECK, picked)
-    }
-
-    /** A cardiac red flag shows only the safety message: no plan, no answers, nothing to carry on with. */
-    @Test
-    fun aCardiacRedFlagShowsOnlyTheSafetyMessage() {
-        var closed = false
-        val stop = CheckInOutcome(
-            symptom = CheckInSymptom.CARDIAC,
-            halted = true,
-            reasons = listOf(
-                "Stop exercising and seek medical advice.",
-                "No return-to-running plan is made until a clinician has cleared you."
-            ),
-            changes = emptyList(),
-            today = emptyList()
-        )
-        compose.setContent {
-            StrideTheme {
-                Surface {
-                    CheckInContent(
-                        state = CheckInState(open = true, selected = CheckInSymptom.CARDIAC, outcome = stop),
-                        onCheckIn = {},
-                        onClose = { closed = true }
-                    )
-                }
-            }
-        }
-        compose.onNodeWithText("Stop and see a clinician").assertIsDisplayed()
-        compose.onNodeWithText("No return-to-running plan", substring = true).assertIsDisplayed()
-        for (gone in listOf("Check in", "Continue", "I feel fine", "What changed and why")) {
-            assertTrue(compose.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty(), "\"$gone\" is shown")
-        }
-        assertTrue(
-            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).fetchSemanticsNodes().isNotEmpty(),
-            "the stop is announced"
-        )
-        compose.onNodeWithText("Close").performClick()
-        assertTrue(closed)
     }
 }
