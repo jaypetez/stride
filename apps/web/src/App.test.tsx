@@ -301,8 +301,13 @@ function renderApp() {
   );
 }
 
-/** The charts are lazy-loaded (code-split Recharts): allow for the first import. */
-const LAZY = { timeout: 5000 };
+/**
+ * The charts are lazy-loaded (code-split Recharts): allow for the first import.
+ * Under parallel load (turbo, coverage, slow macOS runners) that import alone
+ * has taken over 5 s, so this wait and the test timeout (vitest.config.ts) sit
+ * well above it.
+ */
+const LAZY = { timeout: 15_000 };
 
 function card(name: string): HTMLElement {
   const heading = screen.getByRole('heading', { level: 2, name });
