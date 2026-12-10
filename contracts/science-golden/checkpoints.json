@@ -2608,7 +2608,7 @@
   ],
   "meta": {
     "caseCount": 18,
-    "description": "VDOT checkpoints during a plan (PLAN-032): race-proven raises capped at 3% and no more often than every third week, the unproven +1 after 4 weeks of completed quality work, never lower for a slower race (not ported to Kotlin yet).",
+    "description": "VDOT checkpoints during a plan (PLAN-032): race-proven raises capped at 3% and no more often than every third week, the unproven +1 after 4 weeks of completed quality work, never lower for a slower race (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
       "checkpointFor": "packages/core/src/coach/checkpoints.ts",

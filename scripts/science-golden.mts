@@ -6666,7 +6666,7 @@ function disruptionsFile(): GoldenFile {
   return {
     file: 'disruptions.json',
     description:
-      'Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (not ported to Kotlin yet).',
+      'Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).',
     functions: {
       gapBand: SRC,
       gapReturnDays: SRC,
@@ -6988,7 +6988,7 @@ function checkpointsFile(): GoldenFile {
   return {
     file: 'checkpoints.json',
     description:
-      'VDOT checkpoints during a plan (PLAN-032): race-proven raises capped at 3% and no more often than every third week, the unproven +1 after 4 weeks of completed quality work, never lower for a slower race (not ported to Kotlin yet).',
+      'VDOT checkpoints during a plan (PLAN-032): race-proven raises capped at 3% and no more often than every third week, the unproven +1 after 4 weeks of completed quality work, never lower for a slower race (ported to Kotlin in PLAN-061).',
     functions: {
       planTrainingVdot: 'packages/core/src/coach/checkpoints.ts',
       evaluateCheckpoint: 'packages/core/src/coach/checkpoints.ts',
