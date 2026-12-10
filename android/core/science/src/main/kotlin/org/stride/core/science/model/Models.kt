@@ -342,7 +342,87 @@ data class TrainingPlan(
     /** Plan kind (MVP-026); null = a race plan. Only build plans set it. Last so positional callers keep working. */
     val kind: PlanKind? = null,
     /** PLAN-013: the planning methodology; null = a legacy plan (legacy checks only). */
-    val methodology: PlanMethodology? = null
+    val methodology: PlanMethodology? = null,
+    /** PLAN-031: 1 for a plan as built, +1 per re-plan; null = 1 (plans stored before PLAN-060). */
+    val revision: Int? = null,
+    /** PLAN-031: the day (YYYY-MM-DD) the last re-plan regenerated the plan from. */
+    val replannedFrom: String? = null,
+    /** PLAN-031: why the plan was last re-planned (free text, at most 500 chars). */
+    val replanReason: String? = null,
+    /** PLAN-032: every change of the training VDOT during the plan, oldest first; null = none yet. Modelled only. */
+    val checkpoints: List<PlanCheckpoint>? = null
+)
+
+/**
+ * A recorded change of the plan's training VDOT (PLAN-032): sessions from [date] on were re-paced at [to].
+ * Mirrors packages/schemas/src/coach.ts#PlanCheckpoint (the checkpoint logic is not ported yet).
+ */
+@Serializable
+data class PlanCheckpoint(
+    /** The day the new VDOT applies from (YYYY-MM-DD). */
+    val date: String,
+    val from: Double,
+    val to: Double,
+    val source: PlanCheckpointSource,
+    /** The race's activity id or the time trial's id, for a proven raise. */
+    val sourceRef: String? = null,
+    /** Why, in one plain sentence. */
+    val reason: String
+)
+
+/**
+ * One planned session's progress (PLAN-030): its status and, when matched, the activity's actuals. [key] is
+ * `<date>.<index within the day>`. Mirrors packages/schemas/src/coach.ts#PlanProgressEntry.
+ */
+@Serializable
+data class PlanProgressEntry(
+    val key: String,
+    /** The session's date (YYYY-MM-DD). */
+    val date: String,
+    /** The session's index within its day's sessions. */
+    val index: Int,
+    val status: PlanSessionStatus,
+    /** The matched activity, when one fulfils the session. */
+    val activityId: String? = null,
+    val actualDistanceM: Double? = null,
+    val actualDurationSec: Double? = null,
+    val actualPaceSecPerKm: Double? = null,
+    /** When the activity was first matched to this session (ISO). */
+    val matchedAt: String? = null,
+    val source: PlanProgressSource
+)
+
+/** A user override of one session. Mirrors packages/schemas/src/coach.ts#PlanProgressOverride. */
+@Serializable
+data class PlanProgressOverride(val key: String, val action: PlanProgressAction, val setAt: String)
+
+/**
+ * Durable plan progress, tied to one plan by [planId]; a pending (future, unmatched) session has no entry.
+ * Mirrors packages/schemas/src/coach.ts#PlanProgress.
+ */
+@Serializable
+data class PlanProgress(
+    val planId: String,
+    val updatedAt: String,
+    val entries: List<PlanProgressEntry>,
+    val overrides: List<PlanProgressOverride> = emptyList()
+)
+
+/**
+ * Session counts for a plan's progress (rest days are not counted); [adherencePct] is null with nothing decided.
+ * Mirrors packages/schemas/src/coach.ts#PlanProgressSummary.
+ */
+@Serializable
+data class PlanProgressSummary(
+    val planId: String,
+    val asOf: String,
+    val total: Int,
+    val completed: Int,
+    val partial: Int,
+    val missed: Int,
+    val skipped: Int,
+    val pending: Int,
+    val adherencePct: Double?
 )
 
 /**

@@ -318,3 +318,58 @@ enum class EvidenceStrength {
     @SerialName("weak")
     WEAK
 }
+
+/**
+ * The outcome of one planned session (PLAN-030): completed, partial and missed come from the matcher; skipped only
+ * from the user. Mirrors packages/schemas/src/coach.ts#PlanSessionStatus.
+ */
+@Serializable
+enum class PlanSessionStatus {
+    @SerialName("completed")
+    COMPLETED,
+
+    @SerialName("partial")
+    PARTIAL,
+
+    @SerialName("missed")
+    MISSED,
+
+    @SerialName("skipped")
+    SKIPPED
+}
+
+/** A user override of one session (PLAN-030). Mirrors packages/schemas/src/coach.ts#PlanProgressAction. */
+@Serializable
+enum class PlanProgressAction {
+    @SerialName("done")
+    DONE,
+
+    @SerialName("skipped")
+    SKIPPED,
+
+    @SerialName("unlink")
+    UNLINK
+}
+
+/** Where a VDOT checkpoint's new value came from (PLAN-032). Mirrors packages/schemas/src/coach.ts#PlanCheckpointSource. */
+@Serializable
+enum class PlanCheckpointSource {
+    @SerialName("race")
+    RACE,
+
+    @SerialName("time_trial")
+    TIME_TRIAL,
+
+    @SerialName("unproven")
+    UNPROVEN
+}
+
+/** Who decided a session's status. Mirrors PlanProgressEntry.source in packages/schemas/src/coach.ts. */
+@Serializable
+enum class PlanProgressSource {
+    @SerialName("matcher")
+    MATCHER,
+
+    @SerialName("user")
+    USER
+}

@@ -81,7 +81,11 @@ import {
   planSessions,
   summarizeProgress,
 } from '../packages/core/src/coach/matching.ts';
-import { buildAthletePlan, danielsPlanInputs } from '../packages/core/src/coach/plan-inputs.ts';
+import {
+  buildAthletePlan,
+  danielsPlanInputs,
+  type PlanHistoryRun,
+} from '../packages/core/src/coach/plan-inputs.ts';
 import {
   glyphText,
   planHeaderPlate,
@@ -106,6 +110,15 @@ import {
   resolveRaceDistanceM,
   thresholdFromSession,
 } from '../packages/core/src/coach/planner.ts';
+import {
+  planDayDate,
+  ReplanError,
+  type ReplanGap,
+  replan,
+  replanEntryOptions,
+  replanProgress,
+  replanWeekStart,
+} from '../packages/core/src/coach/replan.ts';
 import {
   classifierWarnings,
   classifyIllness,
@@ -200,6 +213,7 @@ import {
   computePaceZones,
   computeZones,
   ctlRampCap,
+  daysBetween,
   efficiencyFactor,
   estimateAnchors,
   fitnessSeed,
@@ -276,10 +290,12 @@ import {
   type DailyLoad,
   type DanielsPhase,
   type FitnessSeed,
+  type GuardrailViolation,
   type PlanDay,
   type PlanPhase,
   type PlanPreferencesInput,
   type PlanProgress,
+  type PlanProgressEntry,
   type PlanProgressOverride,
   type PlanWeek,
   type RaceDistance,
@@ -5290,7 +5306,7 @@ function matchingFile(): GoldenFile {
   return {
     file: 'matching.json',
     description:
-      'Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet).',
+      'Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; ported to Kotlin in PLAN-060).',
     functions: {
       intensityLevelOf: 'packages/core/src/coach/matching.ts',
       plannedIntensityLevel: 'packages/core/src/coach/matching.ts',
@@ -6989,6 +7005,361 @@ function checkpointsFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// replan.json (PLAN-031; Kotlin port PLAN-060)
+// ---------------------------------------------------------------------------
+
+const REPLAN_START = '2026-03-02';
+
+/** Six weeks of runs before the plan at about `weeklyKm` (as in replan.guardrail.test.ts). */
+function replanHistory(weeklyKm: number): PlanHistoryRun[] {
+  const out: PlanHistoryRun[] = [];
+  for (let k = 1; k <= 42; k++) {
+    const dow = k % 7;
+    if (dow === 0 || dow === 3) continue;
+    const km = dow === 1 ? weeklyKm * 0.3 : (weeklyKm * 0.7) / 4;
+    out.push({ date: addDays(REPLAN_START, -k), distanceM: km * 1000, sportType: 'run' });
+  }
+  return out;
+}
+
+type ReplanPast =
+  | 'done'
+  | 'third-missed'
+  | 'last10-missed'
+  | 'longer'
+  | 'partial'
+  | 'nothing'
+  | 'marked';
+
+/** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
+function replanOutcome(
+  past: ReplanPast,
+  date: string,
+  asOf: string,
+  n: number,
+): { f: number; marked?: boolean } {
+  switch (past) {
+    case 'done':
+      return { f: 1 };
+    case 'third-missed':
+      return { f: n % 3 === 0 ? 0 : 1 };
+    case 'last10-missed':
+      return { f: daysBetween(date, asOf) <= 10 ? 0 : 1 };
+    case 'longer':
+      return { f: 1.2 };
+    case 'partial':
+      return { f: 0.6 };
+    case 'nothing':
+      return { f: 0 };
+    case 'marked':
+      return n % 2 === 0 ? { f: 1, marked: true } : { f: 1 };
+  }
+}
+
+interface ReplanScenario {
+  goal: RaceGoal | 'build';
+  weeks: number;
+  km: number;
+  vdot: number;
+  asOfDay: number;
+  past: ReplanPast;
+  seeded: boolean;
+  todayDone: boolean;
+  reason?: string;
+  gap?: ReplanGap;
+}
+
+/** The plan, progress and runs of a scenario (the replan.guardrail.test.ts construction). */
+function replanScenario(c: ReplanScenario) {
+  const vdot = { vdot: c.vdot, source: 'race' as const };
+  const before = replanHistory(c.km);
+  const inputs = danielsPlanInputs({
+    profile: AthleteProfile.parse({}),
+    runs: before,
+    asOf: addDays(REPLAN_START, -1),
+    currentVdot: vdot,
+  });
+  const build = c.goal === 'build';
+  const goal: RaceGoal = build
+    ? RaceGoal.parse({ distance: '10k', name: '10k' })
+    : { ...(c.goal as RaceGoal), date: addDays(REPLAN_START, c.weeks * 7 - 1) };
+  const plan = buildAthletePlan(inputs, {
+    goal,
+    startDate: REPLAN_START,
+    weeks: c.weeks,
+    asOf: REPLAN_START,
+    planId: 'g',
+    ...(build ? { kind: 'build' as const } : {}),
+  }).result.plan;
+  const asOf = addDays(REPLAN_START, c.asOfDay);
+  const entries: PlanProgressEntry[] = [];
+  const runs = [...before];
+  planSessions(plan).forEach((s, n) => {
+    const base = { key: s.key, date: s.date, index: s.index };
+    const planned = s.session.targetDistanceM ?? 0;
+    const today = s.date === asOf && c.todayDone;
+    if (s.date > asOf || (s.date === asOf && !today)) return;
+    const o = today ? { f: 1 } : replanOutcome(c.past, s.date, asOf, n);
+    if (o.f <= 0 || planned <= 0) {
+      if (s.date < asOf) entries.push({ ...base, status: 'missed', source: 'matcher' });
+      return;
+    }
+    if (o.marked) {
+      entries.push({ ...base, status: 'completed', source: 'user' });
+      return;
+    }
+    runs.push({ date: s.date, distanceM: planned * o.f, sportType: 'run' });
+    entries.push({
+      ...base,
+      status: o.f >= 0.8 ? 'completed' : 'partial',
+      activityId: `a-${s.key}`,
+      actualDistanceM: Math.round(planned * o.f),
+      source: 'matcher',
+    });
+  });
+  const progress: PlanProgress = { planId: 'g', updatedAt: asOf, entries, overrides: [] };
+  return { plan, progress, runs, asOf, vdot };
+}
+
+/** A compact projection of a re-planned plan: one row per session (absent fields are null). */
+function replanPlanView(p: TrainingPlan) {
+  return {
+    revision: p.revision,
+    replannedFrom: p.replannedFrom,
+    replanReason: p.replanReason,
+    methodology: p.methodology,
+    kind: p.kind,
+    startDate: p.startDate,
+    endDate: p.endDate,
+    summary: p.summary,
+    weeks: p.weeks.map((w) => ({
+      weekNumber: w.weekNumber,
+      phase: w.phase,
+      danielsPhase: w.danielsPhase,
+      targetDistanceKm: w.targetDistanceKm,
+      targetTss: w.targetTss,
+      sessions: w.days.flatMap((d) =>
+        d.sessions.map((s) => [
+          d.day,
+          s.type,
+          s.libraryId,
+          s.targetDistanceM,
+          s.targetDurationSec,
+          s.targetTss,
+        ]),
+      ),
+    })),
+  };
+}
+
+const violationRow = (v: GuardrailViolation) =>
+  `${v.severity} ${v.rule}@${v.weekNumber ?? '-'}: ${v.message}`;
+
+function replanFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const tenK: RaceGoal = RaceGoal.parse({ distance: '10k', name: '10k' });
+  const fiveK: RaceGoal = RaceGoal.parse({ distance: '5k', name: '5k' });
+  const half: RaceGoal = RaceGoal.parse({ distance: 'half', name: 'half' });
+  const marathon: RaceGoal = RaceGoal.parse({ distance: 'marathon', name: 'marathon' });
+  const sc = (
+    goal: RaceGoal | 'build',
+    weeks: number,
+    km: number,
+    vdot: number,
+    asOfDay: number,
+    past: ReplanPast,
+    more: Partial<ReplanScenario> = {},
+  ): ReplanScenario => ({
+    goal,
+    weeks,
+    km,
+    vdot,
+    asOfDay,
+    past,
+    seeded: false,
+    todayDone: false,
+    ...more,
+  });
+  const scenarios: Array<[string, ReplanScenario]> = [
+    [
+      '10k, week 5, all done, today run, with a reason',
+      sc(tenK, 10, 40, 48, 31, 'done', { todayDone: true, reason: '  Felt strong  ' }),
+    ],
+    ['10k, the last 10 days missed', sc(tenK, 10, 40, 48, 30, 'last10-missed')],
+    [
+      '10k, back from a 12-day break (Table 9.1 factor)',
+      sc(tenK, 10, 40, 48, 30, 'last10-missed', { gap: { days: 12, vdotFactor: 0.96 } }),
+    ],
+    [
+      '5k, every third session missed, CTL seed',
+      sc(fiveK, 8, 35, 45, 20, 'third-missed', { seeded: true }),
+    ],
+    ['half, everything partial', sc(half, 12, 55, 50, 40, 'partial')],
+    ['half, everything 20% longer, CTL seed', sc(half, 12, 55, 50, 15, 'longer', { seeded: true })],
+    ['marathon, nothing run', sc(marathon, 14, 77, 52, 50, 'nothing')],
+    ['build block, marked done without an activity', sc('build', 8, 35, 42, 25, 'marked')],
+    ['10k, before the plan starts', sc(tenK, 6, 20, 38, -3, 'done')],
+    [
+      '5k, race week, today run',
+      sc(fiveK, 6, 35, 45, 37, 'done', { seeded: true, todayDone: true }),
+    ],
+    ['the plan is over', sc(tenK, 6, 40, 48, 43, 'done')],
+  ];
+  for (const [name, scenario] of scenarios) {
+    run(cases, name, 'replan', { scenario }, (i) => {
+      const c = i.scenario;
+      const s = replanScenario(c);
+      try {
+        const r = replan(s.plan, s.progress, {
+          asOf: s.asOf,
+          profile: AthleteProfile.parse({}),
+          runs: s.runs,
+          currentVdot: s.vdot,
+          ...(c.reason !== undefined ? { reason: c.reason } : {}),
+          ...(c.gap ? { gap: c.gap } : {}),
+          ...(c.seeded
+            ? {
+                athleteContext: {
+                  seedCtl: c.km * 0.9,
+                  seedAtl: c.km,
+                  experienceLevel: 'intermediate' as const,
+                },
+              }
+            : {}),
+        });
+        return {
+          plan: replanPlanView(r.plan),
+          progress: r.progress?.entries.map((e) => `${e.key} ${e.status}`),
+          validation: {
+            valid: r.validation.valid,
+            repaired: r.validation.repaired,
+            violations: r.validation.violations.map(violationRow),
+          },
+          inputs: {
+            vdot: r.inputs.vdot,
+            vdotSource: r.inputs.vdotSource,
+            recentWeeklyKm: r.inputs.recentWeeklyKm,
+            measuredWeeklyKm: r.inputs.measuredWeeklyKm,
+            recentRuns: r.inputs.recentRuns.length,
+          },
+          replannedFrom: r.replannedFrom,
+          fromWeek: r.fromWeek,
+          keptDays: r.keptDays,
+          regeneratedDays: r.regeneratedDays,
+          repairs: r.repairs.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
+        };
+      } catch (err) {
+        if (err instanceof ReplanError) {
+          return { error: err.code, violations: err.violations.map(violationRow) };
+        }
+        throw err;
+      }
+    });
+  }
+
+  const shell = (weeks: PlanWeek[], id = 'g'): TrainingPlan => ({
+    id,
+    createdAt: '2026-03-02T07:00:00Z',
+    goal: RaceGoal.parse({ distance: '10k' }),
+    startDate: REPLAN_START,
+    weeks,
+  });
+  const phaseWeek = (weekNumber: number, danielsPhase?: DanielsPhase): PlanWeek => ({
+    weekNumber,
+    phase: 'base',
+    focus: '',
+    days: [],
+    ...(danielsPhase ? { danielsPhase } : {}),
+  });
+  const starts: Array<[string, string]> = [
+    ['before the plan: week 1', '2026-02-20'],
+    ["mid-week: that week's Monday", '2026-03-19T09:30:00Z'],
+    ['on a Monday', '2026-03-23'],
+  ];
+  for (const [name, asOf] of starts) {
+    run(cases, name, 'replanWeekStart', { plan: shell([]), asOf }, (i) =>
+      replanWeekStart(i.plan, i.asOf),
+    );
+  }
+  const entryCases: Array<[string, PlanWeek[]]> = [
+    ['nothing behind: no options', []],
+    ['phase I only', [phaseWeek(1, 'I'), phaseWeek(2, 'I')]],
+    ['phase II reached: skip phase I', [phaseWeek(1, 'I'), phaseWeek(2, 'II')]],
+    ['phase III reached: start at III', [phaseWeek(1, 'II'), phaseWeek(2, 'III')]],
+    ['phase IV reached: start at III', [phaseWeek(1, 'IV')]],
+    ['legacy weeks without a Daniels phase', [phaseWeek(1), phaseWeek(2)]],
+  ];
+  for (const [name, pastWeeks] of entryCases) {
+    run(cases, name, 'replanEntryOptions', { pastWeeks }, (i) => replanEntryOptions(i.pastWeeks));
+  }
+  const progress: PlanProgress = {
+    planId: 'g',
+    updatedAt: '2026-03-10',
+    entries: [
+      {
+        key: '2026-03-03.0',
+        date: '2026-03-03',
+        index: 0,
+        status: 'completed',
+        activityId: 'a',
+        actualDistanceM: 8000,
+        source: 'matcher',
+      },
+      { key: '2026-03-05.0', date: '2026-03-05', index: 0, status: 'missed', source: 'matcher' },
+      { key: '2026-03-10.0', date: '2026-03-10', index: 0, status: 'completed', source: 'user' },
+    ],
+    overrides: [
+      { key: '2026-03-10.0', action: 'done', setAt: '2026-03-10T08:00:00Z' },
+      { key: '2026-03-12.0', action: 'skipped', setAt: '2026-03-10T08:00:00Z' },
+    ],
+  };
+  const progressCases: Array<[string, TrainingPlan, string[]]> = [
+    ['regenerated keys dropped, kept ones unchanged', shell([]), ['2026-03-05', '2026-03-12']],
+    ["another plan's progress is returned as is", shell([], 'other'), ['2026-03-05']],
+  ];
+  for (const [name, plan, regenerated] of progressCases) {
+    run(cases, name, 'replanProgress', { plan, progress, regenerated }, (i) =>
+      replanProgress(i.plan, i.progress, new Set(i.regenerated)),
+    );
+  }
+  const dated: PlanWeek = {
+    ...phaseWeek(3),
+    days: [
+      { day: 2, date: '2026-03-20', sessions: [] },
+      { day: 4, sessions: [] },
+    ],
+  };
+  const dayCases: Array<[string, PlanDay]> = [
+    ['a day with its own date', dated.days[0] as PlanDay],
+    ['a day dated from the plan start', dated.days[1] as PlanDay],
+  ];
+  for (const [name, day] of dayCases) {
+    run(cases, name, 'planDayDate', { plan: shell([dated]), week: dated, day }, (i) =>
+      planDayDate(i.plan, i.week, i.day),
+    );
+  }
+
+  return {
+    file: 'replan.json',
+    description:
+      'Re-plan the rest of a season without rewriting the past (PLAN-031); ported to Kotlin in PLAN-060.',
+    functions: {
+      replan: 'packages/core/src/coach/replan.ts',
+      replanWeekStart: 'packages/core/src/coach/replan.ts',
+      replanEntryOptions: 'packages/core/src/coach/replan.ts',
+      replanProgress: 'packages/core/src/coach/replan.ts',
+      planDayDate: 'packages/core/src/coach/replan.ts',
+    },
+    notes: [
+      'replan input is a scenario, built as in packages/core/test/replan.guardrail.test.ts. history: for k in 1..42 days before 2026-03-02, skip k % 7 in {0, 3}; k % 7 == 1 runs 0.3 x km, else 0.7 x km / 4 (x 1000 m, sportType run). plan = buildAthletePlan(danielsPlanInputs({ profile: {}, runs: history, asOf: 2026-03-01, currentVdot: { vdot, source: race } }), { goal, startDate: 2026-03-02, weeks, asOf: 2026-03-02, planId: g, kind: build for "build" }); a race goal gets date = start + weeks x 7 - 1; "build" uses the goal { distance: 10k, name: 10k }.',
+      'Progress (planId g, updatedAt asOf, no overrides), asOf = start + asOfDay: for the n-th planSessions entry before asOf (and on asOf only when todayDone, which runs it in full), f per past: done 1; third-missed 0 when n % 3 == 0; last10-missed 0 when daysBetween(date, asOf) <= 10; longer 1.2; partial 0.6; nothing 0; marked: even n is a user "completed" with no activity, odd n 1. f <= 0 or no planned distance: "missed" (matcher) when before asOf, else no entry. Otherwise runs gets planned x f metres and the entry is completed (f >= 0.8) or partial, activityId "a-<key>", actualDistanceM round(planned x f), source matcher.',
+      'replan options: asOf, profile {}, runs, currentVdot, reason when given, gap when given (PLAN-033: currentVdot.vdot x vdotFactor to 1 dp when 0 < vdotFactor < 1), athleteContext { seedCtl: km x 0.9, seedAtl: km, experienceLevel: intermediate } when seeded. Output: the plan projected (revision, replannedFrom, replanReason, methodology, kind, dates, summary; weeks with one row per session [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss]); progress entries as "<key> <status>"; validation violations as "<severity> <rule>@<week|->: <message>"; inputs with recentRuns as a count; repairs as "<rule>@<week|->". A ReplanError gives { error: code, violations }.',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -7027,6 +7398,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     planInputsFile(now),
     checkpointsFile(),
     disruptionsFile(),
+    replanFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

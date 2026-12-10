@@ -2596,7 +2596,7 @@
   ],
   "meta": {
     "caseCount": 26,
-    "description": "Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; not ported to Kotlin yet).",
+    "description": "Plan progress: matching activities to planned sessions (PLAN-030, to the ENGINE-006 spec; ported to Kotlin in PLAN-060).",
     "formatVersion": 1,
     "functions": {
       "activityIntensityLevel": "packages/core/src/coach/matching.ts",

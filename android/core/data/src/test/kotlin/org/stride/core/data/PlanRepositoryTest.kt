@@ -142,6 +142,11 @@ class PlanRepositoryTest {
         assertNull(legacy.methodology)
         assertTrue(legacy.weeks.all { it.danielsPhase == null })
         assertNull(legacy.goal.preferences)
+        // PLAN-060: nor the re-plan fields; a stored plan without a revision is revision 1.
+        assertNull(legacy.revision)
+        assertNull(legacy.replannedFrom)
+        assertNull(legacy.replanReason)
+        assertNull(legacy.checkpoints)
         val threshold = sessions.single { it.type == WorkoutType.THRESHOLD }
         assertEquals(241.0, threshold.targetPaceSecPerKm)
 
@@ -160,7 +165,10 @@ class PlanRepositoryTest {
         val updated = legacy.copy(
             weeks = legacy.weeks.map { w ->
                 w.copy(days = w.days.map { d -> d.copy(sessions = d.sessions.map { if (it == threshold) structured else it }) })
-            }
+            },
+            revision = 2,
+            replannedFrom = legacy.startDate,
+            replanReason = "Missed a week with a cold"
         )
         repo.save(StoredPlan(updated, PlanGuardrailContext()))
         val reloaded = assertNotNull(repo.plan.first())

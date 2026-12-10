@@ -1,0 +1,194 @@
+package org.stride.core.science.plan
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.ExperienceLevel
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.util.jsRound
+import org.stride.core.science.vdot.VdotSource
+
+/*
+ * The re-plan scenarios of packages/core/test/replan.guardrail.test.ts and the replan.json golden
+ * (scripts/science-golden.mts: replanHistory / replanOutcome / replanScenario): a Daniels plan built from six weeks
+ * of history, then lived up to asOf by one of the "past" patterns.
+ */
+
+const val REPLAN_START = "2026-03-02"
+
+/** How the past of a scenario went. */
+@Serializable
+enum class ReplanPast {
+    @SerialName("done")
+    DONE,
+
+    @SerialName("third-missed")
+    THIRD_MISSED,
+
+    @SerialName("last10-missed")
+    LAST10_MISSED,
+
+    @SerialName("longer")
+    LONGER,
+
+    @SerialName("partial")
+    PARTIAL,
+
+    @SerialName("nothing")
+    NOTHING,
+
+    @SerialName("marked")
+    MARKED
+}
+
+/** A scenario goal: a race goal, or the string "build" for a build block. */
+@Serializable(with = ScenarioGoalSerializer::class)
+data class ScenarioGoal(val race: RaceGoal?) {
+    val isBuild: Boolean get() = race == null
+}
+
+/** Reads `"build"` or a RaceGoal object. */
+object ScenarioGoalSerializer : KSerializer<ScenarioGoal> {
+    override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
+
+    override fun serialize(encoder: Encoder, value: ScenarioGoal) {
+        if (value.race == null) {
+            encoder.encodeString("build")
+        } else {
+            encoder.encodeSerializableValue(RaceGoal.serializer(), value.race)
+        }
+    }
+
+    override fun deserialize(decoder: Decoder): ScenarioGoal {
+        val input = decoder as JsonDecoder
+        val e = input.decodeJsonElement()
+        if (e is JsonPrimitive && e.isString) return ScenarioGoal(null)
+        return ScenarioGoal(input.json.decodeFromJsonElement(RaceGoal.serializer(), e))
+    }
+}
+
+/** One scenario (the golden's `scenario` input). */
+@Serializable
+data class ReplanScenario(
+    val goal: ScenarioGoal,
+    val weeks: Int,
+    val km: Double,
+    val vdot: Double,
+    val asOfDay: Int,
+    val past: ReplanPast,
+    val seeded: Boolean,
+    val todayDone: Boolean,
+    val reason: String? = null,
+    val gap: ReplanGap? = null
+)
+
+/** A scenario's plan, progress, runs and asOf. */
+data class LivedPlan(
+    val plan: TrainingPlan,
+    val progress: PlanProgress,
+    val runs: List<PlanHistoryRun>,
+    val asOf: String,
+    val vdot: GivenVdot
+)
+
+/** Six weeks of runs before the plan at about [weeklyKm]. */
+fun replanHistory(weeklyKm: Double): List<PlanHistoryRun> = buildList {
+    for (k in 1..42) {
+        val dow = k % 7
+        if (dow == 0 || dow == 3) continue
+        val km = if (dow == 1) weeklyKm * 0.3 else weeklyKm * 0.7 / 4
+        add(PlanHistoryRun(DateKeys.addDays(REPLAN_START, -k), km * 1000, "run"))
+    }
+}
+
+private data class Outcome(val f: Double, val marked: Boolean = false)
+
+private fun outcome(past: ReplanPast, date: String, asOf: String, n: Int): Outcome = when (past) {
+    ReplanPast.DONE -> Outcome(1.0)
+    ReplanPast.THIRD_MISSED -> Outcome(if (n % 3 == 0) 0.0 else 1.0)
+    ReplanPast.LAST10_MISSED -> Outcome(if (DateKeys.daysBetween(date, asOf) <= 10) 0.0 else 1.0)
+    ReplanPast.LONGER -> Outcome(1.2)
+    ReplanPast.PARTIAL -> Outcome(0.6)
+    ReplanPast.NOTHING -> Outcome(0.0)
+    ReplanPast.MARKED -> if (n % 2 == 0) Outcome(1.0, marked = true) else Outcome(1.0)
+}
+
+/** Builds the plan of [c]; throws when the builder refuses (as the TS grid does). */
+fun scenarioPlan(c: ReplanScenario): TrainingPlan {
+    val inputs = danielsPlanInputs(
+        DanielsPlanInputsParams(
+            profile = AthleteProfile(),
+            runs = replanHistory(c.km),
+            asOf = DateKeys.addDays(REPLAN_START, -1),
+            currentVdot = GivenVdot(c.vdot, VdotSource.RACE)
+        )
+    )
+    val goal = c.goal.race?.copy(date = DateKeys.addDays(REPLAN_START, c.weeks * 7 - 1))
+        ?: RaceGoal(distance = RaceDistance.TEN_K, name = "10k")
+    return buildAthletePlan(
+        inputs,
+        AthletePlanParams(
+            goal = goal,
+            startDate = REPLAN_START,
+            weeks = c.weeks,
+            asOf = REPLAN_START,
+            planId = "g",
+            kind = if (c.goal.isBuild) PlanKind.BUILD else null
+        )
+    ).result.plan
+}
+
+/** The plan of [c] lived up to its asOf. */
+fun livedPlan(c: ReplanScenario, plan: TrainingPlan = scenarioPlan(c)): LivedPlan {
+    val asOf = DateKeys.addDays(REPLAN_START, c.asOfDay)
+    val entries = mutableListOf<PlanProgressEntry>()
+    val runs = replanHistory(c.km).toMutableList()
+    planSessions(plan).forEachIndexed { n, s ->
+        val planned = s.session.targetDistanceM ?: 0.0
+        val today = s.date == asOf && c.todayDone
+        if (s.date > asOf || (s.date == asOf && !today)) return@forEachIndexed
+        val o = if (today) Outcome(1.0) else outcome(c.past, s.date, asOf, n)
+        val base = PlanProgressEntry(s.key, s.date, s.index, PlanSessionStatus.MISSED, source = PlanProgressSource.MATCHER)
+        if (o.f <= 0 || planned <= 0) {
+            if (s.date < asOf) entries += base
+            return@forEachIndexed
+        }
+        if (o.marked) {
+            entries += base.copy(status = PlanSessionStatus.COMPLETED, source = PlanProgressSource.USER)
+            return@forEachIndexed
+        }
+        runs += PlanHistoryRun(s.date, planned * o.f, "run")
+        entries += base.copy(
+            status = if (o.f >= 0.8) PlanSessionStatus.COMPLETED else PlanSessionStatus.PARTIAL,
+            activityId = "a-${s.key}",
+            actualDistanceM = jsRound(planned * o.f)
+        )
+    }
+    return LivedPlan(plan, PlanProgress("g", asOf, entries), runs, asOf, GivenVdot(c.vdot, VdotSource.RACE))
+}
+
+/** The replan options of [c] for [lived]. */
+fun scenarioOptions(c: ReplanScenario, lived: LivedPlan): ReplanOptions = ReplanOptions(
+    asOf = lived.asOf,
+    profile = AthleteProfile(),
+    runs = lived.runs,
+    reason = c.reason,
+    currentVdot = lived.vdot,
+    athleteContext = if (c.seeded) AthleteGuardrailContext(c.km * 0.9, c.km, ExperienceLevel.INTERMEDIATE) else null,
+    gap = c.gap
+)
