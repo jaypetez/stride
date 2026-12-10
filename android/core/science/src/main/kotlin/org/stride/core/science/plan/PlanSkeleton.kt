@@ -8,6 +8,7 @@ import org.stride.core.science.coach.QUALITY_TYPES
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.coach.thresholdOf
+import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanKind
@@ -349,7 +350,7 @@ fun buildPlanSkeleton(params: PlanSkeletonParams): TrainingPlan {
             phase = if (recovery) PlanPhase.RECOVERY else phase,
             focus = if (recovery) FOCUS.getValue(PlanPhase.RECOVERY) else FOCUS.getValue(phase),
             targetTss = toFixed(sessionsTotal(days) { it.targetTss }, 0),
-            targetDistanceKm = toFixed(sessionsTotal(days) { it.targetDistanceM } / 1000, 1),
+            targetDistanceKm = toFixed(weekDistanceM(days) / 1000, 1),
             days = days
         )
     }

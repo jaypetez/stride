@@ -8,6 +8,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
 import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.IntensityLabel
+import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
@@ -190,6 +191,20 @@ fun rescaleSession(session: WorkoutSuggestion, durationMin: Double): WorkoutSugg
 
 /** Length of the easy run that replaces a hard session when it is too hot. Mirrors planner.ts#HEAT_EASY_FALLBACK_MIN. */
 const val HEAT_EASY_FALLBACK_MIN = 30.0
+
+/**
+ * A week's planned running distance in metres, the one rule every week total (targetDistanceKm) uses (PLAN-029): every
+ * session's targetDistanceM except rest and cross-training, the race included. Mirrors planner.ts#weekDistanceM.
+ */
+fun weekDistanceM(days: List<PlanDay>): Double {
+    var m = 0.0
+    for (d in days) {
+        for (s in d.sessions) {
+            if (s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING) m += s.targetDistanceM ?: 0.0
+        }
+    }
+    return m
+}
 
 /** Session types that count as "hard running" for the heat rule. Mirrors planner.ts#isHardOrLong. */
 fun isHardOrLong(type: WorkoutType): Boolean = type in QUALITY_TYPES || type == WorkoutType.LONG

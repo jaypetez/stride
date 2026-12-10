@@ -25,6 +25,7 @@ import {
   QUALITY_TYPES,
   rescaleSession,
   thresholdFromSession,
+  weekDistanceM,
 } from './planner';
 
 /** Max week-over-week TSS growth between loading weeks (cold-start fallback). */
@@ -328,17 +329,16 @@ function cloneWeeks(plan: TrainingPlan): PlanWeek[] {
   }));
 }
 
-/** Recompute a week's cached `targetTss`/`targetDistanceKm` from its sessions. */
+/**
+ * Recompute a week's cached `targetTss`/`targetDistanceKm` from its sessions;
+ * the distance follows {@link weekDistanceM} (the race counts, PLAN-029).
+ */
 function withWeekTotals(week: PlanWeek): PlanWeek {
   const tss = week.days.reduce((s, d) => s + dayTss(d), 0);
-  const distanceM = week.days.reduce(
-    (s, d) => s + d.sessions.reduce((a, x) => a + (x.targetDistanceM ?? 0), 0),
-    0,
-  );
   return {
     ...week,
     targetTss: Number(tss.toFixed(0)),
-    targetDistanceKm: Number((distanceM / 1000).toFixed(1)),
+    targetDistanceKm: Number((weekDistanceM(week.days) / 1000).toFixed(1)),
   };
 }
 

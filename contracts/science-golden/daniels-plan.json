@@ -155,7 +155,7 @@
             ],
             "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 22.7,
+            "targetDistanceKm": 32.7,
             "targetTss": 188,
             "weekNumber": 8
           }
@@ -386,7 +386,7 @@
             ],
             "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 36.1,
+            "targetDistanceKm": 57.2,
             "targetTss": 306,
             "weekNumber": 12
           }
@@ -714,7 +714,7 @@
             ],
             "focus": "Race week: last quality 5 days out, then 4 easy days; volume 58% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 22.7,
+            "targetDistanceKm": 64.9,
             "targetTss": 437,
             "weekNumber": 18
           }

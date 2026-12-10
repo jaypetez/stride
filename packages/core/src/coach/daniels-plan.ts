@@ -107,7 +107,13 @@ import {
   marathonTrainingVdot,
   marathonVolumeTier,
 } from './marathon-plan';
-import { alignToRace, clampBuildWeeks, makeSession, resolveRaceDistanceM } from './planner';
+import {
+  alignToRace,
+  clampBuildWeeks,
+  makeSession,
+  resolveRaceDistanceM,
+  weekDistanceM,
+} from './planner';
 import {
   allocateDanielsPhases,
   type DanielsAllocationOptions,
@@ -1055,20 +1061,17 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   });
 }
 
-/** A week with `targetTss` and `targetDistanceKm` re-summed from its sessions. */
+/**
+ * A week with `targetTss` and `targetDistanceKm` re-summed from its sessions;
+ * the distance follows {@link weekDistanceM} (the race counts, PLAN-029).
+ */
 export function danielsWeekTotals(week: PlanWeek): PlanWeek {
   let tss = 0;
-  let m = 0;
-  for (const d of week.days) {
-    for (const s of d.sessions) {
-      tss += s.targetTss ?? 0;
-      if (s.type !== 'rest' && s.type !== 'cross_training' && s.type !== 'race') m += dist(s);
-    }
-  }
+  for (const d of week.days) for (const s of d.sessions) tss += s.targetTss ?? 0;
   return {
     ...week,
     targetTss: Number(tss.toFixed(0)),
-    targetDistanceKm: Number((m / 1000).toFixed(1)),
+    targetDistanceKm: Number((weekDistanceM(week.days) / 1000).toFixed(1)),
   };
 }
 

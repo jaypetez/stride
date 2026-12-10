@@ -11,11 +11,15 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDanielsPlan,
   type DanielsPlanParams,
+  danielsWeekTotals,
+  repairPlan,
   taperLengthDays,
   validateDanielsCaps,
   validateDanielsPlan,
   validateDanielsTaper,
   validatePlan,
+  weekDistanceM,
+  weekVolumeKm,
 } from '../src/coach/index';
 import { eRangeViolations } from './e-range';
 
@@ -135,4 +139,45 @@ describe('buildDanielsPlan guardrail (property grid)', () => {
       expect(runs).toBeLessThanOrEqual(6);
     }
   });
+});
+
+/**
+ * PLAN-029: one rule for a week's distance, the race included. The same plan
+ * reports the same race-week total whether or not `repairPlan` re-totalled it.
+ */
+describe('race-week distance (PLAN-029 property grid)', () => {
+  const cases = grid().filter((c) => c.kind === 'race');
+  const sessionsOf = (w: PlanWeek) => JSON.stringify(w.days);
+
+  it.each(cases.map((c) => [label(c), c] as const))(
+    '%s: race-week total is invariant under a no-op repairPlan',
+    (_n, c) => {
+      const { plan, guardrailContext } = buildDanielsPlan(params(c));
+      const raceWeek = plan.weeks.at(-1) as PlanWeek;
+      const race = raceWeek.days.flatMap((d) => d.sessions).find((s) => s.type === 'race');
+      expect(race?.targetDistanceM).toBeGreaterThan(0);
+
+      // The stored total is the one rule: every run, the race included.
+      for (const w of plan.weeks) {
+        expect(w.targetDistanceKm).toBe(Number((weekDistanceM(w.days) / 1000).toFixed(1)));
+        expect(danielsWeekTotals(w).targetDistanceKm).toBe(w.targetDistanceKm);
+      }
+      const raceKm = (race?.targetDistanceM ?? 0) / 1000;
+      // ...so the race week's total is its training volume plus the race (to the 1 dp rounding).
+      expect(
+        Math.abs((raceWeek.targetDistanceKm ?? 0) - (weekVolumeKm(raceWeek) + raceKm)),
+      ).toBeLessThanOrEqual(0.0501);
+
+      // repairPlan re-totals every week; where it changes no session, the total stays put.
+      const repaired = repairPlan(plan, guardrailContext).plan;
+      const after = repaired.weeks.at(-1) as PlanWeek;
+      if (sessionsOf(after) === sessionsOf(raceWeek)) {
+        expect(after.targetDistanceKm).toBe(raceWeek.targetDistanceKm);
+        expect(after.targetTss).toBe(raceWeek.targetTss);
+      }
+      for (const w of repaired.weeks) {
+        expect(w.targetDistanceKm).toBe(Number((weekDistanceM(w.days) / 1000).toFixed(1)));
+      }
+    },
+  );
 });

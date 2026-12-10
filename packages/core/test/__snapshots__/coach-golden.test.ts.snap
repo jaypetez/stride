@@ -110,7 +110,7 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "easy",
       "race",
     ],
-    "targetDistanceKm": 10.8,
+    "targetDistanceKm": 20.8,
     "targetTss": 148,
     "week": 8,
   },
