@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Instant
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -47,6 +49,16 @@ class PlanScreenTest {
     val tmp = TemporaryFolder()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /**
+     * FileProvider caches its path roots per authority in a static map, but Robolectric gives every test a fresh
+     * data dir: forget the previous test's roots. (In the app the cache dir never moves.)
+     */
+    @Before
+    fun forgetFileProviderRoots() {
+        val field = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+        (field.get(null) as MutableMap<*, *>).clear()
+    }
 
     private fun Context.read(uri: Uri): String =
         checkNotNull(contentResolver.openInputStream(uri)).use { it.readBytes().toString(Charsets.UTF_8) }
