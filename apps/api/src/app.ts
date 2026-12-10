@@ -19,6 +19,7 @@ import {
   demoHistory,
   demoNowIso,
   demoPacePlanView,
+  demoPacesView,
   demoPersonalRecords,
   demoPlanGoalAssessment,
   demoPlanProgressView,
@@ -38,6 +39,7 @@ import {
   latestPmc,
   loadCurrentVdot,
   loadPacePlanView,
+  loadPacesView,
   loadPlanGoalAssessment,
   loadPlanProgressSummary,
   loadPlanProgressView,
@@ -173,6 +175,11 @@ const VdotQuery = z.object({
     .regex(/^\d{1,3}$/, 'Expected a whole number of weeks')
     .refine((s) => Number(s) >= 1 && Number(s) <= VDOT_HISTORY_MAX_WEEKS, 'Out of range (1-104)')
     .optional(),
+});
+/** PLAN-044: pace ladder units (`km` or `mi`; default: the profile's units). */
+const PacesQuery = z.object({
+  demo: z.string().optional(),
+  units: z.enum(['km', 'mi']).optional(),
 });
 const CalendarQuery = z.object({
   demo: z.string().optional(),
@@ -789,6 +796,17 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         demoQ === 'true'
           ? demoVdotHistoryView(demoNow(), weeks)
           : await loadVdotHistoryView(store, nowIso(), weeks),
+      );
+    })
+    // PLAN-044: the pace ladder (five Daniels lanes on one axis, per-400 m
+    // splits) with the resolved VDOT's provenance. Read-only in demo and live.
+    .get('/paces', zValidator('query', PacesQuery, onInvalid), async (c) => {
+      const { demo: demoQ, units: u } = c.req.valid('query');
+      const units = u === undefined ? undefined : u === 'mi' ? 'imperial' : 'metric';
+      return c.json(
+        demoQ === 'true'
+          ? demoPacesView(demoNow(), units)
+          : await loadPacesView(store, nowIso(), units),
       );
     })
     // RACE-015: race-day target splits and the taper TSB check. A POST only to

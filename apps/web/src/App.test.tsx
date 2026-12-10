@@ -1,3 +1,4 @@
+import { pacesView } from '@stride/core/coach';
 import { trainingCalendar, vdotHistory } from '@stride/core/science';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -199,6 +200,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     pacePlan: vi.fn(),
     calendar: vi.fn(),
     vdot: vi.fn(),
+    paces: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -231,6 +233,7 @@ beforeEach(() => {
   mockApi.shoes.mockResolvedValue(fixtures.shoes());
   mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
   mockApi.vdot.mockResolvedValue(vdotHistory({ asOf: '2026-07-09' }));
+  mockApi.paces.mockResolvedValue(pacesView({ asOf: '2026-07-09' }, 'metric'));
   mockApi.calendar.mockResolvedValue(
     trainingCalendar(
       [

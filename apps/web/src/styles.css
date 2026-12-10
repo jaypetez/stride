@@ -1747,3 +1747,180 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------ pace ladder */
+
+/* PLAN-044 "lanes and splits": five Daniels lanes on one shared pace axis.
+   Zone colour comes from chart.zones by core's zoneIndex (--zone) and always
+   sits beside its letter. */
+.paces-plate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.paces-plate > .plate-part + .plate-part::before {
+  content: '·';
+  margin-right: var(--space-3);
+}
+
+.paces-plate .plate-vdot {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.freshness-badge {
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid currentColor;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.freshness-badge.stale {
+  color: var(--warn-text);
+}
+
+.freshness-badge.expired {
+  color: var(--danger-text);
+}
+
+.why-link {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+.paces-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: baseline;
+  margin: var(--space-4) 0 0;
+}
+
+.time-trial-hint {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+}
+
+.table.pace-ladder th.pace-zone {
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* The letter on a zone-coloured key with the name beside it: colour never stands alone. */
+.pace-zone .zone-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  margin-right: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--zone);
+  border-left-width: 6px;
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+/* Paces: bold tabular figures. Barlow Condensed Bold's tnum figures are not one
+   width (its "1" is narrower), so "1:11" over "4:44" misaligns; Inter's tnum
+   figures are, so the pace columns use Inter 700 (the PLAN-044 fallback). */
+.table.pace-ladder .pace-num {
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.table.pace-ladder td.pace-num {
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+.table.pace-ladder .lane-cell {
+  width: 45%;
+  min-width: 140px;
+  padding-left: var(--space-5);
+  padding-right: var(--space-7);
+}
+
+.table.pace-ladder thead .lane-cell {
+  position: relative;
+}
+
+.lane-ticks {
+  position: relative;
+  display: block;
+  height: 1.25em;
+}
+
+.lane-tick-label {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.lane-track {
+  position: relative;
+  display: block;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
+}
+
+.lane-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--chart-grid);
+}
+
+.lane-mark {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--zone);
+}
+
+.lane-mark.point {
+  width: 12px;
+  transform: translateX(-6px);
+}
+
+.lane-letter {
+  position: absolute;
+  top: 50%;
+  transform: translate(10px, -50%);
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-xs);
+  color: var(--text);
+}
+
+@media (max-width: 720px) {
+  .table.pace-ladder .lane-cell {
+    display: none;
+  }
+}

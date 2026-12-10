@@ -1021,6 +1021,36 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /paces': {
+    success: {
+      'demo: five lanes, E as a range, provenance from the parkrun': async () => {
+        const res = await (await emptyApp()).request('/paces?demo=true&units=mi');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ vdot: 48.4, units: 'imperial' });
+        expect(body.ladder.lanes).toHaveLength(5);
+        expect(body.ladder.unit).toBe('/mi');
+        expect(body.provenance.source).toBe('race');
+      },
+      'live: the profile anchor and its units': async () => {
+        const { app } = await seededApp();
+        const body = (await (await app.request('/paces')).json()) as any;
+        expect(body.units).toBe('metric');
+        expect(body.ladder.lanes[0].zone).toBe('E');
+      },
+    },
+    failure: {
+      'an unknown units value is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request('/paces?demo=true&units=furlongs');
+        await expectEnvelope(res, 400);
+      },
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/paces');
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
   'POST /pace-plan': {
     success: {
       'demo: hill-adjusted 10k splits that sum to the goal time, taper in window': async () => {
