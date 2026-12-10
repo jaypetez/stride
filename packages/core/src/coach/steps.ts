@@ -143,7 +143,7 @@ export function danielsPoints(steps: readonly WorkoutStep[]): number {
 }
 
 /** Short Daniels label per intensity ("jg" for a jog recovery). */
-const STEP_LABEL: Record<StepIntensity, string> = {
+export const STEP_LABEL: Readonly<Record<StepIntensity, string>> = {
   E: 'E',
   M: 'M',
   T: 'T',

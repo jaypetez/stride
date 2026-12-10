@@ -237,6 +237,8 @@ program
   )
   .option('--reason <text>', 'with --replan: why you are re-planning (saved with the plan)')
   .option('--undo-replan', 'restore the plan the last --replan replaced (one level of undo)')
+  .option('--week <n>', 'print only this week of the plan')
+  .option('--miles', 'show distances and paces in miles (also in the --ics calendar)')
   .option('--json', 'output machine-readable JSON')
   .action(
     run(
@@ -262,6 +264,8 @@ program
           replan?: boolean;
           reason?: string;
           undoReplan?: boolean;
+          week?: string;
+          miles?: boolean;
         },
       ) => {
         // PLAN-031: re-plan the rest of the saved plan, or undo the last re-plan.

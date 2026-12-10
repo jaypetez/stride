@@ -1,0 +1,1041 @@
+{
+  "cases": [
+    {
+      "fn": "sessionStepLines",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+              }
+            ]
+          },
+          {
+            "distanceM": 400,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "intervals, metric",
+      "output": ["Warm-up: 10 min E @ 5:43–5:04/km", "5 × 1 km I w/3 min jg @ I 4:01/km, jg 5:43–5:04/km", "Recovery: 400 m jg @ 5:43–5:04/km", "Cool-down: 10 min E @ 5:43–5:04/km"]
+    },
+    {
+      "fn": "sessionStepLines",
+      "input": {
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+              }
+            ]
+          },
+          {
+            "distanceM": 400,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          }
+        ],
+        "units": "imperial"
+      },
+      "name": "intervals, imperial",
+      "output": ["Warm-up: 10 min E @ 9:12–8:09/mi", "5 × 1000 m I w/3 min jg @ I 6:28/mi, jg 9:12–8:09/mi", "Recovery: 400 m jg @ 9:12–8:09/mi", "Cool-down: 10 min E @ 9:12–8:09/mi"]
+    },
+    {
+      "fn": "sessionStepLines",
+      "input": {
+        "steps": [
+          {
+            "repeat": 6,
+            "steps": [
+              {"durationSec": 20, "intensity": "R", "kind": "work"}
+            ]
+          }
+        ],
+        "units": "metric"
+      },
+      "name": "no pace ranges",
+      "output": ["6 × 20 s R"]
+    },
+    {
+      "fn": "sessionPaceText",
+      "input": {
+        "session": {
+          "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+          "label": "I",
+          "rationale": "Intervals raise VO2max.",
+          "source": "DRF4 Table 4.3 A1",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "distanceM": 1000,
+                  "intensity": "I",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                },
+                {
+                  "durationSec": 180,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                }
+              ]
+            },
+            {
+              "distanceM": 400,
+              "intensity": "jog",
+              "kind": "recovery",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            }
+          ],
+          "targetDistanceM": 11890,
+          "targetDurationSec": 3434,
+          "targetTss": 62,
+          "title": "5 × 1 km I",
+          "type": "interval",
+          "vdot": 48.4
+        },
+        "units": "metric"
+      },
+      "name": "structured, metric",
+      "output": "E 5:43–5:04/km · I 4:01/km"
+    },
+    {
+      "fn": "sessionSummaryText",
+      "input": {
+        "session": {
+          "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+          "label": "I",
+          "rationale": "Intervals raise VO2max.",
+          "source": "DRF4 Table 4.3 A1",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "distanceM": 1000,
+                  "intensity": "I",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                },
+                {
+                  "durationSec": 180,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                }
+              ]
+            },
+            {
+              "distanceM": 400,
+              "intensity": "jog",
+              "kind": "recovery",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            }
+          ],
+          "targetDistanceM": 11890,
+          "targetDurationSec": 3434,
+          "targetTss": 62,
+          "title": "5 × 1 km I",
+          "type": "interval",
+          "vdot": 48.4
+        },
+        "units": "metric"
+      },
+      "name": "structured, metric",
+      "output": "5 × 1 km I · 11.9 km"
+    },
+    {
+      "fn": "sessionPaceText",
+      "input": {
+        "session": {
+          "description": "45 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most volume should be easy.",
+          "targetDistanceM": 7800,
+          "targetDurationSec": 2700,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 349,
+          "targetTss": 35,
+          "title": "Easy run (45 min)",
+          "type": "easy",
+          "vdot": 48.4
+        },
+        "units": "metric"
+      },
+      "name": "easy, no steps, metric",
+      "output": "E 5:49/km"
+    },
+    {
+      "fn": "sessionSummaryText",
+      "input": {
+        "session": {
+          "description": "45 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most volume should be easy.",
+          "targetDistanceM": 7800,
+          "targetDurationSec": 2700,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 349,
+          "targetTss": 35,
+          "title": "Easy run (45 min)",
+          "type": "easy",
+          "vdot": 48.4
+        },
+        "units": "metric"
+      },
+      "name": "easy, no steps, metric",
+      "output": "Easy run (45 min) · 7.8 km"
+    },
+    {
+      "fn": "sessionPaceText",
+      "input": {
+        "session": {
+          "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+          "label": "I",
+          "rationale": "Intervals raise VO2max.",
+          "source": "DRF4 Table 4.3 A1",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "distanceM": 1000,
+                  "intensity": "I",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                },
+                {
+                  "durationSec": 180,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                }
+              ]
+            },
+            {
+              "distanceM": 400,
+              "intensity": "jog",
+              "kind": "recovery",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            }
+          ],
+          "targetDistanceM": 11890,
+          "targetDurationSec": 3434,
+          "targetTss": 62,
+          "title": "5 × 1 km I",
+          "type": "interval",
+          "vdot": 48.4
+        },
+        "units": "imperial"
+      },
+      "name": "structured, imperial",
+      "output": "E 9:12–8:09/mi · I 6:28/mi"
+    },
+    {
+      "fn": "sessionSummaryText",
+      "input": {
+        "session": {
+          "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+          "label": "I",
+          "rationale": "Intervals raise VO2max.",
+          "source": "DRF4 Table 4.3 A1",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "distanceM": 1000,
+                  "intensity": "I",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                },
+                {
+                  "durationSec": 180,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                }
+              ]
+            },
+            {
+              "distanceM": 400,
+              "intensity": "jog",
+              "kind": "recovery",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            }
+          ],
+          "targetDistanceM": 11890,
+          "targetDurationSec": 3434,
+          "targetTss": 62,
+          "title": "5 × 1 km I",
+          "type": "interval",
+          "vdot": 48.4
+        },
+        "units": "imperial"
+      },
+      "name": "structured, imperial",
+      "output": "5 × 1 km I · 7.4 mi"
+    },
+    {
+      "fn": "sessionPaceText",
+      "input": {
+        "session": {
+          "description": "45 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most volume should be easy.",
+          "targetDistanceM": 7800,
+          "targetDurationSec": 2700,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 349,
+          "targetTss": 35,
+          "title": "Easy run (45 min)",
+          "type": "easy",
+          "vdot": 48.4
+        },
+        "units": "imperial"
+      },
+      "name": "easy, no steps, imperial",
+      "output": "E 9:22/mi"
+    },
+    {
+      "fn": "sessionSummaryText",
+      "input": {
+        "session": {
+          "description": "45 min at a conversational, aerobic pace.",
+          "label": "E",
+          "rationale": "Most volume should be easy.",
+          "targetDistanceM": 7800,
+          "targetDurationSec": 2700,
+          "targetHrZone": 2,
+          "targetPaceSecPerKm": 349,
+          "targetTss": 35,
+          "title": "Easy run (45 min)",
+          "type": "easy",
+          "vdot": 48.4
+        },
+        "units": "imperial"
+      },
+      "name": "easy, no steps, imperial",
+      "output": "Easy run (45 min) · 4.8 mi"
+    },
+    {
+      "fn": "glyphText",
+      "input": {
+        "cols": 12,
+        "steps": [
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "warmup",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "repeat": 5,
+            "steps": [
+              {
+                "distanceM": 1000,
+                "intensity": "I",
+                "kind": "work",
+                "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+              },
+              {
+                "durationSec": 180,
+                "intensity": "jog",
+                "kind": "recovery",
+                "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+              }
+            ]
+          },
+          {
+            "distanceM": 400,
+            "intensity": "jog",
+            "kind": "recovery",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "durationSec": 600,
+            "intensity": "E",
+            "kind": "cooldown",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          }
+        ]
+      },
+      "name": "intervals",
+      "output": "▂▇▇▇▇▇▇▇▇▁▂▂"
+    },
+    {
+      "fn": "glyphText",
+      "input": {
+        "cols": 12,
+        "steps": [
+          {
+            "durationSec": 3000,
+            "intensity": "E",
+            "kind": "steady",
+            "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+          },
+          {
+            "repeat": 6,
+            "steps": [
+              {"durationSec": 20, "intensity": "R", "kind": "work"}
+            ]
+          }
+        ]
+      },
+      "name": "easy + strides",
+      "output": "▂▂▂▂▂▂▂▂▂▂▂█"
+    },
+    {
+      "fn": "stripBar",
+      "input": {"km": 0, "maxKm": 50},
+      "name": "0 of 50 km",
+      "output": " "
+    },
+    {
+      "fn": "stripBar",
+      "input": {"km": 0.1, "maxKm": 50},
+      "name": "0.1 of 50 km",
+      "output": "▁"
+    },
+    {
+      "fn": "stripBar",
+      "input": {"km": 25, "maxKm": 50},
+      "name": "25 of 50 km",
+      "output": "▄"
+    },
+    {
+      "fn": "stripBar",
+      "input": {"km": 43.7, "maxKm": 50},
+      "name": "43.7 of 50 km",
+      "output": "▇"
+    },
+    {
+      "fn": "stripBar",
+      "input": {"km": 50, "maxKm": 50},
+      "name": "50 of 50 km",
+      "output": "█"
+    },
+    {
+      "fn": "shortDayLabel",
+      "input": {"dateKey": "2026-07-30"},
+      "name": "a Thursday",
+      "output": "Thu 07-30"
+    },
+    {
+      "fn": "describeIcsSession",
+      "input": {
+        "session": {
+          "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+          "label": "I",
+          "rationale": "Intervals raise VO2max.",
+          "source": "DRF4 Table 4.3 A1",
+          "steps": [
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "distanceM": 1000,
+                  "intensity": "I",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                },
+                {
+                  "durationSec": 180,
+                  "intensity": "jog",
+                  "kind": "recovery",
+                  "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                }
+              ]
+            },
+            {
+              "distanceM": 400,
+              "intensity": "jog",
+              "kind": "recovery",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            },
+            {
+              "durationSec": 600,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+            }
+          ],
+          "targetDistanceM": 11890,
+          "targetDurationSec": 3434,
+          "targetTss": 62,
+          "title": "5 × 1 km I",
+          "type": "interval",
+          "vdot": 48.4
+        },
+        "units": "metric",
+        "week": {
+          "danielsPhase": "II",
+          "days": [
+            {
+              "date": "2027-01-04",
+              "day": 1,
+              "sessions": [
+                {
+                  "description": "Full rest.",
+                  "rationale": "Recovery.",
+                  "targetDurationSec": 0,
+                  "title": "Rest day",
+                  "type": "rest"
+                }
+              ]
+            },
+            {
+              "date": "2027-01-05",
+              "day": 2,
+              "sessions": [
+                {
+                  "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+                  "label": "I",
+                  "rationale": "Intervals raise VO2max.",
+                  "source": "DRF4 Table 4.3 A1",
+                  "steps": [
+                    {
+                      "durationSec": 600,
+                      "intensity": "E",
+                      "kind": "warmup",
+                      "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                    },
+                    {
+                      "repeat": 5,
+                      "steps": [
+                        {
+                          "distanceM": 1000,
+                          "intensity": "I",
+                          "kind": "work",
+                          "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                        },
+                        {
+                          "durationSec": 180,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        }
+                      ]
+                    },
+                    {
+                      "distanceM": 400,
+                      "intensity": "jog",
+                      "kind": "recovery",
+                      "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                    },
+                    {
+                      "durationSec": 600,
+                      "intensity": "E",
+                      "kind": "cooldown",
+                      "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                    }
+                  ],
+                  "targetDistanceM": 11890,
+                  "targetDurationSec": 3434,
+                  "targetTss": 62,
+                  "title": "5 × 1 km I",
+                  "type": "interval",
+                  "vdot": 48.4
+                }
+              ]
+            },
+            {
+              "date": "2027-01-06",
+              "day": 3,
+              "sessions": [
+                {
+                  "description": "45 min at a conversational, aerobic pace.",
+                  "label": "E",
+                  "rationale": "Most volume should be easy.",
+                  "targetDistanceM": 7800,
+                  "targetDurationSec": 2700,
+                  "targetHrZone": 2,
+                  "targetPaceSecPerKm": 349,
+                  "targetTss": 35,
+                  "title": "Easy run (45 min)",
+                  "type": "easy",
+                  "vdot": 48.4
+                }
+              ]
+            }
+          ],
+          "focus": "Phase II, early quality",
+          "phase": "build",
+          "targetDistanceKm": 18.4,
+          "weekNumber": 1
+        }
+      },
+      "name": "structured session, metric",
+      "output": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E\n\nSteps:\nWarm-up: 10 min E @ 5:43–5:04/km\n5 × 1 km I w/3 min jg @ I 4:01/km, jg 5:43–5:04/km\nRecovery: 400 m jg @ 5:43–5:04/km\nCool-down: 10 min E @ 5:43–5:04/km\n\nDistance: 11.9 km\nDuration: 57 min\nTSS: 62\n\nPaces from VDOT 48.4\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/science/daniels.md#paces\n\nWeek 1 (build, phase II)\nSource: DRF4 Table 4.3 A1\nWhy: Intervals raise VO2max.\n\nGenerated by Stride. Not medical advice."
+    },
+    {
+      "fn": "planToIcs",
+      "input": {
+        "opts": {"now": "2027-01-02T03:04:05Z", "tz": "Europe/Oslo"},
+        "plan": {
+          "createdAt": "2027-01-01T08:00:00.000Z",
+          "endDate": "2027-01-10",
+          "goal": {"date": "2027-01-10", "distance": "10k", "goalTimeSec": 2520, "name": "Golden 10k"},
+          "id": "golden-plan",
+          "methodology": "daniels",
+          "startDate": "2027-01-04",
+          "weeks": [
+            {
+              "danielsPhase": "II",
+              "days": [
+                {
+                  "date": "2027-01-04",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest.",
+                      "rationale": "Recovery.",
+                      "targetDurationSec": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2027-01-05",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+                      "label": "I",
+                      "rationale": "Intervals raise VO2max.",
+                      "source": "DRF4 Table 4.3 A1",
+                      "steps": [
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "distanceM": 1000,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                            },
+                            {
+                              "durationSec": 180,
+                              "intensity": "jog",
+                              "kind": "recovery",
+                              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                            }
+                          ]
+                        },
+                        {
+                          "distanceM": 400,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        }
+                      ],
+                      "targetDistanceM": 11890,
+                      "targetDurationSec": 3434,
+                      "targetTss": 62,
+                      "title": "5 × 1 km I",
+                      "type": "interval",
+                      "vdot": 48.4
+                    }
+                  ]
+                },
+                {
+                  "date": "2027-01-06",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most volume should be easy.",
+                      "targetDistanceM": 7800,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 349,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy",
+                      "vdot": 48.4
+                    }
+                  ]
+                }
+              ],
+              "focus": "Phase II, early quality",
+              "phase": "build",
+              "targetDistanceKm": 18.4,
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "one Daniels week, metric",
+      "output": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Stride//Training Plan//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Stride: Golden 10k plan\r\nX-WR-TIMEZONE:Europe/Oslo\r\nBEGIN:VEVENT\r\nUID:golden-plan-20270105-1@stride\r\nDTSTAMP:20270102T030405Z\r\nDTSTART;VALUE=DATE:20270105\r\nDTEND;VALUE=DATE:20270106\r\nSUMMARY:5 × 1 km I · 11.9 km\r\nDESCRIPTION:10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E\\n\\nStep\r\n s:\\nWarm-up: 10 min E @ 5:43–5:04/km\\n5 × 1 km I w/3 min jg @ I 4:01/km\r\n \\, jg 5:43–5:04/km\\nRecovery: 400 m jg @ 5:43–5:04/km\\nCool-down: 10 m\r\n in E @ 5:43–5:04/km\\n\\nDistance: 11.9 km\\nDuration: 57 min\\nTSS: 62\\n\\nP\r\n aces from VDOT 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blo\r\n b/main/docs/science/daniels.md#paces\\n\\nWeek 1 (build\\, phase II)\\nSource:\r\n  DRF4 Table 4.3 A1\\nWhy: Intervals raise VO2max.\\n\\nGenerated by Stride. N\r\n ot medical advice.\r\nCATEGORIES:interval\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:golden-plan-20270106-1@stride\r\nDTSTAMP:20270102T030405Z\r\nDTSTART;VALUE=DATE:20270106\r\nDTEND;VALUE=DATE:20270107\r\nSUMMARY:Easy run (45 min) · 7.8 km\r\nDESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\\r\n nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT \r\n 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci\r\n ence/daniels.md#paces\\n\\nWeek 1 (build\\, phase II)\\nWhy: Most volume shoul\r\n d be easy.\\n\\nGenerated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    },
+    {
+      "fn": "planToIcs",
+      "input": {
+        "opts": {"now": "2027-01-02T03:04:05Z", "units": "imperial"},
+        "plan": {
+          "createdAt": "2027-01-01T08:00:00.000Z",
+          "endDate": "2027-01-10",
+          "goal": {"date": "2027-01-10", "distance": "10k", "goalTimeSec": 2520, "name": "Golden 10k"},
+          "id": "golden-plan",
+          "methodology": "daniels",
+          "startDate": "2027-01-04",
+          "weeks": [
+            {
+              "danielsPhase": "II",
+              "days": [
+                {
+                  "date": "2027-01-04",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest.",
+                      "rationale": "Recovery.",
+                      "targetDurationSec": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2027-01-05",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+                      "label": "I",
+                      "rationale": "Intervals raise VO2max.",
+                      "source": "DRF4 Table 4.3 A1",
+                      "steps": [
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "distanceM": 1000,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                            },
+                            {
+                              "durationSec": 180,
+                              "intensity": "jog",
+                              "kind": "recovery",
+                              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                            }
+                          ]
+                        },
+                        {
+                          "distanceM": 400,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        }
+                      ],
+                      "targetDistanceM": 11890,
+                      "targetDurationSec": 3434,
+                      "targetTss": 62,
+                      "title": "5 × 1 km I",
+                      "type": "interval",
+                      "vdot": 48.4
+                    }
+                  ]
+                },
+                {
+                  "date": "2027-01-06",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most volume should be easy.",
+                      "targetDistanceM": 7800,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 349,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy",
+                      "vdot": 48.4
+                    }
+                  ]
+                }
+              ],
+              "focus": "Phase II, early quality",
+              "phase": "build",
+              "targetDistanceKm": 18.4,
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "one Daniels week, imperial",
+      "output": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Stride//Training Plan//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Stride: Golden 10k plan\r\nBEGIN:VEVENT\r\nUID:golden-plan-20270105-1@stride\r\nDTSTAMP:20270102T030405Z\r\nDTSTART;VALUE=DATE:20270105\r\nDTEND;VALUE=DATE:20270106\r\nSUMMARY:5 × 1 km I · 7.4 mi\r\nDESCRIPTION:10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E\\n\\nStep\r\n s:\\nWarm-up: 10 min E @ 9:12–8:09/mi\\n5 × 1000 m I w/3 min jg @ I 6:28/\r\n mi\\, jg 9:12–8:09/mi\\nRecovery: 400 m jg @ 9:12–8:09/mi\\nCool-down: 10\r\n  min E @ 9:12–8:09/mi\\n\\nDistance: 7.4 mi\\nDuration: 57 min\\nTSS: 62\\n\\n\r\n Paces from VDOT 48.4\\nWhy this pace? https://github.com/jaypetez/stride/bl\r\n ob/main/docs/science/daniels.md#paces\\n\\nWeek 1 (build\\, phase II)\\nSource\r\n : DRF4 Table 4.3 A1\\nWhy: Intervals raise VO2max.\\n\\nGenerated by Stride. \r\n Not medical advice.\r\nCATEGORIES:interval\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:golden-plan-20270106-1@stride\r\nDTSTAMP:20270102T030405Z\r\nDTSTART;VALUE=DATE:20270106\r\nDTEND;VALUE=DATE:20270107\r\nSUMMARY:Easy run (45 min) · 4.8 mi\r\nDESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 4.8 mi\\\r\n nDuration: 45 min\\nPace: 9:22/mi\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT \r\n 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci\r\n ence/daniels.md#paces\\n\\nWeek 1 (build\\, phase II)\\nWhy: Most volume shoul\r\n d be easy.\\n\\nGenerated by Stride. Not medical advice.\r\nCATEGORIES:easy\r\nTRANSP:TRANSPARENT\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    },
+    {
+      "fn": "planHeaderPlate",
+      "input": {
+        "opts": {"vdot": 48.4},
+        "plan": {
+          "createdAt": "2027-01-01T08:00:00.000Z",
+          "endDate": "2027-01-10",
+          "goal": {"date": "2027-01-10", "distance": "10k", "goalTimeSec": 2520, "name": "Golden 10k"},
+          "id": "golden-plan",
+          "methodology": "daniels",
+          "startDate": "2027-01-04",
+          "weeks": [
+            {
+              "danielsPhase": "II",
+              "days": [
+                {
+                  "date": "2027-01-04",
+                  "day": 1,
+                  "sessions": [
+                    {
+                      "description": "Full rest.",
+                      "rationale": "Recovery.",
+                      "targetDurationSec": 0,
+                      "title": "Rest day",
+                      "type": "rest"
+                    }
+                  ]
+                },
+                {
+                  "date": "2027-01-05",
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "10 min E + 5 × 1 km I w/3 min jg + 400 m jg + 10 min E",
+                      "label": "I",
+                      "rationale": "Intervals raise VO2max.",
+                      "source": "DRF4 Table 4.3 A1",
+                      "steps": [
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "warmup",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        },
+                        {
+                          "repeat": 5,
+                          "steps": [
+                            {
+                              "distanceM": 1000,
+                              "intensity": "I",
+                              "kind": "work",
+                              "paceRange": {"fastSecPerKm": 241, "slowSecPerKm": 241}
+                            },
+                            {
+                              "durationSec": 180,
+                              "intensity": "jog",
+                              "kind": "recovery",
+                              "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                            }
+                          ]
+                        },
+                        {
+                          "distanceM": 400,
+                          "intensity": "jog",
+                          "kind": "recovery",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        },
+                        {
+                          "durationSec": 600,
+                          "intensity": "E",
+                          "kind": "cooldown",
+                          "paceRange": {"fastSecPerKm": 304, "slowSecPerKm": 343}
+                        }
+                      ],
+                      "targetDistanceM": 11890,
+                      "targetDurationSec": 3434,
+                      "targetTss": 62,
+                      "title": "5 × 1 km I",
+                      "type": "interval",
+                      "vdot": 48.4
+                    }
+                  ]
+                },
+                {
+                  "date": "2027-01-06",
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "45 min at a conversational, aerobic pace.",
+                      "label": "E",
+                      "rationale": "Most volume should be easy.",
+                      "targetDistanceM": 7800,
+                      "targetDurationSec": 2700,
+                      "targetHrZone": 2,
+                      "targetPaceSecPerKm": 349,
+                      "targetTss": 35,
+                      "title": "Easy run (45 min)",
+                      "type": "easy",
+                      "vdot": 48.4
+                    }
+                  ]
+                }
+              ],
+              "focus": "Phase II, early quality",
+              "phase": "build",
+              "targetDistanceKm": 18.4,
+              "weekNumber": 1
+            }
+          ]
+        }
+      },
+      "name": "race plan with a goal time",
+      "output": ["Golden 10k", "1 weeks · 2027-01-04 → 2027-01-10", "Goal 42:00", "VDOT 48.4"]
+    }
+  ],
+  "meta": {
+    "caseCount": 23,
+    "description": "Plan text shared by the CLI and the iCalendar export: step lines with pace ranges, session paces and titles, text glyphs, strip bars, the header plate, ICS event descriptions and a whole VCALENDAR (PLAN-046; not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "describeIcsSession": "packages/core/src/coach/ics.ts",
+      "glyphText": "packages/core/src/coach/plan-text.ts (of workoutGlyph)",
+      "planHeaderPlate": "packages/core/src/coach/plan-text.ts",
+      "planToIcs": "packages/core/src/coach/ics.ts",
+      "sessionPaceText": "packages/core/src/coach/plan-text.ts",
+      "sessionStepLines": "packages/core/src/coach/plan-text.ts",
+      "sessionSummaryText": "packages/core/src/coach/plan-text.ts",
+      "shortDayLabel": "packages/core/src/coach/plan-text.ts",
+      "stripBar": "packages/core/src/coach/plan-text.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["planToIcs output is the exact file bytes: CRLF line endings, 75-octet folding (between UTF-8 code points), RFC 5545 TEXT escaping."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

@@ -13,7 +13,7 @@ UID:plan-2026-03-02-4w-20260303-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260303
 DTEND;VALUE=DATE:20260304
-SUMMARY:Easy run (45 min)
+SUMMARY:Easy run (45 min) · 6.7 km
 DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.7 km\\
  nDuration: 45 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 35\\n\\nWeek 1 (base)\\nW
  hy: Most weekly volume should be easy (the ~80/20 principle) to build aero
@@ -27,7 +27,7 @@ UID:plan-2026-03-02-4w-20260304-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260304
 DTEND;VALUE=DATE:20260305
-SUMMARY:Easy run (50 min)
+SUMMARY:Easy run (50 min) · 7.5 km
 DESCRIPTION:50 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.5 km\\
  nDuration: 50 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 39\\n\\nWeek 1 (base)\\nW
  hy: Most weekly volume should be easy (the ~80/20 principle) to build aero
@@ -41,7 +41,7 @@ UID:plan-2026-03-02-4w-20260305-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260305
 DTEND;VALUE=DATE:20260306
-SUMMARY:Easy run (40 min)
+SUMMARY:Easy run (40 min) · 6.0 km
 DESCRIPTION:40 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.0 km\\
  nDuration: 40 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 31\\n\\nWeek 1 (base)\\nW
  hy: Most weekly volume should be easy (the ~80/20 principle) to build aero
@@ -55,7 +55,7 @@ UID:plan-2026-03-02-4w-20260307-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260307
 DTEND;VALUE=DATE:20260308
-SUMMARY:Easy run (40 min)
+SUMMARY:Easy run (40 min) · 6.0 km
 DESCRIPTION:40 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.0 km\\
  nDuration: 40 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 31\\n\\nWeek 1 (base)\\nW
  hy: Most weekly volume should be easy (the ~80/20 principle) to build aero
@@ -69,7 +69,7 @@ UID:plan-2026-03-02-4w-20260308-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260308
 DTEND;VALUE=DATE:20260309
-SUMMARY:Long run (68 min)
+SUMMARY:Long run (68 min) · 9.8 km
 DESCRIPTION:68 min steady long run to build aerobic durability.\\n\\nDistance
  : 9.8 km\\nDuration: 1h08\\nPace: 6:57/km\\nHR zone: Z2\\nTSS: 56\\n\\nWeek 1 (b
  ase)\\nWhy: Most weekly volume should be easy (the ~80/20 principle) to bui
@@ -83,7 +83,7 @@ UID:plan-2026-03-02-4w-20260310-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260310
 DTEND;VALUE=DATE:20260311
-SUMMARY:Threshold session (50 min)
+SUMMARY:Threshold session (50 min) · 9.7 km
 DESCRIPTION:Warm up\\, then threshold intervals (e.g. 3-4 × 8 min at T pace
  \\, 90s jog)\\, then cool down (~50 min total).\\n\\nDistance: 9.7 km\\nDuratio
  n: 50 min\\nPace: 5:10/km\\nHR zone: Z4\\nTSS: 65\\n\\nWeek 2 (build)\\nWhy: Tar
@@ -97,7 +97,7 @@ UID:plan-2026-03-02-4w-20260311-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260311
 DTEND;VALUE=DATE:20260312
-SUMMARY:Easy run (45 min)
+SUMMARY:Easy run (45 min) · 6.7 km
 DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.7 km\\
  nDuration: 45 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 35\\n\\nWeek 2 (build)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
@@ -111,7 +111,7 @@ UID:plan-2026-03-02-4w-20260312-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260312
 DTEND;VALUE=DATE:20260313
-SUMMARY:Easy run (40 min)
+SUMMARY:Easy run (40 min) · 6.0 km
 DESCRIPTION:40 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.0 km\\
  nDuration: 40 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 31\\n\\nWeek 2 (build)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
@@ -125,7 +125,7 @@ UID:plan-2026-03-02-4w-20260314-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260314
 DTEND;VALUE=DATE:20260315
-SUMMARY:Tempo run (40 min)
+SUMMARY:Tempo run (40 min) · 7.2 km
 DESCRIPTION:Warm up\\, then a sustained comfortably-hard tempo block\\, then 
  cool down (~40 min total).\\n\\nDistance: 7.2 km\\nDuration: 40 min\\nPace: 5:
  34/km\\nHR zone: Z3\\nTSS: 48\\n\\nWeek 2 (build)\\nWhy: Targeted intensity to 
@@ -139,7 +139,7 @@ UID:plan-2026-03-02-4w-20260315-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260315
 DTEND;VALUE=DATE:20260316
-SUMMARY:Long run (76 min)
+SUMMARY:Long run (76 min) · 10.9 km
 DESCRIPTION:76 min steady long run to build aerobic durability.\\n\\nDistance
  : 10.9 km\\nDuration: 1h16\\nPace: 6:57/km\\nHR zone: Z2\\nTSS: 62\\n\\nWeek 2 (
  build)\\nWhy: Most weekly volume should be easy (the ~80/20 principle) to b
@@ -153,7 +153,7 @@ UID:plan-2026-03-02-4w-20260317-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260317
 DTEND;VALUE=DATE:20260318
-SUMMARY:Threshold session (50 min)
+SUMMARY:Threshold session (50 min) · 9.7 km
 DESCRIPTION:Warm up\\, then threshold intervals (e.g. 3-4 × 8 min at T pace
  \\, 90s jog)\\, then cool down (~50 min total).\\n\\nDistance: 9.7 km\\nDuratio
  n: 50 min\\nPace: 5:10/km\\nHR zone: Z4\\nTSS: 65\\n\\nWeek 3 (build)\\nWhy: Tar
@@ -167,7 +167,7 @@ UID:plan-2026-03-02-4w-20260318-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260318
 DTEND;VALUE=DATE:20260319
-SUMMARY:Easy run (45 min)
+SUMMARY:Easy run (45 min) · 6.7 km
 DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.7 km\\
  nDuration: 45 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 35\\n\\nWeek 3 (build)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
@@ -181,7 +181,7 @@ UID:plan-2026-03-02-4w-20260319-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260319
 DTEND;VALUE=DATE:20260320
-SUMMARY:Easy run (40 min)
+SUMMARY:Easy run (40 min) · 6.0 km
 DESCRIPTION:40 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.0 km\\
  nDuration: 40 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 31\\n\\nWeek 3 (build)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
@@ -195,7 +195,7 @@ UID:plan-2026-03-02-4w-20260321-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260321
 DTEND;VALUE=DATE:20260322
-SUMMARY:Tempo run (40 min)
+SUMMARY:Tempo run (40 min) · 7.2 km
 DESCRIPTION:Warm up\\, then a sustained comfortably-hard tempo block\\, then 
  cool down (~40 min total).\\n\\nDistance: 7.2 km\\nDuration: 40 min\\nPace: 5:
  34/km\\nHR zone: Z3\\nTSS: 48\\n\\nWeek 3 (build)\\nWhy: Targeted intensity to 
@@ -209,7 +209,7 @@ UID:plan-2026-03-02-4w-20260322-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260322
 DTEND;VALUE=DATE:20260323
-SUMMARY:Long run (84 min)
+SUMMARY:Long run (84 min) · 12.1 km
 DESCRIPTION:84 min steady long run to build aerobic durability.\\n\\nDistance
  : 12.1 km\\nDuration: 1h24\\nPace: 6:57/km\\nHR zone: Z2\\nTSS: 69\\n\\nWeek 3 (
  build)\\nWhy: Most weekly volume should be easy (the ~80/20 principle) to b
@@ -223,7 +223,7 @@ UID:plan-2026-03-02-4w-20260324-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260324
 DTEND;VALUE=DATE:20260325
-SUMMARY:Threshold session (30 min)
+SUMMARY:Threshold session (30 min) · 5.8 km
 DESCRIPTION:Warm up\\, then threshold intervals (e.g. 3-4 × 8 min at T pace
  \\, 90s jog)\\, then cool down (~30 min total).\\n\\nDistance: 5.8 km\\nDuratio
  n: 30 min\\nPace: 5:10/km\\nHR zone: Z4\\nTSS: 39\\n\\nWeek 4 (taper)\\nWhy: Tar
@@ -237,7 +237,7 @@ UID:plan-2026-03-02-4w-20260325-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260325
 DTEND;VALUE=DATE:20260326
-SUMMARY:Easy run (30 min)
+SUMMARY:Easy run (30 min) · 4.5 km
 DESCRIPTION:30 min at a conversational\\, aerobic pace.\\n\\nDistance: 4.5 km\\
  nDuration: 30 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 23\\n\\nWeek 4 (taper)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
@@ -251,7 +251,7 @@ UID:plan-2026-03-02-4w-20260327-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260327
 DTEND;VALUE=DATE:20260328
-SUMMARY:Easy run (25 min)
+SUMMARY:Easy run (25 min) · 3.7 km
 DESCRIPTION:25 min at a conversational\\, aerobic pace.\\n\\nDistance: 3.7 km\\
  nDuration: 25 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 19\\n\\nWeek 4 (taper)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
@@ -265,13 +265,180 @@ UID:plan-2026-03-02-4w-20260329-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260329
 DTEND;VALUE=DATE:20260330
-SUMMARY:Easy run (40 min)
+SUMMARY:Easy run (40 min) · 6.0 km
 DESCRIPTION:40 min at a conversational\\, aerobic pace.\\n\\nDistance: 6.0 km\\
  nDuration: 40 min\\nPace: 6:40/km\\nHR zone: Z2\\nTSS: 31\\n\\nWeek 4 (taper)\\n
  Why: Most weekly volume should be easy (the ~80/20 principle) to build aer
  obic fitness while staying fresh.\\n\\nGenerated by Stride. Not medical advi
  ce.
 CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR
+"
+`;
+
+exports[`planToIcs structured steps (PLAN-046) > renders a stable Daniels VCALENDAR snapshot (weeks 3-4, with quality) 1`] = `
+"BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Stride//Training Plan//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Stride: 10k plan
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260724-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260724
+DTEND;VALUE=DATE:20260725
+SUMMARY:Easy run (45 min) · 7.8 km
+DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+ 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
+ ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
+ should be easy (the ~80/20 principle) to build aerobic fitness while stayi
+ ng fresh.\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260725-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260725
+DTEND;VALUE=DATE:20260726
+SUMMARY:Easy run (45 min) · 7.8 km
+DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+ 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
+ ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
+ should be easy (the ~80/20 principle) to build aerobic fitness while stayi
+ ng fresh.\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260726-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260726
+DTEND;VALUE=DATE:20260727
+SUMMARY:Easy run (45 min) · 7.8 km
+DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+ 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
+ ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
+ should be easy (the ~80/20 principle) to build aerobic fitness while stayi
+ ng fresh.\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260727-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260727
+DTEND;VALUE=DATE:20260728
+SUMMARY:Easy run (45 min) · 7.8 km
+DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+ 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
+ ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
+ should be easy (the ~80/20 principle) to build aerobic fitness while stayi
+ ng fresh.\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260729-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260729
+DTEND;VALUE=DATE:20260730
+SUMMARY:Long run (81 min) · 13.3 km
+DESCRIPTION:81 min steady long run to build aerobic durability.\\n\\nDistance
+ : 13.3 km\\nDuration: 1h21\\nPace: 6:04/km\\nHR zone: Z2\\nTSS: 66\\n\\nPaces fr
+ om VDOT 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/
+ docs/science/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: The long ru
+ n builds aerobic endurance\\, held to Daniels' share of the week (DRF4 ch. 
+ 4).\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:long
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260731-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260731
+DTEND;VALUE=DATE:20260801
+SUMMARY:20 min steady T · 9.1 km
+DESCRIPTION:10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E\\n\\nSteps
+ :\\nWarm-up: 10 min E @ 5:43–5:04/km\\n4 × 20 s R w/40 s jg @ R 3:43/km\\,
+  jg 5:43–5:04/km\\n20 min T @ 4:22/km\\nCool-down: 10 min E @ 5:43–5:04/
+ km\\n\\nDistance: 9.1 km\\nDuration: 44 min\\nTSS: 45\\n\\nPaces from VDOT 48.4\\
+ nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/science/
+ daniels.md#paces\\n\\nWeek 4 (peak\\, phase IV)\\nSource: DRF4 Table 4.2 A1\\nW
+ hy: Threshold running raises the pace you can hold comfortably hard for ab
+ out an hour.\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:threshold
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260801-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260801
+DTEND;VALUE=DATE:20260802
+SUMMARY:Easy run + strides (55 min) · 9.5 km
+DESCRIPTION:55 min at a conversational pace\\, then 6-8 × 15-20 s strides w
+ /45-60 s jog.\\n\\nDistance: 9.5 km\\nDuration: 55 min\\nPace: 5:49/km\\nHR zon
+ e: Z2\\nTSS: 42\\n\\nPaces from VDOT 48.4\\nWhy this pace? https://github.com/
+ jaypetez/stride/blob/main/docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, 
+ phase IV)\\nWhy: Strides keep leg speed and form sharp without adding fatig
+ ue (DRF4 ch. 10).\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260802-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260802
+DTEND;VALUE=DATE:20260803
+SUMMARY:2 × (6 × 200 m R w/200 m jg) w/400 m jg · 9.8 km
+DESCRIPTION:10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/40
+ 0 m jg + 6 × 200 m R w/200 m jg + 10 min E\\n\\nSteps:\\nWarm-up: 10 min E @
+  5:43–5:04/km\\n4 × 20 s R w/40 s jg @ R 3:43/km\\, jg 5:43–5:04/km\\n6 
+ × 200 m R w/200 m jg @ R 3:43/km\\, jg 5:43–5:04/km\\nRecovery: 400 m jg 
+ @ 5:43–5:04/km\\n6 × 200 m R w/200 m jg @ R 3:43/km\\, jg 5:43–5:04/km\\
+ nCool-down: 10 min E @ 5:43–5:04/km\\n\\nDistance: 9.8 km\\nDuration: 48 mi
+ n\\nTSS: 42\\n\\nPaces from VDOT 48.4\\nWhy this pace? https://github.com/jayp
+ etez/stride/blob/main/docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, phas
+ e IV)\\nSource: DRF4 Table 4.4 B1\\nWhy: Repetitions build speed and economy
+  with full recoveries.\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:repetition
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260803-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260803
+DTEND;VALUE=DATE:20260804
+SUMMARY:Easy run + strides (55 min) · 9.5 km
+DESCRIPTION:55 min at a conversational pace\\, then 6-8 × 15-20 s strides w
+ /45-60 s jog.\\n\\nDistance: 9.5 km\\nDuration: 55 min\\nPace: 5:49/km\\nHR zon
+ e: Z2\\nTSS: 42\\n\\nPaces from VDOT 48.4\\nWhy this pace? https://github.com/
+ jaypetez/stride/blob/main/docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, 
+ phase IV)\\nWhy: Strides keep leg speed and form sharp without adding fatig
+ ue (DRF4 ch. 10).\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:easy
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:plan-2026-07-09-6w-20260805-1@stride
+DTSTAMP:20260301T081530Z
+DTSTART;VALUE=DATE:20260805
+DTEND;VALUE=DATE:20260806
+SUMMARY:Long run (89 min) · 14.7 km
+DESCRIPTION:89 min steady long run to build aerobic durability.\\n\\nDistance
+ : 14.7 km\\nDuration: 1h29\\nPace: 6:04/km\\nHR zone: Z2\\nTSS: 73\\n\\nPaces fr
+ om VDOT 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/
+ docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, phase IV)\\nWhy: The long r
+ un builds aerobic endurance\\, held to Daniels' share of the week (DRF4 ch.
+  4).\\n\\nGenerated by Stride. Not medical advice.
+CATEGORIES:long
 TRANSP:TRANSPARENT
 END:VEVENT
 END:VCALENDAR
