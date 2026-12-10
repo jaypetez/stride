@@ -151,6 +151,15 @@ describe('backward compatibility', () => {
     expect(sessions.every((s) => s.steps === undefined && s.vdot === undefined)).toBe(true);
   });
 
+  it('PLAN-031: the re-plan fields are optional and additive', () => {
+    const raw = JSON.parse(JSON.stringify(legacyPlan));
+    expect(TrainingPlan.parse(raw).revision).toBeUndefined();
+    const replanned = { ...raw, revision: 2, replannedFrom: '2026-07-16', replanReason: 'sick' };
+    expect(TrainingPlan.parse(replanned)).toEqual(replanned);
+    expect(TrainingPlan.safeParse({ ...raw, revision: 0 }).success).toBe(false);
+    expect(TrainingPlan.safeParse({ ...raw, replanReason: 'x'.repeat(501) }).success).toBe(false);
+  });
+
   it('the LLM structured-output day schema carries no steps or numbers', () => {
     // PLAN-027 added only an optional `libraryId` (a choice among ids code
     // offers); the model still cannot emit steps, paces or distances.

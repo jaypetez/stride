@@ -389,6 +389,26 @@ async function checkApi() {
       `status=${demoMark.status} body=${JSON.stringify(demoMarkBody).slice(0, 160)}`,
     );
 
+    // PLAN-031: a demo re-plan is valid, byte-identical and read-only.
+    const replanReq = () =>
+      fetch(`${base}/plan/replan`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ demo: true }),
+      });
+    const replanA = await (await replanReq()).text();
+    const replanB = await (await replanReq()).text();
+    const replanned = JSON.parse(replanA);
+    assert(
+      replanA === replanB &&
+        replanned?.saved === false &&
+        replanned?.validation?.valid === true &&
+        replanned?.plan?.revision === 2 &&
+        replanned?.plan?.methodology === 'daniels',
+      'POST /plan/replan (demo) is valid, byte-identical and read-only',
+      `got ${replanA.slice(0, 200)}`,
+    );
+
     // RACE-014: race predictions are read-only estimates with a goal rating.
     const predictions = await (await fetch(`${base}/predictions?demo=true`)).json();
     assert(
@@ -694,6 +714,7 @@ async function checkCli() {
     ['paces', '--demo'],
     ['pace-plan', '--demo'],
     ['plan', 'progress', '--demo', '--json'],
+    ['plan', '--replan', '--demo', '--json'],
   ]) {
     const a = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);
     const b = await runToExit(spawnTs('apps/cli/src/index.ts', args), 20000);

@@ -9,6 +9,7 @@ import { pacePlanCommand } from './commands/pace-plan';
 import { pacesCommand } from './commands/paces';
 import { planCommand } from './commands/plan';
 import { planMarkCommand, planProgressCommand } from './commands/plan-progress';
+import { planReplanCommand, planUndoReplanCommand } from './commands/plan-replan';
 import { predictCommand } from './commands/predict';
 import { disconnectCommand, profileCommand } from './commands/profile';
 import { prsCommand } from './commands/prs';
@@ -230,6 +231,12 @@ program
   .option('--date <date>', 'goal race date (YYYY-MM-DD)')
   .option('--note <text>', 'how you feel (screened for safety red flags, e.g. "chest pain")')
   .option('--ics <file>', 'also write the plan as a calendar file (.ics) for Google/Apple Calendar')
+  .option(
+    '--replan',
+    'rebuild the rest of the saved plan from your current VDOT and recent runs (past days are kept)',
+  )
+  .option('--reason <text>', 'with --replan: why you are re-planning (saved with the plan)')
+  .option('--undo-replan', 'restore the plan the last --replan replaced (one level of undo)')
   .option('--json', 'output machine-readable JSON')
   .action(
     run(
@@ -252,8 +259,17 @@ program
           json?: boolean;
           note?: string;
           index?: string;
+          replan?: boolean;
+          reason?: string;
+          undoReplan?: boolean;
         },
       ) => {
+        // PLAN-031: re-plan the rest of the saved plan, or undo the last re-plan.
+        if (action === undefined && opts.replan && opts.undoReplan) {
+          throw new Error('Choose one of --replan and --undo-replan.');
+        }
+        if (action === undefined && opts.replan) return planReplanCommand(opts);
+        if (action === undefined && opts.undoReplan) return planUndoReplanCommand(opts);
         // PLAN-030: `plan progress` and `plan mark` share the plan command's flags.
         if (action === undefined) return planCommand(opts);
         if (action === 'progress') return planProgressCommand(opts);

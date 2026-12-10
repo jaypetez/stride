@@ -247,6 +247,15 @@ export const TrainingPlan = z.object({
   startDate: z.string(),
   endDate: z.string().optional(),
   summary: z.string().optional(),
+  /**
+   * PLAN-031: the plan's revision, 1 for a plan as built and +1 per re-plan.
+   * Optional and additive: absent = 1.
+   */
+  revision: z.number().int().positive().optional(),
+  /** PLAN-031: the day (YYYY-MM-DD) the last re-plan regenerated the plan from. */
+  replannedFrom: z.string().optional(),
+  /** PLAN-031: why the plan was last re-planned (free text). */
+  replanReason: z.string().max(500).optional(),
   weeks: z.array(PlanWeek),
 });
 export type TrainingPlan = z.infer<typeof TrainingPlan>;

@@ -583,6 +583,63 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'POST /plan/replan': {
+    success: {
+      'demo: the demo plan re-planned in memory, nothing written': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/plan/replan', json({ demo: true }));
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ saved: false, validation: { valid: true } });
+        expect(await store.loadPlan()).toBeNull();
+      },
+    },
+    failure: {
+      'live with no saved plan is a 404 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/replan', json({})),
+          404,
+          /No saved plan/,
+        );
+      },
+      'a non-string reason is a 400 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/replan', json({ reason: 3 })),
+          400,
+          /reason/,
+        );
+      },
+    },
+  },
+
+  'POST /plan/replan/undo': {
+    success: {
+      'restores the plan the last re-plan replaced': async () => {
+        const { app, store } = await seededApp();
+        const res = await app.request(
+          '/plan',
+          json({ race: '10k', weeks: 8, start: '2026-06-15' }),
+        );
+        expect(res.status).toBe(200);
+        const plan = await store.loadPlan();
+        expect((await app.request('/plan/replan', json({}))).status).toBe(200);
+        const undo = await app.request('/plan/replan/undo', json({}));
+        expect(undo.status).toBe(200);
+        expect(await store.loadPlan()).toEqual(plan);
+      },
+    },
+    failure: {
+      'nothing to undo is a 404 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/replan/undo', json({})),
+          404,
+          /Nothing to undo/,
+        );
+      },
+    },
+  },
+
   'GET /plan.ics': {
     success: {
       'demo: a byte-identical text/calendar download that persists nothing': async () => {

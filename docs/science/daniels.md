@@ -506,10 +506,24 @@ same 0.5% per month.
   session is `completed` at 80% of its planned distance or time at its
   planned intensity or harder, `partial` from 40%, and `missed` when its day
   ends with no match.
+- **Re-planning.** [`replan`](../../packages/core/src/coach/replan.ts)
+  (`stride plan --replan`, `POST /plan/replan`) rebuilds the rest of the
+  season and never rewrites the past. Every day before today, and any later
+  day with a completed or partial session, is kept as it was, with its
+  progress. The rest is built again with the builder from the current VDOT,
+  the last 4 weeks' actual km and the real runs of the last 30 days, over the
+  weeks left to the same race day, so the phases and the taper are worked out
+  again. Missed load is never added to later weeks: fewer km run means a
+  lower start. The new weeks must pass the guardrails twice. First against
+  the plan as stored. Then against what was actually run, where a missed
+  session counts as rest for the single-run spike rule and the CTL ramp.
+  Phase I is not repeated once phase II was reached. If the rebuilt current
+  week would leave a kept session over its weekly cap, the current week stays
+  as planned and the rebuild starts next week. The previous version is kept
+  for one undo.
 
-**Not built yet.** Missed-day, illness and low-readiness handling (PLAN-033),
-VDOT checkpoints every third week (PLAN-032) and re-planning the remaining
-weeks (PLAN-031) are open. They are planned on Feely et al. 2023 (509,979
+**Not built yet.** Missed-day, illness and low-readiness handling (PLAN-033)
+and VDOT checkpoints every third week (PLAN-032) are open. They are planned on Feely et al. 2023 (509,979
 marathons: a 7-13 day disruption cost about 4.25%, more when 3-7 weeks out)
 and Vesterinen et al. 2016 (readiness-guided training; meta-analyses show
 fewer hard sessions but no clear superiority), with the rule "defer, never add load". Fokkema et al.
@@ -643,6 +657,7 @@ that its value matches the code.
 | `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
+| `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
 | `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
 | `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |
 | `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |

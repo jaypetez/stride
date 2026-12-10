@@ -25,6 +25,7 @@ import {
   demoPlanProgressView,
   demoRacePredictionsView,
   demoRaceResults,
+  demoReplanView,
   demoRoutePolyline,
   demoShoes,
   demoVdotHistoryView,
@@ -53,7 +54,9 @@ import {
   PlanPreferencesRequest,
   planToIcs,
   profileError,
+  REPLAN_REASON_MAX,
   rampRatePerWeek,
+  replanStoredPlan,
   resolveNowIso,
   resolvePlanGoal,
   restingHrTrend,
@@ -72,6 +75,7 @@ import {
   toDailyLoads,
   toRaceList,
   trainingCalendar,
+  undoStoredReplan,
   upsertWellnessDay,
   VDOT_HISTORY_MAX_WEEKS,
   weeklyVolume,
@@ -280,6 +284,16 @@ const RaceOverrideBody = z.object({
 const PlanProgressPatchBody = z.object({
   action: PlanProgressAction,
   demo: z.boolean().optional(),
+});
+
+/**
+ * Re-plan the rest of the saved plan (PLAN-031). Live calls write `plan.json`
+ * and keep the previous revision as `plan.prev.json` (one level of undo);
+ * `demo: true` re-plans the demo plan in memory only.
+ */
+const PlanReplanBody = z.object({
+  demo: z.boolean().optional(),
+  reason: z.string().trim().max(REPLAN_REASON_MAX).optional(),
 });
 
 /** Most course-profile points the API accepts (a GPX resampled every 100 m: 1000 km). */
@@ -877,6 +891,44 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         return c.json({ saved: !demo, session, ...result.view });
       },
     )
+    // PLAN-031: rebuild the rest of the saved plan from the current VDOT and
+    // the recent runs, keeping every past day and every run already done. 404
+    // without a saved plan, 409 when the plan is over or misaligned, 422 when
+    // the re-planned weeks fail the guardrails (nothing is written then).
+    .post('/plan/replan', zValidator('json', PlanReplanBody, onInvalid), async (c) => {
+      const { demo: demoFlag, reason } = c.req.valid('json');
+      const demo = demoFlag ?? false;
+      const requestId = c.get('requestId');
+      const result = demo
+        ? demoReplanView(demoNow(), reason || undefined)
+        : await replanStoredPlan(store, nowIso(), reason || undefined);
+      if ('error' in result) {
+        if (result.error === 'no_plan') return c.json({ error: 'No saved plan', requestId }, 404);
+        if (result.error === 'guardrail-failed' || result.error === 'build-failed') {
+          return c.json(
+            {
+              error: 'Re-plan failed guardrail validation; nothing was saved.',
+              requestId,
+              violations: result.violations,
+            },
+            422,
+          );
+        }
+        return c.json({ error: result.message, requestId }, 409);
+      }
+      return c.json({ saved: !demo, demo, ...result });
+    })
+    // PLAN-031: restore the plan the last re-plan replaced (one level).
+    .post('/plan/replan/undo', async (c) => {
+      const plan = await undoStoredReplan(store);
+      if (!plan) {
+        return c.json(
+          { error: 'Nothing to undo: no re-plan of the saved plan', requestId: c.get('requestId') },
+          404,
+        );
+      }
+      return c.json({ restored: true, plan });
+    })
     // RACE-025: the plan as an RFC 5545 calendar. Live serves the saved plan;
     // `?demo=true` renders the default demo plan (10k, 8 weeks) and is
     // read-only. The demo plan is the deterministic Daniels plan (no LLM), and

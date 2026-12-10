@@ -470,6 +470,63 @@ export class LocalStore {
     });
   }
 
+  // --- Plan revisions (PLAN-031: a re-plan keeps one level of undo) ---
+
+  /**
+   * Save a re-planned plan and its progress, keeping the previous revision as
+   * `plan.prev.json` (and `plan-progress.prev.json`) for one level of undo.
+   * One queued write, so a concurrent sync cannot interleave.
+   */
+  async savePlanRevision(
+    next: { plan: TrainingPlan; progress: PlanProgress | null },
+    prev: { plan: TrainingPlan; progress: PlanProgress | null },
+  ): Promise<void> {
+    await this.enqueueWrite(async () => {
+      await this.writeJsonUnqueued('plan.prev.json', TrainingPlan.parse(prev.plan));
+      if (prev.progress) {
+        await this.writeJsonUnqueued('plan-progress.prev.json', PlanProgress.parse(prev.progress));
+      } else {
+        await rm(this.file('plan-progress.prev.json'), { force: true });
+      }
+      await this.writeJsonUnqueued('plan.json', TrainingPlan.parse(next.plan));
+      if (next.progress) {
+        await this.writeJsonUnqueued('plan-progress.json', PlanProgress.parse(next.progress));
+      }
+    });
+  }
+
+  /** The revision a re-plan replaced (`plan.prev.json`), or null. */
+  async loadPrevPlan(): Promise<{ plan: TrainingPlan; progress: PlanProgress | null } | null> {
+    const raw = await this.readJson('plan.prev.json');
+    if (!raw) return null;
+    const progress = await this.readJson('plan-progress.prev.json');
+    return {
+      plan: TrainingPlan.parse(raw),
+      progress: progress ? PlanProgress.parse(progress) : null,
+    };
+  }
+
+  /**
+   * Undo the last re-plan: restore `plan.prev.json` (and its progress) as the
+   * current plan and drop the undo copy. Returns the restored plan, or null
+   * when there is nothing to undo: no copy, or the saved plan is not the
+   * re-plan of it (a new plan was made since: another id or revision).
+   */
+  async undoPlanRevision(): Promise<TrainingPlan | null> {
+    return this.enqueueWrite(async () => {
+      const [prev, current] = await Promise.all([this.loadPrevPlan(), this.loadPlan()]);
+      if (!prev || !current) return null;
+      if (current.id !== prev.plan.id || current.revision !== (prev.plan.revision ?? 1) + 1) {
+        return null;
+      }
+      await this.writeJsonUnqueued('plan.json', prev.plan);
+      if (prev.progress) await this.writeJsonUnqueued('plan-progress.json', prev.progress);
+      await rm(this.file('plan.prev.json'), { force: true });
+      await rm(this.file('plan-progress.prev.json'), { force: true });
+      return prev.plan;
+    });
+  }
+
   // --- Wellness check-ins (RACE-023: the athlete's own entries, durable) ---
   async saveWellness(days: WellnessDay[]): Promise<void> {
     await this.writeJson('wellness.json', dedupeWellness(days));
