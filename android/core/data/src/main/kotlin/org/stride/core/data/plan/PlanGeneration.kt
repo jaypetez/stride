@@ -11,12 +11,18 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.AthleteGuardrailContext
+import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
+import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.PlanSkeletonParams
+import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.repairPlan
 import org.stride.core.science.plan.validatePlan
 
@@ -45,10 +51,17 @@ data class PlanRequest(
 
 sealed interface PlanResult {
     /**
-     * Passed validatePlan, possibly after repairPlan applied [repairs]. [seed] is the recent training the plan
-     * was seeded from (MVP-025), null when there were fewer than 3 recent runs.
+     * Passed validatePlan with [context], possibly after repairPlan applied [repairs]. [seed] is the recent training
+     * (MVP-025), null when there were fewer than 3 recent runs. [context] is the guardrail context the plan was
+     * validated with: the athlete's CTL ramp plus, for a Daniels plan, the single-run spike baseline (PLAN-013). It is
+     * what [PlanRepository] stores next to the plan.
      */
-    data class Created(val plan: TrainingPlan, val repairs: List<GuardrailViolation>, val seed: FitnessSeed? = null) : PlanResult
+    data class Created(
+        val plan: TrainingPlan,
+        val repairs: List<GuardrailViolation>,
+        val seed: FitnessSeed? = null,
+        val context: PlanGuardrailContext = PlanGuardrailContext()
+    ) : PlanResult
 
     /** Still violates the guardrails after repair; nothing is saved. */
     data class Rejected(val violations: List<GuardrailViolation>) : PlanResult
@@ -77,21 +90,73 @@ fun planWeeks(start: LocalDate, raceDate: LocalDate): Int =
 fun raceDistanceM(distance: RaceDistance): Double = resolveRaceDistanceM(RaceGoal(distance = distance))
 
 /**
- * Builds a plan with core:science's skeleton, then validates it against the
- * guardrails and repairs it once if needed. Only a plan that passes
- * [validatePlan] with [ctx] is returned as [PlanResult.Created].
+ * Builds a plan with core:science's Daniels builder (PLAN-049, mirroring the TS cutover in PLAN-026): Daniels phases
+ * (or the marathon 2Q programme), structured steps and the athlete's VDOT on every session, `methodology = daniels`.
+ * Its inputs come from [danielsPlanInputs] as of [today]: the profile VDOT and the [seed]'s training VDOT (else the
+ * threshold speed), the last 4 weeks of [runs] and their 30-day single-run spike baseline. The goal time sets the
+ * race-day pace and a marathon's goal VDOT. The builder validates and repairs with the CTL ramp of [ctx] plus the
+ * spike baseline; the returned [PlanResult.Created.context] is what the plan passes [validatePlan] with.
  *
- * The skeleton is aligned to the race: its last week ends on race day with a race
- * session, so for a race that is not on a Sunday the first week starts a few days
- * after the Monday from [planStartDate].
+ * The plan is aligned to the race: its last week ends on race day with a race session, so for a race that is not on
+ * a Sunday the first week starts a few days after the Monday from [planStartDate].
  *
- * With a [seed] (MVP-025, from `fitnessSeed` over recent activities) the plan starts from the athlete's recent
- * weekly volume and long run, and paces from their recent VDOT; without one it is the fixed-minute skeleton.
+ * A [PlanKind.BUILD] request (MVP-026) needs no race date: it starts on [planStartDate], lasts [PlanRequest.weeks]
+ * (4..16, else [PlanResult.Invalid]) and runs phases I, II and III-lite with no taper and no race session.
  *
- * A [PlanKind.BUILD] request (MVP-026) needs no race date: it starts on [planStartDate], lasts
- * [PlanRequest.weeks] (4..16, else [PlanResult.Invalid]) and has base then build phases with no race session.
+ * The deprecated skeleton ([generateLegacyPlan]) is only a fallback, if the builder ever throws.
  */
 fun generatePlan(
+    request: PlanRequest,
+    profile: AthleteProfile,
+    today: LocalDate,
+    ctx: PlanGuardrailContext,
+    planId: String,
+    createdAt: String,
+    seed: FitnessSeed? = null,
+    runs: List<PlanHistoryRun> = emptyList()
+): PlanResult {
+    requestProblem(request, today)?.let { return PlanResult.Invalid(it) }
+    val start = planStartDate(today)
+    val raceDate = request.raceDate
+    val build = request.kind == PlanKind.BUILD || raceDate == null
+    val inputs = danielsPlanInputs(
+        DanielsPlanInputsParams(profile = profile, runs = runs, asOf = today.toString(), trainingVdot = seed?.vdot)
+    )
+    val (goal, weeks) = if (request.kind == PlanKind.BUILD || raceDate == null) {
+        RaceGoal(distance = request.distance) to request.weeks
+    } else {
+        RaceGoal(distance = request.distance, date = raceDate.toString(), goalTimeSec = request.goalTimeSec) to planWeeks(start, raceDate)
+    }
+    val params = AthletePlanParams(
+        goal = goal,
+        startDate = start.toString(),
+        weeks = weeks,
+        asOf = createdAt,
+        planId = planId,
+        kind = if (build) PlanKind.BUILD else null,
+        athleteContext = AthleteGuardrailContext(
+            seedCtl = ctx.seedCtl,
+            seedAtl = ctx.seedAtl,
+            experienceLevel = ctx.experienceLevel ?: profile.experienceLevel
+        )
+    )
+    val built = try {
+        buildAthletePlan(inputs, params)
+    } catch (e: IllegalArgumentException) {
+        null
+    } catch (e: IllegalStateException) {
+        null
+    } ?: return generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
+    val result = built.result
+    return PlanResult.Created(result.plan, result.repairs, seed, result.guardrailContext)
+}
+
+/**
+ * The legacy skeleton path (MVP-018/025/026), superseded by the Daniels builder: kept as the fallback of [generatePlan]
+ * and for plans stored before
+ * the Daniels cutover. Validates and repairs once; only a plan that passes [validatePlan] with [ctx] is returned.
+ */
+fun generateLegacyPlan(
     request: PlanRequest,
     profile: AthleteProfile,
     today: LocalDate,
@@ -126,10 +191,10 @@ fun generatePlan(
         )
     }
     val skeleton = buildPlanSkeleton(params)
-    if (validatePlan(skeleton, ctx).valid) return PlanResult.Created(skeleton, emptyList(), seed)
+    if (validatePlan(skeleton, ctx).valid) return PlanResult.Created(skeleton, emptyList(), seed, ctx)
     val repaired = repairPlan(skeleton, ctx)
     val check = validatePlan(repaired.plan, ctx)
-    return if (check.valid) PlanResult.Created(repaired.plan, repaired.fixed, seed) else PlanResult.Rejected(check.violations)
+    return if (check.valid) PlanResult.Created(repaired.plan, repaired.fixed, seed, ctx) else PlanResult.Rejected(check.violations)
 }
 
 /** Why [request] cannot become a plan as of [today], or null when it can. */

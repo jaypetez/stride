@@ -43,7 +43,7 @@ class PlanScreenshotTest {
             fx.loadDemo()
             val result = fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"), 6_600.0))
             val plan = assertIs<PlanResult.Created>(result).plan
-            assertTrue(validatePlan(plan, fx.plans.guardrailContext()).valid)
+            assertTrue(validatePlan(plan, assertIs<PlanResult.Created>(result).context).valid)
             // Pretend it is Wednesday of week 3 so "today" is highlighted and scrolled into view.
             state = PlanUiState(
                 isLoading = false,
@@ -141,7 +141,7 @@ class PlanScreenshotTest {
             val result = fx.plans.create(PlanRequest.build(8))
             val plan = assertIs<PlanResult.Created>(result).plan
             assertEquals(PlanKind.BUILD, plan.kind)
-            assertTrue(validatePlan(plan, fx.plans.guardrailContext()).valid)
+            assertTrue(validatePlan(plan, assertIs<PlanResult.Created>(result).context).valid)
             // "Today" is the day before the plan starts, so the list stays at the "8-week fitness build" header.
             state = PlanUiState(
                 isLoading = false,

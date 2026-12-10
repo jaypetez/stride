@@ -3,6 +3,7 @@ package org.stride.core.science.golden
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -42,11 +43,14 @@ import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
 import org.stride.core.science.model.DailyLoad
+import org.stride.core.science.model.DanielsPhase
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.HrZone
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.PmcPoint
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RedFlag
@@ -57,35 +61,84 @@ import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.ApplyTaperOptions
+import org.stride.core.science.plan.AthletePlanParams
 import org.stride.core.science.plan.DANIELS_CAP_POLICY
+import org.stride.core.science.plan.DANIELS_PRIORITY
+import org.stride.core.science.plan.DanielsAllocationOptions
+import org.stride.core.science.plan.DanielsEntryInput
+import org.stride.core.science.plan.DanielsPlanInputsParams
+import org.stride.core.science.plan.DanielsPlanParams
 import org.stride.core.science.plan.DanielsWorkoutFamily
 import org.stride.core.science.plan.DanielsWorkoutOptions
+import org.stride.core.science.plan.GoalRaceOptions
 import org.stride.core.science.plan.LOAD_GUARDRAIL_POLICY
 import org.stride.core.science.plan.LoadGuardrailContext
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanSkeletonParams
+import org.stride.core.science.plan.ProgressOptions
+import org.stride.core.science.plan.RaceDistanceOrMetres
+import org.stride.core.science.plan.RaceImportance
+import org.stride.core.science.plan.SeasonOptions
+import org.stride.core.science.plan.SeasonWeekRole
+import org.stride.core.science.plan.TaperDistance
+import org.stride.core.science.plan.TaperSummary
+import org.stride.core.science.plan.TaperSummaryOptions
 import org.stride.core.science.plan.TemplatePace
+import org.stride.core.science.plan.WeekTemplateDay
+import org.stride.core.science.plan.WeekTemplateOptions
+import org.stride.core.science.plan.allocateDanielsPhases
+import org.stride.core.science.plan.applyTaper
 import org.stride.core.science.plan.breaksBoutLimit
+import org.stride.core.science.plan.buildAthletePlan
+import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.science.plan.cutQualitySession
+import org.stride.core.science.plan.danielsEntryOptions
+import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.danielsPoints
+import org.stride.core.science.plan.danielsToPlanPhase
 import org.stride.core.science.plan.danielsVolumeCaps
 import org.stride.core.science.plan.danielsWorkout
 import org.stride.core.science.plan.danielsWorkoutOffered
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.flattenSteps
+import org.stride.core.science.plan.goalRaceSession
+import org.stride.core.science.plan.marathon2QWeek
+import org.stride.core.science.plan.marathonBaseWeeks
+import org.stride.core.science.plan.marathonLong30kWeeks
+import org.stride.core.science.plan.marathonTrainingVdot
+import org.stride.core.science.plan.marathonWeeklyKmRange
+import org.stride.core.science.plan.mileageStepKm
+import org.stride.core.science.plan.phaseIICapKm
+import org.stride.core.science.plan.progressWeeklyKm
+import org.stride.core.science.plan.qualityCountForRunDays
+import org.stride.core.science.plan.raceWeek
 import org.stride.core.science.plan.repairPlan
+import org.stride.core.science.plan.seasonSkeleton
 import org.stride.core.science.plan.sessionCapFindings
 import org.stride.core.science.plan.sessionHardZone
 import org.stride.core.science.plan.sessionTotals
 import org.stride.core.science.plan.sessionWorkVolume
 import org.stride.core.science.plan.singleRunLimitM
 import org.stride.core.science.plan.singleRunSpikes
+import org.stride.core.science.plan.stridesDue
+import org.stride.core.science.plan.structuredSessionTss
+import org.stride.core.science.plan.taperDistanceClass
+import org.stride.core.science.plan.taperLengthDays
+import org.stride.core.science.plan.taperSummaryOf
+import org.stride.core.science.plan.taperWeekCuts
+import org.stride.core.science.plan.templateSpacingViolations
 import org.stride.core.science.plan.trimSessionToCaps
 import org.stride.core.science.plan.validateDanielsCaps
 import org.stride.core.science.plan.validateDanielsLoad
+import org.stride.core.science.plan.validateDanielsTaper
 import org.stride.core.science.plan.validateNextWorkout
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.validateTaper
+import org.stride.core.science.plan.weekEmphasis
+import org.stride.core.science.plan.weekTemplate
 import org.stride.core.science.plan.weekZoneTimeSec
 import org.stride.core.science.plan.withSteps
 import org.stride.core.science.plan.workoutsFor
@@ -116,6 +169,8 @@ import org.stride.core.science.race.recalibrateAnchorsFromRaces
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.util.gradeAdjustFactor
 import org.stride.core.science.vdot.AltitudePaces
+import org.stride.core.science.vdot.FusionInput
+import org.stride.core.science.vdot.MaximalEffort
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotConditions
@@ -125,16 +180,22 @@ import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.science.vdot.detrainingFactor
 import org.stride.core.science.vdot.easyDaysAfterRace
 import org.stride.core.science.vdot.easyDaysBeforeRace
+import org.stride.core.science.vdot.fusePredictions
+import org.stride.core.science.vdot.individualRiegelExponent
 import org.stride.core.science.vdot.longestTrainingGapDays
+import org.stride.core.science.vdot.marathonTrainingPaceSecPerKm
 import org.stride.core.science.vdot.normalizeVdotForConditions
 import org.stride.core.science.vdot.predictRaceTimeSec
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.vdot.returnToRunPlan
+import org.stride.core.science.vdot.tandaMarathon
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.vdot.trainingSpeeds
 import org.stride.core.science.vdot.vdotFreshness
 import org.stride.core.science.vdot.vdotFromEffort
 import org.stride.core.science.vdot.velocityAtVo2
+import org.stride.core.science.vdot.vickersModel1
+import org.stride.core.science.vdot.vickersModel2
 import org.stride.core.science.vdot.weightAdjustedVdot
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
@@ -507,6 +568,170 @@ class GoldenParityTest {
                 },
                 "trimSessionToCaps" runs { c -> encode(trimSessionToCaps(c.arg<WorkoutSuggestion>("session"), c.d("weeklyM"))) },
                 "validateDanielsCaps" runs { c -> encode(validateDanielsCaps(c.arg<TrainingPlan>("plan"))) }
+            )
+        )
+    }
+
+    @Test
+    fun seasonGolden() {
+        runGoldenFile(
+            "season.json",
+            mapOf(
+                "DANIELS_PRIORITY" runs { _ -> encode(DANIELS_PRIORITY) },
+                "allocateDanielsPhases" runs { c ->
+                    encode(allocateDanielsPhases(c.arg("weeks"), c.arg<DanielsAllocationOptions?>("opts") ?: DanielsAllocationOptions()))
+                },
+                "danielsEntryOptions" runs { c -> encode(danielsEntryOptions(c.arg<DanielsEntryInput>("input"))) },
+                "danielsToPlanPhase" runs { c -> encode(danielsToPlanPhase(c.arg<DanielsPhase>("phase"), c.arg<SeasonWeekRole?>("role"))) },
+                "mileageStepKm" runs { c -> num(mileageStepKm(c.arg("runsPerWeek"))) },
+                "progressWeeklyKm" runs { c ->
+                    num(
+                        progressWeeklyKm(
+                            c.arg<List<Double>>("history"),
+                            c.arg("runsPerWeek"),
+                            c.d("peakKm"),
+                            c.arg<ProgressOptions?>("opts") ?: ProgressOptions()
+                        )
+                    )
+                },
+                "phaseIICapKm" runs { c -> num(phaseIICapKm(c.arg<List<Double>>("phaseIWeeksKm"))) },
+                "marathonWeeklyKmRange" runs { c -> encode(marathonWeeklyKmRange(c.d("peakKm"))) },
+                "seasonSkeleton" runs { c -> encode(seasonSkeleton(c.arg("weeks"), c.arg<SeasonOptions>("opts"))) }
+            )
+        )
+    }
+
+    @Test
+    fun weekTemplateGolden() {
+        runGoldenFile(
+            "week-template.json",
+            mapOf(
+                "qualityCountForRunDays" runs { c -> encode(qualityCountForRunDays(c.arg("runDays"), c.arg<RaceDistance?>("distance"))) },
+                "stridesDue" runs { c -> JsonPrimitive(stridesDue(c.arg<DanielsPhase>("phase"), c.arg<Int?>("phaseWeek") ?: 1)) },
+                "weekTemplate" runs { c ->
+                    encode(
+                        weekTemplate(
+                            c.arg<PlanPreferences>("prefs"),
+                            c.arg<DanielsPhase>("danielsPhase"),
+                            c.arg<RaceDistance?>("distance"),
+                            c.arg<WeekTemplateOptions?>("opts") ?: WeekTemplateOptions()
+                        )
+                    )
+                },
+                "templateSpacingViolations" runs { c -> encode(templateSpacingViolations(c.arg<List<WeekTemplateDay>>("days"))) }
+            )
+        )
+    }
+
+    @Test
+    fun marathonGolden() {
+        runGoldenFile(
+            "marathon.json",
+            mapOf(
+                "vickersModel1" runs { c -> num(vickersModel1(c.d("d"), c.d("t"), c.d("miles"))) },
+                "vickersModel2" runs { c -> num(vickersModel2(c.arg<MaximalEffort>("a"), c.arg<MaximalEffort>("b"), c.d("miles"))) },
+                "tandaMarathon" runs { c -> num(tandaMarathon(c.d("k"), c.d("p"))) },
+                "individualRiegelExponent" runs { c ->
+                    encode(individualRiegelExponent(c.arg<List<MaximalEffort>>("efforts"), c.arg<String?>("asOf")))
+                },
+                "fusePredictions" runs { c -> encode(fusePredictions(c.arg<List<FusionInput>>("inputs"), c.arg<Double?>("extraSd"))) },
+                "marathonTrainingPaceSecPerKm" runs { c ->
+                    num(marathonTrainingPaceSecPerKm(c.d("vdot"), c.arg<Double?>("weeklyKm"), c.arg<Double?>("vickersMarathonSec")))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun taperGolden() {
+        runGoldenFile(
+            "taper.json",
+            mapOf(
+                "taperDistanceClass" runs { c -> encode(taperDistanceClass(c.arg<RaceDistanceOrMetres>("distance"))) },
+                "taperLengthDays" runs { c -> encode(taperLengthDays(c.arg<RaceDistanceOrMetres>("distance"), c.arg("blockWeeks"))) },
+                "taperWeekCuts" runs { c -> encode(taperWeekCuts(c.arg("lengthDays"))) },
+                "raceWeek" runs { c ->
+                    encode(raceWeek(c.arg<RaceDistanceOrMetres>("distance"), c.arg<RaceImportance?>("importance") ?: RaceImportance.GOAL))
+                },
+                "goalRaceSession" runs { c -> encode(goalRaceSession(c.arg<GoalRaceOptions>("o"))) },
+                "cutQualitySession" runs { c -> noProse(encode(cutQualitySession(c.arg<WorkoutSuggestion>("session"), c.d("q")))) },
+                "applyTaper" runs { c ->
+                    taperProjection(applyTaper(fromTaperRows(c.input.getValue("weeks")), c.arg<ApplyTaperOptions>("o")))
+                },
+                "taperSummaryOf" runs { c ->
+                    encode(taperSummaryOf(fromTaperRows(c.input.getValue("weeks")), c.arg<TaperSummaryOptions>("o")))
+                },
+                "validateTaper" runs { c -> encode(validateTaper(c.arg<TaperSummary>("t"))) },
+                "validateDanielsTaper" runs { c ->
+                    val plan = c.input.getValue("plan").jsonObject
+                    val shell = goldenJson.decodeFromJsonElement(
+                        TrainingPlan.serializer(),
+                        JsonObject(plan + ("weeks" to JsonArray(emptyList())))
+                    )
+                    encode(validateDanielsTaper(shell.copy(weeks = fromTaperRows(plan.getValue("weeks")))))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun danielsPlanGolden() {
+        runGoldenFile(
+            "daniels-plan.json",
+            mapOf(
+                "buildDanielsPlan" runs { c -> danielsPlanView(buildDanielsPlan(c.arg<DanielsPlanParams>("params"))) },
+                "weekEmphasis" runs { c ->
+                    encode(
+                        weekEmphasis(
+                            c.arg<TaperDistance>("cls"),
+                            c.arg<DanielsPhase>("phase"),
+                            c.arg("phaseWeek"),
+                            c.arg("rotationWeek"),
+                            c.arg<Boolean?>("build") ?: false
+                        )
+                    )
+                },
+                "structuredSessionTss" runs { c -> num(structuredSessionTss(c.arg<List<WorkoutStep>>("steps"), c.d("threshold"))) },
+                "marathon2QWeek" runs { c -> encode(marathon2QWeek(c.arg("weeksToRace"))) },
+                "marathonTrainingVdot" runs { c ->
+                    num(marathonTrainingVdot(c.arg("weeksToRace"), c.d("currentVdot"), c.arg<Double?>("goalVdot")))
+                },
+                "marathonBaseWeeks" runs { c ->
+                    encode(marathonBaseWeeks(c.arg("weeks"), c.arg<DanielsAllocationOptions?>("entry") ?: DanielsAllocationOptions()))
+                },
+                "marathonLong30kWeeks" runs { c -> encode(marathonLong30kWeeks(c.arg("weeks"), c.arg("count"))) }
+            )
+        )
+    }
+
+    @Test
+    fun planInputsGolden() {
+        runGoldenFile(
+            "plan-inputs.json",
+            mapOf(
+                "danielsPlanInputs" runs { c ->
+                    encode(danielsPlanInputs(goldenJson.decodeFromJsonElement(DanielsPlanInputsParams.serializer(), c.input)))
+                },
+                "buildAthletePlan" runs { c ->
+                    val (result, baseline) = buildAthletePlan(
+                        danielsPlanInputs(c.arg<DanielsPlanInputsParams>("inputs")),
+                        AthletePlanParams(
+                            goal = c.arg<RaceGoal>("goal"),
+                            startDate = "2027-01-04",
+                            weeks = c.arg("weeks"),
+                            asOf = "2026-07-09T00:00:00Z",
+                            planId = "golden"
+                        )
+                    )
+                    JsonObject(
+                        mapOf(
+                            "baseline" to encode(baseline),
+                            "methodology" to encode(result.plan.methodology),
+                            "weekKm" to encode(result.plan.weeks.map { it.targetDistanceKm }),
+                            "danielsPhases" to encode(result.plan.weeks.map { it.danielsPhase })
+                        )
+                    )
+                }
             )
         )
     }
