@@ -91,6 +91,44 @@ describe('resolvePlanGoal (PLAN-025)', () => {
   });
 });
 
+describe('resolvePlanGoal preferences (PLAN-026)', () => {
+  const stored = RaceGoal.parse({
+    distance: '10k',
+    preferences: { runDaysPerWeek: 4, longRunDay: 6, unavailableDays: [3] },
+  });
+
+  it('merges the request over the stored preferences, field by field', () => {
+    const r = resolvePlanGoal(stored, { build: false, preferences: { runDaysPerWeek: 6 } });
+    expect(r).toMatchObject({
+      goal: {
+        preferences: { runDaysPerWeek: 6, longRunDay: 6, unavailableDays: [3], units: 'km' },
+      },
+    });
+    const build = resolvePlanGoal(stored, { build: true, preferences: { longRunDay: 7 } });
+    expect(build).toMatchObject({ goal: { preferences: { runDaysPerWeek: 4, longRunDay: 7 } } });
+  });
+
+  it('fills the defaults when nothing is stored, and keeps the stored ones when nothing is asked', () => {
+    expect(resolvePlanGoal(null, { build: false, preferences: { longRunDay: 1 } })).toMatchObject({
+      goal: { preferences: { runDaysPerWeek: 5, longRunDay: 1, units: 'km' } },
+    });
+    expect(resolvePlanGoal(stored, { build: false })).toMatchObject({
+      goal: { preferences: stored.preferences },
+    });
+    const none = resolvePlanGoal(null, { build: false });
+    expect('goal' in none && none.goal.preferences).toBeUndefined();
+  });
+
+  it('refuses invalid preferences and a week with fewer than 3 days to run', () => {
+    expect(
+      resolvePlanGoal(null, { build: false, preferences: { runDaysPerWeek: 9 } }),
+    ).toMatchObject({ code: 'invalid-preferences' });
+    expect(
+      resolvePlanGoal(null, { build: false, preferences: { unavailableDays: [1, 2, 3, 4, 5] } }),
+    ).toMatchObject({ code: 'invalid-preferences', error: expect.stringContaining('at least 3') });
+  });
+});
+
 describe('planGoalAssessment (PLAN-025)', () => {
   it('suggests the predicted time when the goal is unrealistic', () => {
     const goal = RaceGoal.parse({ distance: '10k', goalTimeSec: 2460 });

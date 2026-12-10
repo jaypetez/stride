@@ -24,6 +24,7 @@ import { buildPmcSeries, toDailyLoads } from './science/pmc';
 import { goalDistanceM, predictRaces, type RacePredictions } from './science/predictions';
 import { predictRaceTimeSec } from './science/vdot';
 import type { LocalStore } from './store/index';
+import { demoCurrentVdot } from './time-trials';
 
 /**
  * The race-day pacing view (RACE-015) every surface shows: the goal, the target
@@ -180,6 +181,8 @@ export async function demoPacePlanView(
     weeks: 8,
     startDate: asOf,
     context,
+    activities,
+    currentVdot: demoCurrentVdot(nowIso),
     deps: { nowIso: () => nowIso },
   });
   const pmc = buildPmcSeries(toDailyLoads(activities, DEMO_PROFILE), { throughDate: asOf });

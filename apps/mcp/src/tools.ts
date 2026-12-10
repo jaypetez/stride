@@ -6,6 +6,7 @@ import {
   computeZones,
   DEMO_PROFILE,
   demoActivity,
+  demoCurrentVdot,
   demoGoal,
   demoHistory,
   demoNowIso,
@@ -15,8 +16,10 @@ import {
   formatEffortTime,
   formatRaceTime,
   generatePlan,
+  loadCurrentVdot,
   loadPlanGoalAssessment,
   loadRaceList,
+  type PlanPreferencesRequest,
   resolveNowIso,
   resolvePlanGoal,
   runCoachTool,
@@ -186,6 +189,8 @@ export async function toolPlan(
     goalTimeSec?: number;
     /** PLAN-025: race distance in meters (race `custom`). */
     customDistanceM?: number;
+    /** PLAN-026: availability, merged over the stored preferences (never saved: MCP is read-only). */
+    preferences?: PlanPreferencesRequest;
     weeks?: number;
     start?: string;
     date?: string;
@@ -203,6 +208,7 @@ export async function toolPlan(
     date: args.date,
     goalTimeSec: args.goalTimeSec,
     customDistanceM: args.customDistanceM,
+    ...(args.preferences ? { preferences: args.preferences } : {}),
   });
   if ('error' in resolved) {
     return {
@@ -223,6 +229,11 @@ export async function toolPlan(
     kind,
     startDate,
     context,
+    activities,
+    // PLAN-026: the Daniels builder plans at the resolved current VDOT.
+    currentVdot: args.demo
+      ? demoCurrentVdot(asOfDate)
+      : await loadCurrentVdot(state.store, asOfDate),
     note: args.note,
     deps: deps(state),
   });

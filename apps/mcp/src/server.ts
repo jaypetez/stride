@@ -5,6 +5,7 @@ import {
   GoalTimeSec,
   MAX_NOTE_LENGTH,
   PLAN_RACE_CHOICES,
+  PlanPreferencesRequest,
 } from '@stride/core';
 import { IsoDate, PlanKind } from '@stride/schemas';
 import { z } from 'zod';
@@ -124,10 +125,13 @@ export function buildServer(state: McpState): McpServer {
           .optional()
           .describe('Goal race; custom needs customDistanceM (or a stored custom goal)'),
         goalTimeSec: GoalTimeSec.optional().describe(
-          'Goal finish time in whole seconds; rated against current fitness (goalAssessment)',
+          'Goal finish time in whole seconds; rated against current fitness (goalAssessment), sets race pace and a marathon goal VDOT',
         ),
         customDistanceM: CustomDistanceM.optional().describe(
           'Race distance in meters; only with race "custom"',
+        ),
+        preferences: PlanPreferencesRequest.optional().describe(
+          'Availability for this plan: runDaysPerWeek 3-7, longRunDay 1-7 (1 = Monday), qualityDays, unavailableDays, units km|mi',
         ),
         weeks: z.number().int().min(1).max(52).optional(),
         start: IsoDate.optional().describe('Plan start date (YYYY-MM-DD)'),
@@ -135,7 +139,18 @@ export function buildServer(state: McpState): McpServer {
         note: noteSchema(),
       },
     },
-    async ({ demo, kind, race, goalTimeSec, customDistanceM, weeks, start, date, note }) =>
+    async ({
+      demo,
+      kind,
+      race,
+      goalTimeSec,
+      customDistanceM,
+      preferences,
+      weeks,
+      start,
+      date,
+      note,
+    }) =>
       toContent(
         await toolPlan(state, {
           demo: demo ?? false,
@@ -143,6 +158,7 @@ export function buildServer(state: McpState): McpServer {
           race,
           goalTimeSec,
           customDistanceM,
+          preferences,
           weeks,
           start,
           date,

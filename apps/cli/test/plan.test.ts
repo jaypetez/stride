@@ -4,7 +4,7 @@ import path from 'node:path';
 import { LocalStore } from '@stride/core';
 import { RaceGoal } from '@stride/schemas';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { goalAssessmentLine, planCommand } from '../src/commands/plan';
+import { goalAssessmentLine, parseWeekday, planCommand } from '../src/commands/plan';
 
 // PLAN-025: goal time and custom distance on `stride plan`. Same isolation as
 // commands.test.ts: a throwaway data dir and a pinned clock.
@@ -129,6 +129,53 @@ describe('stride plan --goal-time / --distance-m (PLAN-025)', () => {
     const store = new LocalStore(dir);
     expect(await store.loadGoal()).toBeNull();
     expect(await store.loadPlan()).toBeNull();
+  });
+});
+
+describe('stride plan: the Daniels builder and availability (PLAN-026)', () => {
+  it('demo --json: a Daniels plan with steps and per-session VDOT', async () => {
+    await planCommand({ demo: true, json: true, weeks: '8' });
+    const { plan, validation } = lastJson();
+    expect(validation.valid).toBe(true);
+    expect(plan.methodology).toBe('daniels');
+    expect(plan.weeks[0].danielsPhase).toBe('I');
+    const runs = plan.weeks.flatMap((w: any) =>
+      w.days.flatMap((d: any) => d.sessions).filter((s: any) => s.type !== 'rest'),
+    );
+    expect(runs.every((s: any) => s.vdot > 0)).toBe(true);
+    expect(runs.some((s: any) => s.libraryId && s.steps?.length > 0)).toBe(true);
+  });
+
+  it('--run-days / --long-run-day shape the week and are saved with the goal', async () => {
+    await planCommand({ json: true, weeks: '8', runDays: '4', longRunDay: 'sat' });
+    const { plan } = lastJson();
+    expect(plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
+    for (const w of plan.weeks.slice(0, -1)) {
+      const runDays = w.days.filter((d: any) => d.sessions.some((s: any) => s.type !== 'rest'));
+      expect(runDays.length).toBeLessThanOrEqual(4);
+      expect(w.days.find((d: any) => d.day === 6)?.sessions[0]?.type).toBe('long');
+    }
+    const goal = await new LocalStore(dir).loadGoal();
+    expect(goal?.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
+  });
+
+  it.each([
+    [{ runDays: '9' }, /--run-days/],
+    [{ runDays: '2.5' }, /--run-days/],
+    [{ longRunDay: 'someday' }, /--long-run-day/],
+  ])('refuses %o before planning', async (flags, message) => {
+    await planCommand({ demo: true, ...flags });
+    expect(process.exitCode).toBe(1);
+    expect(errors()).toMatch(message);
+  });
+
+  it('parseWeekday reads mon..sun, full names and 1-7', () => {
+    expect(parseWeekday('mon')).toBe(1);
+    expect(parseWeekday('Sunday')).toBe(7);
+    expect(parseWeekday('6')).toBe(6);
+    expect(parseWeekday('8')).toBeNull();
+    expect(parseWeekday('mo')).toBeNull();
+    expect(parseWeekday('monk')).toBeNull();
   });
 });
 

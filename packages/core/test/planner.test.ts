@@ -12,9 +12,11 @@ import {
   alignToRace,
   applyHeatToWorkout,
   buildPlanSkeleton,
+  DEFAULT_LONGEST_RUN_SHARE,
   generatePlan,
   makeSession,
   materializeProposal,
+  PLAN_MIN_START_WEEKLY_KM,
   proposeNextWorkout,
   raceSession,
   repairPlan,
@@ -22,6 +24,7 @@ import {
   resolveRaceDistanceM,
   sessionTotals,
   thresholdFromSession,
+  validateDanielsPlan,
   validatePlan,
   withSteps,
 } from '../src/coach/index';
@@ -373,9 +376,24 @@ describe('generatePlan (no LLM) — every generated plan passes validatePlan', (
           const label = `${distance} ${weeks}w ${level} ctl=${ctl}`;
           expect(result.validation.valid, label).toBe(true);
           expect(result.plan.weeks, label).toHaveLength(weeks);
-          // Re-validate independently with the same guardrail context.
-          const ctx = { seedCtl: ctl, seedAtl: ctl, experienceLevel: level };
+          // PLAN-026: a Daniels plan.
+          expect(result.plan.methodology, label).toBe('daniels');
+          // Re-validate independently with the same guardrail context: the
+          // CTL ramp plus the builder's spike baseline (no recent runs here, so
+          // a 30-day longest run of DEFAULT_LONGEST_RUN_SHARE of the start km).
+          const ctx = {
+            seedCtl: ctl,
+            seedAtl: ctl,
+            experienceLevel: level,
+            recentRuns: [
+              {
+                date: addDays(result.plan.startDate, -1),
+                distanceM: PLAN_MIN_START_WEEKLY_KM * 1000 * DEFAULT_LONGEST_RUN_SHARE,
+              },
+            ],
+          };
           expect(errors(result.plan, ctx), label).toEqual([]);
+          expect(validateDanielsPlan(result.plan, ctx).valid, label).toBe(true);
         }
       }
     }

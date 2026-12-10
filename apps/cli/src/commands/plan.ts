@@ -6,11 +6,13 @@ import {
   buildCoachContext,
   CustomDistanceM,
   DEMO_PROFILE,
+  demoCurrentVdot,
   demoHistory,
   demoPlanGoalAssessment,
   formatRaceTime,
   GoalTimeSec,
   generatePlan,
+  loadCurrentVdot,
   loadPlanGoalAssessment,
   PLAN_RACE_CHOICES,
   type PlanGoalAssessment,
@@ -25,6 +27,7 @@ import {
   type AthleteProfile,
   type DailyLoad,
   IsoDate,
+  type PlanPreferencesInput,
   type RaceDistance,
   type RaceGoal as RaceGoalType,
 } from '@stride/schemas';
@@ -36,7 +39,21 @@ const CLI_GOAL_ERRORS: Record<PlanGoalErrorCode, string> = {
   'build-has-no-race': 'A --build plan has no race; drop --goal-time/--distance-m.',
   'distance-needs-custom': '--distance-m needs --race custom.',
   'custom-needs-distance': 'A custom race needs --distance-m <meters> (e.g. --distance-m 15000).',
+  'invalid-preferences':
+    'Invalid availability: --run-days is 3-7 and at least 3 days must be free.',
 };
+
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+/** PLAN-026: `--long-run-day` as 1 (Monday) .. 7 (Sunday): `mon`..`sun`, a full name, or 1-7. */
+export function parseWeekday(value: string): number | null {
+  const v = value.trim().toLowerCase();
+  if (/^[1-7]$/.test(v)) return Number(v);
+  const i = WEEKDAYS.findIndex((d) => v.length >= 3 && d === v.slice(0, 3));
+  if (i < 0) return null;
+  const full = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  return v.length === 3 || full[i]?.startsWith(v) ? i + 1 : null;
+}
 
 /** PLAN-025: the one-line goal rating printed above the plan (null = nothing to say). */
 export function goalAssessmentLine(a: PlanGoalAssessment): string | null {
@@ -60,6 +77,10 @@ export async function planCommand(opts: {
   distanceM?: string;
   /** PLAN-025: goal finish time, `h:mm:ss` or `mm:ss`. */
   goalTime?: string;
+  /** PLAN-026: run days a week, 3-7 (stored with the goal). */
+  runDays?: string;
+  /** PLAN-026: the long-run day, `mon`..`sun` or 1-7 (stored with the goal). */
+  longRunDay?: string;
   weeks?: string;
   start?: string;
   date?: string;
@@ -109,6 +130,24 @@ export async function planCommand(opts: {
     }
     customDistanceM = m;
   }
+  // PLAN-026: availability (PLAN-021), merged over the stored preferences.
+  const preferences: PlanPreferencesInput = {};
+  if (opts.runDays !== undefined) {
+    const n = Number(opts.runDays);
+    if (!Number.isInteger(n) || n < 3 || n > 7) {
+      errorMsg(`Invalid --run-days "${opts.runDays}"; expected a whole number from 3 to 7.`);
+      return;
+    }
+    preferences.runDaysPerWeek = n;
+  }
+  if (opts.longRunDay !== undefined) {
+    const day = parseWeekday(opts.longRunDay);
+    if (day === null) {
+      errorMsg(`Invalid --long-run-day "${opts.longRunDay}"; expected mon..sun or 1-7.`);
+      return;
+    }
+    preferences.longRunDay = day;
+  }
 
   let profile: AthleteProfile = DEMO_PROFILE;
   let activities: Activity[];
@@ -132,6 +171,7 @@ export async function planCommand(opts: {
     date: opts.date,
     goalTimeSec,
     customDistanceM,
+    ...(Object.keys(preferences).length > 0 ? { preferences } : {}),
   });
   if ('error' in resolved) {
     errorMsg(CLI_GOAL_ERRORS[resolved.code]);
@@ -160,6 +200,11 @@ export async function planCommand(opts: {
   const startDate = opts.start ?? asOfDate.slice(0, 10);
 
   const context = buildCoachContext({ activities, profile, goal, asOfDate, dailyLoads });
+  // PLAN-026: the Daniels builder plans at the resolved current VDOT (races,
+  // time trials, profile, training estimate) from the recent runs.
+  const currentVdot = opts.demo
+    ? demoCurrentVdot(asOfDate)
+    : await loadCurrentVdot(app.store, asOfDate);
   const { plan, validation, disclaimer, flags, seed } = await generatePlan({
     profile,
     goal,
@@ -167,6 +212,8 @@ export async function planCommand(opts: {
     kind: build ? 'build' : 'race',
     startDate,
     context,
+    activities,
+    currentVdot,
     note: opts.note,
     deps: coachDeps(app),
   });
@@ -183,8 +230,9 @@ export async function planCommand(opts: {
     await app.store.savePlan(plan);
     if (!build) await app.store.saveGoal(goal);
   }
-  // PLAN-025: the goal time rated against current fitness (additive; the plan
-  // itself does not use it yet). A build plan has no goal race to rate.
+  // PLAN-025: the goal time rated against current fitness (additive). Since
+  // PLAN-026 the plan also uses it: race-day pace, and a marathon's goal VDOT.
+  // A build plan has no goal race to rate.
   const ratedGoal = build ? null : goal;
   const goalAssessment = opts.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)

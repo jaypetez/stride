@@ -118,3 +118,54 @@ describe('POST /plan goal time and custom distance (PLAN-025)', () => {
     expect(await store.loadPlan()).toBeNull();
   });
 });
+
+describe('POST /plan: the Daniels builder and availability (PLAN-026)', () => {
+  it('demo: a Daniels plan with phases, steps and per-session VDOT', async () => {
+    const { post } = setup();
+    const res = await post({ demo: true, race: '10k', weeks: 8 });
+    expect(res.status).toBe(200);
+    const { plan, validation } = (await res.json()) as any;
+    expect(validation.valid).toBe(true);
+    expect(plan.methodology).toBe('daniels');
+    expect(plan.weeks.map((w: any) => w.danielsPhase)).toContain('I');
+    const runs = plan.weeks.flatMap((w: any) =>
+      w.days.flatMap((d: any) => d.sessions).filter((s: any) => s.type !== 'rest'),
+    );
+    expect(runs.every((s: any) => s.vdot > 0 && s.thresholdSpeedMps > 0)).toBe(true);
+    expect(runs.some((s: any) => s.libraryId && s.steps?.length > 0)).toBe(true);
+  });
+
+  it('demo build: no taper and no race', async () => {
+    const { post } = setup();
+    const res = await post({ demo: true, kind: 'build', weeks: 6 });
+    const { plan } = (await res.json()) as any;
+    expect(plan.methodology).toBe('daniels');
+    expect(JSON.stringify(plan).toLowerCase()).not.toContain('taper');
+  });
+
+  it('live: preferences shape the plan and are saved with the goal', async () => {
+    const { store, post } = setup();
+    const res = await post({ weeks: 8, preferences: { runDaysPerWeek: 4, longRunDay: 6 } });
+    expect(res.status).toBe(200);
+    const { plan } = (await res.json()) as any;
+    expect(plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
+    expect(plan.weeks[0].days.find((d: any) => d.day === 6)?.sessions[0]?.type).toBe('long');
+    expect((await store.loadGoal())?.preferences).toMatchObject({ runDaysPerWeek: 4 });
+    // A later request without preferences keeps them.
+    const again = (await (await post({ weeks: 8 })).json()) as any;
+    expect(again.plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
+  });
+
+  it.each([
+    [{ preferences: { runDaysPerWeek: 2 } }, /runDaysPerWeek/],
+    [{ preferences: { longRunDay: 0 } }, /longRunDay/],
+    [{ preferences: { bogus: true } }, /preferences/],
+    [{ preferences: { unavailableDays: [1, 2, 3, 4, 5] } }, /at least 3/],
+  ])('400 on bad preferences %o', async (body, message) => {
+    const { store, post } = setup();
+    const res = await post({ ...body, weeks: 4 });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as any).error).toMatch(message);
+    expect(await store.loadPlan()).toBeNull();
+  });
+});

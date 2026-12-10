@@ -63,6 +63,7 @@ import {
   planSessions,
   summarizeProgress,
 } from '../packages/core/src/coach/matching.ts';
+import { buildAthletePlan, danielsPlanInputs } from '../packages/core/src/coach/plan-inputs.ts';
 import {
   paceLadder,
   planA11ySummary,
@@ -6188,6 +6189,88 @@ function danielsPlanFile(now: string): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// PLAN-026: the builder inputs every plan surface derives from history
+// ---------------------------------------------------------------------------
+
+function planInputsFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = '2027-01-03';
+  const days = (n: number, km: number, every = 1, sportType = 'run') =>
+    Array.from({ length: n }, (_, k) => ({
+      date: addDays(asOf, -k * every),
+      distanceM: km * 1000,
+      sportType,
+    }));
+  const p45 = profile({ vdot: 45 });
+  const bare = profile({});
+  const inputsCases: Array<[string, Parameters<typeof danielsPlanInputs>[0]]> = [
+    ['no runs, profile VDOT', { profile: p45, runs: [], asOf }],
+    ['no runs, no VDOT: the threshold default', { profile: bare, runs: [], asOf }],
+    [
+      'resolver VDOT wins over the profile',
+      { profile: p45, runs: [], asOf, currentVdot: { vdot: 51.2, source: 'race' } },
+    ],
+    [
+      'training estimate when the profile has none',
+      { profile: bare, runs: [], asOf, trainingVdot: 42.4 },
+    ],
+    ['a few short runs: floored at 20 km', { profile: p45, runs: days(4, 3, 7), asOf }],
+    ['daily 8 km for 5 weeks: 56 km/week', { profile: p45, runs: days(35, 8), asOf }],
+    [
+      'rides, future runs and old runs do not count',
+      {
+        profile: p45,
+        runs: [
+          ...days(10, 10, 2),
+          { date: '2027-01-05', distanceM: 30_000, sportType: 'run' },
+          { date: '2026-11-20', distanceM: 30_000, sportType: 'run' },
+          { date: '2027-01-01', distanceM: 60_000, sportType: 'ride' },
+        ],
+        asOf,
+      },
+    ],
+  ];
+  for (const [name, input] of inputsCases) {
+    run(cases, name, 'danielsPlanInputs', input, (i) => danielsPlanInputs(i));
+  }
+  const builds: Array<[string, Parameters<typeof danielsPlanInputs>[0], RaceGoal, number]> = [
+    ['10k, 8 weeks, daily 8 km', { profile: p45, runs: days(35, 8), asOf }, { distance: '10k' }, 8],
+    ['half, 12 weeks, no runs', { profile: p45, runs: [], asOf }, { distance: 'half' }, 12],
+  ];
+  for (const [name, inputArgs, goal, weeks] of builds) {
+    run(cases, name, 'buildAthletePlan', { inputs: inputArgs, goal, weeks }, (i) => {
+      const { result, baseline } = buildAthletePlan(danielsPlanInputs(i.inputs), {
+        goal: i.goal,
+        startDate: '2027-01-04',
+        weeks: i.weeks,
+        asOf: now,
+        planId: 'golden',
+      });
+      return {
+        baseline,
+        methodology: result.plan.methodology,
+        weekKm: result.plan.weeks.map((w) => w.targetDistanceKm),
+        danielsPhases: result.plan.weeks.map((w) => w.danielsPhase ?? null),
+      };
+    });
+  }
+  return {
+    file: 'plan-inputs.json',
+    description:
+      'The Daniels builder inputs every plan surface derives from history (PLAN-026): the plan VDOT, the start weekly km and the single-run spike baseline (not ported to Kotlin yet).',
+    functions: {
+      danielsPlanInputs: 'packages/core/src/coach/plan-inputs.ts',
+      buildAthletePlan: 'packages/core/src/coach/plan-inputs.ts',
+    },
+    notes: [
+      'danielsPlanInputs: vdot = currentVdot.vdot when given (source kept), else resolveCurrentVdot over the profile VDOT and trainingVdot, else round1(vdotFromThresholdSpeed(planThresholdSpeed(profile))) with source "threshold". Runs (run, trail_run, treadmill_run; distance > 0; on or before asOf): measuredWeeklyKm = round1(metres of the 28 days ending on asOf / 1000 / 4); recentWeeklyKm = max(PLAN_MIN_START_WEEKLY_KM = 20, measured); recentRuns = runs from asOf - 30 days, sorted by date then distance, metres rounded.',
+      'buildAthletePlan: buildDanielsPlan with recentRuns ("recent-runs"); if it throws, with longestRecentRunM = the longest of them ("longest-run", only when there is one); if that throws, with neither ("default": 25% of the start km). Output is projected to the chosen baseline, methodology, weekly km and Daniels phases.',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -6222,6 +6305,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     vdotHistoryFile(),
     weekTemplateFile(),
     danielsPlanFile(now),
+    planInputsFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

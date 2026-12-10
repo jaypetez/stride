@@ -1,0 +1,388 @@
+{
+  "cases": [
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "runs": []
+      },
+      "name": "no runs, profile VDOT",
+      "output": {
+        "measuredWeeklyKm": 0,
+        "recentRuns": [],
+        "recentWeeklyKm": 20,
+        "vdot": 45,
+        "vdotSource": "profile"
+      }
+    },
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        },
+        "runs": []
+      },
+      "name": "no runs, no VDOT: the threshold default",
+      "output": {
+        "measuredWeeklyKm": 0,
+        "recentRuns": [],
+        "recentWeeklyKm": 20,
+        "vdot": 35.9,
+        "vdotSource": "threshold"
+      }
+    },
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "currentVdot": {"source": "race", "vdot": 51.2},
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "runs": []
+      },
+      "name": "resolver VDOT wins over the profile",
+      "output": {
+        "measuredWeeklyKm": 0,
+        "recentRuns": [],
+        "recentWeeklyKm": 20,
+        "vdot": 51.2,
+        "vdotSource": "race"
+      }
+    },
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric"
+        },
+        "runs": [],
+        "trainingVdot": 42.4
+      },
+      "name": "training estimate when the profile has none",
+      "output": {
+        "measuredWeeklyKm": 0,
+        "recentRuns": [],
+        "recentWeeklyKm": 20,
+        "vdot": 42.4,
+        "vdotSource": "training"
+      }
+    },
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "runs": [
+          {"date": "2027-01-03", "distanceM": 3000, "sportType": "run"},
+          {"date": "2026-12-27", "distanceM": 3000, "sportType": "run"},
+          {"date": "2026-12-20", "distanceM": 3000, "sportType": "run"},
+          {"date": "2026-12-13", "distanceM": 3000, "sportType": "run"}
+        ]
+      },
+      "name": "a few short runs: floored at 20 km",
+      "output": {
+        "measuredWeeklyKm": 3,
+        "recentRuns": [
+          {"date": "2026-12-13", "distanceM": 3000},
+          {"date": "2026-12-20", "distanceM": 3000},
+          {"date": "2026-12-27", "distanceM": 3000},
+          {"date": "2027-01-03", "distanceM": 3000}
+        ],
+        "recentWeeklyKm": 20,
+        "vdot": 45,
+        "vdotSource": "profile"
+      }
+    },
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "runs": [
+          {"date": "2027-01-03", "distanceM": 8000, "sportType": "run"},
+          {"date": "2027-01-02", "distanceM": 8000, "sportType": "run"},
+          {"date": "2027-01-01", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-31", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-30", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-29", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-28", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-27", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-26", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-25", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-24", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-23", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-22", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-21", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-20", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-19", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-18", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-17", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-16", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-15", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-14", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-13", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-12", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-11", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-10", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-09", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-08", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-07", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-06", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-05", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-04", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-03", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-02", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-12-01", "distanceM": 8000, "sportType": "run"},
+          {"date": "2026-11-30", "distanceM": 8000, "sportType": "run"}
+        ]
+      },
+      "name": "daily 8 km for 5 weeks: 56 km/week",
+      "output": {
+        "measuredWeeklyKm": 56,
+        "recentRuns": [
+          {"date": "2026-12-04", "distanceM": 8000},
+          {"date": "2026-12-05", "distanceM": 8000},
+          {"date": "2026-12-06", "distanceM": 8000},
+          {"date": "2026-12-07", "distanceM": 8000},
+          {"date": "2026-12-08", "distanceM": 8000},
+          {"date": "2026-12-09", "distanceM": 8000},
+          {"date": "2026-12-10", "distanceM": 8000},
+          {"date": "2026-12-11", "distanceM": 8000},
+          {"date": "2026-12-12", "distanceM": 8000},
+          {"date": "2026-12-13", "distanceM": 8000},
+          {"date": "2026-12-14", "distanceM": 8000},
+          {"date": "2026-12-15", "distanceM": 8000},
+          {"date": "2026-12-16", "distanceM": 8000},
+          {"date": "2026-12-17", "distanceM": 8000},
+          {"date": "2026-12-18", "distanceM": 8000},
+          {"date": "2026-12-19", "distanceM": 8000},
+          {"date": "2026-12-20", "distanceM": 8000},
+          {"date": "2026-12-21", "distanceM": 8000},
+          {"date": "2026-12-22", "distanceM": 8000},
+          {"date": "2026-12-23", "distanceM": 8000},
+          {"date": "2026-12-24", "distanceM": 8000},
+          {"date": "2026-12-25", "distanceM": 8000},
+          {"date": "2026-12-26", "distanceM": 8000},
+          {"date": "2026-12-27", "distanceM": 8000},
+          {"date": "2026-12-28", "distanceM": 8000},
+          {"date": "2026-12-29", "distanceM": 8000},
+          {"date": "2026-12-30", "distanceM": 8000},
+          {"date": "2026-12-31", "distanceM": 8000},
+          {"date": "2027-01-01", "distanceM": 8000},
+          {"date": "2027-01-02", "distanceM": 8000},
+          {"date": "2027-01-03", "distanceM": 8000}
+        ],
+        "recentWeeklyKm": 56,
+        "vdot": 45,
+        "vdotSource": "profile"
+      }
+    },
+    {
+      "fn": "danielsPlanInputs",
+      "input": {
+        "asOf": "2027-01-03",
+        "profile": {
+          "experienceLevel": "intermediate",
+          "healthFlags": [],
+          "id": "me",
+          "injuryHistory": [],
+          "medicalClearance": false,
+          "sex": "unspecified",
+          "units": "metric",
+          "vdot": 45
+        },
+        "runs": [
+          {"date": "2027-01-03", "distanceM": 10000, "sportType": "run"},
+          {"date": "2027-01-01", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-30", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-28", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-26", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-24", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-22", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-20", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-18", "distanceM": 10000, "sportType": "run"},
+          {"date": "2026-12-16", "distanceM": 10000, "sportType": "run"},
+          {"date": "2027-01-05", "distanceM": 30000, "sportType": "run"},
+          {"date": "2026-11-20", "distanceM": 30000, "sportType": "run"},
+          {"date": "2027-01-01", "distanceM": 60000, "sportType": "ride"}
+        ]
+      },
+      "name": "rides, future runs and old runs do not count",
+      "output": {
+        "measuredWeeklyKm": 25,
+        "recentRuns": [
+          {"date": "2026-12-16", "distanceM": 10000},
+          {"date": "2026-12-18", "distanceM": 10000},
+          {"date": "2026-12-20", "distanceM": 10000},
+          {"date": "2026-12-22", "distanceM": 10000},
+          {"date": "2026-12-24", "distanceM": 10000},
+          {"date": "2026-12-26", "distanceM": 10000},
+          {"date": "2026-12-28", "distanceM": 10000},
+          {"date": "2026-12-30", "distanceM": 10000},
+          {"date": "2027-01-01", "distanceM": 10000},
+          {"date": "2027-01-03", "distanceM": 10000}
+        ],
+        "recentWeeklyKm": 25,
+        "vdot": 45,
+        "vdotSource": "profile"
+      }
+    },
+    {
+      "fn": "buildAthletePlan",
+      "input": {
+        "goal": {"distance": "10k"},
+        "inputs": {
+          "asOf": "2027-01-03",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "runs": [
+            {"date": "2027-01-03", "distanceM": 8000, "sportType": "run"},
+            {"date": "2027-01-02", "distanceM": 8000, "sportType": "run"},
+            {"date": "2027-01-01", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-31", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-30", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-29", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-28", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-27", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-26", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-25", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-24", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-23", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-22", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-21", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-20", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-19", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-18", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-17", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-16", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-15", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-14", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-13", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-12", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-11", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-10", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-09", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-08", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-07", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-06", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-05", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-04", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-03", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-02", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-12-01", "distanceM": 8000, "sportType": "run"},
+            {"date": "2026-11-30", "distanceM": 8000, "sportType": "run"}
+          ]
+        },
+        "weeks": 8
+      },
+      "name": "10k, 8 weeks, daily 8 km",
+      "output": {
+        "baseline": "recent-runs",
+        "danielsPhases": ["I", "I", "I", "II", "II", "IV", "IV", "IV"],
+        "methodology": "daniels",
+        "weekKm": [45, 50, 54.9, 60.4, 64, 63.4, 52.8, 25.5]
+      }
+    },
+    {
+      "fn": "buildAthletePlan",
+      "input": {
+        "goal": {"distance": "half"},
+        "inputs": {
+          "asOf": "2027-01-03",
+          "profile": {
+            "experienceLevel": "intermediate",
+            "healthFlags": [],
+            "id": "me",
+            "injuryHistory": [],
+            "medicalClearance": false,
+            "sex": "unspecified",
+            "units": "metric",
+            "vdot": 45
+          },
+          "runs": []
+        },
+        "weeks": 12
+      },
+      "name": "half, 12 weeks, no runs",
+      "output": {
+        "baseline": "recent-runs",
+        "danielsPhases": ["I", "I", "I", "II", "II", "II", "III", "III", "III", "IV", "IV", "IV"],
+        "methodology": "daniels",
+        "weekKm": [17.1, 17.1, 17.1, 19.1, 21.9, 22.8, 23.4, 23.4, 23.4, 23.4, 14.2, 9.9]
+      }
+    }
+  ],
+  "meta": {
+    "caseCount": 9,
+    "description": "The Daniels builder inputs every plan surface derives from history (PLAN-026): the plan VDOT, the start weekly km and the single-run spike baseline (not ported to Kotlin yet).",
+    "formatVersion": 1,
+    "functions": {
+      "buildAthletePlan": "packages/core/src/coach/plan-inputs.ts",
+      "danielsPlanInputs": "packages/core/src/coach/plan-inputs.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["danielsPlanInputs: vdot = currentVdot.vdot when given (source kept), else resolveCurrentVdot over the profile VDOT and trainingVdot, else round1(vdotFromThresholdSpeed(planThresholdSpeed(profile))) with source \"threshold\". Runs (run, trail_run, treadmill_run; distance > 0; on or before asOf): measuredWeeklyKm = round1(metres of the 28 days ending on asOf / 1000 / 4); recentWeeklyKm = max(PLAN_MIN_START_WEEKLY_KM = 20, measured); recentRuns = runs from asOf - 30 days, sorted by date then distance, metres rounded.", "buildAthletePlan: buildDanielsPlan with recentRuns (\"recent-runs\"); if it throws, with longestRecentRunM = the longest of them (\"longest-run\", only when there is one); if that throws, with neither (\"default\": 25% of the start km). Output is projected to the chosen baseline, methodology, weekly km and Daniels phases."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

@@ -57,12 +57,28 @@ Each rule carries one of these labels.
 
 ## What is live today
 
-Not every rule below reaches a plan yet. The building blocks are merged and
-tested; the Daniels plan builder that joins them (PLAN-023, PLAN-024) and the
-switch of the CLI, API, MCP and web plans to it (PLAN-026) are still open. Live
-now: race predictions with their 80% range, the current VDOT and its history
-chart, plan progress matching, and the guardrails for any plan marked
-`methodology: 'daniels'`.
+Every plan the CLI, API, MCP and web generate is a Daniels plan (PLAN-026):
+[`buildDanielsPlan`](../../packages/core/src/coach/daniels-plan.ts) joins the
+rules below (PLAN-023, PLAN-024) and the plan is marked
+`methodology: 'daniels'`. Its inputs come from
+[`danielsPlanInputs`](../../packages/core/src/coach/plan-inputs.ts):
+
+- **VDOT:** the current VDOT from the resolver below. Without one, the
+  profile's VDOT, then the training estimate, then the VDOT the profile's
+  threshold pace implies.
+- **Starting weekly distance:** your runs of the last 4 weeks divided by 4,
+  never below 20 km a week (`PLAN_MIN_START_WEEKLY_KM`, an engineering
+  default).
+- **Spike baseline:** every run of the last 30 days. In the rare case the
+  builder cannot fit a plan under it, it uses only the longest of those runs,
+  then the default baseline (25% of the starting week).
+- **Availability:** your run days, long-run day, quality days and unavailable
+  days (`--run-days`, `--long-run-day`, or `preferences` on the API and MCP).
+- **Goal time:** sets the race-day pace, and a marathon's goal VDOT.
+
+Plans saved before PLAN-026 still load, render and track progress. Also live:
+race predictions with their 80% range, the current VDOT and its history chart,
+and plan progress matching.
 
 <a id="vdot"></a>
 
@@ -625,6 +641,7 @@ that its value matches the code.
 | `SIZE_PASSES` | 10 | daniels-plan.ts | Rounds of the week-sizing pass |
 | `PAD_MIN_M` | 200 m | daniels-plan.ts | A week this close to its target gets no longer cool-downs |
 | `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
+| `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
 | `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |
 | `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |

@@ -75,53 +75,90 @@ describe('coach LLM path (injected fake LLM)', () => {
   });
 });
 
-describe('structured plan proposal → materialize → guardrail loop', () => {
-  it('repairs a deliberately-violating proposal to a valid plan', async () => {
-    // Back-to-back hard days (day 2 & 3) and no rest day → invalid, repairable.
+describe('structured plan proposal → Daniels slots → guardrail loop (PLAN-026)', () => {
+  const base = {
+    profile: DEMO_PROFILE,
+    goal: { distance: '10k' as const, name: '10k' },
+    weeks: 8,
+    startDate: '2026-07-13',
+  };
+  const offline = () =>
+    generatePlan({ ...base, context: minimalContext(), deps: { nowIso: () => NOW } });
+  const NOW = '2026-07-09T00:00:00Z';
+  const numbers = (p: Awaited<ReturnType<typeof offline>>['plan']) =>
+    p.weeks.flatMap((w) =>
+      w.days.flatMap((d) =>
+        d.sessions.map((s) => [d.date, s.type, s.targetDistanceM, s.targetPaceSecPerKm]),
+      ),
+    );
+
+  it('cannot add hard days or change a number: a violating proposal only lends rationale', async () => {
+    // Back-to-back hard days on days 2 and 3, every week: the Daniels slots
+    // decide which days are quality, so none of it survives.
     const violating: LlmPlanProposalT = {
-      weeks: [1, 2].map((weekNumber) => ({
-        weekNumber,
-        phase: 'build' as const,
+      weeks: Array.from({ length: 8 }, (_, i) => ({
+        weekNumber: i + 1,
+        phase: 'peak' as const,
         days: [
-          { dayOfWeek: 2, workoutType: 'threshold' as const, emphasis: 't', rationale: 'r' },
-          { dayOfWeek: 3, workoutType: 'interval' as const, emphasis: 'i', rationale: 'r' },
-          { dayOfWeek: 4, workoutType: 'easy' as const, emphasis: 'e', rationale: 'r' },
-          { dayOfWeek: 5, workoutType: 'easy' as const, emphasis: 'e', rationale: 'r' },
+          { dayOfWeek: 2, workoutType: 'threshold' as const, emphasis: 't', rationale: 'LLM-T' },
+          { dayOfWeek: 3, workoutType: 'interval' as const, emphasis: 'i', rationale: 'LLM-I' },
+          { dayOfWeek: 7, workoutType: 'long' as const, emphasis: 'l', rationale: 'LLM-LONG' },
         ],
       })),
     };
     const { plan, validation } = await generatePlan({
-      profile: DEMO_PROFILE,
-      goal: { distance: '10k', name: '10k' },
-      weeks: 2,
-      startDate: '2026-07-13',
+      ...base,
       context: minimalContext(),
-      deps: { llm: proposingFake(violating), nowIso: () => '2026-07-09T00:00:00Z' },
+      deps: { llm: proposingFake(violating), nowIso: () => NOW },
     });
+    const { plan: builder } = await offline();
     expect(validation.valid).toBe(true);
-    expect(validation.repaired).toBe(true);
-    // 'build' phase proves the LLM proposal (not the skeleton, whose wk1 is 'base').
-    expect(plan.weeks[0].phase).toBe('build');
-    // No back-to-back hard days survive, and a rest day exists.
-    for (const week of plan.weeks) {
-      const rest = week.days.filter((d) => d.sessions.every((s) => s.type === 'rest'));
-      expect(rest.length).toBeGreaterThanOrEqual(1);
-    }
+    expect(plan.methodology).toBe('daniels');
+    expect(numbers(plan)).toEqual(numbers(builder));
+    expect(plan.weeks.map((w) => w.phase)).toEqual(builder.weeks.map((w) => w.phase));
+    // The long run agrees with the proposal, so it carries the model's rationale.
+    const longs = plan.weeks.flatMap((w) =>
+      w.days.flatMap((d) => d.sessions).filter((s) => s.type === 'long'),
+    );
+    expect(longs.length).toBeGreaterThan(0);
+    expect(longs.every((s) => s.rationale === 'LLM-LONG')).toBe(true);
   });
 
-  it('rejects an empty/garbage proposal and falls back to the skeleton', async () => {
-    const empty: LlmPlanProposalT = { weeks: [] };
+  it('cannot drop a run: a proposed rest day leaves the easy run in place', async () => {
+    const { plan: builder } = await offline();
+    const easyDay = builder.weeks[0].days.find((d) => d.sessions[0]?.type === 'easy');
+    expect(easyDay).toBeDefined();
+    const proposal: LlmPlanProposalT = {
+      weeks: [
+        {
+          weekNumber: 1,
+          phase: 'base',
+          days: [
+            { dayOfWeek: easyDay?.day ?? 1, workoutType: 'rest', emphasis: 'r', rationale: 'R' },
+          ],
+        },
+      ],
+    };
     const { plan, validation } = await generatePlan({
-      profile: DEMO_PROFILE,
-      goal: { distance: '10k', name: '10k' },
-      weeks: 4,
-      startDate: '2026-07-13',
+      ...base,
       context: minimalContext(),
-      deps: { llm: proposingFake(empty), nowIso: () => '2026-07-09T00:00:00Z' },
+      deps: { llm: proposingFake(proposal), nowIso: () => NOW },
     });
     expect(validation.valid).toBe(true);
-    expect(plan.weeks).toHaveLength(4); // full skeleton
-    expect(plan.weeks[0].phase).toBe('base'); // skeleton, not the (empty) proposal
+    expect(numbers(plan)).toEqual(numbers(builder));
+  });
+
+  it('rejects an empty/garbage proposal and keeps the Daniels plan', async () => {
+    const empty: LlmPlanProposalT = { weeks: [] };
+    const { plan, validation } = await generatePlan({
+      ...base,
+      weeks: 4,
+      context: minimalContext(),
+      deps: { llm: proposingFake(empty), nowIso: () => NOW },
+    });
+    expect(validation.valid).toBe(true);
+    expect(plan.weeks).toHaveLength(4);
+    expect(plan.methodology).toBe('daniels');
   });
 });
 

@@ -1,4 +1,11 @@
-import { type AthleteProfile, RaceDistance, RaceGoal } from '@stride/schemas';
+import {
+  type AthleteProfile,
+  PlanPreferences,
+  type PlanPreferencesInput,
+  PlanWeekday,
+  RaceDistance,
+  RaceGoal,
+} from '@stride/schemas';
 import { z } from 'zod';
 import { DEMO_PROFILE, demoHistory } from './fixtures';
 import { assessGoal, type GoalAssessment, predictRaces } from './science/predictions';
@@ -22,6 +29,21 @@ export const GoalTimeSec = z.number().int().positive().max(MAX_GOAL_TIME_SEC);
 /** A custom race distance in meters (only with race `custom`). */
 export const CustomDistanceM = z.number().positive().max(MAX_CUSTOM_DISTANCE_M);
 
+/**
+ * PLAN-026: availability on a plan request (API body, MCP args). Every field is
+ * optional and merged over the stored preferences by {@link resolvePlanGoal}.
+ */
+export const PlanPreferencesRequest = z
+  .object({
+    runDaysPerWeek: z.number().int().min(3).max(7).optional(),
+    longRunDay: PlanWeekday.optional(),
+    qualityDays: z.array(PlanWeekday).max(7).optional(),
+    unavailableDays: z.array(PlanWeekday).max(7).optional(),
+    units: z.enum(['km', 'mi']).optional(),
+  })
+  .strict();
+export type PlanPreferencesRequest = z.infer<typeof PlanPreferencesRequest>;
+
 /** The race choices a plan surface accepts (`custom` needs a distance). */
 export const PLAN_RACE_CHOICES = RaceDistance.options;
 
@@ -29,7 +51,11 @@ export const PLAN_RACE_CHOICES = RaceDistance.options;
 export type PlanGoalErrorCode =
   | 'build-has-no-race'
   | 'distance-needs-custom'
-  | 'custom-needs-distance';
+  | 'custom-needs-distance'
+  | 'invalid-preferences';
+
+/** The fewest run days a week a plan needs (`PlanPreferences.runDaysPerWeek` minimum). */
+export const MIN_PLAN_RUN_DAYS = 3;
 
 export interface PlanGoalInput {
   /** `build` plans have no race: no date, goal time or custom distance. */
@@ -38,6 +64,37 @@ export interface PlanGoalInput {
   date?: string;
   goalTimeSec?: number;
   customDistanceM?: number;
+  /** PLAN-026: availability (run days, long-run day, ...) for this and later plans. */
+  preferences?: PlanPreferencesInput;
+}
+
+/**
+ * PLAN-026: the request's preferences over the stored ones (field by field,
+ * defaults filled), or the stored ones untouched when the request has none.
+ */
+function mergedPreferences(
+  stored: RaceGoal | null | undefined,
+  input: PlanGoalInput,
+): { preferences?: PlanPreferences } | { error: string; code: PlanGoalErrorCode } {
+  if (input.preferences === undefined) {
+    return stored?.preferences ? { preferences: stored.preferences } : {};
+  }
+  const defined = Object.fromEntries(
+    Object.entries(input.preferences).filter(([, v]) => v !== undefined),
+  );
+  const parsed = PlanPreferences.safeParse({ ...stored?.preferences, ...defined });
+  if (!parsed.success) {
+    const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    return { error: `Invalid preferences — ${detail}`, code: 'invalid-preferences' };
+  }
+  const free = 7 - new Set(parsed.data.unavailableDays ?? []).size;
+  if (free < MIN_PLAN_RUN_DAYS) {
+    return {
+      error: `Leave at least ${MIN_PLAN_RUN_DAYS} days a week to run (unavailable days leave ${free}).`,
+      code: 'invalid-preferences',
+    };
+  }
+  return { preferences: parsed.data };
 }
 
 /**
@@ -48,7 +105,8 @@ export interface PlanGoalInput {
  *   request leaves them out, but only while the race is the same one (same
  *   distance, and for `custom` the same meters): a 10k goal time is never
  *   carried onto a new marathon goal.
- * - The athlete's `preferences` (PLAN-021) are always carried over.
+ * - The athlete's `preferences` (PLAN-021) are always carried over; the
+ *   request's `preferences` (PLAN-026) are merged over them, field by field.
  * - `custom` without a distance, a distance on a standard race, and any of the
  *   race fields on a `build` plan are errors.
  */
@@ -56,6 +114,8 @@ export function resolvePlanGoal(
   stored: RaceGoal | null | undefined,
   input: PlanGoalInput,
 ): { goal: RaceGoal } | { error: string; code: PlanGoalErrorCode } {
+  const prefs = mergedPreferences(stored, input);
+  if ('error' in prefs) return prefs;
   if (input.build) {
     if (input.goalTimeSec !== undefined || input.customDistanceM !== undefined) {
       return {
@@ -68,7 +128,7 @@ export function resolvePlanGoal(
       goal: RaceGoal.parse({
         distance,
         name: stored?.name ?? distance,
-        ...(stored?.preferences ? { preferences: stored.preferences } : {}),
+        ...prefs,
       }),
     };
   }
@@ -94,7 +154,7 @@ export function resolvePlanGoal(
       ...(customDistanceM !== undefined ? { customDistanceM } : {}),
       ...(goalTimeSec !== undefined ? { goalTimeSec } : {}),
       // PLAN-021: availability belongs to the athlete, not the race: always kept.
-      ...(stored?.preferences ? { preferences: stored.preferences } : {}),
+      ...prefs,
     }),
   };
 }
