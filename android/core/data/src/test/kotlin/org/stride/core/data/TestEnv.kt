@@ -8,6 +8,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncStatus
@@ -28,8 +30,17 @@ class TestEnv(scope: TestScope, private val dispatcher: CoroutineDispatcher, dir
     val status = SyncStatus()
     val recomputer = ScienceMetricsRecomputer(holder, prefs, clock, dispatcher)
     val lock = SyncLock()
+    val plans = PlanRepository(
+        PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "env-${PlanRepository.FILE_NAME}.preferences_pb") },
+        holder,
+        prefs,
+        clock,
+        recomputer,
+        dispatcher
+    )
+    val progress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
 
-    fun syncer(client: GarminClient) = GarminSyncer(client, holder, prefs, clock, status, recomputer, lock, dispatcher)
+    fun syncer(client: GarminClient) = GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, lock, dispatcher)
 
     val db: StrideDatabase get() = holder.db
 }

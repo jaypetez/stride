@@ -114,10 +114,13 @@ class PlanRepository @Inject constructor(
     suspend fun save(stored: StoredPlan) {
         require(validatePlan(stored.plan, stored.context).valid) { "refusing to save a plan that fails the guardrails" }
         dataStore.edit { it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored) }
+        // PLAN-062: progress is keyed by plan id, so a new plan drops the old plan's progress and overrides.
+        holder.db.planProgressDao().clearExcept(stored.plan.id)
     }
 
     suspend fun delete() {
         dataStore.edit { it.remove(PLAN) }
+        holder.db.planProgressDao().clearAll()
     }
 
     companion object {

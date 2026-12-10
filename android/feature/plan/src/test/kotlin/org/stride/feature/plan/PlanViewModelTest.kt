@@ -42,7 +42,7 @@ class PlanViewModelTest {
         return item
     }
 
-    private fun DemoDataFixture.viewModel() = PlanViewModel(plans, prefs, clock, PlanCalendarExporter(context, dispatcher))
+    private fun DemoDataFixture.viewModel() = PlanViewModel(plans, planProgress, prefs, clock, PlanCalendarExporter(context, dispatcher))
 
     @Test
     fun createShowsAPlanThatPassedTheGuardrailsThenDeleteReturnsToTheForm() = runTest {
@@ -93,7 +93,7 @@ class PlanViewModelTest {
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         val (flaky, _) = fx.flakyPrefs(failures = 2)
-        val vm = PlanViewModel(fx.plans, flaky, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
+        val vm = PlanViewModel(fx.plans, fx.planProgress, flaky, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
         vm.uiState.test {
             awaitWhere { it.loadFailed }
             vm.retry()

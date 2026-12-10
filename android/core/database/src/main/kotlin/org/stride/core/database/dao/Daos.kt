@@ -11,6 +11,8 @@ import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
+import org.stride.core.database.entity.PlanProgressEntity
+import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.StreamEntity
@@ -221,6 +223,65 @@ interface BestEffortDao {
     suspend fun replaceFor(activityIds: List<Long>, efforts: List<BestEffortEntity>) {
         activityIds.chunked(MAX_SQL_ARGS).forEach { deleteFor(it) }
         upsert(efforts)
+    }
+}
+
+/** Plan progress and the user's overrides (PLAN-062), keyed by plan id. */
+@Dao
+interface PlanProgressDao {
+    @Query("SELECT * FROM plan_progress WHERE plan_id = :planId ORDER BY session_key")
+    fun observeEntries(planId: String): Flow<List<PlanProgressEntity>>
+
+    @Query("SELECT * FROM plan_progress WHERE plan_id = :planId ORDER BY session_key")
+    suspend fun entries(planId: String): List<PlanProgressEntity>
+
+    @Query("SELECT * FROM plan_progress_override WHERE plan_id = :planId ORDER BY session_key")
+    suspend fun overrides(planId: String): List<PlanProgressOverrideEntity>
+
+    @Upsert
+    suspend fun upsertEntries(entries: List<PlanProgressEntity>)
+
+    @Upsert
+    suspend fun upsertOverrides(overrides: List<PlanProgressOverrideEntity>)
+
+    @Query("DELETE FROM plan_progress WHERE plan_id = :planId")
+    suspend fun deleteEntries(planId: String)
+
+    @Query("DELETE FROM plan_progress_override WHERE plan_id = :planId")
+    suspend fun deleteOverrides(planId: String)
+
+    /** Swaps in a freshly matched plan's progress and overrides. */
+    @Transaction
+    suspend fun replace(planId: String, entries: List<PlanProgressEntity>, overrides: List<PlanProgressOverrideEntity>) {
+        deleteEntries(planId)
+        deleteOverrides(planId)
+        upsertEntries(entries)
+        upsertOverrides(overrides)
+    }
+
+    @Query("DELETE FROM plan_progress WHERE plan_id != :planId")
+    suspend fun deleteEntriesExcept(planId: String)
+
+    @Query("DELETE FROM plan_progress_override WHERE plan_id != :planId")
+    suspend fun deleteOverridesExcept(planId: String)
+
+    /** Drops every other plan's rows: progress lives and dies with its plan. */
+    @Transaction
+    suspend fun clearExcept(planId: String) {
+        deleteEntriesExcept(planId)
+        deleteOverridesExcept(planId)
+    }
+
+    @Query("DELETE FROM plan_progress")
+    suspend fun deleteAllEntries()
+
+    @Query("DELETE FROM plan_progress_override")
+    suspend fun deleteAllOverrides()
+
+    @Transaction
+    suspend fun clearAll() {
+        deleteAllEntries()
+        deleteAllOverrides()
     }
 }
 

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -23,6 +24,7 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.DEFAULT_BUILD_WEEKS
+import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
@@ -32,6 +34,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
@@ -86,7 +89,9 @@ data class PlanUiState(
     /** The plan or settings could not be read; the screen shows an error with "Try again" (AUD-032). */
     val loadFailed: Boolean = false,
     /** The last 4 weeks of running a new plan starts from (MVP-025); null with fewer than 3 recent runs. */
-    val seed: FitnessSeed? = null
+    val seed: FitnessSeed? = null,
+    /** The plan's stored progress (PLAN-062), matched at every Garmin sync; null before the first match. */
+    val progress: PlanProgress? = null
 )
 
 /** One-shot effects for the screen. */
@@ -108,6 +113,7 @@ private data class Transient(
 @HiltViewModel
 class PlanViewModel @Inject constructor(
     private val plans: PlanRepository,
+    progress: PlanProgressRepository,
     private val prefs: UserPreferences,
     private val clock: StrideClock,
     private val calendar: PlanCalendarExporter
@@ -145,7 +151,9 @@ class PlanViewModel @Inject constructor(
     // The date ticker moves "today" and the current week on at midnight while the screen is open (AUD-031).
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         val formAndSeed = combine(form, seed, ::Pair)
-        combine(plans.plan, prefs.settings, formAndSeed, transient, clock.dates()) { plan, settings, (f, s), t, day ->
+        // The plan never waits for its progress: the strip fills in when the stored progress arrives (PLAN-062).
+        val planAndProgress = combine(plans.plan, progress.progress.onStart { emit(null) }, ::Pair)
+        combine(planAndProgress, prefs.settings, formAndSeed, transient, clock.dates()) { (plan, p), settings, (f, s), t, day ->
             val todayKey = day.toString()
             initial.copy(
                 isLoading = false,
@@ -159,7 +167,8 @@ class PlanViewModel @Inject constructor(
                 repairs = t.repairs,
                 error = t.error,
                 units = settings.unitSystem,
-                seed = s
+                seed = s,
+                progress = p?.takeIf { it.planId == plan?.id }
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)

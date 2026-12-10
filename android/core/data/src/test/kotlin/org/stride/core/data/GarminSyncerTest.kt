@@ -158,6 +158,7 @@ class GarminSyncerTest {
             env.clock,
             env.status,
             counting,
+            env.progress,
             env.lock,
             UnconfinedTestDispatcher(testScheduler)
         )
@@ -177,6 +178,7 @@ class GarminSyncerTest {
             env.clock,
             env.status,
             counting,
+            env.progress,
             env.lock,
             UnconfinedTestDispatcher(testScheduler)
         )
@@ -214,6 +216,36 @@ class GarminSyncerTest {
         assertEquals(activities, env.db.activityDao().count())
         assertEquals(days, env.db.wellnessDao().all().size)
         assertEquals(metrics, env.db.metricsDao().allActivityMetrics())
+    }
+
+    /** PLAN-062: a sync matches the saved plan after its recompute; the same sync again changes nothing; overrides hold. */
+    @Test
+    fun syncMatchesThePlanIdempotentlyAndKeepsOverrides() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.clock.instant = PLAN_CREATED_AT
+        val plan = assertIs<org.stride.core.data.plan.PlanResult.Created>(
+            env.plans.create(org.stride.core.data.plan.PlanRequest.build(8))
+        ).plan
+        env.clock.instant = AFTER_WEEK_ONE
+        val runs = planRuns(plan, before = LocalDate.parse("2026-11-09"))
+
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(runs, wellness)).sync())
+        val first = env.db.planProgressDao().entries(plan.id)
+        assertTrue(first.isNotEmpty() && first.all { it.activityId != null }, "every week-1 session is matched: $first")
+
+        // The same data synced again, an hour later: nothing changes.
+        env.clock.instant = AFTER_WEEK_ONE.plusSeconds(3_600)
+        assertEquals(SyncOutcome.Success(0), env.syncer(FakeGarminClient(runs, wellness)).sync())
+        assertEquals(first, env.db.planProgressDao().entries(plan.id))
+
+        // A user override survives the next sync.
+        val key = first.first().sessionKey
+        env.progress.mark(key, org.stride.core.science.model.PlanProgressAction.SKIPPED)
+        env.syncer(FakeGarminClient(runs, wellness)).sync()
+        val after = env.db.planProgressDao().entries(plan.id).single { it.sessionKey == key }
+        assertEquals("skipped", after.status)
+        assertTrue(after.overridden)
+        assertNull(after.activityId)
     }
 
     @Test

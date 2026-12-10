@@ -13,6 +13,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.common.StrideResult
 import org.stride.core.data.metrics.MetricsRecomputer
+import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
@@ -48,6 +49,8 @@ sealed interface SyncOutcome {
  * recompute after the FIT downloads refines them with streams.
  * Every write is an idempotent upsert, so re-running a window never duplicates.
  *
+ * After the final recompute the saved plan's progress is re-matched (PLAN-062); that step is idempotent too.
+ *
  * Runs are serialised by [SyncLock], and every run settles the status
  * (`Succeeded`, `Failed`, or `Idle` when cancelled), never a stuck `Running` (AUD-026).
  */
@@ -59,6 +62,7 @@ class GarminSyncer @Inject constructor(
     private val clock: StrideClock,
     private val status: SyncStatus,
     private val recomputer: MetricsRecomputer,
+    private val progress: PlanProgressRefresher,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
 ) {
@@ -171,6 +175,8 @@ class GarminSyncer @Inject constructor(
         val (ids, from) = changes.drain()
         // Without a checkpoint recompute, a null date keeps the old full rebuild; otherwise only what FIT changed.
         recomputer.recompute(changedActivityIds = ids, fromDate = (from ?: today.takeIf { changes.checkpoints > 0 })?.toString())
+        // PLAN-062: match the saved plan to the runs now that their metrics are final.
+        refreshPlanProgress()
         val newIds = changes.newIds
         val now = clock.now().epochSecond
         db.syncStateDao().upsert((db.syncStateDao().get() ?: state).copy(lastSuccessEpochSec = now))
@@ -255,6 +261,18 @@ class GarminSyncer @Inject constructor(
             throw cancelled
         } catch (e: Exception) {
             StrideLog.w(TAG, "recompute after a failed sync also failed", e)
+        }
+    }
+
+    /** Plan progress is best effort: a matcher failure is logged and never fails a sync that imported data. */
+    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
+    private suspend fun refreshPlanProgress() {
+        try {
+            progress.refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            StrideLog.w(TAG, "plan progress refresh failed", e)
         }
     }
 

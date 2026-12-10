@@ -8,6 +8,7 @@ import org.stride.core.database.dao.ActivityDao
 import org.stride.core.database.dao.BestEffortDao
 import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
+import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
@@ -18,6 +19,8 @@ import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
+import org.stride.core.database.entity.PlanProgressEntity
+import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.StreamEntity
@@ -34,9 +37,11 @@ import org.stride.core.database.entity.SyncStateEntity
         SyncStateEntity::class,
         RaceResultEntity::class,
         RaceOverrideEntity::class,
-        BestEffortEntity::class
+        BestEffortEntity::class,
+        PlanProgressEntity::class,
+        PlanProgressOverrideEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -55,6 +60,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun raceDao(): RaceDao
 
     abstract fun bestEffortDao(): BestEffortDao
+
+    abstract fun planProgressDao(): PlanProgressDao
 
     companion object {
         const val NAME = "stride.db"
@@ -81,6 +88,26 @@ abstract class StrideDatabase : RoomDatabase() {
                 MIGRATION_2_3_SQL.forEach(db::execSQL)
             }
         }
+
+        /**
+         * v3 → v4 (PLAN-062): plan progress and the user's overrides. Both start empty; the next Garmin sync matches
+         * the saved plan and fills progress.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_3_4_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /** The create statements from the exported 4.json, so a migrated schema matches a fresh install. */
+        private val MIGRATION_3_4_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `plan_progress` (`plan_id` TEXT NOT NULL, `session_key` TEXT NOT NULL, " +
+                "`date` TEXT NOT NULL, `session_index` INTEGER NOT NULL, `status` TEXT NOT NULL, `activity_id` TEXT, " +
+                "`actual_distance_m` REAL, `actual_duration_sec` REAL, `actual_pace_sec_per_km` REAL, `matched_at` TEXT, " +
+                "`overridden` INTEGER NOT NULL, PRIMARY KEY(`plan_id`, `session_key`))",
+            "CREATE TABLE IF NOT EXISTS `plan_progress_override` (`plan_id` TEXT NOT NULL, `session_key` TEXT NOT NULL, " +
+                "`action` TEXT NOT NULL, `set_at` TEXT NOT NULL, PRIMARY KEY(`plan_id`, `session_key`))"
+        )
 
         /** The create statements from the exported 3.json, so a migrated schema matches a fresh install. */
         private val MIGRATION_2_3_SQL = listOf(

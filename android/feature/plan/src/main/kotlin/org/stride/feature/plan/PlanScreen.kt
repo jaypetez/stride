@@ -68,6 +68,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.TextStyle
+import org.stride.core.data.plan.stripEntries
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideButton
@@ -451,7 +452,8 @@ private fun PlanContent(
 ) {
     val listState = rememberLazyListState()
     val units = state.units
-    val visuals = remember(plan, state.today, units) { planVisuals(plan, state.today, units) }
+    val progress = state.progress
+    val visuals = remember(plan, state.today, units, progress) { planVisuals(plan, state.today, units, progress?.stripEntries()) }
     val raceWeek = visuals.strip.raceWeek
     // Item indices: header, the overview cards, then per week its sticky header and one item per day.
     val overview = listOfNotNull("strip", visuals.focusCaps?.let { "caps" }, visuals.ladder?.let { "ladder" })
