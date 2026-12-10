@@ -1031,6 +1031,45 @@ Android collects goal time (\`PlanGeneration.kt:36,120\`), but the planner ignor
       dependsOn: ['PLAN-026'],
     },
 
+    {
+      key: 'PLAN-028',
+      epic: 'PLAN-E3',
+      title: 'Pace Daniels easy and long runs from the E range, not legacy ratios',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'S',
+      type: 'task',
+      agent: true,
+      context: `**Why.** Found during PLAN-046 (#663). The Daniels builder still paces easy and long runs with the legacy planner's intensity ratios: \`packages/core/src/coach/planner.ts:70\` (\`easy: { paceIf: 0.75 }\`) and \`:71\` (\`long: { paceIf: 0.72 }\`), reached through \`runOfDistance\`/\`speedOf\` in \`packages/core/src/coach/daniels-plan.ts\` and the taper's easy/long runs in \`taper.ts\`. At VDOT 48.4 (threshold 262 s/km) that gives easy 349 s/km and long 364 s/km, while \`danielsPaces(48.4)\` puts E at 304–343 s/km. The slow end of E is threshold / 0.764, so both ratios fall **outside** E.
+
+**Effect:** easy and long runs show a target that contradicts the pace ladder and "why this pace?", and because distance is turned into minutes at that slower speed, planned time (and so TSS and the long run's 150-minute check) is overstated by ~2% (easy) and ~6% (long).
+
+**Scope:**
+- Daniels-plan easy, recovery and long runs take their pace from \`danielsPaces(vdot).easy\` (pick and document one point in E, e.g. the slow end for long runs and the middle for easy). Legacy plans and the legacy planner are unchanged.
+- Regenerate the affected goldens (\`daniels-plan.json\`, \`taper.json\`, \`plan-inputs.json\`, any others) **and port the change to Kotlin in the same PR**: those goldens are read by \`GoldenParityTest.kt\` since PLAN-049 (#662).
+- Update \`docs/science/daniels.md\` if the E-pace rule or a constant changes.`,
+      acceptance: [
+        'For every session of a Daniels plan whose type is easy, recovery or long, the target pace lies inside `danielsPaces(vdot).easy` (property test over the builder grid)',
+        'Legacy planner output and its golden are byte-identical',
+        'Regenerated goldens pass `GoldenParityTest` on Android in the same PR',
+        DETERMINISM,
+        GATE,
+      ],
+      testPlan: [
+        '`packages/core/test/daniels-plan.guardrail.test.ts`: E-range property',
+        '`android/core/science` GoldenParityTest',
+        GATE,
+      ],
+      files: [
+        'packages/core/src/coach/daniels-plan.ts',
+        'packages/core/src/coach/taper.ts',
+        'packages/core/src/coach/marathon-plan.ts',
+        'android/core/science/**',
+        'contracts/science-golden/**',
+      ],
+      dependsOn: ['PLAN-049'],
+    },
+
     // ── PLAN-E4 Adaptive plan ────────────────────────────────────────────────
     {
       key: 'PLAN-030',
