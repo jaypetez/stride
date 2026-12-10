@@ -1,9 +1,12 @@
 package org.stride.core.designsystem.chart
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +55,61 @@ class ChartSemanticsTest {
         compose.onNodeWithContentDescription("Intensity. W1: Easy 80%, Hard 20%.").assertExists()
         compose.onNodeWithContentDescription("Zones. Z2: 62 %.").assertExists()
         compose.onNodeWithContentDescription("Resting HR. latest 48, low 48, high 52; 3 points.").assertExists()
+    }
+
+    private val progression = ProgressionChartData(
+        steps = listOf(ProgressionStep(0, 44.0), ProgressionStep(20, 46.0), ProgressionStep(40, 45.5)),
+        marks = listOf(
+            ProgressionMark(20, 46.0, EvidenceMark.Used),
+            ProgressionMark(30, 44.5, EvidenceMark.Unused),
+            ProgressionMark(40, 45.5, EvidenceMark.Break)
+        ),
+        band = listOf(ProgressionBandPoint(56, 44.5, 45.5, 46.5), ProgressionBandPoint(63, 44.2, 45.5, 46.8)),
+        goal = 47.0,
+        yMin = 42.0,
+        yMax = 48.0,
+        yTicks = listOf(ProgressionTick(42.0, "42", "45:00"), ProgressionTick(45.0, "45", "42:30"), ProgressionTick(48.0, "48", null)),
+        xTicks = listOf(ProgressionDateTick(0, "1 Sep"), ProgressionDateTick(28, "29 Sep"), ProgressionDateTick(56, "27 Oct")),
+        fromDay = 0,
+        todayDay = 56,
+        endDay = 63
+    )
+
+    /** PLAN-065: the VDOT progression chart is one node: the caller's summary plus one entry per step. */
+    @Test
+    fun progressionChartDescribesItsSteps() {
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                ProgressionChart(
+                    data = progression,
+                    legend = ProgressionLegend("VDOT", "80% band", "Goal", "Today"),
+                    contentDescription = "VDOT from 1 Sep to 27 Oct",
+                    entries = listOf("1 Sep" to "VDOT 44.0", "21 Sep" to "VDOT 46.0")
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("VDOT from 1 Sep to 27 Oct. 1 Sep: VDOT 44.0; 21 Sep: VDOT 46.0.").assertIsDisplayed()
+    }
+
+    /** RTL mirrors the axes; with no band, goal or end labels the chart still draws and describes itself. */
+    @Test
+    fun progressionChartRightToLeftWithoutBand() {
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                StrideTheme {
+                    ProgressionChart(
+                        data = progression.copy(
+                            band = emptyList(),
+                            goal = null,
+                            yTicks = progression.yTicks.map { it.copy(endLabel = null) }
+                        ),
+                        legend = ProgressionLegend("VDOT"),
+                        contentDescription = "VDOT"
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("VDOT").assertIsDisplayed()
     }
 
     /** PLAN-050: the season strip names its phase bands, the caps rows their cap and the ladder every lane. */

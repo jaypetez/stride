@@ -1,6 +1,5 @@
 package org.stride.feature.fitness
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,9 +32,7 @@ import org.stride.core.data.insights.ACWR_SWEET_SPOT_MAX
 import org.stride.core.data.insights.ACWR_SWEET_SPOT_MIN
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.POLARIZED_EASY_TARGET_PCT
-import org.stride.core.data.insights.RacePrediction
 import org.stride.core.data.insights.RestingHrInsights
-import org.stride.core.data.insights.VdotPoint
 import org.stride.core.data.insights.WeeklyZones
 import org.stride.core.designsystem.chart.AxisLabel
 import org.stride.core.designsystem.chart.ChartMarker
@@ -117,8 +114,8 @@ fun FitnessScreen(
                     AcwrCard(state.window)
                     insights.restingHr?.let { RestingHrCard(it) }
                     if (insights.weeklyZones.isNotEmpty()) ZonesCard(insights.weeklyZones)
-                    if (insights.vdotTrend.isNotEmpty() || insights.predictions.isNotEmpty()) {
-                        VdotCard(insights.vdotTrend, insights.currentVdot, insights.predictions)
+                    if (insights.vdotHistory?.steps?.isNotEmpty() == true || insights.predictions.isNotEmpty()) {
+                        VdotCard(insights.vdotHistory, insights.currentVdot, insights.predictions)
                     }
                     val calendar = insights.calendar
                     val streaks = insights.streaks
@@ -354,48 +351,6 @@ private fun ZonesCard(weeks: List<WeeklyZones>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun VdotCard(trend: List<VdotPoint>, currentVdot: Double?, predictions: List<RacePrediction>, modifier: Modifier = Modifier) {
-    StrideCard(
-        modifier = modifier,
-        title = stringResource(R.string.fitness_vdot_title),
-        subtitle = currentVdot?.let { stringResource(R.string.fitness_vdot_current, Format.number(it, 1)) }
-    ) {
-        if (trend.size > 1) {
-            LineChart(
-                series = listOf(LineSeries(stringResource(R.string.fitness_vdot), trend.map { it.vdot }, StrideTheme.colors.fitness)),
-                contentDescription = stringResource(
-                    R.string.fitness_vdot_description,
-                    Format.number(trend.first().vdot, 1),
-                    Format.number(trend.last().vdot, 1)
-                ),
-                xLabels = dateLabels(trend.map { it.weekStart }),
-                showLegend = false,
-                height = 140.dp,
-                yLabel = { Format.number(it, 0) }
-            )
-        }
-        if (predictions.isNotEmpty()) {
-            Text(text = stringResource(R.string.fitness_predictions), style = MaterialTheme.typography.titleSmall)
-            predictions.forEach { p ->
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(raceLabelRes(p.distanceM)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(text = Format.duration(p.timeSec), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            Text(
-                text = stringResource(R.string.fitness_predictions_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
 private fun ZoneTablesCard(insights: FitnessInsights, modifier: Modifier = Modifier) {
     if (insights.hrZones.isEmpty() && insights.paceZones.isEmpty()) return
     val units = LocalUnitSystem.current
@@ -436,15 +391,6 @@ private fun ZoneRow(tag: String, name: String, range: String, color: androidx.co
 private const val MIN_SPEED = 0.05
 
 private fun shortDate(iso: String): String = Format.shortDate(iso)
-
-/** Race names for the predictions (InsightsRepository.RACES distances). */
-@StringRes
-private fun raceLabelRes(metres: Double): Int = when {
-    metres < 7_500 -> CoreUiR.string.race_5k
-    metres < 15_000 -> CoreUiR.string.race_10k
-    metres < 30_000 -> CoreUiR.string.race_half
-    else -> CoreUiR.string.race_marathon
-}
 
 /** Four evenly spaced date labels. */
 private fun dateLabels(dates: List<String>): List<AxisLabel> {

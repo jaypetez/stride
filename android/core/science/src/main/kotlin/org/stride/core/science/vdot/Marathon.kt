@@ -7,6 +7,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
+import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.toFixed
@@ -44,8 +45,29 @@ const val TANDA_MAX_WEEKLY_KM = 150.0
 const val TANDA_MIN_RESULT_SEC = 2.0 * 3600 + 45 * 60
 const val TANDA_MAX_RESULT_SEC = 3.0 * 3600 + 40 * 60
 
+/** Training window Tanda averages over (8 weeks). Tanda 2011. */
+const val TANDA_WINDOW_DAYS = 56
+
+/** Relative SD of a Riegel/VDOT scale within 2x the source distance. Engineering default (PLAN-005). */
+const val FUSION_SD_NEAR_RACE = 0.03
+
+/** Relative SD of a Riegel/VDOT scale beyond 2x the source distance. Engineering default (PLAN-005). */
+const val FUSION_SD_FAR_RIEGEL = 0.06
+
+/** Relative SD of a Vickers model. Engineering default (PLAN-005). */
+const val FUSION_SD_VICKERS = 0.065
+
+/** Relative SD of Tanda inside its calibration range. Engineering default (PLAN-005). */
+const val FUSION_SD_TANDA = 0.03
+
+/** Added relative SD per month of source-race age. Engineering default (PLAN-005). */
+const val FUSION_SD_PER_MONTH = 0.005
+
+/** Extra relative SD for a first marathon or under [FUSION_LOW_VOLUME_KM] km/week. Engineering default (PLAN-005). */
+const val FUSION_SD_INEXPERIENCE = 0.02
 const val FUSION_CORRELATION = 0.5
 const val FUSION_SD_FLOOR = 0.025
+private const val DAYS_PER_MONTH = 30.44
 
 /** Under this weekly km the marathon is low volume (the fusion's inexperience line; PLAN-024's low tier). */
 const val FUSION_LOW_VOLUME_KM = 40.0
@@ -121,6 +143,39 @@ fun tandaMarathon(weeklyKm: Double, paceSecPerKm: Double): Double? {
     val t = pm * (MARATHON_DISTANCE_M / 1000)
     return if (t >= TANDA_MIN_RESULT_SEC && t <= TANDA_MAX_RESULT_SEC) t else null
 }
+
+/** Mean weekly km and pace over the Tanda window. Mirrors marathon.ts#TrainingVolume. */
+@Serializable
+data class TrainingVolume(val weeklyKm: Double, val paceSecPerKm: Double?, val from: String, val to: String)
+
+/**
+ * Mean weekly km and mean pace over the [TANDA_WINDOW_DAYS] days ending [asOfDate] (inclusive), from the daily-load
+ * series; null when no daily load falls in the window. Mirrors marathon.ts#trainingVolume.
+ */
+fun trainingVolume(dailyLoads: List<DailyLoad>, asOfDate: String): TrainingVolume? {
+    val to = DateKeys.toDateKey(asOfDate)
+    val from = DateKeys.addDays(to, -(TANDA_WINDOW_DAYS - 1))
+    var distanceM = 0.0
+    var durationSec = 0.0
+    var days = 0
+    for (d in dailyLoads) {
+        if (d.date < from || d.date > to) continue
+        days++
+        distanceM += d.distanceM
+        durationSec += d.durationSec
+    }
+    if (days == 0) return null
+    val weeks = (DateKeys.daysBetween(from, to) + 1) / 7.0
+    return TrainingVolume(
+        weeklyKm = distanceM / 1000 / weeks,
+        paceSecPerKm = if (distanceM > 0) durationSec / (distanceM / 1000) else null,
+        from = from,
+        to = to
+    )
+}
+
+/** Log-time SD added for a source [ageDays] old: 0.5% per month. Mirrors marathon.ts#ageSd. */
+fun ageSd(ageDays: Int?): Double = if (ageDays != null && ageDays > 0) FUSION_SD_PER_MONTH * ageDays / DAYS_PER_MONTH else 0.0
 
 /** Mirrors marathon.ts#FusionInput. */
 @Serializable

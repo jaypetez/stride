@@ -107,6 +107,10 @@ internal object ChartSummary {
     fun ladder(base: String, lanes: List<LadderLane>, phrases: ChartSummaryPhrases): String =
         combine(base, lanes.map { phrases.row.format(it.label, it.valueText) })
 
+    /** The VDOT progression (PLAN-065): the caller's summary, then one entry per step or band point (label, value text). */
+    fun progression(base: String, entries: List<Pair<String, String>>, phrases: ChartSummaryPhrases): String =
+        combine(base, entries.map { (label, value) -> phrases.row.format(label, value) })
+
     /** "[base]. part; part; part." without doubling the caller's full stop. */
     fun combine(base: String, parts: List<String>): String {
         val head = base.trim()

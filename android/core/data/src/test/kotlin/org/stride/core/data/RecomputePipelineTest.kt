@@ -100,7 +100,7 @@ class RecomputePipelineTest {
     fun insightsAreComputedFromStoredSeries() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
-        val insights = InsightsRepository(env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler))
+        val insights = env.insights(UnconfinedTestDispatcher(testScheduler))
         val today = insights.today()
         assertNotNull(today.form)
         assertNotNull(today.band)
@@ -128,7 +128,7 @@ class RecomputePipelineTest {
     fun elevatedGarminRestingHrMakesReadinessLowAndDowngradesNextWorkout() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
-        val insights = InsightsRepository(env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler))
+        val insights = env.insights(UnconfinedTestDispatcher(testScheduler))
 
         val before = insights.today()
         val rhr = assertNotNull(insights.fitness().restingHr)
@@ -155,7 +155,7 @@ class RecomputePipelineTest {
     @Test
     fun noRestingHrMeansNoReadiness() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
-        val insights = InsightsRepository(env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler))
+        val insights = env.insights(UnconfinedTestDispatcher(testScheduler))
         env.db.wellnessDao().upsert(listOf(DailyWellness(date = env.clock.today().toString(), sleepSec = 25_000).toEntity()))
         assertNull(insights.today().readiness)
         assertNull(insights.fitness().restingHr)

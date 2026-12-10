@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
@@ -47,4 +48,7 @@ class TestEnv(scope: TestScope, private val dispatcher: CoroutineDispatcher, dir
         GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
 
     val db: StrideDatabase get() = holder.db
+
+    /** Insights that read the saved plan's goal and checkpoints (PLAN-065). */
+    fun insights(d: CoroutineDispatcher = dispatcher) = InsightsRepository(holder, prefs, clock, recomputer, plans, d)
 }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -21,7 +22,9 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.toModel
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
@@ -40,6 +43,7 @@ import org.stride.core.science.calendar.Streaks
 import org.stride.core.science.calendar.calendarHeatmap
 import org.stride.core.science.calendar.streaks
 import org.stride.core.science.coach.proposeNextWorkout
+import org.stride.core.science.model.Activity as ScienceActivity
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AcwrPoint
 import org.stride.core.science.model.AthleteProfile
@@ -48,18 +52,36 @@ import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PaceZone
+import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
 import org.stride.core.science.model.RhrTrend
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.ZoneDistribution
 import org.stride.core.science.plan.enforceNextWorkoutReadiness
+import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.pmc.rampRatePerWeek
-import org.stride.core.science.vdot.predictRaceTimeSec
+import org.stride.core.science.pmc.toDailyLoads
+import org.stride.core.science.vdot.PredictionContext
+import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.VdotCheckpoint
+import org.stride.core.science.vdot.VdotHistory
+import org.stride.core.science.vdot.VdotHistoryGoalInput
+import org.stride.core.science.vdot.VdotHistoryInput
+import org.stride.core.science.vdot.VdotProfileInput
+import org.stride.core.science.vdot.VdotRaceInput
+import org.stride.core.science.vdot.goalDistanceM
+import org.stride.core.science.vdot.predictRaces
+import org.stride.core.science.vdot.predictionRangeAt
+import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.science.vdot.toTrainingDay
+import org.stride.core.science.vdot.vdotHistory
 import org.stride.core.science.wellness.RHR_BASELINE_DAYS
 import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.science.wellness.readiness
@@ -105,15 +127,24 @@ data class RestingHrInsights(val days: List<WellnessDay>, val trend: RhrTrend)
 
 data class WeeklyZones(val weekStart: String, val distribution: ZoneDistribution)
 
-data class VdotPoint(val weekStart: String, val vdot: Double)
-
-data class RacePrediction(val label: String, val distanceM: Double, val timeSec: Double)
+/**
+ * One race estimate (PLAN-065): the fused median [timeSec] and its 80% interval [lowSec]..[highSec] from core:science
+ * `predictRaces` (PLAN-005), whole seconds. The interval is null only when the fusion had nothing to fuse.
+ */
+data class RacePrediction(
+    val label: String,
+    val distanceM: Double,
+    val timeSec: Double,
+    val lowSec: Double? = null,
+    val highSec: Double? = null
+)
 
 data class FitnessInsights(
     val pmc: List<DailyLoadPoint>,
     val weeklyZones: List<WeeklyZones>,
-    val vdotTrend: List<VdotPoint>,
+    /** The resolver's current VDOT (PLAN-004), else the profile or training estimate; null with nothing to go on. */
     val currentVdot: Double?,
+    /** 5k, 10k, half and marathon with their fused ranges (PLAN-005); empty without a race or an anchor. */
     val predictions: List<RacePrediction>,
     val hrZones: List<HrZone>,
     val paceZones: List<PaceZone>,
@@ -123,7 +154,9 @@ data class FitnessInsights(
     /** RACE-020: the last [InsightsRepository.CALENDAR_WEEKS] weeks of daily load as a heatmap, through today. */
     val calendar: CalendarHeatmap? = null,
     /** RACE-020: run-day and active-week streaks as of today. */
-    val streaks: Streaks? = null
+    val streaks: Streaks? = null,
+    /** PLAN-065: the VDOT step history with its evidence, the band to race day and the shared axis (core:science). */
+    val vdotHistory: VdotHistory? = null
 )
 
 /**
@@ -143,6 +176,7 @@ class InsightsRepository @Inject constructor(
     private val prefs: UserPreferences,
     private val clock: StrideClock,
     private val recomputer: ScienceMetricsRecomputer,
+    private val plans: PlanRepository,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /**
@@ -164,7 +198,14 @@ class InsightsRepository @Inject constructor(
 
     fun observeFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
         // Room re-emits on every write to the table, so the latest-wellness query also catches backfilled days.
-        val triggers = combine(db.metricsDao().observeLatestDailyLoad(), db.wellnessDao().observeLatest(), prefs.settings) { _, _, _ -> }
+        // Race verdicts and the plan (goal, checkpoints) feed the VDOT history and predictions (PLAN-065).
+        val triggers = combine(
+            db.metricsDao().observeLatestDailyLoad(),
+            db.wellnessDao().observeLatest(),
+            prefs.settings,
+            db.raceDao().observeOverrides(),
+            plans.plan
+        ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { fitness(db) }
     }.flowOn(dispatcher)
 
@@ -277,27 +318,89 @@ class InsightsRepository @Inject constructor(
             val sci = list.map { a -> a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone()) }
             WeeklyZones(week.toString(), zoneDistribution(sci, profile))
         }
-        val vdotTrend = runs.groupBy(::weekOf).toSortedMap().mapNotNull { (week, list) ->
-            list.mapNotNull { metrics[it.id]?.vdot }.maxOrNull()?.let { VdotPoint(week.toString(), it) }
-        }
-        val estimated = estimateAnchors(activities.map { it.toScience(null, clock.zone()) }).vdot
-        val currentVdot = profile.vdot ?: estimated
-        val predictions = currentVdot?.let { v -> RACES.map { (label, m) -> RacePrediction(label, m, predictRaceTimeSec(v, m)) } }.orEmpty()
+        val science = activities.map { it.toScience(null, clock.zone()) }
+        val estimated = estimateAnchors(science).vdot
+        val vdot = vdotInsights(db, science, profile, today.toString())
+        val currentVdot = vdot.currentVdot ?: profile.vdot ?: estimated
         val lthr = resolveLthr(profile)
         val threshold = resolveThresholdSpeed(profile)
         return FitnessInsights(
             pmc = pmc,
             weeklyZones = weeklyZones,
-            vdotTrend = vdotTrend,
             currentVdot = currentVdot,
-            predictions = predictions,
+            predictions = vdot.predictions,
             hrZones = lthr?.let { computeHrZones(it, resolveMaxHr(profile)) }.orEmpty(),
             paceZones = threshold?.let { computePaceZones(it) }.orEmpty(),
             rampRatePerWeek = if (pmc.size > 7) rampRatePerWeek(pmc.map { PmcPoint(it.date, it.ctl, it.atl, it.tsb) }) else null,
             restingHr = restingHr(db, today),
             calendar = calendarHeatmap(loads, CalendarHeatmapOptions(weeks = CALENDAR_WEEKS.toDouble(), throughDate = today.toString())),
-            streaks = streaks(loads, today.toString())
+            streaks = streaks(loads, today.toString()),
+            vdotHistory = vdot.history
         )
+    }
+
+    private class VdotInsights(val currentVdot: Double?, val predictions: List<RacePrediction>, val history: VdotHistory)
+
+    /**
+     * PLAN-065: the resolver's current VDOT, the fused race predictions and the VDOT history, from the same inputs the
+     * TS surfaces gather (`loadVdotInputs`, `loadRacePredictionsView`, `loadVdotHistoryView`): the resolved race results
+     * (the user's verdicts win), the profile VDOT, the training estimate, the daily distance and time, and the plan's goal
+     * and checkpoints. No time trials are recorded on Android yet.
+     */
+    private suspend fun vdotInsights(
+        db: StrideDatabase,
+        activities: List<ScienceActivity>,
+        profile: AthleteProfile,
+        asOf: String
+    ): VdotInsights {
+        val races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides())
+        val dailyLoads = toDailyLoads(activities, profile)
+        val inputs = ResolveVdotInput(
+            asOf = asOf,
+            races = races.map { VdotRaceInput(it.activityId, it.date, it.distance, it.movingTime, it.vdot, it.isRace) },
+            profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
+            trainingVdot = fitnessSeed(activities, asOf)?.vdot,
+            dailyLoads = dailyLoads.map { it.toTrainingDay() }
+        )
+        val predictions = predictRaces(
+            PredictionContext(
+                profile = profile,
+                raceResults = races.map {
+                    PredictionRace(it.activityId, it.date, it.name, it.distance, it.movingTime, it.vdot, it.isRace, it.decidedBy)
+                },
+                asOfDate = asOf,
+                dailyLoads = dailyLoads
+            )
+        )
+        val plan = plans.plan.first()
+        val goal = goalInput(plan)
+        val history = vdotHistory(
+            VdotHistoryInput(
+                asOf = inputs.asOf,
+                races = inputs.races,
+                profile = inputs.profile,
+                trainingVdot = inputs.trainingVdot,
+                dailyLoads = inputs.dailyLoads,
+                checkpoints = plan?.checkpoints.orEmpty().map { VdotCheckpoint(it.date, it.from, it.to, it.reason) },
+                goal = goal,
+                prediction = goal?.let { predictionRangeAt(predictions, it.distanceM) }
+            )
+        )
+        val rows = predictions.predictions.map { p ->
+            RacePrediction(p.label, p.meters, p.range?.medianSec ?: p.vdotTimeSec, p.range?.lowSec, p.range?.highSec)
+        }
+        return VdotInsights(resolveCurrentVdot(inputs).vdot, rows, history)
+    }
+
+    /** The goal race: the saved race plan's goal, else the profile's race goal; null without one. */
+    private suspend fun goalInput(plan: TrainingPlan?): VdotHistoryGoalInput? {
+        val planGoal = plan?.goal?.takeIf { plan.kind != PlanKind.BUILD && !it.date.isNullOrEmpty() }
+        if (planGoal != null) {
+            val m = goalDistanceM(planGoal)
+            if (m > 0) return VdotHistoryGoalInput(m, planGoal.date, planGoal.goalTimeSec, planGoal.name)
+        }
+        val profileGoal = prefs.current().profile.raceGoal ?: return null
+        return VdotHistoryGoalInput(profileGoal.distanceM, profileGoal.date, profileGoal.targetTimeSec)
     }
 
     companion object {
@@ -310,7 +413,6 @@ class InsightsRepository @Inject constructor(
 
         /** How long the database must stay quiet before insights recompute (a sync burst settles first). */
         const val SETTLE_MS = 300L
-        val RACES = listOf("5K" to 5000.0, "10K" to 10_000.0, "Half marathon" to 21_097.5, "Marathon" to 42_195.0)
     }
 }
 

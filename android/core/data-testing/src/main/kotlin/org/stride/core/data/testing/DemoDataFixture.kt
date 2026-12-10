@@ -49,7 +49,6 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val wellness = WellnessRepository(holder)
     val fitness = FitnessRepository(holder)
     val races = RaceRepository(holder, clock, dispatcher)
-    val insights = InsightsRepository(holder, prefs, clock, recomputer, dispatcher)
     val plans = PlanRepository(
         PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "${PlanRepository.FILE_NAME}.preferences_pb") },
         holder,
@@ -59,6 +58,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         dispatcher
     )
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
+    val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
     val sync = FakeSyncController()
 
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */

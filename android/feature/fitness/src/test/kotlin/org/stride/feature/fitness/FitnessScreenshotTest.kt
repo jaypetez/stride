@@ -1,6 +1,7 @@
 package org.stride.feature.fitness
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -8,8 +9,11 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.insights.FitnessInsights
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -71,6 +75,30 @@ class FitnessScreenshotTest {
             val theme = if (dark) "dark" else "light"
             captureScreenshot("src/test/screenshots/fitness_calendar_$theme.png", accessibilityChecks = !dark) {
                 StrideTheme(darkTheme = dark) { CalendarCard(heatmap, streaks) }
+            }
+        }
+    }
+
+    /**
+     * PLAN-065: the VDOT card with a half-marathon race plan: the predicted time as the hero numeral, the step chart with
+     * its evidence marks, the estimate band to race day and the goal line, the fused predictions and the open table.
+     */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun vdotProgression() {
+        lateinit var insights: FitnessInsights
+        runTest {
+            val fx = DemoDataFixture(this, tmp.root)
+            fx.loadDemo()
+            fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"), goalTimeSec = 6000.0))
+            insights = fx.insights.fitness()
+        }
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureScreenshot("src/test/screenshots/fitness_vdot_goal_$theme.png", accessibilityChecks = !dark) {
+                StrideTheme(darkTheme = dark) {
+                    VdotCard(insights.vdotHistory, insights.currentVdot, insights.predictions, tableOpen = true)
+                }
             }
         }
     }
