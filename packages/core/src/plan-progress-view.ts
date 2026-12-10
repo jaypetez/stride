@@ -172,6 +172,15 @@ export async function loadPlanProgressView(
   return planProgressView(plan, progress, nowIso);
 }
 
+/** The saved plan's progress recomputed in memory as of `nowIso` (never written). */
+export async function loadLivePlanProgress(
+  store: LocalStore,
+  plan: TrainingPlan,
+  nowIso: string,
+): Promise<PlanProgress> {
+  return computeLive(store, plan, nowIso, {}, await store.loadPlanProgress());
+}
+
 /** The progress summary for `GET /plan` (computed in memory, never written). */
 export async function loadPlanProgressSummary(
   store: LocalStore,

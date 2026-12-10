@@ -95,7 +95,16 @@ export const api = {
     date?: string;
     demo?: boolean;
     note?: string;
+    /** PLAN-025: goal finish time, whole seconds. */
+    goalTimeSec?: number;
+    /** PLAN-026: run days a week and the long-run day (1 = Monday … 7 = Sunday). */
+    preferences?: { runDaysPerWeek?: number; longRunDay?: number };
   }) => parseResponse(client.plan.$post({ json: body })),
+  /**
+   * PLAN-043: the saved plan with its progress summary and plan view
+   * (`visuals`); 404 when none is saved. Demo serves the demo season (read-only).
+   */
+  storedPlan: (demo: boolean) => parseResponse(client.plan.$get({ query: demoQuery(demo) })),
 };
 
 /** HTTP status of a failed `parseResponse` call, if the server answered at all. */

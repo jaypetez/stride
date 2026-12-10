@@ -8,6 +8,7 @@ export function Card({
   wide,
   hero,
   busy,
+  className,
   children,
 }: {
   title: string;
@@ -15,9 +16,10 @@ export function Card({
   wide?: boolean;
   hero?: boolean;
   busy?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
-  const cls = ['card', wide && 'wide', hero && 'hero'].filter(Boolean).join(' ');
+  const cls = ['card', wide && 'wide', hero && 'hero', className].filter(Boolean).join(' ');
   return (
     <section className={cls} aria-busy={busy}>
       <h2>

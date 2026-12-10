@@ -12,6 +12,9 @@ const WeeklyVolumeChartImpl = lazy(() =>
 );
 const ZoneChartImpl = lazy(() => import('./ZoneChart').then((m) => ({ default: m.ZoneChart })));
 const VdotChartImpl = lazy(() => import('./VdotChart').then((m) => ({ default: m.VdotChart })));
+const SeasonStripImpl = lazy(() =>
+  import('./plan/SeasonStrip').then((m) => ({ default: m.SeasonStrip })),
+);
 
 const fallback = <Skeleton shape="chart" label="Loading chart…" />;
 
@@ -35,6 +38,14 @@ export function VdotChart(props: ComponentProps<typeof VdotChartImpl>) {
   return (
     <Suspense fallback={fallback}>
       <VdotChartImpl {...props} />
+    </Suspense>
+  );
+}
+
+export function SeasonStrip(props: ComponentProps<typeof SeasonStripImpl>) {
+  return (
+    <Suspense fallback={fallback}>
+      <SeasonStripImpl {...props} />
     </Suspense>
   );
 }

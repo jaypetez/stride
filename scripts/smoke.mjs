@@ -446,6 +446,21 @@ async function checkApi() {
       `got ${JSON.stringify({ vdot: paces?.vdot, lanes: lanes.length, src: paces?.provenance?.source })}`,
     );
 
+    // PLAN-043: the demo season with its plan view (strip, lanes, caps), read-only.
+    const seasonPlan = await (await fetch(`${base}/plan?demo=true`)).json();
+    const sv = seasonPlan?.visuals;
+    assert(
+      seasonPlan?.demo === true &&
+        sv?.weeks?.length === seasonPlan?.weeks?.length &&
+        sv.weeks.every((w) => w.days.length === 7) &&
+        sv.strip?.bands?.length > 0 &&
+        typeof sv.strip?.todayWeek === 'number' &&
+        /^Week \d+ of \d+/.test(sv.summary ?? '') &&
+        /daniels\.md#paces$/.test(sv.links?.paces ?? ''),
+      'GET /plan?demo=true returns the demo season with its plan view',
+      `got ${JSON.stringify({ weeks: sv?.weeks?.length, summary: sv?.summary })}`,
+    );
+
     // RACE-015: race-day pacing is read-only; splits sum to the target and the
     // taper check projects race-day TSB against the +5..+25 window.
     const pace = await (
