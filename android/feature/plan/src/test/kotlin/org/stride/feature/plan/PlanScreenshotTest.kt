@@ -1,5 +1,6 @@
 package org.stride.feature.plan
 
+import androidx.compose.material3.Surface
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.LocalDate
@@ -18,6 +19,9 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.generateLegacyPlan
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.CheckInChange
+import org.stride.core.model.CheckInOutcome
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
@@ -29,6 +33,8 @@ import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
 import org.stride.core.testing.variantPath
+import org.stride.core.ui.checkin.CheckInContent
+import org.stride.core.ui.checkin.CheckInState
 
 /** Plan tab with a plan generated for the demo athlete (MVP-018). */
 @RunWith(AndroidJUnit4::class)
@@ -77,6 +83,85 @@ class PlanScreenshotTest {
 
     @Test
     fun generated() = snap("generated", generatedState())
+
+    /** PLAN-064: an adapted plan on Saturday of week 3: the re-plan banner, then the week's sessions in every status. */
+    private fun adaptedState(currentWeek: Boolean = true) = PlanUiState(
+        isLoading = false,
+        today = AdaptSamples.TODAY,
+        plan = AdaptSamples.plan,
+        currentWeekIndex = if (currentWeek) 2 else null,
+        form = form,
+        earliestRaceDate = LocalDate.parse("2026-11-08"),
+        progress = AdaptSamples.progress,
+        adaptation = AdaptSamples.adaptation
+    )
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun adapted() = snap("adapted", adaptedState())
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun adaptedFont200() = snap("adapted", adaptedState(), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun adaptedRtl() = snap("adapted", adaptedState(), ScreenshotVariant.RTL)
+
+    /** PLAN-064: with no current week the banner sits under the header, above the strip with its checkpoint tick. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
+    fun adaptedStrip() = snap("adapted_strip", adaptedState(currentWeek = false))
+
+    /** PLAN-064: the illness check-in sheet's body: what a fever changed and why, and a cardiac red flag's stop. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1200dp-xxhdpi")
+    fun checkIn() {
+        val ill = CheckInState(
+            open = true,
+            selected = CheckInSymptom.SYSTEMIC,
+            outcome = CheckInOutcome(
+                symptom = CheckInSymptom.SYSTEMIC,
+                halted = false,
+                reasons = listOf(
+                    "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free " +
+                        "for 72 hours, then 3 easy days before any quality."
+                ),
+                changes = listOf(
+                    CheckInChange("2026-11-18", "Threshold 3 × 8 min", "Rest", "Rest while ill: no running until symptom-free."),
+                    CheckInChange("2026-11-19", "Easy 40 min", "Rest", "Rest while ill: no running until symptom-free.")
+                ),
+                today = emptyList()
+            )
+        )
+        val stop = CheckInState(
+            open = true,
+            selected = CheckInSymptom.CARDIAC,
+            outcome = CheckInOutcome(
+                symptom = CheckInSymptom.CARDIAC,
+                halted = true,
+                reasons = listOf(
+                    "Chest pain during or after exercise can be serious. Stop exercising and seek medical advice before continuing.",
+                    "No return-to-running plan is made until a clinician has cleared you."
+                ),
+                changes = emptyList(),
+                today = emptyList()
+            )
+        )
+        for ((name, state) in listOf("checkin_result" to ill, "checkin_stop" to stop)) {
+            for (dark in listOf(false, true)) {
+                val theme = if (dark) "dark" else "light"
+                captureScreenshot(
+                    variantPath("src/test/screenshots/plan_$name", ScreenshotVariant.DEFAULT, theme),
+                    accessibilityChecks = !dark
+                ) {
+                    StrideTheme(darkTheme = dark) {
+                        Surface { CheckInContent(state = state, onCheckIn = {}, onClose = {}) }
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * PLAN-050: the top of the plan view before the plan starts: the summary sentence, the season strip with its phase

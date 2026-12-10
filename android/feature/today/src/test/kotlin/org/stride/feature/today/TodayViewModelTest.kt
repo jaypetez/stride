@@ -2,6 +2,7 @@ package org.stride.feature.today
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -16,10 +17,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.insights.deltaFrom
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.testing.MainDispatcherRule
@@ -33,7 +37,7 @@ class TodayViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel() = TodayViewModel(insights, activities, wellness, prefs, sync)
+    private fun DemoDataFixture.viewModel() = TodayViewModel(insights, activities, wellness, prefs, sync, planAdaptation())
 
     private suspend fun ReceiveTurbine<TodayUiState>.awaitLoaded(): TodayUiState {
         var state = awaitItem()
@@ -103,7 +107,7 @@ class TodayViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val (flaky, store) = fx.flakyPrefs(failures = 1)
-        val vm = TodayViewModel(fx.insights, fx.activities, fx.wellness, flaky, fx.sync)
+        val vm = TodayViewModel(fx.insights, fx.activities, fx.wellness, flaky, fx.sync, fx.planAdaptation())
         vm.uiState.test {
             var state = awaitItem()
             while (!state.loadFailed) state = awaitItem()
@@ -173,6 +177,36 @@ class TodayViewModelTest {
             scheduler.advanceTimeBy(61_000)
             while (state.content?.today != "2026-11-02") state = awaitItem()
             assertEquals("2026-11-02", state.content?.today)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** PLAN-064: with a plan, Today shows today's adapted session; a cardiac check-in shows only the safety message. */
+    @Test
+    fun withAPlanTodayShowsTheAdaptedSessionAndTheCheckInHalts() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.viewModel().uiState.test {
+            assertFalse(awaitLoaded().hasPlan, "no plan, no plan card")
+            cancelAndIgnoreRemainingEvents()
+        }
+        fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31")))
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            var state = awaitLoaded()
+            while (state.planToday == null) state = awaitItem()
+            assertTrue(state.hasPlan)
+            assertEquals("2026-11-18", state.planToday?.date)
+            assertFalse(assertNotNull(state.planToday).halted)
+
+            vm.setCheckInOpen(true)
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            while (state.checkIn.outcome == null || state.planToday?.halted != true) state = awaitItem()
+            assertTrue(assertNotNull(state.checkIn.outcome).halted)
+            val today = assertNotNull(state.planToday)
+            assertTrue(today.sessions.isEmpty() && today.planned.isEmpty(), "no plan once halted")
+            assertTrue(today.reasons.any { it.contains("clinician") })
             cancelAndIgnoreRemainingEvents()
         }
     }

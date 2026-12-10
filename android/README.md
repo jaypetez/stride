@@ -26,7 +26,7 @@ This is a standalone Gradle build — not part of the pnpm workspace.
 | `./gradlew -p android koverHtmlReport` | Aggregated coverage report (threshold: 60% lines, see root `build.gradle.kts`). |
 | `./gradlew -p android :app:assembleRelease` | R8-minified release APK (debug-signed without release secrets). CI builds it on every Android PR. |
 | `./gradlew -p android connectedDebugAndroidTest` | Instrumented tests on a running emulator/device (the SecretStore round trip on the real Keystore). |
-| `maestro test android/maestro/ --exclude-tags=dark` | Offline Maestro flows on an emulator with the debug APK installed: demo smoke, plan, wipe, rotation/process death. |
+| `maestro test android/maestro/ --exclude-tags=dark` | Offline Maestro flows on an emulator with the debug APK installed: demo smoke, plan, plan adapt (re-plan, undo, mark done, illness check-in), wipe, rotation/process death. |
 | `adb shell cmd uimode night yes && maestro test android/maestro/ --include-tags=dark` | The dark-mode flow (switch back with `night no`). |
 
 `check` runs unit tests, Android Lint, Detekt, ktlint, `checkHardcodedText` and `koverVerify` (the 60%

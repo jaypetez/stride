@@ -76,4 +76,23 @@
     <string name="profile_error_race_date_missing">Pick the race date</string>
     <string name="profile_error_race_date_past">The race date must be today or later</string>
     <string name="profile_error_bpm_range">Enter %1$d–%2$d bpm, or leave blank</string>
+
+    <!-- PLAN-064: the illness check-in ("neck check"), shared by the plan screen and Today -->
+    <string name="checkin_title">How do you feel today?</string>
+    <string name="checkin_intro">The neck check: a head cold allows easy running; a fever or anything below the neck means rest.</string>
+    <string name="checkin_none">I feel fine</string>
+    <string name="checkin_above_neck">Head cold: runny or stuffy nose, sneezing or a sore throat, no fever</string>
+    <string name="checkin_systemic">Fever, chest cold, body aches, or vomiting or diarrhoea</string>
+    <string name="checkin_cardiac">Chest pain, dizziness, fainting or a racing heart</string>
+    <string name="checkin_submit">Check in</string>
+    <string name="checkin_close">Close</string>
+    <string name="checkin_failed">The check-in could not be worked out. Try again.</string>
+    <string name="checkin_not_saved">Your answer is not saved. Check in again when your symptoms change.</string>
+    <string name="checkin_stop_title">Stop and see a clinician</string>
+    <string name="checkin_result_title">What changed and why</string>
+    <string name="checkin_today">Today: %1$s</string>
+    <string name="checkin_today_rest">rest</string>
+    <string name="checkin_no_change">No change: the plan stands.</string>
+    <string name="checkin_reason">• %1$s</string>
+    <string name="checkin_change">Was %1$s, now %2$s</string>
 </resources>

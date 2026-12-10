@@ -1,0 +1,79 @@
+# Adaptive plan (PLAN-064): demo → Plan tab → create the default 10K plan →
+# "Re-plan now" and Undo → mark a session done → the illness check-in, where a
+# cardiac red flag shows only the safety message → delete the plan.
+# Run: maestro test android/maestro/plan-adapt.yaml   (debug build installed, offline)
+appId: org.stride.app.debug
+name: Plan adapt, mark and check in
+tags:
+  - offline
+---
+- runFlow: common/onboard-demo.yaml
+
+- tapOn: "Plan tab"
+- extendedWaitUntil:
+    visible: "Training plan"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Create plan"
+    centerElement: true
+- tapOn: "Create plan"
+- extendedWaitUntil:
+    visible: "Plan changes"
+    timeout: 30000
+
+# Re-plan now saves a new revision; Undo in the snackbar restores the plan.
+- scrollUntilVisible:
+    element: "Re-plan now"
+    centerElement: true
+- tapOn: "Re-plan now"
+- extendedWaitUntil:
+    visible: "Plan re-planned.*"
+    timeout: 30000
+- tapOn:
+    text: "Undo"
+    index: 0
+- extendedWaitUntil:
+    visible: "Previous plan restored"
+    timeout: 15000
+
+# The illness check-in: a cardiac red flag shows only the safety message.
+- scrollUntilVisible:
+    element: "How do you feel\\?"
+    centerElement: true
+- tapOn: "How do you feel\\?"
+- extendedWaitUntil:
+    visible: "How do you feel today\\?"
+    timeout: 10000
+- tapOn: "Chest pain, dizziness, fainting or a racing heart"
+- tapOn: "Check in"
+- extendedWaitUntil:
+    visible: ".*Stop and see a clinician.*"
+    timeout: 15000
+- assertNotVisible: "Check in"
+- assertNotVisible: "Continue"
+- takeScreenshot: plan-checkin-stop
+- tapOn: "Close"
+
+# Mark the first session done from its actions menu: its status says so.
+- scrollUntilVisible:
+    element: "Actions for .*"
+    centerElement: true
+- tapOn:
+    text: "Actions for .*"
+    index: 0
+- tapOn: "Mark done"
+- extendedWaitUntil:
+    visible: ".*Done.*"
+    timeout: 15000
+- takeScreenshot: plan-adapt
+
+# Clean up: delete the plan from the top bar.
+- tapOn: "Delete plan"
+- extendedWaitUntil:
+    visible: 'Delete plan\?'
+    timeout: 5000
+- tapOn: "Delete"
+- scrollUntilVisible:
+    element: "Create plan"
+    centerElement: true
+- assertVisible: "Create plan"

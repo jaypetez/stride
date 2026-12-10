@@ -24,6 +24,9 @@ import org.stride.core.data.metrics.toScience
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
+import org.stride.core.model.CheckInChange
+import org.stride.core.model.CheckInOutcome
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.model.Activity
@@ -36,6 +39,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.AthleteGuardrailContext
 import org.stride.core.science.plan.CHECKPOINT_FLAG_WINDOW_DAYS
 import org.stride.core.science.plan.CheckpointAction
@@ -47,9 +51,11 @@ import org.stride.core.science.plan.DisruptionOptions
 import org.stride.core.science.plan.GapBand
 import org.stride.core.science.plan.GapCurrentVdot
 import org.stride.core.science.plan.GapOptions
+import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.RecentRun
+import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.ReplanException
 import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.TodayAdaptation
@@ -65,6 +71,7 @@ import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.illnessFlags
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.readinessFlags
+import org.stride.core.science.plan.replan
 import org.stride.core.science.plan.replanWeekStart
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.pmc.AcwrOptions
@@ -93,7 +100,11 @@ enum class AdaptationKind {
 
     /** A break was adapted for (PLAN-033). */
     @SerialName("gap")
-    GAP
+    GAP,
+
+    /** The athlete re-planned the rest of the plan by hand (PLAN-064, "Re-plan now"). */
+    @SerialName("manual")
+    MANUAL
 }
 
 /** One automatic change saved into the plan: the reasons are what the banner shows. */
@@ -149,6 +160,21 @@ data class AdaptationRun(
     /** Today's plan after the disruption rules, read-only (null when it could not be computed). */
     val today: TodayAdaptation?
 )
+
+/** What [PlanAdaptation.replanNow] did. */
+sealed interface ManualReplanResult {
+    /** The rest of the plan was rebuilt and saved as a new revision (the previous one kept for one undo). */
+    data class Replanned(val plan: TrainingPlan, val change: AppliedAdaptation) : ManualReplanResult
+
+    /** Nothing was saved: [code] says why (null: the rebuilt plan failed the guardrails). */
+    data class Refused(val code: ReplanErrorCode?) : ManualReplanResult
+
+    /** The plan predates the Daniels builder (no `methodology`): it cannot be re-planned. */
+    data object Legacy : ManualReplanResult
+
+    /** No plan is saved. */
+    data object NoPlan : ManualReplanResult
+}
 
 /** The adaptation state the plan screen and its banner read (PLAN-064). */
 data class PlanAdaptationState(
@@ -236,6 +262,23 @@ class PlanAdaptation @Inject constructor(
         }
     }
 
+    /**
+     * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red
+     * flag halts with the safety message and no plan. Null without a plan.
+     */
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = todayView(checkInNote(symptom))?.toCheckInOutcome(symptom)
+
+    /**
+     * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of today, as web's `POST /plan/replan` does
+     * (PLAN-031): past days and runs already done are kept, the rest is rebuilt at the plan's own training VDOT unless
+     * a VDOT checkpoint raises it (one the athlete undid stays undone). Saved as a new revision with the previous one
+     * kept for one [undo], and progress is re-matched. The athlete asked for it, so it does not count against the one
+     * automatic re-plan per day, and it is saved in demo mode too (as a new plan is).
+     */
+    suspend fun replanNow(reason: String? = null): ManualReplanResult = withContext(dispatcher) {
+        mutex.withLock { manualReplan(reason) }
+    }
+
     /** Undoes the last revision (one level) and re-matches progress against the restored plan. */
     suspend fun undo(): UndoResult = withContext(dispatcher) {
         mutex.withLock {
@@ -243,6 +286,49 @@ class PlanAdaptation @Inject constructor(
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
+    }
+
+    @Suppress("ReturnCount") // one early return per refusal
+    private suspend fun manualReplan(reason: String?): ManualReplanResult {
+        val stored = plans.current() ?: return ManualReplanResult.NoPlan
+        if (stored.plan.methodology != PlanMethodology.DANIELS) return ManualReplanResult.Legacy
+        val today = clock.today().toString()
+        val inputs = inputs(stored.plan)
+        val log = stored.adaptation ?: AdaptationLog()
+        val evaluated = evaluateCheckpoint(stored.plan, inputs.progress, inputs.resolved, today, inputs.flags)
+        // A raise the athlete undid stays undone: rebuild at the plan's own VDOT instead.
+        val cp = if (evaluated.action == CheckpointAction.RAISE && checkpointKey(evaluated) in log.dismissed) {
+            evaluated.copy(action = CheckpointAction.NONE, to = null, source = null, sourceRef = null)
+        } else {
+            evaluated
+        }
+        val seedDay = DateKeys.addDays(replanWeekStart(stored.plan, today), -1)
+        val seed = holder.db.metricsDao().allDailyLoads().lastOrNull { it.date <= seedDay }
+        val opts = ReplanOptions(
+            asOf = today,
+            profile = inputs.profile,
+            runs = inputs.runs,
+            reason = reason?.takeIf { it.isNotBlank() },
+            athleteContext = AthleteGuardrailContext(seed?.ctl, seed?.atl, inputs.profile.experienceLevel)
+        )
+        val result = try {
+            if (cp.action == CheckpointAction.RAISE) {
+                applyCheckpoint(stored.plan, inputs.progress, cp, opts).result
+            } else {
+                val v = checkpointVdot(cp, inputs.resolved)
+                replan(stored.plan, inputs.progress, opts.copy(currentVdot = GivenVdot(v.vdot, v.source)))
+            }
+        } catch (e: ReplanException) {
+            return ManualReplanResult.Refused(e.code)
+        }
+        if (!result.validation.valid) return ManualReplanResult.Refused(null)
+        val next = revision(stored, result.plan, inputs, today) ?: return ManualReplanResult.Refused(null)
+        val revision = next.plan.revision ?: 1
+        val reasons = listOfNotNull(opts.reason, cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
+        val change = AppliedAdaptation("manual:$today:$revision", AdaptationKind.MANUAL, today, revision, reasons)
+        plans.saveRevision(next.copy(adaptation = log.copy(lastChange = change)))
+        progress.refresh()
+        return ManualReplanResult.Replanned(next.plan, change)
     }
 
     /** What one run of the loop decided. */
@@ -545,6 +631,26 @@ class PlanAdaptation @Inject constructor(
         private val RUN_SPORTS = setOf("run", "trail_run", "treadmill_run")
     }
 }
+
+/**
+ * The note the check-in passes to the safety layer for [symptom] (PLAN-064): one phrase `classifyIllness` sorts into
+ * the same kind (a STOP red flag for [CheckInSymptom.CARDIAC]). Never shown to the athlete.
+ */
+internal fun checkInNote(symptom: CheckInSymptom): String? = when (symptom) {
+    CheckInSymptom.NONE -> null
+    CheckInSymptom.ABOVE_NECK -> "head cold"
+    CheckInSymptom.SYSTEMIC -> "fever"
+    CheckInSymptom.CARDIAC -> "chest pain"
+}
+
+/** The check-in's view of today: halted shows only the safety reasons, with no plan and no changes. */
+internal fun TodayAdaptation.toCheckInOutcome(symptom: CheckInSymptom) = CheckInOutcome(
+    symptom = symptom,
+    halted = halted,
+    reasons = reasons,
+    changes = if (halted) emptyList() else changes.map { CheckInChange(it.date, it.before, it.after, it.reason) },
+    today = if (halted) emptyList() else today.orEmpty().filter { it.type != WorkoutType.REST }.map { it.title }
+)
 
 /** The idempotency key of a raise: its source and target VDOT (a raise undone once stays undone). */
 internal fun checkpointKey(cp: CheckpointEvaluation): String =
