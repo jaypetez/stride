@@ -98,3 +98,53 @@ describe('generate_plan goal time (PLAN-025)', () => {
     await client.close();
   });
 });
+
+describe('generate_plan: the Daniels builder and availability (PLAN-026)', () => {
+  it('demo: a Daniels plan with per-session VDOT', async () => {
+    const r = await toolPlan(await state(), { demo: true, weeks: 8 });
+    expect(r.isError).toBeFalsy();
+    const plan = (r.data as any).plan;
+    expect(plan.methodology).toBe('daniels');
+    const runs = plan.weeks.flatMap((w: any) =>
+      w.days.flatMap((d: any) => d.sessions).filter((s: any) => s.type !== 'rest'),
+    );
+    expect(runs.every((s: any) => s.vdot > 0)).toBe(true);
+  });
+
+  it('live: preferences shape the plan but are never saved (read-only)', async () => {
+    const s = await state();
+    const r = await toolPlan(s, {
+      demo: false,
+      weeks: 8,
+      preferences: { runDaysPerWeek: 4, longRunDay: 6 },
+    });
+    expect(r.isError).toBeFalsy();
+    const plan = (r.data as any).plan;
+    expect(plan.goal.preferences).toMatchObject({ runDaysPerWeek: 4, longRunDay: 6 });
+    expect(plan.weeks[0].days.find((d: any) => d.day === 6)?.sessions[0]?.type).toBe('long');
+    expect(await s.store.loadGoal()).toBeNull();
+  });
+
+  it('accepts preferences over MCP and rejects bad ones', async () => {
+    const server = buildServer(await state());
+    const client = new Client({ name: 'test', version: '1.0.0' });
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverT), client.connect(clientT)]);
+    const { tools } = await client.listTools();
+    const props = (tools.find((t) => t.name === 'generate_plan')?.inputSchema as any)?.properties;
+    expect(props).toHaveProperty('preferences');
+    const ok = await client.callTool({
+      name: 'generate_plan',
+      arguments: { demo: true, weeks: 6, preferences: { runDaysPerWeek: 6 } },
+    });
+    expect(ok.isError).toBeFalsy();
+    for (const preferences of [{ runDaysPerWeek: 2 }, { unavailableDays: [1, 2, 3, 4, 5] }]) {
+      const bad = await client.callTool({
+        name: 'generate_plan',
+        arguments: { demo: true, preferences },
+      });
+      expect(bad.isError).toBe(true);
+    }
+    await client.close();
+  });
+});

@@ -50,6 +50,15 @@ function thresholdOf(profile: AthleteProfile): number {
   return resolveThresholdSpeed(profile) ?? DEFAULT_THRESHOLD_MPS;
 }
 
+/**
+ * The profile's threshold speed, m/s, by the planner's precedence rule
+ * (threshold pace, else the profile VDOT, else a conservative default).
+ * PLAN-026 reads it as the last-resort VDOT of a Daniels plan.
+ */
+export function planThresholdSpeed(profile: AthleteProfile): number {
+  return thresholdOf(profile);
+}
+
 interface Intensity {
   overallIf: number;
   paceIf: number;
@@ -676,6 +685,13 @@ function planThreshold(profile: AthleteProfile, seed: FitnessSeed | null | undef
  * Build a periodized plan deterministically. Because the skeleton encodes the
  * progression rules, it satisfies the guardrails by construction; the validator
  * then double-checks (and the LLM only enriches language, never numbers).
+ *
+ * @deprecated For new callers: plans are built by `buildDanielsPlan`
+ * (`daniels-plan.ts`), which every surface calls through `generatePlan` since
+ * PLAN-026. This legacy skeleton stays, unchanged, because the Kotlin port and
+ * the pinned `planner.json` golden mirror it, and `generatePlan` falls back to
+ * it if the Daniels builder ever throws. ENGINE-003 (#252) should build on
+ * `buildDanielsPlan`, not on this function.
  */
 export function buildPlanSkeleton(params: PlanSkeletonParams): TrainingPlan {
   const { profile, goal, planId, createdAt, seed } = params;

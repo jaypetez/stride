@@ -50,6 +50,7 @@ import {
   markDemoPlanSession,
   markPlanSession,
   PLAN_RACE_CHOICES,
+  PlanPreferencesRequest,
   planToIcs,
   profileError,
   rampRatePerWeek,
@@ -136,6 +137,8 @@ const PlanBody = z
     goalTimeSec: GoalTimeSec.optional(),
     /** PLAN-025: race distance in meters; only with race `custom`. */
     customDistanceM: CustomDistanceM.optional(),
+    /** PLAN-026: availability, merged over the stored preferences (saved with a race goal). */
+    preferences: PlanPreferencesRequest.optional(),
     weeks: z.number().int().positive().max(52).optional(),
     /** Plan start, YYYY-MM-DD (validated before planning). */
     start: IsoDate.optional(),
@@ -617,6 +620,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         date: body.date,
         goalTimeSec: body.goalTimeSec,
         customDistanceM: body.customDistanceM,
+        ...(body.preferences ? { preferences: body.preferences } : {}),
       });
       if ('error' in resolved) {
         return c.json(
@@ -637,6 +641,9 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         kind,
         startDate,
         context,
+        activities,
+        // PLAN-026: the Daniels builder plans at the resolved current VDOT.
+        currentVdot: demo ? demoCurrentVdot(asOfDate) : await loadCurrentVdot(store, asOfDate),
         note: body.note,
         deps,
       });
@@ -870,7 +877,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     )
     // RACE-025: the plan as an RFC 5545 calendar. Live serves the saved plan;
     // `?demo=true` renders the default demo plan (10k, 8 weeks) and is
-    // read-only. The demo plan is the deterministic skeleton (no LLM), and
+    // read-only. The demo plan is the deterministic Daniels plan (no LLM), and
     // DTSTAMP comes from the reference clock, so a pinned STRIDE_NOW makes the
     // bytes reproducible.
     .get('/plan.ics', zValidator('query', DemoQuery, onInvalid), async (c) => {
@@ -892,6 +899,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           weeks: 8,
           startDate: now.slice(0, 10),
           context,
+          activities: demoHistory(),
+          currentVdot: demoCurrentVdot(now),
           deps: { nowIso: () => now },
         }));
       } else {

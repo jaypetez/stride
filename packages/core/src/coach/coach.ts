@@ -16,19 +16,22 @@ import { LlmPlanProposal } from '@stride/schemas';
 import { DEFAULT_MODELS, type ModelConfig } from '../config';
 import { createLogger } from '../log';
 import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../science/index';
+import type { VdotResolution } from '../science/vdot-resolver';
 import type { CoachLLM } from './anthropic';
+import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
+import { applyProposalToDanielsPlan } from './daniels-proposal';
 import {
   enforceNextWorkoutReadiness,
   type PlanGuardrailContext,
   repairPlan,
   validatePlan,
 } from './guardrail';
+import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './plan-inputs';
 import {
   applyHeatToWorkout,
   buildPlanSkeleton,
   clampBuildWeeks,
   makeSession,
-  materializeProposal,
   proposeNextWorkout,
 } from './planner';
 import {
@@ -280,21 +283,26 @@ function runGuardrail(
 }
 
 /**
- * Generate a periodized plan.
+ * Generate a periodized plan (PLAN-026: with the Daniels builder).
  *
- * - No LLM (all offline / golden tests): use `buildPlanSkeleton`, seeded with
- *   `context.fitnessSeed` when the context has one (MVP-025); without a seed
- *   it is the fixed-minute skeleton, so golden snapshots stay byte-identical.
- *   The seed used is returned as `seed` on the result.
- * - LLM present: ask for a STRUCTURAL proposal (Option A) via structured
- *   outputs, materialize it into real numbers with `makeSession`, then run the
- *   hardened guardrail. Valid → return; repaired-to-valid → return (repaired:
- *   true, violations recorded); unrepairable/refused/empty → reject and fall
- *   back to the always-valid skeleton.
- * - `kind: 'build'` (MVP-026): a no-race fitness block of 4-16 weeks (clamped)
- *   from `buildPlanSkeleton`. The structural LLM proposal is skipped (it is
- *   race-shaped) so a build plan never gains a peak, taper or race session;
- *   the LLM may still write the prose summary.
+ * - The plan is `buildDanielsPlan`: Daniels phases (or the marathon 2Q
+ *   programme), structured steps and the athlete's VDOT on every session,
+ *   `methodology: 'daniels'`. Its inputs come from {@link danielsPlanInputs}:
+ *   the resolved current VDOT (`currentVdot`, else the profile and the
+ *   training estimate, else the threshold speed), the last 4 weeks of running
+ *   (`activities`, else the context's recent activities) and the goal's
+ *   availability (`goal.preferences`, PLAN-021). The goal time (PLAN-025) sets
+ *   the marathon's goal VDOT and the race-day pace.
+ * - LLM present (race plans): the model's STRUCTURAL proposal is materialized
+ *   through the Daniels plan's slots ({@link applyProposalToDanielsPlan}): it
+ *   lends its rationale to the sessions whose kind it agrees with and never
+ *   changes a slot or a number (re-validated; dropped if it ever fails).
+ * - `kind: 'build'` (MVP-026): a no-race Daniels fitness block of 4-16 weeks
+ *   (clamped): phases I, II and III-lite, no taper and no race.
+ * - The deprecated `buildPlanSkeleton` is only a fallback, if the builder
+ *   ever throws (it is not expected to: see `plan-cutover.guardrail.test.ts`).
+ *
+ * The seed (MVP-025) is still returned as `seed` when the context has one.
  */
 export async function generatePlan(params: {
   profile: AthleteProfile;
@@ -306,6 +314,13 @@ export async function generatePlan(params: {
   context?: CoachContext;
   note?: string;
   deps?: CoachDeps;
+  /**
+   * PLAN-026: the athlete's activities (weekly km and the single-run spike
+   * baseline). Default: the context's recent activities.
+   */
+  activities?: readonly Activity[];
+  /** PLAN-026: the resolved current VDOT (`resolveCurrentVdot`, PLAN-003). */
+  currentVdot?: Pick<VdotResolution, 'vdot' | 'source'> | null;
 }): Promise<PlanResult> {
   const { profile, goal, startDate, context, note, deps } = params;
   const kind: PlanKind = params.kind ?? 'race';
@@ -313,15 +328,9 @@ export async function generatePlan(params: {
   const createdAt = nowIso(deps);
   const planId =
     kind === 'build' ? `plan-${startDate}-${weeks}w-build` : `plan-${startDate}-${weeks}w`;
-  // MVP-025: start from what the athlete has actually run lately (absent with
-  // fewer than 3 runs in the last 4 weeks, or without a context).
+  // MVP-025: what the athlete has actually run lately (absent with fewer than
+  // 3 runs in the last 4 weeks, or without a context).
   const seed = context?.fitnessSeed;
-  // GOAL §7 ramp cap uses CTL when we know current fitness; else cold-start TSS.
-  const guardrailCtx: PlanGuardrailContext = {
-    seedCtl: context?.fitness?.ctl,
-    seedAtl: context?.fitness?.atl,
-    experienceLevel: profile.experienceLevel,
-  };
 
   const flags = detectRedFlags({
     text: note,
@@ -369,6 +378,50 @@ export async function generatePlan(params: {
     };
   }
 
+  // PLAN-026: the Daniels builder's inputs, read relative to the reference day.
+  const asOf = context?.generatedAt ?? startDate;
+  const inputs = danielsPlanInputs({
+    profile,
+    runs: params.activities
+      ? planHistoryRuns(params.activities)
+      : (context?.recentActivities ?? []).map((a) => ({
+          date: a.date,
+          distanceM: a.distanceKm * 1000,
+          sportType: a.sportType,
+        })),
+    asOf,
+    currentVdot: params.currentVdot,
+    trainingVdot: seed?.vdot ?? null,
+  });
+  // GOAL §7: the CTL ramp cap applies on top of the builder's own guardrails
+  // when we know current fitness (else the cold-start TSS ramp); the builder
+  // validates and repairs with it.
+  const athleteContext: PlanGuardrailContext = {
+    ...(context?.fitness ? { seedCtl: context.fitness.ctl, seedAtl: context.fitness.atl } : {}),
+    experienceLevel: profile.experienceLevel,
+  };
+  let daniels: DanielsPlanResult | undefined;
+  try {
+    const built = buildAthletePlan(inputs, {
+      goal,
+      startDate,
+      weeks,
+      asOf: createdAt,
+      planId,
+      athleteContext,
+      ...(kind === 'build' ? { kind } : {}),
+    });
+    daniels = built.result;
+    if (built.baseline !== 'recent-runs') {
+      log.debug('Daniels plan built with a coarser spike baseline', { baseline: built.baseline });
+    }
+  } catch (err) {
+    log.warn('Daniels builder failed; falling back to the legacy skeleton', {
+      err: String(err),
+    });
+  }
+
+  // The legacy fallback (never expected): the skeleton under the same ramp cap.
   const skeleton = () =>
     runGuardrail(
       buildPlanSkeleton({
@@ -381,15 +434,15 @@ export async function generatePlan(params: {
         seed,
         ...(kind === 'build' ? { kind } : {}),
       }),
-      guardrailCtx,
+      athleteContext,
     );
 
   const llm = deps?.llm;
   let result: { plan: TrainingPlan; validation: PlanValidation } | undefined;
 
-  // Structured proposal→materialize→repair→reject loop runs ONLY when an LLM is
-  // present (and no STOP flag). The no-key path never enters here.
-  if (!shouldHalt(flags) && llm && context && kind === 'race') {
+  // Structured proposal -> Daniels slots -> validate -> keep or drop; runs ONLY
+  // when an LLM is present (and no STOP flag). The no-key path never enters here.
+  if (daniels && llm && context && kind === 'race') {
     try {
       const proposal = await llm.parse(
         {
@@ -402,25 +455,16 @@ export async function generatePlan(params: {
         LlmPlanProposal,
       );
       if (!proposal.refused && proposal.value && proposal.value.weeks.length > 0) {
-        const materialized = materializeProposal(proposal.value, {
-          profile,
-          goal,
-          weeks,
-          startDate,
-          planId,
-          createdAt,
-          seed,
-        });
-        if (materialized.weeks.length > 0) {
-          const gr = runGuardrail(materialized, guardrailCtx);
-          if (gr.validation.valid) result = gr; // valid or repaired-to-valid
-          // else: unrepairable → reject; fall through to the skeleton below.
-        }
+        const overlaid = applyProposalToDanielsPlan(daniels.plan, proposal.value);
+        const validation = validateDanielsPlan(overlaid, daniels.guardrailContext);
+        // Unusable (does not validate): drop it and keep the builder's plan.
+        if (validation.valid) result = { plan: overlaid, validation };
       }
     } catch (err) {
-      logLlmFailure('LLM structured plan failed; falling back to skeleton', err);
+      logLlmFailure('LLM structured plan failed; keeping the Daniels plan', err);
     }
   }
+  if (!result && daniels) result = { plan: daniels.plan, validation: daniels.validation };
 
   if (!result) result = skeleton();
 

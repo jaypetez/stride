@@ -9,7 +9,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCoachContext,
   buildPlanSkeleton,
+  danielsPlanInputs,
   generatePlan,
+  PLAN_MIN_START_WEEKLY_KM,
+  planHistoryRuns,
   SEED_LONG_FLOOR_MIN,
   SEED_LONG_SHARE,
   SEED_MIN_WEEKLY_MIN,
@@ -246,17 +249,86 @@ describe('generatePlan seeds from the coach context', () => {
       startDate: START,
       deps: { nowIso: () => asOfDate },
     };
-    const seeded = await generatePlan({ ...params, context });
+    const seeded = await generatePlan({ ...params, context, activities: demoHistory() });
     expect(seeded.seed).toEqual(context.fitnessSeed);
     expect(seeded.validation.valid).toBe(true);
-    const expected = skeleton(context.fitnessSeed, 8);
-    expect(weekMinutes(seeded.plan, 0)).toBeCloseTo(weekMinutes(expected, 0), 5);
+    // PLAN-026: a Daniels plan whose week 1 is the athlete's recent weekly km
+    // (floored), at the seed's VDOT (the resolver's training source).
+    expect(seeded.plan.methodology).toBe('daniels');
+    const inputs = danielsPlanInputs({
+      profile: PROFILE,
+      runs: planHistoryRuns(demoHistory()),
+      asOf: asOfDate,
+      trainingVdot: context.fitnessSeed?.vdot ?? null,
+    });
+    expect(inputs.recentWeeklyKm).toBe(Math.max(PLAN_MIN_START_WEEKLY_KM, inputs.measuredWeeklyKm));
+    expect(seeded.plan.weeks[0].targetDistanceKm).toBeLessThanOrEqual(inputs.recentWeeklyKm);
 
     const unseeded = await generatePlan({
       ...params,
       context: { ...context, fitnessSeed: undefined },
     });
     expect(unseeded.seed).toBeUndefined();
-    expect(weekMinutes(unseeded.plan, 0)).toBe(243);
+    expect(unseeded.plan.methodology).toBe('daniels');
+  });
+});
+
+describe('danielsPlanInputs (PLAN-026)', () => {
+  const run = (date: string, km: number, sportType = 'run') => ({
+    date,
+    distanceM: km * 1000,
+    sportType,
+  });
+
+  it('averages the last 4 weeks of runs and keeps the 30-day runs as the spike baseline', () => {
+    const runs = [
+      run('2026-07-08', 10),
+      run('2026-07-01', 12),
+      run('2026-06-20', 30),
+      run('2026-06-11', 8), // day 28 ago counts (window ends on asOf)
+      run('2026-06-07', 50), // outside both windows (day -31)
+      run('2026-07-05', 40, 'ride'), // not a run
+      run('2026-07-10', 15), // after asOf
+    ];
+    const i = danielsPlanInputs({ profile: PROFILE, runs, asOf: '2026-07-08T12:00:00Z' });
+    expect(i.measuredWeeklyKm).toBe(15);
+    expect(i.recentWeeklyKm).toBe(PLAN_MIN_START_WEEKLY_KM);
+    expect(i.recentRuns.map((r) => r.date)).toEqual([
+      '2026-06-11',
+      '2026-06-20',
+      '2026-07-01',
+      '2026-07-08',
+    ]);
+  });
+
+  it('keeps a measured level above the floor', () => {
+    const runs = Array.from({ length: 16 }, (_, k) => run(addDays('2026-07-08', -k), 10));
+    const i = danielsPlanInputs({ profile: PROFILE, runs, asOf: '2026-07-08' });
+    expect(i.measuredWeeklyKm).toBe(40);
+    expect(i.recentWeeklyKm).toBe(40);
+  });
+
+  it('VDOT: the given resolution, else the profile, else the threshold speed', () => {
+    expect(
+      danielsPlanInputs({
+        profile: PROFILE,
+        runs: [],
+        asOf: '2026-07-08',
+        currentVdot: { vdot: 52.3, source: 'race' },
+      }),
+    ).toMatchObject({ vdot: 52.3, vdotSource: 'race' });
+    const withProfile = AthleteProfile.parse({ vdot: 47 });
+    expect(danielsPlanInputs({ profile: withProfile, runs: [], asOf: '2026-07-08' })).toMatchObject(
+      { vdot: 47, vdotSource: 'profile' },
+    );
+    const bare = AthleteProfile.parse({ thresholdSpeedMps: thresholdSpeedFromVdot(44) });
+    const fallback = danielsPlanInputs({
+      profile: bare,
+      runs: [],
+      asOf: '2026-07-08',
+      currentVdot: { vdot: null, source: null },
+    });
+    expect(fallback.vdotSource).toBe('threshold');
+    expect(fallback.vdot).toBeCloseTo(44, 0);
   });
 });

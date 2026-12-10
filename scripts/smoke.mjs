@@ -184,8 +184,10 @@ async function checkApi() {
     });
     const plan = await planRes.json();
     assert(
-      plan?.plan?.weeks?.length === 6 && plan?.validation?.valid === true,
-      'POST /plan (demo) returns a valid 6-week plan',
+      plan?.plan?.weeks?.length === 6 &&
+        plan?.validation?.valid === true &&
+        plan?.plan?.methodology === 'daniels',
+      'POST /plan (demo) returns a valid 6-week Daniels plan (PLAN-026)',
     );
 
     // PLAN-025: a goal time is rated (additive goalAssessment), byte-identical

@@ -243,6 +243,12 @@ export interface DanielsPlanParams {
    * marathon time (PLAN-005): under 80 km/week M pace is never faster than it.
    */
   recentRace?: MaximalEffort;
+  /**
+   * PLAN-026: the athlete side of the guardrail context (seed CTL/ATL and
+   * experience), so the GOAL §7 CTL ramp cap is validated and repaired with
+   * the rest. Absent: the cold-start TSS ramp, as before.
+   */
+  athleteContext?: Pick<PlanGuardrailContext, 'seedCtl' | 'seedAtl' | 'experienceLevel'>;
 }
 
 /** What the marathon builder decided and found (PLAN-024). Every number is computed in core. */
@@ -1365,7 +1371,10 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   if (params.longestRecentRunM !== undefined || inWindow.length === 0) {
     ctxRuns.push({ date: addDays(startDate, -1), distanceM: Math.round(longest) });
   }
-  const guardrailContext: PlanGuardrailContext = { recentRuns: ctxRuns };
+  const guardrailContext: PlanGuardrailContext = {
+    ...(params.athleteContext ?? {}),
+    recentRuns: ctxRuns,
+  };
   const history: HistoryRun[] = ctxRuns.map((r) => ({
     abs: daysBetween(startDate, toDateKey(r.date)),
     distanceM: r.distanceM,

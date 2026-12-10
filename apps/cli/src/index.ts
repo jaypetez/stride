@@ -216,7 +216,15 @@ program
   .option('--build', 'a no-race "build my fitness" plan from your recent training (4-16 weeks)')
   .option('--race <race>', 'goal race: 5k | 10k | half | marathon | custom')
   .option('--distance-m <m>', 'custom race distance in meters (with --race custom)')
-  .option('--goal-time <time>', 'goal finish time (h:mm:ss or mm:ss), rated against your fitness')
+  .option(
+    '--goal-time <time>',
+    'goal finish time (h:mm:ss or mm:ss): rated against your fitness; sets race pace (and a marathon goal VDOT)',
+  )
+  .option('--run-days <n>', 'days a week you can run, 3-7 (saved with a race goal)')
+  .option(
+    '--long-run-day <day>',
+    'long-run day: mon..sun or 1-7 (1 = Monday; saved with a race goal)',
+  )
   .option('--weeks <n>', 'plan length in weeks (default 8; 4-16 with --build)')
   .option('--start <date>', 'plan start date (YYYY-MM-DD)')
   .option('--date <date>', 'goal race date (YYYY-MM-DD)')
@@ -236,6 +244,8 @@ program
           race?: string;
           distanceM?: string;
           goalTime?: string;
+          runDays?: string;
+          longRunDay?: string;
           weeks?: string;
           start?: string;
           date?: string;
