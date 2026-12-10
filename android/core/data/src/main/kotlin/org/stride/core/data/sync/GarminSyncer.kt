@@ -13,6 +13,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.common.StrideResult
 import org.stride.core.data.metrics.MetricsRecomputer
+import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.entity.SyncStateEntity
@@ -49,12 +50,14 @@ sealed interface SyncOutcome {
  * recompute after the FIT downloads refines them with streams.
  * Every write is an idempotent upsert, so re-running a window never duplicates.
  *
- * After the final recompute the saved plan's progress is re-matched (PLAN-062); that step is idempotent too.
+ * After the final recompute the saved plan's progress is re-matched (PLAN-062), then the plan adaptation loop runs
+ * (PLAN-063: VDOT checkpoint, breaks, today's readiness). Both steps are idempotent and best effort.
  *
  * Runs are serialised by [SyncLock], and every run settles the status
  * (`Succeeded`, `Failed`, or `Idle` when cancelled), never a stuck `Running` (AUD-026).
  */
 @Singleton
+@Suppress("LongParameterList") // the sync pipeline's collaborators, each faked separately in tests
 class GarminSyncer @Inject constructor(
     private val client: GarminClient,
     private val holder: DatabaseHolder,
@@ -63,6 +66,7 @@ class GarminSyncer @Inject constructor(
     private val status: SyncStatus,
     private val recomputer: MetricsRecomputer,
     private val progress: PlanProgressRefresher,
+    private val adapter: PlanAdapter,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
 ) {
@@ -177,6 +181,8 @@ class GarminSyncer @Inject constructor(
         recomputer.recompute(changedActivityIds = ids, fromDate = (from ?: today.takeIf { changes.checkpoints > 0 })?.toString())
         // PLAN-062: match the saved plan to the runs now that their metrics are final.
         refreshPlanProgress()
+        // PLAN-063: then adapt the plan (checkpoint raise, breaks) from the progress just stored.
+        adaptPlan()
         val newIds = changes.newIds
         val now = clock.now().epochSecond
         db.syncStateDao().upsert((db.syncStateDao().get() ?: state).copy(lastSuccessEpochSec = now))
@@ -273,6 +279,18 @@ class GarminSyncer @Inject constructor(
             throw cancelled
         } catch (e: Exception) {
             StrideLog.w(TAG, "plan progress refresh failed", e)
+        }
+    }
+
+    /** The adaptation loop is best effort too: a failure is logged and the plan stays as it was. */
+    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
+    private suspend fun adaptPlan() {
+        try {
+            adapter.afterSync()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            StrideLog.w(TAG, "plan adaptation failed; the plan is unchanged", e)
         }
     }
 

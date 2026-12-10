@@ -1,0 +1,351 @@
+package org.stride.core.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AdaptationLog
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.gapKey
+import org.stride.core.data.plan.inTaper
+import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.toEntity
+import org.stride.core.model.Activity
+import org.stride.core.model.DailyWellness
+import org.stride.core.model.DataSource
+import org.stride.core.model.SportType
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.CheckpointAction
+import org.stride.core.science.plan.GapBand
+import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.science.plan.neverAddsLoad
+import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.planTrainingVdot
+import org.stride.core.science.vdot.predictRaceTimeSec
+
+/**
+ * PLAN-063: the plan adaptation loop on Android, over the real repositories (in-memory Room, temp-file DataStores)
+ * and a fake clock. Every plan starts Monday 2026-11-02 (created on Sunday 2026-11-01).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PlanAdaptationTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private fun TestEnv.at(date: String) {
+        clock.instant = Instant.parse("${date}T18:00:00Z")
+    }
+
+    private suspend fun TestEnv.buildPlan(): TrainingPlan {
+        clock.instant = PLAN_CREATED_AT
+        return assertIs<PlanResult.Created>(plans.create(PlanRequest.build(8))).plan
+    }
+
+    /** One run per planned session dated before [before], as Garmin would have synced them. */
+    private suspend fun TestEnv.runPlanBefore(plan: TrainingPlan, before: String) {
+        db.activityDao().upsert(planRuns(plan, LocalDate.parse(before)).map { it.toEntity(clock.zone()) })
+    }
+
+    private suspend fun TestEnv.runOn(date: String, id: Long, distanceM: Double = 5000.0) {
+        val duration = distanceM / 2.8
+        val run = Activity(
+            id = id,
+            name = "Run $date",
+            sport = SportType.RUN,
+            startEpochSec = LocalDate.parse(date).atTime(7, 0).toEpochSecond(ZoneOffset.UTC),
+            timeZone = "UTC",
+            durationSec = duration,
+            movingTimeSec = duration,
+            distanceM = distanceM,
+            elevationGainM = 10.0,
+            avgHr = null,
+            maxHr = null,
+            avgSpeedMps = 2.8,
+            maxSpeedMps = 3.2,
+            avgCadenceSpm = 170.0,
+            calories = 300.0,
+            source = DataSource.GARMIN
+        )
+        db.activityDao().upsert(listOf(run.toEntity(clock.zone())))
+    }
+
+    /** A confirmed 5 km race (and its run) [pct] faster than the plan's training VDOT. */
+    private suspend fun TestEnv.raceFaster(plan: TrainingPlan, date: String, pct: Double = 0.05) {
+        val vdot = planTrainingVdot(plan, date)!! * (1 + pct)
+        val time = predictRaceTimeSec(vdot, 5000.0)
+        runOn(date, 9001L)
+        db.raceDao().upsertResults(
+            listOf(
+                RaceResultEntity(
+                    activityId = 9001L,
+                    date = date,
+                    startDate = "${date}T08:00:00Z",
+                    startEpochSec = LocalDate.parse(date).atTime(8, 0).toEpochSecond(ZoneOffset.UTC),
+                    name = "Parkrun",
+                    sport = "RUN",
+                    distanceM = 5000.0,
+                    movingTimeSec = time,
+                    elapsedTimeSec = time,
+                    vdot = vdot,
+                    score = 0.95,
+                    isRace = true,
+                    reasons = "Named as a race",
+                    detectedAt = "${date}T09:00:00Z"
+                )
+            )
+        )
+    }
+
+    /** As the sync does it: re-match progress, then adapt. */
+    private suspend fun TestEnv.sync(note: String? = null) = run {
+        progress.refresh()
+        adaptation.adapt(note)
+    }
+
+    /** Week 1 run in full, then four days off (Nov 9-12), back running on Nov 13. */
+    private suspend fun TestEnv.backFromAFourDayBreak(): TrainingPlan {
+        val plan = buildPlan()
+        runPlanBefore(plan, "2026-11-09")
+        runOn("2026-11-13", 7001L)
+        at("2026-11-13")
+        return plan
+    }
+
+    @Test
+    fun aBreakIsAdaptedOnceAndUndoRestoresThePlanExactly() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.backFromAFourDayBreak()
+
+        val first = assertNotNull(env.sync())
+        // Nov 12's session is matched to the Nov 13 run (the ±1 day window), so the break is Nov 9-11.
+        assertEquals(GapBand.RESUME, first.gap.band)
+        assertEquals("2026-11-09", first.gap.firstDay)
+        val change = assertNotNull(first.applied)
+        assertEquals(AdaptationKind.GAP, change.kind)
+        assertEquals(2, change.revision)
+        assertTrue(change.reasons.first().contains("${first.gap.days} days without running"), change.reasons.first())
+        assertTrue(change.changes.isNotEmpty())
+
+        val stored = assertNotNull(env.plans.current())
+        assertEquals(2, stored.plan.revision)
+        assertEquals(plan, stored.previous?.plan, "the previous revision is kept for undo")
+        val progress = env.progress.progress.first()
+        assertTrue(neverAddsLoad(plan, stored.plan, progress, "2026-11-13"), "a break never adds load")
+        assertTrue(gapKey(first.gap) in stored.adaptation!!.applied)
+
+        // Re-running the sync (same data, later the same day) is idempotent.
+        env.clock.instant = Instant.parse("2026-11-13T20:00:00Z")
+        val again = assertNotNull(env.sync())
+        assertNull(again.applied)
+        assertEquals(stored, env.plans.current())
+        // Today's view does not reduce the saved break a second time.
+        val view = assertNotNull(again.today)
+        assertEquals(first.gap, view.gap)
+        assertTrue(view.reasons.none { it.contains("without running") }, view.reasons.toString())
+        assertTrue(view.changes.isEmpty(), view.changes.toString())
+
+        // Undo restores the previous revision exactly, and the break is not applied again.
+        val undone = assertIs<UndoResult.Restored>(env.adaptation.undo())
+        assertEquals(AdaptationKind.GAP, undone.undone?.kind)
+        val restored = assertNotNull(env.plans.current())
+        assertEquals(plan, restored.plan)
+        assertNull(restored.previous)
+        assertNull(restored.adaptation?.lastChange)
+        assertTrue(gapKey(first.gap) in restored.adaptation!!.dismissed)
+        assertEquals(UndoResult.NothingToUndo, env.plans.undo(), "one level of undo")
+        assertNull(assertNotNull(env.sync()).applied)
+        assertEquals(plan, env.plans.current()?.plan)
+    }
+
+    @Test
+    fun atMostOneAutomaticReplanPerDay() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.backFromAFourDayBreak()
+        // A re-plan was already applied today: the break waits for tomorrow.
+        val stored = assertNotNull(env.plans.current())
+        env.plans.save(stored.copy(adaptation = AdaptationLog(lastAppliedOn = "2026-11-13")))
+
+        val today = assertNotNull(env.sync())
+        assertNull(today.applied)
+        assertTrue(today.pending.single().startsWith("Tomorrow: the plan adapts to "), today.pending.toString())
+        assertEquals(plan, env.plans.current()?.plan)
+        assertEquals(today.pending, env.plans.current()?.adaptation?.pending)
+
+        env.runOn("2026-11-14", 7002L)
+        env.at("2026-11-14")
+        val tomorrow = assertNotNull(env.sync())
+        assertEquals(AdaptationKind.GAP, tomorrow.applied?.kind)
+        assertEquals(2, env.plans.current()?.plan?.revision)
+        assertTrue(env.plans.current()!!.adaptation!!.pending.isEmpty())
+    }
+
+    @Test
+    fun aFasterRaceRaisesVdotOnceAndIsRecorded() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        env.runPlanBefore(plan, "2026-11-09")
+        env.raceFaster(plan, "2026-11-07")
+        env.at("2026-11-09")
+        val from = planTrainingVdot(plan, "2026-11-09")!!
+
+        val run = assertNotNull(env.sync())
+        assertEquals(CheckpointAction.RAISE, run.checkpoint?.action)
+        assertEquals(AdaptationKind.CHECKPOINT_RAISE, run.applied?.kind)
+        val stored = assertNotNull(env.plans.current())
+        val cp = stored.plan.checkpoints!!.single()
+        assertEquals("2026-11-09", cp.date)
+        assertEquals(from, cp.from)
+        assertTrue(cp.to > from && cp.to <= from * 1.03 + 0.05, "capped at 3%: $from -> ${cp.to}")
+        assertEquals(cp.to, planTrainingVdot(stored.plan, "2026-11-09"))
+        assertEquals(plan, stored.previous?.plan)
+        assertEquals(run.today?.date, "2026-11-09")
+
+        // The next sync sees the raise in plan.checkpoints and changes nothing.
+        env.clock.instant = Instant.parse("2026-11-09T21:00:00Z")
+        val again = assertNotNull(env.sync())
+        assertEquals(CheckpointAction.NONE, again.checkpoint?.action)
+        assertNull(again.applied)
+        assertEquals(stored, env.plans.current())
+    }
+
+    @Test
+    fun noRaiseInsideTheTaper() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.clock.instant = PLAN_CREATED_AT
+        val plan = assertIs<PlanResult.Created>(
+            env.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2026-12-27")))
+        ).plan
+        val taperIdx = plan.weeks.sortedBy { it.weekNumber }.indexOfFirst { it.phase == PlanPhase.TAPER }
+        assertTrue(taperIdx > 0, "a race plan ends with a taper")
+        val taperTue = LocalDate.parse(plan.startDate).plusDays(taperIdx * 7L + 1).toString()
+        assertTrue(inTaper(plan, taperTue))
+        env.runPlanBefore(plan, taperTue)
+        env.raceFaster(plan, LocalDate.parse(taperTue).minusDays(1).toString())
+        env.at(taperTue)
+
+        val run = assertNotNull(env.sync())
+        assertEquals(CheckpointAction.RAISE, run.checkpoint?.action)
+        assertNull(run.applied)
+        assertTrue(run.pending.any { it.startsWith("VDOT is not changed during the taper.") }, run.pending.toString())
+        assertEquals(plan, env.plans.current()?.plan)
+    }
+
+    @Test
+    fun lowReadinessDefersTodayReadOnlyAndNeverAddsLoad() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        val qDay = planSessions(plan).first { it.date >= "2026-11-10" && isPlannedQuality(it.session) }.date
+        env.runPlanBefore(plan, qDay)
+        // A month of steady resting HR, then three mornings well above it.
+        val today = LocalDate.parse(qDay)
+        env.db.wellnessDao().upsert(
+            (0L..34L).map { back ->
+                val d = today.minusDays(back)
+                wellness(d.toString(), if (back <= 2) 64 else 48)
+            }
+        )
+        env.at(qDay)
+
+        val run = assertNotNull(env.sync())
+        val view = assertNotNull(run.today)
+        assertNull(run.applied, "readiness is never saved")
+        assertEquals(plan, env.plans.current()?.plan)
+        assertTrue(view.deferred != null || view.deload, "low readiness defers or deloads: ${view.reasons}")
+        assertTrue(view.today != view.planned)
+        assertTrue(neverAddsLoad(plan, view.plan!!, env.progress.progress.first(), qDay), "readiness never adds load")
+
+        // The state the plan screen reads carries today's view.
+        val state = assertNotNull(env.adaptation.state.first())
+        assertEquals(view, state.today)
+        assertTrue(!state.canUndo && state.lastChange == null)
+    }
+
+    @Test
+    fun aCardiacRedFlagHaltsAndChangesNothing() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val plan = env.buildPlan()
+        env.runPlanBefore(plan, "2026-11-09")
+        env.raceFaster(plan, "2026-11-07")
+        env.at("2026-11-09")
+
+        val run = assertNotNull(env.sync(note = "had chest pain on the hill yesterday"))
+        assertTrue(run.halted)
+        assertNull(run.applied)
+        assertNull(run.checkpoint, "nothing is evaluated once halted")
+        val view = assertNotNull(run.today)
+        assertTrue(view.halted)
+        assertEquals(IllnessKind.CARDIAC, view.illness)
+        assertNull(view.today)
+        assertTrue(view.reasons.any { it.contains("clinician") }, view.reasons.toString())
+        assertEquals(plan, env.plans.current()?.plan)
+    }
+
+    @Test
+    fun aLegacyPlanStillLoadsAndIsNeverChangedAutomatically() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "legacy-adapt.preferences_pb") }
+        store.edit { it[stringPreferencesKey("plan_json")] = LEGACY_PLAN_JSON }
+        val plans = PlanRepository(store, env.holder, env.prefs, env.clock, env.recomputer, dispatcher)
+        val progress = PlanProgressRepository(plans, env.holder, env.clock, env.recomputer, dispatcher)
+        val adaptation = PlanAdaptation(plans, progress, env.holder, env.clock, env.recomputer, dispatcher)
+        val legacy = assertNotNull(plans.current()).plan
+        // Back on Thursday after missing the start of the legacy week: a break the athlete is back from.
+        env.runOn("2026-12-10", 7100L)
+        env.at("2026-12-10")
+        progress.refresh()
+
+        val run = assertNotNull(adaptation.adapt())
+        assertTrue(run.gap.band != GapBand.NONE && !run.gap.ongoing, run.gap.toString())
+        assertNull(run.applied)
+        assertNull(run.checkpoint)
+        assertNotNull(run.today, "today's view still works on a legacy plan")
+        val stored = assertNotNull(plans.current())
+        assertEquals(legacy, stored.plan)
+        assertNull(stored.previous)
+        assertEquals("2026-12-10", stored.adaptation?.checkedOn)
+    }
+
+    @Test
+    fun theFirstOpenOfANewDayRunsTheLoopOnce() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        env.progress.refresh()
+
+        assertEquals(AdaptationKind.GAP, env.adaptation.adaptIfNewDay()?.applied?.kind)
+        assertNull(env.adaptation.adaptIfNewDay(), "already checked today")
+        env.at("2026-11-14")
+        assertNotNull(env.adaptation.adaptIfNewDay())
+    }
+
+    private fun wellness(date: String, rhr: Int) = DailyWellness(date = date, restingHr = rhr).toEntity()
+}

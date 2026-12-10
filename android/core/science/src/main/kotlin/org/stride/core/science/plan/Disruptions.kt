@@ -1501,7 +1501,13 @@ data class TodayAdaptationInput(
     /** The resolver's output: with it the VDOT checkpoint sets the re-plan VDOT and may call for a deload. */
     val resolved: VdotResolution? = null,
     /** Readiness flags for the checkpoint (readinessFlags); illness from the note is added. */
-    val flags: List<CheckpointFlag> = emptyList()
+    val flags: List<CheckpointFlag> = emptyList(),
+    /**
+     * Android only (PLAN-063): breaks already saved into [plan] by the adaptation loop, or undone by the athlete. A
+     * detected break with the same first and last day is reported in [TodayAdaptation.gap] but not applied again, so
+     * the saved plan is never reduced twice. Empty (the default) is the TS behaviour.
+     */
+    val settledGaps: List<TrainingGap> = emptyList()
 )
 
 /** Today's planned session after the disruption rules. Mirrors disruptions.ts#TodayAdaptation. */
@@ -1549,7 +1555,12 @@ fun adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
         input.gap.currentVdot
     }
     val checkpoint = cp?.let { CheckpointEvaluation(it.action, it.from, reason = it.reason) }
-    val g = adaptForGap(input.plan, input.progress, gap, input.gap.copy(currentVdot = currentVdot))
+    val settled = input.settledGaps.any { it.firstDay == gap.firstDay && it.lastDay == gap.lastDay }
+    val g = if (settled) {
+        GapAdaptation(unchanged(input.plan), gap, null, 0)
+    } else {
+        adaptForGap(input.plan, input.progress, gap, input.gap.copy(currentVdot = currentVdot))
+    }
     var plan = g.result.plan!!
     val reasons = g.result.reasons.toMutableList()
     val changes = LinkedHashMap<String, DisruptionChange>()

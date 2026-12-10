@@ -10,6 +10,8 @@ import org.stride.core.data.local.DataEraser
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.sync.SyncController
@@ -36,4 +38,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun planProgressRefresher(impl: PlanProgressRepository): PlanProgressRefresher
+
+    @Binds
+    abstract fun planAdapter(impl: PlanAdaptation): PlanAdapter
 }

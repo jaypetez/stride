@@ -159,6 +159,7 @@ class GarminSyncerTest {
             env.status,
             counting,
             env.progress,
+            env.adaptation,
             env.lock,
             UnconfinedTestDispatcher(testScheduler)
         )
@@ -179,6 +180,7 @@ class GarminSyncerTest {
             env.status,
             counting,
             env.progress,
+            env.adaptation,
             env.lock,
             UnconfinedTestDispatcher(testScheduler)
         )
@@ -246,6 +248,41 @@ class GarminSyncerTest {
         assertEquals("skipped", after.status)
         assertTrue(after.overridden)
         assertNull(after.activityId)
+    }
+
+    /** PLAN-063: the adaptation loop runs after progress is matched; when it throws, the sync still succeeds. */
+    @Test
+    fun syncRunsTheAdaptationLoopBestEffort() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.clock.instant = PLAN_CREATED_AT
+        val plan = assertIs<org.stride.core.data.plan.PlanResult.Created>(
+            env.plans.create(org.stride.core.data.plan.PlanRequest.build(8))
+        ).plan
+        env.clock.instant = AFTER_WEEK_ONE
+        val runs = planRuns(plan, before = LocalDate.parse("2026-11-09"))
+
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(runs, wellness)).sync())
+        assertEquals("2026-11-09", env.plans.current()?.adaptation?.checkedOn, "the loop ran after the sync")
+
+        var calls = 0
+        val failing = org.stride.core.data.sync.GarminSyncer(
+            FakeGarminClient(runs, wellness),
+            env.holder,
+            env.prefs,
+            env.clock,
+            env.status,
+            env.recomputer,
+            env.progress,
+            {
+                calls++
+                error("adaptation broke")
+            },
+            env.lock,
+            UnconfinedTestDispatcher(testScheduler)
+        )
+        assertEquals(SyncOutcome.Success(0), failing.sync())
+        assertEquals(1, calls)
+        assertEquals(plan, env.plans.current()?.plan)
     }
 
     @Test

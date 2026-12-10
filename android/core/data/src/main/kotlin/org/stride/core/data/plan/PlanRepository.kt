@@ -8,6 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -36,7 +37,27 @@ import org.stride.core.science.plan.validatePlan
  * null default, and the codec ignores unknown keys.
  */
 @Serializable
-data class StoredPlan(val plan: TrainingPlan, val context: PlanGuardrailContext)
+data class StoredPlan(
+    val plan: TrainingPlan,
+    val context: PlanGuardrailContext,
+    /** PLAN-063: the revision an automatic adaptation replaced, for one level of undo (absent in older stores). */
+    val previous: PreviousPlan? = null,
+    /** PLAN-063: what the adaptation loop has done to this plan (absent in older stores and on a new plan). */
+    val adaptation: AdaptationLog? = null
+)
+
+/** A plan revision kept for undo: the plan exactly as it was stored, with its guardrail context. */
+@Serializable
+data class PreviousPlan(val plan: TrainingPlan, val context: PlanGuardrailContext)
+
+/** What [PlanRepository.undo] did. */
+sealed interface UndoResult {
+    /** The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). */
+    data class Restored(val plan: TrainingPlan, val undone: AppliedAdaptation?) : UndoResult
+
+    /** No plan, or nothing to undo. */
+    data object NothingToUndo : UndoResult
+}
 
 /**
  * The user's training plan (MVP-018), stored as JSON in its own DataStore file
@@ -109,6 +130,39 @@ class PlanRepository @Inject constructor(
             }
         }
         result
+    }
+
+    /** The saved plan as [stored] emits it (null when absent or now invalid). */
+    suspend fun current(): StoredPlan? = stored.first()
+
+    /**
+     * Saves [next] as a new revision of the saved plan, keeping the saved one as [StoredPlan.previous] (one level: the
+     * kept revision drops its own previous). Used by the adaptation loop (PLAN-063).
+     */
+    suspend fun saveRevision(next: StoredPlan) {
+        val before = current()
+        save(next.copy(previous = before?.let { PreviousPlan(it.plan, it.context) }))
+    }
+
+    /**
+     * Restores the previous revision exactly (PLAN-063): the plan and its context as they were stored. The adaptation
+     * log stays with the plan, and the undone automatic change is marked dismissed, so the next sync does not apply
+     * it again. Plan progress is keyed by plan id, so it is kept; the caller re-matches it.
+     */
+    suspend fun undo(): UndoResult = withContext(dispatcher) {
+        val now = current() ?: return@withContext UndoResult.NothingToUndo
+        val prev = now.previous ?: return@withContext UndoResult.NothingToUndo
+        if (!validatePlan(prev.plan, prev.context).valid) return@withContext UndoResult.NothingToUndo
+        val log = now.adaptation
+        val undone = log?.lastChange
+        val kept = log?.let { l ->
+            l.copy(
+                lastChange = null,
+                dismissed = if (undone == null) l.dismissed else (l.dismissed + undone.key).distinct()
+            )
+        }
+        save(StoredPlan(prev.plan, prev.context, previous = null, adaptation = kept))
+        UndoResult.Restored(prev.plan, undone)
     }
 
     suspend fun save(stored: StoredPlan) {
