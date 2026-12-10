@@ -42,9 +42,38 @@ data class ChartMarker(val index: Int, val color: Color)
 @Immutable
 data class StackedBar(val label: String, val values: List<Double>)
 
-/** One row of a horizontal zone-bar chart. [fraction] is 0..1 of the widest bar. */
+/**
+ * One row of a horizontal zone-bar chart. [fraction] is 0..1 of the widest bar. [capFraction] draws a cap marker at
+ * that position on the track (PLAN-050 caps bars) and [capText] names it for TalkBack, e.g. "cap 5 km, near cap".
+ */
 @Immutable
-data class ZoneBarRow(val label: String, val fraction: Float, val valueText: String, val color: Color)
+data class ZoneBarRow(
+    val label: String,
+    val fraction: Float,
+    val valueText: String,
+    val color: Color,
+    val capFraction: Float? = null,
+    val capText: String? = null
+)
+
+/**
+ * One week of the season strip (PLAN-050): [planned] is drawn hollow, [done] solid on top, both on the strip's shared
+ * scale; [letters] (quality letters) are printed under the week [label].
+ */
+@Immutable
+data class StripColumn(val label: String, val planned: Double, val done: Double, val letters: List<String> = emptyList())
+
+/** A shaded run of strip columns [from]..[to] (indices, inclusive), e.g. a Daniels phase. */
+@Immutable
+data class StripBand(val label: String, val from: Int, val to: Int)
+
+/** One lane of the pace ladder: a bar from [from] to [to] (0..1 on the shared axis), with its letter and value text. */
+@Immutable
+data class LadderLane(val label: String, val from: Float, val to: Float, val color: Color, val valueText: String)
+
+/** A pace-axis tick at [pos] (0..1). */
+@Immutable
+data class LadderTick(val pos: Float, val label: String)
 
 /** How a legend swatch is drawn: a series dot, a shaded band or a dashed reference line. */
 enum class LegendKind { Series, Band, Line }

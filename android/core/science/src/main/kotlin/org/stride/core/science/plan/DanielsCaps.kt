@@ -280,6 +280,13 @@ private fun effectiveCaps(vol: SessionWorkVolume, caps: DanielsVolumeCaps): Map<
     )
 }
 
+/**
+ * The effective M/T/I/R metre caps of one session in a week of [weeklyM] metres, as [sessionCapFindings] applies them.
+ * Mirrors guardrail-daniels.ts#sessionEffectiveCaps.
+ */
+fun sessionEffectiveCaps(steps: List<WorkoutStep>, weeklyM: Double): Map<StepIntensity, Double> =
+    effectiveCaps(sessionWorkVolume(steps), danielsVolumeCaps(weeklyM))
+
 private class BoutPair(val work: SimpleStep, val recovery: SimpleStep?)
 
 /** Each I/R bout with the recovery right after it in the same list, if any. */

@@ -12,7 +12,9 @@ class ChartSummaryTest {
         band = "%1\$s from %2\$s to %3\$s",
         threshold = "%1\$s at %2\$s",
         row = "%1\$s: %2\$s",
-        segment = "%1\$s %2\$s"
+        segment = "%1\$s %2\$s",
+        phaseBand = "%1\$s, weeks %2\$s to %3\$s",
+        cap = "%1\$s: %2\$s, %3\$s"
     )
 
     @Test
@@ -62,6 +64,31 @@ class ChartSummaryTest {
     fun zonesListEachRow() {
         val rows = listOf(ZoneBarRow("Z1", 0.1f, "5 %", Color.Gray), ZoneBarRow("Z2", 1f, "62 %", Color.Cyan))
         assertEquals("Time in zones. Z1: 5 %; Z2: 62 %.", ChartSummary.zones("Time in zones", rows, phrases))
+    }
+
+    @Test
+    fun capsRowsNameTheirCap() {
+        val rows = listOf(
+            ZoneBarRow("E", 0.7f, "30 km", Color.Gray),
+            ZoneBarRow("T", 0.9f, "4.6 of 5 km", Color.Green, capFraction = 1f, capText = "near cap")
+        )
+        assertEquals("Intensity vs caps. E: 30 km; T: 4.6 of 5 km, near cap.", ChartSummary.zones("Intensity vs caps", rows, phrases))
+    }
+
+    @Test
+    fun stripNamesEachPhaseBandWithItsWeeks() {
+        val columns = (1..6).map { StripColumn("$it", planned = 40.0 + it, done = 0.0) }
+        val bands = listOf(StripBand("Phase I", 0, 2), StripBand("Phase II", 3, 5), StripBand("Phase III", 6, 7))
+        assertEquals(
+            "Season strip. Week 1 of 6. Phase I, weeks 1 to 3; Phase II, weeks 4 to 6.",
+            ChartSummary.strip("Season strip. Week 1 of 6.", columns, bands, phrases)
+        )
+    }
+
+    @Test
+    fun ladderListsEveryLane() {
+        val lanes = listOf(LadderLane("E", 0f, 0.3f, Color.Gray, "5:34–6:14 /km"), LadderLane("T", 0.6f, 0.6f, Color.Green, "4:15 /km"))
+        assertEquals("Paces. E: 5:34–6:14 /km; T: 4:15 /km.", ChartSummary.ladder("Paces", lanes, phrases))
     }
 
     @Test

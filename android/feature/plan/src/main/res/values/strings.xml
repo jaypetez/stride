@@ -54,4 +54,29 @@
         <item quantity="other">%1$d-week fitness build</item>
     </plurals>
     <string name="plan_build_subtitle">No race · base and build</string>
+    <!-- PLAN-050: "Lanes and splits" plan view. -->
+    <string name="plan_phase_daniels">Phase %1$s</string>
+    <string name="plan_race_week">Race week</string>
+    <string name="plan_strip_title">Season</string>
+    <string name="plan_strip_description">Season strip, planned and completed distance per week. %1$s</string>
+    <string name="plan_strip_race">Race</string>
+    <string name="plan_strip_key_planned">Planned %1$s</string>
+    <string name="plan_strip_key_done">Completed %1$s</string>
+    <string name="plan_strip_key_letters">M T I R: quality sessions</string>
+    <string name="plan_caps_title">Intensity vs caps · week %1$d</string>
+    <string name="plan_caps_subtitle">Longest session per zone vs its cap</string>
+    <string name="plan_caps_description">Intensity against the per-session caps, week %1$d</string>
+    <string name="plan_caps_easy">%1$s easy, %2$s%% of the week</string>
+    <string name="plan_caps_value">%1$s of %2$s</string>
+    <string name="plan_caps_long">Long</string>
+    <string name="plan_caps_under">within cap</string>
+    <string name="plan_caps_at">near cap</string>
+    <string name="plan_caps_over">over cap</string>
+    <string name="plan_ladder_title">Training paces</string>
+    <string name="plan_ladder_subtitle">VDOT %1$s · E M T I R, slow to fast</string>
+    <string name="plan_ladder_description">Pace ladder at VDOT %1$s, slow to fast</string>
+    <string name="plan_ladder_value">%1$s %2$s · %3$s %4$s</string>
+    <string name="plan_run_days">Run days per week</string>
+    <string name="plan_long_run_day">Long-run day</string>
+    <string name="plan_availability_hint">The week keeps at least one rest day; hard days never land back to back.</string>
 </resources>
