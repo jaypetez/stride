@@ -1,5 +1,6 @@
 package org.stride.core.science.coach
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
@@ -62,7 +63,10 @@ private val STOP_KEYWORDS = listOf(
     keyword("palpitations?"),
     keyword("heart (?:was |is |kept )?(?:racing|pounding|fluttering|skipping)"),
     keyword("irregular heart ?beat"),
-    keyword("severe pain")
+    keyword("severe pain"),
+    // PLAN-033: breathlessness out of proportion to the effort is a cardiac red flag.
+    keyword("(?:disproportionate(?:ly)?|unusual(?:ly)?|unexplained) breathless(?:ness)?"),
+    keyword("breathless(?:ness)? (?:at rest|walking|when walking|on (?:the )?stairs|climbing stairs)")
 )
 
 private val WARN_KEYWORDS = listOf(
@@ -141,6 +145,79 @@ fun detectRedFlags(input: RedFlagInput): List<RedFlag> {
 
 /** True when any flag requires halting coaching. Mirrors safety.ts#shouldHalt. */
 fun shouldHalt(flags: List<RedFlag>): Boolean = flags.any { it.severity == RedFlagSeverity.STOP }
+
+/** What a self-reported illness note describes (the "neck check", PLAN-033). Mirrors safety.ts#IllnessKind. */
+@Serializable
+enum class IllnessKind {
+    @SerialName("cardiac")
+    CARDIAC,
+
+    @SerialName("systemic")
+    SYSTEMIC,
+
+    @SerialName("above_neck")
+    ABOVE_NECK,
+
+    @SerialName("none")
+    NONE
+}
+
+/** Symptoms below the neck: any of these means no running. Mirrors safety.ts#SYSTEMIC_KEYWORDS. */
+private val SYSTEMIC_KEYWORDS = listOf(
+    keyword("fever(?:ish)?"),
+    keyword("(?:high )?temperature of"),
+    keyword("chills"),
+    keyword("flu"),
+    keyword("influenza"),
+    keyword("covid"),
+    keyword("chest (?:cold|congestion|infection)"),
+    keyword("congest(?:ed|ion) (?:in )?(?:my |the )?chest"),
+    keyword("(?:chesty|wet|deep|productive) cough"),
+    keyword("bronchitis"),
+    keyword("body aches?"),
+    keyword("(?:muscle|joint) aches"),
+    keyword("aching all over"),
+    keyword("vomit(?:ing|ed)?"),
+    keyword("throwing up"),
+    keyword("diarrh(?:o)?ea"),
+    keyword("nause(?:a|ous)"),
+    keyword("stomach (?:bug|flu|upset|virus)"),
+    keyword("food poisoning"),
+    keyword("gastro(?:enteritis)?")
+)
+
+/** Head-cold symptoms (above the neck). Mirrors safety.ts#ABOVE_NECK_KEYWORDS. */
+private val ABOVE_NECK_KEYWORDS = listOf(
+    keyword("head ?cold"),
+    keyword(
+        "(?:have|having|has|had|got|caught|catching|fighting|getting over) (?:a |the |this |my )?" +
+            "(?:bad |slight |mild |little )?cold"
+    ),
+    keyword("common cold"),
+    keyword("runny nose"),
+    keyword("stuffy nose"),
+    keyword("blocked nose"),
+    keyword("nasal congestion"),
+    keyword("sniffles?"),
+    keyword("sneez(?:e|es|ing)"),
+    keyword("sore throat"),
+    keyword("sinus(?:itis)?")
+)
+
+/**
+ * Classify an illness note: a STOP red flag is cardiac, then systemic (below the neck), then above the neck; blank or
+ * unrecognised text is none. Mirrors safety.ts#classifyIllness.
+ */
+fun classifyIllness(text: String?): IllnessKind {
+    val t = text ?: ""
+    return when {
+        t.isBlank() -> IllnessKind.NONE
+        shouldHalt(detectRedFlags(RedFlagInput(text = t))) -> IllnessKind.CARDIAC
+        SYSTEMIC_KEYWORDS.any { it.containsMatchIn(t) } -> IllnessKind.SYSTEMIC
+        ABOVE_NECK_KEYWORDS.any { it.containsMatchIn(t) } -> IllnessKind.ABOVE_NECK
+        else -> IllnessKind.NONE
+    }
+}
 
 /** Result of the PAR-Q screening. Mirrors safety.ts#ReadinessScreening. */
 @Serializable

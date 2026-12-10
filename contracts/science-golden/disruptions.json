@@ -1653,7 +1653,7 @@
   ],
   "meta": {
     "caseCount": 49,
-    "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (not ported to Kotlin yet).",
+    "description": "Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (ported to Kotlin in PLAN-061).",
     "formatVersion": 1,
     "functions": {
       "adaptForGap": "packages/core/src/coach/disruptions.ts",
