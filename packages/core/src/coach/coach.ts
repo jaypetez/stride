@@ -16,16 +16,18 @@ import { LlmPlanProposal } from '@stride/schemas';
 import { DEFAULT_MODELS, type ModelConfig } from '../config';
 import { createLogger } from '../log';
 import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../science/index';
+import type { GoalAssessment } from '../science/predictions';
 import type { VdotResolution } from '../science/vdot-resolver';
 import type { CoachLLM } from './anthropic';
 import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
-import { applyProposalToDanielsPlan } from './daniels-proposal';
+import { applyProposalToDanielsPlan, danielsSlotOffers, rationaleOnly } from './daniels-proposal';
 import {
   enforceNextWorkoutReadiness,
   type PlanGuardrailContext,
   repairPlan,
   validatePlan,
 } from './guardrail';
+import { formatDanielsPlanFacts } from './plan-facts';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './plan-inputs';
 import {
   applyHeatToWorkout,
@@ -321,6 +323,11 @@ export async function generatePlan(params: {
   activities?: readonly Activity[];
   /** PLAN-026: the resolved current VDOT (`resolveCurrentVdot`, PLAN-003). */
   currentVdot?: Pick<VdotResolution, 'vdot' | 'source'> | null;
+  /**
+   * PLAN-027: the goal time rated against current fitness (`planGoalAssessment`).
+   * Only narrated: the LLM sees it among the Daniels facts. Never changes the plan.
+   */
+  goalAssessment?: GoalAssessment | null;
 }): Promise<PlanResult> {
   const { profile, goal, startDate, context, note, deps } = params;
   const kind: PlanKind = params.kind ?? 'race';
@@ -442,23 +449,37 @@ export async function generatePlan(params: {
 
   // Structured proposal -> Daniels slots -> validate -> keep or drop; runs ONLY
   // when an LLM is present (and no STOP flag). The no-key path never enters here.
+  // PLAN-027: the prompt carries the Daniels facts (phases, step text, paces,
+  // cap usage, goal assessment) and the library ids code offers per quality
+  // slot; a chosen id is rebuilt by code, never by the model.
   if (daniels && llm && context && kind === 'race') {
     try {
+      const offers = danielsSlotOffers(daniels.plan);
+      const facts = formatDanielsPlanFacts(daniels.plan, {
+        offers,
+        goalAssessment: params.goalAssessment,
+      });
       const proposal = await llm.parse(
         {
           model: models(deps).plan,
           system: SYSTEM_PROMPT,
-          prompt: buildPlanProposalPrompt(context, weeks, goal),
+          prompt: buildPlanProposalPrompt(context, weeks, goal, facts),
           maxTokens: 4096,
           path: 'plan-proposal',
         },
         LlmPlanProposal,
       );
       if (!proposal.refused && proposal.value && proposal.value.weeks.length > 0) {
-        const overlaid = applyProposalToDanielsPlan(daniels.plan, proposal.value);
-        const validation = validateDanielsPlan(overlaid, daniels.guardrailContext);
-        // Unusable (does not validate): drop it and keep the builder's plan.
-        if (validation.valid) result = { plan: overlaid, validation };
+        // The slot choices first; if they ever fail validation, the rationale
+        // alone (PLAN-026); if that fails too, the builder's plan.
+        for (const p of [proposal.value, rationaleOnly(proposal.value)]) {
+          const overlaid = applyProposalToDanielsPlan(daniels.plan, p, offers);
+          const validation = validateDanielsPlan(overlaid, daniels.guardrailContext);
+          if (validation.valid) {
+            result = { plan: overlaid, validation };
+            break;
+          }
+        }
       }
     } catch (err) {
       logLlmFailure('LLM structured plan failed; keeping the Daniels plan', err);
@@ -474,7 +495,12 @@ export async function generatePlan(params: {
       const res = await llm.complete({
         model: models(deps).plan,
         system: SYSTEM_PROMPT,
-        prompt: buildPlanSummaryPrompt(result.plan, context),
+        prompt: buildPlanSummaryPrompt(
+          result.plan,
+          context,
+          formatDanielsPlanFacts(result.plan, { goalAssessment: params.goalAssessment }) ||
+            undefined,
+        ),
         maxTokens: 500,
         path: 'plan-summary',
       });

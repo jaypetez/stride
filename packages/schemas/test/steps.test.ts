@@ -151,13 +151,18 @@ describe('backward compatibility', () => {
     expect(sessions.every((s) => s.steps === undefined && s.vdot === undefined)).toBe(true);
   });
 
-  it('the LLM structured-output day schema is unchanged', () => {
+  it('the LLM structured-output day schema carries no steps or numbers', () => {
+    // PLAN-027 added only an optional `libraryId` (a choice among ids code
+    // offers); the model still cannot emit steps, paces or distances.
     expect(Object.keys(LlmPlanDay.shape).sort()).toEqual([
       'dayOfWeek',
       'emphasis',
+      'libraryId',
       'rationale',
       'workoutType',
     ]);
     expect(LlmPlanDay.shape.workoutType).toBe(WorkoutType);
+    expect(LlmPlanDay.shape.libraryId.safeParse(undefined).success).toBe(true);
+    expect(LlmPlanDay.shape.libraryId.safeParse(42).success).toBe(false);
   });
 });

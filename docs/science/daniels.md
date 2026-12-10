@@ -642,6 +642,7 @@ that its value matches the code.
 | `PAD_MIN_M` | 200 m | daniels-plan.ts | A week this close to its target gets no longer cool-downs |
 | `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
+| `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
 | `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
 | `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |
 | `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |

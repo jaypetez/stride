@@ -13,6 +13,7 @@ export * from './llm-log';
 export * from './marathon-plan';
 export * from './matching';
 export * from './paces';
+export * from './plan-facts';
 export * from './plan-inputs';
 export * from './plan-visuals';
 export * from './planner';

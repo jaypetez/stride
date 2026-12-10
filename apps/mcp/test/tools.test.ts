@@ -65,6 +65,44 @@ describe('MCP fact tools (demo, via the shared core toolset)', () => {
     expect((r.data as any).experienceLevel).toBeDefined();
   });
 
+  it('get_training_paces returns the resolved VDOT, provenance and Daniels paces (PLAN-027)', async () => {
+    const r = await factTool(state, 'get_training_paces', { demo: true });
+    const data = r.data as any;
+    expect(data.vdot).toBeGreaterThan(0);
+    expect(data.provenance.vdot).toBe(data.vdot);
+    expect(Object.keys(data.danielsPaces)).toEqual(
+      expect.arrayContaining(['easy', 'marathon', 'threshold', 'interval', 'repetition']),
+    );
+    expect(r.text).toMatch(/Paces: E .*, M .*, T .*, I .*, R /);
+  });
+
+  it('get_plan_week returns a week of the demo Daniels plan with steps and caps (PLAN-027)', async () => {
+    const now = await factTool(state, 'get_plan_week', { demo: true });
+    expect((now.data as any).weekNumber).toBe(1);
+    const r = await factTool(state, 'get_plan_week', { demo: true, week: 4 });
+    const data = r.data as any;
+    expect(data.methodology).toBe('daniels');
+    expect(data.danielsPhase).toBe('II');
+    expect(data.caps.weekNumber).toBe(4);
+    const q = data.days.flatMap((d: any) => d.sessions).filter((s: any) => s.libraryId);
+    expect(q.length).toBeGreaterThan(0);
+    expect(q.every((s: any) => s.steps && s.stepsText.length > 0)).toBe(true);
+  });
+
+  it('the PLAN-027 tools are byte-identical across two runs with the clock pinned', async () => {
+    for (const name of ['get_training_paces', 'get_plan_week']) {
+      const a = await factTool(makeState(), name, { demo: true });
+      const b = await factTool(makeState(), name, { demo: true });
+      expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    }
+  });
+
+  it('get_plan_week reports no saved plan on an empty live store', async () => {
+    const r = await factTool(makeState(), 'get_plan_week', {});
+    expect(r.data).toBeNull();
+    expect(r.text).toMatch(/No saved plan/);
+  });
+
   it('MCP fact tools return the same values as the core toolset', async () => {
     const provider = await buildProvider(state, true);
     for (const tool of COACH_TOOLS) {

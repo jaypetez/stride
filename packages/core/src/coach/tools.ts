@@ -1,14 +1,21 @@
-import type { CoachContext, Zones } from '@stride/schemas';
+import type { CoachContext, TrainingPlan, Zones } from '@stride/schemas';
 import {
   GetNextWorkoutInputsInput,
   GetPaceZonesInput,
   GetPlanContextInput,
+  GetPlanWeekInput,
   GetRacesInput,
   GetRecentActivitiesInput,
   GetTrainingLoadInput,
+  GetTrainingPacesInput,
 } from '@stride/schemas';
 import type { z } from 'zod';
 import { coachRaceFacts, type RaceList } from '../races';
+import { danielsPaces } from '../science/daniels';
+import { toDateKey } from '../science/dates';
+import { type ResolveVdotInput, resolveCurrentVdot } from '../science/vdot-resolver';
+import { pacesProvenance } from './paces';
+import { currentPlanWeekNumber, formatDanielsPaces, planWeekFacts } from './plan-facts';
 
 /**
  * The single source of read-only "facts" the coach exposes — to the Claude tool
@@ -25,6 +32,16 @@ export interface CoachDataProvider {
    * makes `get_races` report an empty list rather than fail.
    */
   getRaces?(): Promise<RaceList> | RaceList;
+  /**
+   * The VDOT resolver's inputs (PLAN-003) for `get_training_paces` (PLAN-027).
+   * Optional: without it the tool reports no VDOT rather than fail.
+   */
+  getVdotInputs?(): Promise<ResolveVdotInput> | ResolveVdotInput;
+  /**
+   * The stored plan for `get_plan_week` (PLAN-027); null when none is saved.
+   * Optional: without it the tool reports no plan rather than fail.
+   */
+  getPlan?(): Promise<TrainingPlan | null> | TrainingPlan | null;
 }
 
 /** A tool's output: a one-line human summary plus the structured facts. */
@@ -129,6 +146,72 @@ async function getRaces(provider: CoachDataProvider): Promise<CoachToolResult> {
   };
 }
 
+const NO_VDOT_REASON =
+  'No current VDOT yet: race a standard distance, log a time trial or set a VDOT in your profile.';
+
+/**
+ * PLAN-027: the resolved current VDOT (`resolveCurrentVdot`), its provenance
+ * and the Daniels E/M/T/I/R paces at it (`danielsPaces`). Derived numbers only.
+ */
+async function getTrainingPaces(provider: CoachDataProvider): Promise<CoachToolResult> {
+  const inputs = (await provider.getVdotInputs?.()) ?? null;
+  const r = inputs ? resolveCurrentVdot(inputs) : null;
+  if (!inputs || !r || r.vdot === null) {
+    return {
+      summary: NO_VDOT_REASON,
+      data: {
+        asOf: inputs ? toDateKey(inputs.asOf) : null,
+        vdot: null,
+        source: null,
+        provenance: null,
+        danielsPaces: null,
+        reason: NO_VDOT_REASON,
+      },
+    };
+  }
+  const provenance = pacesProvenance(r, inputs.races);
+  return {
+    summary: `${provenance?.summary ?? `VDOT ${r.vdot}`}. Paces: ${formatDanielsPaces(r.vdot)}.`,
+    data: {
+      asOf: toDateKey(inputs.asOf),
+      vdot: r.vdot,
+      source: r.source,
+      provenance,
+      danielsPaces: danielsPaces(r.vdot),
+    },
+  };
+}
+
+/**
+ * PLAN-027: one week of the stored plan (default: the week holding today) with
+ * each session's steps and step text and, for a Daniels plan, the week's cap
+ * usage (`weekIntensityVsCaps`). Read-only; derived numbers only.
+ */
+async function getPlanWeek(
+  provider: CoachDataProvider,
+  input: GetPlanWeekInput,
+): Promise<CoachToolResult> {
+  const plan = (await provider.getPlan?.()) ?? null;
+  if (!plan || plan.weeks.length === 0) {
+    return { summary: 'No saved plan (generate one first, or use demo mode).', data: null };
+  }
+  const ctx = await provider.getContext();
+  const weekNumber = input.week ?? currentPlanWeekNumber(plan, ctx.generatedAt);
+  const week = plan.weeks.find((w) => w.weekNumber === weekNumber);
+  if (!week) {
+    return {
+      summary: `Week ${weekNumber} is not in this ${plan.weeks.length}-week plan.`,
+      data: { planId: plan.id, weeksTotal: plan.weeks.length, weekNumber: null },
+    };
+  }
+  const facts = planWeekFacts(plan, week);
+  const phase = facts.phaseName ?? facts.phase;
+  return {
+    summary: `Week ${facts.weekNumber} of ${facts.weeksTotal}, ${phase}: ${facts.targetDistanceKm ?? '—'} km. ${facts.focus}`,
+    data: facts,
+  };
+}
+
 /**
  * The frozen, ordered toolset. Order is stable so the tool block at the front of
  * a cached request never shifts (GOAL §8 "keep the tool set small and stable").
@@ -183,6 +266,23 @@ export const COACH_TOOLS: readonly CoachToolDef[] = [
     examples: [{}],
     run: (p) => getRaces(p),
   } as CoachToolDef<GetRacesInput>,
+  // PLAN-027: appended (never inserted) so the cached tool prefix stays stable.
+  {
+    name: 'get_training_paces',
+    description:
+      "The athlete's resolved current VDOT with its provenance (race, time trial, profile or training estimate; date, distance, time, age) and the Daniels training paces at it: E range, M, T, I and R, per km, per mile and per 400 m. Derived numbers only. Read-only.",
+    inputSchema: GetTrainingPacesInput,
+    examples: [{}],
+    run: (p) => getTrainingPaces(p),
+  } as CoachToolDef<GetTrainingPacesInput>,
+  {
+    name: 'get_plan_week',
+    description:
+      "One week of the stored training plan (default: the week holding today; pass week for another): Daniels phase and its purpose, focus, km and TSS, each day's sessions with structured steps and their text, and the week's intensity against Daniels' per-session caps. Read-only.",
+    inputSchema: GetPlanWeekInput,
+    examples: [{}, { week: 3 }],
+    run: (p, i) => getPlanWeek(p, i),
+  } as CoachToolDef<GetPlanWeekInput>,
 ];
 
 /** Look up a tool by name (frozen order preserved). */

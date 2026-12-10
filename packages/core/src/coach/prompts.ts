@@ -194,8 +194,36 @@ export function buildNextPrompt(ctx: CoachContext, proposedTitle: string): strin
  * per week and, per training day, a workout type + emphasis + rationale — and
  * NO numbers. Deterministic code materializes each day into a real session, so
  * the compute-in-code contract holds. Used with structured outputs.
+ *
+ * PLAN-027: with `danielsFacts` (a Daniels plan, `formatDanielsPlanFacts`) the
+ * slots are already fixed by code: the model explains each session and may
+ * pick, for a quality slot, one of the library ids the facts offer for it. The
+ * facts go after the cached system prompt, in this per-request user turn.
  */
-export function buildPlanProposalPrompt(ctx: CoachContext, weeks: number, goal: RaceGoal): string {
+export function buildPlanProposalPrompt(
+  ctx: CoachContext,
+  weeks: number,
+  goal: RaceGoal,
+  danielsFacts?: string,
+): string {
+  if (danielsFacts) {
+    return [
+      `Explain the sessions of this ${weeks}-week Daniels training plan toward the athlete's goal (${goal.name ?? goal.distance}). The Stride engine has already fixed every slot (which days are quality, long, easy, rest and race), every phase and every number. Return one entry per week (numbered 1..${weeks}) and, within each week, one entry per training day.`,
+      '',
+      "For each day give: dayOfWeek (1=Mon … 7=Sun), the workoutType of the session already on that day, a short emphasis, and a one-line physiological rationale tied to the week's Daniels phase and its purpose.",
+      'For a quality slot that lists "libraryId options", you MAY set libraryId to one of exactly those ids to choose that session instead; leave it out to keep the current one. The engine builds the chosen session at the athlete\'s own paces and fits it to the slot.',
+      '',
+      'HARD RULES:',
+      '- Output NO numbers of any kind in emphasis or rationale: no durations, distances, paces, heart rates, VDOT or TSS. Refer to paces by their zone letter (E, M, T, I, R) only.',
+      '- Never invent a libraryId: only ids listed for that exact slot are accepted; anything else is ignored.',
+      '- You cannot add, drop or move a session: a day whose workoutType does not match the session already there is ignored.',
+      '',
+      danielsFacts,
+      '',
+      'ATHLETE CONTEXT (pre-computed facts):',
+      formatContext(ctx),
+    ].join('\n');
+  }
   return [
     `Design the STRUCTURE of a ${weeks}-week training plan toward this athlete's goal (${goal.name ?? goal.distance}). Return one entry per week (${weeks} weeks total, numbered 1..${weeks}) and, within each week, one entry per training day you prescribe.`,
     '',
@@ -225,7 +253,16 @@ export function buildClassifyPrompt(note: string): string {
   ].join('\n');
 }
 
-export function buildPlanSummaryPrompt(plan: TrainingPlan, ctx: CoachContext): string {
+/**
+ * The plan overview prompt. PLAN-027: with `danielsFacts` the model narrates
+ * the Daniels phases, the quality sessions' step text and the paces, all
+ * computed by code and placed after the cached prefix.
+ */
+export function buildPlanSummaryPrompt(
+  plan: TrainingPlan,
+  ctx: CoachContext,
+  danielsFacts?: string,
+): string {
   const weekLines = plan.weeks
     .map(
       (w) =>
@@ -244,5 +281,12 @@ export function buildPlanSummaryPrompt(plan: TrainingPlan, ctx: CoachContext): s
     '',
     'PLAN OUTLINE (pre-computed):',
     weekLines,
+    ...(danielsFacts
+      ? [
+          '',
+          'Name the Daniels phases (I-IV) and what each is for, and refer to paces by zone letter (E, M, T, I, R). Quote a number only exactly as it appears below.',
+          danielsFacts,
+        ]
+      : []),
   ].join('\n');
 }
