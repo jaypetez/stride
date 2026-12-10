@@ -410,6 +410,20 @@ async function checkApi() {
       `got ${JSON.stringify({ steps: vdot?.steps?.length, band: vdot?.bandReason })}`,
     );
 
+    // PLAN-044: the pace ladder (E..R lanes, E a range) and the VDOT's provenance (read-only).
+    const paces = await (await fetch(`${base}/paces?demo=true`)).json();
+    const lanes = paces?.ladder?.lanes ?? [];
+    assert(
+      paces?.vdot > 0 &&
+        lanes.map((l) => l.zone).join('') === 'EMTIR' &&
+        lanes[0].slowSec > lanes[0].fastSec &&
+        lanes.every((l) => l.per400Label) &&
+        paces?.provenance?.source === 'race' &&
+        /daniels\.md#paces$/.test(paces?.links?.paces ?? ''),
+      'GET /paces?demo=true returns the E..R ladder with provenance and a "why this pace?" link',
+      `got ${JSON.stringify({ vdot: paces?.vdot, lanes: lanes.length, src: paces?.provenance?.source })}`,
+    );
+
     // RACE-015: race-day pacing is read-only; splits sum to the target and the
     // taper check projects race-day TSB against the +5..+25 window.
     const pace = await (
@@ -637,6 +651,7 @@ async function checkCli() {
     ['next', '--demo'],
     ['plan', '--demo', '--race', '10k', '--weeks', '6'],
     ['predict', '--demo'],
+    ['paces', '--demo'],
     ['pace-plan', '--demo'],
     ['plan', 'progress', '--demo', '--json'],
   ]) {
@@ -810,6 +825,24 @@ async function checkCli() {
     );
   } catch (err) {
     fail('stride predict --demo --json emits valid JSON', String(err));
+  }
+
+  // PLAN-044: `paces --demo --json` prints the ladder and its provenance.
+  const pacesCli = await runToExit(
+    spawnTs('apps/cli/src/index.ts', ['paces', '--demo', '--json']),
+    20000,
+  );
+  try {
+    const parsed = JSON.parse(pacesCli.out);
+    assert(
+      parsed?.ladder?.lanes?.length === 5 &&
+        parsed?.provenance?.summary?.startsWith('VDOT ') &&
+        pacesCli.code === 0,
+      'stride paces --demo --json prints five lanes and the VDOT provenance',
+      `got exit ${pacesCli.code}: ${pacesCli.out.slice(0, 160)}`,
+    );
+  } catch (err) {
+    fail('stride paces --demo --json emits valid JSON', String(err));
   }
 
   // RACE-015: `pace-plan --demo --json` paces the demo goal on the demo course.

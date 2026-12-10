@@ -6,6 +6,7 @@ import { connectCommand } from './commands/connect';
 import { doctorCommand } from './commands/doctor';
 import { nextCommand } from './commands/next';
 import { pacePlanCommand } from './commands/pace-plan';
+import { pacesCommand } from './commands/paces';
 import { planCommand } from './commands/plan';
 import { planMarkCommand, planProgressCommand } from './commands/plan-progress';
 import { predictCommand } from './commands/predict';
@@ -258,6 +259,16 @@ program
   .option('--demo', 'use bundled demo data (no credentials needed)')
   .option('--json', 'output machine-readable JSON')
   .action(run((opts: { demo?: boolean; json?: boolean }) => predictCommand(opts)));
+
+program
+  .command('paces')
+  .description(
+    'Your Daniels training paces (E/M/T/I/R per km or mile and per 400 m) and where the VDOT came from',
+  )
+  .option('--demo', 'use bundled demo data (no credentials needed)')
+  .option('--miles', 'show paces per mile instead of per km')
+  .option('--json', 'output machine-readable JSON')
+  .action(run((opts: { demo?: boolean; json?: boolean; miles?: boolean }) => pacesCommand(opts)));
 
 program
   .command('pace-plan')

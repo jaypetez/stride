@@ -14,6 +14,7 @@ import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
 import { Icon } from './components/Icon';
 import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts';
+import { PacesCard } from './components/PaceLadder';
 import { PacingCard } from './components/PacingCard';
 import { PersonalRecordsList } from './components/PersonalRecordsList';
 import { PlanCard } from './components/PlanCard';
@@ -138,6 +139,7 @@ export function App() {
         <ZonesCard demo={demo} note={note} />
         <RacePredictionsCard demo={demo} />
         <VdotCard demo={demo} />
+        <PacesCard demo={demo} />
         <PacingCard demo={demo} />
         <ActivitiesCard demo={demo} />
         <PersonalRecordsCard demo={demo} />

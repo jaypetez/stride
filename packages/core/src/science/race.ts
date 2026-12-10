@@ -79,6 +79,18 @@ export const STANDARD_RACE_DISTANCES: ReadonlyArray<{ label: string; meters: num
 ];
 export const STANDARD_DISTANCE_TOLERANCE = 0.02;
 
+/** The standard race distance within ±2% of `meters`, or null. */
+export function standardDistanceLabel(meters: number): string | null {
+  let best: { label: string; err: number } | null = null;
+  for (const d of STANDARD_RACE_DISTANCES) {
+    const err = Math.abs(meters - d.meters) / d.meters;
+    if (err <= STANDARD_DISTANCE_TOLERANCE && (!best || err < best.err)) {
+      best = { label: d.label, err };
+    }
+  }
+  return best?.label ?? null;
+}
+
 /**
  * Minimum fraction of LTHR an all-out effort holds for a given duration
  * (minutes). 5k ≈ 103%, 10k ≈ 101%, half ≈ 96%, marathon ≈ 90%.

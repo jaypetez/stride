@@ -1,11 +1,6 @@
 import type { RaceOverride, RaceVerdict, ResolvedRaceResult } from '@stride/schemas';
 import { DEMO_PROFILE, demoActivity, demoHistory } from './fixtures';
-import {
-  detectRaceResults,
-  resolveRaceResults,
-  STANDARD_DISTANCE_TOLERANCE,
-  STANDARD_RACE_DISTANCES,
-} from './science/race';
+import { detectRaceResults, resolveRaceResults, standardDistanceLabel } from './science/race';
 import type { LocalStore } from './store/index';
 
 /**
@@ -25,18 +20,6 @@ export interface RaceEntry extends ResolvedRaceResult {
 export interface RaceList {
   races: RaceEntry[];
   candidates: RaceEntry[];
-}
-
-/** The standard race distance within ±2% of `meters`, or null. */
-export function standardDistanceLabel(meters: number): string | null {
-  let best: { label: string; err: number } | null = null;
-  for (const d of STANDARD_RACE_DISTANCES) {
-    const err = Math.abs(meters - d.meters) / d.meters;
-    if (err <= STANDARD_DISTANCE_TOLERANCE && (!best || err < best.err)) {
-      best = { label: d.label, err };
-    }
-  }
-  return best?.label ?? null;
 }
 
 /** Split resolved results into races and candidates, newest first, with labels. */
