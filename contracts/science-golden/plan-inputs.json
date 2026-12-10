@@ -339,7 +339,7 @@
         "baseline": "recent-runs",
         "danielsPhases": ["I", "I", "I", "II", "II", "IV", "IV", "IV"],
         "methodology": "daniels",
-        "weekKm": [45, 50, 54.9, 60.4, 64, 64, 53, 25.6]
+        "weekKm": [45, 50, 54.9, 60.4, 64, 64, 53, 35.6]
       }
     },
     {
@@ -367,7 +367,7 @@
         "baseline": "recent-runs",
         "danielsPhases": ["I", "I", "I", "II", "II", "II", "III", "III", "III", "IV", "IV", "IV"],
         "methodology": "daniels",
-        "weekKm": [17.1, 17.1, 17.1, 19, 21.7, 22.6, 23.4, 23.4, 23.4, 23.4, 14.5, 10.2]
+        "weekKm": [17.1, 17.1, 17.1, 19, 21.7, 22.6, 23.4, 23.4, 23.4, 23.4, 14.5, 31.3]
       }
     }
   ],

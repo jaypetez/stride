@@ -23,6 +23,7 @@ import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.rescaleSession
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.coach.thresholdFromSession
+import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.IntensityLabel
 import org.stride.core.science.model.PlanDay
@@ -337,7 +338,11 @@ private fun dist(s: WorkoutSuggestion) = s.targetDistanceM ?: 0.0
 private fun dur(s: WorkoutSuggestion) = s.targetDurationSec ?: 0.0
 private fun isLongRun(s: WorkoutSuggestion) = s.type == WorkoutType.LONG
 
-/** A week's volume in km: every session's distance, the race excluded. Mirrors taper.ts#weekVolumeKm. */
+/**
+ * A week's training volume in km: every session's distance, the race excluded. Not the week total (targetDistanceKm,
+ * which counts the race by [weekDistanceM]): it measures the taper's cut, step-down and minimum cut (PLAN-029).
+ * Mirrors taper.ts#weekVolumeKm.
+ */
 fun weekVolumeKm(week: PlanWeek): Double =
     week.days.sumOf { d -> d.sessions.sumOf { if (it.type == WorkoutType.RACE) 0.0 else dist(it) } } / 1000
 
@@ -522,17 +527,11 @@ private fun balanceAroundFixed(factors: DoubleArray, flex: List<Flex>, fixedSec:
     flex.forEachIndexed { i, f -> if (f.durSec > 0) factors[i] = min(cap, max(x[i], hi)) / f.durSec }
 }
 
-/** Recomputes a week's cached totals (the race included). Mirrors taper.ts#withTotals. */
+/** Recomputes a week's cached totals; distance by [weekDistanceM] (the race counts). Mirrors taper.ts#withTotals. */
 internal fun taperWithTotals(week: PlanWeek): PlanWeek {
     var tss = 0.0
-    var m = 0.0
-    for (d in week.days) {
-        for (s in d.sessions) {
-            tss += s.targetTss ?: 0.0
-            m += dist(s)
-        }
-    }
-    return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(m / 1000, 1))
+    for (d in week.days) for (s in d.sessions) tss += s.targetTss ?: 0.0
+    return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(weekDistanceM(week.days) / 1000, 1))
 }
 
 private fun minFactorOf(s: WorkoutSuggestion) = if (dur(s) > 0) min(1.0, TAPER_MIN_RUN_MIN * 60 / dur(s)) else 0.0

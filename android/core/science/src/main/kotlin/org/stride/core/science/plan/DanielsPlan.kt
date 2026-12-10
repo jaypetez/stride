@@ -7,6 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.resolveRaceDistanceM
+import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.DanielsPhase
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.GuardrailViolation
@@ -772,19 +773,13 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
 }
 
 /**
- * Recomputes a Daniels week's cached totals: targetTss (0 dp) and targetDistanceKm (1 dp) of its runs (rest, cross
- * training and the race excluded). Mirrors daniels-plan.ts#danielsWeekTotals.
+ * Recomputes a Daniels week's cached totals: targetTss (0 dp) and targetDistanceKm (1 dp) by [weekDistanceM] (the race
+ * counts, PLAN-029). Mirrors daniels-plan.ts#danielsWeekTotals.
  */
 fun danielsWeekTotals(week: PlanWeek): PlanWeek {
     var tss = 0.0
-    var m = 0.0
-    for (d in week.days) {
-        for (s in d.sessions) {
-            tss += s.targetTss ?: 0.0
-            if (s.type != WorkoutType.REST && s.type != WorkoutType.CROSS_TRAINING && s.type != WorkoutType.RACE) m += dist(s)
-        }
-    }
-    return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(m / 1000, 1))
+    for (d in week.days) for (s in d.sessions) tss += s.targetTss ?: 0.0
+    return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(weekDistanceM(week.days) / 1000, 1))
 }
 
 private fun round1(x: Double) = toFixed(x, 1)

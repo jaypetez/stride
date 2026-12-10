@@ -398,6 +398,20 @@ most 90 min in each of the last 4 weeks.
 - **5k and 10k:** 3 x 1 mile T with 2 min recovery 4 days out before a goal
   race (3 days out otherwise), then short E runs.
 
+**Race-week distance.** A week's planned distance counts the race: the race is
+a session you run that week, and Daniels logs race-day running in the week's
+total. One function,
+[`weekDistanceM`](../../packages/core/src/coach/planner.ts) (PLAN-029), totals
+every week the builder, the taper, the guardrail repairs and the re-plan
+produce, so a race week reports the same distance whether or not a repair has
+re-totalled it. The season strip and the caps bars count the race the same
+way. The taper's cuts above are the one exception, and on purpose: they measure
+training volume without the race
+([`weekVolumeKm`](../../packages/core/src/coach/taper.ts)), so a 42 km
+marathon never reads as volume the taper failed to remove. For example, a
+10k race week of 22 km of training runs reports 32 km, and its cut is
+measured on the 22 km.
+
 A goal race gets 3 easy days before it, an ordinary race 2
 ([`easyDaysBeforeRace`](../../packages/core/src/science/daniels-adjust.ts)).
 [`validateDanielsTaper`](../../packages/core/src/coach/guardrail-taper.ts)

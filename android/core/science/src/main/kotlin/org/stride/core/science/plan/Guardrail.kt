@@ -9,6 +9,7 @@ import org.stride.core.science.coach.carryPaceAnchors
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.rescaleSession
 import org.stride.core.science.coach.thresholdFromSession
+import org.stride.core.science.coach.weekDistanceM
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.ExperienceLevel
 import org.stride.core.science.model.GuardrailViolation
@@ -221,11 +222,13 @@ private fun longRunViolation(week: PlanWeek): List<GuardrailViolation> {
     return listOf(violation(RULE_LONG, week.weekNumber, "Week ${week.weekNumber}'s longest run is $share% of weekly volume (cap $cap%)."))
 }
 
-/** Recomputes a week's cached targetTss (0 dp) and targetDistanceKm (1 dp). Mirrors guardrail.ts#withWeekTotals. */
+/**
+ * Recomputes a week's cached targetTss (0 dp) and targetDistanceKm (1 dp) by [weekDistanceM] (the race counts,
+ * PLAN-029). Mirrors guardrail.ts#withWeekTotals.
+ */
 private fun withWeekTotals(week: PlanWeek): PlanWeek {
     val tss = week.days.sumOf { dayTss(it) }
-    val distanceM = week.days.sumOf { d -> d.sessions.sumOf { it.targetDistanceM ?: 0.0 } }
-    return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(distanceM / 1000, 1))
+    return week.copy(targetTss = toFixed(tss, 0), targetDistanceKm = toFixed(weekDistanceM(week.days) / 1000, 1))
 }
 
 /** Caps the longest session at <= 45% of the week. Mirrors guardrail.ts#capLongRun. */

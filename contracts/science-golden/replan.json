@@ -191,7 +191,7 @@
                 [6, "easy", null, 1739, 600, 8],
                 [7, "race", null, 10000, 2568, 71]
               ],
-              "targetDistanceKm": 18.8,
+              "targetDistanceKm": 28.8,
               "targetTss": 172,
               "weekNumber": 10
             }
@@ -397,7 +397,7 @@
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 2568, 71]
               ],
-              "targetDistanceKm": 9.7,
+              "targetDistanceKm": 19.7,
               "targetTss": 124,
               "weekNumber": 10
             }
@@ -604,7 +604,7 @@
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 2658, 74]
               ],
-              "targetDistanceKm": 9.6,
+              "targetDistanceKm": 19.6,
               "targetTss": 128,
               "weekNumber": 10
             }
@@ -778,7 +778,7 @@
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 5000, 1309, 36]
               ],
-              "targetDistanceKm": 14.9,
+              "targetDistanceKm": 19.9,
               "targetTss": 122,
               "weekNumber": 8
             }
@@ -1016,7 +1016,7 @@
                 [6, "easy", null, 1796, 600, 8],
                 [7, "race", null, 21097, 5491, 153]
               ],
-              "targetDistanceKm": 22.9,
+              "targetDistanceKm": 44,
               "targetTss": 273,
               "weekNumber": 12
             }
@@ -1254,7 +1254,7 @@
                 [6, "easy", null, 1796, 600, 8],
                 [7, "race", null, 21097, 5491, 153]
               ],
-              "targetDistanceKm": 29.6,
+              "targetDistanceKm": 50.7,
               "targetTss": 304,
               "weekNumber": 12
             }
@@ -1516,7 +1516,7 @@
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 42195, 11068, 307]
               ],
-              "targetDistanceKm": 8.8,
+              "targetDistanceKm": 51,
               "targetTss": 353,
               "weekNumber": 14
             }
@@ -1833,7 +1833,7 @@
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 3135, 87]
               ],
-              "targetDistanceKm": 9.5,
+              "targetDistanceKm": 19.5,
               "targetTss": 149,
               "weekNumber": 6
             }
@@ -1975,7 +1975,7 @@
                 [6, "easy", null, 2455, 891, 11],
                 [7, "race", null, 5000, 1309, 36]
               ],
-              "targetDistanceKm": 22.5,
+              "targetDistanceKm": 27.5,
               "targetTss": 162,
               "weekNumber": 6
             }

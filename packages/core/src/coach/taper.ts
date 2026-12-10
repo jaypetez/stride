@@ -44,6 +44,7 @@ import {
   rescaleSession,
   resolveRaceDistanceM,
   thresholdFromSession,
+  weekDistanceM,
 } from './planner';
 import { describeSteps, sessionTotals, withSteps } from './steps';
 
@@ -403,7 +404,13 @@ const isRepeat = (s: WorkoutStep): s is Extract<WorkoutStep, { repeat: number }>
 const dist = (s: WorkoutSuggestion) => s.targetDistanceM ?? 0;
 const dur = (s: WorkoutSuggestion) => s.targetDurationSec ?? 0;
 
-/** A week's volume in km: every session's distance, the race excluded. */
+/**
+ * A week's training volume in km: every session's distance, the race excluded.
+ * This is not the week total (`targetDistanceKm`, which counts the race by
+ * {@link weekDistanceM}): it measures the taper's cut ("% below normal"), its
+ * step-down and its minimum cut, where a 42 km race must not read as volume
+ * the taper failed to remove (PLAN-029).
+ */
 export function weekVolumeKm(week: PlanWeek): number {
   return (
     week.days.reduce(
@@ -673,20 +680,14 @@ function balanceAroundFixed(
   });
 }
 
-/** Recompute a week's cached totals from its sessions (the race included, like the planner). */
+/** Recompute a week's cached totals from its sessions; distance by {@link weekDistanceM} (the race counts). */
 function withTotals(week: PlanWeek): PlanWeek {
   let tss = 0;
-  let m = 0;
-  for (const d of week.days) {
-    for (const s of d.sessions) {
-      tss += s.targetTss ?? 0;
-      m += dist(s);
-    }
-  }
+  for (const d of week.days) for (const s of d.sessions) tss += s.targetTss ?? 0;
   return {
     ...week,
     targetTss: Number(tss.toFixed(0)),
-    targetDistanceKm: Number((m / 1000).toFixed(1)),
+    targetDistanceKm: Number((weekDistanceM(week.days) / 1000).toFixed(1)),
   };
 }
 

@@ -321,6 +321,25 @@ export function proposeNextWorkout(
 /** With hard running not recommended in the heat, a hard or long session becomes an easy run this long. */
 export const HEAT_EASY_FALLBACK_MIN = 30;
 
+/**
+ * A week's planned running distance in metres: the one rule every week total
+ * (`PlanWeek.targetDistanceKm`) uses (PLAN-029). Every session's
+ * `targetDistanceM` counts except rest and cross-training; **the race counts**,
+ * because it is a session the athlete runs that week (Daniels logs race-day
+ * running in the week). The builder, the taper, `repairPlan`, re-plans and the
+ * legacy planner all total a week through this, so a week's distance is the
+ * same whether or not a repair has re-totalled it.
+ */
+export function weekDistanceM(days: readonly PlanDay[]): number {
+  let m = 0;
+  for (const d of days) {
+    for (const s of d.sessions) {
+      if (s.type !== 'rest' && s.type !== 'cross_training') m += s.targetDistanceM ?? 0;
+    }
+  }
+  return m;
+}
+
 /** Session types that count as "hard running" for the heat rule: quality work and the long run. */
 export function isHardOrLong(type: WorkoutType): boolean {
   return QUALITY_TYPES.has(type) || type === 'long';
@@ -771,11 +790,7 @@ export function buildPlanSkeleton(params: PlanSkeletonParams): TrainingPlan {
       (sum, d) => sum + d.sessions.reduce((s, x) => s + (x.targetTss ?? 0), 0),
       0,
     );
-    const weekDistanceKm =
-      days.reduce(
-        (sum, d) => sum + d.sessions.reduce((s, x) => s + (x.targetDistanceM ?? 0), 0),
-        0,
-      ) / 1000;
+    const weekDistanceKm = weekDistanceM(days) / 1000;
 
     planWeeks.push({
       weekNumber: w,
@@ -893,11 +908,7 @@ export function materializeProposal(
       (sum, d) => sum + d.sessions.reduce((s, x) => s + (x.targetTss ?? 0), 0),
       0,
     );
-    const weekDistanceKm =
-      days.reduce(
-        (sum, d) => sum + d.sessions.reduce((s, x) => s + (x.targetDistanceM ?? 0), 0),
-        0,
-      ) / 1000;
+    const weekDistanceKm = weekDistanceM(days) / 1000;
 
     planWeeks.push({
       weekNumber: w.weekNumber,
