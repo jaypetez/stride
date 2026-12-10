@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
@@ -190,6 +191,13 @@ const VALUES: Record<string, string> = {
   TAPER_FIXED_SHARE_MAX: pct(taper.TAPER_FIXED_SHARE_MAX),
   LEVEL_BAND_STEP_FRACTION: `${season.LEVEL_BAND_STEP_FRACTION}`,
   MAX_RUNS_PER_WEEK: `${season.MAX_RUNS_PER_WEEK}`,
+  DANIELS_DEFAULT_PEAK_FACTOR: `${danielsPlan.DANIELS_DEFAULT_PEAK_FACTOR}`,
+  DEFAULT_LONGEST_RUN_SHARE: pct(danielsPlan.DEFAULT_LONGEST_RUN_SHARE),
+  DANIELS_BUILDER_RAMP: `${danielsPlan.DANIELS_BUILDER_RAMP}`,
+  BUILDER_MARGIN_M: `${danielsPlan.BUILDER_MARGIN_M} m`,
+  Q_EASY_MIN_FRACTION: pct(danielsPlan.Q_EASY_MIN_FRACTION),
+  LONGEST_SESSION_TIME_SHARE: pct(danielsPlan.LONGEST_SESSION_TIME_SHARE),
+  Q_MAX_WEEK_SHARE: pct(danielsPlan.Q_MAX_WEEK_SHARE),
   MATCH_WINDOW_DAYS: `${matching.MATCH_WINDOW_DAYS} day`,
   COMPLETED_MIN_RATIO: pct(matching.COMPLETED_MIN_RATIO),
   PARTIAL_MIN_RATIO: pct(matching.PARTIAL_MIN_RATIO),
