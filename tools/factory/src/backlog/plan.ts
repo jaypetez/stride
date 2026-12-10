@@ -1070,6 +1070,43 @@ Android collects goal time (\`PlanGeneration.kt:36,120\`), but the planner ignor
       dependsOn: ['PLAN-049'],
     },
 
+    {
+      key: 'PLAN-029',
+      epic: 'PLAN-E3',
+      title: 'Count the race consistently in race-week distance, repaired or not',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'S',
+      type: 'task',
+      agent: true,
+      context: `**Why.** Found during PLAN-028 (#671): a race week's total distance includes the race itself when the plan has been through \`repairPlan\`, and leaves it out otherwise. The same plan can therefore report two different race-week totals, which feeds the week-over-week ramp, the taper's step-down and minimum-cut checks, the season strip's planned km and the caps bars' week share.
+
+**Scope:**
+- Pick one rule (Daniels counts race-day running in the week; the race itself is a session) and apply it everywhere a week total is computed: the builder, \`applyTaper\`, \`repairPlan\`, \`danielsWeekTotals\`, plan-visuals and plan-text.
+- Add a property test: for every generated plan, the race week's total is the same before and after \`repairPlan\` when repair changes nothing else.
+- Regenerate the affected goldens and port the change to Kotlin in the same PR (the planner, taper and replan goldens are read by \`GoldenParityTest\`).`,
+      acceptance: [
+        'One documented rule for counting the race in race-week distance, applied by every week-total computation in core and Kotlin',
+        'Property test: race-week total is invariant under a no-op `repairPlan`',
+        'Regenerated goldens pass `GoldenParityTest` on Android in the same PR',
+        DETERMINISM,
+        GATE,
+      ],
+      testPlan: [
+        '`packages/core/test/daniels-plan.guardrail.test.ts`, `taper.test.ts`',
+        '`android/core/science` GoldenParityTest',
+        GATE,
+      ],
+      files: [
+        'packages/core/src/coach/daniels-plan.ts',
+        'packages/core/src/coach/taper.ts',
+        'packages/core/src/coach/guardrail.ts',
+        'android/core/science/**',
+        'contracts/science-golden/**',
+      ],
+      dependsOn: ['PLAN-028'],
+    },
+
     // ── PLAN-E4 Adaptive plan ────────────────────────────────────────────────
     {
       key: 'PLAN-030',
