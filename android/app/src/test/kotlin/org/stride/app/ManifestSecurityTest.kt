@@ -108,7 +108,9 @@ class ManifestSecurityTest {
         }
         val forbidden = listOf("STORAGE", "MEDIA", "CALENDAR")
         assertTrue(permissions.none { p -> forbidden.any { p.contains(it) } }, "no storage or calendar permission: $permissions")
-        val providers = releaseApplication.getElementsByTagName("provider").let { list -> (0 until list.length).map { list.item(it) as Element } }
+        val providers = releaseApplication.getElementsByTagName("provider").let { list ->
+            (0 until list.length).map { list.item(it) as Element }
+        }
         val files = providers.single { it.androidAttr("authorities") == "org.stride.app.planfiles" }
         assertEquals("androidx.core.content.FileProvider", files.androidAttr("name"))
         assertEquals("false", files.androidAttr("exported"))
