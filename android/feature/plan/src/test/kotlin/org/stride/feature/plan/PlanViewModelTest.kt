@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -18,6 +19,7 @@ import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.validatePlan
@@ -56,11 +58,12 @@ class PlanViewModelTest {
             vm.create()
             val shown = awaitWhere { it.plan != null }
             val plan = assertNotNull(shown.plan)
-            assertTrue(validatePlan(plan, fx.plans.guardrailContext()).valid, "every displayed plan passed validatePlan")
+            assertTrue(validatePlan(plan, assertNotNull(fx.plans.stored.first()).context).valid, "every displayed plan passed validatePlan")
             assertEquals(RaceDistance.HALF, plan.goal.distance)
             assertEquals(6_600.0, plan.goal.goalTimeSec)
             assertEquals("2026-11-02", plan.startDate)
             assertEquals(17, plan.weeks.size, "2 Nov through the race week ending 28 Feb")
+            assertEquals(PlanMethodology.DANIELS, plan.methodology, "PLAN-049: the Daniels builder made it")
             assertTrue(shown.violations.isEmpty())
 
             vm.delete()
@@ -150,7 +153,7 @@ class PlanViewModelTest {
             assertEquals(6, plan.weeks.size)
             assertEquals("2026-11-02", plan.startDate)
             assertTrue(plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }.none { it.type == WorkoutType.RACE })
-            assertTrue(validatePlan(plan, fx.plans.guardrailContext()).valid)
+            assertTrue(validatePlan(plan, assertNotNull(fx.plans.stored.first()).context).valid)
             assertNull(shown.error)
             cancelAndIgnoreRemainingEvents()
         }

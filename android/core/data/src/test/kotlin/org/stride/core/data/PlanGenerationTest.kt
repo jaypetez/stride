@@ -11,11 +11,13 @@ import org.stride.core.data.plan.MIN_PLAN_WEEKS
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.earliestRaceDate
+import org.stride.core.data.plan.generateLegacyPlan
 import org.stride.core.data.plan.generatePlan
 import org.stride.core.data.plan.planStartDate
 import org.stride.core.data.plan.planWeeks
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
@@ -23,6 +25,7 @@ import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.validatePlan
 
 class PlanGenerationTest {
@@ -59,7 +62,9 @@ class PlanGenerationTest {
                     val request = PlanRequest(distance, race, goalTimeSec = null)
                     when (val result = generatePlan(request, AthleteProfile(), today, ctx, "p", "2026-11-01T07:00:00Z")) {
                         is PlanResult.Created -> {
-                            assertTrue(validatePlan(result.plan, ctx).valid, "$distance $weeksOut $ctx")
+                            assertTrue(validatePlan(result.plan, result.context).valid, "$distance $weeksOut $ctx")
+                            assertEquals(PlanMethodology.DANIELS, result.plan.methodology)
+                            assertEquals(ctx.seedCtl, result.context.seedCtl)
                             // Sunday races: the plan starts on a Monday (the next one, or later when the race
                             // is more than MAX_PLAN_WEEKS away) and ends on race day.
                             val start = LocalDate.parse(result.plan.startDate)
@@ -136,13 +141,15 @@ class PlanGenerationTest {
             for (seed in seeds) {
                 for (weeks in BUILD_MIN_WEEKS..BUILD_MAX_WEEKS) {
                     val result = generatePlan(PlanRequest.build(weeks), AthleteProfile(), today, ctx, "p", "t", seed)
-                    val plan = assertIs<PlanResult.Created>(result, "$ctx $seed ${weeks}w").plan
+                    val created = assertIs<PlanResult.Created>(result, "$ctx $seed ${weeks}w")
+                    val plan = created.plan
                     assertEquals(PlanKind.BUILD, plan.kind)
                     assertEquals(weeks, plan.weeks.size)
                     assertEquals(planStartDate(today).toString(), plan.startDate)
                     assertTrue(plan.weeks.none { it.phase == PlanPhase.PEAK || it.phase == PlanPhase.TAPER })
                     assertTrue(plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }.none { it.type == WorkoutType.RACE })
-                    assertTrue(validatePlan(plan, ctx).valid)
+                    assertTrue(validatePlan(plan, created.context).valid)
+                    assertEquals(PlanMethodology.DANIELS, plan.methodology)
                 }
             }
         }
@@ -154,6 +161,69 @@ class PlanGenerationTest {
             val result = generatePlan(PlanRequest.build(weeks), AthleteProfile(), today, PlanGuardrailContext(), "p", "t")
             assertIs<PlanResult.Invalid>(result)
         }
+    }
+
+    /** PLAN-049: Android plans come from the Daniels builder, with its phases, library sessions and anchors. */
+    @Test
+    fun racePlansAreDanielsPlansWithPhasesStepsAndAnchors() {
+        val race = today.plusWeeks(12)
+        val profile = AthleteProfile(vdot = 50.0)
+        val created = assertIs<PlanResult.Created>(
+            generatePlan(PlanRequest(RaceDistance.TEN_K, race, goalTimeSec = 2_520.0), profile, today, PlanGuardrailContext(), "p", "t")
+        )
+        val plan = created.plan
+        assertEquals(PlanMethodology.DANIELS, plan.methodology)
+        assertTrue(plan.summary!!.startsWith("A 12-week Daniels 10k plan: phases"))
+        assertTrue(plan.weeks.filter { it.phase != PlanPhase.TAPER }.all { it.danielsPhase != null })
+        val sessions = plan.weeks.flatMap { w -> w.days.flatMap { it.sessions } }
+        assertTrue(sessions.any { it.libraryId != null && it.steps != null }, "quality comes from the workout library")
+        assertTrue(sessions.all { it.vdot == 50.0 && it.thresholdSpeedMps != null })
+        // The goal time sets race-day pace: 10 km in 42:00.
+        val raceSession = plan.weeks.last().days.last().sessions.single()
+        assertEquals(WorkoutType.RACE, raceSession.type)
+        assertEquals(2_520.0, raceSession.targetDurationSec)
+        // The stored context carries the single-run spike baseline the plan was validated with.
+        assertTrue(created.context.recentRuns!!.isNotEmpty())
+        assertTrue(validatePlan(plan, created.context).valid)
+    }
+
+    /** PLAN-049: recent runs set week 1's volume and the spike baseline (PLAN-026 inputs). */
+    @Test
+    fun recentRunsSetTheStartingVolume() {
+        val runs = (0 until 28).map { PlanHistoryRun(today.minusDays(it.toLong()).toString(), 10_000.0, "run") }
+        val created = assertIs<PlanResult.Created>(
+            generatePlan(
+                PlanRequest(RaceDistance.HALF, today.plusWeeks(16)),
+                AthleteProfile(vdot = 48.0),
+                today,
+                PlanGuardrailContext(),
+                "p",
+                "t",
+                runs = runs
+            )
+        )
+        // 70 km a week measured; the first week holds that level (within the builder's caps).
+        val week1 = created.plan.weeks.first().targetDistanceKm!!
+        assertTrue(week1 > 50.0, "week 1 is $week1 km")
+        assertEquals(runs.filter { it.date >= today.minusDays(30).toString() }.size, created.context.recentRuns!!.size)
+        assertTrue(validatePlan(created.plan, created.context).valid)
+    }
+
+    /** The legacy skeleton stays available as the builder's fallback. */
+    @Test
+    fun theLegacySkeletonIsStillAFallback() {
+        val result =
+            generateLegacyPlan(
+                PlanRequest(RaceDistance.TEN_K, today.plusWeeks(10)),
+                AthleteProfile(),
+                today,
+                PlanGuardrailContext(),
+                "p",
+                "t"
+            )
+        val created = assertIs<PlanResult.Created>(result)
+        assertEquals(null, created.plan.methodology)
+        assertTrue(validatePlan(created.plan, created.context).valid)
     }
 
     @Test

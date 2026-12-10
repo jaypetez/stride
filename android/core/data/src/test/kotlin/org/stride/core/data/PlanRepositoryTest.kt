@@ -27,6 +27,7 @@ import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.plan.StoredPlan
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RepeatStep
 import org.stride.core.science.model.SimpleStep
@@ -35,9 +36,8 @@ import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.StepPaceRange
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PLAN_MIN_START_WEEKLY_KM
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.plan.PlanSkeletonParams
-import org.stride.core.science.plan.buildPlanSkeleton
 import org.stride.core.science.plan.sessionTotals
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.plan.withSteps
@@ -69,7 +69,9 @@ class PlanRepositoryTest {
 
         val shown = assertNotNull(repo.plan.first())
         assertEquals(created.plan, shown)
-        assertTrue(validatePlan(shown, ctx).valid)
+        assertTrue(validatePlan(shown, created.context).valid)
+        assertEquals(PlanMethodology.DANIELS, shown.methodology)
+        assertTrue(shown.weeks.any { it.danielsPhase != null }, "Daniels phases survive the store")
         assertEquals(race.toString(), env.prefs.current().profile.raceGoal?.date)
         assertEquals(6000.0, env.prefs.current().profile.raceGoal?.targetTimeSec)
 
@@ -93,21 +95,14 @@ class PlanRepositoryTest {
         assertTrue(seed.runCount >= 3 && seed.weeklyMinutes > 0 && seed.longestRunMin > 0)
         val created = assertIs<PlanResult.Created>(repo.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"))))
         assertEquals(seed, created.seed)
-        val expected = buildPlanSkeleton(
-            PlanSkeletonParams(
-                profile = env.recomputer.resolvedProfile(),
-                goal = created.plan.goal,
-                weeks = created.plan.weeks.size,
-                startDate = created.plan.startDate,
-                planId = created.plan.id,
-                createdAt = created.plan.createdAt,
-                seed = seed
-            )
-        )
-        if (created.repairs.isEmpty()) assertEquals(expected, created.plan)
-        val firstWeekMin = created.plan.weeks.first().days.sumOf { d -> d.sessions.sumOf { (it.targetDurationSec ?: 0.0) / 60 } }
-        assertTrue(firstWeekMin <= maxOf(60.0, seed.weeklyMinutes) * 1.1, "week 1 starts at recent volume: $firstWeekMin vs $seed")
-        assertTrue(validatePlan(created.plan, repo.guardrailContext()).valid)
+        // PLAN-049: a Daniels plan whose inputs come from the same history (PLAN-026): the activities' last 4 weeks set
+        // week 1's km and their last 30 days are the single-run spike baseline it is stored and re-validated with.
+        assertEquals(PlanMethodology.DANIELS, created.plan.methodology)
+        val unseededWeek1 = unseeded.plan.weeks.first().targetDistanceKm!!
+        assertTrue(unseededWeek1 <= PLAN_MIN_START_WEEKLY_KM, "no history starts at the $PLAN_MIN_START_WEEKLY_KM km floor: $unseededWeek1")
+        assertTrue(created.context.recentRuns!!.size > unseeded.context.recentRuns!!.size, "the demo runs are the spike baseline")
+        assertTrue(validatePlan(created.plan, created.context).valid)
+        assertEquals(created.plan, repo.plan.first())
     }
 
     @Test
@@ -143,6 +138,10 @@ class PlanRepositoryTest {
         assertEquals(7, sessions.size)
         assertTrue(sessions.all { it.steps == null && it.vdot == null && it.thresholdSpeedMps == null && it.heat == null })
         assertTrue(sessions.all { it.libraryId == null && it.source == null })
+        // PLAN-049: nor the Daniels fields (methodology, danielsPhase, goal preferences).
+        assertNull(legacy.methodology)
+        assertTrue(legacy.weeks.all { it.danielsPhase == null })
+        assertNull(legacy.goal.preferences)
         val threshold = sessions.single { it.type == WorkoutType.THRESHOLD }
         assertEquals(241.0, threshold.targetPaceSecPerKm)
 

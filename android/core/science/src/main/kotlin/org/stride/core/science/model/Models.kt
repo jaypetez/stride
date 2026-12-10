@@ -107,7 +107,27 @@ data class RaceGoal(
     val customDistanceM: Double? = null,
     val name: String? = null,
     val date: String? = null,
-    val goalTimeSec: Double? = null
+    val goalTimeSec: Double? = null,
+    /** PLAN-021: the athlete's availability; null on older goals (the defaults apply). */
+    val preferences: PlanPreferences? = null
+)
+
+/**
+ * PLAN-021: when the athlete can run. Defaults: 5 run days, the long run on Sunday, kilometres.
+ * Mirrors packages/schemas/src/athlete.ts#PlanPreferences.
+ */
+@Serializable
+data class PlanPreferences(
+    /** Running days per week, 3-7. The week template always keeps one rest day. */
+    val runDaysPerWeek: Int = 5,
+    /** The long-run day, 1 (Monday) - 7 (Sunday). */
+    val longRunDay: Int = 7,
+    /** Preferred days for quality (Q) sessions. */
+    val qualityDays: List<Int>? = null,
+    /** Days the athlete cannot run; always rest. */
+    val unavailableDays: List<Int>? = null,
+    /** Display units for the plan: "km" or "mi". */
+    val units: String = "km"
 )
 
 /** Mirrors packages/schemas/src/metrics.ts#HrZone. */
@@ -304,7 +324,9 @@ data class PlanWeek(
     val targetDistanceKm: Double? = null,
     val days: List<PlanDay>,
     /** PLAN-013: allows Daniels' race-week I-then-T back-to-back Q days in this week (Daniels plans only). */
-    val allowBackToBackQ: Boolean? = null
+    val allowBackToBackQ: Boolean? = null,
+    /** PLAN-020: the Daniels phase of this week; null on legacy plans and marathon 2Q weeks. Last so positional callers keep working. */
+    val danielsPhase: DanielsPhase? = null
 )
 
 /** Mirrors packages/schemas/src/coach.ts#TrainingPlan. */

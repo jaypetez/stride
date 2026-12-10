@@ -294,6 +294,18 @@ enum class PlanMethodology {
     DANIELS
 }
 
+/**
+ * Daniels' season phases (PLAN-020, DRF4 ch. 10): I foundation and injury prevention, II early quality, III transition
+ * quality, IV final quality. Mirrors packages/schemas/src/coach.ts#DanielsPhase.
+ */
+@Serializable
+enum class DanielsPhase {
+    I,
+    II,
+    III,
+    IV
+}
+
 /** Strength of the evidence behind a guardrail rule (PLAN-013). Mirrors packages/schemas/src/coach.ts#EvidenceStrength. */
 @Serializable
 enum class EvidenceStrength {

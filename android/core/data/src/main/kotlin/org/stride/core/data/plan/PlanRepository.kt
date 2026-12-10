@@ -21,14 +21,20 @@ import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
+import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.validatePlan
 
-/** A saved plan plus the guardrail context it was validated against. */
+/**
+ * A saved plan plus the guardrail context it was validated against. Plans stored before the Daniels cutover
+ * (PLAN-049: no `methodology`, `danielsPhase` or `preferences`) still decode: every newer field is optional with a
+ * null default, and the codec ignores unknown keys.
+ */
 @Serializable
 data class StoredPlan(val plan: TrainingPlan, val context: PlanGuardrailContext)
 
@@ -48,11 +54,13 @@ class PlanRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    val plan: Flow<TrainingPlan?> = dataStore.data.map { p ->
+    /** The saved plan with the guardrail context it passed, re-checked on read (null when absent or now invalid). */
+    val stored: Flow<StoredPlan?> = dataStore.data.map { p ->
         p[PLAN]?.let { raw -> runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }.getOrNull() }
             ?.takeIf { validatePlan(it.plan, it.context).valid }
-            ?.plan
     }
+
+    val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
 
     /** Seeds the CTL-ramp guardrail with today's fitness and fatigue (none without history). */
     suspend fun guardrailContext(): PlanGuardrailContext {
@@ -62,30 +70,36 @@ class PlanRepository @Inject constructor(
         return PlanGuardrailContext(seedCtl = latest?.ctl, seedAtl = latest?.atl, experienceLevel = profile.experienceLevel)
     }
 
+    private suspend fun activities(): List<Activity> =
+        holder.db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) }
+
     /** The last 4 weeks of running as of today (MVP-025); null with fewer than 3 runs. */
     suspend fun fitnessSeed(): FitnessSeed? = withContext(dispatcher) {
-        val activities = holder.db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) }
-        fitnessSeed(activities, clock.today().toString())
+        fitnessSeed(activities(), clock.today().toString())
     }
 
     /**
-     * Generates, validates and (when it passes) saves a plan seeded from recent training; a race plan also records
-     * the race goal on the profile (a build plan leaves it alone).
+     * Generates, validates and (when it passes) saves a Daniels plan (PLAN-049) built from recent training; a race
+     * plan also records the race goal on the profile (a build plan leaves it alone). The plan is stored with the
+     * guardrail context it passed (the CTL ramp plus its single-run spike baseline).
      */
     suspend fun create(request: PlanRequest): PlanResult = withContext(dispatcher) {
         val ctx = guardrailContext()
         val now = clock.now()
+        val activities = activities()
+        val today = clock.today()
         val result = generatePlan(
             request = request,
             profile = recomputer.resolvedProfile(),
-            today = clock.today(),
+            today = today,
             ctx = ctx,
             planId = "plan-${now.epochSecond}",
             createdAt = now.toString(),
-            seed = fitnessSeed()
+            seed = fitnessSeed(activities, today.toString()),
+            runs = planHistoryRuns(activities)
         )
         if (result is PlanResult.Created) {
-            save(StoredPlan(result.plan, ctx))
+            save(StoredPlan(result.plan, result.context))
             val raceDate = request.raceDate
             if (request.kind == PlanKind.RACE && raceDate != null) {
                 val profile = prefs.current().profile
