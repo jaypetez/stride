@@ -1,0 +1,152 @@
+package org.stride.feature.plan
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.plan.PlanSkeletonParams
+import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.testing.ScreenshotDefaults
+
+/** PLAN-067: "Add to calendar" shares the plan's `.ics` through a FileProvider, with no new permission. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
+class PlanScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun Context.read(uri: Uri): String =
+        checkNotNull(contentResolver.openInputStream(uri)).use { it.readBytes().toString(Charsets.UTF_8) }
+
+    @Suppress("DEPRECATION") // getParcelableExtra(String) is the only form below API 33
+    private fun Intent.inner(): Intent = assertNotNull(getParcelableExtra(Intent.EXTRA_INTENT))
+
+    @Suppress("DEPRECATION")
+    private fun Intent.stream(): Uri = assertNotNull(getParcelableExtra(Intent.EXTRA_STREAM))
+
+    @Test
+    fun exportSharesTextCalendarThroughTheFileProvider() = runTest {
+        val ics = "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Stride: Zoë’s 10k plan\r\nEND:VCALENDAR\r\n"
+        val chooser = PlanCalendarExporter(context, StandardTestDispatcher(testScheduler)).export(ics, "Add")
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val send = chooser.inner()
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("text/calendar", send.type)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0, "the calendar app gets a read grant")
+        assertTrue(send.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION == 0, "and no write grant")
+        val uri = send.stream()
+        assertEquals("content", uri.scheme)
+        assertEquals("${context.packageName}.planfiles", uri.authority)
+        assertEquals(uri, send.clipData?.getItemAt(0)?.uri)
+        assertEquals(ics, context.read(uri), "the shared file is the exact .ics bytes")
+
+        @Suppress("DEPRECATION")
+        val view = assertNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_INITIAL_INTENTS)).single() as Intent
+        assertEquals(Intent.ACTION_VIEW, view.action)
+        assertEquals("text/calendar", view.type)
+        assertEquals(uri, view.data)
+    }
+
+    @Test
+    fun theExportNeedsNoStorageOrCalendarPermission() {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        val requested = info.requestedPermissions?.toList().orEmpty()
+        val forbidden = listOf("STORAGE", "MEDIA", "CALENDAR")
+        assertTrue(requested.none { p -> forbidden.any { p.contains(it) } }, "no storage or calendar permission: $requested")
+    }
+
+    @Test
+    fun shareCalendarExportsTheShownPlanStampedWithTheClock() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val created = assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))))
+        fx.clock.instant = Instant.parse("2026-11-18T07:00:00Z")
+        val vm = PlanViewModel(fx.plans, fx.prefs, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
+        backgroundScope.launch { vm.uiState.collect {} } // uiState is WhileSubscribed
+        vm.uiState.first { it.plan != null }
+        vm.shareCalendar("Add")
+        val effect = assertIs<PlanEffect.ShareCalendar>(vm.effects.first())
+        val ics = context.read(effect.intent.inner().stream()).replace("\r\n ", "")
+        assertTrue(ics.contains("DTSTAMP:20261118T070000Z"), "DTSTAMP from the injected clock")
+        assertTrue(ics.contains("UID:${created.plan.id}-"), "UIDs keyed by the plan id")
+        assertTrue(ics.contains("Steps:"), "Daniels sessions carry their steps")
+    }
+
+    @Test
+    fun legacyPlansWithoutStepsStillExport() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = PlanViewModel(fx.plans, fx.prefs, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
+        val legacy = buildPlanSkeleton(
+            PlanSkeletonParams(
+                AthleteProfile(thresholdSpeedMps = 3.6),
+                RaceGoal(distance = RaceDistance.TEN_K, date = "2027-01-31"),
+                8,
+                "2026-12-07",
+                "legacy",
+                "2026-11-01T07:00:00Z"
+            )
+        )
+        val ics = vm.calendarIcs(legacy, UnitSystem.IMPERIAL).replace("\r\n ", "")
+        assertTrue(ics.contains("BEGIN:VEVENT") && ics.contains("Pace: ") && !ics.contains("Steps:"), ics.take(400))
+        assertTrue(ics.contains(" mi"), "in the display units")
+    }
+
+    @Test
+    fun addToCalendarActionIsShownWithAPlanAndCallsBack() {
+        val plan = buildPlanSkeleton(
+            PlanSkeletonParams(
+                AthleteProfile(thresholdSpeedMps = 3.6),
+                RaceGoal(distance = RaceDistance.TEN_K, date = "2027-01-31"),
+                8,
+                "2026-12-07",
+                "p",
+                "2026-11-01T07:00:00Z"
+            )
+        )
+        var shared = 0
+        val state = PlanUiState(
+            isLoading = false,
+            today = "2026-12-09",
+            plan = plan,
+            form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
+            earliestRaceDate = LocalDate.parse("2026-12-13")
+        )
+        compose.setContent { StrideTheme { PlanScreen(state, PlanActions(onShareCalendar = { shared++ })) } }
+        compose.onNodeWithContentDescription(context.getString(R.string.plan_add_to_calendar)).performClick()
+        assertEquals(1, shared)
+    }
+}
+

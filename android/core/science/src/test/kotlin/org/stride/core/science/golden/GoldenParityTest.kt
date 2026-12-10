@@ -79,7 +79,9 @@ import org.stride.core.science.plan.LOAD_GUARDRAIL_POLICY
 import org.stride.core.science.plan.LoadGuardrailContext
 import org.stride.core.science.plan.MatchPlanOptions
 import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.PlanHeaderOptions
 import org.stride.core.science.plan.PlanSkeletonParams
+import org.stride.core.science.plan.PlanToIcsOptions
 import org.stride.core.science.plan.PlannedSession
 import org.stride.core.science.plan.ProgressOptions
 import org.stride.core.science.plan.RaceDistanceOrMetres
@@ -109,9 +111,11 @@ import org.stride.core.science.plan.danielsToPlanPhase
 import org.stride.core.science.plan.danielsVolumeCaps
 import org.stride.core.science.plan.danielsWorkout
 import org.stride.core.science.plan.danielsWorkoutOffered
+import org.stride.core.science.plan.describeIcsSession
 import org.stride.core.science.plan.describeSteps
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.flattenSteps
+import org.stride.core.science.plan.glyphText
 import org.stride.core.science.plan.goalRaceSession
 import org.stride.core.science.plan.intensityLevelOf
 import org.stride.core.science.plan.marathon2QWeek
@@ -124,7 +128,9 @@ import org.stride.core.science.plan.matchPlan
 import org.stride.core.science.plan.mileageStepKm
 import org.stride.core.science.plan.phaseIICapKm
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.plan.planHeaderPlate
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.planToIcs
 import org.stride.core.science.plan.plannedIntensityLevel
 import org.stride.core.science.plan.progressWeeklyKm
 import org.stride.core.science.plan.qualityCountForRunDays
@@ -136,11 +142,16 @@ import org.stride.core.science.plan.replanWeekStart
 import org.stride.core.science.plan.seasonSkeleton
 import org.stride.core.science.plan.sessionCapFindings
 import org.stride.core.science.plan.sessionHardZone
+import org.stride.core.science.plan.sessionPaceText
+import org.stride.core.science.plan.sessionStepLines
+import org.stride.core.science.plan.sessionSummaryText
 import org.stride.core.science.plan.sessionTotals
 import org.stride.core.science.plan.sessionWorkVolume
+import org.stride.core.science.plan.shortDayLabel
 import org.stride.core.science.plan.singleRunLimitM
 import org.stride.core.science.plan.singleRunSpikes
 import org.stride.core.science.plan.stridesDue
+import org.stride.core.science.plan.stripBar
 import org.stride.core.science.plan.structuredSessionTss
 import org.stride.core.science.plan.summarizeProgress
 import org.stride.core.science.plan.taperDistanceClass
@@ -791,6 +802,26 @@ class GoldenParityTest {
     }
 
     @Test
+    fun planTextGolden() {
+        runGoldenFile(
+            "plan-text.json",
+            mapOf(
+                "sessionStepLines" runs { c -> encode(sessionStepLines(c.arg<List<WorkoutStep>>("steps"), c.arg<Units>("units"))) },
+                "sessionPaceText" runs { c -> encode(sessionPaceText(c.arg<WorkoutSuggestion>("session"), c.arg<Units>("units"))) },
+                "sessionSummaryText" runs { c -> encode(sessionSummaryText(c.arg<WorkoutSuggestion>("session"), c.arg<Units>("units"))) },
+                "glyphText" runs { c -> encode(glyphText(c.arg<List<WorkoutStep>>("steps"), c.arg("cols"))) },
+                "stripBar" runs { c -> encode(stripBar(c.d("km"), c.d("maxKm"))) },
+                "shortDayLabel" runs { c -> encode(shortDayLabel(c.arg<String>("dateKey"))) },
+                "planHeaderPlate" runs { c -> encode(planHeaderPlate(c.arg<TrainingPlan>("plan"), c.arg<PlanHeaderOptions>("opts"))) },
+                "describeIcsSession" runs { c ->
+                    encode(describeIcsSession(c.arg<WorkoutSuggestion>("session"), c.arg<PlanWeek>("week"), c.arg<Units>("units")))
+                },
+                "planToIcs" runs { c -> encode(planToIcs(c.arg<TrainingPlan>("plan"), c.arg<PlanToIcsOptions>("opts"))) }
+            )
+        )
+    }
+
+    @Test
     fun replanGolden() {
         runGoldenFile(
             "replan.json",
@@ -812,6 +843,19 @@ class GoldenParityTest {
                 }
             )
         )
+    }
+
+    /** The VCALENDAR golden is exact bytes: CRLF only, every line at most 75 UTF-8 octets, valid UTF-8 after unfolding. */
+    @Test
+    fun planToIcsIsExactBytes() {
+        val cases = loadGolden("plan-text.json").filter { it.fn == "planToIcs" }
+        assertTrue(cases.size >= 2)
+        for (c in cases) {
+            val actual = planToIcs(c.arg<TrainingPlan>("plan"), c.arg<PlanToIcsOptions>("opts"))
+            assertEquals(c.output.jsonPrimitive.content, actual, c.name)
+            assertTrue(actual.endsWith("\r\n") && !actual.replace("\r\n", "").contains('\n'), "${c.name}: CRLF line endings")
+            actual.split("\r\n").forEach { line -> assertTrue(line.toByteArray(Charsets.UTF_8).size <= 75, "${c.name}: folded: $line") }
+        }
     }
 
     @Test

@@ -2,6 +2,9 @@
 <resources>
     <string name="plan_title">Training plan</string>
     <string name="plan_delete">Delete plan</string>
+    <string name="plan_add_to_calendar">Add to calendar</string>
+    <string name="plan_calendar_chooser">Add the plan to your calendar</string>
+    <string name="plan_calendar_error">Couldn\'t export the plan to your calendar.</string>
     <string name="plan_delete_title">Delete plan?</string>
     <string name="plan_delete_text">Your race goal stays on your profile; you can create a new plan any time.</string>
     <string name="plan_delete_confirm">Delete</string>

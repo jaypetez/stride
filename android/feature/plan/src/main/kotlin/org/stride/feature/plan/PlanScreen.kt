@@ -1,5 +1,7 @@
 package org.stride.feature.plan
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,11 +44,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,6 +75,8 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.icon.StrideIcon
+import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
@@ -88,6 +94,24 @@ import org.stride.core.ui.listContentPadding
 @Composable
 fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val chooserTitle = stringResource(R.string.plan_calendar_chooser)
+    val exportError by rememberUpdatedState(stringResource(R.string.plan_calendar_error))
+    LaunchedEffect(viewModel, context) {
+        viewModel.effects.collect { effect ->
+            val failed = when (effect) {
+                is PlanEffect.ShareCalendar -> try {
+                    context.startActivity(effect.intent)
+                    false
+                } catch (_: ActivityNotFoundException) {
+                    true
+                }
+
+                PlanEffect.CalendarExportFailed -> true
+            }
+            if (failed) Toast.makeText(context, exportError, Toast.LENGTH_LONG).show()
+        }
+    }
     PlanScreen(
         state = state,
         actions = PlanActions(
@@ -100,7 +124,8 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
             onLongRunDay = viewModel::setLongRunDay,
             onCreate = viewModel::create,
             onDelete = viewModel::delete,
-            onRetry = viewModel::retry
+            onRetry = viewModel::retry,
+            onShareCalendar = { viewModel.shareCalendar(chooserTitle) }
         ),
         modifier = modifier
     )
@@ -117,7 +142,9 @@ data class PlanActions(
     val onLongRunDay: (Int) -> Unit = {},
     val onCreate: () -> Unit = {},
     val onDelete: () -> Unit = {},
-    val onRetry: () -> Unit = {}
+    val onRetry: () -> Unit = {},
+    /** PLAN-067: share the plan as an `.ics` file. */
+    val onShareCalendar: () -> Unit = {}
 )
 
 /** Plan tab (MVP-018): a race-goal form, or the saved plan week by week with today highlighted. */
@@ -132,6 +159,12 @@ fun PlanScreen(state: PlanUiState, actions: PlanActions, modifier: Modifier = Mo
                     title = stringResource(R.string.plan_title),
                     actions = {
                         if (state.plan != null) {
+                            IconButton(onClick = actions.onShareCalendar) {
+                                Icon(
+                                    imageVector = StrideIcon.Calendar.vector,
+                                    contentDescription = stringResource(R.string.plan_add_to_calendar)
+                                )
+                            }
                             IconButton(onClick = { confirmDelete = true }) {
                                 Icon(imageVector = Icons.Outlined.Delete, contentDescription = stringResource(R.string.plan_delete))
                             }
