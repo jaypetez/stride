@@ -5,6 +5,8 @@ import app.cash.turbine.test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -16,12 +18,17 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.validatePlan
@@ -42,7 +49,8 @@ class PlanViewModelTest {
         return item
     }
 
-    private fun DemoDataFixture.viewModel() = PlanViewModel(plans, planProgress, prefs, clock, PlanCalendarExporter(context, dispatcher))
+    private fun DemoDataFixture.viewModel() =
+        PlanViewModel(plans, planProgress, prefs, clock, PlanCalendarExporter(context, dispatcher), planAdaptation())
 
     @Test
     fun createShowsAPlanThatPassedTheGuardrailsThenDeleteReturnsToTheForm() = runTest {
@@ -88,12 +96,93 @@ class PlanViewModelTest {
         }
     }
 
+    /** PLAN-064: mark done / skipped / unlink go through PlanProgressRepository and show as the session's status. */
+    @Test
+    fun markingASessionPersistsAndShowsItsStatus() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val day = plan.weeks[2].days.first { d -> d.sessions.any { it.type != WorkoutType.REST } }
+        val index = day.sessions.indexOfFirst { it.type != WorkoutType.REST }
+        val key = "${day.date}.$index"
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.plan != null }
+            vm.mark(key, PlanProgressAction.DONE)
+            val done = awaitWhere { sessionStatus(it.progress, day.date, index) == SessionStatus.COMPLETED }
+            assertEquals(PlanSessionStatus.COMPLETED, done.progress?.entries?.single { it.key == key }?.status)
+            // It survives a sync: the override beats the matcher.
+            fx.planProgress.refresh()
+            vm.mark(key, PlanProgressAction.SKIPPED)
+            awaitWhere { sessionStatus(it.progress, day.date, index) == SessionStatus.SKIPPED }
+            vm.mark(key, PlanProgressAction.UNLINK)
+            awaitWhere { sessionStatus(it.progress, day.date, index) != SessionStatus.SKIPPED }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(fx.planProgress.progress.first()?.overrides.orEmpty().any { it.key == key && it.action == PlanProgressAction.UNLINK })
+    }
+
+    /** PLAN-064: "Re-plan now" saves a revision, the banner offers Undo, and Undo restores the plan. */
+    @Test
+    fun replanNowThenUndo() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.plan != null }
+            vm.replanNow()
+            val replanned = awaitWhere { it.adaptation?.canUndo == true && !it.replanning }
+            assertEquals(2, replanned.plan?.revision)
+            assertEquals(AdaptationKind.MANUAL, replanned.adaptation?.lastChange?.kind)
+            vm.undo()
+            val restored = awaitWhere { it.adaptation?.canUndo == false && !it.replanning }
+            assertEquals(plan, restored.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.effects.test {
+            assertIs<PlanEffect.Replanned>(awaitItem())
+            assertEquals(PlanEffect.Undone, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** PLAN-064: the illness check-in; a cardiac red flag shows only the safety message and saves nothing. */
+    @Test
+    fun checkInDrivesTheIllnessRulesAndCardiacHalts() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
+        fx.clock.instant = java.time.Instant.parse("2026-11-18T07:00:00Z")
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitWhere { it.plan != null }
+            vm.setCheckInOpen(true)
+            assertTrue(awaitWhere { it.checkIn.open }.checkIn.outcome == null)
+            vm.checkIn(CheckInSymptom.SYSTEMIC)
+            val ill = assertNotNull(awaitWhere { it.checkIn.outcome != null }.checkIn.outcome)
+            assertFalse(ill.halted)
+            assertTrue(ill.changes.isNotEmpty(), "fever rests the coming days")
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            val stop = assertNotNull(awaitWhere { it.checkIn.outcome?.halted == true }.checkIn.outcome)
+            assertTrue(stop.today.isEmpty() && stop.changes.isEmpty(), "no plan once halted")
+            assertTrue(stop.reasons.any { it.contains("clinician") })
+            vm.setCheckInOpen(false)
+            assertNull(awaitWhere { !it.checkIn.open }.checkIn.outcome, "closing forgets the answer")
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(plan, fx.plans.current()?.plan, "a check-in is never saved")
+    }
+
     /** AUD-032: a read error is the error state, and "Try again" reloads. */
     @Test
     fun loadErrorShowsErrorStateAndRetryRecovers() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         val (flaky, _) = fx.flakyPrefs(failures = 2)
-        val vm = PlanViewModel(fx.plans, fx.planProgress, flaky, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
+        val vm =
+            PlanViewModel(fx.plans, fx.planProgress, flaky, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher), fx.planAdaptation())
         vm.uiState.test {
             awaitWhere { it.loadFailed }
             vm.retry()

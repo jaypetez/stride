@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +33,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +58,8 @@ import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
@@ -59,6 +67,8 @@ import org.stride.core.science.plan.CapStatus
 import org.stride.core.science.plan.PaceLadder
 import org.stride.core.science.plan.SeasonStrip
 import org.stride.core.science.plan.WorkoutGlyph
+import org.stride.core.science.plan.sessionKey as progressKey
+import org.stride.core.science.util.DateKeys
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 
@@ -74,7 +84,13 @@ private fun zoneColor(zoneIndex: Int?): Color = zoneIndex?.let { StrideTheme.col
 
 /** The season strip card: planned vs completed km per week over the Daniels phase bands, with a key. */
 @Composable
-internal fun SeasonStripCard(strip: SeasonStrip, summary: String, onWhy: (MethodsAnchor) -> Unit, modifier: Modifier = Modifier) {
+internal fun SeasonStripCard(
+    strip: SeasonStrip,
+    summary: String,
+    onWhy: (MethodsAnchor) -> Unit,
+    modifier: Modifier = Modifier,
+    checkpoints: List<StripCheckpoint> = emptyList()
+) {
     val columns = strip.weeks.map { w -> StripColumn("${w.weekNumber}", w.plannedKm, w.completedKm, w.qualityLetters.map { it.name }) }
     val bands = strip.bands.map { b ->
         StripBand(
@@ -84,18 +100,24 @@ internal fun SeasonStripCard(strip: SeasonStrip, summary: String, onWhy: (Method
         )
     }
     val units = LocalUnitSystem.current
+    // PLAN-064: each checkpoint is a tick on the strip and a sentence in its TalkBack description.
+    val checkpointText = checkpoints.map {
+        stringResource(R.string.plan_strip_checkpoint, it.weekNumber, Format.number(it.from, 1), Format.number(it.to, 1))
+    }
+    val description = (listOf(stringResource(R.string.plan_strip_description, summary)) + checkpointText).joinToString(" ")
     StrideCard(modifier = modifier, title = stringResource(R.string.plan_strip_title)) {
         SeasonStripChart(
             columns = columns,
             bands = bands,
             maxValue = strip.maxKm,
-            contentDescription = stringResource(R.string.plan_strip_description, summary),
+            contentDescription = description,
             todayIndex = strip.todayWeek?.let { t -> strip.weeks.indexOfFirst { it.weekNumber == t } },
             raceIndex = strip.raceWeek?.let { r -> strip.weeks.indexOfFirst { it.weekNumber == r } },
             todayLabel = stringResource(R.string.plan_today),
-            raceLabel = stringResource(R.string.plan_strip_race)
+            raceLabel = stringResource(R.string.plan_strip_race),
+            checkpoints = checkpoints.map { it.column }
         )
-        StripKey(units = Format.distanceUnit(units))
+        StripKey(units = Format.distanceUnit(units), checkpoints = checkpoints.isNotEmpty())
         WhyLink(stringResource(R.string.plan_why_season)) { onWhy(MethodsAnchor.SEASON) }
     }
 }
@@ -108,7 +130,7 @@ internal fun WhyLink(text: String, modifier: Modifier = Modifier, onClick: () ->
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StripKey(units: String, modifier: Modifier = Modifier) {
+private fun StripKey(units: String, modifier: Modifier = Modifier, checkpoints: Boolean = false) {
     val colors = StrideTheme.colors
     FlowRow(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { },
@@ -122,6 +144,7 @@ private fun StripKey(units: String, modifier: Modifier = Modifier) {
             Box(Modifier.size(12.dp).background(colors.form))
         }
         KeyItem(text = stringResource(R.string.plan_strip_key_letters)) {}
+        if (checkpoints) CheckpointKey()
     }
 }
 
@@ -266,7 +289,10 @@ internal fun WeekHeader(week: PlanWeek, isCurrent: Boolean, isRaceWeek: Boolean,
     }
 }
 
-/** One day of the agenda: weekday and date (with the leaned today marker), then each session's lane. */
+/**
+ * One day of the agenda: weekday and date (with the leaned today marker), then each session's lane with its status
+ * (PLAN-064) from [progress] and, when [onMark] is set, its actions (mark done / skipped / unlink).
+ */
 @Composable
 internal fun DayLane(
     weekNumber: Int,
@@ -274,7 +300,9 @@ internal fun DayLane(
     isToday: Boolean,
     visuals: PlanVisualState?,
     modifier: Modifier = Modifier,
-    onWhy: (MethodsAnchor) -> Unit = {}
+    onWhy: (MethodsAnchor) -> Unit = {},
+    progress: PlanProgress? = null,
+    onMark: ((String, PlanProgressAction) -> Unit)? = null
 ) {
     val date = day.date?.let { LocalDate.parse(it) }
     val background = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
@@ -312,7 +340,19 @@ internal fun DayLane(
                 if (s.type == WorkoutType.REST) {
                     RestText()
                 } else {
-                    SessionLane(s, visuals?.sessions?.get(sessionKey(weekNumber, day.day, index)), onWhy)
+                    val sessionDate = (s.date ?: day.date)?.let(DateKeys::toDateKey)
+                    SessionLane(
+                        s,
+                        visuals?.sessions?.get(sessionKey(weekNumber, day.day, index)),
+                        onWhy,
+                        status = sessionStatus(progress, sessionDate, index),
+                        onMark = if (onMark != null && sessionDate != null) {
+                            { action -> onMark(progressKey(sessionDate, index), action) }
+                        } else {
+                            null
+                        },
+                        date = sessionDate
+                    )
                 }
             }
         }
@@ -330,9 +370,19 @@ private fun RestText() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SessionLane(s: WorkoutSuggestion, visual: SessionVisual?, onWhy: (MethodsAnchor) -> Unit) {
+@Suppress("LongParameterList") // the lane's facts and its actions
+private fun SessionLane(
+    s: WorkoutSuggestion,
+    visual: SessionVisual?,
+    onWhy: (MethodsAnchor) -> Unit,
+    status: SessionStatus,
+    onMark: ((PlanProgressAction) -> Unit)?,
+    date: String?
+) {
     val units = LocalUnitSystem.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    var menu by remember { mutableStateOf(false) }
+    val longPress = if (onMark != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) } else Modifier
+    Column(modifier = longPress, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             visual?.glyph?.let { WorkoutGlyphView(it) }
             visual?.quality?.let { q -> ZoneLetter(q.name, zoneColor(q.zone.zoneIndex)) }
@@ -342,7 +392,11 @@ private fun SessionLane(s: WorkoutSuggestion, visual: SessionVisual?, onWhy: (Me
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
+            if (onMark != null && date != null) {
+                SessionActions(s.title, date, status, expanded = menu, onExpanded = { menu = it }, onMark = onMark)
+            }
         }
+        StatusMark(status)
         val details = listOfNotNull(
             s.targetDurationSec?.let { Format.durationShort(it) },
             s.targetDistanceM?.let { Format.distanceWithUnit(it, units, 1) }

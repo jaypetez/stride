@@ -86,6 +86,32 @@ class TodayScreenshotTest {
     @Test
     fun demoRtl() = snap("demo", demoState(), ScreenshotVariant.RTL)
 
+    /** PLAN-064: low readiness moved today's threshold session; the plan card says where to and why. */
+    private fun deferredState() = demoState(elevatedRestingHr = true).copy(
+        hasPlan = true,
+        planToday = PlanTodayUi(
+            date = "2026-11-01",
+            sessions = listOf("Easy run (30 min)"),
+            planned = listOf("Threshold 3 × 8 min"),
+            deferredTitle = "Threshold 3 × 8 min",
+            deferredTo = "2026-11-03",
+            reasons = listOf("Low readiness on 2026-11-01: Threshold 3 × 8 min moved to 2026-11-03 (deferral 1 of 2)."),
+            halted = false
+        )
+    )
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun planDeferred() = snap("plan_deferred", deferredState())
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun planDeferredFont200() = snap("plan_deferred", deferredState(), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun planDeferredRtl() = snap("plan_deferred", deferredState(), ScreenshotVariant.RTL)
+
     @Test
     fun empty() = snap("empty", TodayUiState(isLoading = false, sync = SyncProgress.Failed(SyncFailure.KEY_MISSING)))
 }

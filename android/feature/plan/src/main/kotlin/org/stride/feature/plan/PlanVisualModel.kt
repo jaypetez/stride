@@ -2,6 +2,8 @@ package org.stride.feature.plan
 
 import androidx.compose.runtime.Immutable
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutType
@@ -24,6 +26,7 @@ import org.stride.core.science.plan.seasonStrip
 import org.stride.core.science.plan.sessionPaces
 import org.stride.core.science.plan.weekIntensityVsCaps
 import org.stride.core.science.plan.workoutGlyph
+import org.stride.core.science.util.DateKeys
 
 /** What one session's lane shows: its glyph, Daniels steps text, pace ranges and quality letter (PLAN-050). */
 @Immutable
@@ -59,8 +62,41 @@ data class PlanVisualState(
     /** Keyed by [sessionKey]. */
     val sessions: Map<String, SessionVisual>,
     /** No week carries a Daniels phase (a plan saved by the legacy planner). */
-    val legacy: Boolean
+    val legacy: Boolean,
+    /** PLAN-064: the plan's VDOT checkpoints, as ticks on the season strip. */
+    val checkpoints: List<StripCheckpoint> = emptyList()
 )
+
+/** A VDOT checkpoint on the season strip (PLAN-064): its column, week and the VDOT change. */
+@Immutable
+data class StripCheckpoint(val column: Int, val weekNumber: Int, val from: Double, val to: Double)
+
+/** A session's progress as its day row shows it (PLAN-064): the matcher's (or the athlete's) status, else pending. */
+enum class SessionStatus { COMPLETED, PARTIAL, MISSED, SKIPPED, PENDING }
+
+/** The status of the session at [index] on [date] (a plan day's date) in [progress]; pending without an entry. */
+fun sessionStatus(progress: PlanProgress?, date: String?, index: Int): SessionStatus {
+    if (date == null) return SessionStatus.PENDING
+    val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index } ?: return SessionStatus.PENDING
+    return when (entry.status) {
+        PlanSessionStatus.COMPLETED -> SessionStatus.COMPLETED
+        PlanSessionStatus.PARTIAL -> SessionStatus.PARTIAL
+        PlanSessionStatus.MISSED -> SessionStatus.MISSED
+        PlanSessionStatus.SKIPPED -> SessionStatus.SKIPPED
+    }
+}
+
+/** The plan's checkpoints placed on [strip]'s columns (the week holding each one's date), oldest first. */
+internal fun stripCheckpoints(plan: TrainingPlan, strip: SeasonStrip): List<StripCheckpoint> {
+    val start = DateKeys.toDateKey(plan.startDate)
+    return plan.checkpoints.orEmpty().sortedBy { it.date }.mapNotNull { cp ->
+        val week = Math.floorDiv(DateKeys.daysBetween(start, DateKeys.toDateKey(cp.date)), DAYS_PER_WEEK) + 1
+        val column = strip.weeks.indexOfFirst { it.weekNumber == week }
+        if (column < 0) null else StripCheckpoint(column, week, cp.from, cp.to)
+    }
+}
+
+private const val DAYS_PER_WEEK = 7
 
 /** The key of a session in [PlanVisualState.sessions]. */
 fun sessionKey(weekNumber: Int, day: Int, index: Int) = "$weekNumber.$day.$index"
@@ -107,6 +143,7 @@ fun planVisuals(plan: TrainingPlan, today: String, units: UnitSystem, progress: 
         focusWeek = focusWeek,
         focusCaps = focusCaps,
         sessions = sessions,
-        legacy = plan.weeks.none { it.danielsPhase != null }
+        legacy = plan.weeks.none { it.danielsPhase != null },
+        checkpoints = stripCheckpoints(plan, strip)
     )
 }

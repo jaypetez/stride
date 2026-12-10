@@ -1,6 +1,7 @@
 package org.stride.feature.plan
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,10 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -68,6 +73,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.TextStyle
+import kotlinx.coroutines.launch
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
@@ -79,10 +85,13 @@ import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanMethodology
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
@@ -91,6 +100,7 @@ import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.listContentPadding
 
@@ -100,19 +110,21 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
     val context = LocalContext.current
     val chooserTitle = stringResource(R.string.plan_calendar_chooser)
     val exportError by rememberUpdatedState(stringResource(R.string.plan_calendar_error))
+    val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(viewModel, context) {
         viewModel.effects.collect { effect ->
-            val failed = when (effect) {
+            when (effect) {
                 is PlanEffect.ShareCalendar -> try {
                     context.startActivity(effect.intent)
-                    false
                 } catch (_: ActivityNotFoundException) {
-                    true
+                    Toast.makeText(context, exportError, Toast.LENGTH_LONG).show()
                 }
 
-                PlanEffect.CalendarExportFailed -> true
+                PlanEffect.CalendarExportFailed -> Toast.makeText(context, exportError, Toast.LENGTH_LONG).show()
+
+                // PLAN-064: launched apart so a long snackbar never holds up the next effect.
+                else -> launch { showAdaptEffect(effect, snackbar, context, onUndo = viewModel::undo) }
             }
-            if (failed) Toast.makeText(context, exportError, Toast.LENGTH_LONG).show()
         }
     }
     val navigator = LocalNavigator.current
@@ -130,10 +142,37 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
             onDelete = viewModel::delete,
             onRetry = viewModel::retry,
             onShareCalendar = { viewModel.shareCalendar(chooserTitle) },
-            onWhy = { anchor -> navigator.navigate(MethodsRoute(anchor.id)) }
+            onWhy = { anchor -> navigator.navigate(MethodsRoute(anchor.id)) },
+            onMark = viewModel::mark,
+            onReplan = viewModel::replanNow,
+            onUndo = viewModel::undo,
+            onCheckInOpen = viewModel::setCheckInOpen,
+            onCheckIn = viewModel::checkIn
         ),
-        modifier = modifier
+        modifier = modifier,
+        snackbarHostState = snackbar
     )
+}
+
+/** The snackbar for an adaptation effect (PLAN-064); "Re-plan now" offers Undo for as long as the snackbar shows. */
+private suspend fun showAdaptEffect(effect: PlanEffect, snackbar: SnackbarHostState, context: Context, onUndo: () -> Unit) {
+    when (effect) {
+        is PlanEffect.Replanned -> {
+            val message = effect.from?.let { context.getString(R.string.plan_replanned_from, Format.day(it)) }
+                ?: context.getString(R.string.plan_replanned)
+            val undo = context.getString(R.string.plan_undo)
+            val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onUndo()
+        }
+
+        is PlanEffect.ReplanRefused -> snackbar.showSnackbar(effect.message.resolve(context))
+
+        PlanEffect.Undone -> snackbar.showSnackbar(context.getString(R.string.plan_undone))
+
+        PlanEffect.MarkFailed -> snackbar.showSnackbar(context.getString(R.string.plan_mark_failed))
+
+        is PlanEffect.ShareCalendar, PlanEffect.CalendarExportFailed -> Unit
+    }
 }
 
 /** Callbacks of the plan screen, bundled to keep signatures short. */
@@ -151,16 +190,32 @@ data class PlanActions(
     /** PLAN-067: share the plan as an `.ics` file. */
     val onShareCalendar: () -> Unit = {},
     /** "Why this pace?" and friends (PLAN-066): open the bundled methods page at an anchor. */
-    val onWhy: (MethodsAnchor) -> Unit = {}
+    val onWhy: (MethodsAnchor) -> Unit = {},
+    /** PLAN-064: mark session `<date>.<index>` done, skipped or unlinked. */
+    val onMark: (String, PlanProgressAction) -> Unit = { _, _ -> },
+    /** PLAN-064: "Re-plan now". */
+    val onReplan: () -> Unit = {},
+    /** PLAN-064: restore the previous revision. */
+    val onUndo: () -> Unit = {},
+    /** PLAN-064: open or close the illness check-in. */
+    val onCheckInOpen: (Boolean) -> Unit = {},
+    /** PLAN-064: run the illness check-in for an answer. */
+    val onCheckIn: (CheckInSymptom) -> Unit = {}
 )
 
 /** Plan tab (MVP-018): a race-goal form, or the saved plan week by week with today highlighted. */
 @Composable
-fun PlanScreen(state: PlanUiState, actions: PlanActions, modifier: Modifier = Modifier) {
+fun PlanScreen(
+    state: PlanUiState,
+    actions: PlanActions,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
             modifier = modifier,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 StrideTopAppBar(
                     title = stringResource(R.string.plan_title),
@@ -196,11 +251,12 @@ fun PlanScreen(state: PlanUiState, actions: PlanActions, modifier: Modifier = Mo
                 else -> PlanContent(
                     plan,
                     state,
+                    actions = actions,
                     onDelete = { confirmDelete = true },
-                    onWhy = actions.onWhy,
                     modifier = Modifier.padding(padding)
                 )
             }
+            CheckInSheet(state = state.checkIn, onCheckIn = actions.onCheckIn, onDismiss = { actions.onCheckInOpen(false) })
             if (confirmDelete) {
                 AlertDialog(
                     onDismissRequest = { confirmDelete = false },
@@ -446,20 +502,39 @@ private fun ViolationsCard(violations: List<GuardrailViolation>, modifier: Modif
 private fun PlanContent(
     plan: TrainingPlan,
     state: PlanUiState,
+    actions: PlanActions,
     onDelete: () -> Unit,
-    onWhy: (MethodsAnchor) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
     val units = state.units
     val progress = state.progress
+    val onWhy = actions.onWhy
     val visuals = remember(plan, state.today, units, progress) { planVisuals(plan, state.today, units, progress?.stripEntries()) }
     val raceWeek = visuals.strip.raceWeek
-    // Item indices: header, the overview cards, then per week its sticky header and one item per day.
-    val overview = listOfNotNull("strip", visuals.focusCaps?.let { "caps" }, visuals.ladder?.let { "ladder" })
+    val current = state.currentWeekIndex
+    // PLAN-064: the re-plan banner opens the current week, under its header (or sits under the plan header when no
+    // week is current).
+    val banner: @Composable () -> Unit = {
+        AdaptationBanner(
+            state = state.adaptation,
+            canReplan = plan.methodology == PlanMethodology.DANIELS,
+            replanning = state.replanning,
+            actions = AdaptActions(onReplan = actions.onReplan, onUndo = actions.onUndo, onCheckIn = { actions.onCheckInOpen(true) }),
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+    }
+    // Item indices: header, the overview cards, then per week its sticky header and one item per day; with a current
+    // week the banner follows its header (the item the list scrolls to).
+    val overview = listOfNotNull(
+        "adapt".takeIf { current == null },
+        "strip",
+        visuals.focusCaps?.let { "caps" },
+        visuals.ladder?.let { "ladder" }
+    )
     val weekStart = plan.weeks.runningFold(1 + overview.size) { at, w -> at + 1 + w.days.size }
-    LaunchedEffect(plan.id, state.currentWeekIndex) {
-        state.currentWeekIndex?.let { listState.scrollToItem(weekStart[it]) }
+    LaunchedEffect(plan.id, current) {
+        current?.let { listState.scrollToItem(weekStart[it]) }
     }
     LazyColumn(
         state = listState,
@@ -468,15 +543,27 @@ private fun PlanContent(
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item(key = "header") { PlanHeader(plan, state.repairs, visuals.summary, Modifier.padding(bottom = 12.dp)) }
-        item(key = "strip") { SeasonStripCard(visuals.strip, visuals.summary, onWhy, Modifier.padding(bottom = 12.dp)) }
+        if (current == null) item(key = "adapt") { banner() }
+        item(key = "strip") {
+            SeasonStripCard(visuals.strip, visuals.summary, onWhy, Modifier.padding(bottom = 12.dp), checkpoints = visuals.checkpoints)
+        }
         visuals.focusCaps?.let { caps -> item(key = "caps") { CapsCard(caps, onWhy, Modifier.padding(bottom = 12.dp)) } }
         visuals.ladder?.let { ladder -> item(key = "ladder") { PaceLadderCard(ladder, onWhy, Modifier.padding(bottom = 12.dp)) } }
         plan.weeks.forEachIndexed { index, week ->
             stickyHeader(key = "week-${week.weekNumber}") {
                 WeekHeader(week, isCurrent = index == state.currentWeekIndex, isRaceWeek = week.weekNumber == raceWeek)
             }
+            if (index == current) item(key = "adapt") { banner() }
             items(week.days, key = { d -> "day-${week.weekNumber}-${d.day}" }) { day ->
-                DayLane(week.weekNumber, day, isToday = day.date == state.today, visuals = visuals, onWhy = onWhy)
+                DayLane(
+                    week.weekNumber,
+                    day,
+                    isToday = day.date == state.today,
+                    visuals = visuals,
+                    onWhy = onWhy,
+                    progress = progress,
+                    onMark = actions.onMark
+                )
             }
         }
         item(key = "delete") {

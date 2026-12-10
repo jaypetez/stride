@@ -22,14 +22,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
+import java.time.format.TextStyle
 import org.stride.core.data.insights.VolumeDelta
 import org.stride.core.data.insights.WeeklyVolume
 import org.stride.core.data.sync.SyncProgress
@@ -40,12 +44,14 @@ import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.StatTile
 import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.theme.MetricTextStyle
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.ActivityWithMetrics
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
@@ -58,6 +64,7 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.color
 import org.stride.core.ui.descriptionRes
 import org.stride.core.ui.labelRes
@@ -72,7 +79,9 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
         onRefresh = viewModel::refresh,
         onOpenActivity = { navigator.navigate(ActivityDetailRoute(it)) },
         onRetry = viewModel::retry,
-        modifier = modifier
+        modifier = modifier,
+        onCheckInOpen = viewModel::setCheckInOpen,
+        onCheckIn = viewModel::checkIn
     )
 }
 
@@ -84,7 +93,9 @@ fun TodayScreen(
     onRefresh: () -> Unit,
     onOpenActivity: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onCheckInOpen: (Boolean) -> Unit = {},
+    onCheckIn: (CheckInSymptom) -> Unit = {}
 ) {
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = stringResource(R.string.today_title)) }) { padding ->
@@ -125,6 +136,11 @@ fun TodayScreen(
                             item(key = "form") { FormCard(content.form, content.band) }
                             content.readiness?.let { item(key = "readiness") { ReadinessCard(it) } }
                             content.nextWorkout?.let { item(key = "next") { NextWorkoutCard(it) } }
+                            if (state.hasPlan) {
+                                item(key = "plan") {
+                                    PlanTodayCard(state.planToday, content.readiness, onCheckIn = { onCheckInOpen(true) })
+                                }
+                            }
                             content.lastRun?.let { item(key = "last") { LastRunCard(it, onOpenActivity) } }
                             item(key = "week") { WeekCard(content.thisWeek, content.lastWeek, content.weekDelta) }
                             content.wellness?.let { w -> item(key = "wellness") { WellnessSection(w) } }
@@ -132,7 +148,61 @@ fun TodayScreen(
                     }
                 }
             }
+            CheckInSheet(state = state.checkIn, onCheckIn = onCheckIn, onDismiss = { onCheckInOpen(false) })
         }
+    }
+}
+
+/**
+ * Today's planned session after the adaptation rules (PLAN-064): what to run and, when readiness moved it, where to
+ * and why ("Moved to Thursday: resting HR ..."), then the rules' reasons and the illness check-in. Halted by the
+ * safety layer it shows only the safety message. Words carry every fact.
+ */
+@Composable
+private fun PlanTodayCard(plan: PlanTodayUi?, readiness: Readiness?, onCheckIn: () -> Unit, modifier: Modifier = Modifier) {
+    StrideCard(modifier = modifier, title = stringResource(R.string.today_plan_title)) {
+        when {
+            plan == null -> Text(text = stringResource(R.string.today_plan_loading), style = MaterialTheme.typography.bodyMedium)
+
+            plan.halted -> plan.reasons.forEach { reason ->
+                Text(text = reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+
+            else -> {
+                val sessions = plan.sessions.joinToString(", ").ifEmpty { stringResource(R.string.today_plan_rest) }
+                Text(
+                    text = stringResource(R.string.today_plan_session, sessions),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (plan.planned.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.today_plan_planned, plan.planned.joinToString(", ")),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                val locale = LocalConfiguration.current.locales[0]
+                val why = readiness?.reasons?.firstOrNull() ?: stringResource(R.string.today_plan_low_readiness)
+                val title = plan.deferredTitle
+                val to = plan.deferredTo
+                if (title != null) {
+                    Text(
+                        text = if (to != null) {
+                            val day = LocalDate.parse(to).dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+                            stringResource(R.string.today_plan_moved, title, day, why)
+                        } else {
+                            stringResource(R.string.today_plan_eased, title, why)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                plan.reasons.forEach { reason ->
+                    Text(text = stringResource(R.string.today_plan_reason, reason), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        StrideTextButton(text = stringResource(R.string.today_check_in), onClick = onCheckIn)
     }
 }
 

@@ -88,4 +88,35 @@
     <string name="plan_why_caps">How the caps work</string>
     <string name="plan_why_season">How the season is built</string>
     <string name="plan_methods_title">How Stride sets your paces</string>
+    <!-- PLAN-064: the adaptive plan: session status, its actions, the re-plan banner and checkpoint ticks. -->
+    <string name="plan_status_completed">Done</string>
+    <string name="plan_status_partial">Partly done</string>
+    <string name="plan_status_missed">Missed</string>
+    <string name="plan_status_skipped">Skipped</string>
+    <string name="plan_status_pending">Pending</string>
+    <string name="plan_session_actions">Actions for %1$s on %2$s</string>
+    <string name="plan_mark_done">Mark done</string>
+    <string name="plan_mark_skipped">Mark skipped</string>
+    <string name="plan_mark_unlink">Unlink the run</string>
+    <string name="plan_mark_failed">The session could not be updated.</string>
+    <string name="plan_adapt_title">Plan changes</string>
+    <string name="plan_adapt_none">No changes. Re-plan after a break or an illness, or check in when you feel unwell.</string>
+    <string name="plan_adapt_raise">VDOT raised · revision %1$d, %2$s</string>
+    <string name="plan_adapt_gap">Adapted after a break · revision %1$d, %2$s</string>
+    <string name="plan_adapt_manual">You re-planned · revision %1$d, %2$s</string>
+    <string name="plan_adapt_reason">• %1$s</string>
+    <string name="plan_adapt_change">Was %1$s, now %2$s</string>
+    <string name="plan_adapt_pending">Waiting</string>
+    <string name="plan_replan_now">Re-plan now</string>
+    <string name="plan_undo">Undo</string>
+    <string name="plan_check_in">How do you feel?</string>
+    <string name="plan_replanned">Plan re-planned</string>
+    <string name="plan_replanned_from">Plan re-planned from %1$s</string>
+    <string name="plan_undone">Previous plan restored</string>
+    <string name="plan_replan_legacy">This plan was made before Daniels plans; create a new plan to re-plan.</string>
+    <string name="plan_replan_finished">The plan is over: there are no weeks left to re-plan.</string>
+    <string name="plan_replan_guardrails">The re-planned weeks broke the safety guardrails, so nothing changed.</string>
+    <string name="plan_replan_failed">The plan could not be re-planned. Nothing changed.</string>
+    <string name="plan_strip_key_checkpoint">VDOT checkpoint</string>
+    <string name="plan_strip_checkpoint">VDOT checkpoint in week %1$d: %2$s to %3$s.</string>
 </resources>

@@ -24,17 +24,24 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.DEFAULT_BUILD_WEEKS
+import org.stride.core.data.plan.ManualReplanResult
+import org.stride.core.data.plan.MarkResult
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UndoResult
 import org.stride.core.data.plan.earliestRaceDate
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.Units
@@ -42,8 +49,10 @@ import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanToIcsOptions
+import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.planToIcs
 import org.stride.core.ui.UiText
+import org.stride.core.ui.checkin.CheckInState
 
 /** Run days per week the form offers (the Daniels week template keeps at least one rest day). */
 internal const val MIN_RUN_DAYS = 3
@@ -91,7 +100,13 @@ data class PlanUiState(
     /** The last 4 weeks of running a new plan starts from (MVP-025); null with fewer than 3 recent runs. */
     val seed: FitnessSeed? = null,
     /** The plan's stored progress (PLAN-062), matched at every Garmin sync; null before the first match. */
-    val progress: PlanProgress? = null
+    val progress: PlanProgress? = null,
+    /** PLAN-064: what the adaptation loop changed and why, what waits for tomorrow, and whether undo is possible. */
+    val adaptation: PlanAdaptationState? = null,
+    /** PLAN-064: a manual re-plan or an undo is running. */
+    val replanning: Boolean = false,
+    /** PLAN-064: the illness check-in sheet. */
+    val checkIn: CheckInState = CheckInState()
 )
 
 /** One-shot effects for the screen. */
@@ -101,7 +116,22 @@ sealed interface PlanEffect {
 
     /** The `.ics` could not be written. */
     data object CalendarExportFailed : PlanEffect
+
+    /** PLAN-064: "Re-plan now" saved a new revision; the snackbar offers Undo. */
+    data class Replanned(val from: String?) : PlanEffect
+
+    /** PLAN-064: the re-plan was refused; nothing changed. */
+    data class ReplanRefused(val message: UiText) : PlanEffect
+
+    /** PLAN-064: the previous revision is back. */
+    data object Undone : PlanEffect
+
+    /** PLAN-064: a mark done / skipped / unlink could not be saved. */
+    data object MarkFailed : PlanEffect
 }
+
+/** The plan screen's adaptation actions in flight (PLAN-064). */
+private data class AdaptUi(val replanning: Boolean = false, val checkIn: CheckInState = CheckInState())
 
 private data class Transient(
     val creating: Boolean = false,
@@ -113,15 +143,17 @@ private data class Transient(
 @HiltViewModel
 class PlanViewModel @Inject constructor(
     private val plans: PlanRepository,
-    progress: PlanProgressRepository,
+    private val progress: PlanProgressRepository,
     private val prefs: UserPreferences,
     private val clock: StrideClock,
-    private val calendar: PlanCalendarExporter
+    private val calendar: PlanCalendarExporter,
+    private val adaptation: PlanAdaptation
 ) : ViewModel() {
     private val today = clock.today()
     private val form = MutableStateFlow(PlanForm(raceDate = today.plusWeeks(DEFAULT_WEEKS_OUT)))
     private val transient = MutableStateFlow(Transient())
     private val seed = MutableStateFlow<FitnessSeed?>(null)
+    private val adaptUi = MutableStateFlow(AdaptUi())
     private val initial = PlanUiState(today = today.toString(), form = form.value, earliestRaceDate = earliestRaceDate(today))
 
     init {
@@ -152,8 +184,14 @@ class PlanViewModel @Inject constructor(
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         val formAndSeed = combine(form, seed, ::Pair)
         // The plan never waits for its progress: the strip fills in when the stored progress arrives (PLAN-062).
-        val planAndProgress = combine(plans.plan, progress.progress.onStart { emit(null) }, ::Pair)
-        combine(planAndProgress, prefs.settings, formAndSeed, transient, clock.dates()) { (plan, p), settings, (f, s), t, day ->
+        val planAndProgress = combine(
+            plans.plan,
+            progress.progress.onStart { emit(null) },
+            adaptation.state.onStart { emit(null) },
+            ::Triple
+        )
+        val transients = combine(transient, adaptUi, ::Pair)
+        combine(planAndProgress, prefs.settings, formAndSeed, transients, clock.dates()) { (plan, p, a), settings, (f, s), (t, ui), day ->
             val todayKey = day.toString()
             initial.copy(
                 isLoading = false,
@@ -168,7 +206,10 @@ class PlanViewModel @Inject constructor(
                 error = t.error,
                 units = settings.unitSystem,
                 seed = s,
-                progress = p?.takeIf { it.planId == plan?.id }
+                progress = p?.takeIf { it.planId == plan?.id },
+                adaptation = a?.takeIf { it.planId == plan?.id },
+                replanning = ui.replanning,
+                checkIn = ui.checkIn
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
@@ -246,6 +287,56 @@ class PlanViewModel @Inject constructor(
         )
     )
 
+    /** PLAN-064: marks session [key] (`<date>.<index>`) done, skipped or unlinked; the override beats every later sync. */
+    fun mark(key: String, action: PlanProgressAction) {
+        viewModelScope.launch {
+            val result = runCatching { progress.mark(key, action) }.getOrNull()
+            if (result !is MarkResult.Marked) effectChannel.send(PlanEffect.MarkFailed)
+        }
+    }
+
+    /** PLAN-064: "Re-plan now" rebuilds the rest of the plan as of today; the previous revision is kept for undo. */
+    fun replanNow() {
+        if (adaptUi.value.replanning) return
+        viewModelScope.launch {
+            adaptUi.update { it.copy(replanning = true) }
+            val effect = when (val r = runCatching { adaptation.replanNow() }.getOrNull()) {
+                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom)
+                is ManualReplanResult.Refused -> PlanEffect.ReplanRefused(UiText(r.code.messageRes()))
+                ManualReplanResult.Legacy -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_legacy))
+                ManualReplanResult.NoPlan, null -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_failed))
+            }
+            adaptUi.update { it.copy(replanning = false) }
+            effectChannel.send(effect)
+        }
+    }
+
+    /** PLAN-064: restores the previous plan revision (one level). */
+    fun undo() {
+        if (adaptUi.value.replanning) return
+        viewModelScope.launch {
+            adaptUi.update { it.copy(replanning = true) }
+            val r = runCatching { adaptation.undo() }.getOrNull()
+            adaptUi.update { it.copy(replanning = false) }
+            if (r is UndoResult.Restored) effectChannel.send(PlanEffect.Undone)
+        }
+    }
+
+    /** PLAN-064: opens or closes the illness check-in sheet; closing forgets the last answer. */
+    fun setCheckInOpen(open: Boolean) = adaptUi.update { it.copy(checkIn = CheckInState(open = open)) }
+
+    /**
+     * PLAN-064: the illness check-in. Today's adapted session for [symptom], read-only (never saved); a cardiac red
+     * flag shows only the safety message.
+     */
+    fun checkIn(symptom: CheckInSymptom) {
+        viewModelScope.launch {
+            adaptUi.update { it.copy(checkIn = it.checkIn.copy(running = true, selected = symptom)) }
+            val outcome = runCatching { adaptation.checkIn(symptom) }.getOrNull()
+            adaptUi.update { it.copy(checkIn = it.checkIn.copy(running = false, outcome = outcome, failed = outcome == null)) }
+        }
+    }
+
     fun delete() {
         viewModelScope.launch {
             plans.delete()
@@ -257,6 +348,13 @@ class PlanViewModel @Inject constructor(
         const val DEFAULT_WEEKS_OUT = 12L
         const val DAYS_PER_WEEK = 7
     }
+}
+
+/** Why a re-plan was refused, in words (PLAN-064). */
+internal fun ReplanErrorCode?.messageRes(): Int = when (this) {
+    ReplanErrorCode.PLAN_FINISHED -> R.string.plan_replan_finished
+    ReplanErrorCode.MISALIGNED, ReplanErrorCode.BUILD_FAILED -> R.string.plan_replan_failed
+    ReplanErrorCode.GUARDRAIL_FAILED, null -> R.string.plan_replan_guardrails
 }
 
 /** "1:45:00" / "45:30" / "45" (minutes) → seconds; null when unparseable or not positive. */

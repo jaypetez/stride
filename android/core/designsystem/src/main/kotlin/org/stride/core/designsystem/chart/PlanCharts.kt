@@ -19,7 +19,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -52,7 +55,9 @@ private val LabelGap = 4.dp
  * The season strip: one column per week ([columns]), planned hollow (cyan outline) and completed solid (lime), over
  * shaded [bands] (Daniels phases) labelled at the top, with the week label and its quality letters under each column, a
  * solid "today" rule at [todayIndex] and a dashed "race" rule at [raceIndex]. Columns share the 0..[maxValue] scale.
- * Mirrored in RTL; columns grow in on entry unless motion is reduced.
+ * Each column in [checkpoints] (a VDOT checkpoint, PLAN-064) gets a lime tick mark just above its bar: a shape, so it reads
+ * without colour; the caller names the checkpoints in [contentDescription]. Mirrored in RTL; columns grow in on entry
+ * unless motion is reduced.
  */
 @Composable
 fun SeasonStripChart(
@@ -64,7 +69,8 @@ fun SeasonStripChart(
     todayIndex: Int? = null,
     raceIndex: Int? = null,
     todayLabel: String = "",
-    raceLabel: String = ""
+    raceLabel: String = "",
+    checkpoints: List<Int> = emptyList()
 ) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, columns, bands, phrases) {
@@ -134,6 +140,11 @@ fun SeasonStripChart(
             val style = labelStyle.copy(color = scheme.onSurface)
             rule(Rule(xOf(it), barsTop, barsBottom, scheme.onSurface, dashed = true), measurer.measure(raceLabel, style), labelRow)
         }
+        // VDOT checkpoints: a tick mark just above the week's bar (clear of the rule labels), in the lime accent.
+        checkpoints.filter { it in columns.indices }.forEach { i ->
+            val top = barsBottom - max(columns[i].planned, columns[i].done).toFloat() * scale * progress
+            checkTick(xOf(i), max(top - gapPx, TickHeight.toPx()), colors.form)
+        }
         // Week labels where they fit (every k-th when narrow), quality letters under every week.
         val widest = columns.maxOf { measurer.measure(it.label, labelStyle).size.width }
         val every = max(1, ceil((widest + gapPx) / slot).toInt())
@@ -149,6 +160,21 @@ fun SeasonStripChart(
 
 private fun DrawScope.centered(text: TextLayoutResult, cx: Float, top: Float) {
     drawText(text, topLeft = Offset(cx - text.size.width / 2f, top))
+}
+
+private val TickWidth = 10.dp
+private val TickHeight = 8.dp
+
+/** A check mark centred on [cx] with its bottom at [bottom]. */
+private fun DrawScope.checkTick(cx: Float, bottom: Float, color: Color) {
+    val w = TickWidth.toPx()
+    val h = TickHeight.toPx()
+    val path = Path().apply {
+        moveTo(cx - w / 2, bottom - h * 0.45f)
+        lineTo(cx - w / 8, bottom)
+        lineTo(cx + w / 2, bottom - h)
+    }
+    drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 private class Rule(val x: Float, val top: Float, val bottom: Float, val color: Color, val dashed: Boolean)

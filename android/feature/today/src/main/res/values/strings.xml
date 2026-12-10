@@ -62,4 +62,15 @@
     <string name="today_body_battery_low">Low %1$d</string>
     <string name="today_stress">Stress</string>
     <string name="today_avg">avg</string>
+    <!-- PLAN-064: today's planned session after the adaptation rules -->
+    <string name="today_plan_title">Today\'s plan</string>
+    <string name="today_plan_loading">Working out today\'s session…</string>
+    <string name="today_plan_session">Today: %1$s</string>
+    <string name="today_plan_rest">rest</string>
+    <string name="today_plan_planned">Planned: %1$s</string>
+    <string name="today_plan_moved">%1$s moved to %2$s: %3$s</string>
+    <string name="today_plan_eased">%1$s is an easy run today: %2$s</string>
+    <string name="today_plan_low_readiness">readiness is low</string>
+    <string name="today_plan_reason">• %1$s</string>
+    <string name="today_check_in">How do you feel?</string>
 </resources>

@@ -106,7 +106,14 @@ class PlanScreenTest {
         fx.loadDemo()
         val created = assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))))
         fx.clock.instant = Instant.parse("2026-11-18T07:00:00Z")
-        val vm = PlanViewModel(fx.plans, fx.planProgress, fx.prefs, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
+        val vm = PlanViewModel(
+            fx.plans,
+            fx.planProgress,
+            fx.prefs,
+            fx.clock,
+            PlanCalendarExporter(fx.context, fx.dispatcher),
+            fx.planAdaptation()
+        )
         backgroundScope.launch { vm.uiState.collect {} } // uiState is WhileSubscribed
         vm.uiState.first { it.plan != null }
         vm.shareCalendar("Add")
@@ -120,7 +127,14 @@ class PlanScreenTest {
     @Test
     fun legacyPlansWithoutStepsStillExport() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = PlanViewModel(fx.plans, fx.planProgress, fx.prefs, fx.clock, PlanCalendarExporter(fx.context, fx.dispatcher))
+        val vm = PlanViewModel(
+            fx.plans,
+            fx.planProgress,
+            fx.prefs,
+            fx.clock,
+            PlanCalendarExporter(fx.context, fx.dispatcher),
+            fx.planAdaptation()
+        )
         val legacy = buildPlanSkeleton(
             PlanSkeletonParams(
                 AthleteProfile(thresholdSpeedMps = 3.6),

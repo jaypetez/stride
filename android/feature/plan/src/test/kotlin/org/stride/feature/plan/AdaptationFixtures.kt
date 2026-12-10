@@ -1,0 +1,96 @@
+package org.stride.feature.plan
+
+import java.time.LocalDate
+import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AppliedAdaptation
+import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanAdaptationState
+import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.science.model.PlanCheckpoint
+import org.stride.core.science.model.PlanCheckpointSource
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.DanielsPlanParams
+import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.buildDanielsPlan
+
+/** The plan adaptation loop (PLAN-063) over the fixture's real repositories. */
+internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+
+/**
+ * A deterministic adapted plan (PLAN-064) for screenshots and the a11y tests: a 12-week half plan on Saturday of week 3,
+ * re-planned after a break (revision 2) with a VDOT checkpoint in week 3, one session of week 3 in each status, and a
+ * change waiting for tomorrow.
+ */
+internal object AdaptSamples {
+    const val TODAY = "2026-11-21"
+
+    val plan: TrainingPlan = buildDanielsPlan(
+        DanielsPlanParams(
+            goal = RaceGoal(distance = RaceDistance.HALF, date = "2027-01-24", goalTimeSec = 6_300.0),
+            vdot = 45.0,
+            recentWeeklyKm = 40.0,
+            weeks = 12,
+            startDate = "2026-11-02",
+            asOf = "2026-11-01T07:00:00Z",
+            planId = "adapt-sample"
+        )
+    ).plan.copy(
+        revision = 2,
+        checkpoints = listOf(
+            PlanCheckpoint(
+                date = "2026-11-16",
+                from = 45.0,
+                to = 46.3,
+                source = PlanCheckpointSource.RACE,
+                sourceRef = "9001",
+                reason = "A 5 km race on 2026-11-14 proved VDOT 46.3."
+            )
+        )
+    )
+
+    /** The last four sessions before today, one per status in order; the rest stay pending. */
+    val progress: PlanProgress = run {
+        val statuses = listOf(PlanSessionStatus.COMPLETED, PlanSessionStatus.PARTIAL, PlanSessionStatus.MISSED, PlanSessionStatus.SKIPPED)
+        val sessions = plan.weeks.flatMap { it.days }.flatMap { d ->
+            d.sessions.withIndex().filter { it.value.type != WorkoutType.REST }.map { d.date!! to it.index }
+        }.filter { (date, _) -> LocalDate.parse(date).isBefore(LocalDate.parse(TODAY)) }.takeLast(4)
+        PlanProgress(
+            planId = plan.id,
+            updatedAt = "${TODAY}T07:00:00Z",
+            entries = sessions.zip(statuses).map { (s, status) ->
+                PlanProgressEntry(
+                    key = "${s.first}.${s.second}",
+                    date = s.first,
+                    index = s.second,
+                    status = status,
+                    source = if (status == PlanSessionStatus.SKIPPED) PlanProgressSource.USER else PlanProgressSource.MATCHER
+                )
+            }
+        )
+    }
+
+    val adaptation = PlanAdaptationState(
+        planId = plan.id,
+        revision = 2,
+        lastChange = AppliedAdaptation(
+            key = "gap:2026-11-09:2026-11-12",
+            kind = AdaptationKind.GAP,
+            date = "2026-11-13",
+            revision = 2,
+            reasons = listOf("4 days without running (2026-11-09 to 2026-11-12): the next 2 days are easy, then the plan resumes."),
+            changes = listOf(
+                DisruptionChange("2026-11-13", "Threshold 3 × 8 min", "Easy 40 min", "Easy days after a break before any quality.")
+            )
+        ),
+        pending = listOf("Tomorrow: A 5 km race on 2026-11-14 proved VDOT 46.3."),
+        canUndo = true,
+        today = null
+    )
+}
