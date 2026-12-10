@@ -69,12 +69,42 @@
         <item quantity="other">Weekly easy, moderate and hard running time over %1$d weeks. This week %2$s percent easy, %3$s moderate, %4$s hard; target 80 percent easy.</item>
     </plurals>
 
-    <string name="fitness_vdot_title">VDOT &amp; race estimates</string>
+    <string name="fitness_vdot_title">VDOT progression &amp; race estimates</string>
     <string name="fitness_vdot_current">Current VDOT %1$s</string>
-    <string name="fitness_vdot">VDOT</string>
-    <string name="fitness_vdot_description">VDOT by week, from %1$s to %2$s</string>
+    <string name="fitness_vdot_predicted">Predicted %1$s</string>
+    <string name="fitness_vdot_predicted_range">80%% range %1$s–%2$s · estimate</string>
+    <string name="fitness_vdot_goal_needs">Goal %1$s needs VDOT %2$s.</string>
+    <string name="fitness_vdot_km_race">%1$s km</string>
+    <string name="fitness_vdot_series">VDOT (changes only on evidence)</string>
+    <string name="fitness_vdot_band">80% estimate to race day</string>
+    <string name="fitness_vdot_goal_line">Goal VDOT</string>
+    <string name="fitness_vdot_today">Today</string>
+    <string name="fitness_vdot_key">Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT.</string>
+    <plurals name="fitness_vdot_chart_description">
+        <item quantity="one">VDOT from %1$s to %2$s: %3$d step, changing only on evidence; now %4$s.</item>
+        <item quantity="other">VDOT from %1$s to %2$s: %3$d steps, changing only on evidence; now %4$s.</item>
+    </plurals>
+    <string name="fitness_vdot_chart_prediction">Predicted %1$s %2$s (80%% range %3$s–%4$s).</string>
+    <string name="fitness_vdot_chart_band">The estimate band to race day %1$s widens to %2$s–%3$s.</string>
+    <string name="fitness_vdot_step_entry">VDOT %1$s, %2$s</string>
+    <string name="fitness_vdot_ev_start">carried in at %1$s</string>
+    <string name="fitness_vdot_ev_race">race %1$s km in %2$s, VDOT %3$s</string>
+    <string name="fitness_vdot_ev_race_short">race, VDOT %1$s</string>
+    <string name="fitness_vdot_ev_time_trial">time trial %1$s km in %2$s, VDOT %3$s</string>
+    <string name="fitness_vdot_ev_time_trial_short">time trial, VDOT %1$s</string>
+    <string name="fitness_vdot_ev_checkpoint">plan checkpoint, VDOT %1$s</string>
+    <string name="fitness_vdot_ev_break">%1$d-day break (× %2$s)</string>
+    <string name="fitness_vdot_ev_not_used">%1$s (not used)</string>
+    <string name="fitness_vdot_table_show">Show as table</string>
+    <string name="fitness_vdot_table_hide">Hide table</string>
+    <string name="fitness_vdot_table_date">Date</string>
+    <string name="fitness_vdot_table_vdot">VDOT</string>
+    <string name="fitness_vdot_table_evidence">Evidence</string>
+    <string name="fitness_vdot_table_band">Goal time, 80% range</string>
+    <string name="fitness_vdot_range">%1$s–%2$s</string>
     <string name="fitness_predictions">Race predictions — estimates</string>
-    <string name="fitness_predictions_note">Estimates from your VDOT (Daniels). Real results depend on training for the distance, course, weather and pacing.</string>
+    <string name="fitness_prediction_range">80%% %1$s–%2$s</string>
+    <string name="fitness_predictions_note">Fused estimates (Daniels VDOT and Riegel; Vickers and Tanda for the marathon) with an 80% range. Real results depend on training for the distance, course, weather and pacing.</string>
 
     <string name="fitness_zones_title">Your zones</string>
     <string name="fitness_zones_hr">Heart rate (bpm)</string>

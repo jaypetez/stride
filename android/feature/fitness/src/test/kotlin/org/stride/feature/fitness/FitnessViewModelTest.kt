@@ -6,6 +6,7 @@ import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -15,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.insights.RestingHrInsights
+import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.toEntity
@@ -22,8 +24,11 @@ import org.stride.core.model.Activity
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
+import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RhrFlag
 import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.vdot.VdotEvidenceKind
+import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.testing.MainDispatcherRule
 
@@ -193,5 +198,45 @@ class FitnessViewModelTest {
         assertEquals(pmc, pmcWindow(pmc, FitnessRange.ONE_YEAR))
         assertTrue(pmcWindow(emptyList(), FitnessRange.ONE_YEAR).isEmpty())
         assertNotNull(window.first())
+    }
+
+    /** PLAN-065: a race plan puts the VDOT history, its band to race day and the goal on the Fitness state. */
+    @Test
+    fun racePlanGoalReachesTheVdotChart() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"), goalTimeSec = 6000.0))
+        FitnessViewModel(fx.insights, fx.prefs).uiState.test {
+            val state = awaitWhere { !it.isLoading && it.insights?.vdotHistory?.band != null }
+            val history = assertNotNull(state.insights?.vdotHistory)
+            val data = assertNotNull(progressionChartData(history))
+            val band = assertNotNull(history.band)
+            assertEquals(history.steps.size, data.steps.size)
+            assertEquals(band.points.size, data.band.size)
+            assertEquals(LocalDate.parse("2027-02-28").toEpochDay(), data.endDay)
+            assertEquals(LocalDate.parse(history.asOf).toEpochDay(), data.todayDay)
+            assertEquals(history.goal?.vdot, data.goal)
+            assertTrue(data.xTicks.any { it.day == data.todayDay }, "a split mark on today")
+            assertTrue(data.yTicks.all { it.endLabel != null }, "goal times on the end axis")
+            val evidence = history.steps.sumOf { s -> s.evidence.count { it.kind != VdotEvidenceKind.START } }
+            assertEquals(evidence, data.marks.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun noHistoryNoChart() {
+        val empty = VdotHistory(
+            asOf = "2026-11-01",
+            from = "2026-08-09",
+            weeks = 12,
+            current = null,
+            steps = emptyList(),
+            goal = null,
+            prediction = null,
+            band = null,
+            axis = null
+        )
+        assertNull(progressionChartData(empty))
     }
 }
