@@ -7,10 +7,10 @@ tests running on Robolectric native graphics — on the JVM, with no emulator
 ## Commands
 | Command | Effect |
 |---|---|
-| `./gradlew -p android verifyRoborazziDebug` | Compares every capture with its baseline; fails on any diff. |
-| `./gradlew -p android recordRoborazziDebug` | Overwrites baselines with fresh captures. |
-| `./gradlew -p android compareRoborazziDebug` | Writes `*_compare.png` diff images without failing. |
-| `./gradlew -p android check -Proborazzi.test.verify=true` | What CI runs: unit tests + screenshot verification in one pass. |
+| `./android/gradlew -p android verifyRoborazziDebug` | Compares every capture with its baseline; fails on any diff. |
+| `./android/gradlew -p android recordRoborazziDebug` | Overwrites baselines with fresh captures. |
+| `./android/gradlew -p android compareRoborazziDebug` | Writes `*_compare.png` diff images without failing. |
+| `./android/gradlew -p android check -Proborazzi.test.verify=true` | What CI runs: unit tests + screenshot verification in one pass. |
 
 Baselines live next to each module in `src/test/screenshots/` and are committed.
 

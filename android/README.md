@@ -8,24 +8,30 @@ metric is computed on the device by `core:science`
 This is a standalone Gradle build — not part of the pnpm workspace.
 
 ## Requirements
-- JDK 21 (`JAVA_HOME`), Android SDK with platform `android-37.0` (`ANDROID_HOME` or `local.properties`).
+- JDK 21 (`JAVA_HOME`), Android SDK with platform `android-37.0`. The `pnpm` commands below find the SDK in
+  `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `sdk.dir` in `android/local.properties`, or Android Studio's default
+  install folder (`%LOCALAPPDATA%\Android\Sdk`, `~/Library/Android/sdk`, `~/Android/Sdk`). Raw `gradlew`
+  calls need `ANDROID_HOME` or `local.properties`.
+- Run every command from the repo root: the wrapper lives at `android/gradlew` (`android\gradlew.bat` on Windows).
 - No secrets. Every test runs offline.
 
 ## Commands
 | Command | What it does |
 |---|---|
-| `pnpm check:android` | The Android gate: `./gradlew -p android check` (skips if `android/` is absent). |
-| `./gradlew -p android assembleDebug` | Debug APK in `app/build/outputs/apk/debug/`. |
-| `./gradlew -p android testDebugUnitTest` | JVM + Robolectric unit tests. |
-| `./gradlew -p android :core:science:test` | Pure-Kotlin science parity tests against `contracts/science-golden/`. |
-| `./gradlew -p android verifyRoborazziDebug` | Screenshot tests against the committed baselines. |
-| `./gradlew -p android recordRoborazziDebug` | Re-record baselines (read [screenshots.md](../docs/testing/screenshots.md) first). |
-| `./gradlew -p android detekt spotlessCheck lintDebug` | Static analysis (Detekt + Compose rules, ktlint, Android Lint). |
-| `./gradlew -p android checkHardcodedText` | Fails on user-facing text hard-coded in Kotlin UI code; strings belong in `res/values/strings.xml` (AUD-034). |
-| `./gradlew -p android spotlessApply` | Auto-format Kotlin and `.kts`. |
-| `./gradlew -p android koverHtmlReport` | Aggregated coverage report (threshold: 60% lines, see root `build.gradle.kts`). |
-| `./gradlew -p android :app:assembleRelease` | R8-minified release APK (debug-signed without release secrets). CI builds it on every Android PR. |
-| `./gradlew -p android connectedDebugAndroidTest` | Instrumented tests on a running emulator/device (the SecretStore round trip on the real Keystore). |
+| `pnpm check:android` | The Android gate: `./android/gradlew -p android check` (skips if `android/` is absent). |
+| `pnpm android:apk` | Debug APK in `android/app/build/outputs/apk/debug/` (`assembleDebug`, SDK found for you). |
+| `pnpm gradle <tasks>` | Any Gradle task with the same SDK detection, e.g. `pnpm gradle :app:assembleRelease`. |
+| `./android/gradlew -p android assembleDebug` | The same debug APK through the wrapper directly. |
+| `./android/gradlew -p android testDebugUnitTest` | JVM + Robolectric unit tests. |
+| `./android/gradlew -p android :core:science:test` | Pure-Kotlin science parity tests against `contracts/science-golden/`. |
+| `./android/gradlew -p android verifyRoborazziDebug` | Screenshot tests against the committed baselines. |
+| `./android/gradlew -p android recordRoborazziDebug` | Re-record baselines (read [screenshots.md](../docs/testing/screenshots.md) first). |
+| `./android/gradlew -p android detekt spotlessCheck lintDebug` | Static analysis (Detekt + Compose rules, ktlint, Android Lint). |
+| `./android/gradlew -p android checkHardcodedText` | Fails on user-facing text hard-coded in Kotlin UI code; strings belong in `res/values/strings.xml` (AUD-034). |
+| `./android/gradlew -p android spotlessApply` | Auto-format Kotlin and `.kts`. |
+| `./android/gradlew -p android koverHtmlReport` | Aggregated coverage report (threshold: 60% lines, see root `build.gradle.kts`). |
+| `./android/gradlew -p android :app:assembleRelease` | R8-minified release APK (debug-signed without release secrets). CI builds it on every Android PR. |
+| `./android/gradlew -p android connectedDebugAndroidTest` | Instrumented tests on a running emulator/device (the SecretStore round trip on the real Keystore). |
 | `maestro test android/maestro/ --exclude-tags=dark` | Offline Maestro flows on an emulator with the debug APK installed: demo smoke, plan, plan adapt (re-plan, undo, mark done, illness check-in), wipe, rotation/process death. |
 | `adb shell cmd uimode night yes && maestro test android/maestro/ --include-tags=dark` | The dark-mode flow (switch back with `night no`). |
 
@@ -73,7 +79,7 @@ Screens navigate with `LocalNavigator.current.navigate(SomeRoute)`.
 Debug builds install **StrictMode** (thread + VM policies, `penaltyLog`) from
 `app/src/debug/.../DebugTools.kt` and include **LeakCanary** as a
 `debugImplementation`. Release builds use a no-op `DebugTools` and have neither:
-`./gradlew -p android :app:dependencies --configuration releaseRuntimeClasspath | grep -i leakcanary` prints nothing.
+`./android/gradlew -p android :app:dependencies --configuration releaseRuntimeClasspath | grep -i leakcanary` prints nothing.
 
 ## Running on a Raspberry Pi / arm64 Linux
 Google ships `aapt2` only for x86_64 Linux. On arm64 hosts install

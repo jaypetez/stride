@@ -46,7 +46,7 @@ leaves the device by Android's backup paths:
   transfer now excludes the `database` domain** in addition to the secrets.
   A new phone starts without runs and re-syncs them from Garmin.
 - `ManifestSecurityTest` asserts both, on the source resources and on the
-  merged release manifest, so a regression fails `./gradlew -p android check`.
+  merged release manifest, so a regression fails `./android/gradlew -p android check`.
 
 Rationale:
 
