@@ -22,10 +22,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.plan.AdaptationKind
+import org.stride.core.data.plan.AdaptationLog
+import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.PreviousPlan
 import org.stride.core.data.plan.StoredPlan
+import org.stride.core.data.plan.UndoResult
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
 import org.stride.core.science.model.RaceDistance
@@ -178,6 +183,61 @@ class PlanRepositoryTest {
         assertEquals(sessionTotals(steps).durationSec, reloadedThreshold.targetDurationSec)
     }
 
+    /** PLAN-063: a new revision keeps the previous one for a single undo, which restores it exactly. */
+    @Test
+    fun undoRestoresThePreviousRevisionExactlyOnce() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.clock.instant = PLAN_CREATED_AT
+        assertEquals(UndoResult.NothingToUndo, env.plans.undo(), "no plan")
+        val plan = assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8))).plan
+        val original = assertNotNull(env.plans.current())
+        assertNull(original.previous)
+        assertNull(original.adaptation)
+        assertEquals(UndoResult.NothingToUndo, env.plans.undo(), "a new plan has nothing to undo")
+
+        val change = AppliedAdaptation("gap:2026-11-09:2026-11-12", AdaptationKind.GAP, "2026-11-13", 2, listOf("Back after 4 days."))
+        val revised = plan.copy(revision = 2, replannedFrom = "2026-11-13", replanReason = "Back after 4 days.")
+        env.plans.saveRevision(
+            StoredPlan(revised, original.context, adaptation = AdaptationLog(lastAppliedOn = "2026-11-13", lastChange = change))
+        )
+        val saved = assertNotNull(env.plans.current())
+        assertEquals(revised, saved.plan)
+        assertEquals(PreviousPlan(plan, original.context), saved.previous)
+
+        // A second revision keeps only the one before it (one level).
+        val third = revised.copy(revision = 3)
+        env.plans.saveRevision(saved.copy(plan = third))
+        assertEquals(revised, env.plans.current()?.previous?.plan)
+
+        val undone = assertIs<UndoResult.Restored>(env.plans.undo())
+        assertEquals(revised, undone.plan)
+        assertEquals(change, undone.undone)
+        val restored = assertNotNull(env.plans.current())
+        assertEquals(revised, restored.plan)
+        assertEquals(original.context, restored.context)
+        assertNull(restored.previous)
+        assertEquals(listOf(change.key), restored.adaptation?.dismissed)
+        assertNull(restored.adaptation?.lastChange)
+        assertEquals(UndoResult.NothingToUndo, env.plans.undo())
+    }
+
+    /** PLAN-063: a plan stored before StoredPlan gained `previous` and `adaptation` loads, and they are never written empty. */
+    @Test
+    fun storedPlansFromBeforeTheAdaptationLoopStillLoad() = runTest(UnconfinedTestDispatcher()) {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val env = TestEnv(this, dispatcher, tmp.root)
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "pre-063.preferences_pb") }
+        store.edit { it[stringPreferencesKey("plan_json")] = LEGACY_PLAN_JSON }
+        val repo = PlanRepository(store, env.holder, env.prefs, env.clock, env.recomputer, dispatcher)
+        val stored = assertNotNull(repo.current())
+        assertNull(stored.previous)
+        assertNull(stored.adaptation)
+        repo.save(stored)
+        val raw = store.data.first()[stringPreferencesKey("plan_json")]!!
+        assertTrue("\"previous\":" !in raw && "\"adaptation\":" !in raw, "absent fields stay absent: older app versions read it")
+        assertEquals(stored, repo.current())
+    }
+
     /** MVP-026: a build plan is seeded, saved and leaves the profile's race goal alone. */
     @Test
     fun createBuildPlanIsSeededAndKeepsTheRaceGoal() = runTest(UnconfinedTestDispatcher()) {
@@ -199,7 +259,7 @@ class PlanRepositoryTest {
 }
 
 /** A StoredPlan JSON exactly as the app saved it before PLAN-047 (no step, anchor, library or heat fields). */
-private val LEGACY_PLAN_JSON = listOf(
+internal val LEGACY_PLAN_JSON = listOf(
     "{\"plan\":{\"id\":\"plan-legacy\",\"createdAt\":\"2026-12-01T08:00:00Z\",\"goal\":{\"distance\":\"10k\",\"date\":\"2027-01-31\"},\"",
     "startDate\":\"2026-12-07\",\"endDate\":\"2026-12-13\",\"summary\":\"1-week 10k plan.\",\"weeks\":[{\"weekNumber\":1,\"phase\":\"",
     "base\",\"focus\":\"Aerobic base\",\"targetTss\":231.0,\"targetDistanceKm\":49.44,\"days\":[{\"day\":1,\"date\":\"2026-12-07\",\"",

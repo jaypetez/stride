@@ -5,10 +5,13 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.stride.core.common.ApplicationScope
+import org.stride.core.common.StrideLog
 import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.datastore.SecretStore
 
@@ -23,6 +26,8 @@ class StrideApplication :
     @Inject lateinit var syncManager: SyncManager
 
     @Inject lateinit var secretStore: SecretStore
+
+    @Inject lateinit var planAdaptation: PlanAdaptation
 
     @Inject @ApplicationScope
     lateinit var appScope: CoroutineScope
@@ -41,6 +46,19 @@ class StrideApplication :
             // the daily Garmin sync scheduled while a key is stored (MVP-008).
             demoMode.restore()
             if (secretStore.apiKey() != null) syncManager.schedulePeriodic()
+            // PLAN-063: the first open of a new day runs the plan adaptation loop (best effort, off the main thread).
+            adaptPlanOnOpen()
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
+    private suspend fun adaptPlanOnOpen() {
+        try {
+            planAdaptation.adaptIfNewDay()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            StrideLog.w("StrideApplication", "plan adaptation on open failed", e)
         }
     }
 }
