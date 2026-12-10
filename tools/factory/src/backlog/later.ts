@@ -6,7 +6,7 @@ export const backlog: WorkstreamBacklog = {
     title: 'Parked / Later',
     area: 'later',
     description:
-      'Deliberately deferred work: photos in chat (with the compliance it requires), Google Play publication, a direct Garmin Connect integration once the program reopens, passkeys/email OTP, a Strava compliance review, and iOS (Swift) scoping. Nothing here is picked up by agents until moved into an active phase.',
+      'Deliberately deferred work: photos in chat (with the compliance it requires), Google Play publication, a direct Garmin Connect integration once the program reopens, passkeys/email OTP and a Strava compliance review (iOS has its own workstream, IOS). Nothing here is picked up by agents until moved into an active phase.',
   },
   epics: [
     {
@@ -28,7 +28,7 @@ export const backlog: WorkstreamBacklog = {
       title: 'More integrations, auth and platforms',
       phase: 'Later',
       summary:
-        'Direct Garmin Connect API, passkeys and email OTP, a formal Strava compliance review, and scoping a native iOS app in Swift.',
+        'Direct Garmin Connect API, passkeys and email OTP, and a formal Strava compliance review.',
     },
   ],
   issues: [
@@ -202,26 +202,6 @@ export const backlog: WorkstreamBacklog = {
         'If flags change: `pnpm --filter @stride/cloud test` (strava-flags matrix) passes with the new defaults.',
       ],
       dependsOn: ['SEC-012'],
-    },
-    {
-      key: 'LATER-009',
-      epic: 'LATER-E3',
-      title: 'Scope a native iOS app in Swift',
-      phase: 'Later',
-      priority: 'low',
-      size: 'S',
-      type: 'spike',
-      agent: true,
-      context:
-        'iOS is out of scope for v0.1; if pursued it will be native Swift/SwiftUI against the same Worker API and contract fixtures. Produce a scoping doc only: HealthKit as the Health Connect equivalent, Sign in with Apple requirement, APNs vs FCM, and test strategy.',
-      acceptance: [
-        'docs/ios/scoping.md covers architecture, HealthKit mapping, auth requirements and App Store review risks.',
-        'Lists which contract fixtures (QA-001) the iOS client would reuse.',
-        'Rough backlog of epics for an iOS workstream.',
-      ],
-      testPlan: ['`pnpm check` passes; doc reviewed in PR.'],
-      files: ['docs/ios/scoping.md'],
-      dependsOn: ['QA-001'],
     },
   ],
 };
