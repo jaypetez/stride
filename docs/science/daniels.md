@@ -296,6 +296,15 @@ rules above and keeps at least one rest day. Strides (6-8 x 15-20 s, on at
 least two easy days) start in week 4 of phase I. An easy day is at least
 30 min, or it is a day off.
 
+**Easy and long run pace.** Easy, recovery and long runs take their target
+pace from the slow end of E
+([`E_RUN_PACE_POINT`](../../packages/core/src/coach/planner.ts), PLAN-028).
+Daniels runs L at E pace and gives E as a range without naming one point
+(DRF4 ch. 4). At the slow end the planned minutes are the most any E pace
+takes, so the 150 min long-run cap and the time shares hold however fast
+inside E you run. The builder sizes these runs by distance, and their minutes
+come from this pace. At VDOT 50 an easy or long run is planned at 5:34 per km.
+
 **The workouts.**
 [`danielsWorkout`](../../packages/core/src/coach/workouts.ts) fills each
 quality slot from a fixed library transcribed from DRF4 Tables 4.1-4.4 (M, T,
@@ -689,6 +698,7 @@ that its value matches the code.
 | `MAX_RUNS_PER_WEEK` | 14 | season.ts | Most runs a week the step rule accepts |
 | (no constant) | start + 16 km | season.ts | Phase II cap when phase I is skipped |
 | (no constant) | 1, 2 or 3 | week-template.ts | Quality sessions for up to 3, 4-6 and 7 runs a week |
+| `E_RUN_PACE_POINT` | 1 (slow end) | planner.ts | Where in E a Daniels plan paces its easy, recovery and long runs |
 | `DANIELS_DEFAULT_PEAK_FACTOR` | 1.3 | daniels-plan.ts | Default peak weekly km as a multiple of the current level |
 | `DEFAULT_LONGEST_RUN_SHARE` | 25% | daniels-plan.ts | Assumed 30-day longest run, as a share of weekly km, when none is given |
 | `DANIELS_BUILDER_RAMP` | 1.3 | daniels-plan.ts | Most a loading week's TSS may grow over the last one |

@@ -442,7 +442,8 @@ internal fun downgradeSessionToEasy(
         (s.targetDurationSec ?: DEFAULT_DOWNGRADE_SEC) / 60,
         thresholdFromSession(s),
         date = s.date,
-        rationale = rationale
+        rationale = rationale,
+        vdot = s.vdot
     )
 )
 

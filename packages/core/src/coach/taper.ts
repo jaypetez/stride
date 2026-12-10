@@ -1122,6 +1122,7 @@ function buildRaceWeek(
     if (e.kind === 'E') {
       s = makeSession('easy', e.minutes ?? 0, ctx.threshold, {
         ...(date ? { date } : {}),
+        vdot: ctx.vdot,
         rationale: `Race week (${e.source}): easy running keeps you loose while the taper does its work.`,
       });
       if (rw.eMinutesAreMaxima) maxFactor = 1;
@@ -1131,6 +1132,7 @@ function buildRaceWeek(
         ctx.normalLong,
         makeSession('long', min, thresholdFromSession(ctx.normalLong), {
           ...(date ? { date } : {}),
+          ...(ctx.normalLong.vdot !== undefined ? { vdot: ctx.normalLong.vdot } : {}),
           rationale: `Race week (${e.source}): two-thirds of your normal long run keeps endurance without fatigue.`,
         }),
       );
@@ -1294,6 +1296,7 @@ export function applyTaper(weeks: readonly PlanWeek[], o: ApplyTaperOptions): Ta
                           s,
                           makeSession('easy', Math.min(dur(s) / 60, cap), thresholdFromSession(s), {
                             ...(s.date ? { date: s.date } : {}),
+                            ...(s.vdot !== undefined ? { vdot: s.vdot } : {}),
                             rationale: `Race week −7 (${minus7.source}): easy running, at most ${cap} min.`,
                           }),
                         )

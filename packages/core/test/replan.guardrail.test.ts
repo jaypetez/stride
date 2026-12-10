@@ -258,18 +258,31 @@ describe('replan guardrail: every re-planned plan validates and keeps its histor
     // 4. Valid against the real runs. The one allowance: a kept session's
     // week-relative cap (DRF4's "x% of the week") in the current week, whose
     // remaining days were rebuilt lighter. That session is history, so no
-    // re-plan can change it; the result reports it as a warning.
+    // re-plan can change it; the result reports it as a warning. The week-level
+    // long-run share counts too when the week's longest session is kept.
     expect(r.validation.valid).toBe(true);
     const v = validatePlan(r.plan, { recentRuns: realRuns });
     for (const e of v.violations.filter((x) => x.severity === 'error')) {
       const at = /^Week (\d+) day (\d)\b/.exec(e.message);
-      expect(at, e.message).not.toBeNull();
-      const week = r.plan.weeks[Number(at?.[1]) - 1] as TrainingPlan['weeks'][number];
-      const day = week.days.find((d) => d.day === Number(at?.[2])) as PlanDay;
+      let week: TrainingPlan['weeks'][number];
+      let day: PlanDay;
+      if (at) {
+        week = r.plan.weeks[Number(at[1]) - 1] as TrainingPlan['weeks'][number];
+        day = week.days.find((d) => d.day === Number(at[2])) as PlanDay;
+        expect(e.rule.startsWith('daniels.'), e.message).toBe(true);
+      } else {
+        expect(e.rule, e.message).toBe('long_run_cap');
+        week = r.plan.weeks[(e.weekNumber ?? 0) - 1] as TrainingPlan['weeks'][number];
+        const sec = (d: PlanDay) =>
+          Math.max(
+            0,
+            ...d.sessions.map((s) => (s.type === 'rest' ? 0 : (s.targetDurationSec ?? 0))),
+          );
+        day = week.days.reduce((a, d) => (sec(d) > sec(a) ? d : a));
+      }
       const date = planDayDate(r.plan, week, day);
       expect(regenerated.has(date), e.message).toBe(false);
       expect(week.days.some((d) => regenerated.has(planDayDate(r.plan, week, d)))).toBe(true);
-      expect(e.rule.startsWith('daniels.')).toBe(true);
       expect(
         r.validation.violations.some(
           (w) => w.severity === 'warning' && w.message.startsWith(e.message),

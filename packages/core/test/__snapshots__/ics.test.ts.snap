@@ -290,9 +290,9 @@ UID:plan-2026-07-09-6w-20260724-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260724
 DTEND;VALUE=DATE:20260725
-SUMMARY:Easy run (45 min) · 7.8 km
-DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
- nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+SUMMARY:Easy run (44 min) · 7.8 km
+DESCRIPTION:44 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:43/km\\nHR zone: Z2\\nTSS: 34\\n\\nPaces from VDOT 
  48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
  ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
  should be easy (the ~80/20 principle) to build aerobic fitness while stayi
@@ -305,9 +305,9 @@ UID:plan-2026-07-09-6w-20260725-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260725
 DTEND;VALUE=DATE:20260726
-SUMMARY:Easy run (45 min) · 7.8 km
-DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
- nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+SUMMARY:Easy run (44 min) · 7.8 km
+DESCRIPTION:44 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:43/km\\nHR zone: Z2\\nTSS: 34\\n\\nPaces from VDOT 
  48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
  ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
  should be easy (the ~80/20 principle) to build aerobic fitness while stayi
@@ -320,9 +320,9 @@ UID:plan-2026-07-09-6w-20260726-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260726
 DTEND;VALUE=DATE:20260727
-SUMMARY:Easy run (45 min) · 7.8 km
-DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
- nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+SUMMARY:Easy run (44 min) · 7.8 km
+DESCRIPTION:44 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:43/km\\nHR zone: Z2\\nTSS: 34\\n\\nPaces from VDOT 
  48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
  ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
  should be easy (the ~80/20 principle) to build aerobic fitness while stayi
@@ -335,9 +335,9 @@ UID:plan-2026-07-09-6w-20260727-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260727
 DTEND;VALUE=DATE:20260728
-SUMMARY:Easy run (45 min) · 7.8 km
-DESCRIPTION:45 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
- nDuration: 45 min\\nPace: 5:49/km\\nHR zone: Z2\\nTSS: 35\\n\\nPaces from VDOT 
+SUMMARY:Easy run (44 min) · 7.8 km
+DESCRIPTION:44 min at a conversational\\, aerobic pace.\\n\\nDistance: 7.8 km\\
+ nDuration: 45 min\\nPace: 5:43/km\\nHR zone: Z2\\nTSS: 34\\n\\nPaces from VDOT 
  48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/docs/sci
  ence/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: Most weekly volume 
  should be easy (the ~80/20 principle) to build aerobic fitness while stayi
@@ -350,9 +350,9 @@ UID:plan-2026-07-09-6w-20260729-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260729
 DTEND;VALUE=DATE:20260730
-SUMMARY:Long run (81 min) · 13.3 km
-DESCRIPTION:81 min steady long run to build aerobic durability.\\n\\nDistance
- : 13.3 km\\nDuration: 1h21\\nPace: 6:04/km\\nHR zone: Z2\\nTSS: 66\\n\\nPaces fr
+SUMMARY:Long run (76 min) · 13.3 km
+DESCRIPTION:76 min steady long run to build aerobic durability.\\n\\nDistance
+ : 13.3 km\\nDuration: 1h16\\nPace: 5:43/km\\nHR zone: Z2\\nTSS: 62\\n\\nPaces fr
  om VDOT 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/
  docs/science/daniels.md#paces\\n\\nWeek 3 (base\\, phase I)\\nWhy: The long ru
  n builds aerobic endurance\\, held to Daniels' share of the week (DRF4 ch. 
@@ -382,9 +382,9 @@ UID:plan-2026-07-09-6w-20260801-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260801
 DTEND;VALUE=DATE:20260802
-SUMMARY:Easy run + strides (55 min) · 9.5 km
-DESCRIPTION:55 min at a conversational pace\\, then 6-8 × 15-20 s strides w
- /45-60 s jog.\\n\\nDistance: 9.5 km\\nDuration: 55 min\\nPace: 5:49/km\\nHR zon
+SUMMARY:Easy run + strides (54 min) · 9.5 km
+DESCRIPTION:54 min at a conversational pace\\, then 6-8 × 15-20 s strides w
+ /45-60 s jog.\\n\\nDistance: 9.5 km\\nDuration: 54 min\\nPace: 5:43/km\\nHR zon
  e: Z2\\nTSS: 42\\n\\nPaces from VDOT 48.4\\nWhy this pace? https://github.com/
  jaypetez/stride/blob/main/docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, 
  phase IV)\\nWhy: Strides keep leg speed and form sharp without adding fatig
@@ -416,9 +416,9 @@ UID:plan-2026-07-09-6w-20260803-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260803
 DTEND;VALUE=DATE:20260804
-SUMMARY:Easy run + strides (55 min) · 9.5 km
-DESCRIPTION:55 min at a conversational pace\\, then 6-8 × 15-20 s strides w
- /45-60 s jog.\\n\\nDistance: 9.5 km\\nDuration: 55 min\\nPace: 5:49/km\\nHR zon
+SUMMARY:Easy run + strides (54 min) · 9.5 km
+DESCRIPTION:54 min at a conversational pace\\, then 6-8 × 15-20 s strides w
+ /45-60 s jog.\\n\\nDistance: 9.5 km\\nDuration: 54 min\\nPace: 5:43/km\\nHR zon
  e: Z2\\nTSS: 42\\n\\nPaces from VDOT 48.4\\nWhy this pace? https://github.com/
  jaypetez/stride/blob/main/docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, 
  phase IV)\\nWhy: Strides keep leg speed and form sharp without adding fatig
@@ -431,9 +431,9 @@ UID:plan-2026-07-09-6w-20260805-1@stride
 DTSTAMP:20260301T081530Z
 DTSTART;VALUE=DATE:20260805
 DTEND;VALUE=DATE:20260806
-SUMMARY:Long run (89 min) · 14.7 km
-DESCRIPTION:89 min steady long run to build aerobic durability.\\n\\nDistance
- : 14.7 km\\nDuration: 1h29\\nPace: 6:04/km\\nHR zone: Z2\\nTSS: 73\\n\\nPaces fr
+SUMMARY:Long run (84 min) · 14.7 km
+DESCRIPTION:84 min steady long run to build aerobic durability.\\n\\nDistance
+ : 14.7 km\\nDuration: 1h24\\nPace: 5:43/km\\nHR zone: Z2\\nTSS: 68\\n\\nPaces fr
  om VDOT 48.4\\nWhy this pace? https://github.com/jaypetez/stride/blob/main/
  docs/science/daniels.md#paces\\n\\nWeek 4 (peak\\, phase IV)\\nWhy: The long r
  un builds aerobic endurance\\, held to Daniels' share of the week (DRF4 ch.

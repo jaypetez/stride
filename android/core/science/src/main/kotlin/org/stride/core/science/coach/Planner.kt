@@ -25,6 +25,7 @@ import org.stride.core.science.util.jsString
 import org.stride.core.science.util.mpsToSecPerKm
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.truthy
+import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.science.vdot.thresholdSpeedFromVdot
 import org.stride.core.science.wellness.isLowReadiness
 
@@ -79,9 +80,26 @@ private val TITLES = mapOf(
 )
 
 /**
+ * Where a Daniels plan paces its easy, long and recovery runs inside `danielsPaces(vdot).easy`, as a fraction from
+ * the fast end (0) to the slow end (1): the slow end (PLAN-028). Mirrors planner.ts#E_RUN_PACE_POINT.
+ */
+const val E_RUN_PACE_POINT = 1.0
+
+/** Seconds per km at [point] of the E range at [vdot] (0 fast end, 1 slow end), unrounded. Mirrors planner.ts#eRangeSecPerKm. */
+fun eRangeSecPerKm(vdot: Double, point: Double): Double {
+    val e = danielsPaces(vdot).easy
+    return e.fast.secPerKm + point * (e.slow.secPerKm - e.fast.secPerKm)
+}
+
+/** Session types paced from the E range in a Daniels plan. Mirrors planner.ts#E_RUN_TYPES. */
+private val E_RUN_TYPES = setOf(WorkoutType.EASY, WorkoutType.LONG, WorkoutType.RECOVERY)
+
+/**
  * Builds one session. durationSec = round(min x 60); targetTss = IF^2 x hours x 100 to 0 dp (overall IF);
  * pace = round(1000 / (threshold x pace IF)) s/km and distance = round(speed x durationSec), both computed only
- * when speed > 0 (pace omitted and distance 0 otherwise). REST sessions carry no pace/zone/label.
+ * when speed > 0 (pace omitted and distance 0 otherwise). An easy, long or recovery session given a [vdot] > 0 (a
+ * Daniels plan's anchor, PLAN-028) runs at [E_RUN_PACE_POINT] of `danielsPaces(vdot).easy` instead.
+ * REST sessions carry no pace/zone/label.
  * Mirrors packages/core/src/coach/planner.ts#makeSession (TS `opts` are the named trailing parameters).
  */
 fun makeSession(
@@ -90,7 +108,8 @@ fun makeSession(
     thresholdSpeedMps: Double,
     date: String? = null,
     rationale: String? = null,
-    description: String? = null
+    description: String? = null,
+    vdot: Double? = null
 ): WorkoutSuggestion {
     val it = INTENSITY.getValue(type)
     if (type == WorkoutType.REST) {
@@ -104,7 +123,11 @@ fun makeSession(
             rationale = rationale ?: "Rest days let fitness consolidate and reduce injury risk."
         )
     }
-    val speed = thresholdSpeedMps * it.paceIf
+    val speed = if (vdot != null && vdot > 0 && type in E_RUN_TYPES) {
+        1000 / eRangeSecPerKm(vdot, E_RUN_PACE_POINT)
+    } else {
+        thresholdSpeedMps * it.paceIf
+    }
     val durationSec = jsRound(durationMin * 60)
     val tss = toFixed(it.overallIf * it.overallIf * (durationMin / 60) * 100, 0)
     val pace = if (speed > 0) jsRound(mpsToSecPerKm(speed)) else null
@@ -154,7 +177,14 @@ fun rescaleSession(session: WorkoutSuggestion, durationMin: Double): WorkoutSugg
     if (session.type == WorkoutType.REST) return session
     return carryPaceAnchors(
         session,
-        makeSession(session.type, durationMin, thresholdFromSession(session), date = session.date, rationale = session.rationale)
+        makeSession(
+            session.type,
+            durationMin,
+            thresholdFromSession(session),
+            date = session.date,
+            rationale = session.rationale,
+            vdot = session.vdot
+        )
     )
 }
 

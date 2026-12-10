@@ -311,8 +311,9 @@ private fun dur(s: WorkoutSuggestion) = s.targetDurationSec ?: 0.0
 
 private fun anchored(s: WorkoutSuggestion, a: Anchors) = s.copy(vdot = a.vdot, thresholdSpeedMps = a.thresholdSpeedMps)
 
-private fun speedOf(type: WorkoutType, threshold: Double): Double {
-    val probe = makeSession(type, 60.0, threshold)
+/** Metres per second of a [type] session at these anchors (E runs from the E range, PLAN-028). Mirrors daniels-plan.ts#speedOf. */
+private fun speedOf(type: WorkoutType, a: Anchors): Double {
+    val probe = makeSession(type, 60.0, a.thresholdSpeedMps, vdot = a.vdot)
     return dist(probe) / dur(probe)
 }
 
@@ -325,8 +326,16 @@ private fun runOfDistance(
     description: String? = null,
     title: String? = null
 ): WorkoutSuggestion {
-    val minutes = m / speedOf(type, a.thresholdSpeedMps) / 60
-    val s = makeSession(type, minutes, a.thresholdSpeedMps, date = date, rationale = rationale, description = description)
+    val minutes = m / speedOf(type, a) / 60
+    val s = makeSession(
+        type,
+        minutes,
+        a.thresholdSpeedMps,
+        date = date,
+        rationale = rationale,
+        description = description,
+        vdot = a.vdot
+    )
     return anchored(if (title != null) s.copy(title = title) else s, a)
 }
 
@@ -581,8 +590,8 @@ private fun buildLoadingWeek(plannedKm: Double, ctx: WeekContext): PlanWeek {
     fun dateOf(day: Int) = DateKeys.addDays(ctx.startDate, (ctx.weekNumber - 1) * 7 + day - 1)
     val sessions = LinkedHashMap<Int, WorkoutSuggestion>()
     val caps = danielsVolumeCaps(targetM)
-    val longSpeed = speedOf(WorkoutType.LONG, threshold)
-    val easySpeed = speedOf(WorkoutType.EASY, threshold)
+    val longSpeed = speedOf(WorkoutType.LONG, anchors)
+    val easySpeed = speedOf(WorkoutType.EASY, anchors)
 
     val lFill = fills.find { it.kind == FillKind.L }
     var longBudget = minOf(caps.longM - BUILDER_MARGIN_M, limitM, LONG_RUN_MAX_SEC * longSpeed)

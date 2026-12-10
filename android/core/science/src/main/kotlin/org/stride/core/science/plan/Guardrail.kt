@@ -317,7 +317,8 @@ private fun downgradeToEasy(day: PlanDay): PlanDay {
         dur,
         threshold,
         date = day.date,
-        rationale = "Downgraded to easy to keep ~48h between quality sessions."
+        rationale = "Downgraded to easy to keep ~48h between quality sessions.",
+        vdot = hard?.vdot
     )
     return day.copy(sessions = listOf(if (hard != null) carryPaceAnchors(hard, easy) else easy))
 }

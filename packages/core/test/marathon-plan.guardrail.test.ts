@@ -21,6 +21,7 @@ import {
   validateDanielsTaper,
   validatePlan,
 } from '../src/coach/index';
+import { eRangeViolations } from './e-range';
 
 interface Case {
   weeks: number;
@@ -132,6 +133,9 @@ describe('buildDanielsPlan marathon guardrail (property grid)', () => {
           .every((s) => (s.targetDistanceM ?? 0) < 30_000 || s.type === 'race'),
       ).toBe(true);
     }
+
+    // PLAN-028: easy, recovery and long runs are paced inside E.
+    expect(eRangeViolations(plan)).toEqual([]);
 
     // The long-run rules: never over 35 km or 150 min.
     for (const w of plan.weeks) {

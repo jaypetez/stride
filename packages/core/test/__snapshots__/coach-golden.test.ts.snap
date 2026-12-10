@@ -19,7 +19,7 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "long",
     ],
     "targetDistanceKm": 20,
-    "targetTss": 106,
+    "targetTss": 101,
     "week": 1,
   },
   {
@@ -32,7 +32,7 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "long",
     ],
     "targetDistanceKm": 20,
-    "targetTss": 106,
+    "targetTss": 101,
     "week": 2,
   },
   {
@@ -45,7 +45,7 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "long",
     ],
     "targetDistanceKm": 20,
-    "targetTss": 106,
+    "targetTss": 101,
     "week": 3,
   },
   {
@@ -57,8 +57,8 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "easy",
       "long",
     ],
-    "targetDistanceKm": 26,
-    "targetTss": 135,
+    "targetDistanceKm": 25.3,
+    "targetTss": 128,
     "week": 4,
   },
   {
@@ -70,8 +70,8 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "easy",
       "long",
     ],
-    "targetDistanceKm": 26,
-    "targetTss": 136,
+    "targetDistanceKm": 25.3,
+    "targetTss": 130,
     "week": 5,
   },
   {
@@ -83,8 +83,8 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "easy",
       "long",
     ],
-    "targetDistanceKm": 26,
-    "targetTss": 141,
+    "targetDistanceKm": 25.3,
+    "targetTss": 133,
     "week": 6,
   },
   {
@@ -96,8 +96,8 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "easy",
       "long",
     ],
-    "targetDistanceKm": 21.5,
-    "targetTss": 118,
+    "targetDistanceKm": 21,
+    "targetTss": 113,
     "week": 7,
   },
   {
@@ -110,8 +110,8 @@ exports[`coach golden snapshots (deterministic, offline) > builds a stable perio
       "easy",
       "race",
     ],
-    "targetDistanceKm": 11,
-    "targetTss": 152,
+    "targetDistanceKm": 10.8,
+    "targetTss": 148,
     "week": 8,
   },
 ]
