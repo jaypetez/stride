@@ -361,7 +361,8 @@ private fun boundedSession(
     fun make(m: Double) = if (m < DISRUPTION_MIN_SESSION_MIN) {
         makeSession(WorkoutType.REST, 0.0, threshold, date = date, rationale = rationale)
     } else {
-        carryPaceAnchors(prev, makeSession(type, m, threshold, date = date, rationale = rationale))
+        // A Daniels session's easy or recovery run takes the E pace (PLAN-028).
+        carryPaceAnchors(prev, makeSession(type, m, threshold, date = date, rationale = rationale, vdot = prev.vdot))
     }
     val maxDist = prev.targetDistanceM?.let { it * fraction }
     val maxTss = prev.targetTss?.let { it * fraction }
