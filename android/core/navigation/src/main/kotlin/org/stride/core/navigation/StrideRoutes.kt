@@ -46,6 +46,13 @@ data object LicencesRoute : NavKey
 @Serializable
 data object RacesRoute : NavKey
 
+/**
+ * Plan → "Why this pace?" (PLAN-066): the bundled methods page (docs/science/daniels.md) opened at [anchor], one of
+ * the web's anchor ids (`paces`, `vdot`, `caps`, `season`).
+ */
+@Serializable
+data class MethodsRoute(val anchor: String? = null) : NavKey
+
 /** Settings → Edit profile (MVP-021). */
 @Serializable
 data object ProfileEditRoute : NavKey

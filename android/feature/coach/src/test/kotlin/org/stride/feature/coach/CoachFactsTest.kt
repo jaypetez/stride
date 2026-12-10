@@ -3,6 +3,7 @@ package org.stride.feature.coach
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
@@ -12,6 +13,23 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.Units
+import org.stride.core.science.plan.describeSteps
+import org.stride.core.science.plan.paceLadder
+
+/** The plan facts JSON for [Samples.danielsPlan] on [PLAN_TODAY], pinned (PLAN-066). */
+private const val PINNED_PLAN_FACTS =
+    """{"subject":"plan","distance_unit":"km","plan":{"date":"2026-12-10","methodology":"daniels","week":5,""" +
+        """"weeks_total":12,"phase":"Phase II (early quality)","week_focus":"Phase II, early quality: """ +
+        """half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).","week_distance":48.0,""" +
+        """"vdot":{"current":46.2,"source":"profile","age_days":39,"freshness":"fresh","plan_vdot":45.0},""" +
+        """"paces":{"unit":"/km","paces":[{"zone":"E","pace":"6:03–5:23","per_400m":"2:25–2:09"},""" +
+        """{"zone":"M","pace":"4:57","per_400m":"1:59"},{"zone":"T","pace":"4:38","per_400m":"1:51"},""" +
+        """{"zone":"I","pace":"4:16","per_400m":"1:42"},{"zone":"R","pace":"3:55","per_400m":"1:34"}]},""" +
+        """"today":[{"type":"interval","title":"7-8 × 2 min H w/1 min jg","zone":"I","library_id":"I-B1",""" +
+        """"distance":7.53,"duration_min":39.0,""" +
+        """"steps":"10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"}],""" +
+        """"adaptations":["Re-planned after 5 days off"]}}"""
 
 /** The FACTS payload holds computed metrics only — never streams, laps or raw data (MVP-019). */
 class CoachFactsTest {
@@ -88,6 +106,90 @@ class CoachFactsTest {
         assertEquals(WeekFacts(32.4, 180.0, 210.5, 4), fit.thisWeek)
         assertEquals(48.3, fit.vdot)
         assertTrue(arrays(Json.parseToJsonElement(f.toJson())).isEmpty())
+    }
+
+    // ---- PLAN-066: Daniels plan facts ----
+
+    private fun planFacts(units: UnitSystem = UnitSystem.METRIC, adaptations: List<String> = emptyList()) =
+        buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, units, Samples.vdotResolution, adaptations)
+
+    @Test
+    fun planFactsJsonIsPinnedForTheFixturePlan() {
+        assertEquals(PINNED_PLAN_FACTS, planFacts(adaptations = listOf("Re-planned after 5 days off")).toJson())
+    }
+
+    @Test
+    fun planFactsCarryVdotProvenancePacesStepsAndPhase() {
+        val p = assertNotNull(planFacts().plan)
+        assertEquals("plan", planFacts().subject)
+        assertEquals(5, p.week)
+        assertEquals(12, p.weeksTotal)
+        val week = Samples.danielsPlan.weeks.first { it.weekNumber == 5 }
+        assertEquals(danielsPhaseLabel(assertNotNull(week.danielsPhase)), p.phase)
+        // The phase names are core:science's own: its week focus starts "Phase X, <name>".
+        assertTrue(week.focus.startsWith("Phase ${week.danielsPhase?.name}, ${DANIELS_PHASE_NAME[week.danielsPhase]}"), week.focus)
+        val vdot = assertNotNull(p.vdot)
+        assertEquals(Samples.vdotResolution.vdot, vdot.current)
+        assertEquals("profile", vdot.source)
+        assertEquals(planVdot(Samples.danielsPlan), vdot.planVdot)
+        // The paces are the pace ladder's, lane for lane.
+        val ladder = paceLadder(45.0, Units.METRIC)
+        assertEquals(ladder.lanes.map { PaceFact(it.zone.name, it.label, it.per400Label) }, assertNotNull(p.paces).paces)
+        assertEquals("/km", p.paces?.unit)
+        // Today's sessions with their steps in words.
+        val sessions = Samples.danielsPlan.weeks.flatMap { it.days }.filter { it.date == PLAN_TODAY }.flatMap { it.sessions }
+        assertEquals(sessions.size, p.today.size)
+        sessions.zip(p.today).forEach { (s, f) ->
+            assertEquals(s.title, f.title)
+            assertEquals(s.steps?.let { describeSteps(it, Units.METRIC) }, f.steps)
+        }
+        assertTrue(p.today.any { it.steps != null }, "the fixture day is a structured session")
+    }
+
+    @Test
+    fun planFactsUseMilesAndKeepAdaptationReasons() {
+        val p = assertNotNull(planFacts(UnitSystem.IMPERIAL, listOf("VDOT raised to 46 after a 10k")).plan)
+        assertEquals("/mi", p.paces?.unit)
+        assertEquals(paceLadder(45.0, Units.IMPERIAL).lanes.first().label, p.paces?.paces?.first()?.pace)
+        assertEquals(listOf("VDOT raised to 46 after a 10k"), p.adaptations)
+    }
+
+    @Test
+    fun planPayloadHoldsDerivedFactsOnly() {
+        val json = planFacts().toJson()
+        val all = keys(Json.parseToJsonElement(json))
+        listOf("streams", "laps", "heartRate", "speedMps", "name", "id", "rationale", "description", "candidates").forEach {
+            assertFalse(it in all, "payload must not contain $it")
+        }
+        assertTrue(json.length < 2_000, "facts stay small: ${json.length} chars")
+    }
+
+    @Test
+    fun legacyPlanHasNoPacesOrVdot() {
+        val legacy = Samples.danielsPlan.copy(methodology = null)
+        val p = assertNotNull(buildPlanFacts(legacy, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution).plan)
+        assertEquals("legacy", p.methodology)
+        assertNull(p.paces)
+        assertNull(p.vdot)
+    }
+
+    @Test
+    fun currentWeekClampsToThePlan() {
+        assertEquals(1, currentPlanWeekNumber(Samples.danielsPlan, "2026-10-01"))
+        assertEquals(1, currentPlanWeekNumber(Samples.danielsPlan, "2026-11-09"))
+        assertEquals(2, currentPlanWeekNumber(Samples.danielsPlan, "2026-11-16"))
+        assertEquals(12, currentPlanWeekNumber(Samples.danielsPlan, "2027-06-01"))
+    }
+
+    @Test
+    fun planPromptPutsTheDanielsRuleBeforeTheFactsAndKeepsTheSystemPrompt() {
+        val facts = planFacts()
+        val prompt = coachUserPrompt(facts)
+        assertTrue(prompt.contains(DANIELS_NARRATION_RULE))
+        assertTrue(prompt.endsWith("FACTS:\n${facts.toJson()}"))
+        // Same wording as the TS plan-summary prompt (packages/core/src/coach/prompts.ts, PLAN-027).
+        assertTrue(DANIELS_NARRATION_RULE.startsWith("Name the Daniels phases (I-IV) and what each is for"))
+        assertFalse(COACH_SYSTEM_PROMPT.contains("Daniels"), "the system prompt is unchanged")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package org.stride.feature.plan
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -125,6 +126,21 @@ class PlanScreenshotTest {
                 earliestRaceDate = LocalDate.parse("2026-11-08")
             )
         )
+    }
+
+    /** PLAN-066: "why this pace?" opens the bundled methods page at #paces. */
+    @Test
+    fun methods() {
+        val doc = loadMethodsPage(ApplicationProvider.getApplicationContext())
+        for (dark in listOf(false, true)) {
+            val theme = if (dark) "dark" else "light"
+            captureScreenshot(
+                variantPath("src/test/screenshots/plan_methods_paces", ScreenshotVariant.DEFAULT, theme),
+                accessibilityChecks = !dark
+            ) {
+                StrideTheme(darkTheme = dark) { MethodsScreen(doc = doc, anchor = MethodsAnchor.PACES.id, onBack = {}) }
+            }
+        }
     }
 
     @Test

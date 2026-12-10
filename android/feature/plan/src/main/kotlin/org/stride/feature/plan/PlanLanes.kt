@@ -48,6 +48,7 @@ import org.stride.core.designsystem.chart.ZoneBarRow
 import org.stride.core.designsystem.chart.ZoneBars
 import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
@@ -73,7 +74,7 @@ private fun zoneColor(zoneIndex: Int?): Color = zoneIndex?.let { StrideTheme.col
 
 /** The season strip card: planned vs completed km per week over the Daniels phase bands, with a key. */
 @Composable
-internal fun SeasonStripCard(strip: SeasonStrip, summary: String, modifier: Modifier = Modifier) {
+internal fun SeasonStripCard(strip: SeasonStrip, summary: String, onWhy: (MethodsAnchor) -> Unit, modifier: Modifier = Modifier) {
     val columns = strip.weeks.map { w -> StripColumn("${w.weekNumber}", w.plannedKm, w.completedKm, w.qualityLetters.map { it.name }) }
     val bands = strip.bands.map { b ->
         StripBand(
@@ -95,7 +96,14 @@ internal fun SeasonStripCard(strip: SeasonStrip, summary: String, modifier: Modi
             raceLabel = stringResource(R.string.plan_strip_race)
         )
         StripKey(units = Format.distanceUnit(units))
+        WhyLink(stringResource(R.string.plan_why_season)) { onWhy(MethodsAnchor.SEASON) }
     }
+}
+
+/** A "why?" link to a section of the bundled methods page (PLAN-066); a text button, at least 48 dp tall. */
+@Composable
+internal fun WhyLink(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    StrideTextButton(text = text, onClick = onClick, modifier = modifier)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -136,7 +144,7 @@ private val CapsValueWidth = 116.dp
 
 /** Intensity vs caps for one week: easy share, then each quality zone's longest session against its cap, then the long run. */
 @Composable
-internal fun CapsCard(caps: CapsVisual, modifier: Modifier = Modifier) {
+internal fun CapsCard(caps: CapsVisual, onWhy: (MethodsAnchor) -> Unit, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val km = { v: Double -> Format.distanceWithUnit(v * 1000, units, 1) }
     val rows = buildList {
@@ -185,12 +193,14 @@ internal fun CapsCard(caps: CapsVisual, modifier: Modifier = Modifier) {
             valueWidth = CapsValueWidth,
             valueMaxLines = 2
         )
+        WhyLink(stringResource(R.string.plan_why_caps)) { onWhy(MethodsAnchor.CAPS) }
     }
 }
 
-/** The five Daniels paces on one shared axis, per km (or mile) and per 400 m. */
+/** The five Daniels paces on one shared axis, per km (or mile) and per 400 m, with the "why?" links. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PaceLadderCard(ladder: PaceLadder, modifier: Modifier = Modifier) {
+internal fun PaceLadderCard(ladder: PaceLadder, onWhy: (MethodsAnchor) -> Unit, modifier: Modifier = Modifier) {
     val vdot = Format.number(ladder.vdot, 1)
     val lanes = ladder.lanes.map { l ->
         LadderLane(
@@ -211,6 +221,10 @@ internal fun PaceLadderCard(ladder: PaceLadder, modifier: Modifier = Modifier) {
             ticks = ladder.axis.ticks.map { LadderTick(it.pos.toFloat(), it.label) },
             contentDescription = stringResource(R.string.plan_ladder_description, vdot)
         )
+        FlowRow {
+            WhyLink(stringResource(R.string.plan_why_pace)) { onWhy(MethodsAnchor.PACES) }
+            WhyLink(stringResource(R.string.plan_why_vdot)) { onWhy(MethodsAnchor.VDOT) }
+        }
     }
 }
 
@@ -259,7 +273,8 @@ internal fun DayLane(
     day: PlanDay,
     isToday: Boolean,
     visuals: PlanVisualState?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onWhy: (MethodsAnchor) -> Unit = {}
 ) {
     val date = day.date?.let { LocalDate.parse(it) }
     val background = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
@@ -297,7 +312,7 @@ internal fun DayLane(
                 if (s.type == WorkoutType.REST) {
                     RestText()
                 } else {
-                    SessionLane(s, visuals?.sessions?.get(sessionKey(weekNumber, day.day, index)))
+                    SessionLane(s, visuals?.sessions?.get(sessionKey(weekNumber, day.day, index)), onWhy)
                 }
             }
         }
@@ -315,7 +330,7 @@ private fun RestText() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SessionLane(s: WorkoutSuggestion, visual: SessionVisual?) {
+private fun SessionLane(s: WorkoutSuggestion, visual: SessionVisual?, onWhy: (MethodsAnchor) -> Unit) {
     val units = LocalUnitSystem.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -338,13 +353,18 @@ private fun SessionLane(s: WorkoutSuggestion, visual: SessionVisual?) {
         visual?.stepsText?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
         val paces = visual?.paces.orEmpty()
         if (paces.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
                 paces.forEach { p ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         ZoneLetter(p.zone.name, zoneColor(p.zone.zoneIndex))
                         Text(text = "${p.label} ${Format.paceUnit(units)}", style = MaterialTheme.typography.labelMedium)
                     }
                 }
+                WhyLink(stringResource(R.string.plan_why_pace)) { onWhy(MethodsAnchor.PACES) }
             }
         }
     }

@@ -12,7 +12,9 @@ import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
 import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
+import { PACES_DOCS_URL, VDOT_DOCS_URL } from '../packages/core/src/coach/paces.ts';
 import * as planInputs from '../packages/core/src/coach/plan-inputs.ts';
+import { PLAN_DOCS_LINKS } from '../packages/core/src/coach/plan-view.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as planner from '../packages/core/src/coach/planner.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
@@ -100,6 +102,47 @@ describe('docs/science/daniels.md anchors', () => {
   it('is linked from docs/README.md', () => {
     const readme = fs.readFileSync(path.join(ROOT, 'docs/README.md'), 'utf8');
     expect(readme).toContain('](science/daniels.md)');
+  });
+});
+
+// ---------------------------------------------------------------- Android (PLAN-066)
+
+describe('the Android "why this pace?" links', () => {
+  const ANDROID_PLAN = path.join(ROOT, 'android/feature/plan');
+  const methodsKt = path.join(
+    ANDROID_PLAN,
+    'src/main/kotlin/org/stride/feature/plan/MethodsPage.kt',
+  );
+  const hasAndroid = fs.existsSync(methodsKt);
+
+  /** The `MethodsAnchor` entries: `PACES("daniels.md#paces")` -> `paces`. */
+  const androidIds = hasAndroid
+    ? [
+        ...fs
+          .readFileSync(methodsKt, 'utf8')
+          .matchAll(/^\s+[A-Z_]+\("daniels\.md#([a-z0-9-]+)"\)/gm),
+      ].map((m) => m[1])
+    : [];
+
+  /** The anchors the web's "why?" links open (PLAN-042/043). */
+  const webIds = [...Object.values(PLAN_DOCS_LINKS), VDOT_DOCS_URL, PACES_DOCS_URL].map(
+    (u) => u.split('#')[1],
+  );
+
+  it.skipIf(!hasAndroid)('uses only anchors the page has, the same ids as the web', () => {
+    expect(androidIds.length).toBeGreaterThanOrEqual(4);
+    for (const id of androidIds) {
+      expect(anchors.has(id), `#${id} on the page`).toBe(true);
+      expect(webIds, `#${id} is a web anchor too`).toContain(id);
+    }
+    expect(androidIds).toEqual(expect.arrayContaining(['paces', 'vdot', 'caps', 'season']));
+  });
+
+  it.skipIf(!hasAndroid)('bundles this page as an offline asset', () => {
+    const gradle = fs.readFileSync(path.join(ANDROID_PLAN, 'build.gradle.kts'), 'utf8');
+    expect(gradle).toContain('assets.srcDir(rootDir.resolve("../docs/science"))');
+    // The whole folder is bundled, so it must hold only the methods page.
+    expect(fs.readdirSync(PAGE_DIR)).toEqual(['daniels.md']);
   });
 });
 

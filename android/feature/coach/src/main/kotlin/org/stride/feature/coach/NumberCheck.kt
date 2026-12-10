@@ -23,15 +23,28 @@ private val CLOCK = Regex("""\d{1,2}:\d{2}(?::\d{2})?""")
 /** "zone 2", "Z4", "zones 1-2": zone indices are labels, not computed numbers. */
 private val ZONE_REF = Regex("""(?i)\b(?:zones?|z)\s?([1-5])(?:\s?(?:-|–|to|and)\s?([1-5]))?\b""")
 
-/** Names that contain digits but are not numbers: VO2max, 5K / 10K races. */
-private val NAMED = Regex("""(?i)\bVO2(?:\s?max)?\b|\b(?:5|10)\s?k\b""")
+/**
+ * Names that contain digits but are not numbers: VO2max, 5K / 10K races, and the "per 400 m" unit Daniels splits
+ * are given in (PLAN-066; the split itself is still checked).
+ */
+private val NAMED = Regex("""(?i)\bVO2(?:\s?max)?\b|\b(?:5|10)\s?k\b|\bper\s400\s?m\b""")
 
 /** A numbered or bulleted list marker at the start of a line. */
 private val LIST_MARKER = Regex("""^\s*(?:\d{1,2}[.)]|[-*•])\s+""")
 private val NUMBER = Regex("""[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?""")
 private val SENTENCE_END = Regex("""(?<=[.!?])\s+""")
 
-/** Facts the reply may quote: every number in the payload, plus its date and m:ss / h:mm:ss strings. */
+/**
+ * Text facts whose numbers the reply may quote (PLAN-066): a session's steps ("3 × 1.6 km T w/ 1 min rest"), its
+ * title, the week's focus and the adaptation reasons are all written by core:science from its own numbers. Numbers
+ * inside any other string (ids, labels) are not facts.
+ */
+internal val NUMERIC_TEXT_KEYS = setOf("steps", "title", "week_focus", "adaptations")
+
+/**
+ * Facts the reply may quote: every number in the payload, the numbers written in [NUMERIC_TEXT_KEYS] text, plus its
+ * date and m:ss / h:mm:ss strings (paces, per-400 m splits).
+ */
 class AllowedFacts(facts: JsonElement) {
     val numbers: List<Double>
     val tokens: Set<String>
@@ -39,23 +52,27 @@ class AllowedFacts(facts: JsonElement) {
     init {
         val nums = mutableListOf<Double>()
         val toks = mutableSetOf<String>()
-        fun walk(e: JsonElement) {
+        fun walk(e: JsonElement, key: String?) {
             when (e) {
-                is JsonObject -> e.values.forEach(::walk)
+                is JsonObject -> e.forEach { (k, v) -> walk(v, k) }
 
-                is JsonArray -> e.forEach(::walk)
+                is JsonArray -> e.forEach { walk(it, key) }
 
                 JsonNull -> Unit
 
                 is JsonPrimitive -> if (e.isString) {
                     DATE.findAll(e.content).forEach { toks += it.value }
                     CLOCK.findAll(e.content).forEach { toks += it.value }
+                    if (key in NUMERIC_TEXT_KEYS) {
+                        val rest = CLOCK.replace(DATE.replace(e.content, " "), " ")
+                        NUMBER.findAll(rest).forEach { m -> m.value.replace(",", "").toDoubleOrNull()?.let(nums::add) }
+                    }
                 } else {
                     e.doubleOrNull?.let(nums::add)
                 }
             }
         }
-        walk(facts)
+        walk(facts, null)
         numbers = nums
         tokens = toks
     }

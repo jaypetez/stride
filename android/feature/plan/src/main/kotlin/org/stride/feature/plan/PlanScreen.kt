@@ -78,6 +78,8 @@ import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.MethodsRoute
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
@@ -112,6 +114,7 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
             if (failed) Toast.makeText(context, exportError, Toast.LENGTH_LONG).show()
         }
     }
+    val navigator = LocalNavigator.current
     PlanScreen(
         state = state,
         actions = PlanActions(
@@ -125,7 +128,8 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
             onCreate = viewModel::create,
             onDelete = viewModel::delete,
             onRetry = viewModel::retry,
-            onShareCalendar = { viewModel.shareCalendar(chooserTitle) }
+            onShareCalendar = { viewModel.shareCalendar(chooserTitle) },
+            onWhy = { anchor -> navigator.navigate(MethodsRoute(anchor.id)) }
         ),
         modifier = modifier
     )
@@ -144,7 +148,9 @@ data class PlanActions(
     val onDelete: () -> Unit = {},
     val onRetry: () -> Unit = {},
     /** PLAN-067: share the plan as an `.ics` file. */
-    val onShareCalendar: () -> Unit = {}
+    val onShareCalendar: () -> Unit = {},
+    /** "Why this pace?" and friends (PLAN-066): open the bundled methods page at an anchor. */
+    val onWhy: (MethodsAnchor) -> Unit = {}
 )
 
 /** Plan tab (MVP-018): a race-goal form, or the saved plan week by week with today highlighted. */
@@ -186,7 +192,13 @@ fun PlanScreen(state: PlanUiState, actions: PlanActions, modifier: Modifier = Mo
 
                 plan == null -> PlanFormContent(state, actions, Modifier.padding(padding))
 
-                else -> PlanContent(plan, state, onDelete = { confirmDelete = true }, modifier = Modifier.padding(padding))
+                else -> PlanContent(
+                    plan,
+                    state,
+                    onDelete = { confirmDelete = true },
+                    onWhy = actions.onWhy,
+                    modifier = Modifier.padding(padding)
+                )
             }
             if (confirmDelete) {
                 AlertDialog(
@@ -430,7 +442,13 @@ private fun ViolationsCard(violations: List<GuardrailViolation>, modifier: Modif
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PlanContent(plan: TrainingPlan, state: PlanUiState, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlanContent(
+    plan: TrainingPlan,
+    state: PlanUiState,
+    onDelete: () -> Unit,
+    onWhy: (MethodsAnchor) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val listState = rememberLazyListState()
     val units = state.units
     val visuals = remember(plan, state.today, units) { planVisuals(plan, state.today, units) }
@@ -448,15 +466,15 @@ private fun PlanContent(plan: TrainingPlan, state: PlanUiState, onDelete: () -> 
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         item(key = "header") { PlanHeader(plan, state.repairs, visuals.summary, Modifier.padding(bottom = 12.dp)) }
-        item(key = "strip") { SeasonStripCard(visuals.strip, visuals.summary, Modifier.padding(bottom = 12.dp)) }
-        visuals.focusCaps?.let { caps -> item(key = "caps") { CapsCard(caps, Modifier.padding(bottom = 12.dp)) } }
-        visuals.ladder?.let { ladder -> item(key = "ladder") { PaceLadderCard(ladder, Modifier.padding(bottom = 12.dp)) } }
+        item(key = "strip") { SeasonStripCard(visuals.strip, visuals.summary, onWhy, Modifier.padding(bottom = 12.dp)) }
+        visuals.focusCaps?.let { caps -> item(key = "caps") { CapsCard(caps, onWhy, Modifier.padding(bottom = 12.dp)) } }
+        visuals.ladder?.let { ladder -> item(key = "ladder") { PaceLadderCard(ladder, onWhy, Modifier.padding(bottom = 12.dp)) } }
         plan.weeks.forEachIndexed { index, week ->
             stickyHeader(key = "week-${week.weekNumber}") {
                 WeekHeader(week, isCurrent = index == state.currentWeekIndex, isRaceWeek = week.weekNumber == raceWeek)
             }
             items(week.days, key = { d -> "day-${week.weekNumber}-${d.day}" }) { day ->
-                DayLane(week.weekNumber, day, isToday = day.date == state.today, visuals = visuals)
+                DayLane(week.weekNumber, day, isToday = day.date == state.today, visuals = visuals, onWhy = onWhy)
             }
         }
         item(key = "delete") {

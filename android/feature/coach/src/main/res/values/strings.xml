@@ -4,7 +4,7 @@
     <string name="coach_setup_title">Turn on the AI coach</string>
     <string name="coach_setup_subtitle">Optional. Off by default. Uses your own Anthropic API key.</string>
     <!-- The Garmin-terms caveat shown before the coach can be enabled (ADR 0010, docs/garmin/personal-api.md). -->
-    <string name="coach_caveat">Garmin\'s developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency and weekly volume) to Anthropic, using your own API key. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin\'s terms.</string>
+    <string name="coach_caveat">Garmin\'s developer terms reportedly bar using Garmin data to \"create or maintain any AI model, AI system or AI generated knowledge base\". The coach is optional and off by default. If you turn it on, Stride sends only numbers it has already computed (training load, fitness, fatigue and form, heart-rate zone minutes, VDOT, efficiency, weekly volume, and your training plan\'s paces and sessions) to Anthropic, using your own API key. It never sends GPS, streams, laps, FIT files or raw Garmin data, and nothing is used to train a model. Decide for yourself whether this fits Garmin\'s terms.</string>
     <string name="coach_caveat_accept">I have read this and want to use the coach</string>
     <string name="coach_key_label">Anthropic API key</string>
     <string name="coach_key_hint">Create one at console.anthropic.com. It is stored encrypted on this phone.</string>
@@ -12,12 +12,15 @@
     <string name="coach_turn_off">Turn off coach and delete key</string>
     <string name="coach_subject_activity">This activity</string>
     <string name="coach_subject_trend">My fitness trend</string>
+    <string name="coach_subject_plan">Today in my plan</string>
     <string name="coach_no_data_title">Nothing to explain yet</string>
     <string name="coach_no_data_message">Sync some runs (or try the demo) and ask again.</string>
+    <string name="coach_no_plan_message">Create a training plan on the Plan tab and ask again.</string>
     <string name="coach_sends_title">What Stride sends</string>
     <string name="coach_sends_subtitle">Only these computed numbers go to Anthropic.</string>
     <string name="coach_explain_activity">Explain this activity</string>
     <string name="coach_explain_trend">Explain my fitness trend</string>
+    <string name="coach_explain_plan">Explain today\'s session</string>
     <plurals name="coach_removed">
         <item quantity="one">%1$d sentence removed because it quoted numbers Stride didn\'t compute.</item>
         <item quantity="other">%1$d sentences removed because they quoted numbers Stride didn\'t compute.</item>
@@ -59,4 +62,11 @@
         <item quantity="one">%1$s · %2$d run · load %3$s</item>
         <item quantity="other">%1$s · %2$d runs · load %3$s</item>
     </plurals>
+    <string name="coach_fact_plan_week">Plan week</string>
+    <string name="coach_fact_plan_week_value">%1$d of %2$d · %3$s</string>
+    <string name="coach_fact_vdot_value">%1$s (%2$s) · plan paced at %3$s</string>
+    <string name="coach_fact_vdot_plan_only">Plan paced at %1$s</string>
+    <string name="coach_fact_paces">Paces</string>
+    <string name="coach_fact_today">Today</string>
+    <string name="coach_fact_adaptations">Plan changes</string>
 </resources>
