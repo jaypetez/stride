@@ -76,7 +76,7 @@
     <string name="fitness_vdot_goal_needs">Goal %1$s needs VDOT %2$s.</string>
     <string name="fitness_vdot_km_race">%1$s km</string>
     <string name="fitness_vdot_series">VDOT (changes only on evidence)</string>
-    <string name="fitness_vdot_band">80% estimate to race day</string>
+    <string name="fitness_vdot_band" formatted="false">80% estimate to race day</string>
     <string name="fitness_vdot_goal_line">Goal VDOT</string>
     <string name="fitness_vdot_today">Today</string>
     <string name="fitness_vdot_key">Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT.</string>
@@ -100,11 +100,11 @@
     <string name="fitness_vdot_table_date">Date</string>
     <string name="fitness_vdot_table_vdot">VDOT</string>
     <string name="fitness_vdot_table_evidence">Evidence</string>
-    <string name="fitness_vdot_table_band">Goal time, 80% range</string>
+    <string name="fitness_vdot_table_band" formatted="false">Goal time, 80% range</string>
     <string name="fitness_vdot_range">%1$s–%2$s</string>
     <string name="fitness_predictions">Race predictions — estimates</string>
     <string name="fitness_prediction_range">80%% %1$s–%2$s</string>
-    <string name="fitness_predictions_note">Fused estimates (Daniels VDOT and Riegel; Vickers and Tanda for the marathon) with an 80% range. Real results depend on training for the distance, course, weather and pacing.</string>
+    <string name="fitness_predictions_note" formatted="false">Fused estimates (Daniels VDOT and Riegel; Vickers and Tanda for the marathon) with an 80% range. Real results depend on training for the distance, course, weather and pacing.</string>
 
     <string name="fitness_zones_title">Your zones</string>
     <string name="fitness_zones_hr">Heart rate (bpm)</string>
