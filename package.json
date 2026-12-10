@@ -1,6 +1,6 @@
 {
   "name": "stride",
-  "version": "0.2.18",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Your Strava agentic coach — a local-first, open-source AI running coach.",
@@ -30,6 +30,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm build && pnpm verify",
     "verify": "node scripts/smoke.mjs",
     "check:android": "node scripts/check-android.mjs",
+    "gradle": "node scripts/gradle.mjs",
+    "android:apk": "node scripts/gradle.mjs :app:assembleDebug",
     "check:all": "pnpm check && pnpm check:android",
     "factory": "tsx tools/factory/src/cli.ts",
     "dev": "turbo run dev",

@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+Race planning built on Jack Daniels' VDOT method, a races and insights
+release, and the Night track look on every surface. Android app 0.2.0
+(versionCode 3) has the same features. Per-package details are in each
+package's `CHANGELOG.md`.
+
+### Added
+
+- **Daniels VDOT engine**: training paces pinned to Table 5.2 (E/M/T/I/R per
+  km, mile and 400 m), adjustment tables for breaks, altitude and race
+  recovery, and one current-VDOT resolver with its source shown (races, time
+  trials, recent runs). Paces are shown on web, CLI (`stride paces`), API
+  (`GET /paces`), MCP (`get_training_paces`) and Android, each with a
+  "why this pace?" link to the new methods page (`docs/science/daniels.md`).
+- **Daniels season builder**: phases I–IV with stepwise mileage, week
+  templates built around your run days and long-run day, a workout library
+  from Tables 4.1–4.4, per-session intensity caps with repairs, a taper sized
+  to the race distance, and a marathon 2Q plan with goal-VDOT progression.
+  Goal times and custom distances are rated and carried through every surface.
+- **Adaptive plans**: runs are matched to planned sessions
+  (done/partial/missed/skipped), `stride plan --replan` rebuilds the rest of
+  the plan while keeping what's done (one-level undo), VDOT checkpoints raise
+  paces at most every third week, and missed days, illness, breaks and low
+  readiness push a session back or cut it, never add load.
+- **Race planning views**: a redesigned web plan with a season strip, week
+  lanes, workout glyphs and a today marker; a VDOT progression chart with an
+  80% prediction band to race day; rich CLI plan output; and `.ics` calendar
+  export with structured workout steps.
+- **Races and insights**: race detection with confirm/reject, a Races
+  timeline with medal art, personal records with history, race predictions
+  (VDOT, Riegel, Vickers and Tanda fused into a median and 80% range),
+  race-day pacing plans with hill and heat adjustments, a training heatmap
+  with streaks, shoe mileage with retire warnings, route maps (MapLibre +
+  OpenFreeMap), and resting-HR readiness feeding next-workout advice.
+- **Night track design**: a shared brand kit (tokens, logo, vendored fonts,
+  Phosphor icons, art) with a web design system, theme toggle and rich
+  Recharts charts.
+- **Android parity**: Kotlin ports of the Daniels paces, workouts, guardrails,
+  season builder, matching, re-plan, checkpoints and disruptions, all checked
+  against `contracts/science-golden/`. The app also gets an adaptive plan
+  screen (day status, mark done, re-plan, illness check-in), a VDOT chart,
+  plan export to calendars, offline coach narration, plan adaptation after
+  each Garmin sync, races and PRs, resting-HR readiness and Vico charts.
+- **Build tooling**: `pnpm android:apk` builds the debug APK and `pnpm gradle
+  <tasks>` runs any Gradle task from the repo root; both find the Android SDK
+  without `ANDROID_HOME` being set.
+
+### Fixed
+
+- Daniels easy and long runs are paced from the E range, not legacy ratios.
+- Race-week distance counts the race the same way whether or not the week was
+  repaired.
+- `pnpm run version` now bumps `android/version.json` on Windows too.
+- The Android docs said to run `./gradlew` from the repo root, but the
+  wrapper lives at `android/gradlew`; the docs now give the right path.
+
 ## [0.2.18] - 2026-11-27
 
 Dependency maintenance. Per-package details are in each package's
@@ -561,7 +618,8 @@ each package's `CHANGELOG.md`.
 
 - License changed from MIT to Apache-2.0 (adds an explicit patent grant).
 
-[Unreleased]: https://github.com/jaypetez/stride/compare/v0.2.18...HEAD
+[Unreleased]: https://github.com/jaypetez/stride/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/jaypetez/stride/compare/v0.2.18...v0.3.0
 [0.2.18]: https://github.com/jaypetez/stride/compare/v0.2.17...v0.2.18
 [0.2.17]: https://github.com/jaypetez/stride/compare/v0.2.16...v0.2.17
 [0.2.16]: https://github.com/jaypetez/stride/compare/v0.2.15...v0.2.16

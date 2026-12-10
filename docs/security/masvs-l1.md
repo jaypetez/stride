@@ -33,7 +33,7 @@ table in the same PR that changes a control.
 | **MASVS-PRIVACY-4** | User control over their data | met | Disconnect (optionally deleting synced data), export as JSON, and "Delete all data" wiping Room, DataStore, keys and token (MVP-021). |
 
 ## How to verify
-- `./gradlew -p android :app:testDebugUnitTest :app:testReleaseUnitTest` — manifest, network-security and backup-rule assertions (`ManifestSecurityTest`).
-- `./gradlew -p android :core:datastore:testDebugUnitTest` — encrypted-at-rest round trips.
-- `./gradlew -p android :core:garmin:test` — no key or token in errors, logs or `toString()`.
-- `./gradlew -p android lintDebug` — Android Lint security checks run with warnings as errors.
+- `./android/gradlew -p android :app:testDebugUnitTest :app:testReleaseUnitTest` — manifest, network-security and backup-rule assertions (`ManifestSecurityTest`).
+- `./android/gradlew -p android :core:datastore:testDebugUnitTest` — encrypted-at-rest round trips.
+- `./android/gradlew -p android :core:garmin:test` — no key or token in errors, logs or `toString()`.
+- `./android/gradlew -p android lintDebug` — Android Lint security checks run with warnings as errors.
