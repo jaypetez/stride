@@ -69,8 +69,8 @@ describe('get_races (demo)', () => {
     expect((await factTool(state, 'get_races', { demo: true })).data).toEqual(core.data);
   });
 
-  it('is appended last in the coach toolset (stable order)', () => {
-    expect(COACH_TOOLS.map((t) => t.name).at(-1)).toBe('get_races');
+  it('is appended after the original five in the coach toolset (stable order)', () => {
+    expect(COACH_TOOLS.map((t) => t.name)[5]).toBe('get_races');
   });
 });
 
@@ -112,7 +112,7 @@ describe('get_races over the MCP protocol', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)[8]).toBe('get_races');
     expect(tools.map((t) => t.name)[10]).toBe('get_race_predictions');
-    expect(tools).toHaveLength(11);
+    expect(tools).toHaveLength(13);
     const r = await client.callTool({ name: 'get_races', arguments: { demo: true } });
     expect(r.isError).toBeFalsy();
     expect((r.content as any[])[0].text).toContain('demo-race-parkrun');

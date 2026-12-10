@@ -634,6 +634,12 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const startDate = body.start ?? asOfDate.slice(0, 10);
       const dailyLoads = demo ? undefined : await store.loadDailyLoads();
       const context = buildCoachContext({ activities, profile, goal, asOfDate, dailyLoads });
+      // PLAN-025: the goal time rated against current fitness (additive).
+      // PLAN-027: rated first so the coach can narrate it among the Daniels facts.
+      const ratedGoal = build ? null : goal;
+      const goalAssessment = demo
+        ? demoPlanGoalAssessment(ratedGoal, asOfDate)
+        : await loadPlanGoalAssessment(store, ratedGoal, profile, asOfDate);
       const result = await generatePlan({
         profile,
         goal,
@@ -644,6 +650,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         activities,
         // PLAN-026: the Daniels builder plans at the resolved current VDOT.
         currentVdot: demo ? demoCurrentVdot(asOfDate) : await loadCurrentVdot(store, asOfDate),
+        goalAssessment,
         note: body.note,
         deps,
       });
@@ -663,11 +670,6 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         await store.savePlan(result.plan);
         if (!build) await store.saveGoal(goal);
       }
-      // PLAN-025: the goal time rated against current fitness (additive).
-      const ratedGoal = build ? null : goal;
-      const goalAssessment = demo
-        ? demoPlanGoalAssessment(ratedGoal, asOfDate)
-        : await loadPlanGoalAssessment(store, ratedGoal, profile, asOfDate);
       return c.json({
         plan: result.plan,
         validation: result.validation,

@@ -752,7 +752,8 @@ function qualitySession(
   return undefined;
 }
 
-const PHASE_NAME: Record<DanielsPhase, string> = {
+/** What each Daniels phase is for (DRF4 ch. 10); the coach narrates these (PLAN-027). */
+export const DANIELS_PHASE_NAME: Readonly<Record<DanielsPhase, string>> = {
   I: 'foundation and injury prevention',
   II: 'early quality',
   III: 'transition quality',
@@ -781,7 +782,7 @@ export function danielsWeekFocus(
   const name =
     build && phase === 'III'
       ? 'Phase III-lite, transition quality'
-      : `Phase ${phase}, ${PHASE_NAME[phase]}`;
+      : `Phase ${phase}, ${DANIELS_PHASE_NAME[phase]}`;
   if (phase === 'I') return `${name}: easy running and strides build the base; no quality yet.`;
   if (cls === 'half') {
     const q1 = longRole === 'M' ? 'Q1 an M run' : 'Q1 the long run';
@@ -1044,7 +1045,7 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
       );
     days.push({ day, date, sessions: [s] });
   }
-  return withTotals({
+  return danielsWeekTotals({
     weekNumber: ctx.weekNumber,
     phase: danielsToPlanPhase(ctx.phase),
     danielsPhase: ctx.phase,
@@ -1053,7 +1054,8 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   });
 }
 
-function withTotals(week: PlanWeek): PlanWeek {
+/** A week with `targetTss` and `targetDistanceKm` re-summed from its sessions. */
+export function danielsWeekTotals(week: PlanWeek): PlanWeek {
   let tss = 0;
   let m = 0;
   for (const d of week.days) {
@@ -1557,7 +1559,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       startDate,
       endDate: addDays(startDate, weeks * 7 - 1),
       summary,
-      weeks: planWeeks.map((w) => withTotals(w)),
+      weeks: planWeeks.map((w) => danielsWeekTotals(w)),
     },
     stamp,
   );

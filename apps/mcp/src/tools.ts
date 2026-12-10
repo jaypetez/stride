@@ -7,11 +7,13 @@ import {
   DEMO_PROFILE,
   demoActivity,
   demoCurrentVdot,
+  demoDanielsPlan,
   demoGoal,
   demoHistory,
   demoNowIso,
   demoPersonalRecords,
   demoPlanGoalAssessment,
+  demoVdotInputs,
   demoWellness,
   formatEffortTime,
   formatRaceTime,
@@ -19,6 +21,7 @@ import {
   loadCurrentVdot,
   loadPlanGoalAssessment,
   loadRaceList,
+  loadVdotInputs,
   type PlanPreferencesRequest,
   resolveNowIso,
   resolvePlanGoal,
@@ -107,7 +110,17 @@ export async function buildProvider(state: McpState, demo: boolean): Promise<Coa
   const races = await loadRaceList(
     demo ? { demo: true, nowIso: refNowIso(state, true) } : { demo: false, store: state.store },
   );
-  return { getContext: () => context, getZones: () => zones, getRaces: () => races };
+  const asOf = refNowIso(state, demo);
+  return {
+    getContext: () => context,
+    getZones: () => zones,
+    getRaces: () => races,
+    // PLAN-027: read lazily, only by `get_training_paces` / `get_plan_week`.
+    // Demo uses the bundled history and the deterministic demo Daniels plan;
+    // live reads the store (never writes).
+    getVdotInputs: () => (demo ? demoVdotInputs(asOf) : loadVdotInputs(state.store, asOf)),
+    getPlan: () => (demo ? demoDanielsPlan(asOf) : state.store.loadPlan()),
+  };
 }
 
 /** Run one of the shared read-only §8 fact tools by name. */
@@ -222,6 +235,12 @@ export async function toolPlan(
   const asOfDate = refNowIso(state, args.demo);
   const startDate = args.start ?? asOfDate.slice(0, 10);
   const context = buildCoachContext({ activities, profile, goal, asOfDate, dailyLoads });
+  // PLAN-025: the goal time rated against current fitness (additive). PLAN-027:
+  // rated first so the coach can narrate it among the Daniels facts.
+  const ratedGoal = build ? null : goal;
+  const goalAssessment = args.demo
+    ? demoPlanGoalAssessment(ratedGoal, asOfDate)
+    : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
   const { plan, validation, disclaimer, flags, seed } = await generatePlan({
     profile,
     goal,
@@ -234,6 +253,7 @@ export async function toolPlan(
     currentVdot: args.demo
       ? demoCurrentVdot(asOfDate)
       : await loadCurrentVdot(state.store, asOfDate),
+    goalAssessment,
     note: args.note,
     deps: deps(state),
   });
@@ -245,11 +265,6 @@ export async function toolPlan(
       isError: true,
     };
   }
-  // PLAN-025: the goal time rated against current fitness (additive).
-  const ratedGoal = build ? null : goal;
-  const goalAssessment = args.demo
-    ? demoPlanGoalAssessment(ratedGoal, asOfDate)
-    : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
   const rating =
     goalAssessment.rating === null
       ? ''

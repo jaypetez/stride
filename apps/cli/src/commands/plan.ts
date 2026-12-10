@@ -205,6 +205,14 @@ export async function planCommand(opts: {
   const currentVdot = opts.demo
     ? demoCurrentVdot(asOfDate)
     : await loadCurrentVdot(app.store, asOfDate);
+  // PLAN-025: the goal time rated against current fitness (additive). Since
+  // PLAN-026 the plan also uses it: race-day pace, and a marathon's goal VDOT.
+  // A build plan has no goal race to rate. PLAN-027: rated before the plan so
+  // the coach can narrate it among the Daniels facts.
+  const ratedGoal = build ? null : goal;
+  const goalAssessment = opts.demo
+    ? demoPlanGoalAssessment(ratedGoal, asOfDate)
+    : await loadPlanGoalAssessment(app.store, ratedGoal, profile, asOfDate);
   const { plan, validation, disclaimer, flags, seed } = await generatePlan({
     profile,
     goal,
@@ -214,6 +222,7 @@ export async function planCommand(opts: {
     context,
     activities,
     currentVdot,
+    goalAssessment,
     note: opts.note,
     deps: coachDeps(app),
   });
@@ -230,13 +239,6 @@ export async function planCommand(opts: {
     await app.store.savePlan(plan);
     if (!build) await app.store.saveGoal(goal);
   }
-  // PLAN-025: the goal time rated against current fitness (additive). Since
-  // PLAN-026 the plan also uses it: race-day pace, and a marathon's goal VDOT.
-  // A build plan has no goal race to rate.
-  const ratedGoal = build ? null : goal;
-  const goalAssessment = opts.demo
-    ? demoPlanGoalAssessment(ratedGoal, asOfDate)
-    : await loadPlanGoalAssessment(app.store, ratedGoal, profile, asOfDate);
 
   // RACE-025: the calendar export. DTSTAMP comes from the same reference clock
   // as the plan, so the file is byte-identical across runs with STRIDE_NOW pinned.

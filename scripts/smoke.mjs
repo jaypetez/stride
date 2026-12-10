@@ -560,7 +560,7 @@ async function checkMcp() {
     send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     await waitFor(async () => responses.has(2), 8000);
     const tools = responses.get(2)?.result?.tools ?? [];
-    assert(tools.length === 11, 'tools/list returns 11 tools', `got ${tools.length}`);
+    assert(tools.length === 13, 'tools/list returns 13 tools', `got ${tools.length}`);
 
     send({
       jsonrpc: '2.0',
@@ -611,6 +611,44 @@ async function checkMcp() {
       predText.startsWith('Estimates from') && predText.includes('"estimate": true'),
       'tools/call get_race_predictions returns race-time estimates',
       predText.slice(0, 120),
+    );
+
+    // PLAN-027: get_training_paces and get_plan_week are appended last and
+    // answer in demo mode with computed paces and a Daniels plan week.
+    assert(
+      tools[11]?.name === 'get_training_paces' && tools[12]?.name === 'get_plan_week',
+      'tools/list appends get_training_paces, then get_plan_week (stable order)',
+      `last=${tools.at(-1)?.name}`,
+    );
+    send({
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: { name: 'get_training_paces', arguments: { demo: true } },
+    });
+    await waitFor(async () => responses.has(6), 8000);
+    const pacesText = responses.get(6)?.result?.content?.[0]?.text ?? '';
+    assert(
+      /^VDOT [\d.]+ /.test(pacesText) &&
+        pacesText.includes('Paces: E ') &&
+        pacesText.includes('"danielsPaces"'),
+      'tools/call get_training_paces (demo) returns the VDOT, provenance and Daniels paces',
+      pacesText.slice(0, 120),
+    );
+    send({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'get_plan_week', arguments: { demo: true, week: 4 } },
+    });
+    await waitFor(async () => responses.has(7), 15000);
+    const weekText = responses.get(7)?.result?.content?.[0]?.text ?? '';
+    assert(
+      weekText.startsWith('Week 4 of 8, Phase II') &&
+        weekText.includes('"stepsText"') &&
+        weekText.includes('"caps"'),
+      'tools/call get_plan_week (demo) returns a Daniels week with steps and caps',
+      weekText.slice(0, 120),
     );
 
     // Give any stray output a beat to flush, then police stdout purity.

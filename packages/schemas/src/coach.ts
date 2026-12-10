@@ -268,6 +268,13 @@ export const LlmPlanDay = z.object({
   emphasis: z.string(),
   /** The "why" for this session — surfaced by the Explainer behavior. */
   rationale: z.string(),
+  /**
+   * PLAN-027: a workout-library id for a quality slot, chosen ONLY from the ids
+   * the code offers for that slot in the prompt. Code builds the session from
+   * the id at the athlete's paces; any other id is ignored. Optional, so older
+   * proposals stay valid.
+   */
+  libraryId: z.string().optional(),
 });
 export type LlmPlanDay = z.infer<typeof LlmPlanDay>;
 
@@ -451,3 +458,16 @@ export type GetNextWorkoutInputsInput = z.infer<typeof GetNextWorkoutInputsInput
 
 export const GetPlanContextInput = z.object({});
 export type GetPlanContextInput = z.infer<typeof GetPlanContextInput>;
+
+/** PLAN-027: input for the read-only `get_training_paces` tool (resolved VDOT + Daniels paces). */
+export const GetTrainingPacesInput = z.object({});
+export type GetTrainingPacesInput = z.infer<typeof GetTrainingPacesInput>;
+
+/**
+ * PLAN-027: input for the read-only `get_plan_week` tool. `week` is the plan
+ * week number (1-based); absent = the week holding today (or the nearest one).
+ */
+export const GetPlanWeekInput = z.object({
+  week: z.number().int().min(1).max(52).optional(),
+});
+export type GetPlanWeekInput = z.infer<typeof GetPlanWeekInput>;

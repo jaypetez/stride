@@ -1,7 +1,14 @@
 import { Activity, RaceGoal } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildCoachContext } from '../src/coach/context';
+import { danielsSlotOffers } from '../src/coach/daniels-proposal';
+import {
+  formatDanielsPaces,
+  formatDanielsPlanFacts,
+  formatGoalAssessment,
+} from '../src/coach/plan-facts';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory, demoNowIso } from '../src/fixtures';
+import { demoDanielsPlan } from '../src/pace-plan-view';
 
 const all = () => [...demoHistory(), demoActivity()];
 
@@ -89,5 +96,45 @@ describe('demo goal / now (AUD-008)', () => {
       expect(ctx.planPhase).toBeDefined();
     }
     expect(demoGoal().date).toBe('2026-09-06');
+  });
+});
+
+describe('Daniels plan facts for the coach (PLAN-027)', () => {
+  const NOW = '2026-07-09T00:00:00Z';
+
+  it('lists phase names, quality steps, caps and offers, and is deterministic', async () => {
+    const plan = await demoDanielsPlan(NOW);
+    const offers = danielsSlotOffers(plan);
+    const facts = formatDanielsPlanFacts(plan, { offers });
+    expect(facts).toBe(formatDanielsPlanFacts(plan, { offers }));
+    expect(facts.split('\n')[0]).toMatch(/^DANIELS PLAN FACTS/);
+    for (const w of plan.weeks) expect(facts).toContain(`Week ${w.weekNumber} - `);
+    expect(facts).toMatch(/Q1 Tue: .+ \[R-B1\] - 10 min E/);
+    expect(facts).toContain('libraryId options for this slot: R-B1');
+    expect(facts).toMatch(/Cap usage \(session \/ Daniels cap\): .*long run [\d.]+\/[\d.]+ km/);
+    // No goal assessment passed: no goal line.
+    expect(facts).not.toContain('Goal time');
+  });
+
+  it('formats a goal assessment from its computed fields only', () => {
+    expect(formatGoalAssessment({ estimate: true, rating: null, reason: 'no race yet' })).toBe(
+      'Goal time: not rated (no race yet).',
+    );
+    expect(
+      formatGoalAssessment({
+        estimate: true,
+        rating: 'stretch',
+        goalTimeSec: 2520,
+        requiredVdot: 49.1,
+        currentVdot: 47.5,
+        predictedTimeSec: 2589,
+      }),
+    ).toBe('Goal time 42:00: stretch (needs VDOT 49.1, current 47.5); predicted 43:09.');
+  });
+
+  it('renders the paces with zone letters from danielsPaces', () => {
+    const line = formatDanielsPaces(50);
+    expect(line).toMatch(/^E \d:\d\d\/km-\d:\d\d\/km, M \d:\d\d\/km, T \d:\d\d\/km, I /);
+    expect(line).toMatch(/R \d:\d\d per 400 m$/);
   });
 });

@@ -1,5 +1,12 @@
-import type { CoachContext, LlmPlanProposal as LlmPlanProposalT } from '@stride/schemas';
-import { LlmPlanProposal } from '@stride/schemas';
+import { createHash } from 'node:crypto';
+import type {
+  CoachContext,
+  LlmPlanProposal as LlmPlanProposalT,
+  PlanWeek,
+  TrainingPlan,
+  WorkoutSuggestion,
+} from '@stride/schemas';
+import { LlmPlanProposal, RaceGoal } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
   type AnthropicLike,
@@ -8,11 +15,22 @@ import {
   type CoachLLM,
   createCoachLLM,
   DISCLAIMER,
+  danielsSlotOffers,
+  describeSteps,
+  formatDanielsPlanFacts,
+  formatGoalAssessment,
   generatePlan,
+  materializeSlotChoice,
+  planVdot,
+  SYSTEM_PROMPT,
   suggestNextWorkout,
 } from '../src/coach/index';
 import { loadConfig } from '../src/config';
 import { DEMO_PROFILE, demoActivity, demoHistory } from '../src/fixtures';
+import { demoPlanGoalAssessment } from '../src/plan-goal';
+import { danielsPaces } from '../src/science/daniels';
+import { formatPace } from '../src/science/util';
+import { demoCurrentVdot } from '../src/time-trials';
 
 /** A fake LLM on the NEW seam: complete returns a CompleteResult; parse refuses. */
 const fake: CoachLLM = {
@@ -159,6 +177,232 @@ describe('structured plan proposal → Daniels slots → guardrail loop (PLAN-02
     expect(validation.valid).toBe(true);
     expect(plan.weeks).toHaveLength(4);
     expect(plan.methodology).toBe('daniels');
+  });
+});
+
+describe('Daniels narration and slot choice (PLAN-027)', () => {
+  const NOW = '2026-07-09T00:00:00Z';
+  const activities = [...demoHistory(), demoActivity()];
+  const goal = RaceGoal.parse({ distance: '10k', name: '10k', goalTimeSec: 2520 });
+  const context = buildCoachContext({ activities, profile: DEMO_PROFILE, goal, asOfDate: NOW });
+  const base = {
+    profile: DEMO_PROFILE,
+    goal,
+    weeks: 8,
+    startDate: '2026-07-09',
+    context,
+    activities,
+    currentVdot: demoCurrentVdot(NOW),
+  };
+  const offline = () => generatePlan({ ...base, deps: { nowIso: () => NOW } });
+
+  /** Every number of every session, plus the week totals. */
+  const allNumbers = (p: TrainingPlan) =>
+    JSON.stringify(
+      p.weeks.map((w) => ({
+        w: [w.weekNumber, w.phase, w.danielsPhase, w.targetDistanceKm, w.targetTss],
+        d: w.days.map((d) =>
+          d.sessions.map((s) => ({ ...s, rationale: undefined, description: undefined })),
+        ),
+      })),
+    );
+
+  /** A fake that records every prompt and returns `proposal` from parse. */
+  function recordingFake(proposal: LlmPlanProposalT | null) {
+    const prompts: Array<{ path?: string; system: string; prompt: string }> = [];
+    const llm: CoachLLM = {
+      complete: async (o) => {
+        prompts.push(o);
+        return { text: 'NARRATED', refused: false, stopReason: 'end_turn' };
+      },
+      parse: async (o) => {
+        prompts.push(o);
+        return proposal
+          ? { value: proposal as any, refused: false, stopReason: 'end_turn' }
+          : { refused: true, stopReason: 'end_turn' };
+      },
+    };
+    return { llm, prompts };
+  }
+
+  it('sends the Daniels facts (phase, steps text, paces, caps, offers, goal) after the cached prefix', async () => {
+    const { plan: builder } = await offline();
+    const goalAssessment = demoPlanGoalAssessment(goal, NOW);
+    const { llm, prompts } = recordingFake(null);
+    await generatePlan({ ...base, goalAssessment, deps: { llm, nowIso: () => NOW } });
+
+    const proposal = prompts.find((p) => p.path === 'plan-proposal');
+    const summary = prompts.find((p) => p.path === 'plan-summary');
+    expect(proposal).toBeDefined();
+    expect(summary).toBeDefined();
+    // The cached prefix is the frozen persona, untouched; the facts are per-request.
+    for (const p of [proposal, summary]) {
+      expect(p?.system).toBe(SYSTEM_PROMPT);
+      expect(p?.system).not.toContain('DANIELS PLAN FACTS');
+      expect(p?.prompt).toContain('DANIELS PLAN FACTS');
+    }
+    const text = proposal?.prompt ?? '';
+    expect(text).toContain('Phase I (foundation and injury prevention)');
+    expect(text).toContain('Phase II (early quality)');
+    // The paces with zone letters, at the plan's own VDOT.
+    const vdot = planVdot(builder) as number;
+    const p = danielsPaces(vdot);
+    expect(text).toContain(`Training paces at VDOT ${vdot}:`);
+    expect(text).toContain(`T ${formatPace(p.threshold.secPerKm)}`);
+    expect(text).toContain(`M ${formatPace(p.marathon.secPerKm)}`);
+    // Every quality session's steps text (describeSteps), as code renders it.
+    const qs = builder.weeks.flatMap((w) =>
+      w.days.flatMap((d) => d.sessions).filter((s) => s.libraryId && s.type !== 'long'),
+    );
+    expect(qs.length).toBeGreaterThan(0);
+    for (const s of qs) expect(text).toContain(describeSteps(s.steps ?? []));
+    expect(text).toContain('Cap usage (session / Daniels cap)');
+    expect(text).toContain(formatGoalAssessment(goalAssessment));
+    // The offered ids, and the rule that only they count.
+    const offers = danielsSlotOffers(builder);
+    expect(offers.length).toBeGreaterThan(0);
+    for (const o of offers) for (const opt of o.options) expect(text).toContain(opt.id);
+    expect(text).toMatch(/Output NO numbers/);
+  });
+
+  it('the response cannot change a number: bogus ids, mismatched types and numeric prose leave the plan as built', async () => {
+    const { plan: builder } = await offline();
+    const hostile: LlmPlanProposalT = {
+      weeks: builder.weeks.map((w) => ({
+        weekNumber: w.weekNumber,
+        phase: 'peak' as const,
+        days: w.days.map((d) => ({
+          dayOfWeek: d.day,
+          // A quality type on every day, and an id that is never offered.
+          workoutType: 'interval' as const,
+          emphasis: 'run 99 km at 2:00/km',
+          rationale: 'Do 50 × 400 m at 1:00 each, 300 TSS.',
+          libraryId: 'I-NOT-A-REAL-ID',
+        })),
+      })),
+    };
+    const { llm } = recordingFake(hostile);
+    const { plan, validation } = await generatePlan({ ...base, deps: { llm, nowIso: () => NOW } });
+    expect(validation.valid).toBe(true);
+    expect(allNumbers(plan)).toBe(allNumbers(builder));
+  });
+
+  it('an offered id is rebuilt by code at the slot: same day, same distance, valid plan', async () => {
+    const { plan: builder } = await offline();
+    const offers = danielsSlotOffers(builder);
+    const offer = offers[0];
+    const choice = offer.options.find((o) => o.id !== offer.current);
+    if (!choice) throw new Error('expected an alternative');
+    const proposal: LlmPlanProposalT = {
+      weeks: [
+        {
+          weekNumber: offer.weekNumber,
+          phase: 'build',
+          days: [
+            {
+              dayOfWeek: offer.day,
+              workoutType: 'repetition',
+              emphasis: 'speed',
+              rationale: 'LLM-CHOICE',
+              libraryId: choice.id,
+            },
+          ],
+        },
+      ],
+    };
+    const { llm } = recordingFake(proposal);
+    const { plan, validation } = await generatePlan({ ...base, deps: { llm, nowIso: () => NOW } });
+    expect(validation.valid).toBe(true);
+    const week = builder.weeks.find((w) => w.weekNumber === offer.weekNumber) as PlanWeek;
+    const was = week.days.find((d) => d.day === offer.day)?.sessions[0] as WorkoutSuggestion;
+    const got = plan.weeks
+      .find((w) => w.weekNumber === offer.weekNumber)
+      ?.days.find((d) => d.day === offer.day)?.sessions[0] as WorkoutSuggestion;
+    expect(got.libraryId).toBe(choice.id);
+    expect(got.rationale).toBe('LLM-CHOICE');
+    // Every number of the chosen session is code's: exactly materializeSlotChoice.
+    const built = materializeSlotChoice(was, choice.id, week, 'metric') as WorkoutSuggestion;
+    expect({ ...got, rationale: '' }).toEqual({ ...built, rationale: '' });
+    expect(Math.abs((got.targetDistanceM ?? 0) - (was.targetDistanceM ?? 0))).toBeLessThan(10);
+    // Every other session is untouched.
+    const others = (p: TrainingPlan) =>
+      allNumbers({
+        ...p,
+        weeks: p.weeks.map((w) => ({
+          ...w,
+          targetDistanceKm: 0,
+          targetTss: 0,
+          days: w.days.filter((d) => !(w.weekNumber === offer.weekNumber && d.day === offer.day)),
+        })),
+      });
+    expect(others(plan)).toBe(others(builder));
+  });
+
+  it('honours every offered choice only while the plan still validates (guardrail)', async () => {
+    const { plan: builder } = await offline();
+    const offers = danielsSlotOffers(builder);
+    for (const offer of offers) {
+      for (const opt of offer.options) {
+        const proposal: LlmPlanProposalT = {
+          weeks: [
+            {
+              weekNumber: offer.weekNumber,
+              phase: 'build',
+              days: [
+                {
+                  dayOfWeek: offer.day,
+                  workoutType: 'interval',
+                  emphasis: 'e',
+                  rationale: 'R',
+                  libraryId: opt.id,
+                },
+              ],
+            },
+          ],
+        };
+        const { llm } = recordingFake(proposal);
+        const { plan, validation } = await generatePlan({
+          ...base,
+          deps: { llm, nowIso: () => NOW },
+        });
+        expect(validation.valid).toBe(true);
+        expect(plan.methodology).toBe('daniels');
+        expect(plan.weeks.map((w) => w.targetDistanceKm)).toHaveLength(builder.weeks.length);
+      }
+    }
+  });
+
+  it('offers nothing for a marathon plan, a taper week or a legacy plan', async () => {
+    const { plan: builder } = await offline();
+    const offers = danielsSlotOffers(builder);
+    const taper = new Set(
+      builder.weeks.filter((w) => w.phase === 'taper').map((w) => w.weekNumber),
+    );
+    expect(taper.size).toBeGreaterThan(0);
+    expect(offers.every((o) => !taper.has(o.weekNumber))).toBe(true);
+    expect(
+      danielsSlotOffers({ ...builder, goal: { ...builder.goal, distance: 'marathon' } }),
+    ).toEqual([]);
+    const { methodology: _m, ...legacy } = builder;
+    expect(danielsSlotOffers(legacy)).toEqual([]);
+    expect(formatDanielsPlanFacts(legacy)).toBe('');
+  });
+
+  it('the offline (no-key) plan is unchanged and byte-identical across runs', async () => {
+    const a = await offline();
+    const b = await offline();
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+});
+
+describe('the cached system prompt prefix (PLAN-027)', () => {
+  it('is byte-identical to main (sha256 pinned)', () => {
+    // Pinned from main before PLAN-027. Changing the persona invalidates every
+    // cached prefix: do it deliberately, in its own change, and re-pin here.
+    expect(createHash('sha256').update(SYSTEM_PROMPT).digest('hex')).toBe(
+      'c3017043248bd0e56e5c92ae72cd9b4b544b3369c74fd048f9ae212e96fdb0a0',
+    );
+    expect(SYSTEM_PROMPT).not.toContain('Daniels');
   });
 });
 

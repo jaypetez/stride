@@ -58,7 +58,8 @@ describe('get_race_predictions (RACE-014)', () => {
     const [clientT, serverT] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(serverT), client.connect(clientT)]);
     const { tools } = await client.listTools();
-    expect(tools.at(-1)?.name).toBe('get_race_predictions');
+    // RACE-014 position; PLAN-027 appends two tools after it.
+    expect(tools[10]?.name).toBe('get_race_predictions');
     const r = await client.callTool({ name: 'get_race_predictions', arguments: { demo: true } });
     expect(r.isError).toBeFalsy();
     expect((r.content as any[])[0].text).toContain('"estimate": true');

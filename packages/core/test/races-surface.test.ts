@@ -106,8 +106,8 @@ describe('coachRaceFacts and the get_races tool', () => {
     expect(JSON.stringify(facts)).not.toContain('Saturday');
   });
 
-  it('get_races is appended last, so the earlier tool order is unchanged', () => {
-    expect(COACH_TOOLS.map((t) => t.name)).toEqual([
+  it('get_races is appended after the original five, so the earlier tool order is unchanged', () => {
+    expect(COACH_TOOLS.map((t) => t.name).slice(0, 6)).toEqual([
       'get_training_load',
       'get_recent_activities',
       'get_pace_zones',

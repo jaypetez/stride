@@ -161,6 +161,33 @@ export function pacePlanView(inputs: PacePlanInputs): PacePlanView {
   return { ...base, distanceM, target, pacing: pacingPlan(input) };
 }
 
+/** The demo goal the demo plan races: the demo 10k with the demo goal time. */
+function demoPlanGoal(nowIso: string): RaceGoal {
+  return RaceGoal.parse({ ...demoGoal(nowIso), goalTimeSec: DEMO_GOAL_TIME_SEC });
+}
+
+/**
+ * The deterministic demo plan (no LLM): 8 Daniels weeks from the demo "today"
+ * toward {@link demoPlanGoal}, at the demo's resolved current VDOT. The pace
+ * plan's taper check and the `get_plan_week` coach/MCP tool (PLAN-027) read it.
+ */
+export async function demoDanielsPlan(nowIso: string): Promise<TrainingPlan> {
+  const goal = demoPlanGoal(nowIso);
+  const activities = [...demoHistory(), demoActivity()];
+  const context = buildCoachContext({ activities, profile: DEMO_PROFILE, goal, asOfDate: nowIso });
+  const { plan } = await generatePlan({
+    profile: DEMO_PROFILE,
+    goal,
+    weeks: 8,
+    startDate: nowIso.slice(0, 10),
+    context,
+    activities,
+    currentVdot: demoCurrentVdot(nowIso),
+    deps: { nowIso: () => nowIso },
+  });
+  return plan;
+}
+
 /**
  * The demo view: the demo goal (10k with the demo goal time), the bundled
  * history's predictions and PMC, the deterministic demo plan (no LLM) and, when
@@ -170,21 +197,11 @@ export async function demoPacePlanView(
   nowIso: string,
   request: PacePlanRequest = {},
 ): Promise<PacePlanView> {
-  const goal = RaceGoal.parse({ ...demoGoal(nowIso), goalTimeSec: DEMO_GOAL_TIME_SEC });
+  const goal = demoPlanGoal(nowIso);
   const predictions = demoRacePredictionsView(nowIso);
   const activities = [...demoHistory(), demoActivity()];
   const asOf = nowIso.slice(0, 10);
-  const context = buildCoachContext({ activities, profile: DEMO_PROFILE, goal, asOfDate: nowIso });
-  const { plan } = await generatePlan({
-    profile: DEMO_PROFILE,
-    goal,
-    weeks: 8,
-    startDate: asOf,
-    context,
-    activities,
-    currentVdot: demoCurrentVdot(nowIso),
-    deps: { nowIso: () => nowIso },
-  });
+  const plan = await demoDanielsPlan(nowIso);
   const pmc = buildPmcSeries(toDailyLoads(activities, DEMO_PROFILE), { throughDate: asOf });
   const profile = request.profile ?? [...DEMO_COURSE_PROFILE];
   return pacePlanView({

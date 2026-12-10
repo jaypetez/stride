@@ -79,6 +79,8 @@ function registerFactTool(server: McpServer, state: McpState, t: FactToolSpec): 
  * accept an optional free-text `note` (threaded into red-flag detection).
  * `get_races` (RACE-012), a sixth read-only fact tool, is appended last.
  * `get_race_predictions` (RACE-014) is a read-only estimate tool.
+ * `get_training_paces` and `get_plan_week` (PLAN-027), two more shared
+ * read-only fact tools, come last.
  */
 export function buildServer(state: McpState): McpServer {
   const server = new McpServer({ name: 'stride', version: pkg.version });
@@ -196,6 +198,28 @@ export function buildServer(state: McpState): McpServer {
     },
     async ({ demo }) => toContent(await toolRacePredictions(state, demo ?? false)),
   );
+
+  // PLAN-027: two more read-only fact tools from the shared core toolset,
+  // appended last so every existing tool keeps its name, schema and position.
+  registerFactTool(server, state, {
+    name: 'get_training_paces',
+    title: 'Get training paces',
+    input: { demo: z.boolean().optional() },
+  });
+  registerFactTool(server, state, {
+    name: 'get_plan_week',
+    title: 'Get plan week',
+    input: {
+      demo: z.boolean().optional(),
+      week: z
+        .number()
+        .int()
+        .min(1)
+        .max(52)
+        .optional()
+        .describe('Plan week number (1-based); default: the week holding today'),
+    },
+  });
 
   return server;
 }
