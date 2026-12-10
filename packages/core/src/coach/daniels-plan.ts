@@ -22,6 +22,18 @@
  *    {@link validateDanielsTaper}, then {@link repairPlan} when needed. The
  *    result validates, or the builder throws with the violations.
  *
+ * A marathon (PLAN-024, DRF4 ch. 16) runs Daniels' 2Q programme instead of
+ * named phases (`marathon-plan.ts`): a phase-I-style base when the runner
+ * lacks 6 weeks of running, then the last N weeks of the 18-week template.
+ * Q1 sits in the long-run slot and rotates M run -> T-L-T -> long run; Q2 sits
+ * mid-week and rotates T -> I+R -> T. Weekly km is 0.8–1.0 of the peak and
+ * never above the hold-then-step level. Training VDOT runs goal − 2, +1, +1 by
+ * thirds, never above the current VDOT; M pace is the Vickers-aware training
+ * pace under 80 km/week (PLAN-005). The long run aims for 32 km, never over
+ * 35 km or 150 min, under the same share and spike caps; only the latest
+ * long-run weeks (3 by default, the last 3–4 weeks out) may reach 30 km.
+ * Taper weeks hold the long run and a T session so the taper can step down.
+ *
  * Without a race (`kind: 'build'`, MVP-026) the season runs phases I and II
  * and then repeats a lighter phase III ("III-lite": one I session, no third
  * Q): no taper, no race, and the word never appears in the plan.
@@ -54,8 +66,17 @@ import type {
 } from '@stride/schemas';
 import { PlanPreferences } from '@stride/schemas';
 import { danielsPaces } from '../science/daniels';
+import { easyDaysAfterRace } from '../science/daniels-adjust';
 import { addDays, daysBetween, toDateKey } from '../science/dates';
-import { thresholdSpeedFromVdot } from '../science/vdot';
+import {
+  FUSION_LOW_VOLUME_KM,
+  MARATHON_PACE_VOLUME_KM,
+  type MaximalEffort,
+  marathonTrainingPaceSecPerKm,
+  milesPerWeek,
+  vickersModel1,
+} from '../science/marathon';
+import { thresholdSpeedFromVdot, vdotFromEffort } from '../science/vdot';
 import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
 import {
   danielsVolumeCaps,
@@ -67,6 +88,25 @@ import {
   trimSessionToCaps,
 } from './guardrail-daniels';
 import { validateDanielsTaper } from './guardrail-taper';
+import {
+  MARATHON_2Q_SESSIONS,
+  MARATHON_LONG_RUN_MAX_M,
+  MARATHON_LONG_RUN_MIN_M,
+  MARATHON_LONG_RUN_TARGET_M,
+  MARATHON_READINESS_LONG_RUN_M,
+  MARATHON_READINESS_WINDOW_WEEKS,
+  MARATHON_SPLIT_M_FROM_KM,
+  MARATHON_VDOT_THIRD_WEEKS,
+  type MarathonQ1,
+  type MarathonQ2,
+  type MarathonVolumeTier,
+  marathon2QWeek,
+  marathonBaseWeeks,
+  marathonLong30kCount,
+  marathonLong30kWeeks,
+  marathonTrainingVdot,
+  marathonVolumeTier,
+} from './marathon-plan';
 import { alignToRace, clampBuildWeeks, makeSession, resolveRaceDistanceM } from './planner';
 import {
   allocateDanielsPhases,
@@ -78,7 +118,13 @@ import {
   progressWeeklyKm,
 } from './season';
 import { describeSteps, sessionTotals, withSteps } from './steps';
-import { applyTaper, type RaceImportance, type TaperDistance, taperDistanceClass } from './taper';
+import {
+  applyTaper,
+  type RaceImportance,
+  type TaperDistance,
+  taperDistanceClass,
+  taperLengthDays,
+} from './taper';
 import {
   E_DAY_MIN_MINUTES,
   STRIDES,
@@ -185,6 +231,50 @@ export interface DanielsPlanParams {
   entry?: DanielsAllocationOptions;
   /** Default `goal`. */
   importance?: RaceImportance;
+  /**
+   * Marathon (PLAN-024): the long run's aim, metres, clamped to 30–35 km
+   * (Fokkema 2020). Default {@link MARATHON_LONG_RUN_TARGET_M}.
+   */
+  longRunTargetM?: number;
+  /** Marathon (PLAN-024): runs of 30 km or more in the last 12 weeks, 2–5. Default 3. */
+  longRuns30k?: number;
+  /**
+   * Marathon (PLAN-024): a recent maximal race, for the volume-aware Vickers
+   * marathon time (PLAN-005): under 80 km/week M pace is never faster than it.
+   */
+  recentRace?: MaximalEffort;
+}
+
+/** What the marathon builder decided and found (PLAN-024). Every number is computed in core. */
+export interface MarathonPlanInfo {
+  /** The current VDOT the plan was asked for. */
+  currentVdot: number;
+  /** The goal marathon VDOT: from the goal time, else the current VDOT. */
+  goalVdot: number;
+  /** Training VDOT of each week, week 1 first (DRF4 ch. 16: goal − 2, +1, +1, capped at current). */
+  trainingVdot: number[];
+  /** M pace of each week, s/km (Vickers-aware under 80 km/week, PLAN-005). */
+  mPaceSecPerKm: number[];
+  /** The Vickers model 1 marathon time from `recentRace` at the peak volume, when given. */
+  vickersMarathonSec?: number;
+  /** Phase-I-style base weeks before the 2Q weeks. */
+  baseWeeks: number;
+  /** Weeks of the 2Q template the plan uses (its last N weeks). */
+  twoQWeeks: number;
+  /** The long-run aim, metres (30–35 km). */
+  longRunTargetM: number;
+  /** Runs of 30 km or more, in order. */
+  longRuns30k: Array<{ weekNumber: number; weeksToRace: number; distanceM: number }>;
+  /** The longest run in the final 10 weeks, metres (the race excluded). */
+  longestFinalWeeksM: number;
+  /** Set when that longest run is under 25 km (Fokkema 2020). */
+  readinessWarning?: string;
+  /** Volume tier of the peak week: under 40 km low, from 65 km performance. */
+  volumeTier: MarathonVolumeTier;
+  /** Plain-language advisories (volume tier, goal realism, readiness, recovery). */
+  advisories: string[];
+  /** Easy days after the race (DRF4 ch. 16: 14 after a marathon). */
+  postRaceEasyDays: number;
 }
 
 export interface DanielsPlanResult {
@@ -195,6 +285,8 @@ export interface DanielsPlanResult {
   repairs: GuardrailViolation[];
   /** The final validation: always valid; warnings are kept. */
   validation: PlanValidation;
+  /** Marathon race plans only (PLAN-024). */
+  marathon?: MarathonPlanInfo;
 }
 
 // ---------------------------------------------------------------------------
@@ -222,8 +314,11 @@ export function validateDanielsPlan(
 // Slot filling
 // ---------------------------------------------------------------------------
 
-/** What the long-run (L) slot holds: the long run, or (half, even weeks) an M session. */
-type LongRole = 'long' | 'M';
+/**
+ * What the long-run (L) slot holds: the long run, an M session (half, even
+ * weeks; the marathon's M-run week) or the marathon's T-L-T session.
+ */
+type LongRole = 'long' | 'M' | 'TLT';
 
 /** The Q families for a week, Q1 first, and the L slot's role. */
 export interface WeekEmphasis {
@@ -268,9 +363,50 @@ interface DayFill {
   kind: 'L' | 'Q' | 'E' | 'E+strides' | 'rest';
   family?: DanielsQFamily;
   longRole?: LongRole;
+  /** Marathon: the library ids to try, in order (else the family's ids). */
+  ids?: readonly string[];
+  /** Marathon: rotate through `ids` by use (default) or always try them in order. */
+  rotate?: boolean;
+  /** Marathon: the rotation counter's key (default the family). */
+  useKey?: string;
 }
 
 const prevDay = (d: number) => ((d + 5) % 7) + 1;
+
+/** Cyclic distance in days between two days of the week. */
+const cyclicGap = (a: number, b: number) => Math.min((a - b + 7) % 7, (b - a + 7) % 7);
+
+/**
+ * Fill a 2Q marathon week (DRF4 ch. 16): Q1 in the long-run slot (an M run,
+ * T-L-T or the long run) and Q2 in one of the template's Q slots, the one
+ * farthest from the long run that is not the day after it (Q after a long run
+ * over 90 min is forbidden outside race week, PLAN-013); the other Q slots
+ * become E days, so 2–3 E days sit between the two Q sessions.
+ */
+function fillMarathonWeek(t: WeekTemplate, q1: MarathonQ1, q2: MarathonQ2): DayFill[] {
+  const lDay = t.days.find((d) => d.slot === 'L')?.day;
+  const usable = t.days
+    .filter((d) => d.slot === 'Q1' || d.slot === 'Q2' || d.slot === 'Q3')
+    .filter((d) => !(lDay && prevDay(d.day) === lDay));
+  let q2Day: number | undefined;
+  for (const d of usable) {
+    if (
+      q2Day === undefined ||
+      (lDay !== undefined && cyclicGap(d.day, lDay) > cyclicGap(q2Day, lDay))
+    ) {
+      q2Day = d.day;
+    }
+  }
+  return t.days.map((d: WeekTemplateDay): DayFill => {
+    if (d.slot === 'L') return { day: d.day, kind: 'L', longRole: q1 };
+    if (d.slot === 'rest') return { day: d.day, kind: 'rest' };
+    if (d.slot === 'E' || d.slot === 'E+strides') return { day: d.day, kind: d.slot };
+    if (d.day !== q2Day) return { day: d.day, kind: 'E' };
+    return q2 === 'IR'
+      ? { day: d.day, kind: 'Q', family: 'I', ids: [MARATHON_2Q_SESSIONS.ir], rotate: false }
+      : { day: d.day, kind: 'Q', family: 'T' };
+  });
+}
 
 /**
  * Fill a week's template: Q slots get the emphasis' families in calendar
@@ -516,7 +652,11 @@ interface WeekContext {
   /** Longest run the single-run rule allows this week (every day of it). */
   limitM: number;
   /** Per-family rotation counters (shared over the season). */
-  uses: Map<DanielsQFamily, number>;
+  uses: Map<string, number>;
+  /** Marathon: the M pace (s/km) M steps are slowed to (PLAN-024). */
+  mPaceSecPerKm?: number;
+  /** Marathon: the longest the long-run slot may be this week, metres (35 km, or under 30 km). */
+  marathonLongMaxM?: number;
 }
 
 /** The longest the week's runs may be: the spike limit over runs every day of the week can see. */
@@ -529,27 +669,79 @@ function weekLimitM(history: readonly HistoryRun[], weekStartAbs: number): numbe
   return singleRunLimitM(base) - BUILDER_MARGIN_M;
 }
 
+/**
+ * Slow a session's M steps to `secPerKm` when that is slower than their
+ * Daniels M pace (PLAN-024: the Vickers-aware marathon training pace). Work
+ * amounts are unchanged; totals are re-derived from the steps.
+ */
+export function withMarathonPace(
+  s: WorkoutSuggestion,
+  secPerKm: number,
+  units: Units = 'metric',
+): WorkoutSuggestion {
+  if (!s.steps) return s;
+  const pace = Math.round(secPerKm);
+  let changed = false;
+  const slow = (leaf: SimpleStep): SimpleStep => {
+    if (leaf.intensity !== 'M' || !leaf.paceRange || leaf.paceRange.slowSecPerKm >= pace) {
+      return leaf;
+    }
+    changed = true;
+    return { ...leaf, paceRange: { fastSecPerKm: pace, slowSecPerKm: pace } };
+  };
+  const steps = s.steps.map((st) =>
+    isRepeat(st) ? { ...st, steps: st.steps.map(slow) } : slow(st),
+  );
+  if (!changed) return s;
+  const out = restep(s, steps, units);
+  return s.label === 'M' ? { ...out, targetPaceSecPerKm: pace } : out;
+}
+
+/** What a Q slot is filled from: a family's library ids, or (marathon) explicit ids first. */
+interface QualitySpec {
+  family: DanielsQFamily;
+  ids?: readonly string[];
+  rotate?: boolean;
+  useKey?: string;
+  /** With `rotate: false`: fall back to the family's ids when no explicit id fits (default true). */
+  fallback?: boolean;
+}
+
 function qualitySession(
-  family: DanielsQFamily,
+  spec: QualitySpec,
   plannedKm: number,
   maxM: number,
   ctx: WeekContext,
   date: string,
 ): WorkoutSuggestion | undefined {
   const { anchors, units } = ctx;
-  const ids = idsFor(family, plannedKm, anchors.vdot);
-  if (ids.length === 0) return undefined;
-  const n = ctx.uses.get(family) ?? 0;
-  ctx.uses.set(family, n + 1);
-  // The rotation's session first; when it cannot fit, the next ones in turn.
-  for (let k = 0; k < ids.length; k++) {
-    const id = ids[(n + k) % ids.length] as string;
+  const build = (id: string): WorkoutSuggestion | undefined => {
     let s = danielsWorkout(id, { vdot: anchors.vdot, weeklyKm: plannedKm, units });
+    if (ctx.mPaceSecPerKm !== undefined) s = withMarathonPace(s, ctx.mPaceSecPerKm, units);
     s = trimSessionToCaps(s, plannedKm * 1000).session;
     const fit = fitQualityToDistance(s, maxM, units);
-    if (!fit) continue;
+    if (!fit) return undefined;
     const out = { ...fit, date };
     return { ...out, targetTss: tssOf(out, anchors.thresholdSpeedMps) };
+  };
+  // Marathon: explicit ids tried in order (no rotation), then the family's.
+  if (spec.ids && spec.rotate === false) {
+    for (const id of spec.ids) {
+      const s = build(id);
+      if (s) return s;
+    }
+    if (spec.fallback === false) return undefined;
+  }
+  const key = spec.useKey ?? spec.family;
+  const ids =
+    spec.ids && spec.rotate !== false ? spec.ids : idsFor(spec.family, plannedKm, anchors.vdot);
+  if (ids.length === 0) return undefined;
+  const n = ctx.uses.get(key) ?? 0;
+  ctx.uses.set(key, n + 1);
+  // The rotation's session first; when it cannot fit, the next ones in turn.
+  for (let k = 0; k < ids.length; k++) {
+    const s = build(ids[(n + k) % ids.length] as string);
+    if (s) return s;
   }
   return undefined;
 }
@@ -577,7 +769,7 @@ export function danielsWeekFocus(
   cls: TaperDistance,
   phase: DanielsPhase,
   q: readonly DanielsQFamily[],
-  longRole: 'long' | 'M' = 'long',
+  longRole: 'long' | 'M' | 'TLT' = 'long',
   build = false,
 ): string {
   const name =
@@ -617,18 +809,46 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   if (ctx.cls === 'half') {
     longBudget = Math.min(longBudget, HALF_LONG_RUN_MAX_M - BUILDER_MARGIN_M);
   }
+  // Marathon: never over 35 km (Fokkema 2020), or under 30 km outside the 30 km weeks.
+  const marathonMax =
+    ctx.marathonLongMaxM !== undefined ? ctx.marathonLongMaxM - BUILDER_MARGIN_M : undefined;
+  if (marathonMax !== undefined) longBudget = Math.min(longBudget, marathonMax);
   const nextOf = (day: number) =>
     day === 7 ? ctx.nextFills?.find((f) => f.day === 1) : fills.find((f) => f.day === day + 1);
   if (lFill && isHardFill(nextOf(lFill.day))) {
     longBudget = Math.min(longBudget, HARD_LONG_RUN_MIN_SEC * longSpeed);
   }
   for (const f of fills) {
-    const isLM = f.kind === 'L' && f.longRole === 'M';
-    if (f.kind !== 'Q' && !isLM) continue;
-    const family: DanielsQFamily = isLM ? 'M' : (f.family as DanielsQFamily);
+    const isLQ = f.kind === 'L' && (f.longRole === 'M' || f.longRole === 'TLT');
+    if (f.kind !== 'Q' && !isLQ) continue;
+    let spec: QualitySpec = {
+      family: f.family as DanielsQFamily,
+      ...(f.ids ? { ids: f.ids } : {}),
+      ...(f.rotate !== undefined ? { rotate: f.rotate } : {}),
+      ...(f.useKey ? { useKey: f.useKey } : {}),
+    };
     // The half's M run stands in for the long run, so it gets the long run's budget.
-    const maxM = isLM ? Math.min(limitM, longBudget) : limitM;
-    const s = qualitySession(family, plannedKm, maxM, ctx, dateOf(f.day));
+    let maxM = isLQ ? Math.min(limitM, longBudget) : limitM;
+    if (isLQ && f.longRole === 'TLT') {
+      // Marathon T-L-T (a long run with T, DRF4 ch. 16): the long run's budget.
+      spec = { family: 'T', ids: [MARATHON_2Q_SESSIONS.tlt], rotate: false, fallback: false };
+    } else if (isLQ && marathonMax !== undefined) {
+      // Marathon M run (not a long run, so not under the long-run share): the
+      // week's combination session first, then the Table 4.1 M sessions in turn.
+      const combo =
+        plannedKm >= MARATHON_SPLIT_M_FROM_KM
+          ? MARATHON_2Q_SESSIONS.splitM
+          : MARATHON_2Q_SESSIONS.mt;
+      spec = {
+        family: 'M',
+        ids: [combo, ...workoutsFor('M', plannedKm, { vdot: anchors.vdot })],
+        useKey: 'marathon-M',
+      };
+      maxM = Math.min(limitM, marathonMax, LONG_RUN_MAX_SEC * longSpeed);
+    } else if (isLQ) {
+      spec = { family: 'M' };
+    }
+    const s = qualitySession(spec, plannedKm, maxM, ctx, dateOf(f.day));
     if (s) sessions.set(f.day, anchored(s, anchors));
   }
   // Low volume: quality days (warm-ups included) beyond their share of the
@@ -775,7 +995,9 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
         rationale:
           ctx.cls === 'half'
             ? 'The long run builds the endurance a half marathon needs (DRF4 ch. 15: 18–24 km once volume allows).'
-            : "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
+            : ctx.marathonLongMaxM !== undefined
+              ? "The long run builds marathon endurance: aiming for 30–35 km once volume allows (Fokkema et al. 2020), never over 35 km or 150 min, and held to Daniels' share of the week (DRF4 ch. 4, 16)."
+              : "The long run builds aerobic endurance, held to Daniels' share of the week (DRF4 ch. 4).",
       }),
     );
   }
@@ -885,12 +1107,173 @@ function checkParams(p: DanielsPlanParams): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Marathon (PLAN-024)
+// ---------------------------------------------------------------------------
+
+/** The last third of the 2Q template is the peak (the third with the highest training VDOT). */
+export const MARATHON_PEAK_WEEKS = MARATHON_VDOT_THIRD_WEEKS;
+
+/** The deterministic focus line of a 2Q week, from what the week holds. */
+export function marathonWeekFocus(weeksToRace: number, week: PlanWeek, vdot: number): string {
+  const all = week.days.flatMap((d) => d.sessions);
+  const ids = new Set(all.map((s) => s.libraryId).filter((id) => id !== undefined));
+  const plan2q = marathon2QWeek(weeksToRace);
+  const hasM = all.some(
+    (s) =>
+      s.libraryId !== undefined &&
+      (s.libraryId.startsWith('M-') ||
+        s.libraryId === MARATHON_2Q_SESSIONS.mt ||
+        s.libraryId === MARATHON_2Q_SESSIONS.splitM),
+  );
+  const q1 =
+    plan2q.q1 === 'TLT' && ids.has(MARATHON_2Q_SESSIONS.tlt)
+      ? 'Q1 T-L-T'
+      : plan2q.q1 === 'M' && hasM
+        ? 'Q1 an M run'
+        : 'Q1 the long run';
+  const q2s = all.filter(
+    (s) =>
+      s.libraryId !== undefined &&
+      s.libraryId !== MARATHON_2Q_SESSIONS.tlt &&
+      s.libraryId !== MARATHON_2Q_SESSIONS.mt &&
+      s.libraryId !== MARATHON_2Q_SESSIONS.splitM &&
+      !s.libraryId.startsWith('M-'),
+  );
+  const q2 = q2s[0]
+    ? q2s[0].libraryId === MARATHON_2Q_SESSIONS.ir
+      ? ', Q2 intervals and repetitions (I+R)'
+      : q2s[0].libraryId?.startsWith('I-')
+        ? ', Q2 intervals (I)'
+        : ', Q2 threshold (T)'
+    : '';
+  const togo = weeksToRace === 1 ? '1 week' : `${weeksToRace} weeks`;
+  return `2Q marathon, ${togo} to go: ${q1}${q2}; training VDOT ${vdot}.`;
+}
+
+const hms = (sec: number) => {
+  const s = Math.round(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function marathonSummary(
+  weeks: number,
+  baseWeeks: number,
+  name: string,
+  anchorsOf: (i: number) => Anchors,
+  distanceM: number,
+): string {
+  const vdots: number[] = [];
+  for (let i = baseWeeks; i < weeks; i++) {
+    const v = anchorsOf(i).vdot;
+    if (vdots.at(-1) !== v) vdots.push(v);
+  }
+  const base = baseWeeks > 0 ? `${baseWeeks} weeks of easy base, then ` : '';
+  return (
+    `A ${weeks}-week Daniels 2Q ${name} plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme ` +
+    `(Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT ${vdots.join(' → ')}, then a progressive taper to race day. ` +
+    `After the race: ${easyDaysAfterRace(distanceM)} days of easy running.`
+  );
+}
+
+interface MarathonInfoInput {
+  currentVdot: number;
+  goalVdot: number;
+  trainingVdot: number[];
+  mPaceSecPerKm: number[];
+  vickersMarathonSec?: number;
+  baseWeeks: number;
+  twoQWeeks: number;
+  longRunTargetM: number;
+  peakKm: number;
+  goalTimeSec?: number;
+  distanceM: number;
+}
+
+/** What a built marathon plan holds: 30 km runs, readiness, volume tier and advisories. */
+function marathonInfo(plan: TrainingPlan, o: MarathonInfoInput): MarathonPlanInfo {
+  const n = plan.weeks.length;
+  const runs = (w: PlanWeek) =>
+    w.days.flatMap((d) => d.sessions).filter((s) => s.type !== 'race' && s.type !== 'rest');
+  const longRuns30k: MarathonPlanInfo['longRuns30k'] = [];
+  let longestFinalWeeksM = 0;
+  for (const w of plan.weeks) {
+    for (const s of runs(w)) {
+      if (dist(s) >= MARATHON_LONG_RUN_MIN_M) {
+        longRuns30k.push({
+          weekNumber: w.weekNumber,
+          weeksToRace: n - w.weekNumber + 1,
+          distanceM: Math.round(dist(s)),
+        });
+      }
+      if (w.weekNumber > n - MARATHON_READINESS_WINDOW_WEEKS) {
+        longestFinalWeeksM = Math.max(longestFinalWeeksM, Math.round(dist(s)));
+      }
+    }
+  }
+  const volumeTier = marathonVolumeTier(o.peakKm, FUSION_LOW_VOLUME_KM);
+  const km = (m: number) => Number((m / 1000).toFixed(1));
+  const advisories: string[] = [];
+  const readinessWarning =
+    longestFinalWeeksM < MARATHON_READINESS_LONG_RUN_M
+      ? `Readiness: the longest run in the final ${MARATHON_READINESS_WINDOW_WEEKS} weeks is ${km(longestFinalWeeksM)} km, under ${km(MARATHON_READINESS_LONG_RUN_M)} km; runners whose longest run was under 25 km finished about 13 min slower than those who reached 30–35 km (Fokkema et al. 2020). More weekly volume lets the long run grow within its share of the week.`
+      : undefined;
+  if (readinessWarning) advisories.push(readinessWarning);
+  if (volumeTier === 'low') {
+    advisories.push(
+      `Low volume: the peak week is under ${FUSION_LOW_VOLUME_KM} km, so the finish-time range is widened (PLAN-005).`,
+    );
+  } else if (volumeTier === 'performance') {
+    advisories.push('Performance tier: the peak week is 65 km or more.');
+  }
+  if (o.goalVdot > o.currentVdot) {
+    advisories.push(
+      `Your goal asks for VDOT ${o.goalVdot}, above your current ${o.currentVdot}: training paces stay at or below ${o.currentVdot} until a race proves more (DRF4 ch. 16).`,
+    );
+  }
+  if (o.vickersMarathonSec !== undefined && o.peakKm < MARATHON_PACE_VOLUME_KM) {
+    advisories.push(
+      `At ${o.peakKm} km a week the volume-aware estimate is ${hms(o.vickersMarathonSec)} (Vickers & Vertosick 2016); M pace is never faster than it.`,
+    );
+  }
+  if (
+    o.goalTimeSec !== undefined &&
+    o.vickersMarathonSec !== undefined &&
+    o.goalTimeSec < o.vickersMarathonSec
+  ) {
+    advisories.push(
+      `Your goal of ${hms(o.goalTimeSec)} is faster than the volume-aware estimate of ${hms(o.vickersMarathonSec)}.`,
+    );
+  }
+  const postRaceEasyDays = easyDaysAfterRace(o.distanceM);
+  advisories.push(`After the race: ${postRaceEasyDays} days of easy running (DRF4 ch. 16).`);
+  return {
+    currentVdot: o.currentVdot,
+    goalVdot: o.goalVdot,
+    trainingVdot: o.trainingVdot,
+    mPaceSecPerKm: o.mPaceSecPerKm,
+    ...(o.vickersMarathonSec !== undefined ? { vickersMarathonSec: o.vickersMarathonSec } : {}),
+    baseWeeks: o.baseWeeks,
+    twoQWeeks: o.twoQWeeks,
+    longRunTargetM: o.longRunTargetM,
+    longRuns30k,
+    longestFinalWeeksM,
+    ...(readinessWarning ? { readinessWarning } : {}),
+    volumeTier,
+    advisories,
+    postRaceEasyDays,
+  };
+}
+
 /**
  * Build a Daniels season for a 5k, 10k or half marathon (or a custom race
- * up to 30 km), or a no-race build block. See the module comment for the
- * assembly. Deterministic for the same params. Throws a `RangeError` for bad
- * params or a marathon-class goal, and an `Error` listing the violations when
- * the plan cannot be made to validate.
+ * up to 30 km), a marathon (or a longer custom race: the 2Q programme,
+ * PLAN-024, see `marathon-plan.ts`), or a no-race build block. See the module
+ * comment for the assembly. Deterministic for the same params. Throws a
+ * `RangeError` for bad params, and an `Error` listing the violations when the
+ * plan cannot be made to validate.
  */
 export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   checkParams(params);
@@ -899,11 +1282,8 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   const build = kind === 'build';
   const distanceM = resolveRaceDistanceM(goal);
   const cls = taperDistanceClass(goal.distance === 'custom' ? distanceM : goal.distance);
-  if (cls === 'marathon' && !build) {
-    throw new RangeError(
-      'buildDanielsPlan: marathon-length goals need the marathon planner (DRF4 ch. 16)',
-    );
-  }
+  // PLAN-024: a marathon race runs Daniels' 2Q programme (DRF4 ch. 16).
+  const marathon = cls === 'marathon' && !build;
   const prefs = PlanPreferences.parse(params.preferences ?? goal.preferences ?? {});
   const units: Units = prefs.units === 'mi' ? 'imperial' : 'metric';
   const paces = danielsPaces(params.vdot);
@@ -917,10 +1297,15 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     : alignToRace(params.startDate, params.weeks, goal);
 
   // Phases: a build block keeps I and II, then III-lite instead of III and IV.
+  // A marathon has a phase-I-style base, then the last N weeks of the 2Q
+  // template (no named phases; 'IV' below only stands for "strides due").
+  const baseWeeks = marathon ? marathonBaseWeeks(weeks, params.entry ?? {}) : 0;
+  const twoQ = (i: number) => marathon && i >= baseWeeks;
+  const taperWeeks = marathon ? Math.ceil(taperLengthDays('marathon', weeks) / 7) : 0;
   const allocation = allocateDanielsPhases(weeks, params.entry ?? {});
-  const phases: DanielsPhase[] = allocation.weeks.map((p) =>
-    build && (p === 'III' || p === 'IV') ? 'III' : p,
-  );
+  const phases: DanielsPhase[] = marathon
+    ? Array.from({ length: weeks }, (_, i): DanielsPhase => (twoQ(i) ? 'IV' : 'I'))
+    : allocation.weeks.map((p) => (build && (p === 'III' || p === 'IV') ? 'III' : p));
   const tplDistance = cls === 'marathon' ? 'marathon' : goal.distance;
 
   // Templates and fills for every week first (a long run looks at the next day).
@@ -951,6 +1336,15 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       build,
     );
     emphases.push(emphasis);
+    if (twoQ(i)) {
+      const w = marathon2QWeek(weeks - i);
+      // Taper weeks (PLAN-022) hold the long run and a T session: the taper
+      // shortens runs and cuts quality work, but not the fixed E of an M run,
+      // T-L-T or I+R, which would keep a low-volume taper from stepping down.
+      return weeks - i <= taperWeeks
+        ? fillMarathonWeek(t, 'long', 'T')
+        : fillMarathonWeek(t, w.q1, w.q2);
+    }
     return fillWeek(t, emphasis, cls);
   });
   const runsPerWeek = Math.max(1, ...[...templates.values()].map((t) => t.runDays));
@@ -978,9 +1372,52 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   }));
 
   const peakKm = Math.max(startKm, params.peakKm ?? round1(startKm * DANIELS_DEFAULT_PEAK_FACTOR));
+
+  // Marathon: training VDOT by thirds, the Vickers-aware M pace, the long-run caps.
+  const goalVdot =
+    goal.goalTimeSec !== undefined && goal.goalTimeSec > 0
+      ? round1(vdotFromEffort(distanceM, goal.goalTimeSec))
+      : anchors.vdot;
+  const vickersMarathonSec =
+    marathon && params.recentRace
+      ? Math.round(
+          vickersModel1(
+            params.recentRace.distanceM,
+            params.recentRace.timeSec,
+            milesPerWeek(peakKm),
+          ),
+        ) || undefined
+      : undefined;
+  const weekAnchors = (i: number): Anchors => {
+    if (!marathon) return anchors;
+    const v = danielsPaces(marathonTrainingVdot(weeks - i, anchors.vdot, goalVdot)).vdot;
+    return { vdot: v, thresholdSpeedMps: thresholdSpeedFromVdot(v) };
+  };
+  const weekMPace = (i: number): number | undefined =>
+    marathon
+      ? marathonTrainingPaceSecPerKm(weekAnchors(i).vdot, {
+          weeklyKm: peakKm,
+          vickersMarathonSec: vickersMarathonSec ?? null,
+        })
+      : undefined;
+  const longTargetM = Math.min(
+    MARATHON_LONG_RUN_MAX_M,
+    Math.max(MARATHON_LONG_RUN_MIN_M, params.longRunTargetM ?? MARATHON_LONG_RUN_TARGET_M),
+  );
+  const weeks30k = new Set(
+    marathon
+      ? marathonLong30kWeeks(weeks - baseWeeks, marathonLong30kCount(params.longRuns30k))
+      : [],
+  );
+  // Outside the 30 km weeks the long-run slot stays under 30 km.
+  const weekLongMaxM = (i: number): number | undefined =>
+    marathon ? (weeks30k.has(weeks - i) ? longTargetM : MARATHON_LONG_RUN_MIN_M) : undefined;
+
   const kmHistory: number[] = [];
+  /** Marathon: the hold-then-step level (the 2Q fraction of the peak only lowers a week). */
+  const levelHistory: number[] = [];
   const phaseIKm: number[] = [];
-  const uses = new Map<DanielsQFamily, number>();
+  const uses = new Map<string, number>();
   const built: PlanWeek[] = [];
   let prevTss: number | undefined;
 
@@ -995,6 +1432,19 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     if (phase === 'II') {
       km = Math.min(km, phaseIICapKm(phaseIKm) ?? round1(startKm + 16));
     }
+    let level = km;
+    if (marathon) {
+      level =
+        i === 0
+          ? round1(Math.min(peakKm, startKm))
+          : progressWeeklyKm(levelHistory, Math.min(runsPerWeek, 14), peakKm, {
+              holdWeeks: MILEAGE_HOLD_WEEKS,
+            });
+      km = twoQ(i) ? Math.min(level, round1(peakKm * marathon2QWeek(weeks - i).fraction)) : level;
+    }
+    const plannedKm = km;
+    const mPace = weekMPace(i);
+    const longMax = weekLongMaxM(i);
     const ctx: WeekContext = {
       weekNumber: i + 1,
       phase,
@@ -1002,11 +1452,13 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       fills: fills[i] as DayFill[],
       nextFills: fills[i + 1],
       startDate,
-      anchors,
+      anchors: weekAnchors(i),
       units,
       cls,
       limitM: weekLimitM(history, i * 7),
       uses,
+      ...(mPace !== undefined ? { mPaceSecPerKm: mPace } : {}),
+      ...(longMax !== undefined ? { marathonLongMaxM: longMax } : {}),
     };
     const usesBefore = new Map(uses);
     let week = buildLoadingWeek(km, ctx);
@@ -1027,19 +1479,31 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       week = next;
       usesOfWeek = new Map(uses);
     }
-    week = {
-      ...week,
-      focus: danielsWeekFocus(
-        cls,
-        phase,
-        (fills[i] as DayFill[])
-          .filter((f) => f.kind === 'Q' && week.days[f.day - 1]?.sessions[0]?.libraryId)
-          .map((f) => f.family as DanielsQFamily),
-        (emphases[i] as WeekEmphasis).long,
-        build,
-      ),
-    };
+    if (twoQ(i)) {
+      // 2Q weeks have no named phase (DRF4 ch. 16): build, then peak in the last third.
+      const { danielsPhase: _none, ...rest } = week;
+      week = {
+        ...rest,
+        phase: weeks - i > MARATHON_PEAK_WEEKS ? 'build' : 'peak',
+        focus: marathonWeekFocus(weeks - i, week, ctx.anchors.vdot),
+      };
+    } else {
+      week = {
+        ...week,
+        focus: danielsWeekFocus(
+          cls,
+          phase,
+          (fills[i] as DayFill[])
+            .filter((f) => f.kind === 'Q' && week.days[f.day - 1]?.sessions[0]?.libraryId)
+            .map((f) => f.family as DanielsQFamily),
+          (emphases[i] as WeekEmphasis).long,
+          build,
+        ),
+      };
+    }
     prevTss = week.targetTss;
+    // A week the ramp pass shrank is the level the next step builds on.
+    levelHistory.push(km < plannedKm ? km : level);
     kmHistory.push(km);
     if (phase === 'I') phaseIKm.push(km);
     for (const d of week.days) {
@@ -1060,7 +1524,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
         blockWeeks: weeks,
         distanceM,
         importance: params.importance ?? 'goal',
-        vdot: anchors.vdot,
+        vdot: weekAnchors(weeks - 1).vdot,
         ...(goal.goalTimeSec !== undefined ? { goalTimeSec: goal.goalTimeSec } : {}),
         ...(goal.name !== undefined ? { raceName: goal.name } : {}),
       }).weeks;
@@ -1068,7 +1532,11 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   const phaseList = (['I', 'II', 'III', 'IV'] as const).filter((p) => phases.includes(p));
   const summary = build
     ? `A ${weeks}-week Daniels fitness build: phases ${phaseList.join(' → ')}${phases.includes('III') ? ' (III-lite)' : ''}. No race.`
-    : `A ${weeks}-week Daniels ${goal.name ?? goal.distance} plan: phases ${phaseList.join(' → ')}, then a progressive taper to race day.`;
+    : marathon
+      ? marathonSummary(weeks, baseWeeks, goal.name ?? goal.distance, weekAnchors, distanceM)
+      : `A ${weeks}-week Daniels ${goal.name ?? goal.distance} plan: phases ${phaseList.join(' → ')}, then a progressive taper to race day.`;
+  // Sessions the taper and repairs add are stamped with the race-week anchors.
+  const stamp = weekAnchors(weeks - 1);
 
   let plan: TrainingPlan = stampAnchors(
     {
@@ -1082,7 +1550,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       summary,
       weeks: planWeeks.map((w) => withTotals(w)),
     },
-    anchors,
+    stamp,
   );
 
   let validation = validateDanielsPlan(plan, guardrailContext);
@@ -1090,7 +1558,7 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
   if (!validation.valid) {
     const repaired = repairPlan(plan, guardrailContext);
     repairs = repaired.fixed;
-    plan = stampAnchors(repaired.plan, anchors);
+    plan = stampAnchors(repaired.plan, stamp);
     validation = { ...validateDanielsPlan(plan, guardrailContext), repaired: true };
   }
   if (!validation.valid) {
@@ -1099,5 +1567,19 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
       .map((v) => `${v.rule}: ${v.message}`);
     throw new Error(`buildDanielsPlan: the plan does not validate:\n${errors.join('\n')}`);
   }
-  return { plan, guardrailContext, repairs, validation };
+  if (!marathon) return { plan, guardrailContext, repairs, validation };
+  const info = marathonInfo(plan, {
+    currentVdot: anchors.vdot,
+    goalVdot,
+    trainingVdot: plan.weeks.map((_, i) => weekAnchors(i).vdot),
+    mPaceSecPerKm: plan.weeks.map((_, i) => Math.round(weekMPace(i) ?? 0)),
+    ...(vickersMarathonSec !== undefined ? { vickersMarathonSec } : {}),
+    baseWeeks,
+    twoQWeeks: weeks - baseWeeks,
+    longRunTargetM: longTargetM,
+    peakKm,
+    goalTimeSec: goal.goalTimeSec,
+    distanceM,
+  });
+  return { plan, guardrailContext, repairs, validation, marathon: info };
 }

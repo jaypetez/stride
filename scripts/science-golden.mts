@@ -48,6 +48,12 @@ import {
 } from '../packages/core/src/coach/guardrail-daniels.ts';
 import { validateDanielsTaper, validateTaper } from '../packages/core/src/coach/guardrail-taper.ts';
 import {
+  marathon2QWeek,
+  marathonBaseWeeks,
+  marathonLong30kWeeks,
+  marathonTrainingVdot,
+} from '../packages/core/src/coach/marathon-plan.ts';
+import {
   activityIntensityLevel,
   coverageRatio,
   intensityLevelOf,
@@ -5968,6 +5974,21 @@ function danielsPlanView(r: ReturnType<typeof buildDanielsPlan>) {
     endDate: r.plan.endDate,
     repairs: r.repairs.map((v) => v.rule),
     warnings: r.validation.violations.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
+    ...(r.marathon
+      ? {
+          marathon: {
+            goalVdot: r.marathon.goalVdot,
+            trainingVdot: r.marathon.trainingVdot,
+            mPaceSecPerKm: r.marathon.mPaceSecPerKm,
+            vickersMarathonSec: r.marathon.vickersMarathonSec ?? null,
+            baseWeeks: r.marathon.baseWeeks,
+            longRuns30k: r.marathon.longRuns30k,
+            longestFinalWeeksM: r.marathon.longestFinalWeeksM,
+            volumeTier: r.marathon.volumeTier,
+            advisories: r.marathon.advisories,
+          },
+        }
+      : {}),
     weeks: r.plan.weeks.map((w) => ({
       weekNumber: w.weekNumber,
       phase: w.phase,
@@ -6018,6 +6039,20 @@ function danielsPlanFile(now: string): GoldenFile {
         longestRecentRunM: 18_000,
         weeks: 12,
         preferences: { runDaysPerWeek: 6, longRunDay: 7 },
+      },
+    ],
+    [
+      'marathon 2Q (PLAN-024), 18 weeks, 5 run days, 60 km/week peak, VDOT 50, 10k in 42:00',
+      {
+        ...base,
+        goal: { distance: 'marathon', date: '2027-05-09', name: 'Spring Marathon' },
+        vdot: 50,
+        recentWeeklyKm: 60,
+        peakKm: 60,
+        weeks: 18,
+        entry: { skipPhaseI: true },
+        recentRace: { distanceM: 10_000, timeSec: 2520 },
+        preferences: { runDaysPerWeek: 5, longRunDay: 7 },
       },
     ],
   ];
@@ -6085,20 +6120,69 @@ function danielsPlanFile(now: string): GoldenFile {
     { steps, threshold: 3.9 },
     (i) => structuredSessionTss(i.steps, i.threshold),
   );
+  for (const w of [18, 17, 16, 15, 4, 1]) {
+    run(cases, `${w} weeks to race`, 'marathon2QWeek', { weeksToRace: w }, (i) =>
+      marathon2QWeek(i.weeksToRace),
+    );
+  }
+  for (const [w, current, goal] of [
+    [18, 50, 50],
+    [12, 50, 50],
+    [6, 50, 50],
+    [18, 50, 56],
+    [6, 50, 46],
+    [20, 45, undefined],
+  ] as const) {
+    run(
+      cases,
+      `${w} weeks out, current ${current}, goal ${goal ?? 'none'}`,
+      'marathonTrainingVdot',
+      { weeksToRace: w, currentVdot: current, ...(goal !== undefined ? { goalVdot: goal } : {}) },
+      (i) => marathonTrainingVdot(i.weeksToRace, i.currentVdot, i.goalVdot),
+    );
+  }
+  for (const [weeks, entry] of [
+    [12, {}],
+    [12, { skipPhaseI: true }],
+    [24, { skipPhaseI: true }],
+    [12, { returningFromBreak: true }],
+  ] as const) {
+    run(
+      cases,
+      `${weeks} weeks, ${JSON.stringify(entry)}`,
+      'marathonBaseWeeks',
+      { weeks, entry },
+      (i) => marathonBaseWeeks(i.weeks, i.entry),
+    );
+  }
+  for (const [weeks, count] of [
+    [18, 3],
+    [18, 5],
+    [8, 3],
+  ] as const) {
+    run(cases, `${weeks} 2Q weeks, ${count} runs`, 'marathonLong30kWeeks', { weeks, count }, (i) =>
+      marathonLong30kWeeks(i.weeks, i.count),
+    );
+  }
   return {
     file: 'daniels-plan.json',
     description:
-      'Daniels season builder for 5k, 10k and half marathon (PLAN-023): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).',
+      'Daniels season builder for 5k, 10k and half marathon (PLAN-023) and the marathon 2Q programme (PLAN-024): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).',
     functions: {
       buildDanielsPlan: 'packages/core/src/coach/daniels-plan.ts',
       weekEmphasis: 'packages/core/src/coach/daniels-plan.ts',
       structuredSessionTss: 'packages/core/src/coach/daniels-plan.ts',
+      marathon2QWeek: 'packages/core/src/coach/marathon-plan.ts',
+      marathonTrainingVdot: 'packages/core/src/coach/marathon-plan.ts',
+      marathonBaseWeeks: 'packages/core/src/coach/marathon-plan.ts',
+      marathonLong30kWeeks: 'packages/core/src/coach/marathon-plan.ts',
     },
     notes: [
       'buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: ["rule@week"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, "rest"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.',
       'Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has " H ") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.',
       'weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].',
       'structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded.',
+      'Marathon (PLAN-024, DRF4 ch. 16): base weeks (marathonBaseWeeks) then the last N weeks of the 18-week 2Q template. marathon2QWeek(weeksToRace): Q1 rotates M -> TLT -> long from 18 weeks out, Q2 T -> IR -> T; fraction of the peak M 1.0, TLT 0.8, long 1.0. Week km = min(hold-then-step level, fraction x peak). Q1 sits in the long-run slot (M: COMBO-MT, or COMBO-SPLITM from 114 km, then the Table 4.1 M ids in turn; TLT: COMBO-TLT, else the long run); Q2 in the template Q slot farthest from it (never the day after it), the other Q slots E; taper weeks hold the long run and T. marathonTrainingVdot: min(current, goal - 2) +1 per 6 weeks inside 12 weeks out, never above current; goal = vdotFromEffort(goal time) or current. M steps slowed to marathonTrainingPaceSecPerKm (Vickers model 1 from recentRace at the peak volume under 80 km/week). Long run <= min(share cap, 150 min, spike limit, 35 km) and under 30 km outside marathonLong30kWeeks (the latest count long-run weeks from 4 weeks out). The marathon view adds a projection of the result marathon info.',
     ],
     cases,
   };

@@ -9,6 +9,7 @@ export * from './guardrail-daniels';
 export * from './guardrail-taper';
 export * from './ics';
 export * from './llm-log';
+export * from './marathon-plan';
 export * from './matching';
 export * from './paces';
 export * from './plan-visuals';

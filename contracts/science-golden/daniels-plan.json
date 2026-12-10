@@ -394,6 +394,334 @@
       }
     },
     {
+      "fn": "buildDanielsPlan",
+      "input": {
+        "params": {
+          "asOf": "2026-07-09T00:00:00Z",
+          "entry": {"skipPhaseI": true},
+          "goal": {"date": "2027-05-09", "distance": "marathon", "name": "Spring Marathon"},
+          "peakKm": 60,
+          "planId": "golden",
+          "preferences": {"longRunDay": 7, "runDaysPerWeek": 5},
+          "recentRace": {"distanceM": 10000, "timeSec": 2520},
+          "recentWeeklyKm": 60,
+          "startDate": "2027-01-04",
+          "vdot": 50,
+          "weeks": 18
+        }
+      },
+      "name": "marathon 2Q (PLAN-024), 18 weeks, 5 run days, 60 km/week peak, VDOT 50, 10k in 42:00",
+      "output": {
+        "endDate": "2027-05-09",
+        "marathon": {
+          "advisories": ["Readiness: the longest run in the final 10 weeks is 20.4 km, under 25 km; runners whose longest run was under 25 km finished about 13 min slower than those who reached 30–35 km (Fokkema et al. 2020). More weekly volume lets the long run grow within its share of the week.", "At 60 km a week the volume-aware estimate is 3:28:03 (Vickers & Vertosick 2016); M pace is never faster than it.", "After the race: 14 days of easy running (DRF4 ch. 16)."],
+          "baseWeeks": 0,
+          "goalVdot": 50,
+          "longRuns30k": [],
+          "longestFinalWeeksM": 20417,
+          "mPaceSecPerKm": [296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296],
+          "trainingVdot": [48, 48, 48, 48, 48, 48, 49, 49, 49, 49, 49, 49, 50, 50, 50, 50, 50, 50],
+          "vickersMarathonSec": 12483,
+          "volumeTier": "standard"
+        },
+        "methodology": "daniels",
+        "repairs": [],
+        "startDate": "2027-01-04",
+        "summary": "A 18-week Daniels 2Q Spring Marathon plan (DRF4 ch. 16): the last 18 weeks of the 2Q programme (Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT 48 → 49 → 50, then a progressive taper to race day. After the race: 14 days of easy running.",
+        "warnings": ["load.z1_share@18"],
+        "weeks": [
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 11482, 4038, 52, null],
+              [3, "easy", null, 11482, 4038, 52, null],
+              [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 11482, 4038, 52, null],
+              [6, "rest"],
+              [7, "tempo", "COMBO-MT", 16485, 5041, 85, "4.37 km E + 6.5 km M + 1.5 km T + 1.5 km M + 2.62 km E"]
+            ],
+            "focus": "2Q marathon, 18 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 48.",
+            "phase": "build",
+            "targetDistanceKm": 60,
+            "targetTss": 286,
+            "weekNumber": 1
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 5820, 2047, 26, null],
+              [3, "easy", null, 5820, 2047, 26, null],
+              [4, "interval", "COMBO-IR", 16153, 5095, 68, "9.5 km E + 1 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E"],
+              [5, "easy", null, 5820, 2047, 26, null],
+              [6, "rest"],
+              [7, "long", "COMBO-TLT", 14385, 4291, 69, "1.88 km E + 2 × 1.61 km T w/1 min jg + 18:47 min E + 2 × 1.61 km T w/1 min jg + 1.88 km E"]
+            ],
+            "focus": "2Q marathon, 17 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 48.",
+            "phase": "build",
+            "targetDistanceKm": 48,
+            "targetTss": 215,
+            "weekNumber": 2
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10441, 3672, 47, null],
+              [3, "easy", null, 10441, 3672, 47, null],
+              [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10441, 3672, 47, null],
+              [6, "rest"],
+              [7, "long", null, 17303, 6339, 86, null]
+            ],
+            "focus": "2Q marathon, 16 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 48.",
+            "phase": "build",
+            "targetDistanceKm": 57.7,
+            "targetTss": 272,
+            "weekNumber": 3
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 12065, 4243, 54, null],
+              [3, "easy", null, 12065, 4243, 54, null],
+              [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 12065, 4243, 54, null],
+              [6, "rest"],
+              [7, "tempo", "M-A1", 14736, 4500, 79, "15 min E + 50 min M + 10 min E"]
+            ],
+            "focus": "2Q marathon, 15 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 48.",
+            "phase": "build",
+            "targetDistanceKm": 60,
+            "targetTss": 286,
+            "weekNumber": 4
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 5820, 2047, 26, null],
+              [3, "easy", null, 5820, 2047, 26, null],
+              [4, "interval", "COMBO-IR", 16153, 5095, 68, "9.5 km E + 1 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E"],
+              [5, "easy", null, 5820, 2047, 26, null],
+              [6, "rest"],
+              [7, "long", "COMBO-TLT", 14385, 4291, 69, "1.88 km E + 2 × 1.61 km T w/1 min jg + 18:47 min E + 2 × 1.61 km T w/1 min jg + 1.88 km E"]
+            ],
+            "focus": "2Q marathon, 14 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 48.",
+            "phase": "build",
+            "targetDistanceKm": 48,
+            "targetTss": 215,
+            "weekNumber": 5
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10441, 3672, 47, null],
+              [3, "easy", null, 10441, 3672, 47, null],
+              [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10441, 3672, 47, null],
+              [6, "rest"],
+              [7, "long", null, 17303, 6339, 86, null]
+            ],
+            "focus": "2Q marathon, 13 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 48.",
+            "phase": "build",
+            "targetDistanceKm": 57.7,
+            "targetTss": 272,
+            "weekNumber": 6
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10726, 3710, 48, null],
+              [3, "easy", null, 10726, 3710, 48, null],
+              [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10726, 3710, 48, null],
+              [6, "rest"],
+              [7, "tempo", "M-A2", 18573, 5700, 95, "35 min E + 50 min M + 10 min E"]
+            ],
+            "focus": "2Q marathon, 12 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 49.",
+            "phase": "build",
+            "targetDistanceKm": 60,
+            "targetTss": 284,
+            "weekNumber": 7
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 6017, 2081, 27, null],
+              [3, "easy", null, 6017, 2081, 27, null],
+              [4, "interval", "COMBO-IR", 15572, 4840, 65, "9.5 km E + 1 × 3 min I w/2 min jg + 3 × 1 min R w/2 min jg + 3 km E"],
+              [5, "easy", null, 6017, 2081, 27, null],
+              [6, "rest"],
+              [7, "long", "COMBO-TLT", 14383, 4210, 67, "1.86 km E + 2 × 1.61 km T w/1 min jg + 18:34 min E + 2 × 1.61 km T w/1 min jg + 1.86 km E"]
+            ],
+            "focus": "2Q marathon, 11 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 49.",
+            "phase": "build",
+            "targetDistanceKm": 48,
+            "targetTss": 213,
+            "weekNumber": 8
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10478, 3624, 47, null],
+              [3, "easy", null, 10478, 3624, 47, null],
+              [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10478, 3624, 47, null],
+              [6, "rest"],
+              [7, "long", null, 17425, 6278, 85, null]
+            ],
+            "focus": "2Q marathon, 10 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 49.",
+            "phase": "build",
+            "targetDistanceKm": 58.1,
+            "targetTss": 271,
+            "weekNumber": 9
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10114, 3498, 45, null],
+              [3, "easy", null, 10114, 3498, 45, null],
+              [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10114, 3498, 45, null],
+              [6, "rest"],
+              [7, "tempo", "M-A3", 20417, 6290, 102, "47 min E + 50 min M + 7:50 min E"]
+            ],
+            "focus": "2Q marathon, 9 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 49.",
+            "phase": "build",
+            "targetDistanceKm": 60,
+            "targetTss": 282,
+            "weekNumber": 10
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 6017, 2081, 27, null],
+              [3, "easy", null, 6017, 2081, 27, null],
+              [4, "interval", "COMBO-IR", 15572, 4840, 65, "9.5 km E + 1 × 3 min I w/2 min jg + 3 × 1 min R w/2 min jg + 3 km E"],
+              [5, "easy", null, 6017, 2081, 27, null],
+              [6, "rest"],
+              [7, "long", "COMBO-TLT", 14383, 4210, 67, "1.86 km E + 2 × 1.61 km T w/1 min jg + 18:34 min E + 2 × 1.61 km T w/1 min jg + 1.86 km E"]
+            ],
+            "focus": "2Q marathon, 8 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 49.",
+            "phase": "build",
+            "targetDistanceKm": 48,
+            "targetTss": 213,
+            "weekNumber": 11
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10478, 3624, 47, null],
+              [3, "easy", null, 10478, 3624, 47, null],
+              [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10478, 3624, 47, null],
+              [6, "rest"],
+              [7, "long", null, 17425, 6278, 85, null]
+            ],
+            "focus": "2Q marathon, 7 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 49.",
+            "phase": "build",
+            "targetDistanceKm": 58.1,
+            "targetTss": 271,
+            "weekNumber": 12
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 11039, 3756, 48, null],
+              [3, "easy", null, 11039, 3756, 48, null],
+              [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 11039, 3756, 48, null],
+              [6, "rest"],
+              [7, "tempo", "COMBO-MT", 17500, 5271, 88, "5 km E + 6.5 km M + 1.5 km T + 1.5 km M + 3 km E"]
+            ],
+            "focus": "2Q marathon, 6 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 50.",
+            "phase": "peak",
+            "targetDistanceKm": 60,
+            "targetTss": 277,
+            "weekNumber": 13
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 6001, 2042, 26, null],
+              [3, "easy", null, 6001, 2042, 26, null],
+              [4, "interval", "COMBO-IR", 15612, 4778, 64, "9.5 km E + 1 × 3 min I w/2 min jg + 3 × 1 min R w/2 min jg + 3 km E"],
+              [5, "easy", null, 6001, 2042, 26, null],
+              [6, "rest"],
+              [7, "long", "COMBO-TLT", 14386, 4145, 66, "1.84 km E + 2 × 1.61 km T w/1 min jg + 18:25 min E + 2 × 1.61 km T w/1 min jg + 1.84 km E"]
+            ],
+            "focus": "2Q marathon, 5 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 50.",
+            "phase": "peak",
+            "targetDistanceKm": 48,
+            "targetTss": 208,
+            "weekNumber": 14
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 10313, 3509, 45, null],
+              [3, "easy", null, 10313, 3509, 45, null],
+              [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
+              [5, "easy", null, 10313, 3509, 45, null],
+              [6, "rest"],
+              [7, "long", null, 17275, 6123, 83, null]
+            ],
+            "focus": "2Q marathon, 4 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 50.",
+            "phase": "peak",
+            "targetDistanceKm": 57.6,
+            "targetTss": 263,
+            "weekNumber": 15
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 6895, 2346, 30, null],
+              [3, "easy", null, 6895, 2346, 30, null],
+              [4, "threshold", "T-A1", 7506, 2160, 37, "10 min E + 4 × 20 s R w/40 s jg + 12 min T + 10 min E"],
+              [5, "easy", null, 6895, 2346, 30, null],
+              [6, "rest"],
+              [7, "long", null, 11412, 4045, 55, null]
+            ],
+            "focus": "Taper week 1 of 3: volume 25% below normal, same paces, quality work cut 40%.",
+            "phase": "taper",
+            "targetDistanceKm": 39.6,
+            "targetTss": 182,
+            "weekNumber": 16
+          },
+          {
+            "days": [
+              [1, "rest"],
+              [2, "easy", null, 4482, 1525, 20, null],
+              [3, "easy", null, 4482, 1525, 20, null],
+              [4, "threshold", "T-A1", 7270, 2100, 36, "10 min E + 4 × 20 s R w/40 s jg + 11 min T + 10 min E"],
+              [5, "easy", null, 4482, 1525, 20, null],
+              [6, "rest"],
+              [7, "easy", null, 8326, 2833, 36, null]
+            ],
+            "focus": "Taper week 2 of 3: volume 45% below normal, same paces, quality work cut 45%.",
+            "phase": "taper",
+            "targetDistanceKm": 29,
+            "targetTss": 132,
+            "weekNumber": 17
+          },
+          {
+            "days": [
+              [1, "easy", null, 4062, 1381, 18, null],
+              [2, "threshold", null, 9552, 2817, 61, "3.22 km E + 4 × 800 m T w/2 min jg + 1.61 km E"],
+              [3, "easy", null, 3382, 1150, 15, null],
+              [4, "easy", null, 2368, 805, 10, null],
+              [5, "rest"],
+              [6, "easy", null, 1765, 600, 8, null],
+              [7, "race", null, 42195, 11440, 318, null]
+            ],
+            "focus": "Race week: last quality 5 days out, then 4 easy days; volume 60% below normal (race excluded).",
+            "phase": "taper",
+            "targetDistanceKm": 21.1,
+            "targetTss": 430,
+            "weekNumber": 18
+          }
+        ]
+      }
+    },
+    {
       "fn": "weekEmphasis",
       "input": {"build": false, "cls": "10k", "phase": "I", "phaseWeek": 1, "rotationWeek": 0},
       "name": "10k phase I week 1",
@@ -522,19 +850,149 @@
       },
       "name": "I + M session at threshold 3.9 m/s",
       "output": 69
+    },
+    {
+      "fn": "marathon2QWeek",
+      "input": {"weeksToRace": 18},
+      "name": "18 weeks to race",
+      "output": {"fraction": 1, "q1": "M", "q2": "T", "weeksToRace": 18}
+    },
+    {
+      "fn": "marathon2QWeek",
+      "input": {"weeksToRace": 17},
+      "name": "17 weeks to race",
+      "output": {"fraction": 0.8, "q1": "TLT", "q2": "IR", "weeksToRace": 17}
+    },
+    {
+      "fn": "marathon2QWeek",
+      "input": {"weeksToRace": 16},
+      "name": "16 weeks to race",
+      "output": {"fraction": 1, "q1": "long", "q2": "T", "weeksToRace": 16}
+    },
+    {
+      "fn": "marathon2QWeek",
+      "input": {"weeksToRace": 15},
+      "name": "15 weeks to race",
+      "output": {"fraction": 1, "q1": "M", "q2": "T", "weeksToRace": 15}
+    },
+    {
+      "fn": "marathon2QWeek",
+      "input": {"weeksToRace": 4},
+      "name": "4 weeks to race",
+      "output": {"fraction": 1, "q1": "long", "q2": "T", "weeksToRace": 4}
+    },
+    {
+      "fn": "marathon2QWeek",
+      "input": {"weeksToRace": 1},
+      "name": "1 weeks to race",
+      "output": {"fraction": 1, "q1": "long", "q2": "T", "weeksToRace": 1}
+    },
+    {
+      "fn": "marathonTrainingVdot",
+      "input": {"currentVdot": 50, "goalVdot": 50, "weeksToRace": 18},
+      "name": "18 weeks out, current 50, goal 50",
+      "output": 48
+    },
+    {
+      "fn": "marathonTrainingVdot",
+      "input": {"currentVdot": 50, "goalVdot": 50, "weeksToRace": 12},
+      "name": "12 weeks out, current 50, goal 50",
+      "output": 49
+    },
+    {
+      "fn": "marathonTrainingVdot",
+      "input": {"currentVdot": 50, "goalVdot": 50, "weeksToRace": 6},
+      "name": "6 weeks out, current 50, goal 50",
+      "output": 50
+    },
+    {
+      "fn": "marathonTrainingVdot",
+      "input": {"currentVdot": 50, "goalVdot": 56, "weeksToRace": 18},
+      "name": "18 weeks out, current 50, goal 56",
+      "output": 50
+    },
+    {
+      "fn": "marathonTrainingVdot",
+      "input": {"currentVdot": 50, "goalVdot": 46, "weeksToRace": 6},
+      "name": "6 weeks out, current 50, goal 46",
+      "output": 46
+    },
+    {
+      "fn": "marathonTrainingVdot",
+      "input": {"currentVdot": 45, "weeksToRace": 20},
+      "name": "20 weeks out, current 45, goal none",
+      "output": 43
+    },
+    {
+      "fn": "marathonBaseWeeks",
+      "input": {
+        "entry": {},
+        "weeks": 12
+      },
+      "name": "12 weeks, {}",
+      "output": 3
+    },
+    {
+      "fn": "marathonBaseWeeks",
+      "input": {
+        "entry": {"skipPhaseI": true},
+        "weeks": 12
+      },
+      "name": "12 weeks, {\"skipPhaseI\":true}",
+      "output": 0
+    },
+    {
+      "fn": "marathonBaseWeeks",
+      "input": {
+        "entry": {"skipPhaseI": true},
+        "weeks": 24
+      },
+      "name": "24 weeks, {\"skipPhaseI\":true}",
+      "output": 6
+    },
+    {
+      "fn": "marathonBaseWeeks",
+      "input": {
+        "entry": {"returningFromBreak": true},
+        "weeks": 12
+      },
+      "name": "12 weeks, {\"returningFromBreak\":true}",
+      "output": 4
+    },
+    {
+      "fn": "marathonLong30kWeeks",
+      "input": {"count": 3, "weeks": 18},
+      "name": "18 2Q weeks, 3 runs",
+      "output": [4, 7, 10]
+    },
+    {
+      "fn": "marathonLong30kWeeks",
+      "input": {"count": 5, "weeks": 18},
+      "name": "18 2Q weeks, 5 runs",
+      "output": [4, 7, 10, 13, 16]
+    },
+    {
+      "fn": "marathonLong30kWeeks",
+      "input": {"count": 3, "weeks": 8},
+      "name": "8 2Q weeks, 3 runs",
+      "output": [4, 7]
     }
   ],
   "meta": {
-    "caseCount": 13,
-    "description": "Daniels season builder for 5k, 10k and half marathon (PLAN-023): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).",
+    "caseCount": 33,
+    "description": "Daniels season builder for 5k, 10k and half marathon (PLAN-023) and the marathon 2Q programme (PLAN-024): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).",
     "formatVersion": 1,
     "functions": {
       "buildDanielsPlan": "packages/core/src/coach/daniels-plan.ts",
+      "marathon2QWeek": "packages/core/src/coach/marathon-plan.ts",
+      "marathonBaseWeeks": "packages/core/src/coach/marathon-plan.ts",
+      "marathonLong30kWeeks": "packages/core/src/coach/marathon-plan.ts",
+      "marathonTrainingVdot": "packages/core/src/coach/marathon-plan.ts",
       "structuredSessionTss": "packages/core/src/coach/daniels-plan.ts",
       "weekEmphasis": "packages/core/src/coach/daniels-plan.ts"
     },
     "generator": "scripts/science-golden.mts",
-    "notes": ["buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: [\"rule@week\"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, \"rest\"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.", "Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has \" H \") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.", "weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].", "structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded."],
+    "notes": ["buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: [\"rule@week\"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, \"rest\"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.", "Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has \" H \") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.", "weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].", "structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded.", "Marathon (PLAN-024, DRF4 ch. 16): base weeks (marathonBaseWeeks) then the last N weeks of the 18-week 2Q template. marathon2QWeek(weeksToRace): Q1 rotates M -> TLT -> long from 18 weeks out, Q2 T -> IR -> T; fraction of the peak M 1.0, TLT 0.8, long 1.0. Week km = min(hold-then-step level, fraction x peak). Q1 sits in the long-run slot (M: COMBO-MT, or COMBO-SPLITM from 114 km, then the Table 4.1 M ids in turn; TLT: COMBO-TLT, else the long run); Q2 in the template Q slot farthest from it (never the day after it), the other Q slots E; taper weeks hold the long run and T. marathonTrainingVdot: min(current, goal - 2) +1 per 6 weeks inside 12 weeks out, never above current; goal = vdotFromEffort(goal time) or current. M steps slowed to marathonTrainingPaceSecPerKm (Vickers model 1 from recentRace at the peak volume under 80 km/week). Long run <= min(share cap, 150 min, spike limit, 35 km) and under 30 km outside marathonLong30kWeeks (the latest count long-run weeks from 4 weeks out). The marathon view adds a projection of the result marathon info."],
     "now": "2026-07-09T00:00:00Z",
     "regenerate": "pnpm science:golden",
     "tolerance": {"relative": 0.000001}

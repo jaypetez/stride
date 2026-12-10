@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
+import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as season from '../packages/core/src/coach/season.ts';
@@ -198,6 +199,11 @@ const VALUES: Record<string, string> = {
   Q_EASY_MIN_FRACTION: pct(danielsPlan.Q_EASY_MIN_FRACTION),
   LONGEST_SESSION_TIME_SHARE: pct(danielsPlan.LONGEST_SESSION_TIME_SHARE),
   Q_MAX_WEEK_SHARE: pct(danielsPlan.Q_MAX_WEEK_SHARE),
+  MARATHON_MIN_BASE_WEEKS: `${marathonPlan.MARATHON_MIN_BASE_WEEKS} weeks`,
+  MARATHON_2Q_WEEK_FRACTION: `M ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.M)}, T-L-T ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.TLT)}, long ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.long)}`,
+  MARATHON_LONG_RUN_TARGET_M: `${num(marathonPlan.MARATHON_LONG_RUN_TARGET_M)} m`,
+  MARATHON_LONG_30K_COUNT: `${marathonPlan.MARATHON_LONG_30K_COUNT} runs`,
+  MARATHON_PERFORMANCE_TIER_KM: `${marathonPlan.MARATHON_PERFORMANCE_TIER_KM} km/week`,
   MATCH_WINDOW_DAYS: `${matching.MATCH_WINDOW_DAYS} day`,
   COMPLETED_MIN_RATIO: pct(matching.COMPLETED_MIN_RATIO),
   PARTIAL_MIN_RATIO: pct(matching.PARTIAL_MIN_RATIO),
