@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLAN-067: only the calendar export folder in the cache dir is shareable. -->
+<paths>
+    <cache-path name="calendar" path="calendar/" />
+</paths>

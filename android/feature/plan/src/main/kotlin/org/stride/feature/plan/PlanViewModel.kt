@@ -1,5 +1,6 @@
 package org.stride.feature.plan
 
+import android.content.Intent
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,11 +8,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,9 +34,12 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.Units
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.PlanToIcsOptions
+import org.stride.core.science.plan.planToIcs
 import org.stride.core.ui.UiText
 
 /** Run days per week the form offers (the Daniels week template keeps at least one rest day). */
@@ -82,6 +89,15 @@ data class PlanUiState(
     val seed: FitnessSeed? = null
 )
 
+/** One-shot effects for the screen. */
+sealed interface PlanEffect {
+    /** Start this chooser to hand the plan's `.ics` to a calendar app (PLAN-067). */
+    data class ShareCalendar(val intent: Intent) : PlanEffect
+
+    /** The `.ics` could not be written. */
+    data object CalendarExportFailed : PlanEffect
+}
+
 private data class Transient(
     val creating: Boolean = false,
     val violations: List<GuardrailViolation> = emptyList(),
@@ -93,7 +109,8 @@ private data class Transient(
 class PlanViewModel @Inject constructor(
     private val plans: PlanRepository,
     private val prefs: UserPreferences,
-    clock: StrideClock
+    private val clock: StrideClock,
+    private val calendar: PlanCalendarExporter
 ) : ViewModel() {
     private val today = clock.today()
     private val form = MutableStateFlow(PlanForm(raceDate = today.plusWeeks(DEFAULT_WEEKS_OUT)))
@@ -121,6 +138,9 @@ class PlanViewModel @Inject constructor(
     }
 
     private val retryable = Retryable()
+
+    private val effectChannel = Channel<PlanEffect>(Channel.BUFFERED)
+    val effects: Flow<PlanEffect> = effectChannel.receiveAsFlow()
 
     // The date ticker moves "today" and the current week on at midnight while the screen is open (AUD-031).
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
@@ -191,6 +211,31 @@ class PlanViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * PLAN-067: exports the shown plan as `.ics` (steps and pace ranges in the display units, DTSTAMP from the clock)
+     * and emits the share chooser. UIDs depend only on the plan id and the dates, so re-exporting after a re-plan
+     * updates the calendar's events instead of duplicating them. A failed write shows an error.
+     */
+    fun shareCalendar(chooserTitle: CharSequence) {
+        val state = uiState.value
+        val plan = state.plan ?: return
+        viewModelScope.launch {
+            runCatching { calendar.export(calendarIcs(plan, state.units), chooserTitle) }
+                .onSuccess { effectChannel.send(PlanEffect.ShareCalendar(it)) }
+                .onFailure { effectChannel.send(PlanEffect.CalendarExportFailed) }
+        }
+    }
+
+    /** The plan as iCalendar text in [units], stamped with the injected clock. */
+    internal fun calendarIcs(plan: TrainingPlan, units: UnitSystem): String = planToIcs(
+        plan,
+        PlanToIcsOptions(
+            tz = clock.zone().id,
+            now = clock.now().toString(),
+            units = if (units == UnitSystem.IMPERIAL) Units.IMPERIAL else Units.METRIC
+        )
+    )
 
     fun delete() {
         viewModelScope.launch {

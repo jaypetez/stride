@@ -99,6 +99,24 @@ class ManifestSecurityTest {
         assertNull(releaseApplication.androidAttr("usesCleartextTraffic")?.takeIf { it != "false" })
     }
 
+    @Test
+    fun calendarExportNeedsNoStorageOrCalendarPermission() {
+        // PLAN-067: the plan's .ics is shared from the cache dir through a private FileProvider with a read grant.
+        val manifest = releaseApplication.ownerDocument.documentElement
+        val permissions = manifest.getElementsByTagName("uses-permission").let { list ->
+            (0 until list.length).mapNotNull { (list.item(it) as Element).androidAttr("name") }
+        }
+        val forbidden = listOf("STORAGE", "MEDIA", "CALENDAR")
+        assertTrue(permissions.none { p -> forbidden.any { p.contains(it) } }, "no storage or calendar permission: $permissions")
+        val providers = releaseApplication.getElementsByTagName("provider").let { list ->
+            (0 until list.length).map { list.item(it) as Element }
+        }
+        val files = providers.single { it.androidAttr("authorities") == "org.stride.app.planfiles" }
+        assertEquals("androidx.core.content.FileProvider", files.androidAttr("name"))
+        assertEquals("false", files.androidAttr("exported"))
+        assertEquals("true", files.androidAttr("grantUriPermissions"))
+    }
+
     private companion object {
         const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
     }
