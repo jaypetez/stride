@@ -63,6 +63,9 @@ package's `CHANGELOG.md`.
 - `pnpm run version` now bumps `android/version.json` on Windows too.
 - The Android docs said to run `./gradlew` from the repo root, but the
   wrapper lives at `android/gradlew`; the docs now give the right path.
+- A change to `android/version.json` alone now reaches the APK. The build read
+  it in a way Gradle's configuration cache didn't track, so a bump could
+  silently ship the old version.
 
 ## [0.2.18] - 2026-11-27
 
