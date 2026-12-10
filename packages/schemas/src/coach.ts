@@ -236,6 +236,34 @@ export type PlanWeek = z.infer<typeof PlanWeek>;
 export const PlanMethodology = z.enum(['daniels']);
 export type PlanMethodology = z.infer<typeof PlanMethodology>;
 
+/**
+ * Where a VDOT checkpoint's new value came from (PLAN-032): a race or time
+ * trial that proved it, or the unproven +1 step after 4 weeks of completed
+ * quality work (DRF4 ch. 2).
+ */
+export const PlanCheckpointSource = z.enum(['race', 'time_trial', 'unproven']);
+export type PlanCheckpointSource = z.infer<typeof PlanCheckpointSource>;
+
+/**
+ * A recorded change of the plan's training VDOT (PLAN-032). Sessions from
+ * `date` on were re-paced at `to`; earlier sessions keep the paces they were
+ * run at. The VDOT chart (PLAN-045) reads `date` and `to`.
+ */
+export const PlanCheckpoint = z.object({
+  /** The day the new VDOT applies from (YYYY-MM-DD). */
+  date: z.string(),
+  /** The training VDOT before the change. */
+  from: z.number().positive(),
+  /** The training VDOT after the change. */
+  to: z.number().positive(),
+  source: PlanCheckpointSource,
+  /** The race's activity id or the time trial's id, for a proven raise. */
+  sourceRef: z.string().optional(),
+  /** Why, in one plain sentence. */
+  reason: z.string().max(500),
+});
+export type PlanCheckpoint = z.infer<typeof PlanCheckpoint>;
+
 export const TrainingPlan = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -256,6 +284,11 @@ export const TrainingPlan = z.object({
   replannedFrom: z.string().optional(),
   /** PLAN-031: why the plan was last re-planned (free text). */
   replanReason: z.string().max(500).optional(),
+  /**
+   * PLAN-032: every change of the training VDOT during the plan, oldest
+   * first. Optional and additive: absent = no checkpoint yet.
+   */
+  checkpoints: z.array(PlanCheckpoint).optional(),
   weeks: z.array(PlanWeek),
 });
 export type TrainingPlan = z.infer<typeof TrainingPlan>;

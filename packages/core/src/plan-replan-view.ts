@@ -13,7 +13,16 @@ import {
   type PlanProgressSummary,
   type PlanValidation,
   type TrainingPlan,
+  type WellnessDay,
 } from '@stride/schemas';
+import {
+  type CheckpointEvaluation,
+  checkpointFor,
+  checkpointVdot,
+  evaluateCheckpoint,
+  readinessFlags,
+  withCheckpoint,
+} from './coach/checkpoints';
 import { buildCoachContext } from './coach/context';
 import { matchPlan, mondayOnOrBefore, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
@@ -43,6 +52,12 @@ export interface ReplanView {
     recentWeeklyKm: number;
     measuredWeeklyKm: number;
     repairs: GuardrailViolation[];
+    /**
+     * PLAN-032: the VDOT checkpoint evaluated with the re-plan. A `raise` was
+     * applied (and recorded in `plan.checkpoints`); otherwise the rest was
+     * rebuilt at the plan's own training VDOT.
+     */
+    checkpoint: CheckpointEvaluation;
   };
 }
 
@@ -59,6 +74,19 @@ interface ReplanState {
   activities: readonly Activity[];
   dailyLoads?: DailyLoad[];
   currentVdot: VdotResolution;
+  /** Resting-HR check-ins, for the checkpoint's readiness flags. */
+  wellness?: readonly WellnessDay[];
+}
+
+/** Days of wellness history read for readiness flags: the unproven window plus slack. */
+const CHECKPOINT_FLAG_LOOKBACK_DAYS = 56;
+
+/** Evaluate the plan's VDOT checkpoint as of `nowIso` (PLAN-032). */
+function evaluateStateCheckpoint(state: ReplanState, nowIso: string): CheckpointEvaluation {
+  const day = toDateKey(nowIso);
+  return evaluateCheckpoint(state.plan, state.progress, state.currentVdot, day, {
+    flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
+  });
 }
 
 /** Run `replan` over a state; the CTL seed is the fitness the day before the rebuilt week. */
@@ -66,7 +94,9 @@ function runReplan(
   state: ReplanState,
   nowIso: string,
   reason: string | undefined,
+  checkpoint: CheckpointEvaluation = evaluateStateCheckpoint(state, nowIso),
 ): { view: ReplanView; progress: PlanProgress | null } | ReplanViewError {
+  const cp = checkpointFor(checkpoint, nowIso);
   const weekStart = replanWeekStart(state.plan, nowIso);
   const seed = buildCoachContext({
     activities: [...state.activities],
@@ -77,19 +107,20 @@ function runReplan(
   try {
     const r = replan(state.plan, state.progress, {
       asOf: nowIso,
-      ...(reason ? { reason } : {}),
+      ...(reason ? { reason } : cp ? { reason: cp.reason } : {}),
       profile: state.profile,
       runs: planHistoryRuns(state.activities),
-      currentVdot: state.currentVdot,
+      currentVdot: checkpointVdot(state.plan, checkpoint, state.currentVdot),
       athleteContext: {
         ...(seed ? { seedCtl: seed.ctl, seedAtl: seed.atl } : {}),
         experienceLevel: state.profile.experienceLevel,
       },
     });
+    const plan = cp ? withCheckpoint(r.plan, cp) : r.plan;
     return {
       progress: r.progress,
       view: {
-        plan: r.plan,
+        plan,
         validation: r.validation,
         progress: summarizeProgress(r.plan, r.progress, nowIso),
         replan: {
@@ -104,6 +135,7 @@ function runReplan(
           recentWeeklyKm: r.inputs.recentWeeklyKm,
           measuredWeeklyKm: r.inputs.measuredWeeklyKm,
           repairs: r.repairs,
+          checkpoint,
         },
       },
     };
@@ -174,29 +206,72 @@ export async function replanStoredPlan(
   nowIso: string,
   reason?: string,
 ): Promise<ReplanView | ReplanViewError> {
+  const state = await loadReplanState(store, nowIso);
+  if (!state) return { error: 'no_plan' };
+  const out = runReplan(state, nowIso, reason);
+  if ('error' in out) return out;
+  await store.savePlanRevision(
+    { plan: out.view.plan, progress: out.progress },
+    { plan: state.plan, progress: state.stored },
+  );
+  return out.view;
+}
+
+/** The saved plan and the athlete's state, with progress re-matched as of `nowIso`. */
+async function loadReplanState(
+  store: LocalStore,
+  nowIso: string,
+): Promise<(ReplanState & { stored: PlanProgress | null }) | null> {
   const plan = await store.loadPlan();
-  if (!plan) return { error: 'no_plan' };
-  const [activities, storedProfile, dailyLoads, stored, currentVdot] = await Promise.all([
+  if (!plan) return null;
+  const [activities, storedProfile, dailyLoads, stored, currentVdot, wellness] = await Promise.all([
     store.loadActivities(),
     store.loadProfile(),
     store.loadDailyLoads(),
     store.loadPlanProgress(),
     loadCurrentVdot(store, nowIso),
+    store.loadWellness(),
   ]);
   const profile = storedProfile ?? AthleteProfile.parse({});
   const prior = stored?.planId === plan.id ? stored : null;
   const progress = matchPlan(plan, activities, prior?.overrides ?? [], nowIso, { profile, prior });
-  const out = runReplan(
-    { plan, progress, profile, activities, dailyLoads, currentVdot },
-    nowIso,
-    reason,
-  );
-  if ('error' in out) return out;
+  return { plan, progress, profile, activities, dailyLoads, currentVdot, wellness, stored };
+}
+
+/** What a sync-time checkpoint did (PLAN-032). */
+export interface PlanCheckpointRun {
+  checkpoint: CheckpointEvaluation;
+  /** True when a raise was applied and the re-planned plan saved. */
+  applied: boolean;
+  /** The saved plan's revision after an applied raise. */
+  revision?: number;
+  /** Why an evaluated raise could not be applied (the re-plan was refused). */
+  error?: string;
+}
+
+/**
+ * The sync-time checkpoint (PLAN-032): evaluate the saved plan's VDOT as of
+ * `nowIso` and, on a raise, re-plan from today at the new VDOT and save it
+ * (the previous revision is kept for one undo). Null without a saved plan.
+ * Every other outcome (none, deferred, deload) only reports.
+ */
+export async function checkpointStoredPlan(
+  store: LocalStore,
+  nowIso: string,
+): Promise<PlanCheckpointRun | null> {
+  const state = await loadReplanState(store, nowIso);
+  if (!state) return null;
+  const checkpoint = evaluateStateCheckpoint(state, nowIso);
+  if (checkpoint.action !== 'raise') return { checkpoint, applied: false };
+  const out = runReplan(state, nowIso, undefined, checkpoint);
+  if ('error' in out) {
+    return { checkpoint, applied: false, error: 'message' in out ? out.message : out.error };
+  }
   await store.savePlanRevision(
     { plan: out.view.plan, progress: out.progress },
-    { plan, progress: stored },
+    { plan: state.plan, progress: state.stored },
   );
-  return out.view;
+  return { checkpoint, applied: true, revision: out.view.replan.revision };
 }
 
 /** Undo the last re-plan of the saved plan; null when there is nothing to undo. */

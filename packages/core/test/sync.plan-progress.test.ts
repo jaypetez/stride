@@ -168,6 +168,15 @@ describe('sync: plan progress', () => {
     ]);
   });
 
+  it('evaluates the VDOT checkpoint (PLAN-032); a plan without a VDOT is left as it is', async () => {
+    const store = await seededStore();
+    const r = await sync(store, [TUE, THU], T0);
+    expect(r.planCheckpoint).toMatchObject({ applied: false, checkpoint: { action: 'none' } });
+    expect(await store.loadPlan()).toEqual(testPlan());
+    const none = await sync(await seededStore(false), [TUE], T0);
+    expect(none.planCheckpoint).toBeUndefined();
+  });
+
   it('survives the 7-day prune: the raw runs expire, the matches stay', async () => {
     const store = await seededStore();
     await sync(store, [TUE, THU], T0);

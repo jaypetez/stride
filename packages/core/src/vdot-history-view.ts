@@ -44,15 +44,19 @@ export function demoVdotHistoryView(nowIso: string, weeks?: number): VdotHistory
   return vdotHistoryView(demoVdotInputs(nowIso), predictions.goal, predictions, weeks);
 }
 
-/** Live: the store's races, time trials, profile, loads, goal and predictions. Read-only. */
+/**
+ * Live: the store's races, time trials, profile, loads, goal and predictions,
+ * plus the saved plan's VDOT checkpoints (PLAN-032). Read-only.
+ */
 export async function loadVdotHistoryView(
   store: LocalStore,
   nowIso: string,
   weeks?: number,
 ): Promise<VdotHistory> {
-  const [inputs, predictions] = await Promise.all([
+  const [inputs, predictions, plan] = await Promise.all([
     loadVdotInputs(store, nowIso),
     loadRacePredictionsView(store, nowIso),
+    store.loadPlan(),
   ]);
-  return vdotHistoryView(inputs, predictions.goal, predictions, weeks);
+  return vdotHistoryView(inputs, predictions.goal, predictions, weeks, plan?.checkpoints);
 }

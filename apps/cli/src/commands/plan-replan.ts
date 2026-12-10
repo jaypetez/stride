@@ -26,6 +26,12 @@ function printReplan(view: ReplanView, saved: boolean, asOf: string): void {
     `  Kept ${r.keptDays.length} day(s) from this week on as history; rebuilt ${r.regeneratedDays.length} day(s) from week ${r.fromWeek} at VDOT ${r.vdot} (${r.vdotSource}) and ${r.recentWeeklyKm} km/week (measured ${r.measuredWeeklyKm}).`,
   );
   if (r.reason) dim(`  Reason: ${r.reason}`);
+  const cp = r.checkpoint;
+  info(
+    cp.action === 'raise'
+      ? `  VDOT checkpoint: raised ${cp.from} -> ${cp.to}.`
+      : `  VDOT checkpoint: ${cp.reason}`,
+  );
   // PLAN-046: "this week" and the plan summary follow the reference clock.
   printPlan(view.plan, view.validation, { asOf });
   if (saved) dim('\n  Undo with `stride plan --undo-replan`.');

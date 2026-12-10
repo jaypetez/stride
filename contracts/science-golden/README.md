@@ -54,6 +54,7 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 | `daniels-plan.json` | `buildDanielsPlan` (a representative 10k, half and 18-week marathon 2Q plan, projected), `weekEmphasis`, `structuredSessionTss`, `marathon2QWeek`, `marathonTrainingVdot`, `marathonBaseWeeks`, `marathonLong30kWeeks` (PLAN-023: the Daniels season builder for 5k, 10k and half marathon; PLAN-024: the marathon 2Q programme; ported to Kotlin in PLAN-049: `core:science` `plan/DanielsPlan.kt` and `plan/MarathonPlan.kt`, with `validateDanielsPlan`) |
 | `plan-inputs.json` | `danielsPlanInputs`, `buildAthletePlan` (PLAN-026: the plan VDOT, start weekly km and spike baseline every plan surface derives from history before calling `buildDanielsPlan`; ported to Kotlin in PLAN-049: `core:science` `plan/PlanInputs.kt`; Android plan generation calls it) |
 | `plan-text.json` | `sessionStepLines`, `sessionPaceText`, `sessionSummaryText`, `glyphText`, `stripBar`, `shortDayLabel`, `planHeaderPlate`, `describeIcsSession`, `planToIcs` (PLAN-046: the plan text the CLI and the iCalendar export share, including a whole VCALENDAR as exact bytes for the Android ICS export, PLAN-067). Not ported to Kotlin yet, so the Android parity test does not read it |
+| `checkpoints.json` | `planTrainingVdot`, `evaluateCheckpoint`, `checkpointFor`, `checkpointVdot`, `readinessFlags` (PLAN-032: VDOT checkpoints during a plan; not ported to Kotlin yet, so the Android parity test does not read it) |
 
 ## Format
 
