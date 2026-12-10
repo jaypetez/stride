@@ -40,15 +40,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 1
             },
             {
@@ -56,15 +56,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 2
             },
             {
@@ -72,15 +72,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 3
             },
             {
@@ -89,14 +89,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A1", 7728, 2320, 33],
-                [3, "easy", null, 9002, 3166, 41],
+                [3, "easy", null, 9002, 3106, 40],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 9002, 3166, 41],
+                [5, "easy", null, 9002, 3106, 40],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 13195, 4834, 66]
+                [7, "long", null, 13196, 4553, 62]
               ],
               "targetDistanceKm": 48,
-              "targetTss": 226,
+              "targetTss": 220,
               "weekNumber": 4
             },
             {
@@ -105,14 +105,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A4", 7328, 2190, 32],
-                [3, "easy", null, 8601, 3025, 39],
+                [3, "easy", null, 8602, 2968, 38],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 6654, 2340, 30],
+                [5, "easy", null, 6652, 2295, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 12895, 4724, 64]
+                [7, "long", null, 12895, 4449, 61]
               ],
-              "targetDistanceKm": 44.6,
-              "targetTss": 210,
+              "targetDistanceKm": 44.5,
+              "targetTss": 205,
               "weekNumber": 5
             },
             {
@@ -121,14 +121,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A4", 7328, 2190, 32],
-                [3, "easy", null, 6853, 2410, 31],
+                [3, "easy", null, 6852, 2364, 30],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 6853, 2410, 31],
+                [5, "easy", null, 6852, 2364, 30],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 12895, 4724, 64]
+                [7, "long", null, 12895, 4449, 61]
               ],
               "targetDistanceKm": 43,
-              "targetTss": 203,
+              "targetTss": 198,
               "weekNumber": 6
             },
             {
@@ -137,14 +137,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "interval", "I-A1", 7918, 2340, 36],
-                [3, "easy", null, 7396, 2601, 33],
-                [4, "easy", null, 7396, 2601, 33],
-                [5, "easy", null, 7396, 2601, 33],
+                [3, "easy", null, 7397, 2552, 33],
+                [4, "easy", null, 7397, 2552, 33],
+                [5, "easy", null, 7397, 2552, 33],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 12895, 4724, 64]
+                [7, "long", null, 12895, 4449, 61]
               ],
               "targetDistanceKm": 43,
-              "targetTss": 199,
+              "targetTss": 196,
               "weekNumber": 7
             },
             {
@@ -153,14 +153,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9073, 2640, 45],
-                [3, "easy", null, 8846, 3111, 40],
+                [3, "easy", null, 8843, 3051, 39],
                 [4, "repetition", "R-B1", 9728, 2890, 42],
-                [5, "easy", null, 8846, 3111, 40],
+                [5, "easy", null, 8843, 3051, 39],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 14508, 5315, 72]
+                [7, "long", null, 14512, 5007, 68]
               ],
               "targetDistanceKm": 51,
-              "targetTss": 239,
+              "targetTss": 233,
               "weekNumber": 8
             },
             {
@@ -169,30 +169,30 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8293, 2434, 41],
-                [3, "easy", null, 6255, 2200, 28],
+                [3, "easy", null, 6150, 2122, 27],
                 [4, "interval", "I-B1", 7240, 2160, 37],
-                [5, "easy", null, 6255, 2200, 28],
+                [5, "easy", null, 6150, 2122, 27],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10223, 3745, 51]
+                [7, "long", null, 10431, 3599, 49]
               ],
               "targetDistanceKm": 38.3,
-              "targetTss": 185,
+              "targetTss": 181,
               "weekNumber": 9
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 3460, 1218, 16],
+                [1, "easy", null, 3449, 1190, 15],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 8782, 2664, 57],
-                [4, "easy", null, 2767, 974, 13],
-                [5, "easy", null, 2077, 731, 9],
-                [6, "easy", null, 1705, 600, 8],
+                [4, "easy", null, 2759, 952, 12],
+                [5, "easy", null, 2070, 714, 9],
+                [6, "easy", null, 1739, 600, 8],
                 [7, "race", null, 10000, 2568, 71]
               ],
               "targetDistanceKm": 18.8,
-              "targetTss": 174,
+              "targetTss": 172,
               "weekNumber": 10
             }
           ]
@@ -246,15 +246,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 1
             },
             {
@@ -262,15 +262,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 2
             },
             {
@@ -278,15 +278,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 3
             },
             {
@@ -295,14 +295,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A1", 7728, 2320, 33],
-                [3, "easy", null, 9002, 3166, 41],
+                [3, "easy", null, 9002, 3106, 40],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 9002, 3166, 41],
+                [5, "easy", null, 9002, 3106, 40],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 13195, 4834, 66]
+                [7, "long", null, 13196, 4553, 62]
               ],
               "targetDistanceKm": 48,
-              "targetTss": 226,
+              "targetTss": 220,
               "weekNumber": 4
             },
             {
@@ -311,14 +311,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A4", 7328, 2190, 32],
-                [3, "easy", null, 8601, 3025, 39],
+                [3, "easy", null, 8602, 2968, 38],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 8601, 3025, 39],
+                [5, "easy", null, 8602, 2968, 38],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 13192, 4833, 66]
+                [7, "long", null, 13193, 4552, 62]
               ],
               "targetDistanceKm": 46.8,
-              "targetTss": 221,
+              "targetTss": 215,
               "weekNumber": 5
             },
             {
@@ -326,15 +326,15 @@
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "repetition", "R-A1", 6128, 1880, 26],
-                [3, "easy", null, 5164, 1816, 23],
+                [2, "repetition", "R-A1", 7046, 2179, 30],
+                [3, "easy", null, 7046, 2431, 31],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 5164, 1816, 23],
+                [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7045, 2581, 35]
+                [7, "long", null, 6031, 2081, 28]
               ],
-              "targetDistanceKm": 23.5,
-              "targetTss": 107,
+              "targetDistanceKm": 20.1,
+              "targetTss": 89,
               "weekNumber": 6
             },
             {
@@ -342,15 +342,15 @@
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "repetition", "R-A4", 6128, 1860, 26],
-                [3, "easy", null, 5164, 1816, 23],
+                [2, "repetition", "R-A4", 5528, 1695, 24],
+                [3, "easy", null, 5463, 1885, 24],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 5164, 1816, 23],
+                [5, "easy", null, 5463, 1885, 24],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7045, 2581, 35]
+                [7, "long", null, 7046, 2431, 33]
               ],
               "targetDistanceKm": 23.5,
-              "targetTss": 107,
+              "targetTss": 105,
               "weekNumber": 7
             },
             {
@@ -359,14 +359,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8031, 2300, 40],
-                [3, "easy", null, 7046, 2478, 32],
+                [3, "easy", null, 7046, 2431, 31],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 6453, 2364, 32]
+                [7, "long", null, 6455, 2227, 30]
               ],
               "targetDistanceKm": 21.5,
-              "targetTss": 104,
+              "targetTss": 101,
               "weekNumber": 8
             },
             {
@@ -375,29 +375,29 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8239, 2416, 41],
-                [3, "easy", null, 2906, 1022, 13],
+                [3, "easy", null, 5501, 1898, 24],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 2906, 1022, 13],
+                [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 4605, 1687, 23]
+                [7, "long", null, 4916, 1696, 23]
               ],
               "targetDistanceKm": 18.7,
-              "targetTss": 90,
+              "targetTss": 88,
               "weekNumber": 9
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 1705, 600, 8],
+                [1, "easy", null, 1739, 600, 8],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 4503, 1368, 29],
-                [4, "easy", null, 1705, 600, 8],
-                [5, "easy", null, 1705, 600, 8],
+                [4, "easy", null, 1739, 600, 8],
+                [5, "easy", null, 1739, 600, 8],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 2568, 71]
               ],
-              "targetDistanceKm": 9.6,
+              "targetDistanceKm": 9.7,
               "targetTss": 124,
               "weekNumber": 10
             }
@@ -453,15 +453,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 1
             },
             {
@@ -469,15 +469,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 2
             },
             {
@@ -485,15 +485,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 7000, 2462, 32],
-                [3, "easy", null, 7000, 2462, 32],
-                [4, "easy", null, 7000, 2462, 32],
-                [5, "easy", null, 7000, 2462, 32],
+                [2, "easy", null, 7002, 2416, 31],
+                [3, "easy", null, 7002, 2416, 31],
+                [4, "easy", null, 7002, 2416, 31],
+                [5, "easy", null, 7002, 2416, 31],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11994, 4394, 60]
+                [7, "long", null, 11996, 4139, 56]
               ],
               "targetDistanceKm": 40,
-              "targetTss": 188,
+              "targetTss": 180,
               "weekNumber": 3
             },
             {
@@ -502,14 +502,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A1", 7728, 2320, 33],
-                [3, "easy", null, 9002, 3166, 41],
+                [3, "easy", null, 9002, 3106, 40],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 9002, 3166, 41],
+                [5, "easy", null, 9002, 3106, 40],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 13195, 4834, 66]
+                [7, "long", null, 13196, 4553, 62]
               ],
               "targetDistanceKm": 48,
-              "targetTss": 226,
+              "targetTss": 220,
               "weekNumber": 4
             },
             {
@@ -518,14 +518,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A4", 7328, 2190, 32],
-                [3, "easy", null, 8601, 3025, 39],
+                [3, "easy", null, 8602, 2968, 38],
                 [4, "threshold", "T-A1", 9073, 2640, 45],
-                [5, "easy", null, 8601, 3025, 39],
+                [5, "easy", null, 8602, 2968, 38],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 13192, 4833, 66]
+                [7, "long", null, 13193, 4552, 62]
               ],
               "targetDistanceKm": 46.8,
-              "targetTss": 221,
+              "targetTss": 215,
               "weekNumber": 5
             },
             {
@@ -533,15 +533,15 @@
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "repetition", "R-A1", 6390, 2005, 28],
-                [3, "easy", null, 5034, 1829, 23],
+                [2, "repetition", "R-A1", 5990, 1892, 26],
+                [3, "easy", null, 5232, 1864, 24],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 5034, 1829, 23],
+                [5, "easy", null, 5232, 1864, 24],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7046, 2667, 36]
+                [7, "long", null, 7045, 2510, 34]
               ],
               "targetDistanceKm": 23.5,
-              "targetTss": 110,
+              "targetTss": 108,
               "weekNumber": 6
             },
             {
@@ -550,14 +550,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A4", 5990, 1872, 27],
-                [3, "easy", null, 5232, 1901, 24],
+                [3, "easy", null, 5232, 1864, 24],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 5232, 1901, 24],
+                [5, "easy", null, 5232, 1864, 24],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7046, 2667, 36]
+                [7, "long", null, 7045, 2510, 34]
               ],
               "targetDistanceKm": 23.5,
-              "targetTss": 111,
+              "targetTss": 109,
               "weekNumber": 7
             },
             {
@@ -566,14 +566,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8032, 2386, 41],
-                [3, "easy", null, 7045, 2560, 33],
+                [3, "easy", null, 7045, 2510, 32],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 6454, 2443, 33]
+                [7, "long", null, 6456, 2300, 31]
               ],
               "targetDistanceKm": 21.5,
-              "targetTss": 107,
+              "targetTss": 104,
               "weekNumber": 8
             },
             {
@@ -582,29 +582,29 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8031, 2434, 41],
-                [3, "easy", null, 2975, 1081, 14],
+                [3, "easy", null, 2975, 1060, 14],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 2975, 1081, 14],
+                [5, "easy", null, 2975, 1060, 14],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 4674, 1769, 24]
+                [7, "long", null, 4673, 1665, 23]
               ],
               "targetDistanceKm": 18.7,
-              "targetTss": 93,
+              "targetTss": 92,
               "weekNumber": 9
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 1653, 600, 8],
+                [1, "easy", null, 1685, 600, 8],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 4503, 1413, 30],
-                [4, "easy", null, 1653, 600, 8],
-                [5, "easy", null, 1653, 600, 8],
+                [4, "easy", null, 1685, 600, 8],
+                [5, "easy", null, 1685, 600, 8],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 2658, 74]
               ],
-              "targetDistanceKm": 9.5,
+              "targetDistanceKm": 9.6,
               "targetTss": 128,
               "weekNumber": 10
             }
@@ -659,15 +659,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2270, 29],
-                [3, "easy", null, 6127, 2270, 29],
-                [4, "easy", null, 6127, 2270, 29],
-                [5, "easy", null, 6127, 2270, 29],
+                [2, "easy", null, 6127, 2225, 29],
+                [3, "easy", null, 6127, 2225, 29],
+                [4, "easy", null, 6127, 2225, 29],
+                [5, "easy", null, 6127, 2225, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10496, 4051, 55]
+                [7, "long", null, 10494, 3811, 52]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 171,
+              "targetTss": 168,
               "weekNumber": 1
             },
             {
@@ -675,15 +675,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2270, 29],
-                [3, "easy", null, 6127, 2270, 29],
-                [4, "easy", null, 6127, 2270, 29],
-                [5, "easy", null, 6127, 2270, 29],
+                [2, "easy", null, 6127, 2225, 29],
+                [3, "easy", null, 6127, 2225, 29],
+                [4, "easy", null, 6127, 2225, 29],
+                [5, "easy", null, 6127, 2225, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10496, 4051, 55]
+                [7, "long", null, 10494, 3811, 52]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 171,
+              "targetTss": 168,
               "weekNumber": 2
             },
             {
@@ -691,15 +691,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2270, 29],
-                [3, "easy", null, 6127, 2270, 29],
-                [4, "easy", null, 6127, 2270, 29],
-                [5, "easy", null, 6127, 2270, 29],
+                [2, "easy", null, 6127, 2225, 29],
+                [3, "easy", null, 6127, 2225, 29],
+                [4, "easy", null, 6127, 2225, 29],
+                [5, "easy", null, 6127, 2225, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7076, 2731, 37]
+                [7, "long", null, 7074, 2569, 35]
               ],
               "targetDistanceKm": 31.6,
-              "targetTss": 153,
+              "targetTss": 151,
               "weekNumber": 3
             },
             {
@@ -707,15 +707,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 5508, 2041, 26],
-                [3, "easy", null, 5508, 2041, 26],
-                [4, "easy", null, 5508, 2041, 26],
+                [2, "easy", null, 5507, 2000, 26],
+                [3, "easy", null, 5507, 2000, 26],
+                [4, "easy", null, 5507, 2000, 26],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7076, 2731, 37]
+                [7, "long", null, 7074, 2569, 35]
               ],
               "targetDistanceKm": 23.6,
-              "targetTss": 115,
+              "targetTss": 113,
               "weekNumber": 4
             },
             {
@@ -723,15 +723,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 5508, 2041, 26],
-                [3, "easy", null, 5508, 2041, 26],
-                [4, "easy", null, 5508, 2041, 26],
+                [2, "easy", null, 5507, 2000, 26],
+                [3, "easy", null, 5507, 2000, 26],
+                [4, "easy", null, 5507, 2000, 26],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 7076, 2731, 37]
+                [7, "long", null, 7074, 2569, 35]
               ],
               "targetDistanceKm": 23.6,
-              "targetTss": 115,
+              "targetTss": 113,
               "weekNumber": 5
             },
             {
@@ -739,15 +739,15 @@
               "phase": "peak",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "threshold", "T-A1", 8063, 2448, 42],
-                [3, "easy", null, 6734, 2495, 32],
+                [2, "threshold", "T-A1", 8057, 2446, 42],
+                [3, "easy", null, 6787, 2465, 32],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 6734, 2495, 32],
+                [5, "easy", null, 6787, 2465, 32],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 8071, 3115, 42]
+                [7, "long", null, 8068, 2930, 40]
               ],
-              "targetDistanceKm": 29.6,
-              "targetTss": 148,
+              "targetDistanceKm": 29.7,
+              "targetTss": 146,
               "weekNumber": 6
             },
             {
@@ -756,30 +756,30 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8623, 2640, 45],
-                [3, "easy", null, 6051, 2242, 29],
+                [3, "easy", null, 6085, 2210, 28],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 6051, 2242, 29],
+                [5, "easy", null, 6085, 2210, 28],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 8877, 3426, 47]
+                [7, "long", null, 8905, 3234, 44]
               ],
-              "targetDistanceKm": 29.6,
-              "targetTss": 150,
+              "targetDistanceKm": 29.7,
+              "targetTss": 145,
               "weekNumber": 7
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 3334, 1237, 16],
+                [1, "easy", null, 3361, 1220, 16],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 6787, 2223, 48],
-                [4, "easy", null, 2668, 990, 13],
-                [5, "easy", null, 2000, 742, 10],
+                [4, "easy", null, 2689, 976, 13],
+                [5, "easy", null, 2017, 732, 9],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 5000, 1309, 36]
               ],
-              "targetDistanceKm": 14.8,
-              "targetTss": 123,
+              "targetDistanceKm": 14.9,
+              "targetTss": 122,
               "weekNumber": 8
             }
           ]
@@ -833,15 +833,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 9625, 3275, 42],
-                [3, "easy", null, 9625, 3275, 42],
-                [4, "easy", null, 9625, 3275, 42],
-                [5, "easy", null, 9625, 3275, 42],
+                [2, "easy", null, 9626, 3215, 41],
+                [3, "easy", null, 9626, 3215, 41],
+                [4, "easy", null, 9626, 3215, 41],
+                [5, "easy", null, 9626, 3215, 41],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16494, 5846, 80]
+                [7, "long", null, 16495, 5509, 75]
               ],
               "targetDistanceKm": 55,
-              "targetTss": 248,
+              "targetTss": 239,
               "weekNumber": 1
             },
             {
@@ -849,15 +849,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 9625, 3275, 42],
-                [3, "easy", null, 9625, 3275, 42],
-                [4, "easy", null, 9625, 3275, 42],
-                [5, "easy", null, 9625, 3275, 42],
+                [2, "easy", null, 9626, 3215, 41],
+                [3, "easy", null, 9626, 3215, 41],
+                [4, "easy", null, 9626, 3215, 41],
+                [5, "easy", null, 9626, 3215, 41],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16494, 5846, 80]
+                [7, "long", null, 16495, 5509, 75]
               ],
               "targetDistanceKm": 55,
-              "targetTss": 248,
+              "targetTss": 239,
               "weekNumber": 2
             },
             {
@@ -865,15 +865,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 9625, 3275, 42],
-                [3, "easy", null, 9625, 3275, 42],
-                [4, "easy", null, 9625, 3275, 42],
-                [5, "easy", null, 9625, 3275, 42],
+                [2, "easy", null, 9626, 3215, 41],
+                [3, "easy", null, 9626, 3215, 41],
+                [4, "easy", null, 9626, 3215, 41],
+                [5, "easy", null, 9626, 3215, 41],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16494, 5846, 80]
+                [7, "long", null, 16495, 5509, 75]
               ],
               "targetDistanceKm": 55,
-              "targetTss": 248,
+              "targetTss": 239,
               "weekNumber": 3
             },
             {
@@ -882,14 +882,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 12793, 4353, 56],
+                [3, "easy", null, 12791, 4272, 55],
                 [4, "repetition", "R-B1", 9882, 2850, 41],
-                [5, "easy", null, 12793, 4353, 56],
+                [5, "easy", null, 12791, 4272, 55],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 18144, 6431, 88]
+                [7, "long", null, 18145, 6060, 82]
               ],
               "targetDistanceKm": 63,
-              "targetTss": 286,
+              "targetTss": 278,
               "weekNumber": 4
             },
             {
@@ -898,14 +898,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 14095, 4796, 62],
+                [3, "easy", null, 14097, 4708, 60],
                 [4, "interval", "I-B1", 9589, 2700, 43],
-                [5, "easy", null, 14095, 4796, 62],
+                [5, "easy", null, 14097, 4708, 60],
                 [6, "rest", null, null, 0, 0],
                 [7, "tempo", "M-A1", 15832, 4500, 79]
               ],
               "targetDistanceKm": 63,
-              "targetTss": 291,
+              "targetTss": 287,
               "weekNumber": 5
             },
             {
@@ -914,14 +914,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 12617, 4293, 55],
+                [3, "easy", null, 12618, 4214, 54],
                 [4, "repetition", "R-B4", 9482, 2724, 40],
-                [5, "easy", null, 12617, 4293, 55],
+                [5, "easy", null, 12618, 4214, 54],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10854, 3847, 52]
+                [7, "long", null, 10854, 3625, 49]
               ],
               "targetDistanceKm": 55,
-              "targetTss": 247,
+              "targetTss": 242,
               "weekNumber": 6
             },
             {
@@ -930,14 +930,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 8470, 2882, 37],
+                [3, "easy", null, 8471, 2829, 36],
                 [4, "interval", "I-A1", 7486, 2160, 33],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10854, 3847, 52]
+                [7, "long", null, 10854, 3625, 49]
               ],
               "targetDistanceKm": 36.2,
-              "targetTss": 167,
+              "targetTss": 163,
               "weekNumber": 7
             },
             {
@@ -946,14 +946,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 8476, 2884, 37],
+                [3, "easy", null, 8477, 2831, 36],
                 [4, "repetition", "R-A4", 7482, 2172, 32],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10854, 3847, 52]
+                [7, "long", null, 10854, 3625, 49]
               ],
               "targetDistanceKm": 36.2,
-              "targetTss": 166,
+              "targetTss": 162,
               "weekNumber": 8
             },
             {
@@ -962,14 +962,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 7377, 2510, 32],
+                [3, "easy", null, 7378, 2464, 32],
                 [4, "interval", "I-A2", 8123, 2340, 35],
-                [5, "easy", null, 7377, 2510, 32],
+                [5, "easy", null, 7378, 2464, 32],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11934, 4230, 58]
+                [7, "long", null, 11935, 3986, 54]
               ],
               "targetDistanceKm": 44.2,
-              "targetTss": 202,
+              "targetTss": 198,
               "weekNumber": 9
             },
             {
@@ -978,14 +978,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 9388, 2640, 45],
-                [3, "easy", null, 6903, 2349, 30],
+                [3, "easy", null, 6905, 2306, 30],
                 [4, "repetition", "R-A5", 7882, 2296, 33],
-                [5, "easy", null, 6903, 2349, 30],
+                [5, "easy", null, 6905, 2306, 30],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 13122, 4651, 63]
+                [7, "long", null, 13124, 4383, 60]
               ],
               "targetDistanceKm": 44.2,
-              "targetTss": 201,
+              "targetTss": 198,
               "weekNumber": 10
             },
             {
@@ -994,29 +994,29 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 7506, 2160, 37],
-                [3, "easy", null, 3142, 1069, 14],
+                [3, "easy", null, 3141, 1049, 13],
                 [4, "repetition", "R-A1", 6642, 1965, 28],
-                [5, "easy", null, 3142, 1069, 14],
+                [5, "easy", null, 3141, 1049, 13],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 6088, 2158, 29]
+                [7, "long", null, 6090, 2034, 28]
               ],
               "targetDistanceKm": 26.5,
-              "targetTss": 122,
+              "targetTss": 119,
               "weekNumber": 11
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "long", null, 8241, 2921, 40],
+                [1, "long", null, 8746, 2921, 40],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 8808, 2581, 56],
-                [4, "easy", null, 1765, 600, 8],
-                [5, "easy", null, 1765, 600, 8],
-                [6, "easy", null, 1765, 600, 8],
+                [4, "easy", null, 1796, 600, 8],
+                [5, "easy", null, 1796, 600, 8],
+                [6, "easy", null, 1796, 600, 8],
                 [7, "race", null, 21097, 5491, 153]
               ],
-              "targetDistanceKm": 22.3,
+              "targetDistanceKm": 22.9,
               "targetTss": 273,
               "weekNumber": 12
             }
@@ -1071,15 +1071,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 9625, 3275, 42],
-                [3, "easy", null, 9625, 3275, 42],
-                [4, "easy", null, 9625, 3275, 42],
-                [5, "easy", null, 9625, 3275, 42],
+                [2, "easy", null, 9626, 3215, 41],
+                [3, "easy", null, 9626, 3215, 41],
+                [4, "easy", null, 9626, 3215, 41],
+                [5, "easy", null, 9626, 3215, 41],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16494, 5846, 80]
+                [7, "long", null, 16495, 5509, 75]
               ],
               "targetDistanceKm": 55,
-              "targetTss": 248,
+              "targetTss": 239,
               "weekNumber": 1
             },
             {
@@ -1087,15 +1087,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 9625, 3275, 42],
-                [3, "easy", null, 9625, 3275, 42],
-                [4, "easy", null, 9625, 3275, 42],
-                [5, "easy", null, 9625, 3275, 42],
+                [2, "easy", null, 9626, 3215, 41],
+                [3, "easy", null, 9626, 3215, 41],
+                [4, "easy", null, 9626, 3215, 41],
+                [5, "easy", null, 9626, 3215, 41],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16494, 5846, 80]
+                [7, "long", null, 16495, 5509, 75]
               ],
               "targetDistanceKm": 55,
-              "targetTss": 248,
+              "targetTss": 239,
               "weekNumber": 2
             },
             {
@@ -1103,15 +1103,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 10169, 3460, 44],
-                [3, "easy", null, 10169, 3460, 44],
-                [4, "easy", null, 10169, 3460, 44],
-                [5, "easy", null, 10169, 3460, 44],
+                [2, "easy", null, 10168, 3396, 44],
+                [3, "easy", null, 10168, 3396, 44],
+                [4, "easy", null, 10168, 3396, 44],
+                [5, "easy", null, 10168, 3396, 44],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 17425, 6176, 84]
+                [7, "long", null, 17426, 5820, 79]
               ],
               "targetDistanceKm": 58.1,
-              "targetTss": 260,
+              "targetTss": 255,
               "weekNumber": 3
             },
             {
@@ -1119,15 +1119,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 10169, 3460, 44],
-                [3, "easy", null, 10169, 3460, 44],
-                [4, "easy", null, 10169, 3460, 44],
-                [5, "easy", null, 10169, 3460, 44],
+                [2, "easy", null, 10168, 3396, 44],
+                [3, "easy", null, 10168, 3396, 44],
+                [4, "easy", null, 10168, 3396, 44],
+                [5, "easy", null, 10168, 3396, 44],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 17425, 6176, 84]
+                [7, "long", null, 17426, 5820, 79]
               ],
               "targetDistanceKm": 58.1,
-              "targetTss": 260,
+              "targetTss": 255,
               "weekNumber": 4
             },
             {
@@ -1135,15 +1135,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 10169, 3460, 44],
-                [3, "easy", null, 10169, 3460, 44],
-                [4, "easy", null, 10169, 3460, 44],
-                [5, "easy", null, 10169, 3460, 44],
+                [2, "easy", null, 10168, 3396, 44],
+                [3, "easy", null, 10168, 3396, 44],
+                [4, "easy", null, 10168, 3396, 44],
+                [5, "easy", null, 10168, 3396, 44],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 17425, 6176, 84]
+                [7, "long", null, 17426, 5820, 79]
               ],
               "targetDistanceKm": 58.1,
-              "targetTss": 260,
+              "targetTss": 255,
               "weekNumber": 5
             },
             {
@@ -1152,14 +1152,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-B1", 12692, 3540, 60],
-                [3, "easy", null, 12502, 4254, 55],
+                [3, "easy", null, 12504, 4176, 54],
                 [4, "repetition", "R-C1", 11882, 3404, 49],
-                [5, "easy", null, 12502, 4254, 55],
+                [5, "easy", null, 12504, 4176, 54],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16519, 5855, 80]
+                [7, "long", null, 16519, 5517, 75]
               ],
               "targetDistanceKm": 66.1,
-              "targetTss": 299,
+              "targetTss": 292,
               "weekNumber": 6
             },
             {
@@ -1168,14 +1168,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-B2", 12458, 3480, 59],
-                [3, "easy", null, 12681, 4315, 55],
+                [3, "easy", null, 12681, 4235, 54],
                 [4, "interval", "I-C1", 11768, 3288, 53],
-                [5, "easy", null, 12681, 4315, 55],
+                [5, "easy", null, 12681, 4235, 54],
                 [6, "rest", null, null, 0, 0],
                 [7, "tempo", "M-B1", 16511, 4620, 85]
               ],
               "targetDistanceKm": 66.1,
-              "targetTss": 307,
+              "targetTss": 305,
               "weekNumber": 7
             },
             {
@@ -1184,14 +1184,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-B3", 11092, 3120, 52],
-                [3, "easy", null, 13704, 4663, 60],
+                [3, "easy", null, 13705, 4577, 59],
                 [4, "repetition", "R-C4", 11082, 3152, 47],
-                [5, "easy", null, 13704, 4663, 60],
+                [5, "easy", null, 13705, 4577, 59],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 16519, 5855, 80]
+                [7, "long", null, 16519, 5517, 75]
               ],
               "targetDistanceKm": 66.1,
-              "targetTss": 299,
+              "targetTss": 292,
               "weekNumber": 8
             },
             {
@@ -1200,14 +1200,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-B4", 12882, 3600, 61],
-                [3, "easy", null, 15470, 5264, 68],
+                [3, "easy", null, 15471, 5167, 66],
                 [4, "interval", "I-D2", 11766, 3288, 53],
-                [5, "easy", null, 15470, 5264, 68],
+                [5, "easy", null, 15471, 5167, 66],
                 [6, "rest", null, null, 0, 0],
                 [7, "tempo", "M-B2", 18509, 5246, 93]
               ],
               "targetDistanceKm": 74.1,
-              "targetTss": 343,
+              "targetTss": 339,
               "weekNumber": 9
             },
             {
@@ -1216,14 +1216,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-B5", 12692, 3540, 60],
-                [3, "easy", null, 15902, 5411, 70],
+                [3, "easy", null, 15902, 5311, 68],
                 [4, "repetition", "R-C5", 11082, 3152, 47],
-                [5, "easy", null, 15902, 5411, 70],
+                [5, "easy", null, 15902, 5311, 68],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 18519, 6564, 89]
+                [7, "long", null, 18519, 6185, 84]
               ],
               "targetDistanceKm": 74.1,
-              "targetTss": 336,
+              "targetTss": 327,
               "weekNumber": 10
             },
             {
@@ -1232,30 +1232,30 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-B6", 9680, 2760, 48],
-                [3, "easy", null, 7961, 2709, 35],
+                [3, "easy", null, 7962, 2659, 34],
                 [4, "repetition", "R-C1", 9402, 2742, 39],
-                [5, "easy", null, 7961, 2709, 35],
+                [5, "easy", null, 7962, 2659, 34],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 9454, 3351, 46]
+                [7, "long", null, 9453, 3157, 43]
               ],
               "targetDistanceKm": 44.5,
-              "targetTss": 203,
+              "targetTss": 198,
               "weekNumber": 11
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "long", null, 10007, 3547, 48],
+                [1, "long", null, 10540, 3520, 48],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 10798, 3111, 67],
-                [4, "easy", null, 4044, 1375, 18],
-                [5, "easy", null, 3032, 1031, 13],
-                [6, "easy", null, 1765, 600, 8],
+                [4, "easy", null, 3716, 1241, 16],
+                [5, "easy", null, 2787, 931, 12],
+                [6, "easy", null, 1796, 600, 8],
                 [7, "race", null, 21097, 5491, 153]
               ],
               "targetDistanceKm": 29.6,
-              "targetTss": 307,
+              "targetTss": 304,
               "weekNumber": 12
             }
           ]
@@ -1267,7 +1267,7 @@
         "validation": {
           "repaired": false,
           "valid": true,
-          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@7: Week 7 has 67% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@12: Week 12 has 56% of running time in Z1 (easy); aim for at least 70%."]
+          "violations": ["warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@7: Week 7 has 67% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@12: Week 12 has 55% of running time in Z1 (easy); aim for at least 70%."]
         }
       }
     },
@@ -1309,15 +1309,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 14439, 4913, 63],
-                [3, "easy", null, 14439, 4913, 63],
-                [4, "easy", null, 14439, 4913, 63],
-                [5, "easy", null, 14439, 4913, 63],
+                [2, "easy", null, 14438, 4822, 62],
+                [3, "easy", null, 14438, 4822, 62],
+                [4, "easy", null, 14438, 4822, 62],
+                [5, "easy", null, 14438, 4822, 62],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 19244, 6821, 93]
+                [7, "long", null, 19244, 6427, 87]
               ],
               "targetDistanceKm": 77,
-              "targetTss": 345,
+              "targetTss": 335,
               "weekNumber": 1
             },
             {
@@ -1325,15 +1325,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 14439, 4913, 63],
-                [3, "easy", null, 14439, 4913, 63],
-                [4, "easy", null, 14439, 4913, 63],
-                [5, "easy", null, 14439, 4913, 63],
+                [2, "easy", null, 14438, 4822, 62],
+                [3, "easy", null, 14438, 4822, 62],
+                [4, "easy", null, 14438, 4822, 62],
+                [5, "easy", null, 14438, 4822, 62],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 19244, 6821, 93]
+                [7, "long", null, 19244, 6427, 87]
               ],
               "targetDistanceKm": 77,
-              "targetTss": 345,
+              "targetTss": 335,
               "weekNumber": 2
             },
             {
@@ -1341,75 +1341,75 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 14439, 4835, 62],
-                [3, "easy", null, 14439, 4835, 62],
-                [4, "easy", null, 14439, 4835, 62],
-                [5, "easy", null, 14439, 4835, 62],
+                [2, "easy", null, 14440, 4747, 61],
+                [3, "easy", null, 14440, 4747, 61],
+                [4, "easy", null, 14440, 4747, 61],
+                [5, "easy", null, 14440, 4747, 61],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 19246, 6713, 91]
+                [7, "long", null, 19247, 6327, 86]
               ],
               "targetDistanceKm": 77,
-              "targetTss": 339,
+              "targetTss": 330,
               "weekNumber": 3
             },
             {
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 14147, 4737, 61],
-                [3, "easy", null, 14147, 4737, 61],
+                [2, "easy", null, 14148, 4651, 60],
+                [3, "easy", null, 14148, 4651, 60],
                 [4, "interval", "COMBO-IR", 18655, 5502, 77],
-                [5, "easy", null, 14147, 4737, 61],
+                [5, "easy", null, 14148, 4651, 60],
                 [6, "rest", null, null, 0, 0],
                 [7, "long", "COMBO-TLT", 19005, 5520, 84]
               ],
               "targetDistanceKm": 80.1,
-              "targetTss": 344,
+              "targetTss": 341,
               "weekNumber": 4
             },
             {
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 16984, 5687, 73],
-                [3, "easy", null, 16984, 5687, 73],
+                [2, "easy", null, 16983, 5583, 72],
+                [3, "easy", null, 16983, 5583, 72],
                 [4, "threshold", "T-B1", 12887, 3540, 60],
-                [5, "easy", null, 16984, 5687, 73],
+                [5, "easy", null, 16983, 5583, 72],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 21167, 7383, 100]
+                [7, "long", null, 21166, 6958, 95]
               ],
               "targetDistanceKm": 85,
-              "targetTss": 379,
+              "targetTss": 371,
               "weekNumber": 5
             },
             {
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 17820, 5967, 77],
-                [3, "easy", null, 17820, 5967, 77],
+                [2, "easy", null, 17820, 5858, 75],
+                [3, "easy", null, 17820, 5858, 75],
                 [4, "threshold", "T-B2", 14038, 3840, 66],
-                [5, "easy", null, 17820, 5967, 77],
+                [5, "easy", null, 17820, 5858, 75],
                 [6, "rest", null, null, 0, 0],
                 [7, "tempo", "COMBO-MT", 17500, 4999, 83]
               ],
               "targetDistanceKm": 85,
-              "targetTss": 380,
+              "targetTss": 374,
               "weekNumber": 6
             },
             {
               "phase": "build",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 14147, 4737, 61],
-                [3, "easy", null, 14147, 4737, 61],
+                [2, "easy", null, 14148, 4651, 60],
+                [3, "easy", null, 14148, 4651, 60],
                 [4, "interval", "COMBO-IR", 18655, 5502, 77],
-                [5, "easy", null, 14147, 4737, 61],
+                [5, "easy", null, 14148, 4651, 60],
                 [6, "rest", null, null, 0, 0],
                 [7, "long", "COMBO-TLT", 19005, 5520, 84]
               ],
               "targetDistanceKm": 80.1,
-              "targetTss": 344,
+              "targetTss": 341,
               "weekNumber": 7
             },
             {
@@ -1417,15 +1417,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 5994, 2007, 26],
-                [3, "easy", null, 5994, 2007, 26],
+                [2, "easy", null, 5996, 1971, 25],
+                [3, "easy", null, 5996, 1971, 25],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5132, 1790, 24]
+                [7, "long", null, 5132, 1687, 23]
               ],
               "targetDistanceKm": 17.1,
-              "targetTss": 76,
+              "targetTss": 73,
               "weekNumber": 8
             },
             {
@@ -1433,15 +1433,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 5995, 1976, 25],
-                [3, "easy", null, 5995, 1976, 25],
+                [2, "easy", null, 5994, 1940, 25],
+                [3, "easy", null, 5994, 1940, 25],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5132, 1762, 24]
+                [7, "long", null, 5132, 1661, 23]
               ],
               "targetDistanceKm": 17.1,
-              "targetTss": 74,
+              "targetTss": 73,
               "weekNumber": 9
             },
             {
@@ -1449,15 +1449,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 5995, 1976, 25],
-                [3, "easy", null, 5995, 1976, 25],
+                [2, "easy", null, 5994, 1940, 25],
+                [3, "easy", null, 5994, 1940, 25],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5132, 1762, 24]
+                [7, "long", null, 5132, 1661, 23]
               ],
               "targetDistanceKm": 17.1,
-              "targetTss": 74,
+              "targetTss": 73,
               "weekNumber": 10
             },
             {
@@ -1465,14 +1465,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "rest", null, null, 0, 0],
-                [3, "easy", null, 6444, 2124, 27],
+                [3, "easy", null, 6655, 2154, 28],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 6444, 2124, 27],
+                [5, "easy", null, 6655, 2154, 28],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5516, 1894, 26]
+                [7, "long", null, 5697, 1844, 25]
               ],
-              "targetDistanceKm": 18.4,
-              "targetTss": 80,
+              "targetDistanceKm": 19,
+              "targetTss": 81,
               "weekNumber": 11
             },
             {
@@ -1480,14 +1480,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "rest", null, null, 0, 0],
-                [3, "easy", null, 6683, 2203, 28],
-                [4, "threshold", "T-A1", 7428, 1950, 36],
+                [3, "easy", null, 7650, 2476, 32],
+                [4, "threshold", "T-A1", 7636, 2014, 37],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "tempo", "M-A1", 7431, 2068, 35]
+                [7, "long", null, 6544, 2118, 29]
               ],
-              "targetDistanceKm": 21.5,
-              "targetTss": 99,
+              "targetDistanceKm": 21.8,
+              "targetTss": 98,
               "weekNumber": 12
             },
             {
@@ -1495,29 +1495,29 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "rest", null, null, 0, 0],
-                [3, "easy", null, 3422, 1128, 14],
-                [4, "threshold", "T-A1", 6473, 1772, 31],
+                [3, "easy", null, 3615, 1170, 15],
+                [4, "threshold", "T-A1", 6689, 1838, 32],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "easy", null, 3422, 1128, 14]
+                [7, "easy", null, 3615, 1170, 15]
               ],
-              "targetDistanceKm": 13.3,
-              "targetTss": 59,
+              "targetDistanceKm": 13.9,
+              "targetTss": 62,
               "weekNumber": 13
             },
             {
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 2264, 747, 10],
-                [2, "threshold", null, 3995, 1174, 25],
-                [3, "easy", null, 2264, 747, 10],
+                [1, "easy", null, 2361, 765, 10],
+                [2, "threshold", null, 4084, 1202, 26],
+                [3, "easy", null, 2361, 765, 10],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 42195, 11068, 307]
               ],
-              "targetDistanceKm": 8.5,
-              "targetTss": 352,
+              "targetDistanceKm": 8.8,
+              "targetTss": 353,
               "weekNumber": 14
             }
           ]
@@ -1529,7 +1529,7 @@
         "validation": {
           "repaired": false,
           "valid": true,
-          "violations": ["warning load.two_week_volume@14: Weeks 13-14 total 64.0 km, 60% over weeks 11-12 (39.9 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.deload_cadence@12: Week 12 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@12: Week 12 has 60% of running time in Z1 (easy); aim for at least 70%.", "warning load.z1_share@14: Week 14 has 18% of running time in Z1 (easy); aim for at least 70%."]
+          "violations": ["warning load.two_week_volume@14: Weeks 13-14 total 64.9 km, 59% over weeks 11-12 (40.8 km); keep 2-week growth within 30%.", "warning load.deload_cadence@4: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.deload_cadence@12: Week 12 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.", "warning load.z1_share@14: Week 14 has 18% of running time in Z1 (easy); aim for at least 70%."]
         }
       }
     },
@@ -1572,15 +1572,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2400, 31],
-                [3, "easy", null, 6127, 2400, 31],
-                [4, "easy", null, 6127, 2400, 31],
-                [5, "easy", null, 6127, 2400, 31],
+                [2, "easy", null, 6125, 2349, 30],
+                [3, "easy", null, 6125, 2349, 30],
+                [4, "easy", null, 6125, 2349, 30],
+                [5, "easy", null, 6125, 2349, 30],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10494, 4282, 58]
+                [7, "long", null, 10495, 4025, 55]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 182,
+              "targetTss": 175,
               "weekNumber": 1
             },
             {
@@ -1588,15 +1588,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2400, 31],
-                [3, "easy", null, 6127, 2400, 31],
-                [4, "easy", null, 6127, 2400, 31],
-                [5, "easy", null, 6127, 2400, 31],
+                [2, "easy", null, 6125, 2349, 30],
+                [3, "easy", null, 6125, 2349, 30],
+                [4, "easy", null, 6125, 2349, 30],
+                [5, "easy", null, 6125, 2349, 30],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10494, 4282, 58]
+                [7, "long", null, 10495, 4025, 55]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 182,
+              "targetTss": 175,
               "weekNumber": 2
             },
             {
@@ -1604,15 +1604,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2400, 31],
-                [3, "easy", null, 6127, 2400, 31],
-                [4, "easy", null, 6127, 2400, 31],
-                [5, "easy", null, 6127, 2400, 31],
+                [2, "easy", null, 6125, 2349, 30],
+                [3, "easy", null, 6125, 2349, 30],
+                [4, "easy", null, 6125, 2349, 30],
+                [5, "easy", null, 6125, 2349, 30],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10494, 4282, 58]
+                [7, "long", null, 10495, 4025, 55]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 182,
+              "targetTss": 175,
               "weekNumber": 3
             },
             {
@@ -1621,14 +1621,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A1", 7266, 2424, 35],
-                [3, "easy", null, 8021, 3142, 40],
+                [3, "easy", null, 8021, 3076, 40],
                 [4, "threshold", "T-A1", 8148, 2640, 45],
-                [5, "easy", null, 8021, 3142, 40],
+                [5, "easy", null, 8021, 3076, 40],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11545, 4711, 64]
+                [7, "long", null, 11546, 4428, 60]
               ],
               "targetDistanceKm": 43,
-              "targetTss": 224,
+              "targetTss": 220,
               "weekNumber": 4
             },
             {
@@ -1637,14 +1637,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "repetition", "R-A1", 5994, 2051, 28],
-                [3, "easy", null, 5994, 2348, 30],
+                [3, "easy", null, 5995, 2299, 30],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5132, 2094, 28]
+                [7, "long", null, 5132, 1968, 27]
               ],
               "targetDistanceKm": 17.1,
-              "targetTss": 86,
+              "targetTss": 85,
               "weekNumber": 5
             },
             {
@@ -1653,14 +1653,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "interval", "I-A1", 5995, 2058, 29],
-                [3, "easy", null, 5994, 2348, 30],
+                [3, "easy", null, 5995, 2299, 30],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5132, 2094, 28]
+                [7, "long", null, 5132, 1968, 27]
               ],
               "targetDistanceKm": 17.1,
-              "targetTss": 87,
+              "targetTss": 86,
               "weekNumber": 6
             },
             {
@@ -1669,14 +1669,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "interval", "I-A2", 5995, 2078, 29],
-                [3, "easy", null, 5994, 2348, 30],
+                [3, "easy", null, 5995, 2299, 30],
                 [4, "rest", null, null, 0, 0],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5132, 2094, 28]
+                [7, "long", null, 5132, 1968, 27]
               ],
               "targetDistanceKm": 17.1,
-              "targetTss": 87,
+              "targetTss": 86,
               "weekNumber": 7
             },
             {
@@ -1685,14 +1685,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "interval", "I-A3", 5451, 1860, 26],
-                [3, "easy", null, 4628, 1813, 23],
+                [3, "easy", null, 4767, 1828, 23],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 4628, 1813, 23],
+                [5, "easy", null, 4767, 1828, 23],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 6296, 2569, 35]
+                [7, "long", null, 6414, 2460, 33]
               ],
-              "targetDistanceKm": 21,
-              "targetTss": 107,
+              "targetDistanceKm": 21.4,
+              "targetTss": 105,
               "weekNumber": 8
             }
           ]
@@ -1746,15 +1746,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 4669, 1982, 25],
-                [3, "easy", null, 4669, 1982, 25],
-                [4, "easy", null, 4669, 1982, 25],
+                [2, "easy", null, 4667, 1936, 25],
+                [3, "easy", null, 4667, 1936, 25],
+                [4, "easy", null, 4667, 1936, 25],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5995, 2651, 36]
+                [7, "long", null, 5996, 2487, 34]
               ],
               "targetDistanceKm": 20,
-              "targetTss": 111,
+              "targetTss": 109,
               "weekNumber": 1
             },
             {
@@ -1762,15 +1762,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 4669, 1982, 25],
-                [3, "easy", null, 4669, 1982, 25],
-                [4, "easy", null, 4669, 1982, 25],
+                [2, "easy", null, 4667, 1936, 25],
+                [3, "easy", null, 4667, 1936, 25],
+                [4, "easy", null, 4667, 1936, 25],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5995, 2651, 36]
+                [7, "long", null, 5996, 2487, 34]
               ],
               "targetDistanceKm": 20,
-              "targetTss": 111,
+              "targetTss": 109,
               "weekNumber": 2
             },
             {
@@ -1778,15 +1778,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 4669, 1982, 25],
-                [3, "easy", null, 4669, 1982, 25],
-                [4, "easy", null, 4669, 1982, 25],
+                [2, "easy", null, 4667, 1936, 25],
+                [3, "easy", null, 4667, 1936, 25],
+                [4, "easy", null, 4667, 1936, 25],
                 [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5995, 2651, 36]
+                [7, "long", null, 5996, 2487, 34]
               ],
               "targetDistanceKm": 20,
-              "targetTss": 111,
+              "targetTss": 109,
               "weekNumber": 3
             },
             {
@@ -1795,14 +1795,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 6980, 2422, 42],
-                [3, "easy", null, 5265, 2235, 29],
+                [3, "easy", null, 5465, 2267, 29],
                 [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 5265, 2235, 29],
+                [5, "easy", null, 5465, 2267, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 6990, 3091, 42]
+                [7, "long", null, 6991, 2900, 39]
               ],
-              "targetDistanceKm": 24.5,
-              "targetTss": 142,
+              "targetDistanceKm": 24.9,
+              "targetTss": 139,
               "weekNumber": 4
             },
             {
@@ -1811,29 +1811,29 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 6888, 2434, 41],
-                [3, "easy", null, 3274, 1390, 18],
-                [4, "rest", null, null, 0, 0],
-                [5, "easy", null, 3274, 1390, 18],
+                [3, "easy", null, 2799, 1161, 15],
+                [4, "interval", "I-A1", 4744, 1758, 25],
+                [5, "rest", null, null, 0, 0],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 5000, 2211, 30]
+                [7, "long", null, 4168, 1729, 24]
               ],
-              "targetDistanceKm": 18.4,
-              "targetTss": 107,
+              "targetDistanceKm": 18.6,
+              "targetTss": 105,
               "weekNumber": 5
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 1624, 690, 9],
+                [1, "easy", null, 1680, 697, 9],
                 [2, "rest", null, null, 0, 0],
-                [3, "threshold", null, 4450, 1627, 35],
-                [4, "easy", null, 1624, 690, 9],
-                [5, "easy", null, 1624, 690, 9],
+                [3, "threshold", null, 4490, 1643, 35],
+                [4, "easy", null, 1680, 697, 9],
+                [5, "easy", null, 1680, 697, 9],
                 [6, "rest", null, null, 0, 0],
                 [7, "race", null, 10000, 3135, 87]
               ],
-              "targetDistanceKm": 9.3,
+              "targetDistanceKm": 9.5,
               "targetTss": 149,
               "weekNumber": 6
             }
@@ -1888,15 +1888,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2270, 29],
-                [3, "easy", null, 6127, 2270, 29],
-                [4, "easy", null, 6127, 2270, 29],
-                [5, "easy", null, 6127, 2270, 29],
+                [2, "easy", null, 6127, 2225, 29],
+                [3, "easy", null, 6127, 2225, 29],
+                [4, "easy", null, 6127, 2225, 29],
+                [5, "easy", null, 6127, 2225, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10496, 4051, 55]
+                [7, "long", null, 10494, 3811, 52]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 171,
+              "targetTss": 168,
               "weekNumber": 1
             },
             {
@@ -1904,15 +1904,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2270, 29],
-                [3, "easy", null, 6127, 2270, 29],
-                [4, "easy", null, 6127, 2270, 29],
-                [5, "easy", null, 6127, 2270, 29],
+                [2, "easy", null, 6127, 2225, 29],
+                [3, "easy", null, 6127, 2225, 29],
+                [4, "easy", null, 6127, 2225, 29],
+                [5, "easy", null, 6127, 2225, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10496, 4051, 55]
+                [7, "long", null, 10494, 3811, 52]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 171,
+              "targetTss": 168,
               "weekNumber": 2
             },
             {
@@ -1920,15 +1920,15 @@
               "phase": "base",
               "sessions": [
                 [1, "rest", null, null, 0, 0],
-                [2, "easy", null, 6127, 2270, 29],
-                [3, "easy", null, 6127, 2270, 29],
-                [4, "easy", null, 6127, 2270, 29],
-                [5, "easy", null, 6127, 2270, 29],
+                [2, "easy", null, 6127, 2225, 29],
+                [3, "easy", null, 6127, 2225, 29],
+                [4, "easy", null, 6127, 2225, 29],
+                [5, "easy", null, 6127, 2225, 29],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 10496, 4051, 55]
+                [7, "long", null, 10494, 3811, 52]
               ],
               "targetDistanceKm": 35,
-              "targetTss": 171,
+              "targetTss": 168,
               "weekNumber": 3
             },
             {
@@ -1937,14 +1937,14 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8623, 2640, 45],
-                [3, "easy", null, 7662, 2839, 36],
+                [3, "easy", null, 7663, 2783, 36],
                 [4, "repetition", "R-A1", 7506, 2368, 34],
-                [5, "easy", null, 7662, 2839, 36],
+                [5, "easy", null, 7663, 2783, 36],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 11545, 4456, 61]
+                [7, "long", null, 11546, 4193, 57]
               ],
               "targetDistanceKm": 43,
-              "targetTss": 212,
+              "targetTss": 208,
               "weekNumber": 4
             },
             {
@@ -1953,30 +1953,30 @@
               "sessions": [
                 [1, "rest", null, null, 0, 0],
                 [2, "threshold", "T-A1", 8623, 2640, 45],
-                [3, "easy", null, 7079, 2623, 34],
+                [3, "easy", null, 7077, 2570, 33],
                 [4, "interval", "I-A1", 7526, 2340, 36],
-                [5, "easy", null, 7079, 2623, 34],
+                [5, "easy", null, 7077, 2570, 33],
                 [6, "rest", null, null, 0, 0],
-                [7, "long", null, 12696, 4900, 67]
+                [7, "long", null, 12697, 4611, 63]
               ],
               "targetDistanceKm": 43,
-              "targetTss": 216,
+              "targetTss": 210,
               "weekNumber": 5
             },
             {
               "danielsPhase": "IV",
               "phase": "taper",
               "sessions": [
-                [1, "easy", null, 3819, 1417, 18],
+                [1, "easy", null, 3813, 1384, 18],
                 [2, "rest", null, null, 0, 0],
                 [3, "threshold", null, 10705, 3357, 72],
-                [4, "easy", null, 3054, 1133, 15],
-                [5, "easy", null, 2321, 861, 11],
-                [6, "easy", null, 2321, 861, 11],
+                [4, "easy", null, 3050, 1107, 14],
+                [5, "easy", null, 2455, 891, 11],
+                [6, "easy", null, 2455, 891, 11],
                 [7, "race", null, 5000, 1309, 36]
               ],
-              "targetDistanceKm": 22.2,
-              "targetTss": 163,
+              "targetDistanceKm": 22.5,
+              "targetTss": 162,
               "weekNumber": 6
             }
           ]
