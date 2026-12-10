@@ -13,6 +13,7 @@ import {
   computeZones,
   createLogger,
   DEMO_PROFILE,
+  DISCLAIMER,
   demoActivity,
   demoCurrentVdot,
   demoGoal,
@@ -23,6 +24,7 @@ import {
   demoPersonalRecords,
   demoPlanGoalAssessment,
   demoPlanProgressView,
+  demoPlanView,
   demoRacePredictionsView,
   demoRaceResults,
   demoReplanView,
@@ -42,8 +44,8 @@ import {
   loadPacePlanView,
   loadPacesView,
   loadPlanGoalAssessment,
-  loadPlanProgressSummary,
   loadPlanProgressView,
+  loadPlanView,
   loadRaceList,
   loadRacePredictionsView,
   loadVdotHistoryView,
@@ -53,6 +55,7 @@ import {
   PLAN_RACE_CHOICES,
   PlanPreferencesRequest,
   planToIcs,
+  planView,
   profileError,
   REPLAN_REASON_MAX,
   rampRatePerWeek,
@@ -684,6 +687,10 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         await store.savePlan(result.plan);
         if (!build) await store.saveGoal(goal);
       }
+      // PLAN-043: the new plan's view (additive). Demo plans have no progress.
+      const visuals = demo
+        ? planView(result.plan, undefined, asOfDate, profile.units)
+        : (await loadPlanView(store, asOfDate, result.plan))?.visuals;
       return c.json({
         plan: result.plan,
         validation: result.validation,
@@ -691,6 +698,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         flags: result.flags,
         ...(result.seed ? { seed: result.seed } : {}),
         goalAssessment,
+        visuals,
       });
     })
     .get('/wellness', zValidator('query', WellnessQuery, onInvalid), async (c) => {
@@ -843,11 +851,19 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           : await loadPacePlanView(store, nowIso(), request),
       );
     })
-    .get('/plan', async (c) => {
-      const plan = await store.loadPlan();
-      if (!plan) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
-      // PLAN-030: an additive progress summary, computed in memory (never written).
-      return c.json({ ...plan, progress: await loadPlanProgressSummary(store, plan, nowIso()) });
+    // The saved plan. PLAN-030: an additive progress summary; PLAN-043: an
+    // additive `visuals` plan view (season strip, week lanes, caps rows). Both
+    // are computed in memory (never written). `?demo=true` serves the
+    // deterministic demo season (read-only).
+    .get('/plan', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      if (c.req.valid('query').demo === 'true') {
+        const { plan, progress, visuals } = await demoPlanView(demoNow());
+        return c.json({ ...plan, progress, visuals, disclaimer: DISCLAIMER, demo: true });
+      }
+      const view = await loadPlanView(store, nowIso());
+      if (!view) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
+      const { plan, progress, visuals } = view;
+      return c.json({ ...plan, progress, visuals, disclaimer: DISCLAIMER });
     })
     // PLAN-030: the plan's sessions matched to activities (completed / partial /
     // missed / skipped / pending). Live recomputes in memory from the saved plan,

@@ -201,6 +201,7 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     calendar: vi.fn(),
     vdot: vi.fn(),
     paces: vi.fn(),
+    storedPlan: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -228,6 +229,7 @@ beforeEach(() => {
   mockApi.analyze.mockResolvedValue(fixtures.analyze());
   mockApi.next.mockResolvedValue(fixtures.next());
   mockApi.plan.mockResolvedValue(fixtures.plan());
+  mockApi.storedPlan.mockRejectedValue(apiError(404, 'No saved plan'));
   mockApi.wellness.mockResolvedValue(fixtures.wellness());
   mockApi.checkIn.mockResolvedValue({ ...fixtures.wellness(), saved: true });
   mockApi.shoes.mockResolvedValue(fixtures.shoes());

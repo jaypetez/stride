@@ -162,7 +162,8 @@ describe('GET /plan', () => {
     const app = buildApp({ config, store, llm: null });
     const body = (await (await app.request('/plan')).json()) as any;
     const saved = await store.loadPlan();
-    const { progress, ...plan } = body;
+    const { progress, visuals, disclaimer, ...plan } = body;
+    expect(disclaimer).toMatch(/medical/i);
     expect(plan).toEqual(JSON.parse(JSON.stringify(saved)));
     expect(progress).toMatchObject({
       planId: saved?.id,
@@ -170,5 +171,9 @@ describe('GET /plan', () => {
       completed: 16,
       missed: 1,
     });
+    // PLAN-043: the additive plan view, from the same progress snapshot.
+    expect(visuals).toMatchObject({ planId: saved?.id, asOf: '2026-07-09' });
+    expect(visuals.weeks).toHaveLength(saved?.weeks.length ?? 0);
+    expect(visuals.summary).toMatch(/^(Week \d+ of \d+|Plan complete)/);
   });
 });

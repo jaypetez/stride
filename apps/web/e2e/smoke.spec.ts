@@ -134,12 +134,20 @@ test('generates a no-race build plan seeded from recent training (MVP-026)', asy
 });
 
 test('rejects an empty weeks field without calling the API', async ({ page }) => {
+  // PLAN-043 migration: the saved (demo) season now loads on mount, so "no
+  // table" became "no POST /plan, and the saved season's table is unchanged".
+  const posts: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && /\/plan$/.test(new URL(r.url()).pathname)) posts.push(r.url());
+  });
   await page.goto('/');
   const plan = card(page, 'Training plan');
+  await expect(plan.locator('table tbody tr')).toHaveCount(12);
   await plan.getByRole('spinbutton', { name: 'Weeks' }).fill('');
   await plan.getByRole('button', { name: 'Generate plan' }).click();
   await expect(plan.getByRole('alert')).toContainText('Enter the number of weeks');
-  await expect(plan.locator('table')).toHaveCount(0);
+  expect(posts).toEqual([]);
+  await expect(plan.locator('table tbody tr')).toHaveCount(12);
 });
 
 test('the data-mode toggle exposes aria-pressed', async ({ page }) => {

@@ -515,6 +515,25 @@ const ROUTE_TESTS: Record<
         expect(body.id).toBe(posted.plan.id);
         // PLAN-030: an additive progress summary.
         expect(body.progress).toMatchObject({ planId: posted.plan.id, asOf: '2026-07-09' });
+        // PLAN-043: an additive plan view, also on the POST response.
+        expect(body.visuals).toMatchObject({ planId: posted.plan.id, focusWeek: 1 });
+        expect(posted.visuals.planId).toBe(posted.plan.id);
+      },
+      'demo: the deterministic demo season with its view, read-only': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const res = await app.request('/plan?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ demo: true, startDate: '2026-06-15' });
+        expect(body.visuals.summary).toBe(
+          'Week 4 of 12, phase II, 7 of 53 km done, two quality sessions.',
+        );
+        expect(body.visuals.strip.todayWeek).toBe(4);
+        expect(body.visuals.strip.raceWeek).toBe(12);
+        const again = await (await app.request('/plan?demo=true')).text();
+        expect(again).toBe(JSON.stringify(body));
+        expect(await store.loadPlan()).toBeNull();
       },
     },
     failure: {

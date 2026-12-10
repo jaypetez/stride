@@ -16,6 +16,7 @@ export * from './paces-view';
 export * from './plan-goal';
 export * from './plan-progress-view';
 export * from './plan-replan-view';
+export * from './plan-view-data';
 export * from './predictions-view';
 export * from './races';
 export * from './science/index';
