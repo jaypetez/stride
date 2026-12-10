@@ -348,7 +348,26 @@ data class TrainingPlan(
     /** PLAN-031: the day (YYYY-MM-DD) the last re-plan regenerated the plan from. */
     val replannedFrom: String? = null,
     /** PLAN-031: why the plan was last re-planned (free text, at most 500 chars). */
-    val replanReason: String? = null
+    val replanReason: String? = null,
+    /** PLAN-032: every change of the training VDOT during the plan, oldest first; null = none yet. Modelled only. */
+    val checkpoints: List<PlanCheckpoint>? = null
+)
+
+/**
+ * A recorded change of the plan's training VDOT (PLAN-032): sessions from [date] on were re-paced at [to].
+ * Mirrors packages/schemas/src/coach.ts#PlanCheckpoint (the checkpoint logic is not ported yet).
+ */
+@Serializable
+data class PlanCheckpoint(
+    /** The day the new VDOT applies from (YYYY-MM-DD). */
+    val date: String,
+    val from: Double,
+    val to: Double,
+    val source: PlanCheckpointSource,
+    /** The race's activity id or the time trial's id, for a proven raise. */
+    val sourceRef: String? = null,
+    /** Why, in one plain sentence. */
+    val reason: String
 )
 
 /**

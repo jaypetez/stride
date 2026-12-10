@@ -146,6 +146,7 @@ class PlanRepositoryTest {
         assertNull(legacy.revision)
         assertNull(legacy.replannedFrom)
         assertNull(legacy.replanReason)
+        assertNull(legacy.checkpoints)
         val threshold = sessions.single { it.type == WorkoutType.THRESHOLD }
         assertEquals(241.0, threshold.targetPaceSecPerKm)
 

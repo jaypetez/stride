@@ -351,6 +351,19 @@ enum class PlanProgressAction {
     UNLINK
 }
 
+/** Where a VDOT checkpoint's new value came from (PLAN-032). Mirrors packages/schemas/src/coach.ts#PlanCheckpointSource. */
+@Serializable
+enum class PlanCheckpointSource {
+    @SerialName("race")
+    RACE,
+
+    @SerialName("time_trial")
+    TIME_TRIAL,
+
+    @SerialName("unproven")
+    UNPROVEN
+}
+
 /** Who decided a session's status. Mirrors PlanProgressEntry.source in packages/schemas/src/coach.ts. */
 @Serializable
 enum class PlanProgressSource {
