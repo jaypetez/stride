@@ -13,6 +13,7 @@ import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import * as planInputs from '../packages/core/src/coach/plan-inputs.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
+import * as replan from '../packages/core/src/coach/replan.ts';
 import * as season from '../packages/core/src/coach/season.ts';
 import * as taper from '../packages/core/src/coach/taper.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
@@ -201,6 +202,7 @@ const VALUES: Record<string, string> = {
   LONGEST_SESSION_TIME_SHARE: pct(danielsPlan.LONGEST_SESSION_TIME_SHARE),
   Q_MAX_WEEK_SHARE: pct(danielsPlan.Q_MAX_WEEK_SHARE),
   PLAN_MIN_START_WEEKLY_KM: `${planInputs.PLAN_MIN_START_WEEKLY_KM} km/week`,
+  REPLAN_REPAIR_PASSES: `${replan.REPLAN_REPAIR_PASSES}`,
   MARATHON_MIN_BASE_WEEKS: `${marathonPlan.MARATHON_MIN_BASE_WEEKS} weeks`,
   MARATHON_2Q_WEEK_FRACTION: `M ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.M)}, T-L-T ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.TLT)}, long ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.long)}`,
   MARATHON_LONG_RUN_TARGET_M: `${num(marathonPlan.MARATHON_LONG_RUN_TARGET_M)} m`,

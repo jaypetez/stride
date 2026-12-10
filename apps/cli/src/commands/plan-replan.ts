@@ -1,0 +1,88 @@
+import {
+  demoReplanView,
+  REPLAN_REASON_MAX,
+  type ReplanView,
+  type ReplanViewError,
+  replanStoredPlan,
+  undoStoredReplan,
+} from '@stride/core';
+import { loadApp, refNowIso } from '../app';
+import { dim, errorMsg, info, printPlan, success } from '../ui';
+
+function refusal(r: ReplanViewError): string {
+  if (r.error === 'no_plan') return 'No saved plan. Run `stride plan` first.';
+  if (r.error === 'plan-finished') return 'The plan is over; make a new one with `stride plan`.';
+  if (r.error === 'misaligned') {
+    return "The plan's weeks do not end on its race date; make a new one with `stride plan`.";
+  }
+  return `Re-plan refused: ${r.message}`;
+}
+
+function printReplan(view: ReplanView, saved: boolean): void {
+  const r = view.replan;
+  if (saved) success(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); saved.`);
+  else info(`Re-planned from ${r.replannedFrom} (revision ${r.revision}); demo, not saved.`);
+  info(
+    `  Kept ${r.keptDays.length} day(s) from this week on as history; rebuilt ${r.regeneratedDays.length} day(s) from week ${r.fromWeek} at VDOT ${r.vdot} (${r.vdotSource}) and ${r.recentWeeklyKm} km/week (measured ${r.measuredWeeklyKm}).`,
+  );
+  if (r.reason) dim(`  Reason: ${r.reason}`);
+  printPlan(view.plan, view.validation);
+  if (saved) dim('\n  Undo with `stride plan --undo-replan`.');
+}
+
+/**
+ * `stride plan --replan [--reason <text>] [--demo] [--json]` (PLAN-031):
+ * rebuild the rest of the saved plan from your current VDOT and recent runs,
+ * keeping every past day and every run you already did. Saved, with the
+ * previous revision kept for one undo; `--demo` re-plans the demo plan in
+ * memory only.
+ */
+export async function planReplanCommand(opts: {
+  demo?: boolean;
+  json?: boolean;
+  reason?: string;
+}): Promise<void> {
+  const reason = opts.reason?.trim();
+  if (reason !== undefined && reason.length > REPLAN_REASON_MAX) {
+    errorMsg(`--reason is at most ${REPLAN_REASON_MAX} characters.`);
+    return;
+  }
+  const app = loadApp();
+  const nowIso = refNowIso(app.config, opts.demo);
+  const result = opts.demo
+    ? demoReplanView(nowIso, reason || undefined)
+    : await replanStoredPlan(app.store, nowIso, reason || undefined);
+  if ('error' in result) {
+    if (opts.json) {
+      console.log(JSON.stringify({ saved: false, ...result }, null, 2));
+    }
+    errorMsg(refusal(result));
+    return;
+  }
+  const saved = !opts.demo;
+  if (opts.json) {
+    console.log(JSON.stringify({ saved, demo: Boolean(opts.demo), ...result }, null, 2));
+    return;
+  }
+  printReplan(result, saved);
+}
+
+/** `stride plan --undo-replan [--json]`: restore the plan the last re-plan replaced. */
+export async function planUndoReplanCommand(opts: { demo?: boolean; json?: boolean }) {
+  if (opts.demo) {
+    errorMsg('Demo re-plans are never saved, so there is nothing to undo.');
+    return;
+  }
+  const app = loadApp();
+  const plan = await undoStoredReplan(app.store);
+  if (!plan) {
+    if (opts.json) console.log(JSON.stringify({ restored: false }, null, 2));
+    errorMsg('Nothing to undo: no re-plan of the saved plan to roll back.');
+    return;
+  }
+  if (opts.json) {
+    console.log(JSON.stringify({ restored: true, plan }, null, 2));
+    return;
+  }
+  success(`Restored revision ${plan.revision ?? 1} of ${plan.id}.`);
+}

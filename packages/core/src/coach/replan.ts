@@ -1,0 +1,601 @@
+/**
+ * Re-plan the rest of a season from the athlete's current state without
+ * rewriting the past (PLAN-031). Every adaptation (a new VDOT, missed days,
+ * illness) goes through this one primitive.
+ *
+ * - **Past is immutable.** Every day before `asOf`, and every later day with a
+ *   completed or partial session (plan progress, PLAN-030), is kept byte for
+ *   byte, so its progress entries (keyed by date and index) stay valid.
+ *   Everything else from the current week on is regenerated.
+ * - **Start state from reality:** the resolved current VDOT (PLAN-003), the
+ *   actual weekly km of the last 4 weeks and every real run of the last 30
+ *   days (the PLAN-013 spike baseline), read by {@link danielsPlanInputs}.
+ * - **Season continuity:** the remaining weeks keep the race date and are
+ *   rebuilt by {@link buildDanielsPlan} over the weeks left, so
+ *   `allocateDanielsPhases` and the taper run again. Missed load is never
+ *   moved into later weeks: the builder starts from what was actually run.
+ * - **Guardrails:** the joined plan passes {@link validatePlan} against the
+ *   real runs, the rebuilt season passes {@link validateDanielsPlan} (its
+ *   taper included), and the remaining weeks pass the single-run spike rule
+ *   (and, with a CTL seed, the GOAL §7 ramp) against the real history: past
+ *   days count as what was run, not as what was planned. Repairs only ever
+ *   touch regenerated days.
+ *
+ * Pure and deterministic: nothing reads the clock and nothing is random.
+ */
+import type {
+  GuardrailViolation,
+  PlanDay,
+  PlanProgress,
+  PlanProgressEntry,
+  PlanValidation,
+  PlanWeek,
+  TrainingPlan,
+  WorkoutSuggestion,
+} from '@stride/schemas';
+import { addDays, daysBetween, toDateKey } from '../science/dates';
+import type { VdotResolution } from '../science/vdot-resolver';
+import { danielsWeekTotals, validateDanielsPlan } from './daniels-plan';
+import { type PlanGuardrailContext, repairPlan, validatePlan } from './guardrail';
+import { LOAD_RULES, type RecentRun, repairDanielsLoad } from './guardrail-daniels';
+import { sessionKey } from './matching';
+import {
+  buildAthletePlan,
+  type DanielsPlanInputs,
+  danielsPlanInputs,
+  type PlanHistoryRun,
+} from './plan-inputs';
+import { BUILD_MIN_WEEKS, makeSession, thresholdFromSession } from './planner';
+import type { DanielsAllocationOptions } from './season';
+
+/** Engineering default: bound the validate-and-repair passes over the joined plan. */
+export const REPLAN_REPAIR_PASSES = 4;
+/** The longest `replanReason` kept (the schema cap). */
+export const REPLAN_REASON_MAX = 500;
+
+/** Session statuses that make a day history: the athlete ran it (PLAN-030). */
+const RAN: ReadonlySet<PlanProgressEntry['status']> = new Set(['completed', 'partial']);
+
+/** Why a re-plan was refused. */
+export type ReplanErrorCode = 'plan-finished' | 'misaligned' | 'build-failed' | 'guardrail-failed';
+
+/** A re-plan that cannot be made; `violations` is set for `guardrail-failed`. */
+export class ReplanError extends Error {
+  constructor(
+    readonly code: ReplanErrorCode,
+    message: string,
+    readonly violations: GuardrailViolation[] = [],
+  ) {
+    super(message);
+    this.name = 'ReplanError';
+  }
+}
+
+export interface ReplanOptions {
+  /** The reference instant (ISO or YYYY-MM-DD): days before its date are history. */
+  asOf: string;
+  /** Free-text reason, stored as `replanReason`. */
+  reason?: string;
+  /** The athlete's profile (the VDOT fallbacks of {@link danielsPlanInputs}). */
+  profile: Parameters<typeof danielsPlanInputs>[0]['profile'];
+  /** Every real run the athlete has (activities as {@link PlanHistoryRun}s). */
+  runs: readonly PlanHistoryRun[];
+  /** The resolved current VDOT (`resolveCurrentVdot`, PLAN-003). */
+  currentVdot?: Pick<VdotResolution, 'vdot' | 'source'> | null;
+  /** The training-estimate VDOT, for the resolver fallback. */
+  trainingVdot?: number | null;
+  /**
+   * The athlete side of the guardrail context. `seedCtl`/`seedAtl` must be the
+   * fitness on the day before the current week starts (see
+   * {@link replanWeekStart}); with them the remaining weeks get the GOAL §7
+   * CTL ramp cap over the real history.
+   */
+  athleteContext?: Pick<PlanGuardrailContext, 'seedCtl' | 'seedAtl' | 'experienceLevel'>;
+}
+
+export interface ReplanResult {
+  /** The joined plan: kept history plus the regenerated remainder. */
+  plan: TrainingPlan;
+  /** The progress for the joined plan: entries of kept days unchanged, regenerated keys dropped. */
+  progress: PlanProgress | null;
+  /**
+   * Always valid: the joined plan's `validatePlan` findings plus the rebuilt
+   * season's taper findings (`validateDanielsTaper`). A finding only about kept
+   * history is reported as a warning, since no re-plan can change it.
+   */
+  validation: PlanValidation;
+  /** The builder inputs the remainder was built from. */
+  inputs: DanielsPlanInputs;
+  /** The first day that may have been regenerated (YYYY-MM-DD). */
+  replannedFrom: string;
+  /**
+   * 1-based number of the first week the builder rebuilt: the current week,
+   * or the next one when the current week's remaining days were kept as
+   * planned (and only re-checked against the real history).
+   */
+  fromWeek: number;
+  /** Dates of the days kept verbatim from the current week on. */
+  keptDays: string[];
+  /** Dates of the regenerated days. */
+  regeneratedDays: string[];
+  /** What the repair passes changed on regenerated days. */
+  repairs: GuardrailViolation[];
+}
+
+/** A plan day's date: its own, else the plan start plus its offset. */
+export function planDayDate(plan: TrainingPlan, week: PlanWeek, day: PlanDay): string {
+  return toDateKey(day.date ?? addDays(plan.startDate, (week.weekNumber - 1) * 7 + day.day - 1));
+}
+
+/** 0-based index of the week holding `date` (negative before the plan, >= weeks after it). */
+function weekIndexOf(plan: TrainingPlan, date: string): number {
+  return Math.floor(daysBetween(toDateKey(plan.startDate), date) / 7);
+}
+
+/** The first day of the week a re-plan as of `asOf` regenerates from. */
+export function replanWeekStart(plan: TrainingPlan, asOf: string): string {
+  const idx = Math.max(0, weekIndexOf(plan, toDateKey(asOf)));
+  return addDays(toDateKey(plan.startDate), idx * 7);
+}
+
+/** Session keys with a completed or partial status (the athlete ran them). */
+function ranKeys(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+): Map<string, PlanProgressEntry> {
+  const out = new Map<string, PlanProgressEntry>();
+  if (!progress || progress.planId !== plan.id) return out;
+  for (const e of progress.entries) if (RAN.has(e.status)) out.set(e.key, e);
+  return out;
+}
+
+/** True when a day is history: before `asOf`, or holding a session the athlete ran. */
+function isKeptDay(date: string, day: PlanDay, asOf: string, ran: Map<string, unknown>): boolean {
+  return date < asOf || day.sessions.some((_, i) => ran.has(sessionKey(date, i)));
+}
+
+/**
+ * Where a re-plan may start in DRF4 ch. 10's phases, from the weeks already
+ * behind the athlete: once phase II has been reached phase I is not repeated,
+ * and once phase III has been reached the season goes on from III. The
+ * conservative reading: these only permit skipping, as `danielsEntryOptions` does.
+ */
+export function replanEntryOptions(pastWeeks: readonly PlanWeek[]): DanielsAllocationOptions {
+  const phases = new Set(pastWeeks.map((w) => w.danielsPhase).filter(Boolean));
+  if (phases.has('III') || phases.has('IV')) return { startAtIII: true };
+  if (phases.has('II')) return { skipPhaseI: true };
+  return {};
+}
+
+/**
+ * A day as the athlete actually ran it, for the real-history checks: a run
+ * session shrinks to the matched activity's distance (never grows), a session
+ * that was not run becomes rest. Only used for validation, never stored.
+ */
+function realizedDay(
+  date: string,
+  day: PlanDay,
+  ran: Map<string, PlanProgressEntry>,
+  threshold: number,
+): PlanDay {
+  const sessions: WorkoutSuggestion[] = [];
+  day.sessions.forEach((s, i) => {
+    if (s.type === 'rest') {
+      sessions.push(s);
+      return;
+    }
+    const e = ran.get(sessionKey(date, i));
+    if (!e) return;
+    const planned = s.targetDistanceM ?? 0;
+    const actual = e.actualDistanceM;
+    if (actual === undefined || planned <= 0 || actual >= planned) {
+      sessions.push(s);
+      return;
+    }
+    const f = actual / planned;
+    sessions.push({
+      ...s,
+      targetDistanceM: Math.round(actual),
+      ...(s.targetDurationSec !== undefined
+        ? { targetDurationSec: Math.round(s.targetDurationSec * f) }
+        : {}),
+      ...(s.targetTss !== undefined ? { targetTss: Math.round(s.targetTss * f) } : {}),
+      steps: undefined,
+    });
+  });
+  if (sessions.length === 0) sessions.push(makeSession('rest', 0, threshold, { date }));
+  return { ...day, sessions };
+}
+
+/** Only the violations the real-history checks own: single-run spikes and the CTL ramp. */
+function realHistoryErrors(v: PlanValidation, seeded: boolean): GuardrailViolation[] {
+  return v.violations.filter(
+    (x) =>
+      x.severity === 'error' &&
+      (x.rule === LOAD_RULES.singleRunSpike || (seeded && x.rule === 'ramp')),
+  );
+}
+
+/** One way of re-planning: rebuild from week index `from`, keeping history. */
+interface Attempt {
+  plan: TrainingPlan;
+  validation: PlanValidation;
+  errors: GuardrailViolation[];
+  keptDays: string[];
+  regenerated: Set<string>;
+  repairs: GuardrailViolation[];
+  inputs: DanielsPlanInputs;
+  /** 1-based number of the first rebuilt week. */
+  fromWeek: number;
+  /** Errors left on kept days of the current week (reported as warnings). */
+  historyFindings: number;
+}
+
+/**
+ * Re-plan `plan` as of `opts.asOf`: keep the history, rebuild the remaining
+ * weeks with the Daniels builder from the athlete's real state, and validate
+ * the result. Throws {@link ReplanError} when the plan is over, does not end
+ * on its race date, or cannot be made to validate.
+ *
+ * Two attempts, in order: rebuild from the current week (its remaining days
+ * come from the rebuilt week 1), else rebuild from the next week and keep the
+ * current week's remaining days as planned, re-checked (and repaired) against
+ * the real history like a regenerated day. The second is taken when the
+ * mixed week cannot pass the guardrails, e.g. a kept quality session sized
+ * for the old week's volume is over its cap in a lighter rebuilt week.
+ */
+export function replan(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: ReplanOptions,
+): ReplanResult {
+  const asOf = toDateKey(opts.asOf);
+  const weeks = [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
+  const c = Math.max(0, weekIndexOf(plan, asOf));
+  if (c >= weeks.length) {
+    throw new ReplanError('plan-finished', 'The plan is over: there are no weeks left to re-plan.');
+  }
+  // Prefer a clean result, then a valid one; the first attempt wins ties.
+  const rank = (a: Attempt) => (a.errors.length > 0 ? 2 : a.historyFindings > 0 ? 1 : 0);
+  const first = attemptReplan(plan, weeks, progress, opts, asOf, c, c);
+  let chosen = first;
+  if (rank(first) > 0) {
+    const second = attemptReplan(plan, weeks, progress, opts, asOf, c, c + 1);
+    if (rank(second) < rank(first)) chosen = second;
+  }
+  if (chosen.errors.length > 0) {
+    throw new ReplanError(
+      'guardrail-failed',
+      `The re-planned weeks do not pass the guardrails:\n${chosen.errors.map((v) => `${v.rule}: ${v.message}`).join('\n')}`,
+      chosen.errors,
+    );
+  }
+  return {
+    plan: chosen.plan,
+    progress: replanProgress(chosen.plan, progress, chosen.regenerated),
+    validation: { ...chosen.validation, repaired: chosen.repairs.length > 0 },
+    inputs: chosen.inputs,
+    replannedFrom: chosen.plan.replannedFrom ?? asOf,
+    fromWeek: chosen.fromWeek,
+    keptDays: chosen.keptDays.sort(),
+    regeneratedDays: [...chosen.regenerated].sort(),
+    repairs: chosen.repairs,
+  };
+}
+
+const RUN_SPORTS = new Set(['run', 'trail_run', 'treadmill_run']);
+
+function attemptReplan(
+  plan: TrainingPlan,
+  weeks: PlanWeek[],
+  progress: PlanProgress | null,
+  opts: ReplanOptions,
+  asOf: string,
+  c: number,
+  from: number,
+): Attempt {
+  const start = toDateKey(plan.startDate);
+  const total = weeks.length;
+  const remaining = total - from;
+  const fromStart = addDays(start, from * 7);
+  const build = plan.kind === 'build';
+
+  const inputs = danielsPlanInputs({
+    profile: opts.profile,
+    runs: opts.runs,
+    asOf,
+    currentVdot: opts.currentVdot ?? null,
+    trainingVdot: opts.trainingVdot ?? null,
+  });
+  // A build block is at least BUILD_MIN_WEEKS long; a shorter remainder takes
+  // the first weeks of one (it has no taper to cut off).
+  const buildWeeks = build ? Math.max(BUILD_MIN_WEEKS, remaining) : remaining;
+  let rebuilt: TrainingPlan = { ...plan, startDate: fromStart, weeks: [] };
+  try {
+    if (remaining > 0) {
+      rebuilt = buildAthletePlan(inputs, {
+        goal: plan.goal,
+        startDate: fromStart,
+        weeks: buildWeeks,
+        asOf: plan.createdAt,
+        planId: plan.id,
+        entry: replanEntryOptions(weeks.slice(0, from)),
+        ...(build ? { kind: 'build' as const } : {}),
+        ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
+      }).result.plan;
+    }
+  } catch (err) {
+    throw new ReplanError(
+      'build-failed',
+      `The remaining weeks could not be built: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (toDateKey(rebuilt.startDate) !== fromStart) {
+    throw new ReplanError(
+      'misaligned',
+      `The plan's weeks do not end on its race date (${plan.goal.date ?? 'none'}); make a new plan instead.`,
+    );
+  }
+
+  const ran = ranKeys(plan, progress);
+  const keptDays: string[] = [];
+  const regenerated = new Set<string>();
+  const newWeeks = [...rebuilt.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
+
+  const joinedWeeks: PlanWeek[] = weeks.map((old, w) => {
+    if (w < c) return old;
+    if (w < from) {
+      // The current week when rebuilding from the next one: its remaining days
+      // stay as planned but are re-checked (and may be repaired) like new ones.
+      for (const d of old.days) {
+        const date = planDayDate(plan, old, d);
+        if (isKeptDay(date, d, asOf, ran)) keptDays.push(date);
+        else regenerated.add(date);
+      }
+      return old;
+    }
+    const fresh = newWeeks[w - from] as PlanWeek;
+    const byDate = new Map<string, PlanDay>();
+    let anyKept = false;
+    let anyNew = false;
+    for (const d of old.days) {
+      const date = planDayDate(plan, old, d);
+      if (isKeptDay(date, d, asOf, ran)) {
+        byDate.set(date, d);
+        keptDays.push(date);
+        anyKept = true;
+      }
+    }
+    for (const d of fresh.days) {
+      const date = planDayDate(rebuilt, fresh, d);
+      if (byDate.has(date)) continue;
+      byDate.set(date, d);
+      regenerated.add(date);
+      anyNew = true;
+    }
+    if (!anyNew) return old;
+    const days = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, d]) => d);
+    const week = { ...fresh, weekNumber: old.weekNumber, days };
+    return anyKept ? danielsWeekTotals(week) : week;
+  });
+
+  const { replanReason: _previousReason, ...rest } = plan;
+  const reason = opts.reason?.trim();
+  let joined: TrainingPlan = {
+    ...rest,
+    methodology: 'daniels',
+    endDate: addDays(start, total * 7 - 1),
+    summary: remaining > 0 ? rebuilt.summary : plan.summary,
+    revision: (plan.revision ?? 1) + 1,
+    replannedFrom: asOf < start ? start : asOf,
+    ...(reason ? { replanReason: reason.slice(0, REPLAN_REASON_MAX) } : {}),
+    weeks: joinedWeeks,
+  };
+
+  // The real history: every run before asOf (the spike walker keeps its 30 days).
+  const realRuns: RecentRun[] = opts.runs
+    .filter((r) => r.distanceM > 0 && RUN_SPORTS.has(r.sportType) && toDateKey(r.date) < asOf)
+    .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
+  // (1) The joined plan as stored, against the real runs: validatePlan's rules.
+  const joinedCtx: PlanGuardrailContext = {
+    recentRuns: realRuns,
+    ...(opts.athleteContext?.experienceLevel
+      ? { experienceLevel: opts.athleteContext.experienceLevel }
+      : {}),
+  };
+  // (2) The weeks from `from` as stored: the rebuilt season, taper included.
+  const tailCtx: PlanGuardrailContext = { recentRuns: realRuns };
+  // (3) The weeks from the current one with past days as actually run: the
+  // single-run spike rule and, when seeded, the CTL ramp.
+  const seeded = opts.athleteContext?.seedCtl !== undefined;
+  const viewCtx: PlanGuardrailContext = { ...(opts.athleteContext ?? {}), recentRuns: realRuns };
+
+  const builtByDate = new Map<string, PlanDay>();
+  for (const wk of newWeeks) {
+    for (const d of wk.days) builtByDate.set(planDayDate(rebuilt, wk, d), d);
+  }
+  /**
+   * The weeks from `at` as their own plan. `real`: past days as actually run
+   * (the real-history checks). `season`: kept days replaced by the rebuilt
+   * plan's own days, i.e. the rebuilt season with its repairs (the taper check).
+   */
+  const slice = (p: TrainingPlan, at: number, mode: 'real' | 'season'): TrainingPlan => {
+    const ws = [...p.weeks].sort((a, b) => a.weekNumber - b.weekNumber).slice(at);
+    return {
+      ...p,
+      startDate: addDays(start, at * 7),
+      weeks: ws.map((wk, i) => {
+        const days = wk.days.map((d) => {
+          const date = planDayDate(p, wk, d);
+          if (regenerated.has(date)) return { ...d, date };
+          if (mode === 'season') return { ...(builtByDate.get(date) ?? d), date };
+          if (date >= asOf) return { ...d, date };
+          const threshold = d.sessions.map(thresholdFromSession).find((t) => t > 0) ?? 3;
+          return { ...realizedDay(date, d, ran, threshold), date };
+        });
+        return danielsWeekTotals({ ...wk, weekNumber: i + 1, days });
+      }),
+    };
+  };
+  /** Copy the regenerated days of `src` (the joined plan or a slice of it) into `joined`. */
+  const takeRegenerated = (src: TrainingPlan): TrainingPlan => {
+    const byDate = new Map<string, PlanDay>();
+    for (const wk of src.weeks) {
+      for (const d of wk.days) {
+        const date = planDayDate(src, wk, d);
+        if (regenerated.has(date)) byDate.set(date, d);
+      }
+    }
+    return {
+      ...joined,
+      weeks: joined.weeks.map((wk) => {
+        let changed = false;
+        const days = wk.days.map((d) => {
+          const date = planDayDate(joined, wk, d);
+          const next = byDate.get(date);
+          if (!next) return d;
+          const withDate = d.date === undefined ? next : { ...next, date: d.date };
+          if (JSON.stringify(withDate) === JSON.stringify(d)) return d;
+          changed = true;
+          return withDate;
+        });
+        return changed ? danielsWeekTotals({ ...wk, days }) : wk;
+      }),
+    };
+  };
+  /**
+   * True when a finding is about kept history only, which no re-plan can
+   * change: anything in a past week, a session finding ("Week n day d: ...")
+   * on a kept day, or a long-run share whose longest run is on a kept day.
+   * `offset` maps a slice's week numbers back to the joined plan's.
+   */
+  const onHistory = (v: GuardrailViolation, offset: number): boolean => {
+    if (v.weekNumber === undefined) return false;
+    const wi = v.weekNumber - 1 + offset;
+    if (wi < c) return true;
+    const week = joined.weeks[wi];
+    if (!week) return false;
+    const isKept = (d: PlanDay) => !regenerated.has(planDayDate(joined, week, d));
+    const at = /^Week \d+ day (\d)\b/.exec(v.message);
+    if (at) {
+      const day = week.days.find((d) => d.day === Number(at[1]));
+      return day !== undefined && isKept(day);
+    }
+    if (v.rule === 'long_run_cap') {
+      let longest: { sec: number; day: PlanDay } | undefined;
+      for (const d of week.days) {
+        for (const s of d.sessions) {
+          const sec = s.type === 'rest' ? 0 : (s.targetDurationSec ?? 0);
+          if (!longest || sec > longest.sec) longest = { sec, day: d };
+        }
+      }
+      return longest !== undefined && isKept(longest.day);
+    }
+    return false;
+  };
+  const actionable = (vs: readonly GuardrailViolation[], offset: number) =>
+    vs.filter((v) => v.severity === 'error' && !onHistory(v, offset));
+  const check = () => {
+    const whole = validatePlan(joined, joinedCtx).violations;
+    const tail = validateDanielsPlan(slice(joined, from, 'season'), tailCtx).violations;
+    const real = realHistoryErrors(validatePlan(slice(joined, c, 'real'), viewCtx), seeded);
+    return {
+      whole,
+      tail,
+      errors: {
+        whole: actionable(whole, 0),
+        tail: actionable(tail, from),
+        real: actionable(real, c),
+      },
+    };
+  };
+
+  const repairs: GuardrailViolation[] = [];
+  let state = check();
+  for (let pass = 0; pass < REPLAN_REPAIR_PASSES; pass++) {
+    const e = state.errors;
+    if (e.whole.length + e.tail.length + e.real.length === 0) break;
+    if (e.whole.length > 0) {
+      const r = repairPlan(joined, joinedCtx);
+      repairs.push(...r.fixed);
+      joined = takeRegenerated(r.plan);
+    }
+    const tail = slice(joined, from, 'season');
+    if (actionable(validateDanielsPlan(tail, tailCtx).violations, from).length > 0) {
+      const r = repairPlan(tail, tailCtx);
+      repairs.push(...r.fixed);
+      joined = takeRegenerated(r.plan);
+    }
+    // The real view only owns spikes and the seeded ramp, so only those are
+    // repaired there: its realized week is light by design (missed days are
+    // rest), and the week-shape repairs would shrink the rest of it.
+    const view = slice(joined, c, 'real');
+    const real = actionable(realHistoryErrors(validatePlan(view, viewCtx), seeded), c);
+    if (real.some((v) => v.rule === LOAD_RULES.singleRunSpike)) {
+      const r = repairDanielsLoad(view, viewCtx);
+      repairs.push(...r.fixed);
+      joined = takeRegenerated(r.plan);
+    } else if (real.length > 0) {
+      const r = repairPlan(view, viewCtx);
+      repairs.push(...r.fixed);
+      joined = takeRegenerated(r.plan);
+    }
+    state = check();
+  }
+  const seen = new Set<string>();
+  const errors = [...state.errors.whole, ...state.errors.tail, ...state.errors.real].filter((v) => {
+    const k = `${v.rule}|${v.message}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  // The reported validation: the joined plan's findings plus the rebuilt
+  // season's taper; findings on kept history are kept as warnings.
+  const asReported = (v: GuardrailViolation, offset: number): GuardrailViolation =>
+    v.severity === 'error' && onHistory(v, offset)
+      ? { ...v, severity: 'warning', message: `${v.message} (kept history, not re-planned)` }
+      : v;
+  const validation: PlanValidation = {
+    valid: errors.length === 0,
+    violations: [
+      ...state.whole.map((v) => asReported(v, 0)),
+      ...state.tail
+        .filter((v) => v.rule.startsWith('daniels.taper'))
+        .map((v) => asReported(v, from)),
+    ],
+    repaired: false,
+  };
+  return {
+    plan: joined,
+    validation,
+    errors,
+    keptDays,
+    regenerated,
+    repairs,
+    inputs,
+    fromWeek: from + 1,
+    historyFindings: state.whole.filter(
+      (v) => v.severity === 'error' && (v.weekNumber ?? 0) > c && onHistory(v, 0),
+    ).length,
+  };
+}
+
+/**
+ * The progress of a re-planned plan: entries and overrides of kept days stay
+ * byte for byte; those keyed to a regenerated day are dropped (they described
+ * a session that no longer exists).
+ */
+export function replanProgress(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  regenerated: ReadonlySet<string>,
+): PlanProgress | null {
+  if (!progress || progress.planId !== plan.id) return progress;
+  const keep = (key: string) => !regenerated.has(key.slice(0, 10));
+  return {
+    ...progress,
+    entries: progress.entries.filter((e) => keep(e.key)),
+    overrides: progress.overrides.filter((o) => keep(o.key)),
+  };
+}
