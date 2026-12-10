@@ -182,7 +182,8 @@ internal fun CapsCard(caps: CapsVisual, modifier: Modifier = Modifier) {
         ZoneBars(
             rows = rows,
             contentDescription = stringResource(R.string.plan_caps_description, caps.caps.weekNumber),
-            valueWidth = CapsValueWidth
+            valueWidth = CapsValueWidth,
+            valueMaxLines = 2
         )
     }
 }

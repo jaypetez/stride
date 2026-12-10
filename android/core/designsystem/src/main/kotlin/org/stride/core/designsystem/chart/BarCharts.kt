@@ -166,10 +166,17 @@ private fun VicoBars(
  * Horizontal bars, one per zone (label · bar · value), e.g. time in HR zones. Kept as a
  * Compose layout rather than Vico (Vico 3 has no horizontal bar layer and each row needs
  * its own value text), but styled to match: a gradient fill on a grid-coloured track,
- * growing in on entry unless motion is reduced. [valueWidth] is the value column's width (wider for caps rows).
+ * growing in on entry unless motion is reduced. [valueWidth] and [valueMaxLines] size the value column (wider and
+ * two lines for caps rows).
  */
 @Composable
-fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modifier = Modifier, valueWidth: Dp = 72.dp) {
+fun ZoneBars(
+    rows: List<ZoneBarRow>,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    valueWidth: Dp = 72.dp,
+    valueMaxLines: Int = 1
+) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, rows, phrases) { ChartSummary.zones(contentDescription, rows, phrases) }
     val progress = rememberEntryProgress(rows)
@@ -210,7 +217,7 @@ fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modif
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.width(valueWidth),
-                    maxLines = 2
+                    maxLines = valueMaxLines
                 )
             }
         }
