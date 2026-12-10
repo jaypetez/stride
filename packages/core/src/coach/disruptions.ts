@@ -237,7 +237,15 @@ function boundedSession(
   const make = (m: number) =>
     m < DISRUPTION_MIN_SESSION_MIN
       ? makeSession('rest', 0, threshold, { date, rationale })
-      : carryPaceAnchors(prev, makeSession(type, m, threshold, { date, rationale }));
+      : carryPaceAnchors(
+          prev,
+          makeSession(type, m, threshold, {
+            date,
+            rationale,
+            // A Daniels session's easy or recovery run takes the E pace (PLAN-028).
+            ...(prev.vdot !== undefined ? { vdot: prev.vdot } : {}),
+          }),
+        );
   const maxDist = prev.targetDistanceM !== undefined ? prev.targetDistanceM * fraction : undefined;
   const maxTss = prev.targetTss !== undefined ? prev.targetTss * fraction : undefined;
   const maxSec =
