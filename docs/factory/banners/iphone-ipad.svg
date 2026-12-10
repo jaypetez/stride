@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-labelledby="t d">
+<title id="t">Stride · iPhone &amp; iPad</title>
+<desc id="d">Dusk over the Night track. An iPad and an iPhone stand on the track, both showing the same Stride screen: a season strip of cyan weekly bars rising through four phases to a lime race-day bar, and five pace lanes below it. One cyan lane runs from a shared engine block on the left, under both devices, so the phone and the tablet read the same numbers.</desc>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="320" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#070C16"/><stop offset="1" stop-color="#131C2E"/></linearGradient>
+<linearGradient id="lane" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#A3E635"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A2540"/><stop offset="1" stop-color="#0B1220"/></linearGradient>
+<g id="strip">
+<rect x="0" y="34" width="9" height="26" rx="1.5"/><rect x="13" y="32" width="9" height="28" rx="1.5"/><rect x="26" y="30" width="9" height="30" rx="1.5"/><rect x="39" y="24" width="9" height="36" rx="1.5"/>
+<rect x="52" y="22" width="9" height="38" rx="1.5"/><rect x="65" y="18" width="9" height="42" rx="1.5"/><rect x="78" y="14" width="9" height="46" rx="1.5"/><rect x="91" y="12" width="9" height="48" rx="1.5"/>
+<rect x="104" y="10" width="9" height="50" rx="1.5"/><rect x="117" y="10" width="9" height="50" rx="1.5"/><rect x="130" y="8" width="9" height="52" rx="1.5"/><rect x="143" y="12" width="9" height="48" rx="1.5"/>
+<rect x="156" y="24" width="9" height="36" rx="1.5"/>
+</g>
+<g id="lanes" fill="none" stroke-linecap="round" stroke-width="4">
+<path d="M0 0H150" stroke="#94A3B8" stroke-dasharray="40 8"/><path d="M0 12H150" stroke="#22D3EE" stroke-dasharray="28 10"/><path d="M0 24H150" stroke="#A3E635" stroke-dasharray="18 8"/><path d="M0 36H150" stroke="#F59E0B" stroke-dasharray="12 10"/><path d="M0 48H150" stroke="#F87171" stroke-dasharray="6 10"/>
+</g>
+</defs>
+<rect width="1280" height="320" fill="url(#sky)"/>
+<g fill="#E6EDF7" opacity=".55"><circle cx="120" cy="38" r="1.4"/><circle cx="310" cy="22" r="1"/><circle cx="455" cy="56" r="1.2"/><circle cx="1010" cy="30" r="1.3"/><circle cx="1150" cy="64" r="1"/><circle cx="1215" cy="24" r="1.5"/><circle cx="880" cy="18" r="1"/><circle cx="640" cy="40" r="1.2"/></g>
+<circle cx="1120" cy="70" r="26" fill="#E6EDF7" opacity=".9"/><circle cx="1131" cy="62" r="24" fill="#070C16"/>
+<path d="M0 262 Q640 214 1280 262 V320 H0Z" fill="#0B1220"/>
+<g fill="none" stroke-linecap="round">
+<path d="M-20 300 Q640 236 1300 300" stroke="#26324A" stroke-width="22"/>
+<path d="M-20 300 Q640 236 1300 300" stroke="url(#lane)" stroke-width="4"/>
+<path d="M-20 284 Q640 222 1300 284" stroke="#26324A" stroke-width="2" stroke-dasharray="14 12"/>
+<path d="M-20 316 Q640 252 1300 316" stroke="#26324A" stroke-width="2" stroke-dasharray="14 12"/>
+</g>
+<g transform="translate(70 150)">
+<rect x="6" y="10" width="150" height="104" rx="14" fill="#000" opacity=".35"/>
+<rect width="150" height="104" rx="14" fill="#131C2E" stroke="#26324A" stroke-width="2"/>
+<g fill="#22D3EE" opacity=".85"><rect x="22" y="22" width="24" height="24" rx="5"/><rect x="54" y="22" width="24" height="24" rx="5" opacity=".6"/><rect x="86" y="22" width="24" height="24" rx="5" opacity=".35"/></g>
+<g fill="#A3E635"><rect x="22" y="56" width="24" height="24" rx="5" opacity=".35"/><rect x="54" y="56" width="24" height="24" rx="5" opacity=".6"/><rect x="86" y="56" width="24" height="24" rx="5"/></g>
+<path d="M150 70 C230 70 250 128 330 128" fill="none" stroke="#22D3EE" stroke-width="3" stroke-dasharray="8 7"/>
+<path d="M150 70 C330 70 520 150 790 150" fill="none" stroke="#22D3EE" stroke-width="3" stroke-dasharray="8 7" opacity=".8"/>
+</g>
+<g transform="translate(400 52)">
+<rect x="10" y="16" width="380" height="270" rx="26" fill="#000" opacity=".4"/>
+<rect width="380" height="270" rx="26" fill="#26324A"/>
+<rect x="5" y="5" width="370" height="260" rx="22" fill="#0B1220"/>
+<rect x="16" y="16" width="348" height="238" rx="14" fill="url(#glass)"/>
+<rect x="16" y="16" width="92" height="238" rx="14" fill="#131C2E"/>
+<g fill="#94A3B8" opacity=".7"><rect x="30" y="40" width="58" height="8" rx="4"/><rect x="30" y="64" width="46" height="8" rx="4"/><rect x="30" y="88" width="52" height="8" rx="4"/><rect x="30" y="112" width="40" height="8" rx="4"/></g>
+<rect x="24" y="82" width="76" height="20" rx="8" fill="#22D3EE" opacity=".18"/>
+<g transform="translate(124 34)" fill="#22D3EE"><use href="#strip"/></g>
+<rect x="300" y="42" width="9" height="52" rx="1.5" fill="#A3E635"/>
+<path d="M304.5 34V100" stroke="#A3E635" stroke-width="2" stroke-dasharray="3 3"/>
+<g transform="translate(124 138)"><use href="#lanes"/></g>
+<g transform="translate(124 210)" fill="#1A2540"><rect width="226" height="30" rx="8"/></g>
+<circle cx="140" cy="225" r="7" fill="none" stroke="#A3E635" stroke-width="3"/>
+<rect x="156" y="221" width="90" height="8" rx="4" fill="#E6EDF7" opacity=".8"/>
+</g>
+<g transform="translate(820 96)">
+<rect x="8" y="14" width="124" height="210" rx="26" fill="#000" opacity=".4"/>
+<rect width="124" height="210" rx="26" fill="#26324A"/>
+<rect x="5" y="5" width="114" height="200" rx="22" fill="#0B1220"/>
+<rect x="11" y="11" width="102" height="188" rx="17" fill="url(#glass)"/>
+<rect x="44" y="16" width="36" height="9" rx="4.5" fill="#070C16"/>
+<g transform="translate(20 34) scale(.5)" fill="#22D3EE"><use href="#strip"/></g>
+<rect x="98" y="38" width="5" height="26" rx="1" fill="#A3E635"/>
+<g transform="translate(20 84) scale(.55)"><use href="#lanes"/></g>
+<g fill="#1A2540"><rect x="18" y="124" width="88" height="22" rx="7"/><rect x="18" y="152" width="88" height="22" rx="7"/></g>
+<circle cx="30" cy="135" r="5" fill="none" stroke="#A3E635" stroke-width="2.5"/><rect x="42" y="132" width="48" height="6" rx="3" fill="#E6EDF7" opacity=".8"/>
+<circle cx="30" cy="163" r="5" fill="none" stroke="#94A3B8" stroke-width="2.5"/><rect x="42" y="160" width="38" height="6" rx="3" fill="#94A3B8" opacity=".7"/>
+<g fill="#94A3B8" opacity=".8"><rect x="22" y="184" width="10" height="6" rx="2"/><rect x="40" y="184" width="10" height="6" rx="2"/><rect x="58" y="184" width="10" height="6" rx="2" fill="#22D3EE"/><rect x="76" y="184" width="10" height="6" rx="2"/><rect x="94" y="184" width="10" height="6" rx="2"/></g>
+</g>
+<g transform="translate(1004 214) skewX(-12)" fill="none" stroke-width="5" stroke-linecap="round"><path d="M0 34 L34 0" stroke="#22D3EE"/><path d="M18 34 L52 0" stroke="#A3E635"/><path d="M36 34 L70 0" stroke="#22D3EE" opacity=".5"/></g>
+</svg>

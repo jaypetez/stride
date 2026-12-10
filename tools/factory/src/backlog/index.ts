@@ -8,6 +8,7 @@ import { backlog as coach } from './coach.ts';
 import { backlog as engine } from './engine.ts';
 import { backlog as gov } from './gov.ts';
 import { backlog as integ } from './integ.ts';
+import { backlog as ios } from './ios.ts';
 import { backlog as later } from './later.ts';
 import { backlog as mvp } from './mvp.ts';
 import { backlog as plan } from './plan.ts';
@@ -35,5 +36,6 @@ export const BACKLOG: WorkstreamBacklog[] = [
   aud,
   race,
   plan,
+  ios,
   later,
 ];

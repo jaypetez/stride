@@ -32,7 +32,7 @@ export const PHASE_DESCRIPTIONS: Record<Phase, string> = {
   P4: 'Real-time group chat over Durable Objects with FCM push notifications.',
   P5: 'The AI coach explains workouts and plans and answers @coach in group chat.',
   P6: 'Security hardening, legal pages, observability, and a signed v0.1 APK on GitHub Releases.',
-  Later: 'Parked: photos in chat, Play Store publication, direct Garmin API, iOS (Swift).',
+  Later: 'Parked: photos in chat, Play Store publication, direct Garmin API.',
 };
 
 export const PRIORITIES = ['high', 'medium', 'low'] as const;
