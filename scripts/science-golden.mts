@@ -20,6 +20,13 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  checkpointFor,
+  checkpointVdot,
+  evaluateCheckpoint,
+  planTrainingVdot,
+  readinessFlags,
+} from '../packages/core/src/coach/checkpoints.ts';
+import {
   buildDanielsPlan,
   type DanielsPlanParams,
   structuredSessionTss,
@@ -6458,6 +6465,248 @@ function planInputsFile(now: string): GoldenFile {
   };
 }
 
+function checkpointsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const start = '2026-06-01';
+  // A small Daniels-shaped plan: 6 weeks of a T session (Tue) and a long run
+  // (Sat), every session paced at `vdot`.
+  const cpPlan = (
+    vdot: number,
+    goal: RaceGoal = RaceGoal.parse({ distance: '10k', name: '10k' }),
+    checkpoints?: TrainingPlan['checkpoints'],
+  ): TrainingPlan => {
+    const weeks: PlanWeek[] = [];
+    for (let w = 0; w < 6; w++) {
+      const at = (d: number) => addDays(start, w * 7 + d - 1);
+      // Checkpoints read only a session's type, date and vdot, so the golden
+      // plan carries nothing else (it is not a schema-complete plan).
+      const session = (type: WorkoutType, d: number): PlanDay => ({
+        day: d,
+        sessions: [{ type, date: at(d), vdot } as WorkoutSuggestion],
+      });
+      weeks.push({
+        weekNumber: w + 1,
+        days: [session('threshold', 2), session('long', 6)],
+      } as PlanWeek);
+    }
+    return {
+      id: 'cp',
+      createdAt: '2026-05-31T00:00:00Z',
+      methodology: 'daniels',
+      goal: { ...goal, date: addDays(start, 41) },
+      startDate: start,
+      endDate: addDays(start, 41),
+      ...(checkpoints ? { checkpoints } : {}),
+      weeks,
+    };
+  };
+  const completed = (p: TrainingPlan, asOf: string, missedQ = 0): PlanProgress => {
+    let skipped = 0;
+    const entries: PlanProgress['entries'] = [];
+    for (const w of p.weeks) {
+      for (const d of w.days) {
+        const s = d.sessions[0] as WorkoutSuggestion;
+        const date = s.date as string;
+        if (date >= asOf) continue;
+        const miss = s.type !== 'long' && skipped < missedQ;
+        if (miss) skipped++;
+        entries.push({
+          key: `${date}.0`,
+          date,
+          index: 0,
+          status: miss ? 'missed' : 'completed',
+          source: 'matcher',
+        });
+      }
+    }
+    return { planId: p.id, updatedAt: asOf, entries, overrides: [] };
+  };
+  const raceIn = (id: string, date: string, vdot: number) => ({
+    activityId: id,
+    date,
+    distance: 10_000,
+    movingTime: 2400,
+    vdot,
+    isRace: true,
+  });
+  const profile50 = { vdot: 50, updatedAt: '2026-05-31' };
+  const day = (n: number) => addDays(start, n);
+  const raised: NonNullable<TrainingPlan['checkpoints']> = [
+    { date: day(14), from: 50, to: 51.5, source: 'race', sourceRef: 'r1', reason: 'raise' },
+  ];
+  const unproven: NonNullable<TrainingPlan['checkpoints']> = [
+    { date: day(1), from: 50, to: 51, source: 'unproven', reason: 'unproven' },
+  ];
+
+  run(
+    cases,
+    'plan VDOT: the highest VDOT still ahead',
+    'planTrainingVdot',
+    { plan: cpPlan(50), asOf: day(10) },
+    (i) => planTrainingVdot(i.plan, i.asOf),
+  );
+
+  type EvalInput = {
+    plan: TrainingPlan;
+    progress: PlanProgress | null;
+    resolver: Parameters<typeof resolveCurrentVdot>[0];
+    asOf: string;
+    flags: Array<{ date: string; kind: 'readiness' | 'illness' }>;
+  };
+  const ev = (
+    plan: TrainingPlan,
+    asOf: string,
+    resolver: Omit<EvalInput['resolver'], 'asOf'>,
+    progress: PlanProgress | null = null,
+    flags: EvalInput['flags'] = [],
+  ): EvalInput => ({ plan, progress, resolver: { ...resolver, asOf }, asOf, flags });
+  const races2 = [raceIn('r1', day(13), 52), raceIn('r2', day(27), 54)];
+  const evalCases: Array<[string, EvalInput]> = [
+    [
+      'race +4% raises by the 3% cap',
+      ev(cpPlan(50), day(14), { races: [raceIn('r1', day(13), 52)], profile: profile50 }),
+    ],
+    [
+      'race +3% raises to its own VDOT',
+      ev(cpPlan(50), day(14), { races: [raceIn('r1', day(13), 51.5)], profile: profile50 }),
+    ],
+    [
+      'race within 2% confirms the plan',
+      ev(cpPlan(50), day(14), { races: [raceIn('r1', day(13), 50.9)], profile: profile50 }),
+    ],
+    [
+      'a faster race 2 weeks after a raise is deferred',
+      ev(cpPlan(51.5, undefined, raised), day(28), { races: races2, profile: profile50 }),
+    ],
+    [
+      'the deferred race raises in week 3',
+      ev(cpPlan(51.5, undefined, raised), day(35), { races: races2, profile: profile50 }),
+    ],
+    [
+      'a time trial proves a raise',
+      ev(cpPlan(50), day(14), {
+        timeTrials: [{ id: 'tt1', date: day(12), distanceM: 5000, timeSec: 1140 }],
+        profile: profile50,
+      }),
+    ],
+    [
+      'a slower race never lowers',
+      ev(cpPlan(50), day(14), { races: [raceIn('r1', day(13), 47)], profile: profile50 }),
+    ],
+    [
+      'a slower race with a readiness flag deloads',
+      ev(cpPlan(50), day(14), { races: [raceIn('r1', day(13), 47)], profile: profile50 }, null, [
+        { date: day(11), kind: 'readiness' },
+      ]),
+    ],
+    [
+      'unproven +1 after 4 weeks of completed quality',
+      ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28))),
+    ],
+    [
+      'no unproven raise before 4 weeks',
+      ev(cpPlan(50), day(27), { profile: profile50 }, completed(cpPlan(50), day(27))),
+    ],
+    [
+      'no unproven raise under 80% quality completion',
+      ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28), 1)),
+    ],
+    [
+      'no unproven raise after a readiness flag',
+      ev(cpPlan(50), day(28), { profile: profile50 }, completed(cpPlan(50), day(28)), [
+        { date: day(20), kind: 'readiness' },
+      ]),
+    ],
+    [
+      'never a second unproven raise without a race',
+      ev(
+        cpPlan(51, undefined, unproven),
+        day(29),
+        { profile: profile50 },
+        completed(cpPlan(51), day(29)),
+      ),
+    ],
+    [
+      'a marathon plan gets no unproven raise',
+      ev(
+        cpPlan(50, RaceGoal.parse({ distance: 'marathon', name: 'M' })),
+        day(28),
+        { profile: profile50 },
+        completed(cpPlan(50), day(28)),
+      ),
+    ],
+  ];
+  for (const [name, input] of evalCases) {
+    run(cases, name, 'evaluateCheckpoint', input, (i) => {
+      const e = evaluateCheckpoint(i.plan, i.progress, resolveCurrentVdot(i.resolver), i.asOf, {
+        flags: i.flags,
+      });
+      return { evaluation: e, checkpoint: checkpointFor(e, i.asOf) };
+    });
+  }
+
+  const vdotCases: Array<[string, { resolver: EvalInput['resolver']; asOf: string }]> = [
+    [
+      'between checkpoints the plan keeps its VDOT',
+      {
+        resolver: { asOf: day(14), races: [raceIn('r1', day(13), 50.9)], profile: profile50 },
+        asOf: day(14),
+      },
+    ],
+    [
+      'a break lowers it (Table 9.1)',
+      {
+        resolver: {
+          asOf: day(50),
+          profile: profile50,
+          dailyLoads: [
+            { date: day(1), durationSec: 3000 },
+            { date: day(49), durationSec: 3000 },
+          ],
+        },
+        asOf: day(50),
+      },
+    ],
+  ];
+  for (const [name, input] of vdotCases) {
+    run(cases, name, 'checkpointVdot', input, (i) => {
+      const p = cpPlan(50);
+      const res = resolveCurrentVdot(i.resolver);
+      return checkpointVdot(p, evaluateCheckpoint(p, null, res, i.asOf), res);
+    });
+  }
+
+  const wellness: WellnessDay[] = [];
+  for (let k = 0; k < 30; k++) wellness.push({ date: day(k), restingHr: 48 + (k % 3) });
+  wellness.push({ date: day(30), restingHr: 60 });
+  run(
+    cases,
+    'an elevated resting HR flags its day',
+    'readinessFlags',
+    { wellness, from: day(0), to: day(40) },
+    (i) => readinessFlags(i.wellness, i.from, i.to),
+  );
+
+  return {
+    file: 'checkpoints.json',
+    description:
+      'VDOT checkpoints during a plan (PLAN-032): race-proven raises capped at 3% and no more often than every third week, the unproven +1 after 4 weeks of completed quality work, never lower for a slower race (not ported to Kotlin yet).',
+    functions: {
+      planTrainingVdot: 'packages/core/src/coach/checkpoints.ts',
+      evaluateCheckpoint: 'packages/core/src/coach/checkpoints.ts',
+      checkpointFor: 'packages/core/src/coach/checkpoints.ts',
+      checkpointVdot: 'packages/core/src/coach/checkpoints.ts',
+      readinessFlags: 'packages/core/src/coach/checkpoints.ts',
+    },
+    notes: [
+      'evaluateCheckpoint inputs carry the resolveCurrentVdot input (`resolver`), not its output; the case resolves it first.',
+      'Evidence: race and time-trial candidates dated after the last checkpoint (else the plan createdAt day) and on or before asOf, whose rejection is null, lower_vdot, time_trial_below_race or superseded; compared by `normalized` against planTrainingVdot.',
+      'Constants: CHECKPOINT_RAISE_THRESHOLD 0.02, CHECKPOINT_MAX_RAISE 0.03, CHECKPOINT_MIN_GAP_DAYS 21, CHECKPOINT_UNPROVEN_MIN_DAYS 28, CHECKPOINT_UNPROVEN_STEP 1, CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION 0.8, CHECKPOINT_FLAG_WINDOW_DAYS 7. VDOT values round to 0.1.',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -6494,6 +6743,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     weekTemplateFile(),
     danielsPlanFile(now),
     planInputsFile(now),
+    checkpointsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

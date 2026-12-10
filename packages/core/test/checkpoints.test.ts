@@ -1,0 +1,478 @@
+/**
+ * PLAN-032: VDOT checkpoints. A race-proven raise is capped at 3%, comes no
+ * more often than every third week, the unproven +1 needs 4 weeks of
+ * completed quality work, a slower race never lowers VDOT (a flagged one
+ * deloads), and a raise re-paces only the sessions from the checkpoint on.
+ */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  Activity,
+  AthleteProfile,
+  type PlanProgress,
+  type PlanProgressEntry,
+  type RaceGoal,
+  type TrainingPlan,
+  type WellnessDay,
+} from '@stride/schemas';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  applyCheckpoint,
+  buildAthletePlan,
+  CHECKPOINT_MAX_RAISE,
+  CHECKPOINT_MIN_GAP_DAYS,
+  type CheckpointResolution,
+  checkpointFor,
+  checkpointVdot,
+  danielsPlanInputs,
+  evaluateCheckpoint,
+  type PlanHistoryRun,
+  planDayDate,
+  planSessions,
+  planTrainingVdot,
+  QUALITY_TYPES,
+  readinessFlags,
+  withCheckpoint,
+} from '../src/coach/index';
+import { checkpointStoredPlan, replanStoredPlan } from '../src/plan-replan-view';
+import { addDays, resolveCurrentVdot, type VdotRaceInput, vdotHistory } from '../src/science/index';
+import { LocalStore } from '../src/store/index';
+import { loadVdotHistoryView } from '../src/vdot-history-view';
+
+const START = '2026-03-02';
+const PROFILE = AthleteProfile.parse({});
+const TENK: RaceGoal = { distance: '10k', name: '10k' };
+const MARATHON: RaceGoal = { distance: 'marathon', name: 'marathon' };
+
+function history(weeklyKm = 40): PlanHistoryRun[] {
+  const out: PlanHistoryRun[] = [];
+  for (let k = 1; k <= 42; k++) {
+    const dow = k % 7;
+    if (dow === 0 || dow === 3) continue;
+    const km = dow === 1 ? weeklyKm * 0.3 : (weeklyKm * 0.7) / 4;
+    out.push({ date: addDays(START, -k), distanceM: km * 1000, sportType: 'run' });
+  }
+  return out;
+}
+
+function makePlan(goal: RaceGoal = TENK, weeks = 12, vdot = 50): TrainingPlan {
+  const inputs = danielsPlanInputs({
+    profile: PROFILE,
+    runs: history(),
+    asOf: addDays(START, -1),
+    currentVdot: { vdot, source: 'race' },
+  });
+  return buildAthletePlan(inputs, {
+    goal: { ...goal, date: addDays(START, weeks * 7 - 1) },
+    startDate: START,
+    weeks,
+    asOf: `${START}T07:00:00Z`,
+    planId: 'p1',
+  }).result.plan;
+}
+
+/** Progress as of `asOf`: every session before it completed, except where `missed(key)`. */
+function progressOf(
+  plan: TrainingPlan,
+  asOf: string,
+  missed: (key: string, n: number) => boolean = () => false,
+): { progress: PlanProgress; runs: PlanHistoryRun[] } {
+  const entries: PlanProgressEntry[] = [];
+  const runs = history();
+  planSessions(plan).forEach((s, n) => {
+    if (s.date >= asOf) return;
+    const base = { key: s.key, date: s.date, index: s.index };
+    if (missed(s.key, n)) {
+      entries.push({ ...base, status: 'missed', source: 'matcher' });
+      return;
+    }
+    const m = s.session.targetDistanceM ?? 0;
+    runs.push({ date: s.date, distanceM: m, sportType: 'run' });
+    entries.push({ ...base, status: 'completed', actualDistanceM: m, source: 'matcher' });
+  });
+  return { progress: { planId: plan.id, updatedAt: asOf, entries, overrides: [] }, runs };
+}
+
+/** A race (VDOT `vdot`, normalised as is) on `date`. */
+function race(id: string, date: string, vdot: number): VdotRaceInput {
+  return { activityId: id, date, distance: 10_000, movingTime: 2400, vdot, isRace: true };
+}
+
+/** The resolver as of `asOf` over the plan's starting VDOT and the given races. */
+function resolved(asOf: string, races: VdotRaceInput[] = []): CheckpointResolution {
+  return resolveCurrentVdot({
+    asOf,
+    races,
+    profile: { vdot: 50, updatedAt: addDays(START, -1) },
+  });
+}
+
+describe('planTrainingVdot', () => {
+  it("is the builder's VDOT on a 10k plan, and null on a legacy plan", () => {
+    const plan = makePlan();
+    expect(planTrainingVdot(plan, START)).toBe(50);
+    const legacy: TrainingPlan = {
+      ...plan,
+      weeks: plan.weeks.map((w) => ({
+        ...w,
+        days: w.days.map((d) => ({
+          ...d,
+          sessions: d.sessions.map(({ vdot: _v, ...s }) => s),
+        })),
+      })),
+    };
+    expect(planTrainingVdot(legacy, START)).toBeNull();
+    expect(evaluateCheckpoint(legacy, null, resolved(START), START).action).toBe('none');
+  });
+});
+
+describe('evaluateCheckpoint: race-proven raises', () => {
+  it('a race 4% faster raises by the 3% cap', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const e = evaluateCheckpoint(
+      plan,
+      null,
+      resolved(asOf, [race('r1', addDays(START, 18), 52)]),
+      asOf,
+    );
+    expect(e).toMatchObject({ action: 'raise', from: 50, source: 'race', sourceRef: 'r1' });
+    expect(e.to).toBe(Number((50 * (1 + CHECKPOINT_MAX_RAISE)).toFixed(1)));
+    expect(e.to).toBe(51.5);
+  });
+
+  it('a race 3% faster raises to its own VDOT (under the cap)', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const e = evaluateCheckpoint(plan, null, resolved(asOf, [race('r1', asOf, 51.5)]), asOf);
+    expect(e).toMatchObject({ action: 'raise', to: 51.5 });
+  });
+
+  it('a race within 2% changes nothing', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const e = evaluateCheckpoint(plan, null, resolved(asOf, [race('r1', asOf, 50.9)]), asOf);
+    expect(e.action).toBe('none');
+    expect(e.reason).toContain('confirms');
+  });
+
+  it('a race from before the plan is not new evidence', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const e = evaluateCheckpoint(
+      plan,
+      null,
+      resolved(asOf, [race('r0', addDays(START, -3), 53)]),
+      asOf,
+    );
+    expect(e.action).not.toBe('raise');
+  });
+
+  it('a second faster race 2 weeks after a raise is deferred to week 3', () => {
+    const plan = makePlan();
+    const day1 = addDays(START, 14);
+    const races = [race('r1', addDays(START, 13), 52)];
+    const first = evaluateCheckpoint(plan, null, resolved(day1, races), day1);
+    expect(first.action).toBe('raise');
+    const { progress, runs } = progressOf(plan, day1);
+    const applied = applyCheckpoint(plan, progress, first, {
+      asOf: day1,
+      profile: PROFILE,
+      runs,
+    });
+    const raised = applied.plan;
+    expect(raised.checkpoints).toEqual([applied.checkpoint]);
+    expect(planTrainingVdot(raised, day1)).toBe(51.5);
+
+    const races2 = [...races, race('r2', addDays(day1, 13), 54)];
+    const day2 = addDays(day1, 14);
+    const deferred = evaluateCheckpoint(raised, null, resolved(day2, races2), day2);
+    expect(deferred.action).toBe('none');
+    expect(deferred.deferredUntil).toBe(addDays(day1, CHECKPOINT_MIN_GAP_DAYS));
+    expect(deferred.reason).toContain('every third week');
+
+    const day3 = addDays(day1, CHECKPOINT_MIN_GAP_DAYS);
+    const later = evaluateCheckpoint(raised, null, resolved(day3, races2), day3);
+    expect(later).toMatchObject({ action: 'raise', from: 51.5, to: 53, sourceRef: 'r2' });
+  });
+
+  it('a time trial proves a raise too', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const res = resolveCurrentVdot({
+      asOf,
+      timeTrials: [{ id: 'tt1', date: addDays(START, 19), distanceM: 5000, timeSec: 1140 }],
+      profile: { vdot: 50, updatedAt: addDays(START, -1) },
+    });
+    const e = evaluateCheckpoint(plan, null, res, asOf);
+    expect(e).toMatchObject({ action: 'raise', source: 'time_trial', sourceRef: 'tt1', to: 51.5 });
+  });
+});
+
+describe('evaluateCheckpoint: slower races never lower', () => {
+  it('a slower race keeps the VDOT', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const res = resolved(asOf, [race('r1', addDays(START, 19), 47)]);
+    const e = evaluateCheckpoint(plan, null, res, asOf);
+    expect(e).toMatchObject({ action: 'none', from: 50 });
+    expect(e.reason).toContain('never lowers');
+    expect(checkpointVdot(plan, e, res)).toEqual({ vdot: 50, source: res.source });
+  });
+
+  it('a slower race with a readiness flag deloads, still without a downgrade', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 20);
+    const res = resolved(asOf, [race('r1', addDays(START, 19), 47)]);
+    const e = evaluateCheckpoint(plan, null, res, asOf, {
+      flags: [{ date: addDays(START, 17), kind: 'readiness' }],
+    });
+    expect(e).toMatchObject({ action: 'deload', from: 50, sourceRef: 'r1' });
+    expect(e.to).toBeUndefined();
+    expect(checkpointFor(e, asOf)).toBeNull();
+    expect(checkpointVdot(plan, e, res).vdot).toBe(50);
+  });
+
+  it('a flag long before the slower race does not deload', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 30);
+    const res = resolved(asOf, [race('r1', addDays(START, 29), 47)]);
+    const e = evaluateCheckpoint(plan, null, res, asOf, {
+      flags: [{ date: addDays(START, 2), kind: 'illness' }],
+    });
+    expect(e.action).toBe('none');
+  });
+
+  it('a break (the detraining factor) or an expired source may lower the re-plan VDOT', () => {
+    const plan = makePlan();
+    const e = evaluateCheckpoint(plan, null, resolved(START), START);
+    const base = resolved(START);
+    const detrained: CheckpointResolution = {
+      ...base,
+      vdot: 46.6,
+      adjustments: [{ kind: 'detraining', applied: true, factor: 0.931, gapDays: 28, note: '' }],
+    };
+    expect(checkpointVdot(plan, e, detrained).vdot).toBe(46.6);
+    expect(checkpointVdot(plan, e, { ...base, vdot: 45, freshness: 'expired' }).vdot).toBe(45);
+    expect(checkpointVdot(plan, e, { ...base, vdot: 45, freshness: 'fresh' }).vdot).toBe(50);
+  });
+});
+
+describe('evaluateCheckpoint: the unproven +1', () => {
+  it('raises by 1 after 4 weeks with all quality sessions completed', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 28);
+    const { progress } = progressOf(plan, asOf);
+    const e = evaluateCheckpoint(plan, progress, resolved(asOf), asOf);
+    expect(e).toMatchObject({ action: 'raise', from: 50, to: 51, source: 'unproven' });
+  });
+
+  it('not before 4 weeks', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 27);
+    const { progress } = progressOf(plan, asOf);
+    expect(evaluateCheckpoint(plan, progress, resolved(asOf), asOf).action).toBe('none');
+  });
+
+  it('not with under 80% of the quality sessions completed', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 28);
+    const q = planSessions(plan).filter(
+      (s) => s.date < asOf && s.session.type !== 'race' && QUALITY_TYPES.has(s.session.type),
+    );
+    expect(q.length).toBeGreaterThanOrEqual(2);
+    const skip = new Set(q.slice(0, Math.ceil(q.length * 0.25)).map((s) => s.key));
+    const { progress } = progressOf(plan, asOf, (key) => skip.has(key));
+    const e = evaluateCheckpoint(plan, progress, resolved(asOf), asOf);
+    expect(e.action).toBe('none');
+    expect(e.reason).toContain('80%');
+    // Missing an easy run does not count against it.
+    const easy = planSessions(plan).find((s) => s.date < asOf && s.session.type === 'easy');
+    const { progress: p2 } = progressOf(plan, asOf, (key) => key === easy?.key);
+    expect(evaluateCheckpoint(plan, p2, resolved(asOf), asOf).action).toBe('raise');
+  });
+
+  it('not when readiness was flagged', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 28);
+    const { progress } = progressOf(plan, asOf);
+    const e = evaluateCheckpoint(plan, progress, resolved(asOf), asOf, {
+      flags: [{ date: addDays(START, 10), kind: 'readiness' }],
+    });
+    expect(e.action).toBe('none');
+  });
+
+  it('never twice without a race', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 56);
+    const { progress } = progressOf(plan, asOf);
+    const once = withCheckpoint(plan, {
+      date: addDays(START, 28),
+      from: 50,
+      to: 51,
+      source: 'unproven',
+      reason: 'x',
+    });
+    const e = evaluateCheckpoint(once, progress, resolved(asOf), asOf);
+    expect(e.action).toBe('none');
+    expect(e.reason).toContain('once without a race');
+  });
+
+  it('never on a marathon plan (its goal-VDOT schedule is the ceiling)', () => {
+    const plan = makePlan(MARATHON, 18);
+    const asOf = addDays(START, 35);
+    const { progress } = progressOf(plan, asOf);
+    const e = evaluateCheckpoint(plan, progress, resolved(asOf), asOf);
+    expect(e.action).toBe('none');
+    expect(e.reason).toContain('marathon');
+    // A race still proves more.
+    const r = evaluateCheckpoint(plan, progress, resolved(asOf, [race('m1', asOf, 55)]), asOf);
+    expect(r.action).toBe('raise');
+  });
+});
+
+describe('applyCheckpoint', () => {
+  it('re-paces only the sessions from the checkpoint on and records it', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 17);
+    const { progress, runs } = progressOf(plan, asOf);
+    const e = evaluateCheckpoint(plan, progress, resolved(asOf, [race('r1', asOf, 52)]), asOf);
+    const r = applyCheckpoint(plan, progress, e, { asOf, profile: PROFILE, runs });
+    expect(r.validation.valid).toBe(true);
+    expect(r.plan.checkpoints).toEqual([
+      { date: asOf, from: 50, to: 51.5, source: 'race', sourceRef: 'r1', reason: e.reason },
+    ]);
+    expect(r.plan.replanReason).toBe(e.reason);
+    for (const s of planSessions(r.plan)) {
+      if (s.date < asOf) expect(s.session.vdot).toBe(50);
+      else if (s.session.vdot !== undefined) expect(s.session.vdot).toBe(51.5);
+    }
+    // History is byte for byte the same.
+    const before = new Map(
+      plan.weeks.flatMap((w) => w.days.map((d) => [planDayDate(plan, w, d), d] as const)),
+    );
+    for (const w of r.plan.weeks) {
+      for (const d of w.days) {
+        const date = planDayDate(r.plan, w, d);
+        if (date < asOf) expect(d).toEqual(before.get(date));
+      }
+    }
+  });
+
+  it('refuses anything but a raise', () => {
+    const plan = makePlan();
+    const e = evaluateCheckpoint(plan, null, resolved(START), START);
+    expect(() =>
+      applyCheckpoint(plan, null, e, { asOf: START, profile: PROFILE, runs: [] }),
+    ).toThrow(RangeError);
+  });
+
+  it('the VDOT chart picks the recorded checkpoint up', () => {
+    const plan = makePlan();
+    const asOf = addDays(START, 17);
+    const { progress, runs } = progressOf(plan, asOf);
+    const e = evaluateCheckpoint(plan, progress, resolved(asOf, [race('r1', asOf, 52)]), asOf);
+    const r = applyCheckpoint(plan, progress, e, { asOf, profile: PROFILE, runs });
+    const h = vdotHistory({
+      asOf: addDays(asOf, 1),
+      profile: { vdot: 50, updatedAt: addDays(START, -1) },
+      checkpoints: r.plan.checkpoints,
+    });
+    const step = h.steps.find((s) => s.source === 'checkpoint');
+    expect(step).toMatchObject({ date: asOf, vdot: 51.5 });
+  });
+});
+
+describe('readinessFlags', () => {
+  it('flags the days whose resting HR trend is elevated', () => {
+    const days: WellnessDay[] = [];
+    for (let k = 0; k < 30; k++) days.push({ date: addDays(START, k), restingHr: 48 });
+    days.push({ date: addDays(START, 30), restingHr: 60 });
+    const flags = readinessFlags(days, START, addDays(START, 40));
+    expect(flags).toEqual([{ date: addDays(START, 30), kind: 'readiness' }]);
+    expect(readinessFlags(days, START, addDays(START, 29))).toEqual([]);
+  });
+});
+
+describe('stored checkpoints (sync and --replan)', () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), 'stride-checkpoint-'));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  async function seed(store: LocalStore, plan: TrainingPlan, upTo: string) {
+    await store.savePlan(plan);
+    await store.saveProfile(
+      AthleteProfile.parse({ vdot: 50, anchorsUpdatedAt: `${addDays(START, -1)}T00:00:00Z` }),
+    );
+    const { runs } = progressOf(plan, upTo);
+    await store.saveActivities(
+      runs.map((r, i) =>
+        Activity.parse({
+          id: `h${i}`,
+          source: 'strava',
+          sportType: 'run',
+          name: 'Run',
+          startDate: `${r.date}T07:00:00Z`,
+          startDateLocal: `${r.date}T07:00:00Z`,
+          distance: r.distanceM,
+          movingTime: Math.round(r.distanceM * 0.33),
+          elapsedTime: Math.round(r.distanceM * 0.34),
+        }),
+      ),
+    );
+  }
+
+  it('without a race nothing changes at 2 weeks, and the plan is not re-saved', async () => {
+    const store = new LocalStore(dir);
+    const plan = makePlan();
+    const asOf = addDays(START, 14);
+    await seed(store, plan, asOf);
+    const run = await checkpointStoredPlan(store, `${asOf}T08:00:00Z`);
+    expect(run).toMatchObject({ applied: false, checkpoint: { action: 'none', from: 50 } });
+    expect(await store.loadPlan()).toEqual(plan);
+    expect(await checkpointStoredPlan(new LocalStore(path.join(dir, 'empty')), asOf)).toBeNull();
+  });
+
+  it('a faster time trial raises, saves a revision and shows on the VDOT chart', async () => {
+    const store = new LocalStore(dir);
+    const plan = makePlan();
+    const asOf = addDays(START, 17);
+    await seed(store, plan, asOf);
+    await store.upsertTimeTrial({
+      id: 'tt1',
+      date: addDays(START, 16),
+      distanceM: 5000,
+      timeSec: 1140,
+    });
+    const run = await checkpointStoredPlan(store, `${asOf}T08:00:00Z`);
+    expect(run).toMatchObject({
+      applied: true,
+      revision: 2,
+      checkpoint: { action: 'raise', to: 51.5 },
+    });
+    const saved = await store.loadPlan();
+    expect(saved?.checkpoints).toHaveLength(1);
+    expect(saved?.checkpoints?.[0]).toMatchObject({
+      date: asOf,
+      from: 50,
+      to: 51.5,
+      source: 'time_trial',
+    });
+    expect((await store.loadPrevPlan())?.plan).toEqual(plan);
+
+    const h = await loadVdotHistoryView(store, `${addDays(asOf, 1)}T08:00:00Z`);
+    expect(h.steps.some((s) => s.source === 'checkpoint' && s.date === asOf)).toBe(true);
+
+    // A week later the same evidence is history: --replan keeps the new VDOT.
+    const view = await replanStoredPlan(store, `${addDays(asOf, 7)}T08:00:00Z`);
+    if ('error' in view) throw new Error(view.error);
+    expect(view.replan.checkpoint.action).toBe('none');
+    expect(view.replan.vdot).toBe(51.5);
+    expect(view.plan.checkpoints).toHaveLength(1);
+  });
+});

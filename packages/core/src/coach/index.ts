@@ -1,6 +1,7 @@
 /** The coach layer: deterministic planning + safety, with Claude for prose. */
 
 export * from './anthropic';
+export * from './checkpoints';
 export * from './coach';
 export * from './context';
 export * from './daniels-plan';

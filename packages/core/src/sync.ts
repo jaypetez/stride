@@ -8,6 +8,7 @@ import {
 import { assertStravaConfigured, type StrideConfig } from './config';
 import { createLogger } from './log';
 import { refreshPlanProgress } from './plan-progress-view';
+import { checkpointStoredPlan, type PlanCheckpointRun } from './plan-replan-view';
 import { toDateKey } from './science/dates';
 import {
   type AnchorRecalibration,
@@ -70,6 +71,11 @@ export interface SyncResult {
   anchorRecalibration?: AnchorRecalibration;
   /** The saved plan's progress after this pass (PLAN-030); absent with no saved plan. */
   planProgress?: PlanProgressSummary;
+  /**
+   * The saved plan's VDOT checkpoint this pass (PLAN-032); absent with no
+   * saved plan. A raise is applied and saved (re-planned from today).
+   */
+  planCheckpoint?: PlanCheckpointRun;
   rateLimit?: RateLimitStatus;
 }
 
@@ -390,6 +396,20 @@ async function runSync(
     removedActivityIds: deletedIds,
   });
 
+  // (6e) VDOT checkpoint (PLAN-032): with the progress and races now stored,
+  // decide whether the plan's training VDOT changes; a raise re-plans from
+  // today (no more often than every third week). Never fails the sync.
+  let planCheckpoint: PlanCheckpointRun | null = null;
+  if (planProgress) {
+    try {
+      planCheckpoint = await checkpointStoredPlan(store, fetchedAt);
+    } catch (err) {
+      log.warn('VDOT checkpoint failed; the plan is unchanged', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   // (7) Persist the watermark / backfill state.
   // Incremental: ANY stop before the end (rate limit OR the page budget running
   // out) leaves unseen activities after the watermark. Backfill/rebuild: only a
@@ -434,6 +454,7 @@ async function runSync(
     newPrs,
     anchorRecalibration: recalibration ?? undefined,
     ...(planProgress ? { planProgress } : {}),
+    ...(planCheckpoint ? { planCheckpoint } : {}),
     rateLimit: client.getRateLimitStatus(),
   };
 }

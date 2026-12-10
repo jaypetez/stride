@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as checkpoints from '../packages/core/src/coach/checkpoints.ts';
 import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
@@ -203,6 +204,11 @@ const VALUES: Record<string, string> = {
   Q_MAX_WEEK_SHARE: pct(danielsPlan.Q_MAX_WEEK_SHARE),
   PLAN_MIN_START_WEEKLY_KM: `${planInputs.PLAN_MIN_START_WEEKLY_KM} km/week`,
   REPLAN_REPAIR_PASSES: `${replan.REPLAN_REPAIR_PASSES}`,
+  CHECKPOINT_RAISE_THRESHOLD: pct(checkpoints.CHECKPOINT_RAISE_THRESHOLD),
+  CHECKPOINT_MAX_RAISE: pct(checkpoints.CHECKPOINT_MAX_RAISE),
+  CHECKPOINT_UNPROVEN_STEP: `${checkpoints.CHECKPOINT_UNPROVEN_STEP}`,
+  CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION: pct(checkpoints.CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION),
+  CHECKPOINT_FLAG_WINDOW_DAYS: `${checkpoints.CHECKPOINT_FLAG_WINDOW_DAYS} days`,
   MARATHON_MIN_BASE_WEEKS: `${marathonPlan.MARATHON_MIN_BASE_WEEKS} weeks`,
   MARATHON_2Q_WEEK_FRACTION: `M ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.M)}, T-L-T ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.TLT)}, long ${pct(marathonPlan.MARATHON_2Q_WEEK_FRACTION.long)}`,
   MARATHON_LONG_RUN_TARGET_M: `${num(marathonPlan.MARATHON_LONG_RUN_TARGET_M)} m`,

@@ -521,9 +521,22 @@ same 0.5% per month.
   week would leave a kept session over its weekly cap, the current week stays
   as planned and the rebuild starts next week. The previous version is kept
   for one undo.
+- **VDOT checkpoints.** [`evaluateCheckpoint`](../../packages/core/src/coach/checkpoints.ts)
+  runs at every sync and on `stride plan --replan`. A race or time trial
+  since the plan's last VDOT change, more than 2% above its training VDOT,
+  raises it by at most 3% (50 to 51.5 after a 52 race). Raises come no more
+  often than every third week (21 days); a faster race inside that gap waits.
+  Without a race, VDOT goes up by 1 after 4 weeks at one level when 80% of
+  the quality sessions were completed and resting HR was never elevated, and
+  only once until a race proves more. Marathon plans skip that step: their
+  goal-VDOT schedule is the ceiling. A slower race never lowers VDOT; with a
+  readiness or illness flag in the week before it, the answer is a deload
+  week. VDOT only goes down through a break (Table 9.1) or an expired source.
+  A raise re-plans from that day, so sessions already run keep their paces,
+  and it is recorded in the plan's `checkpoints` for the VDOT chart.
 
 **Not built yet.** Missed-day, illness and low-readiness handling (PLAN-033)
-and VDOT checkpoints every third week (PLAN-032) are open. They are planned on Feely et al. 2023 (509,979
+is open, including building the deload week a checkpoint proposes. It is planned on Feely et al. 2023 (509,979
 marathons: a 7-13 day disruption cost about 4.25%, more when 3-7 weeks out)
 and Vesterinen et al. 2016 (readiness-guided training; meta-analyses show
 fewer hard sessions but no clear superiority), with the rule "defer, never add load". Fokkema et al.
@@ -531,7 +544,7 @@ fewer hard sessions but no clear superiority), with the rule "defer, never add l
 marathon long runs (see [season](#season)).
 
 **Sources.** DRF4 ch. 9 (Tables 9.1 and 9.2, Figure 9.2), ch. 6 (Table 6.1),
-ch. 8, 13, 15, 16 (easy days after races).
+ch. 8, 13, 15, 16 (easy days after races), ch. 2 and 13 (checkpoints).
 
 **Evidence.** Breaks, return and races: Daniels table. Matching thresholds:
 engineering defaults.
@@ -658,6 +671,11 @@ that its value matches the code.
 | `PLAN_MIN_START_WEEKLY_KM` | 20 km/week | plan-inputs.ts | A plan never starts below this weekly distance (the low corner of the builder's property grid) |
 | `SLOT_OFFER_MAX` | 4 | daniels-proposal.ts | Most library sessions the coach may choose between for one quality slot (the builder's own first) |
 | `REPLAN_REPAIR_PASSES` | 4 | replan.ts | Rounds of the re-plan's validate-and-repair pass |
+| `CHECKPOINT_RAISE_THRESHOLD` | 2% | checkpoints.ts | A new race or time trial must beat the plan's training VDOT by more than this to raise it |
+| `CHECKPOINT_MAX_RAISE` | 3% | checkpoints.ts | The most one checkpoint raises the training VDOT |
+| `CHECKPOINT_UNPROVEN_STEP` | 1 | checkpoints.ts | The raise without a race after 4 weeks of completed quality work (weak: a secondary source) |
+| `CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION` | 80% | checkpoints.ts | Share of quality sessions completed before an unproven raise |
+| `CHECKPOINT_FLAG_WINDOW_DAYS` | 7 days | checkpoints.ts | A readiness or illness flag this close before a slower race makes it a deload; the deload is proposed for this long after |
 | `MARATHON_MIN_BASE_WEEKS` | 3 weeks | marathon-plan.ts | Easy base before the 2Q weeks without 6 weeks of running |
 | `MARATHON_2Q_WEEK_FRACTION` | M 100%, T-L-T 80%, long 100% | marathon-plan.ts | 2Q week distance as a share of the peak, by Q1 |
 | `MARATHON_LONG_RUN_TARGET_M` | 32,000 m | marathon-plan.ts | Marathon long run aim, inside Fokkema's 30-35 km |
