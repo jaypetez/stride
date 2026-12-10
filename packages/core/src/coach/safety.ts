@@ -41,6 +41,9 @@ const STOP_KEYWORDS: RegExp[] = [
   /\bheart (?:was |is |kept )?(?:racing|pounding|fluttering|skipping)\b/i,
   /\birregular heart ?beat\b/i,
   /\bsevere pain\b/i,
+  // PLAN-033: breathlessness out of proportion to the effort is a cardiac red flag.
+  /\b(?:disproportionate(?:ly)?|unusual(?:ly)?|unexplained) breathless(?:ness)?\b/i,
+  /\bbreathless(?:ness)? (?:at rest|walking|when walking|on (?:the )?stairs|climbing stairs)\b/i,
 ];
 
 const WARN_KEYWORDS: RegExp[] = [
@@ -144,6 +147,75 @@ export function detectRedFlags(input: RedFlagInput): RedFlag[] {
 /** True if any flag requires halting coaching. */
 export function shouldHalt(flags: RedFlag[]): boolean {
   return flags.some((f) => f.severity === 'stop');
+}
+
+// --- Illness (PLAN-033): the "neck check", a clinical rule of thumb ---
+
+/**
+ * How a self-reported illness is handled (PLAN-033):
+ * - `cardiac`: a STOP red flag (chest pain, palpitations, fainting,
+ *   disproportionate breathlessness). Halt and refer; no return plan.
+ * - `systemic`: below the neck (fever, chest congestion, body aches, GI). No
+ *   running until symptom-free, then easy days before any quality.
+ * - `above_neck`: a head cold (runny or stuffy nose, sneezing, sore throat)
+ *   without fever. Easy running only, short.
+ * - `none`: no illness mentioned.
+ */
+export type IllnessKind = 'cardiac' | 'systemic' | 'above_neck' | 'none';
+
+/** Symptoms below the neck (the "neck check"): any of these means no running. */
+const SYSTEMIC_KEYWORDS: RegExp[] = [
+  /\bfever(?:ish)?\b/i,
+  /\b(?:high )?temperature of\b/i,
+  /\bchills\b/i,
+  /\bflu\b/i,
+  /\binfluenza\b/i,
+  /\bcovid\b/i,
+  /\bchest (?:cold|congestion|infection)\b/i,
+  /\bcongest(?:ed|ion) (?:in )?(?:my |the )?chest\b/i,
+  /\b(?:chesty|wet|deep|productive) cough\b/i,
+  /\bbronchitis\b/i,
+  /\bbody aches?\b/i,
+  /\b(?:muscle|joint) aches\b/i,
+  /\baching all over\b/i,
+  /\bvomit(?:ing|ed)?\b/i,
+  /\bthrowing up\b/i,
+  /\bdiarrh(?:o)?ea\b/i,
+  /\bnause(?:a|ous)\b/i,
+  /\bstomach (?:bug|flu|upset|virus)\b/i,
+  /\bfood poisoning\b/i,
+  /\bgastro(?:enteritis)?\b/i,
+];
+
+/** Head-cold symptoms (above the neck). */
+const ABOVE_NECK_KEYWORDS: RegExp[] = [
+  /\bhead ?cold\b/i,
+  /\b(?:have|having|has|had|got|caught|catching|fighting|getting over) (?:a |the |this |my )?(?:bad |slight |mild |little )?cold\b/i,
+  /\bcommon cold\b/i,
+  /\brunny nose\b/i,
+  /\bstuffy nose\b/i,
+  /\bblocked nose\b/i,
+  /\bnasal congestion\b/i,
+  /\bsniffles?\b/i,
+  /\bsneez(?:e|es|ing)\b/i,
+  /\bsore throat\b/i,
+  /\bsinus(?:itis)?\b/i,
+];
+
+/**
+ * Classify a free-text note for illness (PLAN-033). The safety layer screens
+ * first: a STOP red flag ({@link detectRedFlags}) is `cardiac` whatever else
+ * the note says. Then any below-the-neck symptom is `systemic` (it wins over a
+ * head cold), then a head cold is `above_neck`. A clinical rule of thumb (the
+ * "neck check"), not a diagnosis.
+ */
+export function classifyIllness(text: string | undefined): IllnessKind {
+  const t = text ?? '';
+  if (t.trim() === '') return 'none';
+  if (shouldHalt(detectRedFlags({ text: t }))) return 'cardiac';
+  if (SYSTEMIC_KEYWORDS.some((re) => re.test(t))) return 'systemic';
+  if (ABOVE_NECK_KEYWORDS.some((re) => re.test(t))) return 'above_neck';
+  return 'none';
 }
 
 /** Short, storable labels aligned 1:1 with `PARQ_QUESTIONS`. */

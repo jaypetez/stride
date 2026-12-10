@@ -4,8 +4,11 @@ import {
   demoActivity,
   demoGoal,
   demoHistory,
+  demoPlanToday,
   demoWellness,
   heatConditionsError,
+  loadPlanToday,
+  type PlanTodayView,
   restingHrTrend,
   suggestNextWorkout,
   upsertWellnessDay,
@@ -126,6 +129,12 @@ export async function nextCommand(opts: {
     deps: coachDeps(app),
   });
 
+  // PLAN-033: today's planned session after breaks, illness and readiness (read-only).
+  const planOpts = { note: opts.note, readiness: context.readiness ?? null, wellness };
+  const planToday = opts.demo
+    ? demoPlanToday(asOfDate, planOpts)
+    : await loadPlanToday(app.store, asOfDate, planOpts);
+
   if (opts.json) {
     console.log(
       JSON.stringify(
@@ -139,6 +148,7 @@ export async function nextCommand(opts: {
           readiness: context.readiness ?? null,
           heat: context.heat ?? null,
           workout,
+          planToday,
         },
         null,
         2,
@@ -174,6 +184,44 @@ export async function nextCommand(opts: {
   }
 
   printWorkout(workout);
+  if (planToday) printPlanToday(planToday);
   printDisclaimer(workout.disclaimer);
   if (!app.llm) dim('\n  (Set ANTHROPIC_API_KEY for an LLM-written rationale.)');
+}
+
+function sessionWords(s: PlanTodayView['today']): string {
+  if (!s || s.length === 0) return 'Rest';
+  return s
+    .map((x) => {
+      if (x.type === 'rest') return 'Rest';
+      const km = x.targetDistanceM ? `, ${(x.targetDistanceM / 1000).toFixed(1)} km` : '';
+      return `${x.title}${km}`;
+    })
+    .join(' + ');
+}
+
+/** PLAN-033: today's planned session, and what a break, illness or readiness changed and why. */
+export function printPlanToday(v: PlanTodayView): void {
+  heading("Today's plan");
+  if (v.halted) {
+    console.log('  Halted: no training plan until a clinician has cleared you.');
+  } else if (v.planned === null) {
+    console.log('  Today is outside your plan.');
+  } else if (v.changes.length === 0 && v.reasons.length === 0) {
+    console.log(`  ${sessionWords(v.today)} (as planned)`);
+  } else {
+    console.log(`  Planned: ${sessionWords(v.planned)}`);
+    console.log(`  Now:     ${sessionWords(v.today)}`);
+    if (v.deferred) {
+      console.log(
+        v.deferred.to
+          ? `  Deferred: ${v.deferred.title} moves to ${v.deferred.to} (deferral ${v.deferred.count}).`
+          : `  Dropped: ${v.deferred.title}, not made up.`,
+      );
+    }
+  }
+  for (const r of v.reasons) console.log(`  - ${r}`);
+  for (const c of v.changes.filter((x) => x.date !== v.date).slice(0, 7)) {
+    dim(`  ${c.date}: ${c.before} -> ${c.after}`);
+  }
 }

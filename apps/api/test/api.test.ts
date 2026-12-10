@@ -36,6 +36,18 @@ describe('Stride API', () => {
     expect(body.context.fitness).toBeDefined();
   });
 
+  it('PLAN-033: GET /next shows the plan session deferred for low readiness, read-only', async () => {
+    const res = await app.request('/next?demo=true&rhr=70');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.planToday.deferred?.to).toBeDefined();
+    expect(body.planToday.today[0].type).toBe('easy');
+    expect(body.planToday.reasons.some((r: string) => /Low readiness/.test(r))).toBe(true);
+    // Live with no saved plan: null.
+    const live = (await (await app.request('/next')).json()) as any;
+    expect(live.planToday ?? null).toBeNull();
+  });
+
   it('POST /plan (demo) returns a valid 6-week plan', async () => {
     const res = await app.request('/plan', {
       method: 'POST',

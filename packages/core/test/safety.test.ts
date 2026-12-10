@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifierWarnings,
+  classifyIllness,
   detectRedFlags,
   INCOMPLETE_SCREENING_FLAG,
   PARQ_QUESTIONS,
@@ -165,5 +166,37 @@ describe('classifierWarnings', () => {
 
   it('returns nothing for no labels', () => {
     expect(classifierWarnings([])).toEqual([]);
+  });
+});
+
+describe('classifyIllness: the neck check after the safety layer (PLAN-033)', () => {
+  it.each([
+    ['', 'none'],
+    ['legs felt great', 'none'],
+    ['ran in the cold this morning', 'none'],
+    ['tight hamstrings, heart rate high', 'none'],
+    ['I have a head cold', 'above_neck'],
+    ['caught a cold, runny nose', 'above_neck'],
+    ['sore throat and sneezing', 'above_neck'],
+    ['stuffy nose', 'above_neck'],
+    ['fever since Tuesday', 'systemic'],
+    ['body aches and chills', 'systemic'],
+    ['stomach bug, diarrhoea', 'systemic'],
+    ['chest cold with a chesty cough', 'systemic'],
+    ['runny nose and a fever', 'systemic'],
+    ['chest pain with a cold', 'cardiac'],
+    ['palpitations', 'cardiac'],
+    ['fainted after the run', 'cardiac'],
+    ['disproportionate breathlessness on easy runs', 'cardiac'],
+    ['breathless walking up the stairs', 'cardiac'],
+  ] as const)('%s -> %s', (text, kind) => {
+    expect(classifyIllness(text)).toBe(kind);
+  });
+
+  it('cardiac is exactly a STOP red flag', () => {
+    for (const text of ['breathless at rest', 'unexplained breathlessness']) {
+      expect(stopFor(text)).toBe(true);
+    }
+    expect(stopFor('breathless after the 400s')).toBe(false);
   });
 });

@@ -91,6 +91,29 @@ export interface ReplanOptions {
    * CTL ramp cap over the real history.
    */
   athleteContext?: Pick<PlanGuardrailContext, 'seedCtl' | 'seedAtl' | 'experienceLevel'>;
+  /**
+   * PLAN-033: a break the athlete is returning from (`detectGap` in
+   * `disruptions.ts`). `vdotFactor` (DRF4 Table 9.1) multiplies `currentVdot`
+   * before the rest is rebuilt; pass 1 when the resolver already applied it.
+   */
+  gap?: ReplanGap;
+}
+
+/** A training break a re-plan starts from (PLAN-033). */
+export interface ReplanGap {
+  /** Whole days without training. */
+  days: number;
+  /** DRF4 ch. 9, Table 9.1 multiplier on the current VDOT (`detrainingFactor`), 0-1. */
+  vdotFactor: number;
+}
+
+/** The current VDOT after a break's Table 9.1 factor (PLAN-033); unchanged without one. */
+function gapVdot(
+  v: Pick<VdotResolution, 'vdot' | 'source'> | null,
+  gap: ReplanGap | undefined,
+): Pick<VdotResolution, 'vdot' | 'source'> | null {
+  if (!v || v.vdot === null || !gap || !(gap.vdotFactor > 0) || gap.vdotFactor >= 1) return v;
+  return { ...v, vdot: Number((v.vdot * gap.vdotFactor).toFixed(1)) };
 }
 
 export interface ReplanResult {
@@ -304,7 +327,7 @@ function attemptReplan(
     profile: opts.profile,
     runs: opts.runs,
     asOf,
-    currentVdot: opts.currentVdot ?? null,
+    currentVdot: gapVdot(opts.currentVdot ?? null, opts.gap),
     trainingVdot: opts.trainingVdot ?? null,
   });
   // A build block is at least BUILD_MIN_WEEKS long; a shorter remainder takes

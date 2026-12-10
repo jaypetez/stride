@@ -94,6 +94,25 @@ describe('nextCommand', () => {
     expect(out.fitness).toBeDefined();
   });
 
+  it('PLAN-033: low readiness shows the deferred plan session with its reason', async () => {
+    await nextCommand({ demo: true, json: true });
+    expect(lastJson().planToday.deferred).toBeNull();
+    await nextCommand({ demo: true, json: true, rhr: '70' });
+    const out = lastJson().planToday;
+    expect(out.planned[0].type).not.toBe('easy');
+    expect(out.today[0].type).toBe('easy');
+    expect(out.deferred).toMatchObject({ from: '2026-07-09', to: '2026-07-10', count: 1 });
+    expect(out.reasons.some((r: string) => /Low readiness on 2026-07-09/.test(r))).toBe(true);
+    expect(out.plan).toBeUndefined();
+  });
+
+  it('PLAN-033: prints the deferred session in text mode', async () => {
+    await nextCommand({ demo: true, rhr: '70' });
+    const text = logSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('\n');
+    expect(text).toMatch(/Today's plan/);
+    expect(text).toMatch(/Deferred: .* moves to 2026-07-10/);
+  });
+
   it('surfaces a STOP flag and the disclaimer for a --note red flag', async () => {
     await nextCommand({ demo: true, json: true, note: 'chest pain during my run' });
     const out = lastJson();

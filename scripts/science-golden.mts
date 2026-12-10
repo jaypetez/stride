@@ -29,9 +29,19 @@ import {
 import {
   buildDanielsPlan,
   type DanielsPlanParams,
+  danielsWeekTotals,
   structuredSessionTss,
   weekEmphasis,
 } from '../packages/core/src/coach/daniels-plan.ts';
+import {
+  adaptForGap,
+  adaptForIllness,
+  applyReadinessToPlan,
+  detectGap,
+  effectiveWeekLoads,
+  gapBand,
+  gapReturnDays,
+} from '../packages/core/src/coach/disruptions.ts';
 import {
   repairPlan,
   validateNextWorkout,
@@ -98,6 +108,7 @@ import {
 } from '../packages/core/src/coach/planner.ts';
 import {
   classifierWarnings,
+  classifyIllness,
   DISCLAIMER,
   detectRedFlags,
   PARQ_QUESTIONS,
@@ -6387,6 +6398,277 @@ function danielsPlanFile(now: string): GoldenFile {
 // PLAN-026: the builder inputs every plan surface derives from history
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Disruptions (PLAN-033): breaks, illness and readiness
+// ---------------------------------------------------------------------------
+
+const D_START = '2026-03-02';
+/** One 7-letter string per week (R rest, E easy 45, Q threshold 50, L long 90, X race 40 min). */
+function disruptionHandPlan(spec: string[], phases: PlanPhase[] = []): TrainingPlan {
+  const make: Record<string, (date: string) => WorkoutSuggestion> = {
+    R: (date) => makeSession('rest', 0, 3.8, { date }),
+    E: (date) => makeSession('easy', 45, 3.8, { date }),
+    Q: (date) => makeSession('threshold', 50, 3.8, { date }),
+    L: (date) => makeSession('long', 90, 3.8, { date }),
+    X: (date) => makeSession('race', 40, 3.8, { date }),
+  };
+  const end = addDays(D_START, spec.length * 7 - 1);
+  return {
+    id: 'hand',
+    createdAt: `${D_START}T00:00:00Z`,
+    goal: { distance: '10k', name: '10k', date: end },
+    startDate: D_START,
+    endDate: end,
+    weeks: spec.map((w, wi) =>
+      danielsWeekTotals({
+        weekNumber: wi + 1,
+        phase: phases[wi] ?? 'build',
+        focus: 'test',
+        days: [...w].map((c, di) => {
+          const date = addDays(D_START, wi * 7 + di);
+          return {
+            day: di + 1,
+            date,
+            sessions: [(make[c] as (d: string) => WorkoutSuggestion)(date)],
+          };
+        }),
+      }),
+    ),
+  };
+}
+
+/** Six weeks of 5 runs a week before D_START, then every plan session before `asOf - missed` run as planned. */
+function disruptionLived(plan: TrainingPlan, km: number, asOf: string, missed: number) {
+  const runs: Array<{ date: string; distanceM: number; sportType: string }> = [];
+  for (let k = 1; k <= 42; k++) {
+    const dow = k % 7;
+    if (dow === 0 || dow === 3) continue;
+    runs.push({
+      date: addDays(D_START, -k),
+      distanceM: (dow === 1 ? km * 0.3 : (km * 0.7) / 4) * 1000,
+      sportType: 'run',
+    });
+  }
+  const entries: PlanProgress['entries'] = [];
+  const cut = addDays(asOf, -missed);
+  for (const s of planSessions(plan)) {
+    if (s.date >= asOf) continue;
+    const planned = s.session.targetDistanceM ?? 0;
+    const base = { key: s.key, date: s.date, index: s.index };
+    if (s.date >= cut || planned <= 0) {
+      entries.push({ ...base, status: 'missed', source: 'matcher' });
+      continue;
+    }
+    runs.push({ date: s.date, distanceM: planned, sportType: 'run' });
+    entries.push({
+      ...base,
+      status: 'completed',
+      actualDistanceM: planned,
+      activityId: `a-${s.key}`,
+      source: 'matcher',
+    });
+  }
+  const dailyLoads = runs.map((r) => ({ date: r.date, durationSec: 3600 }));
+  const progress: PlanProgress = { planId: plan.id, updatedAt: asOf, entries, overrides: [] };
+  return { runs, dailyLoads, progress };
+}
+
+/** The compact, portable view of a disruption result: what changed and why, and the week loads. */
+function disruptionSummary(
+  r: { reasons: string[]; changes: unknown[]; changed: boolean; halted: boolean; flags: string[] },
+  plan: TrainingPlan | null,
+  progress: PlanProgress,
+  asOf: string,
+) {
+  return {
+    reasons: r.reasons,
+    changes: r.changes,
+    changed: r.changed,
+    halted: r.halted,
+    flags: r.flags,
+    revision: plan?.revision ?? null,
+    phases: plan?.weeks.map((w) => w.phase) ?? null,
+    weekLoads: plan
+      ? effectiveWeekLoads(plan, progress, asOf).map((l) => ({
+          weekNumber: l.weekNumber,
+          km: Number(l.km.toFixed(3)),
+          tss: Number(l.tss.toFixed(2)),
+          quality: l.quality,
+        }))
+      : null,
+  };
+}
+
+function disruptionsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  for (const days of [0, 1, 2, 3, 6, 7, 13, 14, 27, 28, 60]) {
+    run(cases, `${days} days`, 'gapBand', { days }, (i) => gapBand(i.days));
+  }
+  for (const days of [1, 6, 7, 10, 28, 29, 56, 57]) {
+    run(cases, `${days} days`, 'gapReturnDays', { days }, (i) => gapReturnDays(i.days));
+  }
+  for (const text of [
+    '',
+    'legs felt great',
+    'I have a head cold and a runny nose',
+    'sore throat, sneezing',
+    'fever and body aches',
+    'stomach bug, vomiting',
+    'chest congestion and a chesty cough',
+    'had a cold, now chest pain',
+    'palpitations on the run',
+    'disproportionate breathlessness on easy runs',
+    'ran in the cold this morning',
+  ]) {
+    run(cases, text || '(empty)', 'classifyIllness', { text }, (i) => classifyIllness(i.text));
+  }
+
+  const HAND = ['RQEEERL', 'RQEEERL', 'RQEEERL', 'REEEERX'];
+  for (const [name, spec, asOf, missed] of [
+    ['planned rest only', HAND, '2026-03-10', 0],
+    ['2 days, Q missed', HAND, '2026-03-11', 2],
+    ['4 days', HAND, '2026-03-13', 4],
+  ] as const) {
+    run(cases, name, 'detectGap', { spec, asOf, missed }, (i) => {
+      const plan = disruptionHandPlan([...i.spec]);
+      const lived = disruptionLived(plan, 40, i.asOf, i.missed);
+      return detectGap(lived.progress, lived.dailyLoads, i.asOf);
+    });
+  }
+
+  // adaptForGap: every band. 1-6 days on the hand plan; 7+ on a 12-week Daniels 10k
+  // (buildAthletePlan from 50 km/week at VDOT 50, goal 40:00) re-planned through replan.
+  const gapCases: Array<[string, 'hand' | 'daniels', string, number]> = [
+    ['carry on: the missed Q moves 48 h on', 'hand', '2026-03-11', 2],
+    ['resume at 80%', 'hand', '2026-03-13', 4],
+    ['9 days: short return', 'daniels', '2026-04-15', 9],
+    ['20 days: long return, goal downgrade', 'daniels', '2026-04-15', 20],
+    ['30 days: regenerate, move the race', 'daniels', '2026-04-15', 30],
+  ];
+  for (const [name, kind, asOf, missed] of gapCases) {
+    run(cases, name, 'adaptForGap', { kind, asOf, missed }, (i) => {
+      const plan =
+        i.kind === 'hand'
+          ? disruptionHandPlan(HAND)
+          : buildAthletePlan(
+              danielsPlanInputs({
+                profile: profile({}),
+                runs: disruptionLived(disruptionHandPlan(HAND), 50, D_START, 0).runs,
+                asOf: addDays(D_START, -1),
+                currentVdot: { vdot: 50, source: 'race' },
+              }),
+              {
+                goal: {
+                  distance: '10k',
+                  name: '10k',
+                  goalTimeSec: 2400,
+                  date: addDays(D_START, 83),
+                },
+                startDate: D_START,
+                weeks: 12,
+                asOf: D_START,
+                planId: 'p',
+              },
+            ).result.plan;
+      const lived = disruptionLived(plan, i.kind === 'hand' ? 40 : 50, i.asOf, i.missed);
+      const gap = detectGap(lived.progress, lived.dailyLoads, i.asOf);
+      const r = adaptForGap(plan, lived.progress, gap, {
+        asOf: i.asOf,
+        profile: profile({}),
+        runs: lived.runs,
+        currentVdot: { vdot: 50, source: 'race' },
+      });
+      return {
+        gap,
+        vdot: r.vdot,
+        predictionWidenPct: r.predictionWidenPct,
+        suggestedGoalSec: r.suggestedGoalSec ?? null,
+        moveRace: r.moveRace ?? null,
+        returnPhases: r.returnPlan?.phases ?? null,
+        ...disruptionSummary(r, r.plan, lived.progress, i.asOf),
+      };
+    });
+  }
+
+  for (const [name, input] of [
+    ['head cold, symptom-free 03-12', { note: 'head cold', symptomFreeSince: '2026-03-12' }],
+    ['head cold, still ill', { note: 'runny nose' }],
+    [
+      'fever 4 days, symptom-free 03-11',
+      { note: 'fever', sickSince: '2026-03-07', symptomFreeSince: '2026-03-11' },
+    ],
+    ['stomach bug, still ill', { note: 'stomach bug' }],
+    ['chest pain: halt', { note: 'had a cold, now chest pain' }],
+    ['no illness', { note: 'legs felt great' }],
+  ] as const) {
+    run(cases, name, 'adaptForIllness', { asOf: '2026-03-10', ...input }, (i) => {
+      const plan = disruptionHandPlan(HAND);
+      const lived = disruptionLived(plan, 40, i.asOf, 0);
+      const r = adaptForIllness(plan, lived.progress, i);
+      return {
+        kind: r.kind,
+        qualityFrom: r.qualityFrom,
+        ...disruptionSummary(r, r.plan, lived.progress, i.asOf),
+      };
+    });
+  }
+
+  const RQ = ['REQEERL', 'REQEERL', 'REQEERL', 'REEEERX'];
+  const low = { level: 'low', score: 40 } as const;
+  for (const [name, asOf, missed, lowDays, phases] of [
+    ['low today: defer 1 day', '2026-03-11', 0, ['2026-03-11'], []],
+    ['missed low Q: replayed 48 h on', '2026-03-12', 1, ['2026-03-11', '2026-03-12'], []],
+    ['third low day: deload', '2026-03-13', 2, ['2026-03-11', '2026-03-12', '2026-03-13'], []],
+    [
+      '5 low days of 7: deload',
+      '2026-03-16',
+      0,
+      ['2026-03-16', '2026-03-15', '2026-03-14', '2026-03-12', '2026-03-10'],
+      [],
+    ],
+    ['taper: suspended', '2026-03-11', 0, ['2026-03-11'], ['build', 'taper']],
+  ] as const) {
+    run(cases, name, 'applyReadinessToPlan', { asOf, missed, lowDays, phases }, (i) => {
+      const plan = disruptionHandPlan(i.phases.length ? ['REQEERL', 'REQEERX'] : RQ, [
+        ...i.phases,
+      ] as PlanPhase[]);
+      const lived = disruptionLived(plan, 40, i.asOf, i.missed);
+      const readinessMap = Object.fromEntries(i.lowDays.map((d) => [d, low]));
+      const r = applyReadinessToPlan(plan, lived.progress, {
+        asOf: i.asOf,
+        readiness: readinessMap,
+      });
+      return {
+        deferred: r.deferred,
+        deload: r.deload,
+        ...disruptionSummary(r, r.plan, lived.progress, i.asOf),
+      };
+    });
+  }
+
+  const SRC = 'packages/core/src/coach/disruptions.ts';
+  return {
+    file: 'disruptions.json',
+    description:
+      'Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce, never add load (not ported to Kotlin yet).',
+    functions: {
+      gapBand: SRC,
+      gapReturnDays: SRC,
+      classifyIllness: 'packages/core/src/coach/safety.ts',
+      detectGap: SRC,
+      adaptForGap: SRC,
+      adaptForIllness: SRC,
+      applyReadinessToPlan: SRC,
+    },
+    notes: [
+      'Plans: "hand" plans start 2026-03-02 (Monday), one 7-letter week each (R rest, E easy 45 min, Q threshold 50 min, L long 90 min, X race 40 min; makeSession at threshold 3.8 m/s); the "daniels" plan is buildAthletePlan for a 12-week 10k (goal 40:00) from 50 km/week of history at VDOT 50.',
+      'Lived: every plan session before asOf - missed is run as planned (a completed progress entry and a run); the rest before asOf are missed. Daily loads have 3600 s on each run day.',
+      "Outputs record the reasons, the per-day changes, the plan revision, week phases and each week's effective load (past days as run): the never-add-load property is that no week exceeds the original plan's km, TSS or quality count.",
+    ],
+    cases,
+  };
+}
+
 function planInputsFile(now: string): GoldenFile {
   const cases: GoldenCase[] = [];
   const asOf = '2027-01-03';
@@ -6744,6 +7026,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     danielsPlanFile(now),
     planInputsFile(now),
     checkpointsFile(),
+    disruptionsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

@@ -1,0 +1,1797 @@
+/**
+ * Missed days, illness, breaks and low readiness (PLAN-033): defer or reduce
+ * the plan, never add load.
+ *
+ * - {@link detectGap} finds the break the athlete is returning from (days with
+ *   no training that held a missed session), and its band.
+ * - {@link adaptForGap} carries on (1-2 days), resumes at 80% (3-6 days), or
+ *   re-plans through `replan` (PLAN-031) with the DRF4 Table 9.1 VDOT factor
+ *   and the Table 9.2 return loads (7+ days).
+ * - {@link adaptForIllness} applies the "neck check" after the safety layer:
+ *   a cardiac red flag halts with no plan.
+ * - {@link applyReadinessToPlan} swaps a quality session for easy running on a
+ *   low-readiness day and defers it 1-2 days when spacing allows; never in the
+ *   taper, never an upgrade.
+ *
+ * Every function returns the adapted plan with its `reasons` and the per-day
+ * `changes`. Days before `asOf`, and days with a session the athlete ran, are
+ * history and are never changed. Missed load is never added back: no week
+ * holds more distance, load (TSS) or quality sessions than the plan it
+ * replaces planned for it, counting past days as actually run
+ * ({@link effectiveWeekLoads}). Pure and deterministic.
+ */
+import type {
+  DailyLoad,
+  GuardrailViolation,
+  PlanDay,
+  PlanProgress,
+  PlanProgressEntry,
+  PlanValidation,
+  PlanWeek,
+  Readiness,
+  TrainingPlan,
+  WorkoutSuggestion,
+} from '@stride/schemas';
+import { detrainingFactor, returnToRunPlan } from '../science/daniels-adjust';
+import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { predictRaceTimeSec } from '../science/vdot';
+import type { VdotResolution } from '../science/vdot-resolver';
+import {
+  type CheckpointEvaluation,
+  type CheckpointFlag,
+  type CheckpointResolution,
+  checkpointVdot,
+  evaluateCheckpoint,
+} from './checkpoints';
+import { danielsWeekTotals } from './daniels-plan';
+import {
+  LONG_RUN_MAX_FRACTION,
+  MAX_WEEKLY_RAMP,
+  type PlanGuardrailContext,
+  repairPlan,
+  validatePlan,
+} from './guardrail';
+import { CAP_RULES, danielsVolumeCaps, LOAD_RULES, singleRunSpikes } from './guardrail-daniels';
+import { plannedIntensityLevel, sessionKey, TYPE_LEVEL } from './matching';
+import type { PlanHistoryRun } from './plan-inputs';
+import {
+  carryPaceAnchors,
+  makeSession,
+  resolveRaceDistanceM,
+  thresholdFromSession,
+} from './planner';
+import { planDayDate, REPLAN_REASON_MAX, ReplanError, type ReplanOptions, replan } from './replan';
+import { classifyIllness, detectRedFlags, type IllnessKind } from './safety';
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+/**
+ * Engineering default: a break of up to this many days is "carry on" (no
+ * make-up volume; one missed Q may be rescheduled). Bands anchored on Feely et
+ * al. 2023 (Front Sports Act Living 4:1096124, n = 509,979 marathons) and
+ * DRF4 ch. 9, Tables 9.1/9.2 (PLAN-002).
+ */
+export const GAP_CARRY_ON_MAX_DAYS = 2;
+/** Engineering default (Feely et al. 2023; DRF4 ch. 9): up to this many days, resume at {@link GAP_RESUME_FRACTION}. */
+export const GAP_RESUME_MAX_DAYS = 6;
+/** Engineering default (Feely et al. 2023: 7-13-day disruptions cost about 4.25%): the short return band's last day. */
+export const GAP_SHORT_RETURN_MAX_DAYS = 13;
+/** Engineering default (Feely et al. 2023; DRF4 Table 9.2 halves to 28 days): the long return band's last day. */
+export const GAP_LONG_RETURN_MAX_DAYS = 27;
+/** Engineering default (Feely et al. 2023): after 3-6 days off, the return week runs at about 80% of the plan. */
+export const GAP_RESUME_FRACTION = 0.8;
+/** Engineering default (Feely et al. 2023): after 3-6 days off, the first days back are E only. */
+export const GAP_RESUME_EASY_DAYS = 2;
+/** Engineering default (Feely et al. 2023: about 4.25% for 7-13 days, rounded down): widen the race prediction by this many percent after 7+ days off. */
+export const GAP_PREDICTION_WIDEN_PCT = 4;
+/** Engineering default: after 28+ days off, recommend moving a race fewer than this many weeks away. */
+export const GAP_MOVE_RACE_WEEKS = 8;
+/** DRF4 ch. 9, Table 9.2: the longest break that returns in thirds (8 weeks); breaks are looked for this far back. */
+export const GAP_LOOKBACK_DAYS = 56;
+/** Engineering default (Daniels' 48 h between quality days, DRF4 ch. 10): a rescheduled Q keeps this many days from any other Q. */
+export const Q_SPACING_DAYS = 2;
+/** Engineering default: a session cut below this many minutes becomes rest rather than a token run. */
+export const DISRUPTION_MIN_SESSION_MIN = 10;
+/** Engineering default: targeted fix passes over an adapted plan (each only shrinks or eases a session). */
+export const DISRUPTION_FIT_PASSES = 24;
+/** Engineering default: a loading week made at least this much lighter (TSS) by a disruption becomes a recovery week. */
+export const DISRUPTION_RECOVERY_WEEK_CUT = 0.1;
+/** Engineering default: validate-and-repair passes over an adapted plan. */
+export const DISRUPTION_REPAIR_PASSES = 4;
+
+/** Clinical rule of thumb (the "neck check"; engineering default): a head cold runs E only, at most this many minutes. */
+export const ILLNESS_ABOVE_NECK_MAX_MIN = 45;
+/** Clinical rule of thumb (engineering default): a head cold keeps E only until symptom-free for this many days (24 h). */
+export const ILLNESS_ABOVE_NECK_CLEAR_DAYS = 1;
+/** Clinical rule of thumb (engineering default: the cautious end of 24-48 h): no running until symptom-free this many days. */
+export const ILLNESS_SYSTEMIC_CLEAR_DAYS = 2;
+/** Clinical rule of thumb (engineering default): at least this many easy days after a systemic illness before any quality. */
+export const ILLNESS_MIN_EASY_DAYS = 2;
+/** Engineering default: without a symptom-free date, the illness rules cover this many days from today; check in again. */
+export const ILLNESS_RECHECK_DAYS = 2;
+
+/** Engineering default (Vesterinen et al. 2016, Med Sci Sports Exerc 48:1347-54): one session is deferred at most this many times. */
+export const READINESS_MAX_DEFERRALS = 2;
+/** Engineering default (Vesterinen et al. 2016): a deferred session moves at most this many days forward. */
+export const READINESS_DEFER_MAX_DAYS = 2;
+/** Engineering default: this many low-readiness days in {@link READINESS_WINDOW_DAYS} turn the week into a deload. */
+export const READINESS_OUT_OF_BAND_DAYS = 5;
+/** Engineering default: the window {@link READINESS_OUT_OF_BAND_DAYS} counts over. */
+export const READINESS_WINDOW_DAYS = 7;
+/** Engineering default (cf. the planner's recovery-week factor): a readiness deload keeps this share of each remaining session. */
+export const READINESS_DELOAD_FACTOR = 0.7;
+/** Engineering default (as `enforceNextWorkoutReadiness`): a low-readiness swap is E of at most this many minutes. */
+export const READINESS_EASY_MAX_MIN = 40;
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/** What changed on one day, for the UI and the coach. */
+export interface DisruptionChange {
+  date: string;
+  /** The day as planned, in short words (e.g. "Threshold session (60 min), 12.0 km"). */
+  before: string;
+  /** The day now. */
+  after: string;
+  reason: string;
+}
+
+/** The result every disruption function returns. */
+export interface DisruptionResult {
+  /** The adapted plan; null only when the safety layer halted (no plan). */
+  plan: TrainingPlan | null;
+  /** Why, in plain sentences, most important first. */
+  reasons: string[];
+  /** Per-day changes from `asOf` on. */
+  changes: DisruptionChange[];
+  /** True when the plan differs from the one given. */
+  changed: boolean;
+  /** True when a safety STOP halted coaching. */
+  halted: boolean;
+  /** Safety messages (the STOP referral when halted). */
+  flags: string[];
+  /** The adapted plan's guardrail result (null when halted). */
+  validation: PlanValidation | null;
+}
+
+/** A break's band (PLAN-033). */
+export type GapBand =
+  | 'none'
+  | 'carry_on'
+  | 'resume'
+  | 'return_short'
+  | 'return_long'
+  | 'regenerate';
+
+/** The break the athlete is returning from. */
+export interface TrainingGap {
+  /** Whole days with no training (0 = none). */
+  days: number;
+  band: GapBand;
+  /** First and last day of the break (YYYY-MM-DD), null without one. */
+  firstDay: string | null;
+  lastDay: string | null;
+  /** The break runs up to yesterday and there is no training today. */
+  ongoing: boolean;
+  /** Keys of the planned sessions missed (or skipped) in the break. */
+  missedKeys: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+
+const RAN: ReadonlySet<PlanProgressEntry['status']> = new Set(['completed', 'partial']);
+const MISSED: ReadonlySet<PlanProgressEntry['status']> = new Set(['missed', 'skipped']);
+
+/** Entries of sessions the athlete ran, by key (only for this plan's progress). */
+function ranEntries(plan: TrainingPlan, progress: PlanProgress | null) {
+  const out = new Map<string, PlanProgressEntry>();
+  if (!progress || progress.planId !== plan.id) return out;
+  for (const e of progress.entries) if (RAN.has(e.status)) out.set(e.key, e);
+  return out;
+}
+
+function sortedWeeks(plan: TrainingPlan): PlanWeek[] {
+  return [...plan.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
+}
+
+/** A running session that is not the race (the only sessions a disruption changes). */
+function isRun(s: WorkoutSuggestion): boolean {
+  return s.type !== 'rest' && s.type !== 'race' && s.type !== 'cross_training';
+}
+
+/** A planned Z2/Z3 session (M/T/I/R work), never the race. */
+export function isQualitySession(s: WorkoutSuggestion): boolean {
+  return isRun(s) && plannedIntensityLevel(s) >= 1;
+}
+
+function minutesOf(s: WorkoutSuggestion): number {
+  if (s.targetDurationSec !== undefined) return s.targetDurationSec / 60;
+  if (s.targetDistanceM && s.targetPaceSecPerKm) {
+    return ((s.targetDistanceM / 1000) * s.targetPaceSecPerKm) / 60;
+  }
+  return 0;
+}
+
+const ratio = (cap: number | undefined, value: number | undefined): number =>
+  cap === undefined || value === undefined || value <= 0 ? 1 : cap / value;
+
+/**
+ * A `type` session of about `minutes`, paced from `prev`'s anchor, never more
+ * distance, load or time than `fraction` of `prev`. Below
+ * {@link DISRUPTION_MIN_SESSION_MIN} it is rest.
+ */
+function boundedSession(
+  prev: WorkoutSuggestion,
+  type: WorkoutSuggestion['type'],
+  minutes: number,
+  fraction: number,
+  rationale: string,
+): WorkoutSuggestion {
+  const threshold = thresholdFromSession(prev);
+  const date = prev.date;
+  const make = (m: number) =>
+    m < DISRUPTION_MIN_SESSION_MIN
+      ? makeSession('rest', 0, threshold, { date, rationale })
+      : carryPaceAnchors(prev, makeSession(type, m, threshold, { date, rationale }));
+  const maxDist = prev.targetDistanceM !== undefined ? prev.targetDistanceM * fraction : undefined;
+  const maxTss = prev.targetTss !== undefined ? prev.targetTss * fraction : undefined;
+  const maxSec =
+    prev.targetDurationSec !== undefined ? prev.targetDurationSec * fraction : undefined;
+  let m = Math.min(minutes, maxSec !== undefined ? maxSec / 60 : minutes);
+  let s = make(m);
+  for (let i = 0; i < 6 && s.type !== 'rest'; i++) {
+    const r = Math.min(
+      1,
+      ratio(maxDist, s.targetDistanceM),
+      ratio(maxTss, s.targetTss),
+      ratio(maxSec, s.targetDurationSec),
+    );
+    if (r >= 1) return s;
+    m = m * r - 0.05;
+    s = make(m);
+  }
+  return s;
+}
+
+/** E running instead of `s`, at most `maxMin` minutes and `fraction` of its load. */
+function easyInstead(
+  s: WorkoutSuggestion,
+  rationale: string,
+  maxMin = Number.POSITIVE_INFINITY,
+  fraction = 1,
+): WorkoutSuggestion {
+  if (!isRun(s)) return s;
+  return boundedSession(s, 'easy', Math.min(minutesOf(s), maxMin) * fraction, fraction, rationale);
+}
+
+/** `s` at `fraction` of its duration and load (structure dropped); unchanged at 1. */
+function scaledSession(
+  s: WorkoutSuggestion,
+  fraction: number,
+  rationale: string,
+): WorkoutSuggestion {
+  if (!isRun(s) || fraction >= 1) return s;
+  // The rebuilt session has no steps, so its type alone sets its intensity: a
+  // session easy by its steps (e.g. E with strides) stays easy.
+  const type = isQualitySession(s) || TYPE_LEVEL[s.type] === 0 ? s.type : 'easy';
+  return boundedSession(s, type, minutesOf(s) * fraction, fraction, rationale);
+}
+
+function restInstead(s: WorkoutSuggestion, rationale: string): WorkoutSuggestion {
+  if (!isRun(s)) return s;
+  return makeSession('rest', 0, thresholdFromSession(s), { date: s.date, rationale });
+}
+
+/** Short words for a day's sessions, e.g. "Threshold session (60 min), 12.0 km". */
+export function describeDay(day: PlanDay | undefined): string {
+  if (!day || day.sessions.length === 0) return 'Rest';
+  return day.sessions
+    .map((s) => {
+      if (s.type === 'rest') return 'Rest';
+      const km = s.targetDistanceM ? `, ${(s.targetDistanceM / 1000).toFixed(1)} km` : '';
+      return `${s.title}${km}`;
+    })
+    .join(' + ');
+}
+
+/** The plan's days by date. */
+function daysByDate(plan: TrainingPlan): Map<string, { week: PlanWeek; day: PlanDay }> {
+  const out = new Map<string, { week: PlanWeek; day: PlanDay }>();
+  for (const week of plan.weeks) {
+    for (const day of week.days) out.set(planDayDate(plan, week, day), { week, day });
+  }
+  return out;
+}
+
+/** True when a day may change: on or after `asOf` and holding no session the athlete ran. */
+function editable(
+  date: string,
+  day: PlanDay,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+): boolean {
+  return date >= asOf && !day.sessions.some((_, i) => ran.has(sessionKey(date, i)));
+}
+
+/** Per-date session edits, with the reason for each. */
+type Edits = Map<string, { sessions: WorkoutSuggestion[]; reason: string }>;
+
+/** Apply `edits` to editable days; recompute the totals of every changed week. */
+function applyEdits(
+  plan: TrainingPlan,
+  edits: Edits,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+  phaseOverride?: Map<number, PlanWeek['phase']>,
+): TrainingPlan {
+  return {
+    ...plan,
+    weeks: plan.weeks.map((week) => {
+      let changed = false;
+      const days = week.days.map((day) => {
+        const date = planDayDate(plan, week, day);
+        const e = edits.get(date);
+        if (!e || !editable(date, day, asOf, ran)) return day;
+        if (JSON.stringify(e.sessions) === JSON.stringify(day.sessions)) return day;
+        changed = true;
+        return { ...day, sessions: e.sessions };
+      });
+      const phase = phaseOverride?.get(week.weekNumber);
+      if (!changed && phase === undefined) return week;
+      const next = changed ? danielsWeekTotals({ ...week, days }) : week;
+      return phase !== undefined ? { ...next, phase } : next;
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Load accounting (the never-add-load property)
+// ---------------------------------------------------------------------------
+
+/** One week's load: distance, TSS and quality sessions (the race excluded). */
+export interface WeekLoad {
+  weekNumber: number;
+  km: number;
+  tss: number;
+  quality: number;
+}
+
+function sessionLoad(s: WorkoutSuggestion, f: number) {
+  if (!isRun(s)) return { km: 0, tss: 0, quality: 0 };
+  return {
+    km: ((s.targetDistanceM ?? 0) / 1000) * f,
+    tss: (s.targetTss ?? 0) * f,
+    quality: isQualitySession(s) ? 1 : 0,
+  };
+}
+
+/** Each week's load as planned (every day counted as planned). */
+export function plannedWeekLoads(plan: TrainingPlan): WeekLoad[] {
+  return sortedWeeks(plan).map((w) => {
+    const load = { weekNumber: w.weekNumber, km: 0, tss: 0, quality: 0 };
+    for (const d of w.days) {
+      for (const s of d.sessions) {
+        const l = sessionLoad(s, 1);
+        load.km += l.km;
+        load.tss += l.tss;
+        load.quality += l.quality;
+      }
+    }
+    return load;
+  });
+}
+
+/**
+ * Each week's load with past days as actually run: a session before `asOf`
+ * counts only when the athlete ran it, at most at its planned size (a partial
+ * run at its actual share); days from `asOf` on count as planned. A missed
+ * session is 0, so it can never be "made up" without showing here.
+ */
+export function effectiveWeekLoads(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+): WeekLoad[] {
+  const at = toDateKey(asOf);
+  const ran = ranEntries(plan, progress);
+  return sortedWeeks(plan).map((w) => {
+    const load = { weekNumber: w.weekNumber, km: 0, tss: 0, quality: 0 };
+    for (const d of w.days) {
+      const date = planDayDate(plan, w, d);
+      d.sessions.forEach((s, i) => {
+        let f = 1;
+        if (date < at || ran.has(sessionKey(date, i))) {
+          const e = ran.get(sessionKey(date, i));
+          if (!e) return;
+          const planned = s.targetDistanceM ?? 0;
+          f =
+            e.actualDistanceM !== undefined && planned > 0
+              ? Math.min(1, e.actualDistanceM / planned)
+              : 1;
+        }
+        const l = sessionLoad(s, f);
+        load.km += l.km;
+        load.tss += l.tss;
+        load.quality += l.quality;
+      });
+    }
+    return load;
+  });
+}
+
+/** Tolerance for rounding in the load comparison (km, TSS). */
+const LOAD_EPS = 0.01;
+
+/**
+ * Scale (and, past the planned quality count, ease) the editable days of any
+ * week whose effective load is above `baseline`'s plan for it, so no week
+ * ends up with more distance, TSS or quality than the plan it replaces.
+ */
+function capToBaseline(
+  baseline: TrainingPlan,
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+): TrainingPlan {
+  const ran = ranEntries(plan, progress);
+  const before = new Map(plannedWeekLoads(baseline).map((l) => [l.weekNumber, l]));
+  let out = plan;
+  for (let pass = 0; pass < 3; pass++) {
+    const after = effectiveWeekLoads(out, progress, asOf);
+    const edits: Edits = new Map();
+    for (const a of after) {
+      const b = before.get(a.weekNumber);
+      if (!b) continue;
+      const week = out.weeks.find((w) => w.weekNumber === a.weekNumber) as PlanWeek;
+      const free = week.days
+        .map((day) => ({ day, date: planDayDate(out, week, day) }))
+        .filter(({ day, date }) => editable(date, day, asOf, ran))
+        .sort((x, y) => y.date.localeCompare(x.date));
+      let extraQ = a.quality - b.quality;
+      const sessionsOf = new Map(free.map(({ day, date }) => [date, [...day.sessions]]));
+      for (const { date } of free) {
+        const ss = sessionsOf.get(date) as WorkoutSuggestion[];
+        for (let i = 0; i < ss.length && extraQ > 0; i++) {
+          if (!isQualitySession(ss[i] as WorkoutSuggestion)) continue;
+          ss[i] = easyInstead(
+            ss[i] as WorkoutSuggestion,
+            'Eased: the week keeps no more quality sessions than planned.',
+          );
+          extraQ--;
+        }
+      }
+      let freeKm = 0;
+      let freeTss = 0;
+      for (const ss of sessionsOf.values()) {
+        for (const s of ss) {
+          const l = sessionLoad(s, 1);
+          freeKm += l.km;
+          freeTss += l.tss;
+        }
+      }
+      const fixedKm = a.km - free.reduce((t, { day }) => t + dayKm(day), 0);
+      const fixedTss = a.tss - free.reduce((t, { day }) => t + dayTss(day), 0);
+      const f = Math.min(
+        1,
+        freeKm > 0 ? (b.km - fixedKm) / freeKm : 1,
+        freeTss > 0 ? (b.tss - fixedTss) / freeTss : 1,
+      );
+      const scale = f < 1 - 1e-9 ? Math.max(0, f * 0.995) : 1;
+      for (const [date, ss] of sessionsOf) {
+        const next = ss.map((s) =>
+          scale < 1
+            ? scaledSession(s, scale, 'Reduced: the week keeps no more load than planned.')
+            : s,
+        );
+        edits.set(date, { sessions: next, reason: 'capped to the planned week' });
+      }
+    }
+    const next = applyEdits(out, edits, asOf, ran);
+    if (next === out || JSON.stringify(next) === JSON.stringify(out)) break;
+    out = next;
+  }
+  return out;
+}
+
+function dayKm(day: PlanDay): number {
+  return day.sessions.reduce((t, s) => t + sessionLoad(s, 1).km, 0);
+}
+function dayTss(day: PlanDay): number {
+  return day.sessions.reduce((t, s) => t + sessionLoad(s, 1).tss, 0);
+}
+function dayQuality(day: PlanDay): number {
+  return day.sessions.reduce((t, s) => t + sessionLoad(s, 1).quality, 0);
+}
+
+/** True when `after` carries no more load than `before` in any week (the property). */
+export function neverAddsLoad(
+  before: TrainingPlan,
+  after: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+): boolean {
+  const b = new Map(plannedWeekLoads(before).map((l) => [l.weekNumber, l]));
+  return effectiveWeekLoads(after, progress, asOf).every((a) => {
+    const p = b.get(a.weekNumber);
+    if (!p) return false;
+    return a.km <= p.km + LOAD_EPS && a.tss <= p.tss + LOAD_EPS && a.quality <= p.quality;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Validation and repair (guardrails on the adapted plan)
+// ---------------------------------------------------------------------------
+
+/** Every real run before `asOf`, the spike rule's baseline. */
+function realRuns(runs: readonly PlanHistoryRun[] | undefined, asOf: string) {
+  const sports = new Set(['run', 'trail_run', 'treadmill_run']);
+  return (runs ?? [])
+    .filter((r) => r.distanceM > 0 && sports.has(r.sportType) && toDateKey(r.date) < asOf)
+    .map((r) => ({ date: toDateKey(r.date), distanceM: Math.round(r.distanceM) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.distanceM - b.distanceM);
+}
+
+/** Margin under a share cap a fitted session aims for, so rounding cannot tip it back over. */
+const FIT_MARGIN = 0.98;
+
+/**
+ * One round of targeted fixes for the errors an adaptation caused, each on an
+ * editable day and each only shrinking or easing a session:
+ * - a single-run spike: the run shrinks to its limit;
+ * - a long run over its share of a lighter week (Daniels or the 45% rule):
+ *   the longest run shrinks until it fits;
+ * - a Daniels session cap, or Q spacing: the session becomes E;
+ * - a ramp into a week after a lighter one: the week's editable runs scale
+ *   down to the ramp cap (so the return rebuilds gradually);
+ * - no rest day: the shortest editable run becomes rest.
+ */
+function fitPass(
+  plan: TrainingPlan,
+  errors: GuardrailViolation[],
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+  ctx: PlanGuardrailContext,
+): TrainingPlan {
+  const weeks = sortedWeeks(plan);
+  const edits: Edits = new Map();
+  const free = (week: PlanWeek) =>
+    week.days
+      .map((day) => ({ day, date: planDayDate(plan, week, day) }))
+      .filter(({ day, date }) => editable(date, day, asOf, ran));
+  const sessionsAt = (date: string, day: PlanDay) => edits.get(date)?.sessions ?? day.sessions;
+  const put = (date: string, sessions: WorkoutSuggestion[], reason: string) =>
+    edits.set(date, { sessions, reason });
+  const spikes = errors.some((e) => e.rule === LOAD_RULES.singleRunSpike)
+    ? singleRunSpikes(plan, ctx)
+    : [];
+
+  for (const e of errors) {
+    const week = weeks.find((w) => w.weekNumber === e.weekNumber);
+    if (!week) continue;
+    const at = /^Week \d+ day (\d)\b/.exec(e.message);
+    const target = at ? week.days.find((d) => d.day === Number(at[1])) : undefined;
+    const tDate = target ? planDayDate(plan, week, target) : undefined;
+    const tFree = target && tDate !== undefined && editable(tDate, target, asOf, ran);
+
+    if (e.rule === LOAD_RULES.singleRunSpike && target && tFree) {
+      const spike = spikes.find((s) => s.weekNumber === week.weekNumber && s.day === target.day);
+      if (!spike) continue;
+      const ss = sessionsAt(tDate as string, target);
+      put(
+        tDate as string,
+        ss.map((s) =>
+          isRun(s) && (s.targetDistanceM ?? 0) > spike.limitM
+            ? scaledSession(
+                s,
+                (spike.limitM / (s.targetDistanceM as number)) * FIT_MARGIN,
+                'Shortened: within +10% of your longest run in the last 30 days.',
+              )
+            : s,
+        ),
+        'single-run spike',
+      );
+    } else if (e.rule === CAP_RULES.longCap && target && tFree) {
+      const weekM = week.days.reduce((t, d) => t + dayKm(d) * 1000, 0);
+      const ss = sessionsAt(tDate as string, target);
+      put(
+        tDate as string,
+        ss.map((s) => {
+          if (s.type !== 'long') return s;
+          const d = s.targetDistanceM ?? 0;
+          // L' <= p * (W - L + L'), p the cap share of the lighter week.
+          const p = danielsVolumeCaps(weekM).longM / Math.max(1, weekM);
+          const fit = ((p * (weekM - d)) / (1 - p)) * FIT_MARGIN;
+          return d > 0 && fit < d
+            ? scaledSession(s, fit / d, "Shortened: the long run's share of a lighter week.")
+            : s;
+        }),
+        'long-run share',
+      );
+    } else if (e.rule === 'long_run_cap') {
+      const days = free(week);
+      let longest: { date: string; day: PlanDay; i: number; sec: number } | undefined;
+      for (const { day, date } of days) {
+        sessionsAt(date, day).forEach((s, i) => {
+          const sec = isRun(s) ? (s.targetDurationSec ?? 0) : 0;
+          if (!longest || sec > longest.sec) longest = { date, day, i, sec };
+        });
+      }
+      if (!longest || longest.sec <= 0) continue;
+      const total = week.days.reduce(
+        (t, d) =>
+          t +
+          d.sessions
+            .filter((s) => s.type !== 'race')
+            .reduce((a, s) => a + (s.targetDurationSec ?? 0), 0),
+        0,
+      );
+      const fit =
+        ((LONG_RUN_MAX_FRACTION * (total - longest.sec)) / (1 - LONG_RUN_MAX_FRACTION)) *
+        FIT_MARGIN;
+      if (fit >= longest.sec) continue;
+      const pick = longest;
+      put(
+        pick.date,
+        sessionsAt(pick.date, pick.day).map((s, i) =>
+          i === pick.i
+            ? scaledSession(s, fit / pick.sec, "Shortened: the long run's share of a lighter week.")
+            : s,
+        ),
+        'long-run share',
+      );
+    } else if (e.rule === 'ramp') {
+      const idx = weeks.indexOf(week);
+      const prev = weeks
+        .slice(0, idx)
+        .reverse()
+        .find((w) => w.phase !== 'recovery' && w.phase !== 'taper');
+      if (!prev) continue;
+      const tss = (w: PlanWeek) => w.days.reduce((t, d) => t + dayTss(d), 0);
+      const days = free(week);
+      const freeTss = days.reduce((t, { day }) => t + dayTss(day), 0);
+      const fixed = tss(week) - freeTss;
+      const allowed = tss(prev) * MAX_WEEKLY_RAMP * FIT_MARGIN - fixed;
+      if (freeTss <= 0 || allowed >= freeTss) continue;
+      const f = Math.max(0, allowed / freeTss);
+      for (const { day, date } of days) {
+        put(
+          date,
+          sessionsAt(date, day).map((s) =>
+            scaledSession(s, f, 'Reduced: the return to full training ramps up gradually.'),
+          ),
+          'ramp',
+        );
+      }
+    } else if (e.rule === 'rest_minimum') {
+      const runs = free(week)
+        .filter(({ day }) => day.sessions.every((s) => s.type !== 'race'))
+        .sort((a, b) => dayKm(a.day) - dayKm(b.day));
+      const pick = runs[0];
+      if (!pick) continue;
+      put(
+        pick.date,
+        sessionsAt(pick.date, pick.day).map((s) => restInstead(s, 'Rest: at least one a week.')),
+        'rest day',
+      );
+    } else if (target && tFree && (e.rule.startsWith('daniels.') || e.rule.startsWith('load.'))) {
+      put(
+        tDate as string,
+        sessionsAt(tDate as string, target).map((s) =>
+          isQualitySession(s) || s.type === 'long'
+            ? easyInstead(s, 'Eased: within the guardrails of a lighter week.')
+            : s,
+        ),
+        'guardrail',
+      );
+    }
+  }
+  return applyEdits(plan, edits, asOf, ran);
+}
+
+/**
+ * A loading week the adaptation made at least {@link DISRUPTION_RECOVERY_WEEK_CUT}
+ * lighter becomes a `recovery` week (it is one: the athlete was off, ill or
+ * not ready), so the next week's ramp is measured from the last full week
+ * rather than from the lighter one. Taper weeks are left alone.
+ */
+function markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): TrainingPlan {
+  const tss = (w: PlanWeek) => w.days.reduce((t, d) => t + dayTss(d), 0);
+  const before = new Map(baseline.weeks.map((w) => [w.weekNumber, tss(w)]));
+  return {
+    ...plan,
+    weeks: plan.weeks.map((w) => {
+      const b = before.get(w.weekNumber) ?? 0;
+      if (w.phase === 'recovery' || w.phase === 'taper' || b <= 0) return w;
+      return tss(w) < b * (1 - DISRUPTION_RECOVERY_WEEK_CUT) ? { ...w, phase: 'recovery' } : w;
+    }),
+  };
+}
+
+/**
+ * Validate the adapted plan and repair what the adaptation caused. Repairs
+ * only touch editable days and are only taken when they do not add load to
+ * the day. A finding only about history (a week with no editable day, a
+ * session finding on a kept day, a long-run share whose longest run is kept)
+ * or one the plan already had is reported as a warning: no adaptation can
+ * change it.
+ */
+function finalize(
+  baseline: TrainingPlan,
+  adapted: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+): { plan: TrainingPlan; validation: PlanValidation } {
+  const ran = ranEntries(adapted, progress);
+  let plan = markLighterWeeks(baseline, capToBaseline(baseline, adapted, progress, asOf));
+  const already = new Set(
+    validatePlan(baseline, ctx)
+      .violations.filter((v) => v.severity === 'error')
+      .map((v) => `${v.rule}|${v.weekNumber ?? ''}`),
+  );
+  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean => {
+    if (already.has(`${v.rule}|${v.weekNumber ?? ''}`)) return true;
+    if (v.weekNumber === undefined) return false;
+    const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
+    if (!week) return false;
+    const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
+    if (week.days.every(kept)) return true;
+    const at = /^Week \d+ day (\d)\b/.exec(v.message);
+    if (at) {
+      const day = week.days.find((d) => d.day === Number(at[1]));
+      return day !== undefined && kept(day);
+    }
+    if (v.rule === 'long_run_cap') {
+      let longest: { sec: number; day: PlanDay } | undefined;
+      for (const d of week.days) {
+        for (const s of d.sessions) {
+          const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
+          if (!longest || sec > longest.sec) longest = { sec, day: d };
+        }
+      }
+      return longest !== undefined && kept(longest.day);
+    }
+    return false;
+  };
+  const actionable = (p: TrainingPlan) =>
+    validatePlan(p, ctx).violations.filter((v) => v.severity === 'error' && !onHistory(p, v));
+
+  // Targeted fixes first: each only shrinks or eases one editable session.
+  for (let pass = 0; pass < DISRUPTION_FIT_PASSES; pass++) {
+    const errors = actionable(plan);
+    if (errors.length === 0) break;
+    const next = fitPass(plan, errors, asOf, ran, ctx);
+    if (JSON.stringify(next) === JSON.stringify(plan)) break;
+    plan = next;
+  }
+  for (let pass = 0; pass < DISRUPTION_REPAIR_PASSES; pass++) {
+    if (actionable(plan).length === 0) break;
+    const repaired = repairPlan(plan, ctx).plan;
+    const fixed = new Map<string, PlanDay>();
+    for (const w of repaired.weeks) {
+      for (const d of w.days) fixed.set(planDayDate(repaired, w, d), d);
+    }
+    const edits: Edits = new Map();
+    for (const w of plan.weeks) {
+      for (const d of w.days) {
+        const date = planDayDate(plan, w, d);
+        const r = fixed.get(date);
+        if (!r || !editable(date, d, asOf, ran)) continue;
+        if (
+          dayKm(r) <= dayKm(d) + 1e-9 &&
+          dayTss(r) <= dayTss(d) + 1e-9 &&
+          dayQuality(r) <= dayQuality(d)
+        ) {
+          edits.set(date, {
+            sessions: r.sessions.map((s) => ({ ...s, date: s.date ?? date })),
+            reason: 'guardrail repair',
+          });
+        }
+      }
+    }
+    const next = applyEdits(plan, edits, asOf, ran);
+    if (JSON.stringify(next) === JSON.stringify(plan)) break;
+    plan = next;
+  }
+  const violations = validatePlan(plan, ctx).violations.map((v) =>
+    v.severity === 'error' && onHistory(plan, v)
+      ? { ...v, severity: 'warning' as const, message: `${v.message} (kept history, not adapted)` }
+      : v,
+  );
+  return {
+    plan,
+    validation: {
+      valid: !violations.some((v) => v.severity === 'error'),
+      violations,
+      repaired: false,
+    },
+  };
+}
+
+/** The per-day changes between `before` and `after` from `asOf` on. */
+function diffChanges(
+  before: TrainingPlan,
+  after: TrainingPlan,
+  asOf: string,
+  reasons: Map<string, string>,
+  fallback: string,
+): DisruptionChange[] {
+  const b = daysByDate(before);
+  const out: DisruptionChange[] = [];
+  for (const [date, { day }] of [...daysByDate(after).entries()].sort(([x], [y]) =>
+    x.localeCompare(y),
+  )) {
+    if (date < asOf) continue;
+    const old = b.get(date)?.day;
+    if (JSON.stringify(old?.sessions) === JSON.stringify(day.sessions)) continue;
+    out.push({
+      date,
+      before: describeDay(old),
+      after: describeDay(day),
+      reason: reasons.get(date) ?? fallback,
+    });
+  }
+  return out;
+}
+
+/** Stamp a changed plan as a new revision (as `replan` does), unless `replan` already did. */
+function stampRevision(
+  original: TrainingPlan,
+  plan: TrainingPlan,
+  asOf: string,
+  reason: string,
+): TrainingPlan {
+  if ((plan.revision ?? 1) > (original.revision ?? 1)) return plan;
+  const start = toDateKey(plan.startDate);
+  return {
+    ...plan,
+    revision: (original.revision ?? 1) + 1,
+    replannedFrom: asOf < start ? start : asOf,
+    replanReason: reason.slice(0, REPLAN_REASON_MAX),
+  };
+}
+
+/** Common options: the reference day and, for the guardrails, the athlete's real runs. */
+export interface DisruptionOptions {
+  /** The reference instant (ISO or YYYY-MM-DD): days before its date are history. */
+  asOf: string;
+  /** Every real run (the single-run spike baseline of the guardrails). */
+  runs?: readonly PlanHistoryRun[];
+  /** The athlete's experience level, for the guardrails. */
+  experienceLevel?: PlanGuardrailContext['experienceLevel'];
+}
+
+function guardCtx(opts: DisruptionOptions, asOf: string): PlanGuardrailContext {
+  return {
+    recentRuns: realRuns(opts.runs, asOf),
+    ...(opts.experienceLevel ? { experienceLevel: opts.experienceLevel } : {}),
+  };
+}
+
+function unchanged(plan: TrainingPlan, reasons: string[] = []): DisruptionResult {
+  return {
+    plan,
+    reasons,
+    changes: [],
+    changed: false,
+    halted: false,
+    flags: [],
+    validation: null,
+  };
+}
+
+/** Finish an adaptation: cap, validate, stamp, diff. */
+function finish(
+  original: TrainingPlan,
+  adapted: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  opts: DisruptionOptions,
+  reasons: string[],
+  dayReasons: Map<string, string>,
+): DisruptionResult {
+  const { plan, validation } = finalize(original, adapted, progress, asOf, guardCtx(opts, asOf));
+  const changes = diffChanges(original, plan, asOf, dayReasons, reasons[0] ?? 'Adapted.');
+  const phaseChanged = plan.weeks.some(
+    (w, i) => w.phase !== (original.weeks[i] as PlanWeek | undefined)?.phase,
+  );
+  const changed = changes.length > 0 || phaseChanged || plan.revision !== original.revision;
+  return {
+    plan: changed ? stampRevision(original, plan, asOf, reasons[0] ?? 'Adapted.') : original,
+    reasons,
+    changes,
+    changed,
+    halted: false,
+    flags: [],
+    validation,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Gaps: missed consecutive days and breaks
+// ---------------------------------------------------------------------------
+
+/** The band of a break of `days` days. */
+export function gapBand(days: number): GapBand {
+  if (days <= 0) return 'none';
+  if (days <= GAP_CARRY_ON_MAX_DAYS) return 'carry_on';
+  if (days <= GAP_RESUME_MAX_DAYS) return 'resume';
+  if (days <= GAP_SHORT_RETURN_MAX_DAYS) return 'return_short';
+  if (days <= GAP_LONG_RETURN_MAX_DAYS) return 'return_long';
+  return 'regenerate';
+}
+
+/**
+ * How many days from the first day back a break still shapes the plan: a
+ * week for up to 6 days off, else the DRF4 Table 9.2 return period.
+ */
+export function gapReturnDays(days: number): number {
+  if (days <= GAP_RESUME_MAX_DAYS) return 7;
+  return returnToRunPlan(days, 0).returnDays;
+}
+
+const NO_GAP: TrainingGap = {
+  days: 0,
+  band: 'none',
+  firstDay: null,
+  lastDay: null,
+  ongoing: false,
+  missedKeys: [],
+};
+
+/**
+ * The break the athlete is returning from as of `asOf` (PLAN-033): a run of
+ * whole days with no logged training (`dailyLoads` with time, or a session
+ * marked done in `progress`) that held at least one missed or skipped planned
+ * session. Today is not over, so it is never part of a break. Of the breaks
+ * in the last {@link GAP_LOOKBACK_DAYS} days whose return period
+ * ({@link gapReturnDays}) still covers `asOf`, the longest wins (the latest on
+ * a tie). Planned rest days alone are never a break.
+ */
+export function detectGap(
+  progress: PlanProgress | null,
+  dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>,
+  asOf: string,
+): TrainingGap {
+  const today = toDateKey(asOf);
+  const active = new Set<string>();
+  for (const d of dailyLoads) if (d.durationSec > 0) active.add(toDateKey(d.date));
+  const missed = new Map<string, string[]>();
+  for (const e of progress?.entries ?? []) {
+    const date = toDateKey(e.date);
+    if (RAN.has(e.status)) active.add(date);
+    else if (MISSED.has(e.status) && date < today) {
+      missed.set(date, [...(missed.get(date) ?? []), e.key]);
+    }
+  }
+  const known = [...active, ...missed.keys()].sort();
+  if (known.length === 0) return NO_GAP;
+  const first = [known[0] as string, addDays(today, -GAP_LOOKBACK_DAYS)].sort().at(-1) as string;
+
+  const gaps: TrainingGap[] = [];
+  let runStart: string | null = null;
+  const close = (lastDay: string) => {
+    if (runStart === null) return;
+    const keys: string[] = [];
+    for (let k = runStart; k <= lastDay; k = addDays(k, 1)) keys.push(...(missed.get(k) ?? []));
+    const days = daysBetween(runStart, lastDay) + 1;
+    if (keys.length > 0) {
+      gaps.push({
+        days,
+        band: gapBand(days),
+        firstDay: runStart,
+        lastDay,
+        ongoing: lastDay === addDays(today, -1) && !active.has(today),
+        missedKeys: keys.sort(),
+      });
+    }
+    runStart = null;
+  };
+  for (let k = first; k < today; k = addDays(k, 1)) {
+    if (active.has(k)) close(addDays(k, -1));
+    else if (runStart === null) runStart = k;
+  }
+  close(addDays(today, -1));
+
+  const relevant = gaps.filter(
+    (g) => daysBetween(g.lastDay as string, today) <= gapReturnDays(g.days),
+  );
+  relevant.sort(
+    (a, b) => b.days - a.days || (b.lastDay as string).localeCompare(a.lastDay as string),
+  );
+  return relevant[0] ?? NO_GAP;
+}
+
+/** What {@link adaptForGap} needs beyond the plan: the `replan` inputs for 7+ days off. */
+export interface GapOptions extends DisruptionOptions {
+  /** The athlete's profile (the VDOT fallbacks of the re-plan). */
+  profile: ReplanOptions['profile'];
+  /**
+   * The resolved current VDOT. When its `adjustments` already hold an applied
+   * detraining factor for a break at least this long (`resolveCurrentVdot`),
+   * the factor is not applied twice.
+   */
+  currentVdot?:
+    | (Pick<VdotResolution, 'vdot' | 'source'> & Partial<Pick<VdotResolution, 'adjustments'>>)
+    | null;
+  trainingVdot?: number | null;
+  /** The re-plan's guardrail context (CTL seed on the day before the current week). */
+  athleteContext?: ReplanOptions['athleteContext'];
+  /** Leg-based aerobic cross-training during the break (DRF4 Table 9.1 FVDOT-2). */
+  crossTraining?: boolean;
+  /** The weekly km before the break; default: the mean of the 4 weeks before it. */
+  preBreakWeeklyKm?: number;
+}
+
+/** {@link adaptForGap}'s result: the adapted plan plus what the break did to fitness. */
+export interface GapAdaptation extends DisruptionResult {
+  gap: TrainingGap;
+  /** The DRF4 Table 9.1 VDOT factor (7+ days off), else null. */
+  vdot: {
+    factor: number;
+    before: number | null;
+    after: number | null;
+    /** The resolver had already applied it (so the re-plan did not again). */
+    alreadyApplied: boolean;
+  } | null;
+  /** How much to widen the race prediction band, % (7+ days off), else 0. */
+  predictionWidenPct: number;
+  /** A slower goal time to offer (14+ days off, when the goal is now out of reach). */
+  suggestedGoalSec?: number;
+  /** 28+ days off: recommend moving the race when it is fewer than 8 weeks away. */
+  moveRace?: { daysToRace: number; recommended: boolean };
+  /** The DRF4 Table 9.2 weekly km limits of the return (7+ days off). */
+  returnPlan?: ReturnType<typeof returnToRunPlan>;
+}
+
+function preBreakKm(gap: TrainingGap, opts: GapOptions, plan: TrainingPlan): number {
+  if (opts.preBreakWeeklyKm !== undefined && opts.preBreakWeeklyKm >= 0)
+    return opts.preBreakWeeklyKm;
+  const start = gap.firstDay as string;
+  const from = addDays(start, -28);
+  const km =
+    (opts.runs ?? [])
+      .filter((r) => {
+        const d = toDateKey(r.date);
+        return d >= from && d < start;
+      })
+      .reduce((t, r) => t + r.distanceM, 0) / 4000;
+  if (km > 0) return km;
+  const loads = plannedWeekLoads(plan);
+  return loads.length ? Math.max(...loads.map((l) => l.km)) : 0;
+}
+
+/**
+ * Adapt the plan for a break (PLAN-033). Never moves missed volume forward.
+ *
+ * - **1-2 days:** carry on. One missed Z2/Z3 session is rescheduled onto a
+ *   later E day of the same week when 48 h spacing to every other Q holds;
+ *   it replaces that E day, so the week runs less than planned.
+ * - **3-6 days:** the first week back runs at {@link GAP_RESUME_FRACTION} of
+ *   the plan, E only for the first {@link GAP_RESUME_EASY_DAYS} days.
+ * - **7-27 days:** re-plan (`replan`) at VDOT x `detrainingFactor` (DRF4 Table
+ *   9.1), then hold the return period to the Table 9.2 loads, E only; widen
+ *   the race prediction by {@link GAP_PREDICTION_WIDEN_PCT}%; from 14 days,
+ *   offer a slower goal when it is out of reach.
+ * - **28+ days:** the same from current fitness, and recommend moving a race
+ *   fewer than {@link GAP_MOVE_RACE_WEEKS} weeks away.
+ *
+ * The single-run spike rule (PLAN-013) governs every returning long run through
+ * the guardrails. A failing re-plan falls back to capping the existing plan.
+ */
+export function adaptForGap(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  gap: TrainingGap,
+  opts: GapOptions,
+): GapAdaptation {
+  const asOf = toDateKey(opts.asOf);
+  const base = { gap, vdot: null, predictionWidenPct: 0 };
+  if (gap.band === 'none' || gap.lastDay === null) return { ...unchanged(plan), ...base };
+  const ran = ranEntries(plan, progress);
+  const back = addDays(gap.lastDay, 1);
+  const days = new Map(daysByDate(plan));
+  const edits: Edits = new Map();
+  const dayReasons = new Map<string, string>();
+  const missedWords = `${gap.days} day${gap.days === 1 ? '' : 's'} without running (${gap.firstDay} to ${gap.lastDay})`;
+  const reasons: string[] = [];
+
+  if (gap.band === 'carry_on') {
+    reasons.push(`${missedWords}: carry on with the plan. Missed volume is not made up.`);
+    const moved = rescheduleMissedQ(plan, gap, asOf, ran);
+    if (moved) {
+      edits.set(moved.to, { sessions: moved.sessions, reason: moved.reason });
+      dayReasons.set(moved.to, moved.reason);
+      reasons.push(moved.reason);
+    }
+    const adapted = applyEdits(plan, edits, asOf, ran);
+    return { ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons), ...base };
+  }
+
+  if (gap.band === 'resume') {
+    reasons.push(
+      `${missedWords}: the first week back runs at about ${Math.round(GAP_RESUME_FRACTION * 100)}% of the plan, easy only for the first ${GAP_RESUME_EASY_DAYS} days. Missed volume is not made up.`,
+    );
+    const end = addDays(back, 6);
+    for (const [date, { day }] of days) {
+      if (date < back || date > end || !editable(date, day, asOf, ran)) continue;
+      const easyOnly = date < addDays(back, GAP_RESUME_EASY_DAYS);
+      const why = easyOnly
+        ? `Back after ${gap.days} days off: easy running only for the first ${GAP_RESUME_EASY_DAYS} days.`
+        : `Back after ${gap.days} days off: ${Math.round(GAP_RESUME_FRACTION * 100)}% of the planned session.`;
+      edits.set(date, {
+        sessions: day.sessions.map((s) =>
+          easyOnly
+            ? easyInstead(s, why, Number.POSITIVE_INFINITY, GAP_RESUME_FRACTION)
+            : scaledSession(s, GAP_RESUME_FRACTION, why),
+        ),
+        reason: why,
+      });
+      dayReasons.set(date, why);
+    }
+    const adapted = applyEdits(plan, edits, asOf, ran);
+    return { ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons), ...base };
+  }
+
+  // 7+ days: the DRF4 Table 9.1 factor and a re-plan from current fitness.
+  const factor = detrainingFactor(gap.days, { crossTraining: opts.crossTraining });
+  const before = opts.currentVdot?.vdot ?? null;
+  const alreadyApplied = (opts.currentVdot?.adjustments ?? []).some(
+    (a) => a.kind === 'detraining' && a.applied && (a.gapDays ?? 0) >= gap.days,
+  );
+  const after =
+    before === null ? null : alreadyApplied ? before : Number((before * factor).toFixed(1));
+  reasons.push(
+    `${missedWords}: re-planned from your current fitness${
+      after !== null && !alreadyApplied && factor < 1
+        ? ` at VDOT ${after} (x ${factor}, DRF4 Table 9.1)`
+        : ''
+    }. Missed volume is not made up.`,
+  );
+  let rebuilt = plan;
+  try {
+    rebuilt = replan(plan, progress, {
+      asOf,
+      reason: reasons[0],
+      profile: opts.profile,
+      runs: opts.runs ?? [],
+      currentVdot: opts.currentVdot ?? null,
+      trainingVdot: opts.trainingVdot ?? null,
+      ...(opts.athleteContext ? { athleteContext: opts.athleteContext } : {}),
+      gap: { days: gap.days, vdotFactor: alreadyApplied ? 1 : factor },
+    }).plan;
+  } catch (err) {
+    if (!(err instanceof ReplanError)) throw err;
+    reasons.push(
+      `The rest of the plan could not be rebuilt (${err.code}), so the existing plan is held to the return loads instead.`,
+    );
+  }
+
+  // DRF4 Table 9.2: the return period, E only, at a share of the pre-break week.
+  const pre = preBreakKm(gap, opts, plan);
+  const rtr = returnToRunPlan(gap.days, pre);
+  const plannedKm = new Map(plannedWeekLoads(plan).map((l) => [l.weekNumber, l.km]));
+  reasons.push(
+    `Return (DRF4 Table 9.2): ${rtr.phases
+      .map(
+        (p) =>
+          `${p.days} days at ${Math.round(p.loadFraction * 100)}% (about ${p.weeklyKm.toFixed(0)} km/week)`,
+      )
+      .join(', then ')}, easy running only.`,
+  );
+  const rebuiltDays = daysByDate(rebuilt);
+  for (let i = 0; i < rtr.returnDays; i++) {
+    const date = addDays(back, i);
+    const at = rebuiltDays.get(date);
+    if (!at || !editable(date, at.day, asOf, ran)) continue;
+    const frac = rtr.dailyLoadFractions[i] as number;
+    const weekKm = plannedKm.get(at.week.weekNumber) ?? 0;
+    const phase = rtr.phases.find((p) => i + 1 >= p.startDay && i + 1 < p.startDay + p.days);
+    const allowed = phase ? phase.weeklyKm : frac * pre;
+    const share = weekKm > 0 ? Math.min(1, allowed / weekKm) : 1;
+    const why = `Day ${i + 1} of the return from ${gap.days} days off: easy running at ${Math.round(frac * 100)}% of your pre-break volume (DRF4 Table 9.2).`;
+    edits.set(date, {
+      sessions: at.day.sessions.map((s) => easyInstead(s, why, Number.POSITIVE_INFINITY, share)),
+      reason: why,
+    });
+    dayReasons.set(date, why);
+  }
+  const ranRebuilt = ranEntries(rebuilt, progress);
+  let adapted = applyEdits(rebuilt, edits, asOf, ranRebuilt);
+  // Keep the replan's own reasons on the regenerated days.
+  for (const c of diffChanges(plan, adapted, asOf, new Map(), '')) {
+    if (!dayReasons.has(c.date)) dayReasons.set(c.date, reasons[0] as string);
+  }
+
+  const out: GapAdaptation = {
+    ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons),
+    gap,
+    vdot: { factor, before, after, alreadyApplied },
+    predictionWidenPct: GAP_PREDICTION_WIDEN_PCT,
+    returnPlan: rtr,
+  };
+  out.reasons.push(
+    `Race predictions are about ${GAP_PREDICTION_WIDEN_PCT}% less certain after a break this long (Feely et al. 2023).`,
+  );
+  if (gap.band !== 'return_short' && after !== null && plan.goal.goalTimeSec !== undefined) {
+    const predicted = Math.round(predictRaceTimeSec(after, resolveRaceDistanceM(plan.goal)));
+    if (predicted > plan.goal.goalTimeSec) {
+      out.suggestedGoalSec = predicted;
+      out.reasons.push(
+        `Your goal time now looks out of reach; consider ${formatTime(predicted)} instead.`,
+      );
+    }
+  }
+  if (gap.band === 'regenerate' && plan.goal.date && plan.kind !== 'build') {
+    const daysToRace = daysBetween(asOf, toDateKey(plan.goal.date));
+    const recommended = daysToRace >= 0 && daysToRace < GAP_MOVE_RACE_WEEKS * 7;
+    out.moveRace = { daysToRace, recommended };
+    if (recommended) {
+      out.reasons.push(
+        `The race is ${daysToRace} days away, under ${GAP_MOVE_RACE_WEEKS} weeks after a month or more off: consider moving to a later race.`,
+      );
+    }
+  }
+  adapted = out.plan as TrainingPlan;
+  if (adapted.replanReason !== undefined) {
+    out.plan = { ...adapted, replanReason: (out.reasons[0] as string).slice(0, REPLAN_REASON_MAX) };
+  }
+  return out;
+}
+
+function formatTime(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const mm = String(m).padStart(h > 0 ? 2 : 1, '0');
+  return `${h > 0 ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * A plan day is hard for spacing when it holds a planned Q, run or not: the
+ * guardrails see the plan as stored, so a missed Q still counts.
+ */
+function hardOn(at: { day: PlanDay } | undefined): boolean {
+  return at?.day.sessions.some(isQualitySession) ?? false;
+}
+
+/** A day that can take a moved Q: editable, one E/recovery run, not the long run. */
+function easySlot(day: PlanDay): boolean {
+  return (
+    day.sessions.length === 1 &&
+    (day.sessions[0]?.type === 'easy' || day.sessions[0]?.type === 'recovery')
+  );
+}
+
+/**
+ * 1-2 days off: move the latest missed Q of the break onto a later E day of
+ * the same week (from `asOf` on) that keeps {@link Q_SPACING_DAYS} from every
+ * other Q and is not the day before the long run. Null when none fits.
+ */
+function rescheduleMissedQ(
+  plan: TrainingPlan,
+  gap: TrainingGap,
+  asOf: string,
+  ran: Map<string, PlanProgressEntry>,
+): { to: string; sessions: WorkoutSuggestion[]; reason: string } | null {
+  const days = daysByDate(plan);
+  const missedQ = gap.missedKeys
+    .map((key) => {
+      const [date, idx] = key.split('.') as [string, string];
+      const at = days.get(date);
+      const s = at?.day.sessions[Number(idx)];
+      return s && at && isQualitySession(s) ? { date, s, week: at.week } : null;
+    })
+    .filter((x): x is { date: string; s: WorkoutSuggestion; week: PlanWeek } => x !== null)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!missedQ) return null;
+  for (const [date, at] of [...days.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    if (date < asOf || at.week.weekNumber !== missedQ.week.weekNumber) continue;
+    if (!editable(date, at.day, asOf, ran) || !easySlot(at.day)) continue;
+    let spaced = true;
+    for (let k = 1; k < Q_SPACING_DAYS && spaced; k++) {
+      const prev = addDays(date, -k);
+      const next = addDays(date, k);
+      if (hardOn(days.get(prev)) || hardOn(days.get(next))) spaced = false;
+      if (days.get(next)?.day.sessions.some((s) => s.type === 'long')) spaced = false;
+    }
+    if (!spaced) continue;
+    const reason = `The missed ${missedQ.s.title} from ${missedQ.date} moves to ${date}, replacing an easy run; nothing else is added.`;
+    return {
+      to: date,
+      sessions: [
+        {
+          ...missedQ.s,
+          date,
+          rationale: `Rescheduled from ${missedQ.date} (missed). ${missedQ.s.rationale}`,
+        },
+      ],
+      reason,
+    };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Illness: the safety layer first, then the neck check
+// ---------------------------------------------------------------------------
+
+export interface IllnessOptions extends DisruptionOptions {
+  /** The athlete's note; classified by `classifyIllness` unless `kind` is given. */
+  note?: string;
+  kind?: IllnessKind;
+  /** First day of symptoms (YYYY-MM-DD). */
+  sickSince?: string;
+  /** First day without symptoms (YYYY-MM-DD); unknown while still ill. */
+  symptomFreeSince?: string;
+}
+
+export interface IllnessAdaptation extends DisruptionResult {
+  kind: IllnessKind;
+  /** First day quality (M/T/I/R) may come back, when known. */
+  qualityFrom: string | null;
+}
+
+/** The "neck check" label every illness reason carries. */
+export const NECK_CHECK_NOTE =
+  'A clinical rule of thumb (the "neck check"), not medical advice; see a clinician if symptoms are severe or do not improve.';
+
+/**
+ * Adapt the plan for a self-reported illness (PLAN-033). The safety layer
+ * screens first:
+ *
+ * - **Cardiac red flag** (chest pain, palpitations, fainting, disproportionate
+ *   breathlessness): halt with the safety message; no plan (`plan: null`).
+ * - **Systemic** (fever, chest, body aches, GI): no running until
+ *   {@link ILLNESS_SYSTEMIC_CLEAR_DAYS} days symptom-free, then easy days equal
+ *   to the sick days (at least {@link ILLNESS_MIN_EASY_DAYS}) before any quality.
+ * - **Above the neck, no fever:** E only, at most
+ *   {@link ILLNESS_ABOVE_NECK_MAX_MIN} min, until symptom-free for 24 h.
+ *
+ * Without a symptom-free date the rules cover the next
+ * {@link ILLNESS_RECHECK_DAYS} days (rest, then easy for a systemic illness).
+ */
+export function adaptForIllness(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: IllnessOptions,
+): IllnessAdaptation {
+  const asOf = toDateKey(opts.asOf);
+  const kind = opts.kind ?? classifyIllness(opts.note);
+  if (kind === 'cardiac') {
+    const stop =
+      detectRedFlags({ text: opts.note }).find((f) => f.severity === 'stop')?.message ??
+      'Symptoms you described can be serious. Stop exercising and seek advice from a medical professional before continuing.';
+    return {
+      plan: null,
+      reasons: [stop, 'No return-to-running plan is made until a clinician has cleared you.'],
+      changes: [],
+      changed: true,
+      halted: true,
+      flags: [stop],
+      validation: null,
+      kind,
+      qualityFrom: null,
+    };
+  }
+  if (kind === 'none') return { ...unchanged(plan), kind, qualityFrom: null };
+
+  const ran = ranEntries(plan, progress);
+  const days = daysByDate(plan);
+  const edits: Edits = new Map();
+  const dayReasons = new Map<string, string>();
+  const reasons: string[] = [];
+  const free = opts.symptomFreeSince ? toDateKey(opts.symptomFreeSince) : null;
+
+  let restUntil: string | null = null; // last rest day
+  let easyFrom: string;
+  let easyUntil: string; // last easy-only day
+  let maxMin = Number.POSITIVE_INFINITY;
+  if (kind === 'above_neck') {
+    easyFrom = asOf;
+    easyUntil = free
+      ? addDays(free, ILLNESS_ABOVE_NECK_CLEAR_DAYS - 1)
+      : addDays(asOf, ILLNESS_RECHECK_DAYS - 1);
+    maxMin = ILLNESS_ABOVE_NECK_MAX_MIN;
+    reasons.push(
+      `Head cold (above the neck, no fever): easy running only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min, and no M, T, I or R work until you have been symptom-free for 24 hours. ${NECK_CHECK_NOTE}`,
+    );
+  } else {
+    const runFrom = free
+      ? addDays(free, ILLNESS_SYSTEMIC_CLEAR_DAYS)
+      : addDays(asOf, ILLNESS_RECHECK_DAYS);
+    const sickDays =
+      opts.sickSince !== undefined
+        ? Math.max(0, daysBetween(toDateKey(opts.sickSince), free ?? asOf))
+        : 0;
+    const easyDays = Math.max(ILLNESS_MIN_EASY_DAYS, sickDays);
+    restUntil = addDays(runFrom, -1);
+    easyFrom = runFrom;
+    easyUntil = addDays(runFrom, easyDays - 1);
+    reasons.push(
+      `Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for ${ILLNESS_SYSTEMIC_CLEAR_DAYS * 24} hours, then ${easyDays} easy days before any quality. ${NECK_CHECK_NOTE}`,
+    );
+  }
+  if (!free) {
+    reasons.push(
+      `Check in again when you are symptom-free; until then the next ${ILLNESS_RECHECK_DAYS} days follow these rules.`,
+    );
+  }
+  for (const [date, { day }] of days) {
+    if (!editable(date, day, asOf, ran)) continue;
+    if (restUntil !== null && date <= restUntil) {
+      const why = 'Rest while ill: no running until symptom-free.';
+      edits.set(date, { sessions: day.sessions.map((s) => restInstead(s, why)), reason: why });
+      dayReasons.set(date, why);
+    } else if (date >= easyFrom && date <= easyUntil) {
+      const why =
+        kind === 'above_neck'
+          ? `Head cold: easy only, at most ${ILLNESS_ABOVE_NECK_MAX_MIN} min.`
+          : 'Easy days after illness before any quality.';
+      edits.set(date, {
+        sessions: day.sessions.map((s) => easyInstead(s, why, maxMin)),
+        reason: why,
+      });
+      dayReasons.set(date, why);
+    }
+  }
+  const qualityFrom = addDays(easyUntil, 1);
+  if (asOf >= qualityFrom && (restUntil === null || asOf > restUntil)) {
+    return {
+      ...unchanged(plan, ['Symptom-free long enough: back to the plan.']),
+      kind,
+      qualityFrom,
+    };
+  }
+  const adapted = applyEdits(plan, edits, asOf, ran);
+  return {
+    ...finish(plan, adapted, progress, asOf, opts, reasons, dayReasons),
+    kind,
+    qualityFrom,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Readiness: defer, never add
+// ---------------------------------------------------------------------------
+
+/** A day's readiness: only the level and score are used. */
+export type DayReadiness = Pick<Readiness, 'level' | 'score'> | null | undefined;
+
+export interface ReadinessPlanOptions extends DisruptionOptions {
+  /**
+   * Readiness by date (YYYY-MM-DD) for the days of the current week up to
+   * `asOf` (today included). Days without one count as not low.
+   */
+  readiness: Readonly<Record<string, DayReadiness>>;
+  /**
+   * Turn the rest of the week into a deload for this reason whatever the
+   * readiness says: a VDOT checkpoint's `deload` (PLAN-032, a slower race with
+   * low readiness or illness around it). Still suspended in the taper.
+   */
+  deload?: string;
+}
+
+export interface ReadinessAdaptation extends DisruptionResult {
+  /** The deferral the readiness rules made today, if any. */
+  deferred: { from: string; to: string | null; title: string; count: number } | null;
+  /** True when the rest of the week became a deload. */
+  deload: boolean;
+}
+
+/**
+ * Apply readiness to the plan (PLAN-033; Vesterinen et al. 2016): readiness
+ * defers, never adds.
+ *
+ * Replays the current week up to `asOf` (so the result needs no stored state):
+ * on each low-readiness day holding a planned Z2/Z3 session that was not run,
+ * the session moves 1-{@link READINESS_DEFER_MAX_DAYS} days forward onto an E
+ * day of the same week when 48 h spacing allows (the two days swap, the easy
+ * run no longer than the session), else today's session becomes E of at most
+ * {@link READINESS_EASY_MAX_MIN} min and the session is dropped. A session
+ * deferred {@link READINESS_MAX_DEFERRALS} times that meets low readiness
+ * again, or {@link READINESS_OUT_OF_BAND_DAYS} low days in
+ * {@link READINESS_WINDOW_DAYS}, turns the rest of the week into a deload and
+ * asks about illness. Suspended in a taper week; good readiness never
+ * upgrades anything. Only days from `asOf` on change.
+ */
+export function applyReadinessToPlan(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  opts: ReadinessPlanOptions,
+): ReadinessAdaptation {
+  const asOf = toDateKey(opts.asOf);
+  const none = { deferred: null, deload: false };
+  const weeks = sortedWeeks(plan);
+  const idx = Math.floor(daysBetween(toDateKey(plan.startDate), asOf) / 7);
+  const week = weeks[idx];
+  const low = (d: string) => opts.readiness[d]?.level === 'low';
+  if (!week || idx < 0) return { ...unchanged(plan), ...none };
+  if (week.phase === 'taper') {
+    return {
+      ...unchanged(
+        plan,
+        low(asOf) ? ['Readiness is low, but readiness swaps are suspended during the taper.'] : [],
+      ),
+      ...none,
+    };
+  }
+  const ran = ranEntries(plan, progress);
+  const days = daysByDate(plan);
+  const weekStart = addDays(toDateKey(plan.startDate), idx * 7);
+  const weekEnd = addDays(weekStart, 6);
+  // The working week: sessions by date, and how often the Q now on a date was deferred.
+  const work = new Map<string, WorkoutSuggestion[]>();
+  for (const d of week.days) work.set(planDayDate(plan, week, d), [...d.sessions]);
+  const deferrals = new Map<string, number>();
+  const dayReasons = new Map<string, string>();
+  const reasons: string[] = [];
+  let deferred: ReadinessAdaptation['deferred'] = null;
+  let deload = false;
+  let deloadWhy = '';
+
+  const hard = (d: string) =>
+    (work.get(d) ?? []).some(
+      (s, i) => isQualitySession(s) && (d >= asOf || ran.has(sessionKey(d, i))),
+    );
+  const ranDates = new Set([...ran.values()].map((e) => toDateKey(e.date)));
+  const ranOn = (d: string) => ranDates.has(d);
+
+  for (let d = weekStart; d <= asOf && d <= weekEnd; d = addDays(d, 1)) {
+    if (!low(d)) continue;
+    const ss = work.get(d) ?? [];
+    const qi = ss.findIndex(isQualitySession);
+    if (qi < 0) continue;
+    if (ranOn(d)) continue;
+    const q = ss[qi] as WorkoutSuggestion;
+    const count = deferrals.get(d) ?? 0;
+    if (count >= READINESS_MAX_DEFERRALS) {
+      deload = true;
+      deloadWhy = `${q.title} met low readiness a third time.`;
+      break;
+    }
+    let to: string | null = null;
+    for (let k = 1; k <= READINESS_DEFER_MAX_DAYS && !to; k++) {
+      const t = addDays(d, k);
+      if (t > weekEnd) continue;
+      const tDay = week.days.find((x) => planDayDate(plan, week, x) === t);
+      const tSessions = work.get(t);
+      if (!tDay || !tSessions) continue;
+      // A past target only carries the replay: the athlete must not have run there.
+      if (t >= asOf ? !editable(t, tDay, asOf, ran) : ranOn(t)) continue;
+      if (!easySlot({ ...tDay, sessions: tSessions })) continue;
+      const before = addDays(t, -1);
+      const after = addDays(t, 1);
+      // From today on, the guardrails see past days as planned (a missed Q counts).
+      const hardBefore =
+        t >= asOf && before < asOf ? hardOn(days.get(before)) : before !== d && hard(before);
+      if (hardBefore) continue;
+      if (hard(after) || (work.get(after) ?? []).some((s) => s.type === 'long')) continue;
+      to = t;
+    }
+    const n = count + 1;
+    if (to) {
+      const easy = (work.get(to) as WorkoutSuggestion[])[0] as WorkoutSuggestion;
+      const why = `Low readiness on ${d}: ${q.title} moved to ${to} (deferral ${n} of ${READINESS_MAX_DEFERRALS}).`;
+      work.set(to, [
+        { ...q, date: to, rationale: `Deferred from ${d}: low readiness. ${q.rationale}` },
+      ]);
+      deferrals.set(to, n);
+      {
+        const swapped = boundedSession(
+          easy,
+          'easy',
+          Math.min(minutesOf(easy), minutesOf(q), READINESS_EASY_MAX_MIN),
+          1,
+          `Low readiness: easy instead of ${q.title}, which moved to ${to}.`,
+        );
+        work.set(
+          d,
+          ss.map((s, i) => (i === qi ? { ...swapped, date: d } : s)),
+        );
+        dayReasons.set(d, why);
+      }
+      dayReasons.set(to, why);
+      if (d === asOf) deferred = { from: d, to, title: q.title, count: n };
+    } else if (d >= asOf) {
+      const why = `Low readiness on ${d}: ${q.title} became an easy run; with no room to move it 48 h from other quality, it is dropped, not made up.`;
+      work.set(
+        d,
+        ss.map((s, i) =>
+          i === qi ? { ...easyInstead(s, why, READINESS_EASY_MAX_MIN), date: d } : s,
+        ),
+      );
+      dayReasons.set(d, why);
+      deferred = { from: d, to: null, title: q.title, count: n };
+    }
+  }
+
+  let lowDays = 0;
+  for (let k = 0; k < READINESS_WINDOW_DAYS; k++) if (low(addDays(asOf, -k))) lowDays++;
+  if (!deload && lowDays >= READINESS_OUT_OF_BAND_DAYS) {
+    deload = true;
+    deloadWhy = `Readiness was low on ${lowDays} of the last ${READINESS_WINDOW_DAYS} days.`;
+  }
+  if (!deload && opts.deload) {
+    deload = true;
+    deloadWhy = opts.deload;
+  }
+  if (deferred) reasons.push(dayReasons.get(asOf) ?? '');
+  if (deload) {
+    reasons.unshift(
+      `${deloadWhy} The rest of this week is a deload: easy running at ${Math.round(READINESS_DELOAD_FACTOR * 100)}%. Are you unwell? If so, tell Stride (a note such as "fever" or "head cold") so the plan can follow the illness rules.`,
+    );
+    for (const [date, ss] of work) {
+      if (date < asOf) continue;
+      const why = 'Deload week after repeated low readiness.';
+      work.set(
+        date,
+        ss.map((s) =>
+          s.type === 'long' || isQualitySession(s)
+            ? easyInstead(s, why, Number.POSITIVE_INFINITY, READINESS_DELOAD_FACTOR)
+            : scaledSession(s, READINESS_DELOAD_FACTOR, why),
+        ),
+      );
+      dayReasons.set(date, why);
+    }
+  }
+  const edits: Edits = new Map();
+  for (const [date, sessions] of work) {
+    if (date >= asOf) edits.set(date, { sessions, reason: dayReasons.get(date) ?? '' });
+  }
+  const phases = deload ? new Map([[week.weekNumber, 'recovery' as const]]) : undefined;
+  const adapted = applyEdits(plan, edits, asOf, ran, phases);
+  if (adapted === plan || JSON.stringify(adapted) === JSON.stringify(plan)) {
+    return { ...unchanged(plan, reasons.filter(Boolean)), ...none };
+  }
+  return {
+    ...finish(plan, adapted, progress, asOf, opts, reasons.filter(Boolean), dayReasons),
+    deferred,
+    deload,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Today's plan, adapted (what `stride next` and `GET /next` show)
+// ---------------------------------------------------------------------------
+
+export interface TodayAdaptationInput extends GapOptions {
+  plan: TrainingPlan;
+  progress: PlanProgress | null;
+  /** The durable daily-load series (break detection). */
+  dailyLoads: ReadonlyArray<Pick<DailyLoad, 'date' | 'durationSec'>>;
+  /** The athlete's note (illness via the safety layer). */
+  note?: string;
+  /** Readiness by date for this week up to today. */
+  readiness: Readonly<Record<string, DayReadiness>>;
+  /**
+   * The resolver's output (PLAN-003). With it the VDOT checkpoint (PLAN-032)
+   * is evaluated: the re-plan VDOT is `checkpointVdot`, and a checkpoint
+   * `deload` builds a deload week. Without it `currentVdot` is used as is.
+   */
+  resolved?: CheckpointResolution;
+  /** Readiness flags for the checkpoint (`readinessFlags`); illness from the note is added. */
+  flags?: readonly CheckpointFlag[];
+}
+
+/** The checkpoint flag a reported illness raises (PLAN-032 reads it for its deload rule). */
+export function illnessFlags(kind: IllnessKind, date: string): CheckpointFlag[] {
+  return kind === 'none' ? [] : [{ date: toDateKey(date), kind: 'illness' }];
+}
+
+/** Today's planned session after the disruption rules, with what changed and why. */
+export interface TodayAdaptation {
+  date: string;
+  /** Today's sessions as planned (null when today is outside the plan). */
+  planned: WorkoutSuggestion[] | null;
+  /** Today's sessions after the rules (null when halted or outside the plan). */
+  today: WorkoutSuggestion[] | null;
+  /** The adapted plan (null when halted). */
+  plan: TrainingPlan | null;
+  gap: TrainingGap;
+  illness: IllnessKind;
+  /** The readiness deferral made today, if any. */
+  deferred: ReadinessAdaptation['deferred'];
+  deload: boolean;
+  halted: boolean;
+  reasons: string[];
+  changes: DisruptionChange[];
+  /** The gap adaptation's fitness notes (7+ days off). */
+  vdot: GapAdaptation['vdot'];
+  predictionWidenPct: number;
+  suggestedGoalSec?: number;
+  moveRace?: GapAdaptation['moveRace'];
+  /** The VDOT checkpoint (PLAN-032) when `resolved` was given: its action and why. */
+  checkpoint: Pick<CheckpointEvaluation, 'action' | 'reason'> | null;
+}
+
+function todaySessions(plan: TrainingPlan | null, date: string): WorkoutSuggestion[] | null {
+  if (!plan) return null;
+  return daysByDate(plan).get(date)?.day.sessions ?? null;
+}
+
+/**
+ * The disruption rules in order, as the surfaces apply them for today: a
+ * break first (it may re-plan), then illness (the safety layer can halt),
+ * then readiness. Each step only reduces or defers. Read-only.
+ */
+export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation {
+  const asOf = toDateKey(input.asOf);
+  const planned = todaySessions(input.plan, asOf);
+  const gap = detectGap(input.progress, input.dailyLoads, asOf);
+  // PLAN-032: the checkpoint sets the re-plan VDOT and may call for a deload.
+  const flags = [...(input.flags ?? []), ...illnessFlags(classifyIllness(input.note), asOf)];
+  const cp = input.resolved
+    ? evaluateCheckpoint(input.plan, input.progress, input.resolved, asOf, { flags })
+    : null;
+  const currentVdot =
+    cp && input.resolved
+      ? {
+          ...checkpointVdot(input.plan, cp, input.resolved),
+          adjustments: input.resolved.adjustments,
+        }
+      : input.currentVdot;
+  const checkpoint = cp ? { action: cp.action, reason: cp.reason } : null;
+  const g = adaptForGap(input.plan, input.progress, gap, { ...input, currentVdot });
+  let plan = g.plan as TrainingPlan;
+  const reasons = [...g.reasons];
+  const changes = new Map(g.changes.map((c) => [c.date, c]));
+  const merge = (r: DisruptionResult) => {
+    reasons.push(...r.reasons);
+    for (const c of r.changes) {
+      const prev = changes.get(c.date);
+      changes.set(c.date, prev ? { ...c, before: prev.before, reason: c.reason } : c);
+    }
+  };
+  const ill = adaptForIllness(plan, input.progress, { ...input, asOf });
+  if (ill.halted) {
+    return {
+      date: asOf,
+      planned,
+      today: null,
+      plan: null,
+      gap,
+      illness: ill.kind,
+      deferred: null,
+      deload: false,
+      halted: true,
+      reasons: ill.reasons,
+      changes: [],
+      vdot: g.vdot,
+      predictionWidenPct: g.predictionWidenPct,
+      checkpoint,
+    };
+  }
+  merge(ill);
+  plan = ill.plan as TrainingPlan;
+  const r = applyReadinessToPlan(plan, input.progress, {
+    ...input,
+    asOf,
+    ...(cp?.action === 'deload' ? { deload: cp.reason } : {}),
+  });
+  merge(r);
+  plan = r.plan as TrainingPlan;
+  return {
+    date: asOf,
+    planned,
+    today: todaySessions(plan, asOf),
+    plan,
+    gap,
+    illness: ill.kind,
+    deferred: r.deferred,
+    deload: r.deload,
+    halted: false,
+    reasons,
+    changes: [...changes.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    vdot: g.vdot,
+    predictionWidenPct: g.predictionWidenPct,
+    ...(g.suggestedGoalSec !== undefined ? { suggestedGoalSec: g.suggestedGoalSec } : {}),
+    ...(g.moveRace ? { moveRace: g.moveRace } : {}),
+    checkpoint,
+  };
+}

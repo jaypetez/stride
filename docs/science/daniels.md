@@ -535,11 +535,42 @@ same 0.5% per month.
   A raise re-plans from that day, so sessions already run keep their paces,
   and it is recorded in the plan's `checkpoints` for the VDOT chart.
 
-**Not built yet.** Missed-day, illness and low-readiness handling (PLAN-033)
-is open, including building the deload week a checkpoint proposes. It is planned on Feely et al. 2023 (509,979
-marathons: a 7-13 day disruption cost about 4.25%, more when 3-7 weeks out)
-and Vesterinen et al. 2016 (readiness-guided training; meta-analyses show
-fewer hard sessions but no clear superiority), with the rule "defer, never add load". Fokkema et al.
+**Missed days, illness and readiness (PLAN-033): defer, never add load.**
+Days before today and every session already run stay as they are. No week
+ever holds more distance, load or quality sessions than the plan it replaces
+planned for it, with missed sessions counted as zero.
+
+- **A break** (days with no training that held a missed session). The bands
+  are anchored on Feely et al. 2023 (509,979 marathons: a 7-13 day disruption
+  cost about 4.25%, more when 3-7 weeks out) and on Tables 9.1 and 9.2:
+  - 1-2 days: carry on. One missed Q may move onto a later easy day of the
+    same week when 48 h spacing holds.
+  - 3-6 days: the first week back runs at 80%, easy only for 2 days.
+  - 7-27 days: re-plan at VDOT x the Table 9.1 factor (not applied twice when
+    the resolver already did), then hold the return to the Table 9.2 loads,
+    easy only. Predictions widen by 4%, and from 14 days a slower goal is
+    offered.
+  - 28 days or more: the same from current fitness, plus a recommendation to
+    move a race fewer than 8 weeks away.
+- **Illness.** The safety layer screens first: chest pain, palpitations,
+  fainting or disproportionate breathlessness halt with a referral and no
+  plan. Then the "neck check" (a clinical rule of thumb): a head cold runs
+  easy, at most 45 min, until symptom-free for 24 h. Fever, chest, body aches
+  or GI symptoms mean no running until 48 h symptom-free, then easy days equal
+  to the sick days (at least 2) before any quality.
+- **Low readiness** (Vesterinen et al. 2016; meta-analyses show fewer hard
+  sessions, not clear superiority). A planned Q on a low day becomes easy and
+  moves 1-2 days forward when 48 h spacing allows. A session moves at most
+  twice. A third low day, or 5 low days in 7, turns the rest of the week into
+  a deload and asks about illness. It is suspended in the taper, and good
+  readiness never upgrades anything.
+- **A checkpoint deload** (a slower race with low readiness or illness around
+  it, PLAN-032) builds the same deload week. It is not recorded in
+  `checkpoints`, which hold VDOT steps only. A reported illness is passed to
+  the checkpoint as an illness flag.
+
+`stride next` and `GET /next` show today's session after these rules as
+`planToday`, with the reasons. Fokkema et al.
 2020 (longest run under 25 km cost about 13.4 min against 30-35 km) sets the
 marathon long runs (see [season](#season)).
 
@@ -690,3 +721,27 @@ that its value matches the code.
 | `GLYPH_MAX_GAP_SHARE` | 50% | plan-visuals.ts | Gaps in a workout glyph take at most half its width |
 | `CAP_AT_FRACTION` | 90% | plan-visuals.ts | A session this close to a cap is drawn "at" the cap |
 | `LADDER_TICK_SEC` | 30 s | plan-visuals.ts | Pace ladder tick spacing |
+| `GAP_CARRY_ON_MAX_DAYS` | 2 days | disruptions.ts | A break this short is "carry on": nothing made up, one missed Q may move (Feely et al. 2023) |
+| `GAP_RESUME_MAX_DAYS` | 6 days | disruptions.ts | Up to this many days off, resume at 80% (Feely et al. 2023) |
+| `GAP_SHORT_RETURN_MAX_DAYS` | 13 days | disruptions.ts | Last day of the short return band (Feely et al. 2023: about 4.25% cost) |
+| `GAP_LONG_RETURN_MAX_DAYS` | 27 days | disruptions.ts | Last day of the long return band; from 28 days the plan is regenerated |
+| `GAP_RESUME_FRACTION` | 80% | disruptions.ts | Share of the planned week run in the first week back after 3-6 days off |
+| `GAP_RESUME_EASY_DAYS` | 2 days | disruptions.ts | E only for the first days back after 3-6 days off |
+| `GAP_PREDICTION_WIDEN_PCT` | 4% | disruptions.ts | Widen the race prediction after 7+ days off (Feely et al. 2023) |
+| `GAP_MOVE_RACE_WEEKS` | 8 weeks | disruptions.ts | After 28+ days off, recommend moving a race closer than this |
+| `Q_SPACING_DAYS` | 2 days | disruptions.ts | A rescheduled or deferred Q keeps 48 h from every other Q |
+| `DISRUPTION_MIN_SESSION_MIN` | 10 min | disruptions.ts | A session cut below this becomes rest |
+| `DISRUPTION_FIT_PASSES` | 24 | disruptions.ts | Rounds of the targeted fixes on an adapted plan |
+| `DISRUPTION_REPAIR_PASSES` | 4 | disruptions.ts | Rounds of the validate-and-repair pass on an adapted plan |
+| `DISRUPTION_RECOVERY_WEEK_CUT` | 10% | disruptions.ts | A week a disruption makes this much lighter becomes a recovery week |
+| `ILLNESS_ABOVE_NECK_MAX_MIN` | 45 min | disruptions.ts | Head cold: E only, at most this long (neck check, a clinical rule of thumb) |
+| `ILLNESS_ABOVE_NECK_CLEAR_DAYS` | 1 day | disruptions.ts | Head cold: no M/T/I/R until symptom-free 24 h |
+| `ILLNESS_SYSTEMIC_CLEAR_DAYS` | 2 days | disruptions.ts | Fever, chest, aches or GI: no running until symptom-free 48 h |
+| `ILLNESS_MIN_EASY_DAYS` | 2 days | disruptions.ts | Easy days after a systemic illness before any quality (at least the sick days) |
+| `ILLNESS_RECHECK_DAYS` | 2 days | disruptions.ts | Without a symptom-free date, the illness rules cover this many days |
+| `READINESS_MAX_DEFERRALS` | 2 | disruptions.ts | A session is deferred at most twice; a third low day deloads the week (Vesterinen et al. 2016) |
+| `READINESS_DEFER_MAX_DAYS` | 2 days | disruptions.ts | A deferred session moves at most this far forward |
+| `READINESS_OUT_OF_BAND_DAYS` | 5 days | disruptions.ts | Low-readiness days in the window that deload the week |
+| `READINESS_WINDOW_DAYS` | 7 days | disruptions.ts | The window the low days are counted over |
+| `READINESS_DELOAD_FACTOR` | 70% | disruptions.ts | Share of each remaining session in a readiness deload |
+| `READINESS_EASY_MAX_MIN` | 40 min | disruptions.ts | The easy run that replaces a deferred Q |
