@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 /**
  * Migration harness (ANDF-004 / MVP-006). It proves the exported v1 schema creates
  * a valid database and that every migration reaches the next exported schema
- * (v2: RACE-010 race flag; v3: RACE-016 race results, overrides and the PR ledger). Each future version adds a
+ * (v2: RACE-010 race flag; v3: RACE-016 race results, overrides and the PR ledger; v4: PLAN-062 plan progress). Each future version adds a
  * `migrate{N-1}To{N}` test here using `helper.runMigrationsAndValidate` and
  * raises [HIGHEST_TESTED_VERSION]. [everyVersionBumpShipsATestedMigration] fails
  * the build when `@Database(version = …)` is bumped without that (AUD-038).
@@ -121,6 +121,58 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate3To4() {
+        helper.createDatabase(DB_3_4, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO activity (id, name, sport, start_epoch_sec, local_date, duration_sec, distance_m, source, has_streams, " +
+                    "is_race_flagged) VALUES (11, 'Easy run', 'RUN', 1793772300, '2026-11-04', 2700, 8000, 'GARMIN', 0, 0)"
+            )
+            db.execSQL("INSERT INTO race_override (activity_id, verdict, set_at) VALUES (11, 'rejected', '2026-11-05T00:00:00Z')")
+        }
+        // Validates the migrated schema (plan progress and its overrides) against 4.json.
+        helper.runMigrationsAndValidate(DB_3_4, 4, true, StrideDatabase.MIGRATION_3_4).use { db ->
+            db.query("SELECT a.name, o.verdict FROM activity a JOIN race_override o ON o.activity_id = a.id WHERE a.id = 11").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Easy run", c.getString(0))
+                assertEquals("rejected", c.getString(1), "existing rows survive the migration")
+            }
+            for (table in listOf("plan_progress", "plan_progress_override")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertEquals(0, c.getInt(0), "$table starts empty")
+                }
+            }
+            db.execSQL(
+                "INSERT INTO plan_progress (plan_id, session_key, date, session_index, status, activity_id, actual_distance_m, " +
+                    "actual_duration_sec, actual_pace_sec_per_km, matched_at, overridden) VALUES ('plan-1', '2026-11-04.0', " +
+                    "'2026-11-04', 0, 'completed', '11', 8000, 2700, 338, '2026-11-05T00:00:00Z', 0)"
+            )
+            db.execSQL(
+                "INSERT INTO plan_progress (plan_id, session_key, date, session_index, status, overridden) " +
+                    "VALUES ('plan-1', '2026-11-05.0', '2026-11-05', 0, 'skipped', 1)"
+            )
+            db.execSQL(
+                "INSERT INTO plan_progress_override (plan_id, session_key, action, set_at) " +
+                    "VALUES ('plan-1', '2026-11-05.0', 'skipped', '2026-11-05T08:00:00Z')"
+            )
+            db.query(
+                "SELECT p.status, p.overridden, o.action FROM plan_progress p JOIN plan_progress_override o " +
+                    "USING (plan_id, session_key)"
+            ).use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("skipped", c.getString(0))
+                assertEquals(1, c.getInt(1))
+                assertEquals("skipped", c.getString(2))
+            }
+            db.query("SELECT actual_distance_m FROM plan_progress WHERE session_key = '2026-11-04.0'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(8000.0, c.getDouble(0))
+            }
+            assertEquals(4, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -149,10 +201,12 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 3
+        const val HIGHEST_TESTED_VERSION = 4
 
         const val DB = "migration-test-1-2"
 
         const val DB_2_3 = "migration-test-2-3"
+
+        const val DB_3_4 = "migration-test-3-4"
     }
 }

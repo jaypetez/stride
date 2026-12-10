@@ -242,3 +242,41 @@ data class BestEffortEntity(
     @ColumnInfo(name = "start_date") val startDate: String,
     @ColumnInfo(name = "start_offset_sec") val startOffsetSec: Double?
 )
+
+/**
+ * One planned session's progress (PLAN-062): the matcher's verdict, or the user's, for the session `<date>.<index>` of
+ * plan [planId]. A pending (future, unmatched) session has no row. Rebuilt from the activities at every Garmin sync by
+ * core:science `matchPlan`. There is no foreign key to the activity, so a match outlives its activity row, as on web.
+ */
+@Entity(tableName = "plan_progress", primaryKeys = ["plan_id", "session_key"])
+data class PlanProgressEntity(
+    @ColumnInfo(name = "plan_id") val planId: String,
+    /** `<date>.<index within the day>`, e.g. `2026-07-06.0`. */
+    @ColumnInfo(name = "session_key") val sessionKey: String,
+    /** The session's date (YYYY-MM-DD). */
+    val date: String,
+    @ColumnInfo(name = "session_index") val sessionIndex: Int,
+    /** completed | partial | missed | skipped. */
+    val status: String,
+    /** The matched activity's id, when one fulfils the session. */
+    @ColumnInfo(name = "activity_id") val activityId: String?,
+    @ColumnInfo(name = "actual_distance_m") val actualDistanceM: Double?,
+    @ColumnInfo(name = "actual_duration_sec") val actualDurationSec: Double?,
+    @ColumnInfo(name = "actual_pace_sec_per_km") val actualPaceSecPerKm: Double?,
+    /** When the activity was first matched to this session (ISO). */
+    @ColumnInfo(name = "matched_at") val matchedAt: String?,
+    /** True when the user decided the status (a done or skipped override), not the matcher. */
+    val overridden: Boolean
+)
+
+/**
+ * The user's override of one session (PLAN-062): `done`, `skipped` or `unlink`. Kept apart from [PlanProgressEntity] so
+ * it survives every re-match and re-sync, and always wins over the matcher. Cleared with its plan.
+ */
+@Entity(tableName = "plan_progress_override", primaryKeys = ["plan_id", "session_key"])
+data class PlanProgressOverrideEntity(
+    @ColumnInfo(name = "plan_id") val planId: String,
+    @ColumnInfo(name = "session_key") val sessionKey: String,
+    val action: String,
+    @ColumnInfo(name = "set_at") val setAt: String
+)

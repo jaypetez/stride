@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.FitnessRepository
@@ -57,6 +58,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         recomputer,
         dispatcher
     )
+    val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val sync = FakeSyncController()
 
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */

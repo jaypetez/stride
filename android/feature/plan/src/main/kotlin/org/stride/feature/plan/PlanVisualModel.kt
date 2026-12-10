@@ -10,6 +10,7 @@ import org.stride.core.science.plan.PaceLadder
 import org.stride.core.science.plan.QualityLetter
 import org.stride.core.science.plan.SeasonStrip
 import org.stride.core.science.plan.SessionPace
+import org.stride.core.science.plan.StripProgressEntry
 import org.stride.core.science.plan.VisualZone
 import org.stride.core.science.plan.WeekIntensityVsCaps
 import org.stride.core.science.plan.WorkoutGlyph
@@ -66,10 +67,13 @@ fun sessionKey(weekNumber: Int, day: Int, index: Int) = "$weekNumber.$day.$index
 
 internal fun UnitSystem.toUnits(): Units = if (this == UnitSystem.IMPERIAL) Units.IMPERIAL else Units.METRIC
 
-/** Builds the plan view as of [today] (a `YYYY-MM-DD` key). Android has no plan progress yet, so nothing is "done". */
-fun planVisuals(plan: TrainingPlan, today: String, units: UnitSystem): PlanVisualState {
+/**
+ * Builds the plan view as of [today] (a `YYYY-MM-DD` key). [progress] is the stored plan progress (PLAN-062) as the
+ * strip reads it; null shows nothing done.
+ */
+fun planVisuals(plan: TrainingPlan, today: String, units: UnitSystem, progress: List<StripProgressEntry>? = null): PlanVisualState {
     val u = units.toUnits()
-    val strip = seasonStrip(plan, null, today)
+    val strip = seasonStrip(plan, progress, today)
     val focusWeek = strip.todayWeek ?: strip.weeks.firstOrNull()?.weekNumber
     val focus = plan.weeks.firstOrNull { it.weekNumber == focusWeek }
     val focusCaps = focus?.let { week ->
@@ -97,7 +101,7 @@ fun planVisuals(plan: TrainingPlan, today: String, units: UnitSystem): PlanVisua
     }
     val vdot = plan.weeks.asSequence().flatMap { it.days }.flatMap { it.sessions }.firstNotNullOfOrNull { it.vdot }
     return PlanVisualState(
-        summary = planA11ySummary(plan, null, today, u),
+        summary = planA11ySummary(plan, progress, today, u),
         strip = strip,
         ladder = vdot?.let { paceLadder(it, u) },
         focusWeek = focusWeek,
