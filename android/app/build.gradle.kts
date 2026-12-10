@@ -10,12 +10,12 @@ plugins {
 }
 
 // versionName/versionCode come from android/version.json (REL-003, scripts/android-version.mjs).
-@Suppress("UNCHECKED_CAST")
 // Read through `providers.fileContents` so the configuration cache tracks the file: a raw
 // File read let a version bump reuse the cached configuration and ship the old version.
+@Suppress("UNCHECKED_CAST")
 val appVersion =
     JsonSlurper().parseText(
-        providers.fileContents(rootProject.layout.projectDirectory.file("version.json")).asText.get(),
+        providers.fileContents(rootProject.layout.projectDirectory.file("version.json")).asText.get()
     ) as Map<String, Any>
 
 // Release signing (REL-002): CI decodes the keystore from the `release` environment
