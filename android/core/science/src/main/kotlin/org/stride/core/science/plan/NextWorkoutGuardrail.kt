@@ -44,7 +44,8 @@ fun enforceNextWorkoutReadiness(suggestion: WorkoutSuggestion, readiness: Readin
         thresholdFromSession(suggestion),
         date = suggestion.date,
         rationale = "Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type.wire} session " +
-            "was swapped for an easy run."
+            "was swapped for an easy run.",
+        vdot = suggestion.vdot
     )
     return carryPaceAnchors(suggestion, easy)
 }

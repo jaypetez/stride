@@ -460,9 +460,9 @@ function anchored(s: WorkoutSuggestion, a: Anchors): WorkoutSuggestion {
   return { ...s, vdot: a.vdot, thresholdSpeedMps: a.thresholdSpeedMps };
 }
 
-/** Metres per second of a `type` session at this threshold (as `makeSession` paces it). */
-function speedOf(type: WorkoutType, threshold: number): number {
-  const probe = makeSession(type, 60, threshold);
+/** Metres per second of a `type` session at these anchors (as `makeSession` paces it: E runs from the E range, PLAN-028). */
+function speedOf(type: WorkoutType, a: Anchors): number {
+  const probe = makeSession(type, 60, a.thresholdSpeedMps, { vdot: a.vdot });
   return dist(probe) / dur(probe);
 }
 
@@ -473,8 +473,9 @@ function runOfDistance(
   a: Anchors,
   opts: { date?: string; rationale?: string; description?: string; title?: string },
 ): WorkoutSuggestion {
-  const min = m / speedOf(type, a.thresholdSpeedMps) / 60;
+  const min = m / speedOf(type, a) / 60;
   const s = makeSession(type, min, a.thresholdSpeedMps, {
+    vdot: a.vdot,
     ...(opts.date ? { date: opts.date } : {}),
     ...(opts.rationale ? { rationale: opts.rationale } : {}),
     ...(opts.description ? { description: opts.description } : {}),
@@ -807,8 +808,8 @@ function buildLoadingWeek(plannedKm: number, ctx: WeekContext): PlanWeek {
   const dateOf = (day: number) => addDays(ctx.startDate, (ctx.weekNumber - 1) * 7 + day - 1);
   const sessions = new Map<number, WorkoutSuggestion>();
   const caps = danielsVolumeCaps(targetM);
-  const longSpeed = speedOf('long', threshold);
-  const easySpeed = speedOf('easy', threshold);
+  const longSpeed = speedOf('long', anchors);
+  const easySpeed = speedOf('easy', anchors);
 
   // Quality, the L slot's M session included.
   const lFill = fills.find((f) => f.kind === 'L');

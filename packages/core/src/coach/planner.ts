@@ -18,6 +18,7 @@ import type {
 } from '@stride/schemas';
 import {
   addDays,
+  danielsPaces,
   daysBetween,
   HEAT_NOT_RECOMMENDED_ABOVE_F,
   isLowReadiness,
@@ -100,11 +101,38 @@ const TITLES: Record<WorkoutType, string> = {
   cross_training: 'Cross-training',
 };
 
+/**
+ * Where a Daniels plan paces its easy, long and recovery runs inside
+ * `danielsPaces(vdot).easy`, as a fraction from the fast end (0) to the slow
+ * end (1) (PLAN-028). The slow end: Daniels gives E as a range and runs L at
+ * E pace (DRF4 ch. 4) without naming one point. At the slow end the planned
+ * minutes (and so TSS) are the most any E pace takes, so the 150-minute
+ * long-run cap and the week's time shares hold however fast inside E the run
+ * goes, and the plan's shape moves least from the paces it had before. An
+ * engineering default.
+ */
+export const E_RUN_PACE_POINT = 1;
+
+/** Seconds per km at `point` of the E range at `vdot` (0 fast end, 1 slow end), unrounded. */
+export function eRangeSecPerKm(vdot: number, point: number): number {
+  const { fast, slow } = danielsPaces(vdot).easy;
+  return fast.secPerKm + point * (slow.secPerKm - fast.secPerKm);
+}
+
+/** Session types paced from the E range in a Daniels plan. */
+const E_RUN_TYPES = new Set<WorkoutType>(['easy', 'long', 'recovery']);
+
+/**
+ * Build one session. Pace is `thresholdSpeedMps` scaled by the type's pace
+ * IF, except that an easy, long or recovery session given `opts.vdot` (a
+ * Daniels plan's anchor, PLAN-028) is paced at {@link E_RUN_PACE_POINT} of
+ * `danielsPaces(vdot).easy`. Load depends on the minutes only.
+ */
 export function makeSession(
   type: WorkoutType,
   durationMin: number,
   thresholdSpeedMps: number,
-  opts: { date?: string; rationale?: string; description?: string } = {},
+  opts: { date?: string; rationale?: string; description?: string; vdot?: number } = {},
 ): WorkoutSuggestion {
   const it = INTENSITY[type];
   if (type === 'rest') {
@@ -118,7 +146,10 @@ export function makeSession(
       rationale: opts.rationale ?? 'Rest days let fitness consolidate and reduce injury risk.',
     };
   }
-  const speed = thresholdSpeedMps * it.paceIf;
+  const speed =
+    opts.vdot !== undefined && opts.vdot > 0 && E_RUN_TYPES.has(type)
+      ? 1000 / eRangeSecPerKm(opts.vdot, E_RUN_PACE_POINT)
+      : thresholdSpeedMps * it.paceIf;
   const durationSec = Math.round(durationMin * 60);
   const tss = Number((it.overallIf * it.overallIf * (durationMin / 60) * 100).toFixed(0));
   // A non-rest type with `paceIf === 0` (e.g. cross_training) — or a degenerate
@@ -196,6 +227,7 @@ export function rescaleSession(session: WorkoutSuggestion, durationMin: number):
     makeSession(session.type, durationMin, threshold, {
       date: session.date,
       rationale: session.rationale,
+      ...(session.vdot !== undefined ? { vdot: session.vdot } : {}),
     }),
   );
 }

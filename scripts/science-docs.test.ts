@@ -14,6 +14,7 @@ import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import * as planInputs from '../packages/core/src/coach/plan-inputs.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
+import * as planner from '../packages/core/src/coach/planner.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
 import * as season from '../packages/core/src/coach/season.ts';
 import * as taper from '../packages/core/src/coach/taper.ts';
@@ -195,6 +196,7 @@ const VALUES: Record<string, string> = {
   TAPER_FIXED_SHARE_MAX: pct(taper.TAPER_FIXED_SHARE_MAX),
   LEVEL_BAND_STEP_FRACTION: `${season.LEVEL_BAND_STEP_FRACTION}`,
   MAX_RUNS_PER_WEEK: `${season.MAX_RUNS_PER_WEEK}`,
+  E_RUN_PACE_POINT: `${planner.E_RUN_PACE_POINT} (slow end)`,
   DANIELS_DEFAULT_PEAK_FACTOR: `${danielsPlan.DANIELS_DEFAULT_PEAK_FACTOR}`,
   DEFAULT_LONGEST_RUN_SHARE: pct(danielsPlan.DEFAULT_LONGEST_RUN_SHARE),
   DANIELS_BUILDER_RAMP: `${danielsPlan.DANIELS_BUILDER_RAMP}`,
@@ -267,6 +269,11 @@ describe('VDOT 50 worked example', () => {
     expect(row('I')).toContain(`| ${mmss(p.interval.secPerKm)} | ${mmss(p.interval.secPerMile)} |`);
     expect(row('I')).toContain(`400 m ${p.splits.interval.m400} s`);
     expect(row('I')).toContain(`1200 m ${mmss(p.splits.interval.m1200 ?? 0)}`);
+  });
+
+  it('the easy and long run pace matches E_RUN_PACE_POINT at VDOT 50 (PLAN-028)', () => {
+    const sec = planner.eRangeSecPerKm(50, planner.E_RUN_PACE_POINT);
+    expect(page.replace(/\s+/g, ' ')).toContain(`planned at ${mmss(sec)} per km`);
   });
 
   it('R splits match Table 5.2 (88 s per 400 m)', () => {

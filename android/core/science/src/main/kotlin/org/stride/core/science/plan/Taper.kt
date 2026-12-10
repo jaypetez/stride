@@ -862,7 +862,8 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
                 e.minutes ?: 0.0,
                 ctx.threshold,
                 date = date,
-                rationale = "Race week (${e.source}): easy running keeps you loose while the taper does its work."
+                rationale = "Race week (${e.source}): easy running keeps you loose while the taper does its work.",
+                vdot = ctx.vdot
             )
             if (rw.eMinutesAreMaxima) maxFactor = 1.0
         } else if (e.kind == RaceWeekDayKind.L && long != null && dur(long) > 0) {
@@ -874,7 +875,8 @@ private fun buildRaceWeek(week: PlanWeek, rw: RaceWeek, targetKm: Double, ctx: R
                     minutes,
                     thresholdFromSession(long),
                     date = date,
-                    rationale = "Race week (${e.source}): two-thirds of your normal long run keeps endurance without fatigue."
+                    rationale = "Race week (${e.source}): two-thirds of your normal long run keeps endurance without fatigue.",
+                    vdot = long.vdot
                 )
             )
             maxFactor = 1.0
@@ -981,6 +983,7 @@ fun applyTaper(weeks: List<PlanWeek>, o: ApplyTaperOptions): TaperResult {
         } else {
             val cap = minus7?.minutes
             if (k == n - 2 && cap != null) {
+                val minus7Rationale = "Race week −7 (${minus7.source}): easy running, at most ${jsString(cap)} min."
                 week = week.copy(
                     days = week.days.map { d ->
                         if (d.day != 7) {
@@ -998,7 +1001,8 @@ fun applyTaper(weeks: List<PlanWeek>, o: ApplyTaperOptions): TaperResult {
                                                 min(dur(s) / 60, cap),
                                                 thresholdFromSession(s),
                                                 date = s.date?.takeIf { it.isNotEmpty() },
-                                                rationale = "Race week −7 (${minus7.source}): easy running, at most ${jsString(cap)} min."
+                                                rationale = minus7Rationale,
+                                                vdot = s.vdot
                                             )
                                         )
                                     }

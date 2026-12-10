@@ -27,51 +27,51 @@
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 9064, 3084, 40, null],
-              [3, "easy", null, 9064, 3084, 40, null],
-              [4, "easy", null, 9064, 3084, 40, null],
-              [5, "easy", null, 9064, 3084, 40, null],
+              [2, "easy", null, 9064, 3027, 39, null],
+              [3, "easy", null, 9064, 3027, 39, null],
+              [4, "easy", null, 9064, 3027, 39, null],
+              [5, "easy", null, 9064, 3027, 39, null],
               [6, "rest"],
-              [7, "long", null, 13746, 4872, 66, null]
+              [7, "long", null, 13747, 4591, 62, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
             "targetDistanceKm": 50,
-            "targetTss": 226,
+            "targetTss": 218,
             "weekNumber": 1
           },
           {
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 8752, 2978, 38, null],
-              [3, "easy", null, 8752, 2978, 38, null],
-              [4, "easy", null, 8752, 2978, 38, null],
-              [5, "easy", null, 8752, 2978, 38, null],
+              [2, "easy", null, 8752, 2923, 38, null],
+              [3, "easy", null, 8752, 2923, 38, null],
+              [4, "easy", null, 8752, 2923, 38, null],
+              [5, "easy", null, 8752, 2923, 38, null],
               [6, "rest"],
-              [7, "long", null, 14995, 5315, 72, null]
+              [7, "long", null, 14995, 5008, 68, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
             "targetDistanceKm": 50,
-            "targetTss": 224,
+            "targetTss": 220,
             "weekNumber": 2
           },
           {
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 8752, 2978, 38, null],
-              [3, "easy", null, 8752, 2978, 38, null],
-              [4, "easy", null, 8752, 2978, 38, null],
-              [5, "easy", null, 8752, 2978, 38, null],
+              [2, "easy", null, 8752, 2923, 38, null],
+              [3, "easy", null, 8752, 2923, 38, null],
+              [4, "easy", null, 8752, 2923, 38, null],
+              [5, "easy", null, 8752, 2923, 38, null],
               [6, "rest"],
-              [7, "long", null, 14995, 5315, 72, null]
+              [7, "long", null, 14995, 5008, 68, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
             "targetDistanceKm": 50,
-            "targetTss": 224,
+            "targetTss": 220,
             "weekNumber": 3
           },
           {
@@ -79,16 +79,16 @@
             "days": [
               [1, "rest"],
               [2, "repetition", "R-B1", 9882, 2850, 41, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
-              [3, "easy", null, 11121, 3784, 49, null],
+              [3, "easy", null, 11121, 3714, 48, null],
               [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 11121, 3784, 49, null],
+              [5, "easy", null, 11121, 3714, 48, null],
               [6, "rest"],
-              [7, "long", null, 16488, 5844, 80, null]
+              [7, "long", null, 16489, 5507, 75, null]
             ],
             "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
             "phase": "build",
             "targetDistanceKm": 58,
-            "targetTss": 264,
+            "targetTss": 257,
             "weekNumber": 4
           },
           {
@@ -96,15 +96,15 @@
             "days": [
               [1, "rest"],
               [2, "repetition", "R-B4", 9482, 2724, 40, "10 min E + 4 × 20 s R w/40 s jg + 6 × 400 m R w/400 m jg + 10 min E"],
-              [3, "easy", null, 10868, 3698, 47, null],
+              [3, "easy", null, 10869, 3630, 47, null],
               [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10868, 3698, 47, null],
+              [5, "easy", null, 10869, 3630, 47, null],
               [6, "rest"],
-              [7, "long", null, 15235, 5400, 73, null]
+              [7, "long", null, 16169, 5400, 73, null]
             ],
             "focus": "Phase II, early quality: Q1 repetitions (R), Q2 threshold (T), plus the long run.",
             "phase": "build",
-            "targetDistanceKm": 55.8,
+            "targetDistanceKm": 56.8,
             "targetTss": 252,
             "weekNumber": 5
           },
@@ -113,16 +113,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [3, "easy", null, 10668, 3630, 47, null],
+              [3, "easy", null, 10668, 3563, 46, null],
               [4, "repetition", "R-B1", 9882, 2850, 41, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
-              [5, "easy", null, 10668, 3630, 47, null],
+              [5, "easy", null, 10668, 3563, 46, null],
               [6, "rest"],
-              [7, "long", null, 15235, 5400, 73, null]
+              [7, "long", null, 16169, 5400, 73, null]
             ],
             "focus": "Phase IV, final quality: Q1 threshold (T), Q2 repetitions (R), plus the long run.",
             "phase": "peak",
-            "targetDistanceKm": 55.8,
-            "targetTss": 253,
+            "targetDistanceKm": 56.8,
+            "targetTss": 251,
             "weekNumber": 6
           },
           {
@@ -130,32 +130,32 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-A1", 8580, 2434, 41, "10 min E + 4 × 20 s R w/40 s jg + 16:34 min T + 10 min E"],
-              [3, "easy", null, 8731, 2971, 38, null],
+              [3, "easy", null, 8788, 2935, 38, null],
               [4, "interval", "I-C1", 9406, 2672, 48, "10 min E + 4 × 20 s R w/40 s jg + 4 × 800 m I w/2 min jg + 10 min E"],
-              [5, "easy", null, 8731, 2971, 38, null],
+              [5, "easy", null, 8788, 2935, 38, null],
               [6, "rest"],
-              [7, "long", null, 9641, 3417, 47, null]
+              [7, "long", null, 10297, 3439, 47, null]
             ],
             "focus": "Taper week 1 of 2: volume 19% below normal, same paces, quality work cut 40%.",
             "phase": "taper",
-            "targetDistanceKm": 45.1,
+            "targetDistanceKm": 45.9,
             "targetTss": 212,
             "weekNumber": 7
           },
           {
             "danielsPhase": "IV",
             "days": [
-              [1, "easy", null, 4076, 1386, 18, null],
+              [1, "easy", null, 4216, 1408, 18, null],
               [2, "rest"],
               [3, "threshold", null, 10798, 3111, 67, "3.22 km E + 3 × 1.61 km T w/2 min jg + 1.61 km E"],
-              [4, "easy", null, 3262, 1109, 14, null],
-              [5, "easy", null, 2447, 832, 11, null],
-              [6, "easy", null, 1862, 633, 8, null],
+              [4, "easy", null, 3371, 1126, 14, null],
+              [5, "easy", null, 2530, 845, 11, null],
+              [6, "easy", null, 1796, 600, 8, null],
               [7, "race", null, 10000, 2520, 70, null]
             ],
             "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 22.4,
+            "targetDistanceKm": 22.7,
             "targetTss": 188,
             "weekNumber": 8
           }
@@ -190,51 +190,51 @@
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10502, 3308, 42, null],
-              [3, "easy", null, 10502, 3308, 42, null],
-              [4, "easy", null, 10502, 3308, 42, null],
-              [5, "easy", null, 10502, 3308, 42, null],
-              [6, "easy", null, 10502, 3308, 42, null],
-              [7, "long", null, 17495, 5740, 78, null]
+              [2, "easy", null, 10500, 3249, 42, null],
+              [3, "easy", null, 10500, 3249, 42, null],
+              [4, "easy", null, 10500, 3249, 42, null],
+              [5, "easy", null, 10500, 3249, 42, null],
+              [6, "easy", null, 10500, 3249, 42, null],
+              [7, "long", null, 17496, 5414, 74, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
             "targetDistanceKm": 70,
-            "targetTss": 288,
+            "targetTss": 284,
             "weekNumber": 1
           },
           {
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10502, 3308, 42, null],
-              [3, "easy", null, 10502, 3308, 42, null],
-              [4, "easy", null, 10502, 3308, 42, null],
-              [5, "easy", null, 10502, 3308, 42, null],
-              [6, "easy", null, 10502, 3308, 42, null],
-              [7, "long", null, 17495, 5740, 78, null]
+              [2, "easy", null, 10500, 3249, 42, null],
+              [3, "easy", null, 10500, 3249, 42, null],
+              [4, "easy", null, 10500, 3249, 42, null],
+              [5, "easy", null, 10500, 3249, 42, null],
+              [6, "easy", null, 10500, 3249, 42, null],
+              [7, "long", null, 17496, 5414, 74, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
             "targetDistanceKm": 70,
-            "targetTss": 288,
+            "targetTss": 284,
             "weekNumber": 2
           },
           {
             "danielsPhase": "I",
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10502, 3308, 42, null],
-              [3, "easy", null, 10502, 3308, 42, null],
-              [4, "easy", null, 10502, 3308, 42, null],
-              [5, "easy", null, 10502, 3308, 42, null],
-              [6, "easy", null, 10502, 3308, 42, null],
-              [7, "long", null, 17495, 5740, 78, null]
+              [2, "easy", null, 10500, 3249, 42, null],
+              [3, "easy", null, 10500, 3249, 42, null],
+              [4, "easy", null, 10500, 3249, 42, null],
+              [5, "easy", null, 10500, 3249, 42, null],
+              [6, "easy", null, 10500, 3249, 42, null],
+              [7, "long", null, 17496, 5414, 74, null]
             ],
             "focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
             "phase": "base",
             "targetDistanceKm": 70,
-            "targetTss": 288,
+            "targetTss": 284,
             "weekNumber": 3
           },
           {
@@ -242,16 +242,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B1", 13719, 3540, 60, "10 min E + 4 × 20 s R w/40 s jg + 5 × 6 min T w/1 min jg + 10 min E"],
-              [3, "easy", null, 11274, 3551, 46, null],
+              [3, "easy", null, 11275, 3489, 45, null],
               [4, "repetition", "R-C1", 12264, 3241, 47, "10 min E + 4 × 20 s R w/40 s jg + 8 × 200 m R w/200 m jg w/800 m jg + 8 × 200 m R w/200 m jg + 10 min E"],
-              [5, "easy", null, 11274, 3551, 46, null],
-              [6, "easy", null, 11274, 3551, 46, null],
-              [7, "long", null, 19796, 6495, 88, null]
+              [5, "easy", null, 11275, 3489, 45, null],
+              [6, "easy", null, 11275, 3489, 45, null],
+              [7, "long", null, 19794, 6125, 83, null]
             ],
             "focus": "Phase II, early quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
             "phase": "build",
             "targetDistanceKm": 79.6,
-            "targetTss": 333,
+            "targetTss": 325,
             "weekNumber": 4
           },
           {
@@ -259,16 +259,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B2", 13467, 3480, 59, "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 1 × 5 min T w/1 min jg + 10 min E"],
-              [3, "easy", null, 11033, 3475, 45, null],
+              [3, "easy", null, 11033, 3414, 44, null],
               [4, "interval", "I-D1", 13149, 3425, 54, "10 min E + 4 × 20 s R w/40 s jg + 5 × 1 km I w/3 min jg + 10 min E"],
-              [5, "easy", null, 11033, 3475, 45, null],
-              [6, "easy", null, 11033, 3475, 45, null],
+              [5, "easy", null, 11033, 3414, 44, null],
+              [6, "easy", null, 11033, 3414, 44, null],
               [7, "tempo", "M-B1", 19888, 5200, 92, "13:20 min E + 60 min M + 13:20 min E"]
             ],
             "focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
             "phase": "build",
             "targetDistanceKm": 79.6,
-            "targetTss": 340,
+            "targetTss": 337,
             "weekNumber": 5
           },
           {
@@ -276,16 +276,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B3", 11990, 3120, 52, "10 min E + 4 × 20 s R w/40 s jg + 2 × 12 min T w/2 min jg + 10 min E"],
-              [3, "easy", null, 12083, 3806, 49, null],
+              [3, "easy", null, 12083, 3739, 48, null],
               [4, "repetition", "R-C4", 11464, 3012, 44, "10 min E + 4 × 20 s R w/40 s jg + 4 × 400 m R w/400 m jg + 8 × 200 m R w/200 m jg + 10 min E"],
-              [5, "easy", null, 12083, 3806, 49, null],
-              [6, "easy", null, 12083, 3806, 49, null],
-              [7, "long", null, 19896, 6528, 89, null]
+              [5, "easy", null, 12083, 3739, 48, null],
+              [6, "easy", null, 12083, 3739, 48, null],
+              [7, "long", null, 19894, 6156, 84, null]
             ],
             "focus": "Phase II, early quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
             "phase": "build",
             "targetDistanceKm": 79.6,
-            "targetTss": 332,
+            "targetTss": 324,
             "weekNumber": 6
           },
           {
@@ -293,16 +293,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B4", 13926, 3600, 61, "10 min E + 4 × 20 s R w/40 s jg + 2 × 15 min T w/3 min jg + 10 min E"],
-              [3, "easy", null, 13087, 4122, 53, null],
+              [3, "easy", null, 13085, 4049, 52, null],
               [4, "interval", "I-D2", 14149, 3640, 59, "10 min E + 4 × 20 s R w/40 s jg + 5 × 1.2 km I w/3 min jg + 10 min E"],
-              [5, "easy", null, 13087, 4122, 53, null],
-              [6, "easy", null, 13087, 4122, 53, null],
+              [5, "easy", null, 13085, 4049, 52, null],
+              [6, "easy", null, 13085, 4049, 52, null],
               [7, "tempo", "M-B2", 21868, 5777, 100, "25:24 min E + 60 min M + 10:53 min E"]
             ],
             "focus": "Phase III, transition quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
             "phase": "build",
             "targetDistanceKm": 89.2,
-            "targetTss": 379,
+            "targetTss": 376,
             "weekNumber": 7
           },
           {
@@ -310,16 +310,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B5", 13720, 3540, 60, "10 min E + 4 × 20 s R w/40 s jg + 15 min T w/3 min jg + 10 min T w/2 min jg + 5 min T + 10 min E"],
-              [3, "easy", null, 13109, 4129, 53, null],
+              [3, "easy", null, 13108, 4056, 52, null],
               [4, "repetition", "R-D1", 13864, 3633, 53, "10 min E + 4 × 20 s R w/40 s jg + 10 × 200 m R w/200 m jg w/800 m jg + 10 × 200 m R w/200 m jg + 10 min E"],
-              [5, "easy", null, 13109, 4129, 53, null],
-              [6, "easy", null, 13109, 4129, 53, null],
-              [7, "long", null, 22295, 7315, 100, null]
+              [5, "easy", null, 13108, 4056, 52, null],
+              [6, "easy", null, 13108, 4056, 52, null],
+              [7, "long", null, 22295, 6899, 94, null]
             ],
             "focus": "Phase III, transition quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
             "phase": "build",
             "targetDistanceKm": 89.2,
-            "targetTss": 372,
+            "targetTss": 363,
             "weekNumber": 8
           },
           {
@@ -327,16 +327,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B6", 13514, 3480, 60, "10 min E + 4 × 20 s R w/40 s jg + 20 min T w/4 min jg + 10 min T + 10 min E"],
-              [3, "easy", null, 13172, 4149, 53, null],
+              [3, "easy", null, 13172, 4076, 52, null],
               [4, "interval", "I-D3", 13884, 3600, 57, "10 min E + 4 × 20 s R w/40 s jg + 4 × 5 min I w/4 min jg + 10 min E"],
-              [5, "easy", null, 13172, 4149, 53, null],
-              [6, "easy", null, 13172, 4149, 53, null],
+              [5, "easy", null, 13172, 4076, 52, null],
+              [6, "easy", null, 13172, 4076, 52, null],
               [7, "tempo", "M-B3", 22287, 5899, 101, "30:06 min E + 60 min M + 8:13 min E"]
             ],
             "focus": "Phase III, transition quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
             "phase": "build",
             "targetDistanceKm": 89.2,
-            "targetTss": 377,
+            "targetTss": 374,
             "weekNumber": 9
           },
           {
@@ -344,16 +344,16 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-CRUISE-1MI", 14139, 3640, 63, "10 min E + 4 × 20 s R w/40 s jg + 5 × 1.61 km T w/1 min jg + 10 min E"],
-              [3, "easy", null, 13684, 4310, 55, null],
+              [3, "easy", null, 13683, 4234, 54, null],
               [4, "repetition", "R-D6", 13064, 3410, 51, "10 min E + 4 × 20 s R w/40 s jg + 10 × 400 m R w/400 m jg + 10 min E"],
-              [5, "easy", null, 13684, 4310, 55, null],
-              [6, "easy", null, 13684, 4310, 55, null],
-              [7, "long", null, 22746, 7463, 102, null]
+              [5, "easy", null, 13683, 4234, 54, null],
+              [6, "easy", null, 13683, 4234, 54, null],
+              [7, "long", null, 22745, 7038, 96, null]
             ],
             "focus": "Phase IV, final quality: half-marathon rotation, Q1 the long run, Q2 threshold (T), Q3 repetitions (R).",
             "phase": "peak",
             "targetDistanceKm": 91,
-            "targetTss": 381,
+            "targetTss": 372,
             "weekNumber": 10
           },
           {
@@ -361,33 +361,33 @@
             "days": [
               [1, "rest"],
               [2, "threshold", "T-B1", 10257, 2700, 46, "10 min E + 4 × 20 s R w/40 s jg + 3 × 6 min T w/1 min jg + 10 min E"],
-              [3, "easy", null, 7083, 2231, 29, null],
+              [3, "easy", null, 7084, 2192, 28, null],
               [4, "repetition", "R-D1", 10664, 2849, 42, "10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/800 m jg + 6 × 200 m R w/200 m jg + 10 min E"],
-              [5, "easy", null, 7083, 2231, 29, null],
-              [6, "easy", null, 7083, 2231, 29, null],
-              [7, "long", null, 11887, 3900, 53, null]
+              [5, "easy", null, 7084, 2192, 28, null],
+              [6, "easy", null, 7084, 2192, 28, null],
+              [7, "long", null, 11886, 3678, 50, null]
             ],
             "focus": "Taper week 1 of 2: volume 40% below normal, same paces, quality work cut 40%.",
             "phase": "taper",
             "targetDistanceKm": 54.1,
-            "targetTss": 228,
+            "targetTss": 222,
             "weekNumber": 11
           },
           {
             "danielsPhase": "IV",
             "days": [
-              [1, "long", null, 12298, 4035, 55, null],
+              [1, "long", null, 12920, 3998, 54, null],
               [2, "rest"],
               [3, "threshold", null, 10891, 2907, 63, "3.22 km E + 3 × 1.61 km T w/2 min jg + 1.61 km E"],
-              [4, "easy", null, 5711, 1799, 23, null],
-              [5, "easy", null, 4283, 1349, 17, null],
-              [6, "easy", null, 2857, 900, 12, null],
+              [4, "easy", null, 5443, 1682, 22, null],
+              [5, "easy", null, 4081, 1261, 16, null],
+              [6, "easy", null, 2722, 841, 11, null],
               [7, "race", null, 21097, 5056, 140, null]
             ],
             "focus": "Race week: last quality 4 days out, then 3 easy days; volume 60% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 36,
-            "targetTss": 310,
+            "targetDistanceKm": 36.1,
+            "targetTss": 306,
             "weekNumber": 12
           }
         ]
@@ -433,26 +433,26 @@
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 11482, 4038, 52, null],
-              [3, "easy", null, 11482, 4038, 52, null],
+              [2, "easy", null, 11480, 3961, 51, null],
+              [3, "easy", null, 11480, 3961, 51, null],
               [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 11482, 4038, 52, null],
+              [5, "easy", null, 11480, 3961, 51, null],
               [6, "rest"],
               [7, "tempo", "COMBO-MT", 16485, 5041, 85, "4.37 km E + 6.5 km M + 1.5 km T + 1.5 km M + 2.62 km E"]
             ],
             "focus": "2Q marathon, 18 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 48.",
             "phase": "build",
             "targetDistanceKm": 60,
-            "targetTss": 286,
+            "targetTss": 283,
             "weekNumber": 1
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 5820, 2047, 26, null],
-              [3, "easy", null, 5820, 2047, 26, null],
+              [2, "easy", null, 5820, 2008, 26, null],
+              [3, "easy", null, 5820, 2008, 26, null],
               [4, "interval", "COMBO-IR", 16153, 5095, 68, "9.5 km E + 1 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E"],
-              [5, "easy", null, 5820, 2047, 26, null],
+              [5, "easy", null, 5820, 2008, 26, null],
               [6, "rest"],
               [7, "long", "COMBO-TLT", 14385, 4291, 69, "1.88 km E + 2 × 1.61 km T w/1 min jg + 18:47 min E + 2 × 1.61 km T w/1 min jg + 1.88 km E"]
             ],
@@ -465,42 +465,42 @@
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10441, 3672, 47, null],
-              [3, "easy", null, 10441, 3672, 47, null],
+              [2, "easy", null, 10976, 3787, 49, null],
+              [3, "easy", null, 10976, 3787, 49, null],
               [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10441, 3672, 47, null],
+              [5, "easy", null, 10976, 3787, 49, null],
               [6, "rest"],
-              [7, "long", null, 17303, 6339, 86, null]
+              [7, "long", null, 17996, 6209, 85, null]
             ],
             "focus": "2Q marathon, 16 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 48.",
             "phase": "build",
-            "targetDistanceKm": 57.7,
-            "targetTss": 272,
+            "targetDistanceKm": 60,
+            "targetTss": 277,
             "weekNumber": 3
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 12065, 4243, 54, null],
-              [3, "easy", null, 12065, 4243, 54, null],
+              [2, "easy", null, 12063, 4162, 53, null],
+              [3, "easy", null, 12063, 4162, 53, null],
               [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 12065, 4243, 54, null],
+              [5, "easy", null, 12063, 4162, 53, null],
               [6, "rest"],
               [7, "tempo", "M-A1", 14736, 4500, 79, "15 min E + 50 min M + 10 min E"]
             ],
             "focus": "2Q marathon, 15 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 48.",
             "phase": "build",
             "targetDistanceKm": 60,
-            "targetTss": 286,
+            "targetTss": 283,
             "weekNumber": 4
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 5820, 2047, 26, null],
-              [3, "easy", null, 5820, 2047, 26, null],
+              [2, "easy", null, 5820, 2008, 26, null],
+              [3, "easy", null, 5820, 2008, 26, null],
               [4, "interval", "COMBO-IR", 16153, 5095, 68, "9.5 km E + 1 × 3 min I w/2 min jg + 4 × 1 min R w/2 min jg + 3 km E"],
-              [5, "easy", null, 5820, 2047, 26, null],
+              [5, "easy", null, 5820, 2008, 26, null],
               [6, "rest"],
               [7, "long", "COMBO-TLT", 14385, 4291, 69, "1.88 km E + 2 × 1.61 km T w/1 min jg + 18:47 min E + 2 × 1.61 km T w/1 min jg + 1.88 km E"]
             ],
@@ -513,138 +513,138 @@
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10441, 3672, 47, null],
-              [3, "easy", null, 10441, 3672, 47, null],
+              [2, "easy", null, 10976, 3787, 49, null],
+              [3, "easy", null, 10976, 3787, 49, null],
               [4, "threshold", "T-A1", 9073, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10441, 3672, 47, null],
+              [5, "easy", null, 10976, 3787, 49, null],
               [6, "rest"],
-              [7, "long", null, 17303, 6339, 86, null]
+              [7, "long", null, 17996, 6209, 85, null]
             ],
             "focus": "2Q marathon, 13 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 48.",
             "phase": "build",
-            "targetDistanceKm": 57.7,
-            "targetTss": 272,
+            "targetDistanceKm": 60,
+            "targetTss": 277,
             "weekNumber": 6
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10726, 3710, 48, null],
-              [3, "easy", null, 10726, 3710, 48, null],
+              [2, "easy", null, 10728, 3641, 47, null],
+              [3, "easy", null, 10728, 3641, 47, null],
               [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10726, 3710, 48, null],
+              [5, "easy", null, 10728, 3641, 47, null],
               [6, "rest"],
               [7, "tempo", "M-A2", 18573, 5700, 95, "35 min E + 50 min M + 10 min E"]
             ],
             "focus": "2Q marathon, 12 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 49.",
             "phase": "build",
             "targetDistanceKm": 60,
-            "targetTss": 284,
+            "targetTss": 281,
             "weekNumber": 7
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 6017, 2081, 27, null],
-              [3, "easy", null, 6017, 2081, 27, null],
+              [2, "easy", null, 6014, 2041, 26, null],
+              [3, "easy", null, 6014, 2041, 26, null],
               [4, "interval", "COMBO-IR", 15572, 4840, 65, "9.5 km E + 1 × 3 min I w/2 min jg + 3 × 1 min R w/2 min jg + 3 km E"],
-              [5, "easy", null, 6017, 2081, 27, null],
+              [5, "easy", null, 6014, 2041, 26, null],
               [6, "rest"],
               [7, "long", "COMBO-TLT", 14383, 4210, 67, "1.86 km E + 2 × 1.61 km T w/1 min jg + 18:34 min E + 2 × 1.61 km T w/1 min jg + 1.86 km E"]
             ],
             "focus": "2Q marathon, 11 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 49.",
             "phase": "build",
             "targetDistanceKm": 48,
-            "targetTss": 213,
+            "targetTss": 210,
             "weekNumber": 8
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10478, 3624, 47, null],
-              [3, "easy", null, 10478, 3624, 47, null],
+              [2, "easy", null, 10919, 3706, 48, null],
+              [3, "easy", null, 10919, 3706, 48, null],
               [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10478, 3624, 47, null],
+              [5, "easy", null, 10919, 3706, 48, null],
               [6, "rest"],
-              [7, "long", null, 17425, 6278, 85, null]
+              [7, "long", null, 17993, 6107, 83, null]
             ],
             "focus": "2Q marathon, 10 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 49.",
             "phase": "build",
-            "targetDistanceKm": 58.1,
-            "targetTss": 271,
+            "targetDistanceKm": 60,
+            "targetTss": 272,
             "weekNumber": 9
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10114, 3498, 45, null],
-              [3, "easy", null, 10114, 3498, 45, null],
+              [2, "easy", null, 10112, 3432, 44, null],
+              [3, "easy", null, 10112, 3432, 44, null],
               [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10114, 3498, 45, null],
+              [5, "easy", null, 10112, 3432, 44, null],
               [6, "rest"],
               [7, "tempo", "M-A3", 20417, 6290, 102, "47 min E + 50 min M + 7:50 min E"]
             ],
             "focus": "2Q marathon, 9 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 49.",
             "phase": "build",
             "targetDistanceKm": 60,
-            "targetTss": 282,
+            "targetTss": 279,
             "weekNumber": 10
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 6017, 2081, 27, null],
-              [3, "easy", null, 6017, 2081, 27, null],
+              [2, "easy", null, 6014, 2041, 26, null],
+              [3, "easy", null, 6014, 2041, 26, null],
               [4, "interval", "COMBO-IR", 15572, 4840, 65, "9.5 km E + 1 × 3 min I w/2 min jg + 3 × 1 min R w/2 min jg + 3 km E"],
-              [5, "easy", null, 6017, 2081, 27, null],
+              [5, "easy", null, 6014, 2041, 26, null],
               [6, "rest"],
               [7, "long", "COMBO-TLT", 14383, 4210, 67, "1.86 km E + 2 × 1.61 km T w/1 min jg + 18:34 min E + 2 × 1.61 km T w/1 min jg + 1.86 km E"]
             ],
             "focus": "2Q marathon, 8 weeks to go: Q1 T-L-T, Q2 intervals and repetitions (I+R); training VDOT 49.",
             "phase": "build",
             "targetDistanceKm": 48,
-            "targetTss": 213,
+            "targetTss": 210,
             "weekNumber": 11
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10478, 3624, 47, null],
-              [3, "easy", null, 10478, 3624, 47, null],
+              [2, "easy", null, 10919, 3706, 48, null],
+              [3, "easy", null, 10919, 3706, 48, null],
               [4, "threshold", "T-A1", 9247, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10478, 3624, 47, null],
+              [5, "easy", null, 10919, 3706, 48, null],
               [6, "rest"],
-              [7, "long", null, 17425, 6278, 85, null]
+              [7, "long", null, 17993, 6107, 83, null]
             ],
             "focus": "2Q marathon, 7 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 49.",
             "phase": "build",
-            "targetDistanceKm": 58.1,
-            "targetTss": 271,
+            "targetDistanceKm": 60,
+            "targetTss": 272,
             "weekNumber": 12
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 11039, 3756, 48, null],
-              [3, "easy", null, 11039, 3756, 48, null],
+              [2, "easy", null, 11037, 3686, 47, null],
+              [3, "easy", null, 11037, 3686, 47, null],
               [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 11039, 3756, 48, null],
+              [5, "easy", null, 11037, 3686, 47, null],
               [6, "rest"],
               [7, "tempo", "COMBO-MT", 17500, 5271, 88, "5 km E + 6.5 km M + 1.5 km T + 1.5 km M + 3 km E"]
             ],
             "focus": "2Q marathon, 6 weeks to go: Q1 an M run, Q2 threshold (T); training VDOT 50.",
             "phase": "peak",
             "targetDistanceKm": 60,
-            "targetTss": 277,
+            "targetTss": 274,
             "weekNumber": 13
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 6001, 2042, 26, null],
-              [3, "easy", null, 6001, 2042, 26, null],
+              [2, "easy", null, 6000, 2004, 26, null],
+              [3, "easy", null, 6000, 2004, 26, null],
               [4, "interval", "COMBO-IR", 15612, 4778, 64, "9.5 km E + 1 × 3 min I w/2 min jg + 3 × 1 min R w/2 min jg + 3 km E"],
-              [5, "easy", null, 6001, 2042, 26, null],
+              [5, "easy", null, 6000, 2004, 26, null],
               [6, "rest"],
               [7, "long", "COMBO-TLT", 14386, 4145, 66, "1.84 km E + 2 × 1.61 km T w/1 min jg + 18:25 min E + 2 × 1.61 km T w/1 min jg + 1.84 km E"]
             ],
@@ -657,65 +657,65 @@
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 10313, 3509, 45, null],
-              [3, "easy", null, 10313, 3509, 45, null],
+              [2, "easy", null, 10872, 3631, 47, null],
+              [3, "easy", null, 10872, 3631, 47, null],
               [4, "threshold", "T-A1", 9388, 2640, 45, "10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E"],
-              [5, "easy", null, 10313, 3509, 45, null],
+              [5, "easy", null, 10872, 3631, 47, null],
               [6, "rest"],
-              [7, "long", null, 17275, 6123, 83, null]
+              [7, "long", null, 17995, 6010, 82, null]
             ],
             "focus": "2Q marathon, 4 weeks to go: Q1 the long run, Q2 threshold (T); training VDOT 50.",
             "phase": "peak",
-            "targetDistanceKm": 57.6,
-            "targetTss": 263,
+            "targetDistanceKm": 60,
+            "targetTss": 268,
             "weekNumber": 15
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 6895, 2346, 30, null],
-              [3, "easy", null, 6895, 2346, 30, null],
+              [2, "easy", null, 7087, 2367, 30, null],
+              [3, "easy", null, 7087, 2367, 30, null],
               [4, "threshold", "T-A1", 7506, 2160, 37, "10 min E + 4 × 20 s R w/40 s jg + 12 min T + 10 min E"],
-              [5, "easy", null, 6895, 2346, 30, null],
+              [5, "easy", null, 7087, 2367, 30, null],
               [6, "rest"],
-              [7, "long", null, 11412, 4045, 55, null]
+              [7, "long", null, 11731, 3918, 53, null]
             ],
             "focus": "Taper week 1 of 3: volume 25% below normal, same paces, quality work cut 40%.",
             "phase": "taper",
-            "targetDistanceKm": 39.6,
-            "targetTss": 182,
+            "targetDistanceKm": 40.5,
+            "targetTss": 180,
             "weekNumber": 16
           },
           {
             "days": [
               [1, "rest"],
-              [2, "easy", null, 4482, 1525, 20, null],
-              [3, "easy", null, 4482, 1525, 20, null],
+              [2, "easy", null, 4689, 1566, 20, null],
+              [3, "easy", null, 4689, 1566, 20, null],
               [4, "threshold", "T-A1", 7270, 2100, 36, "10 min E + 4 × 20 s R w/40 s jg + 11 min T + 10 min E"],
-              [5, "easy", null, 4482, 1525, 20, null],
+              [5, "easy", null, 4689, 1566, 20, null],
               [6, "rest"],
-              [7, "easy", null, 8326, 2833, 36, null]
+              [7, "easy", null, 8363, 2793, 36, null]
             ],
             "focus": "Taper week 2 of 3: volume 45% below normal, same paces, quality work cut 45%.",
             "phase": "taper",
-            "targetDistanceKm": 29,
+            "targetDistanceKm": 29.7,
             "targetTss": 132,
             "weekNumber": 17
           },
           {
             "days": [
-              [1, "easy", null, 4062, 1381, 18, null],
-              [2, "threshold", null, 9552, 2817, 61, "3.22 km E + 4 × 800 m T w/2 min jg + 1.61 km E"],
-              [3, "easy", null, 3382, 1150, 15, null],
-              [4, "easy", null, 2368, 805, 10, null],
+              [1, "easy", null, 3751, 1253, 16, null],
+              [2, "threshold", null, 10733, 3141, 68, "3.22 km E + 5 × 800 m T w/2 min jg + 1.61 km E"],
+              [3, "easy", null, 3129, 1045, 13, null],
+              [4, "easy", null, 2545, 850, 11, null],
               [5, "rest"],
-              [6, "easy", null, 1765, 600, 8, null],
+              [6, "easy", null, 2545, 850, 11, null],
               [7, "race", null, 42195, 11440, 318, null]
             ],
-            "focus": "Race week: last quality 5 days out, then 4 easy days; volume 60% below normal (race excluded).",
+            "focus": "Race week: last quality 5 days out, then 4 easy days; volume 58% below normal (race excluded).",
             "phase": "taper",
-            "targetDistanceKm": 21.1,
-            "targetTss": 430,
+            "targetDistanceKm": 22.7,
+            "targetTss": 437,
             "weekNumber": 18
           }
         ]

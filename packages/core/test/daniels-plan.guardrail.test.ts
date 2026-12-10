@@ -17,6 +17,7 @@ import {
   validateDanielsTaper,
   validatePlan,
 } from '../src/coach/index';
+import { eRangeViolations } from './e-range';
 
 const DISTANCES: readonly RaceDistance[] = ['5k', '10k', 'half'];
 
@@ -126,6 +127,8 @@ describe('buildDanielsPlan guardrail (property grid)', () => {
       expect(errors(validateDanielsTaper(plan))).toEqual([]);
       expect(plan.weeks.at(-1)?.days.at(-1)?.sessions[0]?.type).toBe('race');
     }
+    // PLAN-028: easy, recovery and long runs are paced inside E.
+    expect(eRangeViolations(plan)).toEqual([]);
     // Every week keeps a rest day and never more than 6 runs.
     for (const w of plan.weeks) {
       const runs = w.days.filter((d) => d.sessions.some((s) => s.type !== 'rest')).length;

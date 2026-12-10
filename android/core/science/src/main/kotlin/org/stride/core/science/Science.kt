@@ -11,6 +11,7 @@ object Science {
      * 2: race results and the PR ledger (RACE-016), filled for existing runs by a full recompute.
      * 3: one threshold-anchor precedence rule and break-aware race recalibration (PLAN-004).
      * 4: plans come from the Daniels season builder (PLAN-049); stored legacy plans still load.
+     * 5: Daniels easy, recovery and long runs are paced from the E range, not legacy ratios (PLAN-028).
      */
-    const val ENGINE_VERSION = 4
+    const val ENGINE_VERSION = 5
 }

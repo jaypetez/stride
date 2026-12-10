@@ -305,6 +305,7 @@ function downgradeToEasy(day: PlanDay): PlanDay {
         makeSession('easy', dur, threshold ?? 3.0, {
           date: day.date,
           rationale: 'Downgraded to easy to keep ~48h between quality sessions.',
+          ...(hard?.vdot !== undefined ? { vdot: hard.vdot } : {}),
         }),
       ),
     ],
@@ -622,6 +623,7 @@ export function enforceNextWorkoutReadiness(
     suggestion,
     makeSession('easy', 40, thresholdFromSession(suggestion), {
       date: suggestion.date,
+      ...(suggestion.vdot !== undefined ? { vdot: suggestion.vdot } : {}),
       rationale: `Your readiness is low (${readiness?.score}/100), so today's ${suggestion.type} session was swapped for an easy run.`,
     }),
   );

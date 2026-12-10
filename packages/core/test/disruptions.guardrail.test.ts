@@ -30,6 +30,7 @@ import {
 } from '../src/coach/index';
 import { addDays } from '../src/science/index';
 import { buildPlan, GOALS, live, PROFILE, prng, START } from './disruptions.fixtures';
+import { eRangeViolations } from './e-range';
 
 interface Case {
   goal: number;
@@ -116,6 +117,8 @@ function check(
   // 3. The race stays on race day.
   const raceDay = original.goal.date as string;
   expect(now.get(raceDay)?.sessions.some((s) => s.type === 'race')).toBe(true);
+  // PLAN-028: the easy and recovery runs it makes are paced inside E.
+  expect(eRangeViolations(plan)).toEqual([]);
   // 4. Valid; any error left is about history only, reported as a warning.
   expect(r.validation?.valid ?? true).toBe(true);
   const v = validatePlan(plan, { recentRuns: realRuns });

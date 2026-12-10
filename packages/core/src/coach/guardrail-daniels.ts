@@ -514,6 +514,7 @@ function downgradeToEasy(
     makeSession('easy', (s.targetDurationSec ?? 2700) / 60, thresholdFromSession(s), {
       date: s.date,
       rationale,
+      ...(s.vdot !== undefined ? { vdot: s.vdot } : {}),
     }),
   );
 }

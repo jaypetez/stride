@@ -18,21 +18,21 @@ exports[`stride plan output (PLAN-046) > --week shows one week; --miles switches
   Paces at VDOT 48.4: E 9:12–8:10 · M 7:28 · T 7:02 · I 6:28 · R 5:58 /mi
   Why this pace? https://github.com/jaypetez/stride/blob/main/docs/science/daniels.md#paces
 
-  Week 4 [Phase II (early quality)] ~32.6 mi · ~244 TSS
+  Week 4 [Phase II (early quality)] ~32.6 mi · ~239 TSS
   Thu 07-30                ·  Rest day
   Fri 07-31  ▂██████████▂  R  2 × (6 × 200 m R w/200 m jg) w/400 m jg · 6.1 mi · 48 min
                               10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E
                               E 9:12–8:09/mi · R 5:59/mi
-  Sat 08-01                E  Easy run + strides (55 min) · 5.9 mi · 55 min
-                              E 9:22/mi
+  Sat 08-01                E  Easy run + strides (54 min) · 5.9 mi · 54 min
+                              E 9:12/mi
   Sun 08-02  ▂▂███▆▆▆▆▆▂▂  T  20 min steady T · 5.7 mi · 44 min
                               10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E
                               E 9:12–8:09/mi · T 7:02/mi · R 5:59/mi
-  Mon 08-03                E  Easy run + strides (55 min) · 5.9 mi · 55 min
-                              E 9:22/mi
+  Mon 08-03                E  Easy run + strides (54 min) · 5.9 mi · 54 min
+                              E 9:12/mi
   Tue 08-04                ·  Rest day
-  Wed 08-05                E  Long run (89 min) · 9.1 mi · 1h29
-                              E 9:46/mi
+  Wed 08-05                E  Long run (84 min) · 9.1 mi · 1h24
+                              E 9:12/mi
 
 !   guardrail[load.deload_cadence]: Week 4 is the 4th loading week in a row; plan a week at least 15% lighter every 4 weeks.
 !   guardrail[load.z1_share]: Week 8 has 64% of running time in Z1 (easy); aim for at least 70%.
@@ -60,125 +60,125 @@ exports[`stride plan output (PLAN-046) > prints the header plate, season strip, 
   Paces at VDOT 48.4: E 5:43–5:04 · M 4:39 · T 4:22 · I 4:01 · R 3:43 /km
   Why this pace? https://github.com/jaypetez/stride/blob/main/docs/science/daniels.md#paces
 
-  Week 1 [Phase I (foundation and injury prevention)] ~44.5 km · ~206 TSS
+  Week 1 [Phase I (foundation and injury prevention)] ~44.5 km · ~198 TSS
   Thu 07-09                ·  Rest day
-  Fri 07-10                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Sat 07-11                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Sun 07-12                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Mon 07-13                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
+  Fri 07-10                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Sat 07-11                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Sun 07-12                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Mon 07-13                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
   Tue 07-14                ·  Rest day
-  Wed 07-15                E  Long run (81 min) · 13.3 km · 1h21
-                              E 6:04/km
+  Wed 07-15                E  Long run (76 min) · 13.3 km · 1h16
+                              E 5:43/km
 
-  Week 2 [Phase I (foundation and injury prevention)] ~44.5 km · ~206 TSS
+  Week 2 [Phase I (foundation and injury prevention)] ~44.5 km · ~198 TSS
   Thu 07-16                ·  Rest day
-  Fri 07-17                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Sat 07-18                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Sun 07-19                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Mon 07-20                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
+  Fri 07-17                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Sat 07-18                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Sun 07-19                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Mon 07-20                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
   Tue 07-21                ·  Rest day
-  Wed 07-22                E  Long run (81 min) · 13.3 km · 1h21
-                              E 6:04/km
+  Wed 07-22                E  Long run (76 min) · 13.3 km · 1h16
+                              E 5:43/km
 
-  Week 3 [Phase I (foundation and injury prevention)] ~44.5 km · ~206 TSS
+  Week 3 [Phase I (foundation and injury prevention)] ~44.5 km · ~198 TSS
   Thu 07-23                ·  Rest day
-  Fri 07-24                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Sat 07-25                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Sun 07-26                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
-  Mon 07-27                E  Easy run (45 min) · 7.8 km · 45 min
-                              E 5:49/km
+  Fri 07-24                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Sat 07-25                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Sun 07-26                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
+  Mon 07-27                E  Easy run (44 min) · 7.8 km · 45 min
+                              E 5:43/km
   Tue 07-28                ·  Rest day
-  Wed 07-29                E  Long run (81 min) · 13.3 km · 1h21
-                              E 6:04/km
+  Wed 07-29                E  Long run (76 min) · 13.3 km · 1h16
+                              E 5:43/km
 
-  Week 4 [Phase II (early quality)] ~52.5 km · ~244 TSS
+  Week 4 [Phase II (early quality)] ~52.5 km · ~239 TSS
   Thu 07-30                ·  Rest day
   Fri 07-31  ▂██████████▂  R  2 × (6 × 200 m R w/200 m jg) w/400 m jg · 9.8 km · 48 min
                               10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E
                               E 5:43–5:04/km · R 3:43/km
-  Sat 08-01                E  Easy run + strides (55 min) · 9.5 km · 55 min
-                              E 5:49/km
+  Sat 08-01                E  Easy run + strides (54 min) · 9.5 km · 54 min
+                              E 5:43/km
   Sun 08-02  ▂▂███▆▆▆▆▆▂▂  T  20 min steady T · 9.1 km · 44 min
                               10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E
                               E 5:43–5:04/km · T 4:22/km · R 3:43/km
-  Mon 08-03                E  Easy run + strides (55 min) · 9.5 km · 55 min
-                              E 5:49/km
+  Mon 08-03                E  Easy run + strides (54 min) · 9.5 km · 54 min
+                              E 5:43/km
   Tue 08-04                ·  Rest day
-  Wed 08-05                E  Long run (89 min) · 14.7 km · 1h29
-                              E 6:04/km
+  Wed 08-05                E  Long run (84 min) · 14.7 km · 1h24
+                              E 5:43/km
 
-  Week 5 [Phase II (early quality)] ~51.6 km · ~240 TSS
+  Week 5 [Phase II (early quality)] ~52.5 km · ~238 TSS
   Thu 08-06                ·  Rest day
   Fri 08-07  ▂█████████▂▂  R  6 × 400 m R w/400 m jg · 9.4 km · 46 min
                               10 min E + 4 × 20 s R w/40 s jg + 6 × 400 m R w/400 m jg + 10 min E
                               E 5:43–5:04/km · R 3:43/km
-  Sat 08-08                E  Easy run + strides (53 min) · 9.1 km · 53 min
-                              E 5:49/km
+  Sat 08-08                E  Easy run + strides (52 min) · 9.1 km · 52 min
+                              E 5:43/km
   Sun 08-09  ▂▂███▆▆▆▆▆▂▂  T  20 min steady T · 9.1 km · 44 min
                               10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E
                               E 5:43–5:04/km · T 4:22/km · R 3:43/km
-  Mon 08-10                E  Easy run + strides (53 min) · 9.1 km · 53 min
-                              E 5:49/km
+  Mon 08-10                E  Easy run + strides (52 min) · 9.1 km · 52 min
+                              E 5:43/km
   Tue 08-11                ·  Rest day
-  Wed 08-12                E  Long run (90 min) · 14.8 km · 1h30
-                              E 6:04/km
+  Wed 08-12                E  Long run (90 min) · 15.7 km · 1h30
+                              E 5:43/km
 
-  Week 6 [Phase IV (final quality)] ~51.6 km · ~240 TSS
+  Week 6 [Phase IV (final quality)] ~52.5 km · ~238 TSS
   Thu 08-13                ·  Rest day
   Fri 08-14  ▂▂███▆▆▆▆▆▂▂  T  20 min steady T · 9.1 km · 44 min
                               10 min E + 4 × 20 s R w/40 s jg + 20 min T + 10 min E
                               E 5:43–5:04/km · T 4:22/km · R 3:43/km
-  Sat 08-15                E  Easy run + strides (52 min) · 8.9 km · 52 min
-                              E 5:49/km
+  Sat 08-15                E  Easy run + strides (51 min) · 8.9 km · 51 min
+                              E 5:43/km
   Sun 08-16  ▂██████████▂  R  2 × (6 × 200 m R w/200 m jg) w/400 m jg · 9.8 km · 48 min
                               10 min E + 4 × 20 s R w/40 s jg + 6 × 200 m R w/200 m jg w/400 m jg + 6 × 200 m R w/200 m jg + 10 min E
                               E 5:43–5:04/km · R 3:43/km
-  Mon 08-17                E  Easy run + strides (52 min) · 8.9 km · 52 min
-                              E 5:49/km
+  Mon 08-17                E  Easy run + strides (51 min) · 8.9 km · 51 min
+                              E 5:43/km
   Tue 08-18                ·  Rest day
-  Wed 08-19                E  Long run (90 min) · 14.8 km · 1h30
-                              E 6:04/km
+  Wed 08-19                E  Long run (90 min) · 15.7 km · 1h30
+                              E 5:43/km
 
-  Week 7 [Phase IV (final quality)] ~42.8 km · ~204 TSS
+  Week 7 [Phase IV (final quality)] ~42.8 km · ~200 TSS
   Thu 08-20                ·  Rest day
   Fri 08-21  ▂▂███▆▆▆▆▆▂▂  T  20 min steady T (taper: 17% less work) · 8.4 km · 41 min
                               10 min E + 4 × 20 s R w/40 s jg + 16:34 min T + 10 min E
                               E 5:43–5:04/km · T 4:22/km · R 3:43/km
-  Sat 08-22                E  Easy run (46 min) · 7.9 km · 46 min
-                              E 5:49/km
+  Sat 08-22                E  Easy run (44 min) · 7.7 km · 44 min
+                              E 5:43/km
   Sun 08-23  ▂▂███▇▇▇▇▇▂▂  I  7-8 × 2 min H w/1 min jg (taper: 17% less work) · 8.0 km · 39 min
                               10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E
                               E 5:43–5:04/km · I 4:01/km · R 3:43/km
-  Mon 08-24                E  Easy run (46 min) · 7.9 km · 46 min
-                              E 5:49/km
+  Mon 08-24                E  Easy run (44 min) · 7.7 km · 44 min
+                              E 5:43/km
   Tue 08-25                ·  Rest day
-  Wed 08-26                E  Long run (64 min) · 10.6 km · 1h04
-                              E 6:04/km
+  Wed 08-26                E  Long run (63 min) · 11.0 km · 1h03
+                              E 5:43/km
 
-  Week 8 [Phase IV (final quality)] ~20.6 km · ~181 TSS
-  Thu 08-27                E  Easy run (25 min) · 4.2 km · 25 min
-                              E 5:49/km
+  Week 8 [Phase IV (final quality)] ~21.0 km · ~182 TSS
+  Thu 08-27                E  Easy run (25 min) · 4.4 km · 25 min
+                              E 5:43/km
   Fri 08-28                ·  Rest day
   Sat 08-29  ▂▂▂▂▆▆▆▆▆▂▂▂  T  Race-week Q: 3.22 km E + 2 × 1.61 km T w/2 min jg + 1.61 km E · 8.8 km · 44 min
                               3.22 km E + 2 × 1.61 km T w/2 min jg + 1.61 km E
                               E 5:43–5:04/km · T 4:22/km
-  Sun 08-30                E  Easy run (20 min) · 3.4 km · 20 min
-                              E 5:49/km
-  Mon 08-31                E  Easy run (15 min) · 2.5 km · 15 min
-                              E 5:49/km
+  Sun 08-30                E  Easy run (20 min) · 3.5 km · 20 min
+                              E 5:43/km
+  Mon 08-31                E  Easy run (15 min) · 2.6 km · 15 min
+                              E 5:43/km
   Tue 09-01                E  Easy run (10 min) · 1.7 km · 10 min
-                              E 5:49/km
+                              E 5:43/km
   Wed 09-02                ⚑  Race (42 min) · 10.0 km · 43 min
                               4:15/km
 
