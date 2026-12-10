@@ -23,7 +23,11 @@ internal data class ChartSummaryPhrases(
     /** label, values (one bar or zone row). */
     val row: String,
     /** segment name, value. */
-    val segment: String
+    val segment: String,
+    /** band label, from, to (a phase band on the season strip, PLAN-050). */
+    val phaseBand: String,
+    /** label, value, cap text (a caps bar, PLAN-050). */
+    val cap: String
 )
 
 /**
@@ -82,8 +86,26 @@ internal object ChartSummary {
         return combine(base, parts)
     }
 
-    fun zones(base: String, rows: List<ZoneBarRow>, phrases: ChartSummaryPhrases): String =
-        combine(base, rows.map { phrases.row.format(it.label, it.valueText) })
+    fun zones(base: String, rows: List<ZoneBarRow>, phrases: ChartSummaryPhrases): String = combine(
+        base,
+        rows.map { row ->
+            row.capText?.let { phrases.cap.format(row.label, row.valueText, it) } ?: phrases.row.format(row.label, row.valueText)
+        }
+    )
+
+    /** The season strip: the caller's summary, then each phase band with its first and last column (PLAN-050). */
+    fun strip(base: String, columns: List<StripColumn>, bands: List<StripBand>, phrases: ChartSummaryPhrases): String = combine(
+        base,
+        bands.mapNotNull { b ->
+            val from = columns.getOrNull(b.from) ?: return@mapNotNull null
+            val to = columns.getOrNull(b.to) ?: return@mapNotNull null
+            phrases.phaseBand.format(b.label, from.label, to.label)
+        }
+    )
+
+    /** The pace ladder: one entry per lane, letter and pace (PLAN-050). */
+    fun ladder(base: String, lanes: List<LadderLane>, phrases: ChartSummaryPhrases): String =
+        combine(base, lanes.map { phrases.row.format(it.label, it.valueText) })
 
     /** "[base]. part; part; part." without doubling the caller's full stop. */
     fun combine(base: String, parts: List<String>): String {
@@ -110,7 +132,9 @@ internal fun rememberChartSummaryPhrases(): ChartSummaryPhrases {
             band = res.getString(R.string.ds_chart_band),
             threshold = res.getString(R.string.ds_chart_threshold),
             row = res.getString(R.string.ds_chart_row),
-            segment = res.getString(R.string.ds_chart_segment)
+            segment = res.getString(R.string.ds_chart_segment),
+            phaseBand = res.getString(R.string.ds_chart_phase_band),
+            cap = res.getString(R.string.ds_chart_cap)
         )
     }
 }

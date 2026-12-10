@@ -53,4 +53,33 @@ class ChartSemanticsTest {
         compose.onNodeWithContentDescription("Zones. Z2: 62 %.").assertExists()
         compose.onNodeWithContentDescription("Resting HR. latest 48, low 48, high 52; 3 points.").assertExists()
     }
+
+    /** PLAN-050: the season strip names its phase bands, the caps rows their cap and the ladder every lane. */
+    @Test
+    fun planChartsDescribeTheirData() {
+        compose.setContent {
+            StrideTheme(reduceMotion = true) {
+                SeasonStripChart(
+                    columns = listOf(StripColumn("1", 40.0, 38.0, listOf("R")), StripColumn("2", 44.0, 0.0, listOf("T", "I"))),
+                    bands = listOf(StripBand("Phase II", 0, 1)),
+                    maxValue = 44.0,
+                    contentDescription = "Season strip. Week 1 of 2.",
+                    todayIndex = 0,
+                    todayLabel = "Today"
+                )
+                ZoneBars(
+                    rows = listOf(ZoneBarRow("T", 0.9f, "4.6 of 5 km", Color.Green, capFraction = 1f, capText = "near cap")),
+                    contentDescription = "Intensity vs caps"
+                )
+                PaceLadderChart(
+                    lanes = listOf(LadderLane("E", 0f, 0.3f, Color.Gray, "5:34–6:14 /km")),
+                    ticks = listOf(LadderTick(0f, "6:30"), LadderTick(1f, "3:30")),
+                    contentDescription = "Training paces"
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Season strip. Week 1 of 2. Phase II, weeks 1 to 2.").assertExists()
+        compose.onNodeWithContentDescription("Intensity vs caps. T: 4.6 of 5 km, near cap.").assertExists()
+        compose.onNodeWithContentDescription("Training paces. E: 5:34–6:14 /km.").assertExists()
+    }
 }

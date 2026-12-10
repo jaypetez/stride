@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -165,13 +166,14 @@ private fun VicoBars(
  * Horizontal bars, one per zone (label · bar · value), e.g. time in HR zones. Kept as a
  * Compose layout rather than Vico (Vico 3 has no horizontal bar layer and each row needs
  * its own value text), but styled to match: a gradient fill on a grid-coloured track,
- * growing in on entry unless motion is reduced.
+ * growing in on entry unless motion is reduced. [valueWidth] is the value column's width (wider for caps rows).
  */
 @Composable
-fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modifier = Modifier) {
+fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modifier = Modifier, valueWidth: Dp = 72.dp) {
     val phrases = rememberChartSummaryPhrases()
     val description = remember(contentDescription, rows, phrases) { ChartSummary.zones(contentDescription, rows, phrases) }
     val progress = rememberEntryProgress(rows)
+    val markerColor = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { this.contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -201,16 +203,28 @@ fun ZoneBars(rows: List<ZoneBarRow>, contentDescription: String, modifier: Modif
                                 .background(Brush.horizontalGradient(listOf(row.color.copy(alpha = 0.7f), row.color)))
                         )
                     }
+                    row.capFraction?.let { cap -> CapMarker(cap.coerceIn(0f, 1f), markerColor) }
                 }
                 Text(
                     text = row.valueText,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(72.dp),
-                    maxLines = 1
+                    modifier = Modifier.width(valueWidth),
+                    maxLines = 2
                 )
             }
         }
+    }
+}
+
+/** A 2 dp tick across the track at [fraction] of its width (mirrored in RTL), marking a cap (PLAN-050). */
+@Composable
+private fun CapMarker(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.fillMaxWidth().height(14.dp)) {
+        val stroke = 2.dp.toPx()
+        val raw = (size.width * fraction).coerceIn(stroke / 2, size.width - stroke / 2)
+        val x = if (layoutDirection == LayoutDirection.Rtl) size.width - raw else raw
+        drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = stroke)
     }
 }
 

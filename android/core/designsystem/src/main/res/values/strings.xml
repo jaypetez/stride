@@ -17,4 +17,7 @@
     <string name="ds_chart_threshold">%1$s at %2$s</string>
     <string name="ds_chart_row">%1$s: %2$s</string>
     <string name="ds_chart_segment">%1$s %2$s</string>
+    <!-- PLAN-050: a shaded phase band (label, from week, to week) and a bar against its cap (label, value, cap). -->
+    <string name="ds_chart_phase_band">%1$s, weeks %2$s to %3$s</string>
+    <string name="ds_chart_cap">%1$s: %2$s, %3$s</string>
 </resources>

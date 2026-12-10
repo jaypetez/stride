@@ -8,6 +8,7 @@ import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
@@ -35,17 +36,21 @@ const val DEFAULT_BUILD_WEEKS = 8
 /**
  * What the plan form collects (MVP-018). A [PlanKind.RACE] plan needs a [raceDate]; a [PlanKind.BUILD] plan
  * (MVP-026, no race) ignores the race fields and lasts [weeks] ([BUILD_MIN_WEEKS]..[BUILD_MAX_WEEKS]).
+ * [preferences] (PLAN-050) are the run days and long-run day the Daniels builder lays the week out with; null uses its
+ * defaults (5 run days, long run on Sunday).
  */
 data class PlanRequest(
     val distance: RaceDistance,
     val raceDate: LocalDate?,
     val goalTimeSec: Double? = null,
     val kind: PlanKind = PlanKind.RACE,
-    val weeks: Int = DEFAULT_BUILD_WEEKS
+    val weeks: Int = DEFAULT_BUILD_WEEKS,
+    val preferences: PlanPreferences? = null
 ) {
     companion object {
         /** A no-race "build my fitness" request of [weeks] weeks. */
-        fun build(weeks: Int): PlanRequest = PlanRequest(RaceDistance.TEN_K, raceDate = null, kind = PlanKind.BUILD, weeks = weeks)
+        fun build(weeks: Int, preferences: PlanPreferences? = null): PlanRequest =
+            PlanRequest(RaceDistance.TEN_K, raceDate = null, kind = PlanKind.BUILD, weeks = weeks, preferences = preferences)
     }
 }
 
@@ -123,9 +128,14 @@ fun generatePlan(
         DanielsPlanInputsParams(profile = profile, runs = runs, asOf = today.toString(), trainingVdot = seed?.vdot)
     )
     val (goal, weeks) = if (request.kind == PlanKind.BUILD || raceDate == null) {
-        RaceGoal(distance = request.distance) to request.weeks
+        RaceGoal(distance = request.distance, preferences = request.preferences) to request.weeks
     } else {
-        RaceGoal(distance = request.distance, date = raceDate.toString(), goalTimeSec = request.goalTimeSec) to planWeeks(start, raceDate)
+        RaceGoal(
+            distance = request.distance,
+            date = raceDate.toString(),
+            goalTimeSec = request.goalTimeSec,
+            preferences = request.preferences
+        ) to planWeeks(start, raceDate)
     }
     val params = AthletePlanParams(
         goal = goal,

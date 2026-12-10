@@ -27,6 +27,7 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
@@ -34,9 +35,14 @@ import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.ui.UiText
 
+/** Run days per week the form offers (the Daniels week template keeps at least one rest day). */
+internal const val MIN_RUN_DAYS = 3
+internal const val MAX_RUN_DAYS = 7
+
 /**
  * The "create a plan" form. [kind] picks a race plan (distance, date, goal time) or a no-race fitness build
- * of [buildWeeks] weeks (MVP-026).
+ * of [buildWeeks] weeks (MVP-026). [runDays] and [longRunDay] (1 Monday .. 7 Sunday) are the athlete's availability
+ * (PLAN-050); they default to the builder's defaults.
  */
 @Immutable
 data class PlanForm(
@@ -44,8 +50,13 @@ data class PlanForm(
     val raceDate: LocalDate,
     val goalTime: String = "",
     val kind: PlanKind = PlanKind.RACE,
-    val buildWeeks: Int = DEFAULT_BUILD_WEEKS
-)
+    val buildWeeks: Int = DEFAULT_BUILD_WEEKS,
+    val runDays: Int = PlanPreferences().runDaysPerWeek,
+    val longRunDay: Int = PlanPreferences().longRunDay
+) {
+    /** The builder preferences for this form. */
+    val preferences: PlanPreferences get() = PlanPreferences(runDaysPerWeek = runDays, longRunDay = longRunDay)
+}
 
 @Immutable
 data class PlanUiState(
@@ -150,10 +161,16 @@ class PlanViewModel @Inject constructor(
     /** Build-plan length, kept within 4..16 weeks. */
     fun setBuildWeeks(weeks: Int) = form.update { it.copy(buildWeeks = weeks.coerceIn(BUILD_MIN_WEEKS, BUILD_MAX_WEEKS)) }
 
+    /** Run days per week, kept within 3..7 (PLAN-050). */
+    fun setRunDays(days: Int) = form.update { it.copy(runDays = days.coerceIn(MIN_RUN_DAYS, MAX_RUN_DAYS)) }
+
+    /** The long-run day, 1 (Monday) .. 7 (Sunday) (PLAN-050). */
+    fun setLongRunDay(day: Int) = form.update { it.copy(longRunDay = day.coerceIn(1, DAYS_PER_WEEK)) }
+
     fun create() {
         val f = form.value
         if (f.kind == PlanKind.BUILD) {
-            submit(PlanRequest.build(f.buildWeeks))
+            submit(PlanRequest.build(f.buildWeeks, f.preferences))
             return
         }
         val goal = if (f.goalTime.isBlank()) null else parseGoalTime(f.goalTime)
@@ -161,7 +178,7 @@ class PlanViewModel @Inject constructor(
             transient.value = Transient(error = UiText(R.string.plan_error_goal_time))
             return
         }
-        submit(PlanRequest(f.distance, f.raceDate, goal))
+        submit(PlanRequest(f.distance, f.raceDate, goal, preferences = f.preferences))
     }
 
     private fun submit(request: PlanRequest) {
@@ -184,6 +201,7 @@ class PlanViewModel @Inject constructor(
 
     private companion object {
         const val DEFAULT_WEEKS_OUT = 12L
+        const val DAYS_PER_WEEK = 7
     }
 }
 

@@ -14,12 +14,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.generateLegacyPlan
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.validatePlan
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
@@ -73,6 +76,56 @@ class PlanScreenshotTest {
 
     @Test
     fun generated() = snap("generated", generatedState())
+
+    /**
+     * PLAN-050: the top of the plan view before the plan starts: the summary sentence, the season strip with its phase
+     * bands and race rule, week 1's caps bars and the pace ladder.
+     */
+    @Test
+    fun overview() {
+        val state = generatedState()
+        snap("overview", state.copy(today = "2026-11-01", currentWeekIndex = null))
+    }
+
+    @Test
+    fun overviewFont200() {
+        val state = generatedState()
+        snap("overview", state.copy(today = "2026-11-01", currentWeekIndex = null), ScreenshotVariant.FONT_200)
+    }
+
+    @Test
+    fun overviewRtl() {
+        val state = generatedState()
+        snap("overview", state.copy(today = "2026-11-01", currentWeekIndex = null), ScreenshotVariant.RTL)
+    }
+
+    /** PLAN-050: a plan saved by the legacy planner (no steps, no Daniels phases) still renders: no glyphs, single paces. */
+    @Test
+    fun legacy() {
+        val today = LocalDate.parse("2026-11-01")
+        val created = assertIs<PlanResult.Created>(
+            generateLegacyPlan(
+                PlanRequest(RaceDistance.TEN_K, today.plusWeeks(10)),
+                AthleteProfile(),
+                today,
+                PlanGuardrailContext(),
+                "p",
+                "t"
+            )
+        )
+        val plan = created.plan
+        snap(
+            "legacy",
+            PlanUiState(
+                isLoading = false,
+                today = plan.weeks[1].days[1].date!!,
+                plan = plan,
+                currentWeekIndex = 1,
+                form = form,
+                earliestRaceDate = LocalDate.parse("2026-11-08")
+            )
+        )
+    }
 
     @Test
     fun form() = snap(

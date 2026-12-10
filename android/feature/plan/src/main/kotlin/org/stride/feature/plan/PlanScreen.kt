@@ -1,19 +1,18 @@
 package org.stride.feature.plan
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,11 +41,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -59,12 +59,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.format.TextStyle
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
-import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
@@ -72,13 +73,9 @@ import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.GuardrailViolation
-import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanKind
-import org.stride.core.science.model.PlanPhase
-import org.stride.core.science.model.PlanWeek
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
@@ -99,6 +96,8 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
             onGoalTime = viewModel::setGoalTime,
             onKind = viewModel::setKind,
             onBuildWeeks = viewModel::setBuildWeeks,
+            onRunDays = viewModel::setRunDays,
+            onLongRunDay = viewModel::setLongRunDay,
             onCreate = viewModel::create,
             onDelete = viewModel::delete,
             onRetry = viewModel::retry
@@ -114,6 +113,8 @@ data class PlanActions(
     val onGoalTime: (String) -> Unit = {},
     val onKind: (PlanKind) -> Unit = {},
     val onBuildWeeks: (Int) -> Unit = {},
+    val onRunDays: (Int) -> Unit = {},
+    val onLongRunDay: (Int) -> Unit = {},
     val onCreate: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onRetry: () -> Unit = {}
@@ -199,6 +200,7 @@ private fun PlanFormContent(state: PlanUiState, actions: PlanActions, modifier: 
         } else {
             RaceFields(state, actions, onPickDate = { pickDate = true })
         }
+        AvailabilityFields(state.form, actions)
         state.error?.let { Text(text = it.resolve(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         if (state.violations.isNotEmpty()) ViolationsCard(state.violations)
         StrideButton(
@@ -273,6 +275,45 @@ private fun RaceFields(state: PlanUiState, actions: PlanActions, onPickDate: () 
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * When the athlete can run (PLAN-050, the Daniels builder's `PlanPreferences`): run days per week (3-7) and the
+ * long-run day (Monday-Sunday, in the locale's short weekday names). FilterChips keep a 48 dp touch target.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AvailabilityFields(form: PlanForm, actions: PlanActions) {
+    val locale = LocalConfiguration.current.locales[0]
+    Text(
+        text = stringResource(R.string.plan_run_days),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() }
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (n in MIN_RUN_DAYS..MAX_RUN_DAYS) {
+            FilterChip(selected = form.runDays == n, onClick = { actions.onRunDays(n) }, label = { Text("$n") })
+        }
+    }
+    Text(
+        text = stringResource(R.string.plan_long_run_day),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() }
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        DayOfWeek.entries.forEach { d ->
+            FilterChip(
+                selected = form.longRunDay == d.value,
+                onClick = { actions.onLongRunDay(d.value) },
+                label = { Text(d.getDisplayName(TextStyle.SHORT, locale)) }
+            )
+        }
+    }
+    Text(
+        text = stringResource(R.string.plan_availability_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -354,35 +395,50 @@ private fun ViolationsCard(violations: List<GuardrailViolation>, modifier: Modif
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlanContent(plan: TrainingPlan, state: PlanUiState, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
+    val units = state.units
+    val visuals = remember(plan, state.today, units) { planVisuals(plan, state.today, units) }
+    val raceWeek = visuals.strip.raceWeek
+    // Item indices: header, the overview cards, then per week its sticky header and one item per day.
+    val overview = listOfNotNull("strip", visuals.focusCaps?.let { "caps" }, visuals.ladder?.let { "ladder" })
+    val weekStart = plan.weeks.runningFold(1 + overview.size) { at, w -> at + 1 + w.days.size }
     LaunchedEffect(plan.id, state.currentWeekIndex) {
-        state.currentWeekIndex?.let { listState.scrollToItem(it + 1) }
+        state.currentWeekIndex?.let { listState.scrollToItem(weekStart[it]) }
     }
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = listContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        item(key = "header") { PlanHeader(plan, state.repairs) }
-        itemsIndexed(plan.weeks, key = { _, w -> "week-${w.weekNumber}" }) { index, week ->
-            WeekCard(week, today = state.today, isCurrent = index == state.currentWeekIndex)
+        item(key = "header") { PlanHeader(plan, state.repairs, visuals.summary, Modifier.padding(bottom = 12.dp)) }
+        item(key = "strip") { SeasonStripCard(visuals.strip, visuals.summary, Modifier.padding(bottom = 12.dp)) }
+        visuals.focusCaps?.let { caps -> item(key = "caps") { CapsCard(caps, Modifier.padding(bottom = 12.dp)) } }
+        visuals.ladder?.let { ladder -> item(key = "ladder") { PaceLadderCard(ladder, Modifier.padding(bottom = 12.dp)) } }
+        plan.weeks.forEachIndexed { index, week ->
+            stickyHeader(key = "week-${week.weekNumber}") {
+                WeekHeader(week, isCurrent = index == state.currentWeekIndex, isRaceWeek = week.weekNumber == raceWeek)
+            }
+            items(week.days, key = { d -> "day-${week.weekNumber}-${d.day}" }) { day ->
+                DayLane(week.weekNumber, day, isToday = day.date == state.today, visuals = visuals)
+            }
         }
         item(key = "delete") {
             StrideOutlinedButton(
                 text = stringResource(R.string.plan_delete),
                 onClick = onDelete,
                 leadingIcon = Icons.Outlined.Delete,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
             )
         }
     }
 }
 
 @Composable
-private fun PlanHeader(plan: TrainingPlan, repairs: List<GuardrailViolation>, modifier: Modifier = Modifier) {
+private fun PlanHeader(plan: TrainingPlan, repairs: List<GuardrailViolation>, summary: String, modifier: Modifier = Modifier) {
     val goal = plan.goal
     val label = RACE_DISTANCES.firstOrNull { it.first == goal.distance }?.second?.let { stringResource(it) } ?: goal.distance.wire
     val build = plan.kind == PlanKind.BUILD
@@ -400,6 +456,8 @@ private fun PlanHeader(plan: TrainingPlan, repairs: List<GuardrailViolation>, mo
             else -> stringResource(R.string.plan_no_goal)
         }
     ) {
+        // The computed sentence that names the plan view (core's planA11ySummary), e.g. "Week 3 of 12, phase I, ...".
+        Text(text = summary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         plan.summary?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
         Text(
             text = stringResource(R.string.plan_dates, Format.day(plan.startDate), plan.endDate?.let { Format.day(it) }.orEmpty()),
@@ -416,94 +474,9 @@ private fun PlanHeader(plan: TrainingPlan, repairs: List<GuardrailViolation>, mo
     }
 }
 
-@Composable
-private fun WeekCard(week: PlanWeek, today: String, isCurrent: Boolean, modifier: Modifier = Modifier) {
-    val units = LocalUnitSystem.current
-    val targets = listOfNotNull(
-        week.targetDistanceKm?.let { Format.distanceWithUnit(it * 1000, units, 1) },
-        week.targetTss?.let { stringResource(R.string.plan_week_tss, Format.number(it, 0)) }
-    ).joinToString(" · ")
-    StrideCard(
-        modifier = modifier,
-        title = stringResource(if (isCurrent) R.string.plan_week_current else R.string.plan_week, week.weekNumber),
-        subtitle = targets.ifEmpty { null },
-        trailing = { StatusPill(text = stringResource(week.phase.labelRes()), color = week.phase.color()) }
-    ) {
-        Text(text = week.focus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        week.days.forEach { day -> DayRow(day, isToday = day.date == today) }
-    }
-}
-
-@Composable
-private fun DayRow(day: PlanDay, isToday: Boolean, modifier: Modifier = Modifier) {
-    val units = LocalUnitSystem.current
-    val date = day.date?.let { LocalDate.parse(it) }
-    val todayLabel = stringResource(R.string.plan_today)
-    val background = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(background)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .then(if (isToday) Modifier.semantics { contentDescription = todayLabel } else Modifier),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Column(modifier = Modifier.width(64.dp)) {
-            Text(
-                text = if (isToday) todayLabel else date?.let { Format.weekday(it) } ?: stringResource(R.string.plan_day, day.day),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
-            )
-            date?.let {
-                Text(
-                    text = Format.shortDate(it),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            day.sessions.forEach { s ->
-                val rest = s.type == WorkoutType.REST
-                Text(text = if (rest) stringResource(R.string.plan_rest) else s.title, style = MaterialTheme.typography.bodyMedium)
-                if (!rest) {
-                    val details = listOfNotNull(
-                        s.targetDurationSec?.let { Format.durationShort(it) },
-                        s.targetDistanceM?.let { Format.distanceWithUnit(it, units, 1) },
-                        s.targetPaceSecPerKm?.let { "${Format.paceFromSecPerKm(it, units)} ${Format.paceUnit(units)}" }
-                    ).joinToString(" · ")
-                    if (details.isNotEmpty()) {
-                        Text(text = details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-}
-
 internal val RACE_DISTANCES = listOf(
     RaceDistance.FIVE_K to CoreUiR.string.race_5k,
     RaceDistance.TEN_K to CoreUiR.string.race_10k,
     RaceDistance.HALF to R.string.plan_race_half,
     RaceDistance.MARATHON to CoreUiR.string.race_marathon
 )
-
-@StringRes
-private fun PlanPhase.labelRes(): Int = when (this) {
-    PlanPhase.BASE -> R.string.plan_phase_base
-    PlanPhase.BUILD -> R.string.plan_phase_build
-    PlanPhase.PEAK -> R.string.plan_phase_peak
-    PlanPhase.TAPER -> R.string.plan_phase_taper
-    PlanPhase.RECOVERY -> R.string.plan_phase_recovery
-}
-
-@Composable
-private fun PlanPhase.color() = when (this) {
-    PlanPhase.BASE -> StrideTheme.colors.zone2
-    PlanPhase.BUILD -> StrideTheme.colors.zone3
-    PlanPhase.PEAK -> StrideTheme.colors.zone4
-    PlanPhase.TAPER -> StrideTheme.colors.fresh
-    PlanPhase.RECOVERY -> StrideTheme.colors.zone1
-}

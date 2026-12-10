@@ -2,6 +2,7 @@ package org.stride.feature.plan
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -20,6 +21,7 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanMethodology
+import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.validatePlan
@@ -158,6 +160,39 @@ class PlanViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(goalBefore, fx.prefs.current().profile.raceGoal, "a build plan leaves the race goal alone")
+    }
+
+    /** PLAN-050: run days and the long-run day reach the Daniels builder and are kept on the plan's goal. */
+    @Test
+    fun runDaysAndLongRunDayShapeThePlan() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            val form = awaitWhere { !it.isLoading }.form
+            assertEquals(5, form.runDays, "the builder's default")
+            assertEquals(7, form.longRunDay, "Sunday by default")
+            vm.setRunDays(9)
+            awaitWhere { it.form.runDays == 7 }
+            vm.setRunDays(1)
+            awaitWhere { it.form.runDays == 3 }
+            vm.setRunDays(4)
+            vm.setLongRunDay(6)
+            awaitWhere { it.form.runDays == 4 && it.form.longRunDay == 6 }
+            vm.setRaceDate(LocalDate.parse("2027-02-28"))
+            vm.create()
+            val plan = assertNotNull(awaitWhere { it.plan != null }.plan)
+            assertEquals(PlanPreferences(runDaysPerWeek = 4, longRunDay = 6), plan.goal.preferences)
+            val longRuns = plan.weeks.flatMap { w -> w.days.flatMap { d -> d.sessions.filter { it.type == WorkoutType.LONG } } }
+            assertTrue(longRuns.isNotEmpty())
+            assertTrue(
+                longRuns.all { LocalDate.parse(it.date!!).dayOfWeek == DayOfWeek.SATURDAY },
+                "every long run is on Saturday: ${longRuns.map { it.date }}"
+            )
+            val runDays = plan.weeks.dropLast(1).map { w -> w.days.count { d -> d.sessions.any { it.type != WorkoutType.REST } } }
+            assertTrue(runDays.all { it <= 4 }, "at most 4 run days a week before race week: $runDays")
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
