@@ -20,6 +20,12 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  buildDanielsPlan,
+  type DanielsPlanParams,
+  structuredSessionTss,
+  weekEmphasis,
+} from '../packages/core/src/coach/daniels-plan.ts';
+import {
   repairPlan,
   validateNextWorkout,
   validateNextWorkoutHeat,
@@ -105,7 +111,13 @@ import {
   taperSummaryOf,
   taperWeekCuts,
 } from '../packages/core/src/coach/taper.ts';
-import { weekTemplate } from '../packages/core/src/coach/week-template.ts';
+import {
+  qualityCountForRunDays,
+  stridesDue,
+  templateSpacingViolations,
+  type WeekSlotKind,
+  weekTemplate,
+} from '../packages/core/src/coach/week-template.ts';
 import {
   breaksBoutLimit,
   DANIELS_WORKOUT_IDS,
@@ -231,6 +243,7 @@ import {
   type FitnessSeed,
   type PlanDay,
   type PlanPhase,
+  type PlanPreferencesInput,
   type PlanProgress,
   type PlanProgressOverride,
   type PlanWeek,
@@ -5838,6 +5851,259 @@ function planVisualsFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Week templates (PLAN-021) and the Daniels season builder (PLAN-023)
+// ---------------------------------------------------------------------------
+
+function weekTemplateFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  for (const runDays of [1, 3, 4, 6, 7]) {
+    for (const distance of ['10k', 'marathon'] as const) {
+      run(
+        cases,
+        `${runDays} run days, ${distance}`,
+        'qualityCountForRunDays',
+        { runDays, distance },
+        (i) => qualityCountForRunDays(i.runDays, i.distance),
+      );
+    }
+  }
+  for (const [phase, phaseWeek] of [
+    ['I', 1],
+    ['I', 3],
+    ['I', 4],
+    ['II', 1],
+    ['IV', 2],
+  ] as const) {
+    run(cases, `phase ${phase} week ${phaseWeek}`, 'stridesDue', { phase, phaseWeek }, (i) =>
+      stridesDue(i.phase, i.phaseWeek),
+    );
+  }
+  const prefsCases: Array<[string, PlanPreferencesInput, DanielsPhase, RaceDistance, number]> = [
+    ['defaults (5 days, Sunday long run), phase II', {}, 'II', '10k', 1],
+    ['3 run days, phase III', { runDaysPerWeek: 3 }, 'III', '5k', 1],
+    ['4 run days, phase I week 1 (no strides yet)', { runDaysPerWeek: 4 }, 'I', '10k', 1],
+    ['4 run days, phase I week 4 (strides due)', { runDaysPerWeek: 4 }, 'I', '10k', 4],
+    ['6 run days, phase IV', { runDaysPerWeek: 6 }, 'IV', 'half', 1],
+    ['7 run days asked: 6 runs + 1 rest, three Q', { runDaysPerWeek: 7 }, 'II', '10k', 1],
+    ['7 run days, marathon caps Q at 2', { runDaysPerWeek: 7 }, 'III', 'marathon', 1],
+    ['long run on Saturday', { runDaysPerWeek: 5, longRunDay: 6 }, 'II', '10k', 1],
+    ['preferred Q days Tue/Thu', { runDaysPerWeek: 5, qualityDays: [2, 4] }, 'III', '10k', 1],
+    [
+      'preferred Q days back to back (Tue/Wed): one moves',
+      { runDaysPerWeek: 5, qualityDays: [2, 3] },
+      'III',
+      '10k',
+      1,
+    ],
+    [
+      'unavailable Mon-Wed: fewer runs, warnings',
+      { runDaysPerWeek: 6, unavailableDays: [1, 2, 3] },
+      'II',
+      '10k',
+      1,
+    ],
+    [
+      'long-run day unavailable: the long run moves',
+      { runDaysPerWeek: 5, longRunDay: 7, unavailableDays: [7] },
+      'II',
+      'half',
+      1,
+    ],
+    [
+      'only two days available: Q1 kept, Q2 dropped',
+      { runDaysPerWeek: 5, unavailableDays: [1, 2, 3, 4, 5] },
+      'III',
+      '10k',
+      1,
+    ],
+  ];
+  for (const [name, prefs, phase, distance, phaseWeek] of prefsCases) {
+    run(
+      cases,
+      name,
+      'weekTemplate',
+      { prefs, danielsPhase: phase, distance, opts: { phaseWeek } },
+      (i) => weekTemplate(i.prefs, i.danielsPhase, i.distance, i.opts),
+    );
+  }
+  const slots = (spec: string) =>
+    spec.split(' ').map((slot, k) => ({ day: k + 1, slot: slot as WeekSlotKind }));
+  for (const [name, spec] of [
+    ['valid layout', 'rest Q1 E Q2 E E L'],
+    ['Q on consecutive days', 'rest Q1 Q2 E E E L'],
+    ['Q the day before the long run', 'E Q1 E E E Q2 L'],
+    ['Sunday Q wraps onto Monday Q', 'Q1 E E Q2 E rest Q3'],
+  ] as const) {
+    run(cases, name, 'templateSpacingViolations', { days: slots(spec) }, (i) =>
+      templateSpacingViolations(i.days),
+    );
+  }
+  return {
+    file: 'week-template.json',
+    description:
+      'Week templates (PLAN-021): where the long run, the Q sessions, the E days (with strides) and the rest days fall, from the athlete preferences (not ported to Kotlin yet).',
+    functions: {
+      qualityCountForRunDays: 'packages/core/src/coach/week-template.ts',
+      stridesDue: 'packages/core/src/coach/week-template.ts',
+      weekTemplate: 'packages/core/src/coach/week-template.ts',
+      templateSpacingViolations: 'packages/core/src/coach/week-template.ts',
+    },
+    notes: [
+      'weekTemplate: exhaustive search over the 7-day week (run days, long-run day, Q days) under the hard rules (unavailable days rest, at least 1 rest day, so 7 asked run days give 6 runs + 1 rest; no Q the day before another Q or the long run, checked cyclically: day 7 is followed by day 1). Score, lexicographic, larger wins: Q count (up to qualityCountForRunDays of the asked days), strides room (2 E days when due), run days, long run on longRunDay, Q on qualityDays, min cyclic gap between hard days, min cyclic gap between run days, a rest day after the long run, then -qMask and -runMask (bit d-1 per day). Q numbered in calendar order; the first 2 E days get strides when due.',
+      'qualityCountForRunDays: 1 for <= 3, 2 for 4-6, 3 for 7; marathon at most 2. stridesDue: phase I from week 4, every later phase always.',
+      'Warnings are sorted by RELAXATION_ORDER (rest, strides, Q3, Q2, Q1) and their messages are part of the contract.',
+    ],
+    cases,
+  };
+}
+
+/** A compact projection of a Daniels plan: steps are pinned through their Daniels-notation description. */
+function danielsPlanView(r: ReturnType<typeof buildDanielsPlan>) {
+  return {
+    summary: r.plan.summary,
+    kind: r.plan.kind,
+    methodology: r.plan.methodology,
+    startDate: r.plan.startDate,
+    endDate: r.plan.endDate,
+    repairs: r.repairs.map((v) => v.rule),
+    warnings: r.validation.violations.map((v) => `${v.rule}@${v.weekNumber ?? '-'}`),
+    weeks: r.plan.weeks.map((w) => ({
+      weekNumber: w.weekNumber,
+      phase: w.phase,
+      danielsPhase: w.danielsPhase,
+      focus: w.focus,
+      targetDistanceKm: w.targetDistanceKm,
+      targetTss: w.targetTss,
+      days: w.days.map((d) => {
+        const s = d.sessions[0];
+        return s.type === 'rest'
+          ? [d.day, 'rest']
+          : [
+              d.day,
+              s.type,
+              s.libraryId ?? null,
+              s.targetDistanceM ?? null,
+              s.targetDurationSec ?? null,
+              s.targetTss ?? null,
+              s.steps ? s.description : null,
+            ];
+      }),
+    })),
+  };
+}
+
+function danielsPlanFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const base = { startDate: '2027-01-04', asOf: now, planId: 'golden' };
+  const plans: Array<[string, DanielsPlanParams]> = [
+    [
+      '10k, 8 weeks, 5 run days, 50 km/week, VDOT 50, race on the goal date',
+      {
+        ...base,
+        goal: { distance: '10k', date: '2027-02-28', goalTimeSec: 2520 },
+        vdot: 50,
+        recentWeeklyKm: 50,
+        weeks: 8,
+        preferences: { runDaysPerWeek: 5 },
+      },
+    ],
+    [
+      'half, 12 weeks, 6 run days, 70 km/week, VDOT 55, 30-day longest run 18 km',
+      {
+        ...base,
+        goal: { distance: 'half', date: '2027-03-28', name: 'Spring Half' },
+        vdot: 55,
+        recentWeeklyKm: 70,
+        longestRecentRunM: 18_000,
+        weeks: 12,
+        preferences: { runDaysPerWeek: 6, longRunDay: 7 },
+      },
+    ],
+  ];
+  for (const [name, params] of plans) {
+    run(cases, name, 'buildDanielsPlan', { params }, (i) =>
+      danielsPlanView(buildDanielsPlan(i.params as DanielsPlanParams)),
+    );
+  }
+  for (const [cls, phase, phaseWeek, rotationWeek, build] of [
+    ['10k', 'I', 1, 0, false],
+    ['5k', 'II', 1, 1, false],
+    ['5k', 'II', 3, 3, false],
+    ['10k', 'III', 1, 4, false],
+    ['10k', 'III', 2, 5, false],
+    ['10k', 'III', 2, 5, true],
+    ['10k', 'IV', 1, 6, false],
+    ['10k', 'IV', 2, 7, false],
+    ['half', 'II', 1, 1, false],
+    ['half', 'III', 1, 2, false],
+  ] as const) {
+    run(
+      cases,
+      `${cls} phase ${phase} week ${phaseWeek}${build ? ' (build)' : ''}`,
+      'weekEmphasis',
+      { cls, phase, phaseWeek, rotationWeek, build },
+      (i) => weekEmphasis(i.cls, i.phase, i.phaseWeek, i.rotationWeek, i.build),
+    );
+  }
+  const steps: WorkoutStep[] = [
+    {
+      kind: 'warmup',
+      intensity: 'E',
+      durationSec: 600,
+      paceRange: { fastSecPerKm: 300, slowSecPerKm: 330 },
+    },
+    {
+      repeat: 5,
+      steps: [
+        {
+          kind: 'work',
+          intensity: 'I',
+          distanceM: 1000,
+          paceRange: { fastSecPerKm: 230, slowSecPerKm: 230 },
+        },
+        { kind: 'recovery', intensity: 'jog', durationSec: 180 },
+      ],
+    },
+    {
+      kind: 'steady',
+      intensity: 'M',
+      durationSec: 900,
+      paceRange: { fastSecPerKm: 270, slowSecPerKm: 270 },
+    },
+    {
+      kind: 'cooldown',
+      intensity: 'E',
+      durationSec: 600,
+      paceRange: { fastSecPerKm: 300, slowSecPerKm: 330 },
+    },
+  ];
+  run(
+    cases,
+    'I + M session at threshold 3.9 m/s',
+    'structuredSessionTss',
+    { steps, threshold: 3.9 },
+    (i) => structuredSessionTss(i.steps, i.threshold),
+  );
+  return {
+    file: 'daniels-plan.json',
+    description:
+      'Daniels season builder for 5k, 10k and half marathon (PLAN-023): phases, hold-then-step weekly km, week templates filled from the workout library by phase emphasis, the half-marathon rotation, taper and race week, validated and repaired (not ported to Kotlin yet).',
+    functions: {
+      buildDanielsPlan: 'packages/core/src/coach/daniels-plan.ts',
+      weekEmphasis: 'packages/core/src/coach/daniels-plan.ts',
+      structuredSessionTss: 'packages/core/src/coach/daniels-plan.ts',
+    },
+    notes: [
+      'buildDanielsPlan output is projected: { summary, kind, methodology, startDate, endDate, repairs: [rule], warnings: ["rule@week"], weeks: [{ weekNumber, phase, danielsPhase, focus, targetDistanceKm, targetTss, days: [[day, "rest"] | [day, type, libraryId, targetDistanceM, targetDurationSec, targetTss, description when the session has steps]] }] }. The description is describeSteps(steps) and pins the structure.',
+      'Assembly: allocateDanielsPhases -> per week progressWeeklyKm (hold 3, step min(16, 1.6 x runs)) from recentWeeklyKm, phase II <= phaseIICapKm, peak default 1.3 x current -> weekTemplate -> Q slots from weekEmphasis (workoutsFor(family, plannedKm, { vdot }), rotating by uses per family; H = I ids whose title has " H ") trimmed to caps and fitted under the single-run limit -> long run and E days sized under the long-run share, 44% of minutes, 150 min and the spike limit -> cool-downs padded when the week is short -> TSS ramp held to 1.3 x the previous week -> applyTaper -> validatePlan + validateDanielsTaper -> repairPlan when invalid.',
+      'weekEmphasis: phase I no Q; half odd rotation weeks [T, R] with the long run, even [T, I] with an M session in the long-run slot; 5k/10k phase II [R, T, R], every third phase-II week [H, M, R]; phase III [I, T or M (odd/even week), R], build III-lite drops the third; phase IV [T, R or I (odd/even), T].',
+      'structuredSessionTss: per step intensity, minutes x the makeSession TSS per hour of easy (E), recovery (jog), tempo (M), threshold (T), interval (I), repetition (R); walk and rest 0; rounded.',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -5870,6 +6136,8 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     planVisualsFile(),
     taperFile(),
     vdotHistoryFile(),
+    weekTemplateFile(),
+    danielsPlanFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

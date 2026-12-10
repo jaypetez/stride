@@ -579,6 +579,16 @@ that its value matches the code.
 | `MAX_RUNS_PER_WEEK` | 14 | season.ts | Most runs a week the step rule accepts |
 | (no constant) | start + 16 km | season.ts | Phase II cap when phase I is skipped |
 | (no constant) | 1, 2 or 3 | week-template.ts | Quality sessions for up to 3, 4-6 and 7 runs a week |
+| `DANIELS_DEFAULT_PEAK_FACTOR` | 1.3 | daniels-plan.ts | Default peak weekly km as a multiple of the current level |
+| `DEFAULT_LONGEST_RUN_SHARE` | 25% | daniels-plan.ts | Assumed 30-day longest run, as a share of weekly km, when none is given |
+| `DANIELS_BUILDER_RAMP` | 1.3 | daniels-plan.ts | Most a loading week's TSS may grow over the last one |
+| `BUILDER_MARGIN_M` | 5 m | daniels-plan.ts | Planned runs stay this far under their limits |
+| `Q_EASY_MIN_FRACTION` | 40% | daniels-plan.ts | A quality session's warm-up and cool-down shrink no further to fit |
+| `LONGEST_SESSION_TIME_SHARE` | 44% | daniels-plan.ts | No session over this share of the week's minutes |
+| `Q_MAX_WEEK_SHARE` | 50% | daniels-plan.ts | Quality days' most of the week's distance |
+| `SIZE_PASSES` | 10 | daniels-plan.ts | Rounds of the week-sizing pass |
+| `PAD_MIN_M` | 200 m | daniels-plan.ts | A week this close to its target gets no longer cool-downs |
+| `RAMP_ITERS` | 6 | daniels-plan.ts | Rounds of the ramp pass |
 | `MATCH_WINDOW_DAYS` | 1 day | matching.ts | A run may fulfil a session one day either side |
 | `COMPLETED_MIN_RATIO` | 80% | matching.ts | Share of plan that counts as completed |
 | `PARTIAL_MIN_RATIO` | 40% | matching.ts | Share of plan that counts as partial |
