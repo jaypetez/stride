@@ -102,6 +102,18 @@ class SharedGoldenTest {
                 }
             } ?: JsonNull
         )
+        // MAP-004: the synthetic route and the (seq, distanceM) it is drawn from, so the TypeScript engine can
+        // replay it (packages/core/test/demo-routes.test.ts).
+        put(
+            "route",
+            a.route?.let { polyline ->
+                buildJsonObject {
+                    put("seq", DemoDataGenerator.routeSeq(a.activity.id))
+                    put("distanceM", a.activity.distanceM)
+                    put("polyline", polyline)
+                }
+            } ?: JsonNull
+        )
     }
 
     private fun demoCase(name: String, today: String, seed: Long): JsonObject {
@@ -123,7 +135,8 @@ class SharedGoldenTest {
             "demo-season.json",
             doc(
                 "The synthetic demo season (MVP-020) both apps load in demo mode: every activity summary, lap totals, " +
-                    "a digest (count, sum, first, last) of each 5-second stream, and the daily wellness.",
+                    "a digest (count, sum, first, last) of each 5-second stream, each outdoor run's synthetic route (MAP-004), " +
+                    "and the daily wellness.",
                 listOf(demoCase("26 weeks to a Thursday (the default seed)", "2026-12-10", DemoDataGenerator.DEFAULT_SEED))
             )
         )

@@ -9,6 +9,7 @@ import pkg from '../package.json' with { type: 'json' };
 export * from './app-state';
 export * from './coach/index';
 export * from './config';
+export * from './demo/routes';
 export * from './fixtures';
 export * from './log';
 export * from './pace-plan-view';

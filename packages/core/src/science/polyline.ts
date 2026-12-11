@@ -375,21 +375,3 @@ export function projectRoute(
   ]);
   return { points, start: points[0], finish: points[points.length - 1] };
 }
-
-/**
- * A deterministic demo route (RACE-006): a ~10 km rolling loop near Nairobi
- * (the demo run's timezone) so demo mode can show a map without Strava data.
- * Kept off `demoActivity()` so the demo's loads and science goldens don't move.
- */
-export function demoRoutePolyline(): string {
-  const points: LatLng[] = [];
-  const steps = 120;
-  const [cLat, cLng] = [-1.2345, 36.8355];
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * 2 * Math.PI;
-    // A lopsided loop with a wiggle, so it doesn't read as a perfect circle.
-    const r = 0.011 + 0.0025 * Math.sin(3 * t) + 0.001 * Math.cos(7 * t);
-    points.push([round(cLat + r * Math.sin(t), 5), round(cLng + 1.25 * r * Math.cos(t), 5)]);
-  }
-  return encodePolyline(points);
-}

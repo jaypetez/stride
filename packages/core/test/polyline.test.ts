@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanGpsFixes,
   decodePolyline,
-  demoRoutePolyline,
   EARTH_RADIUS_M,
   encodePolyline,
   type LatLng,
@@ -138,27 +137,6 @@ describe('projectRoute', () => {
       [50, 25],
       [50, 25],
     ]);
-  });
-});
-
-describe('demoRoutePolyline', () => {
-  it('is deterministic and decodes to a closed ~10 km loop', () => {
-    const encoded = demoRoutePolyline();
-    expect(demoRoutePolyline()).toBe(encoded);
-    const route = routeFromPolyline(encoded);
-    if (!route) throw new Error('expected a route');
-    expect(route.points).toHaveLength(121);
-    expect(route.start).toEqual(route.finish);
-    // Rough length via an equirectangular approximation.
-    let km = 0;
-    for (let i = 1; i < route.points.length; i++) {
-      const [a, b] = [route.points[i - 1], route.points[i]];
-      const dx = (b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180) * 111.32;
-      const dy = (b[0] - a[0]) * 110.57;
-      km += Math.hypot(dx, dy);
-    }
-    expect(km).toBeGreaterThan(7);
-    expect(km).toBeLessThan(13);
   });
 });
 
