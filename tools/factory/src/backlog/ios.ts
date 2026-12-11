@@ -747,7 +747,7 @@ Navigation is value-based (\`NavigationStack(path:)\`) with \`Codable\` routes m
       size: 'L',
       type: 'feature',
       agent: true,
-      context: `**What.** The runs list grouped by month with race medals, and the activity detail (\`ActivityDetailScreen\`): stats, load, splits, HR and pace over time, HR zones, efficiency and Garmin attribution. Charts use Swift Charts. The route is drawn offline from the polyline, like Android's \`RouteCard\` (no map tiles, so no network and no map SDK).`,
+      context: `**What.** The runs list grouped by month with race medals, and the activity detail (\`ActivityDetailScreen\`): stats, load, splits, HR and pace over time, HR zones, efficiency and Garmin attribution. Charts use Swift Charts. The route is drawn offline from the engine's projected polyline, like Android's \`RouteCard\`; the tiled MapKit map, full-screen map and thumbnails come in MAP-021/MAP-022 (GPS route maps workstream).`,
       acceptance: [
         'List and detail show the same values as Android for the demo season.',
         'Charts have accessibility descriptions (`AXChartDescriptor`) and audio graphs.',
