@@ -73,9 +73,19 @@ struct DemoModeTests {
         let wellness = try store.read { db in try DailyWellnessRecord.order(Column("date")).fetchAll(db) }
 
         var failures: [String] = []
-        #expect(activities.count == golden.activities.count)
-        for (row, expected) in zip(activities, golden.activities) {
+        // The golden lists activities in generator order (not by id): pair them with rows by id.
+        let keyed = golden.activities.map { activity in
+            ((activity["id"] as? NSNumber)?.int64Value ?? -1, activity)
+        }
+        let goldenById = Dictionary(keyed) { first, _ in first }
+        #expect(goldenById.count == golden.activities.count)
+        #expect(Set(activities.map(\.id)) == Set(goldenById.keys))
+        for row in activities {
             let label = "activity \(row.id)"
+            guard let expected = goldenById[row.id] else {
+                failures.append("\(label): not in the golden")
+                continue
+            }
             failures += DemoGolden.diff(expected, Self.fields(of: row), label)
             #expect(row.source == "DEMO")
             let rowLaps = laps.filter { $0.activityId == row.id }
