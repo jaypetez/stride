@@ -7,9 +7,10 @@
  * summary line, else none (indoor or manual runs never have one).
  */
 import type { Activity, ActivityRoute, ActivityStreams } from '@stride/schemas';
+import { demoRoutePolyline } from '../demo/routes';
+import { demoActivity } from '../fixtures';
 import {
   decodePolyline,
-  demoRoutePolyline,
   encodePolyline,
   gpsDistanceM,
   type LatLng,
@@ -101,6 +102,10 @@ export function demoActivityRoute(): ActivityRoute {
   for (let i = 1; i < latlng.length; i++) {
     distance.push(distance[i - 1] + gpsDistanceM(latlng[i - 1], latlng[i]));
   }
+  // The drawn line cuts corners, so stretch its track to the run's real distance:
+  // km markers and pace bands then cover the whole demo run.
+  const scale = demoActivity().distance / distance[distance.length - 1];
+  for (let i = 0; i < distance.length; i++) distance[i] *= scale;
   const round1 = (n: number) => Math.round(n * 10) / 10;
   const route = activityRouteFromStreams({
     latlng,

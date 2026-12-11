@@ -1,5 +1,6 @@
 import { Activity } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
+import { demoActivity } from '../src/fixtures';
 import {
   activityRouteFromStreams,
   decodePolyline,
@@ -173,7 +174,8 @@ describe('demoActivityRoute', () => {
     expect(n).toBeGreaterThan(20);
     expect(a.distanceM).toHaveLength(n);
     expect(a.timeSec).toHaveLength(n);
-    expect(a.distanceM?.at(-1)).toBeGreaterThan(8000);
+    // The track is stretched to the demo run's real distance (MAP-004 route).
+    expect(a.distanceM?.at(-1)).toBeCloseTo(demoActivity().distance, 0);
     expect(Activity.shape.route.parse(a)).toEqual(a);
   });
 });
