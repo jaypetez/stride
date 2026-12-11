@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+build/
+SwiftPackage/
+Frameworks/
+Resources/
+.build/
+.swiftpm/

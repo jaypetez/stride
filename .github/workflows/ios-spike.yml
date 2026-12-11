@@ -1,0 +1,136 @@
+name: iOS engine spike
+
+# THROWAWAY (IOS-001 / ADR 0012). Proves Swift on an iOS simulator can call the shared Kotlin
+# engine's `danielsPaces(50.0)` and get the Daniels Table 5.2 / science-golden values, through
+# (A) Objective-C-header interop in an XCFramework and (B) Kotlin Swift export (Beta).
+# Removed before merge; ADR 0012 links the green run and the commit it ran on.
+on:
+  push:
+    branches: [factory/693-ios-adr-spike]
+    paths: ["spike/**", ".github/workflows/ios-spike.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  objc-interop:
+    name: "A: ObjC interop XCFramework"
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: Kotlin tests on JVM and on the iOS simulator
+        run: |
+          start=$(date +%s)
+          ./android/gradlew -p spike/ios-kmp jvmTest iosSimulatorArm64Test --stacktrace
+          echo "KOTLIN_TEST_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      - name: Build the XCFramework (release, iosArm64 + iosSimulatorArm64)
+        run: |
+          start=$(date +%s)
+          ./android/gradlew -p spike/ios-kmp assembleStrideEngineSpikeReleaseXCFramework --stacktrace
+          secs=$(( $(date +%s) - start ))
+          xcf=spike/ios-kmp/build/XCFrameworks/release/StrideEngineSpike.xcframework
+          find "$xcf" -maxdepth 2 -print
+          {
+            echo "## A: ObjC interop"
+            echo "- Kotlin tests (jvm + iosSimulatorArm64, cold, incl. Kotlin/Native toolchain download): ${KOTLIN_TEST_S}s"
+            echo "- assembleStrideEngineSpikeReleaseXCFramework (after the tests): ${secs}s"
+            echo "- XCFramework size: $(du -sh "$xcf" | cut -f1)"
+            for slice in "$xcf"/*/; do
+              bin="$slice/StrideEngineSpike.framework/StrideEngineSpike"
+              [ -f "$bin" ] && echo "- $(basename "$slice") static library: $(du -h "$bin" | cut -f1)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "--- generated ObjC header (excerpt) ---"
+          grep -n -E "danielsPaces|StrideEngine|paces\(|KotlinInt" "$xcf"/ios-arm64/StrideEngineSpike.framework/Headers/StrideEngineSpike.h | head -40
+          mkdir -p spike/ios-kmp/swift/Frameworks spike/ios-kmp/swift/Tests/StrideEngineSpikeTests/Resources
+          cp -R "$xcf" spike/ios-kmp/swift/Frameworks/
+          cp contracts/science-golden/daniels-paces.json spike/ios-kmp/swift/Tests/StrideEngineSpikeTests/Resources/
+      - name: Pick an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          keys = sorted((k for k in d if ".iOS-" in k), reverse=True)
+          print(next(x["udid"] for k in keys for x in d[k] if x["name"].startswith("iPhone")))')
+          xcrun simctl list devices available | grep "$udid"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+      - name: Swift tests call Kotlin on the simulator
+        working-directory: spike/ios-kmp/swift
+        run: |
+          xcodebuild -list
+          scheme=$(xcodebuild -list -json | python3 -c '
+          import json, sys
+          s = json.load(sys.stdin).get("workspace", {}).get("schemes", [])
+          print(next((x for x in s if x.endswith("-Package")), s[0]))')
+          start=$(date +%s)
+          xcodebuild test -scheme "$scheme" -destination "platform=iOS Simulator,id=$SIM_UDID" | tee xcodebuild.log | grep -E "\[spike\]|Test Case|error:|Executed|TEST "
+          test "${PIPESTATUS[0]}" -eq 0
+          echo "- xcodebuild test (SwiftPM package, simulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+          grep "\[spike\]" xcodebuild.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
+
+  swift-export:
+    name: "B: Swift export (Beta)"
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+      - name: Generate the Swift package (exportReleaseSwiftPackage)
+        run: |
+          start=$(date +%s)
+          ./android/gradlew -p spike/ios-kmp-swift-export exportReleaseSwiftPackage --stacktrace
+          secs=$(( $(date +%s) - start ))
+          pkg=spike/ios-kmp-swift-export/SwiftPackage/Release
+          find "$pkg" -maxdepth 4 -print | head -60
+          echo "--- generated Swift API (excerpt) ---"
+          grep -rn -E "func danielsPaces|class DanielsPaces|var m1000|var mile" "$pkg" --include=*.swift | head -20 || true
+          {
+            echo "## B: Swift export"
+            echo "- exportReleaseSwiftPackage (cold, incl. Kotlin/Native toolchain download): ${secs}s"
+            echo "- generated package size: $(du -sh "$pkg" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p spike/ios-kmp-swift-export/swift/Tests/SwiftExportTests/Resources
+          cp contracts/science-golden/daniels-paces.json spike/ios-kmp-swift-export/swift/Tests/SwiftExportTests/Resources/
+      - name: Swift tests call Kotlin on the simulator
+        working-directory: spike/ios-kmp-swift-export/swift
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          keys = sorted((k for k in d if ".iOS-" in k), reverse=True)
+          print(next(x["udid"] for k in keys for x in d[k] if x["name"].startswith("iPhone")))')
+          xcodebuild -list
+          scheme=$(xcodebuild -list -json | python3 -c '
+          import json, sys
+          s = json.load(sys.stdin).get("workspace", {}).get("schemes", [])
+          print(next((x for x in s if x.endswith("-Package")), s[0]))')
+          start=$(date +%s)
+          xcodebuild test -scheme "$scheme" -destination "platform=iOS Simulator,id=$udid" | tee xcodebuild.log | grep -E "\[spike-swift-export\]|Test Case|error:|Executed|TEST "
+          test "${PIPESTATUS[0]}" -eq 0
+          echo "- xcodebuild test (simulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
