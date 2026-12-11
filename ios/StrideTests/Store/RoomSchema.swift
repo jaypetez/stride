@@ -55,7 +55,8 @@ struct RoomSchema: Decodable {
     struct Field: Decodable {
         var columnName: String
         var affinity: String
-        var notNull: Bool
+        /// Room leaves the key out for a nullable column.
+        var notNull: Bool?
         var defaultValue: String?
     }
 
@@ -96,7 +97,7 @@ struct RoomSchema: Decodable {
         for entity in database.entities {
             let columns = entity.fields.map {
                 TableShape.ColumnShape(
-                    name: $0.columnName, type: $0.affinity, notNull: $0.notNull, defaultValue: $0.defaultValue)
+                    name: $0.columnName, type: $0.affinity, notNull: $0.notNull ?? false, defaultValue: $0.defaultValue)
             }
             let indices = (entity.indices ?? []).map {
                 TableShape.IndexShape(name: $0.name, unique: $0.unique, columns: $0.columnNames)
