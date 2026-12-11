@@ -367,6 +367,36 @@ Move the pure parts into a new KMP module \`core:shared\` (or into \`core:scienc
       dependsOn: ['IOS-012', 'IOS-013'],
     },
 
+    {
+      key: 'IOS-015',
+      epic: 'IOS-E2',
+      title: 'Fail the gate when iOS Swift code re-implements engine logic',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'S',
+      type: 'chore',
+      agent: true,
+      context: `**Why.** ADR 0012 makes "no third engine" a hard rule: every number, plan, pace, prediction, match, re-plan, demo season, coach fact and JS-compatible number format comes from the shared Kotlin engine through the \`StrideEngine\` facade, and Swift only does UI and platform I/O. The golden and bridge tests prove the engine is right; nothing yet stops a screen from quietly computing its own pace or load in Swift. This issue adds the tripwire the ADR proposes (decision 2, point 3).
+
+**What.** \`scripts/ios-engine-guard.mjs\`, run from \`pnpm check\` (plain Node, so it runs on Windows and Ubuntu with no Mac). It scans \`ios/**/*.swift\` (excluding \`ios/Packages/StrideEngine/\`, the facade's own package) and fails on: importing the raw Kotlin framework module instead of the facade; engine constants and formulas (Daniels/VDOT coefficients, TRIMP/CTL/ATL time constants, pace-zone percentages); and number formatting that bypasses the engine's formatters for paces, distances or durations. An inline \`// engine-guard: allow <reason>\` comment exempts a line. When \`ios/\` does not exist yet it passes with a notice.`,
+      acceptance: [
+        '`scripts/ios-engine-guard.mjs` runs in `pnpm check` and exits non-zero with file:line and the rule broken for each finding.',
+        'Rules cover raw Kotlin module imports, engine constants/formulas and engine-bypassing number formatting, as listed in ADR 0012; `// engine-guard: allow <reason>` exempts a line (a bare allow without a reason fails).',
+        '`ios/Packages/StrideEngine/` is excluded; a missing `ios/` passes with a notice.',
+        '`scripts/ios-engine-guard.test.mjs` (in `pnpm test:scripts`) has a fixture per rule that fails, a clean fixture that passes, and an allow-comment case.',
+        'AGENTS.md lists the guard; ADR 0012 drops "proposed" from the guard.',
+      ],
+      testPlan: ['`pnpm test:scripts` and `pnpm check` green on CI.'],
+      files: [
+        'scripts/ios-engine-guard.mjs',
+        'scripts/ios-engine-guard.test.mjs',
+        'package.json',
+        'AGENTS.md',
+        'docs/adr/0012-ios-app-architecture.md',
+      ],
+      dependsOn: ['IOS-001'],
+    },
+
     // ── IOS-E3 App foundation ──────────────────────────────────────────────────────────────
     {
       key: 'IOS-020',
@@ -402,7 +432,7 @@ Requirements from Apple: Xcode 26+ / iOS 26 SDK for uploads; a launch screen; re
       size: 'M',
       type: 'chore',
       agent: true,
-      context: `**What.** \`.github/workflows/ios.yml\`, triggered on PRs that touch \`ios/**\`, \`android/core/**\`, \`contracts/science-golden/**\`, \`assets/brand/**\` or the workflow itself, and on \`main\`. Runs on \`macos-latest\` (free for this public repo, but jobs can queue: keep one job, cache Gradle, Kotlin/Native and SPM). Steps: select the pinned Xcode, build the \`StrideEngine\` XCFramework, \`xcodegen\`, SwiftLint, \`xcodebuild test\` on an iPhone and an iPad simulator, upload \`.xcresult\` and snapshot diffs as artifacts on failure.
+      context: `**What.** \`.github/workflows/ios.yml\`, triggered on PRs that touch \`ios/**\`, \`android/core/**\`, \`contracts/science-golden/**\`, \`assets/brand/**\` or the workflow itself, and on \`main\`. Runs on a pinned macOS runner image with an exact Xcode version, per ADR 0012 (free for this public repo, but jobs can queue: keep one job, cache Gradle, Kotlin/Native and SPM). Steps: select the pinned Xcode, build the \`StrideEngine\` XCFramework, \`xcodegen\`, SwiftLint, \`xcodebuild test\` on an iPhone and an iPad simulator, upload \`.xcresult\` and snapshot diffs as artifacts on failure.
 
 Add a \`record-snapshots\` \`workflow_dispatch\` input that re-records snapshot baselines and commits them back to the PR branch (the Android \`record-screenshots\` pattern), since no one can record locally.
 
