@@ -62,6 +62,23 @@ struct AppConfigurationTests {
         #expect(info["ITSAppUsesNonExemptEncryption"] as? Bool == false)
     }
 
+    private final class BundleToken {}
+
+    /// ios/version.json, copied into the test bundle by project.yml (IOS-081).
+    private struct VersionFile: Decodable {
+        var versionName: String
+        var build: Int
+    }
+
+    @Test("The app reports the version from ios/version.json")
+    func versionFromVersionFile() throws {
+        let url = try #require(Bundle(for: BundleToken.self).url(forResource: "version", withExtension: "json"))
+        let version = try JSONDecoder().decode(VersionFile.self, from: Data(contentsOf: url))
+        let info = try Self.loadInfo()
+        #expect(info["CFBundleShortVersionString"] as? String == version.versionName)
+        #expect(info["CFBundleVersion"] as? String == String(version.build))
+    }
+
     @Test("The placeholder screen keeps the identifier the UI tests use")
     func placeholderIdentifier() {
         #expect(RootViewID.placeholder == "root.placeholder")
