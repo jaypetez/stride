@@ -7,6 +7,7 @@ import {
   checkSources,
   declaredCategories,
   detectCategories,
+  isTestSupport,
   MANIFESTS,
   parsePlist,
   REQUIRED_REASON_APIS,
@@ -166,4 +167,34 @@ test('checkSources reports a missing manifest and missing health and fitness typ
   assert.ok(errors.some((e) => e.includes(MANIFESTS.framework) && e.includes('missing')));
   assert.ok(errors.some((e) => e.includes('NSPrivacyCollectedDataTypeFitness')));
   assert.ok(errors.some((e) => e.includes('NSPrivacyCollectedDataTypeHealth')));
+});
+
+test('isTestSupport skips what Xcode adds only to host tests and previews', () => {
+  for (const path of [
+    'PlugIns/StrideTests.xctest',
+    'PlugIns/StrideTests.xctest/StrideTests',
+    'Frameworks/XCTest.framework',
+    'Frameworks/XCTestCore.framework/XCTestCore',
+    'Frameworks/XCTestSupport.framework',
+    'Frameworks/XCTAutomationSupport.framework',
+    'Frameworks/XCUIAutomation.framework',
+    'Frameworks/XCUnit.framework',
+    'Frameworks/Testing.framework/Testing',
+    'Frameworks/libXCTestSwiftSupport.dylib',
+    'Frameworks/lib_TestingInterop.dylib',
+    '__preview.dylib',
+  ]) {
+    assert.ok(isTestSupport(path), path);
+  }
+  for (const path of [
+    'Stride',
+    'Stride.debug.dylib',
+    'PrivacyInfo.xcprivacy',
+    'Frameworks/StrideEngine.framework/StrideEngine',
+    'Frameworks/GRDB.framework',
+    'StrideEngine_StrideEngine.bundle/PrivacyInfo.xcprivacy',
+    'Frameworks/TestingKit.framework',
+  ]) {
+    assert.ok(!isTestSupport(path), path);
+  }
 });

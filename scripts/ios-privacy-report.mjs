@@ -323,16 +323,31 @@ function isMachO(file) {
   }
 }
 
-/** Files under the app that ship to users: test bundles and the preview stub are skipped. */
-function* shippedFiles(dir) {
+/**
+ * Paths (relative to the .app) that never ship: what Xcode adds to a Debug
+ * app only to host tests (the XCTest and Swift Testing frameworks and
+ * dylibs, `.xctest` bundles) and the SwiftUI preview stub. They are not in
+ * an archive, so Apple's privacy report never sees them either.
+ */
+const TEST_SUPPORT =
+  /^(?:PlugIns\/[^/]+\.xctest|Frameworks\/(?:XCTest\w*|XCUI\w+|XCUnit|XCTAutomationSupport|Testing|lib\w*Testing\w*\.dylib|libXCTest\w*\.dylib)(?:\.framework)?|__preview\.dylib)(?:\/|$)/;
+
+/** True for a path inside the .app that only exists to run tests or previews. */
+export function isTestSupport(relPath) {
+  return TEST_SUPPORT.test(relPath);
+}
+
+/** Files under the app that ship to users, with the test-support paths skipped. */
+function* shippedFiles(app, dir = app, skipped = new Set()) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name.endsWith('.xctest')) continue;
-      yield* shippedFiles(full);
-    } else if (entry.isFile() && entry.name !== '__preview.dylib') {
-      yield full;
+    const rel = relative(app, full).split(sep).join('/');
+    if (isTestSupport(rel)) {
+      skipped.add(rel);
+      continue;
     }
+    if (entry.isDirectory()) yield* shippedFiles(app, full, skipped);
+    else if (entry.isFile()) yield full;
   }
 }
 
@@ -386,7 +401,8 @@ function findBuiltApp() {
 /** Scans a built .app and returns `{ ok, errors, rows, manifests }`. */
 export function scanApp(app) {
   const errors = [];
-  const files = [...shippedFiles(app)];
+  const skipped = new Set();
+  const files = [...shippedFiles(app, app, skipped)];
   const manifests = files.filter((f) => basename(f) === 'PrivacyInfo.xcprivacy');
   const rel = (f) => relative(app, f).split(sep).join('/');
 
@@ -394,7 +410,10 @@ export function scanApp(app) {
     errors.push('the app bundle has no PrivacyInfo.xcprivacy');
   const frameworks = join(app, 'Frameworks');
   if (existsSync(frameworks)) {
-    for (const fw of readdirSync(frameworks).filter((n) => n.endsWith('.framework'))) {
+    const shipped = readdirSync(frameworks).filter(
+      (n) => n.endsWith('.framework') && !isTestSupport(`Frameworks/${n}`),
+    );
+    for (const fw of shipped) {
       if (!existsSync(join(frameworks, fw, 'PrivacyInfo.xcprivacy'))) {
         errors.push(`Frameworks/${fw} has no PrivacyInfo.xcprivacy`);
       }
@@ -428,6 +447,7 @@ export function scanApp(app) {
     rows,
     manifests: manifests.map(rel),
     declared: [...declared],
+    skipped: [...skipped].sort(),
   };
 }
 
@@ -438,6 +458,8 @@ function reportMarkdown(app, result) {
     `Declared categories: ${result.declared.map((c) => `\`${c}\``).join(', ') || 'none'}`,
     '',
   );
+  const skipped = result.skipped.map((p) => `\`${p}\``).join(', ') || 'none';
+  lines.push(`Skipped (test and preview support, never shipped): ${skipped}`, '');
   if (result.rows.length === 0) {
     lines.push('No required-reason API is used by the shipped binaries.');
   } else {
