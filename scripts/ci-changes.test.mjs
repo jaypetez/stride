@@ -58,6 +58,7 @@ test('ios, engine, golden, brand, privacy-report and workflow changes trigger th
   assert.equal(classify(['contracts/science-golden/daniels-paces.json']).ios, true);
   assert.equal(classify(['assets/brand/tokens.json']).ios, true);
   assert.equal(classify(['scripts/ios-privacy-report.mjs']).ios, true);
+  assert.equal(classify(['scripts/ios-coverage.mjs']).ios, true);
   assert.equal(classify(['.github/workflows/ios.yml']).ios, true);
 });
 

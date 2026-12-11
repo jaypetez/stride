@@ -1,6 +1,7 @@
-# Coverage thresholds (TypeScript)
+# Coverage thresholds
 
-Every TypeScript test suite enforces Vitest v8 **coverage thresholds**. A drop
+Every TypeScript test suite enforces Vitest v8 **coverage thresholds**. The
+Swift app has its own floors, in the [iOS section](#ios-swift) below. A drop
 below any threshold fails `pnpm coverage` locally and the `coverage` job in CI
 (which is part of the required `gate` check). Added for AUD-017; the cloud app
 (`apps/cloud`, QA-006) follows the same policy when it lands.
@@ -86,3 +87,53 @@ against each threshold, and uploads the `coverage/` reports as an artifact.
 
 `COVERAGE_RATCHET` is declared in the Turbo `test` task's `env`, so a ratchet
 run never reuses a cached, non-ratcheting result.
+
+## iOS (Swift)
+
+The iOS app (`ios/`, ADR 0012) is held to **line-coverage floors** like the
+Android modules' Kover floors (`CoverageFloors.kt`, AUD-038). Added for IOS-071.
+There is no Mac in development, so they are enforced only by the `iOS`
+workflow (`.github/workflows/ios.yml`), not by `pnpm coverage`.
+
+**How it runs.** The `Stride` scheme gathers coverage and both test runs pass
+`-enableCodeCoverage YES`. The **Coverage floors** step merges the iPhone and
+iPad `.xcresult` bundles (`xcrun xcresulttool merge`; on failure it falls back
+to the iPhone run with a warning), exports `xcrun xccov view --report --json`
+and runs `node scripts/ios-coverage.mjs <report.json>`. The script fails the job
+when a unit is below its floor, prints `::error::` annotations, writes a table
+to the job summary, and the JSON is uploaded as the `ios-coverage` artifact.
+The script reads only JSON, so its rules are unit-tested on any OS by
+`scripts/ios-coverage.test.mjs` in `pnpm test:scripts`.
+
+**Units and floors.** The app is a single Xcode target (`Stride.app`), so the
+floors apply to its folders under `ios/Stride/`, as Kover applies them to
+Gradle modules:
+
+| Unit | Floor (lines) |
+|---|---:|
+| `Store`, `Sync`, `Garmin`, `Secrets` (core) | 80% |
+| each `Features/<Name>` | 50% |
+| the whole `Stride.app` target | 60% |
+| any other folder (`App`, `Navigation`, `DesignSystem`, `Demo`, ...) | none; counts towards the app total |
+
+Generated sources (`*.generated.swift`, from `scripts/brand-ios.mjs`), the test
+targets, Swift packages (GRDB, the `StrideEngine` facade) and SDK code are not
+counted. A unit with no executable lines is reported but never fails.
+
+**Ratchets.** `RATCHETS` in `scripts/ios-coverage.mjs` holds a unit that is
+still below its tier at a floor of its measured coverage, floored to a whole
+percent. The same rules as the TypeScript policy apply:
+
+1. To raise a floor, read the measured coverage from the job summary (or the
+   `ios-coverage` artifact) of a green `iOS` run, set the unit's ratchet to
+   that number floored, and commit it in the PR that added the tests.
+2. When a unit reaches its tier, the summary says `at its tier: delete the
+   ratchet`; delete it. A ratchet for a folder that no longer exists is
+   flagged the same way.
+3. Never lower a floor to get a PR green; add tests. The only exception is
+   deleting or moving tested code, said in the PR body.
+4. A new core folder or feature gets its tier automatically. If it lands
+   below the tier, add a ratchet at its measured coverage in the same PR.
+
+The tiers themselves (`TIERS`, `CORE_AREAS`) change only with Android's
+`CoverageFloors.kt`, so the two apps keep the same bar.

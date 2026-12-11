@@ -109,8 +109,8 @@ Iterate with pushes and
 [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs) decides whether the
 macOS `ios` job runs. It does for changes to `ios/**`, the shared engine
 (`android/core/**`), `contracts/science-golden/**`, `assets/brand/**` (the
-design system is generated from the tokens), `scripts/ios-privacy-report.mjs`
-or the workflow itself, and shows
+design system is generated from the tokens), `scripts/ios-privacy-report.mjs`,
+`scripts/ios-coverage.mjs` or the workflow itself, and shows
 as *skipped* otherwise. Pushes to `main` on those paths and manual runs always
 run it. The `ios` check is **not** part of the required `build` gate yet
 (IOS-073 decides that once the macOS job has proven stable).
@@ -127,7 +127,13 @@ run it. The `ios` check is **not** part of the required `build` gate yet
    the privacy report on the built app, then `test-without-building` on the
    iPhone and the iPad simulator. Swift package checkouts are cached
    (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
-5. On failure, upload the `.xcresult` bundles (`ios-xcresult`) and the
+   Both runs gather coverage (`-enableCodeCoverage YES`).
+5. Coverage floors (IOS-071): merge the two `.xcresult` bundles, export
+   `xccov`'s report as JSON (uploaded as `ios-coverage`) and run
+   [`scripts/ios-coverage.mjs`](../scripts/ios-coverage.mjs), which fails below
+   a floor and writes the table to the job summary. Floors and how to raise
+   them: [`docs/testing/coverage.md`](../docs/testing/coverage.md#ios-swift).
+6. On failure, upload the `.xcresult` bundles (`ios-xcresult`) and the
    snapshot diff images (`ios-snapshot-diffs`).
 
 Open a downloaded `.xcresult` with `xcrun xcresulttool` on any Mac, or read

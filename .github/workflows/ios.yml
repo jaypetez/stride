@@ -3,15 +3,16 @@ name: iOS
 # The iOS job (IOS-020, grown by IOS-021): build the StrideEngine XCFramework and
 # run its Swift bridge tests against the science goldens (IOS-014),
 # generate the Xcode project with XcodeGen, lint, then build once and run the
-# unit, UI and snapshot tests on an iPhone and an iPad simulator. There is no
-# Mac in development (ADR 0012), so this run is the proof for every iOS claim.
+# unit, UI and snapshot tests on an iPhone and an iPad simulator, and hold the
+# app's line coverage to its floors (IOS-071, scripts/ios-coverage.mjs). There
+# is no Mac in development (ADR 0012), so this run is the proof for every iOS claim.
 #
 # Not part of the required `build` gate in ci.yml: macOS jobs have been flaky
 # here, and IOS-073 decides when this one joins it. Every PR runs the cheap
 # `changes` job; the macOS `ios` job runs only when scripts/ci-changes.mjs says
 # the iOS surface changed (ios/**, android/core/**, android/build-logic/**, the
 # Gradle version catalog, contracts/science-golden/**, assets/brand/**,
-# scripts/ios-privacy-report.mjs or this file) and shows as
+# scripts/ios-privacy-report.mjs, scripts/ios-coverage.mjs or this file) and shows as
 # skipped otherwise, so the check name is stable for when it becomes required.
 #
 # `record-snapshots` (workflow_dispatch on a PR branch) re-records the snapshot
@@ -31,6 +32,7 @@ on:
       - "contracts/science-golden/**"
       - "assets/brand/**"
       - "scripts/ios-privacy-report.mjs"
+      - "scripts/ios-coverage.mjs"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
     inputs:
@@ -238,6 +240,7 @@ jobs:
             -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+            -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/build.xcresult"
       # Headless stand-in for Xcode's privacy report (IOS-025): fails when the
       # built app uses a required-reason API no PrivacyInfo.xcprivacy declares.
@@ -263,6 +266,7 @@ jobs:
             -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+            -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
       - name: Test on iPad
         continue-on-error: ${{ inputs.record-snapshots == true }}
@@ -272,7 +276,30 @@ jobs:
             -destination "platform=iOS Simulator,name=$IPAD_SIMULATOR" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+            -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+      # Coverage floors (IOS-071): merge the iPhone and iPad results (code only
+      # one layout reaches still counts), have xccov report them as JSON and let
+      # scripts/ios-coverage.mjs fail below a floor and write the job summary.
+      # Skipped when recording snapshots (those test runs fail by design).
+      - name: Coverage floors
+        if: ${{ inputs.record-snapshots != true }}
+        run: |
+          result="$RUNNER_TEMP/coverage.xcresult"
+          if ! xcrun xcresulttool merge "$RUNNER_TEMP/iphone.xcresult" "$RUNNER_TEMP/ipad.xcresult" --output-path "$result"; then
+            echo "::warning::xcresulttool merge failed: checking the iPhone run's coverage only."
+            result="$RUNNER_TEMP/iphone.xcresult"
+          fi
+          xcrun xccov view --report --json "$result" > "$RUNNER_TEMP/ios-coverage.json"
+          node ../scripts/ios-coverage.mjs "$RUNNER_TEMP/ios-coverage.json"
+      - name: Upload the coverage report
+        if: ${{ !cancelled() && inputs.record-snapshots != true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-coverage
+          path: ${{ runner.temp }}/ios-coverage.json
+          if-no-files-found: ignore
+          retention-days: 14
       # The engine package is formatted like the app. On a mismatch the log shows
       # the exact patch to apply (there is no Mac in development).
       - name: swift-format (StrideEngine package)
