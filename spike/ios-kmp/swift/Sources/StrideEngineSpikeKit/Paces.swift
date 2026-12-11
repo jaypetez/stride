@@ -21,8 +21,8 @@ public enum Engine {
         let p = try StrideEngine.shared.paces(vdot: vdot)
         return (
             p.vdot,
-            p.rows.map { Pace(zone: $0.zone, secPerKm: $0.secPerKm, secPerMile: $0.secPerMile, secPer400: $0.secPer400) },
-            p.splits.map { Split(zone: $0.zone, distance: $0.distance, seconds: Int($0.seconds)) }
+            p.rows.map { Pace(zone: $0.lane, secPerKm: $0.secPerKm, secPerMile: $0.secPerMile, secPer400: $0.secPer400) },
+            p.splits.map { Split(zone: $0.lane, distance: $0.distance, seconds: Int($0.seconds)) }
         )
     }
 }
