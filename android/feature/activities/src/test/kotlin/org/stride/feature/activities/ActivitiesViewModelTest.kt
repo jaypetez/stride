@@ -16,8 +16,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.database.toEntity
 import org.stride.core.designsystem.chart.ChartMath
+import org.stride.core.model.ActivityRoute
 import org.stride.core.model.ActivityStreams
+import org.stride.core.science.route.Polyline
 import org.stride.core.testing.MainDispatcherRule
 
 @RunWith(RobolectricTestRunner::class)
@@ -68,6 +71,32 @@ class ActivitiesViewModelTest {
             assertEquals(charts.timeSec.size, assertNotNull(charts.paceSecPerKm).size)
             assertEquals(5, state.zoneShares.size)
             assertEquals(1.0, state.zoneShares.sum(), 1e-9)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** MAP-010: a stored route reaches the RouteCard; a run without one shows no card. */
+    @Test
+    fun detailDecodesTheStoredRoute() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val runs = fx.activities.observeActivities().first().filter { it.activity.sport.isRun }
+        val withGps = runs[0].activity.id
+        val withoutGps = runs[1].activity.id
+        val pointCount = Polyline.decode(DEMO_ROUTE_POLYLINE).size
+        val stored = ActivityRoute(withGps, DEMO_ROUTE_POLYLINE, DoubleArray(pointCount) { it * 10.0 }, null)
+        fx.holder.db.routeDao().upsert(stored.toEntity())
+        // Demo mode stores MAP-004's synthetic route for every outdoor run; drop one to stand in for a run without GPS.
+        fx.holder.db.routeDao().delete(withoutGps)
+        ActivityDetailViewModel(withGps, fx.activities, fx.prefs).uiState.test {
+            val state = awaitWhere { !it.isLoading }
+            assertEquals(stored, assertNotNull(state.detail).route)
+            val route = assertNotNull(state.route)
+            assertEquals(pointCount, route.points.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+        ActivityDetailViewModel(withoutGps, fx.activities, fx.prefs).uiState.test {
+            assertNull(awaitWhere { !it.isLoading }.route)
             cancelAndIgnoreRemainingEvents()
         }
     }

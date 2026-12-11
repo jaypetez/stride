@@ -55,5 +55,7 @@ data class ActivityDetail(
     val activity: Activity,
     val metrics: ActivityMetrics?,
     val laps: List<Lap>,
-    val streams: ActivityStreams?
+    val streams: ActivityStreams?,
+    /** The stored GPS route (MAP-010), or null for runs without GPS. */
+    val route: ActivityRoute? = null
 )

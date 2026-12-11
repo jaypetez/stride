@@ -31,7 +31,9 @@ import org.stride.core.science.plan.validateNextWorkout
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildPmcSeries
 import org.stride.core.science.pmc.toDailyLoads
+import org.stride.core.science.route.Polyline
 import org.stride.core.science.wellness.readiness
+import org.stride.core.shared.demo.DemoRoutes
 
 /** The pipeline stores exactly what core:science computes, over the demo dataset (MVP-012/020). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,6 +70,26 @@ class RecomputePipelineTest {
         assertEquals(expectedPmc.map { it.date }, storedPmc.map { it.date })
         expectedPmc.zip(storedPmc).forEach { (e, s) ->
             assertTrue(close(e.ctl, s.ctl) && close(e.atl, s.atl) && close(e.tsb, s.tsb), "PMC ${e.date}")
+        }
+    }
+
+    /** MAP-004 + MAP-010: every outdoor demo run's synthetic route is stored in Room; rides and indoor runs get none. */
+    @Test
+    fun demoRoutesAreStored() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
+        val activities = env.db.activityDao().allChronological()
+        assertTrue(activities.any { DemoRoutes.isOutdoorRun(it.toModel().sport) })
+        activities.forEach { entity ->
+            val stored = env.db.routeDao().get(entity.id)
+            if (DemoRoutes.isOutdoorRun(entity.toModel().sport)) {
+                assertNotNull(stored, "outdoor run ${entity.id} has a route")
+                assertEquals(Polyline.decode(stored.polyline).size, stored.pointCount)
+                assertNull(stored.timeSec)
+                assertNull(stored.distanceM)
+            } else {
+                assertNull(stored, "activity ${entity.id} has no route")
+            }
         }
     }
 

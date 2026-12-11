@@ -17,6 +17,8 @@ import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.ActivityRoute
+import org.stride.core.science.route.Polyline
 import org.stride.core.shared.demo.DemoDataGenerator
 
 /** Enter / exit demo mode; [DemoMode] implements it (fakes in screen tests). */
@@ -84,6 +86,12 @@ class DemoMode @Inject constructor(
             data.activities.forEach { demo ->
                 db.lapDao().replace(demo.activity.id, demo.laps.map { it.toEntity() })
                 demo.streams?.let { db.streamDao().upsert(it.toEntity()) }
+                // MAP-004's synthetic routes go into the same Room v5 table as FIT routes (MAP-010): the line only,
+                // with no timing or distance arrays, like a web route without its optional arrays.
+                demo.route?.let { line ->
+                    val route = ActivityRoute(demo.activity.id, line, timeSec = null, distanceM = null, size = Polyline.decode(line).size)
+                    db.routeDao().upsert(route.toEntity())
+                }
             }
             db.wellnessDao().upsert(data.wellness.map { it.toEntity() })
         }

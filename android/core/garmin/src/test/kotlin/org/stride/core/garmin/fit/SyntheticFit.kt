@@ -13,6 +13,8 @@ import com.garmin.fit.RecordMesg
 import com.garmin.fit.SessionMesg
 import com.garmin.fit.Sport
 import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 /**
@@ -22,11 +24,39 @@ import kotlin.math.sin
 internal object SyntheticFit {
     val START: Instant = Instant.parse("2026-11-01T07:00:00Z")
 
+    /** Centre of the synthetic GPS loop (a park in Nairobi, like the demo route). */
+    const val LOOP_LAT = -1.2921
+    const val LOOP_LNG = 36.8219
+
+    /** Radius of the synthetic GPS loop in metres (one lap ≈ 2.5 km). */
+    const val LOOP_RADIUS_M = 400.0
+
+    private const val EARTH_RADIUS_M = 6_371_008.8
+    private const val SEMICIRCLES_PER_DEGREE = 2_147_483_648.0 / 180.0
+
+    /** Where the synthetic GPS loop puts a runner [distanceM] metres in, as (lat, lng) degrees. */
+    fun loopPosition(distanceM: Double): Pair<Double, Double> {
+        val theta = distanceM / LOOP_RADIUS_M
+        val dLat = LOOP_RADIUS_M * sin(theta) / EARTH_RADIUS_M * 180 / PI
+        val dLng = LOOP_RADIUS_M * (1 - cos(theta)) / (EARTH_RADIUS_M * cos(LOOP_LAT * PI / 180)) * 180 / PI
+        return (LOOP_LAT + dLat) to (LOOP_LNG + dLng)
+    }
+
+    /** Degrees to FIT semicircles, as the device writes them. */
+    fun semicircles(degrees: Double): Int = Math.round(degrees * SEMICIRCLES_PER_DEGREE).toInt()
+
     /**
      * A steady run at ~3.1 m/s for [durationSec] seconds at 1 Hz with HR, speed,
-     * distance, altitude and cadence, and one lap per kilometre.
+     * distance, altitude and cadence, and one lap per kilometre. With [withGps] each record
+     * also carries a position on a 400 m-radius loop ([loopPosition]), except the record
+     * indices in [missingFixes] (a GPS dropout: no position fields at all).
      */
-    fun run(durationSec: Int, withHeartRate: Boolean = true): ByteArray {
+    fun run(
+        durationSec: Int,
+        withHeartRate: Boolean = true,
+        withGps: Boolean = false,
+        missingFixes: Set<Int> = emptySet()
+    ): ByteArray {
         val file = kotlin.io.path.createTempFile("synthetic", ".fit").toFile()
         try {
             val encoder = FileEncoder(file, Fit.ProtocolVersion.V2_0)
@@ -83,6 +113,11 @@ internal object SyntheticFit {
                         this.distance = distance.toFloat()
                         enhancedAltitude = (50 + 10 * sin(s / 400.0)).toFloat()
                         cadence = 86
+                        if (withGps && s !in missingFixes) {
+                            val (lat, lng) = loopPosition(distance)
+                            positionLat = semicircles(lat)
+                            positionLong = semicircles(lng)
+                        }
                     }
                 )
                 if (distance - lapStartDistance >= 1000.0) writeLap(s)

@@ -10,6 +10,7 @@ import kotlin.system.measureTimeMillis
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
@@ -37,6 +38,51 @@ class FitParserTest {
         assertEquals(3.1, activity.streams.speedMps!!.first(), 1e-3)
         assertTrue(activity.laps.dropLast(1).all { it.distanceM >= 1000.0 && it.distanceM < 1004.0 })
         assertEquals(activity.streams.distanceM!!.last(), activity.laps.sumOf { it.distanceM }, 1.0)
+    }
+
+    /** MAP-010: a GPS run's positions decode from semicircles to degrees, one per record, beside distance and time. */
+    @Test
+    fun decodesCommittedGpsRun() {
+        val result = FitParser.parse(fixture(GPS_FIXTURE), activityId = 9)
+        assertIs<StrideResult.Ok<FitActivity>>(result)
+        val activity = result.value
+        val positions = assertNotNull(activity.positions)
+        assertEquals(600, activity.streams.size)
+        assertEquals(activity.streams.size, positions.size)
+        assertTrue(positions.latDeg.all { it.isFinite() } && positions.lngDeg.all { it.isFinite() })
+        // Every fix is where the generator put it for that record's distance (semicircles resolve ~1e-7 degrees).
+        val distance = assertNotNull(activity.streams.distanceM)
+        for (i in listOf(0, 1, 299, 599)) {
+            val (lat, lng) = SyntheticFit.loopPosition(distance[i])
+            assertEquals(lat, positions.latDeg[i], 1e-5)
+            assertEquals(lng, positions.lngDeg[i], 1e-5)
+        }
+        assertEquals(SyntheticFit.LOOP_LAT, positions.latDeg.first(), 1e-6)
+        assertEquals(SyntheticFit.LOOP_LNG, positions.lngDeg.first(), 1e-6)
+    }
+
+    /** MAP-010: a treadmill (or indoor) run has no position fields, so no positions channel at all. */
+    @Test
+    fun treadmillRunHasNoPositions() {
+        val result = FitParser.parse(fixture("easy-run-30min.fit"), activityId = 7)
+        assertIs<StrideResult.Ok<FitActivity>>(result)
+        assertNull(result.value.positions)
+        assertNotNull(result.value.streams.distanceM, "the treadmill still records distance")
+    }
+
+    /** MAP-010: records without a fix keep their place on the time axis as NaN; the fixes around them still decode. */
+    @Test
+    fun missingFixesAreNaNGaps() {
+        val missing = setOf(0, 40, 41, 42, 119)
+        val result = FitParser.parse(SyntheticFit.run(120, withGps = true, missingFixes = missing), activityId = 1)
+        assertIs<StrideResult.Ok<FitActivity>>(result)
+        val positions = assertNotNull(result.value.positions)
+        assertEquals(120, positions.size)
+        for (i in 0 until 120) {
+            assertEquals(i in missing, positions.latDeg[i].isNaN(), "lat at $i")
+            assertEquals(i in missing, positions.lngDeg[i].isNaN(), "lng at $i")
+        }
+        assertEquals(120, result.value.streams.size, "a missing fix drops no record")
     }
 
     @Test
@@ -184,19 +230,27 @@ class FitParserTest {
         assertTrue(ms < 2_000, "decoding took $ms ms")
     }
 
-    /** Regenerates the committed sample with `-Dstride.writeFitFixtures=true`. */
+    /** Regenerates the committed samples with `-Pstride.writeFitFixtures=true`. */
     @Test
     fun committedSampleMatchesGenerator() {
-        val generated = SyntheticFit.run(1800)
+        assertCommittedMatches("easy-run-30min.fit", SyntheticFit.run(1800))
+        assertCommittedMatches(GPS_FIXTURE, SyntheticFit.run(600, withGps = true))
+    }
+
+    private fun assertCommittedMatches(name: String, generated: ByteArray) {
         if (System.getProperty("stride.writeFitFixtures") == "true") {
-            java.io.File("src/test/resources/fit/easy-run-30min.fit").apply { parentFile.mkdirs() }.writeBytes(generated)
+            java.io.File("src/test/resources/fit/$name").apply { parentFile.mkdirs() }.writeBytes(generated)
         }
-        val decodedCommitted = (FitParser.parse(fixture("easy-run-30min.fit"), 1) as StrideResult.Ok).value
+        val decodedCommitted = (FitParser.parse(fixture(name), 1) as StrideResult.Ok).value
         val decodedGenerated = (FitParser.parse(generated, 1) as StrideResult.Ok).value
         assertEquals(decodedGenerated.streams, decodedCommitted.streams)
+        assertEquals(decodedGenerated.positions, decodedCommitted.positions)
     }
 
     private companion object {
         const val HEADER_SIZE = 14
+
+        /** A 10-minute run on the synthetic GPS loop (MAP-010); also read by core:data's sync tests. */
+        const val GPS_FIXTURE = "gps-run-10min.fit"
     }
 }

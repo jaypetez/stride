@@ -147,7 +147,8 @@ object Polyline {
     private const val DEG = PI / 180
     private const val NULL_ISLAND_DEG = 1e-5
 
-    private class Fix(val p: LatLng, val t: Double?)
+    /** A cleaned fix: its snapped point, its time (if any) and its index in the input. */
+    private class Fix(val p: LatLng, val t: Double?, val i: Int)
 
     /**
      * Drops obviously bad GPS fixes and snaps the rest to [PRECISION] decimals so an encoded route
@@ -155,23 +156,25 @@ object Polyline {
      * to [points]) a jump from the last kept fix faster than [GPS_MAX_SPEED_MPS]. A leading fix that is
      * itself the spike (too fast to the next fix while the next two agree) is dropped too.
      */
-    fun cleanGpsFixes(points: List<LatLng>, timesSec: List<Double?>? = null): List<LatLng> {
+    fun cleanGpsFixes(points: List<LatLng>, timesSec: List<Double?>? = null): List<LatLng> = cleanFixes(points, timesSec).map { it.p }
+
+    private fun cleanFixes(points: List<LatLng>, timesSec: List<Double?>?): List<Fix> {
         val fixes = ArrayList<Fix>(points.size)
         points.forEachIndexed { i, p ->
             if (!isUsableFix(p)) return@forEachIndexed
             val t = timesSec?.getOrNull(i)?.takeIf { it.isFinite() }
-            fixes += Fix(LatLng(round(p.lat, PRECISION), round(p.lng, PRECISION)), t)
+            fixes += Fix(LatLng(round(p.lat, PRECISION), round(p.lng, PRECISION)), t, i)
         }
         var start = 0
         while (start + 2 < fixes.size && tooFast(fixes[start], fixes[start + 1]) && !tooFast(fixes[start + 1], fixes[start + 2])) {
             start++
         }
-        val kept = ArrayList<LatLng>()
+        val kept = ArrayList<Fix>()
         var last: Fix? = null
         for (i in start until fixes.size) {
             val f = fixes[i]
             if (last != null && tooFast(last, f)) continue
-            kept += f.p
+            kept += f
             last = f
         }
         return kept
@@ -187,20 +190,34 @@ object Polyline {
         toleranceM: Double = ROUTE_TOLERANCE_M,
         maxPoints: Int = ROUTE_MAX_POINTS,
         timesSec: List<Double?>? = null
-    ): List<LatLng> {
+    ): List<LatLng> = simplifyRouteFixes(points, toleranceM, maxPoints, timesSec).map { it.p }
+
+    /**
+     * The indices into [points] of the fixes [simplifyRoute] keeps, in order (the TS `simplifyRouteIndices`,
+     * MAP-030). Use them to carry per-fix data (FIT or Strava distance and time) onto the simplified line
+     * without re-deriving anything.
+     */
+    fun simplifyRouteIndices(
+        points: List<LatLng>,
+        toleranceM: Double = ROUTE_TOLERANCE_M,
+        maxPoints: Int = ROUTE_MAX_POINTS,
+        timesSec: List<Double?>? = null
+    ): List<Int> = simplifyRouteFixes(points, toleranceM, maxPoints, timesSec).map { it.i }
+
+    private fun simplifyRouteFixes(points: List<LatLng>, toleranceM: Double, maxPoints: Int, timesSec: List<Double?>?): List<Fix> {
         val tol = maxOf(0.0, toleranceM)
         val cap = maxOf(2, maxPoints)
-        val clean = cleanGpsFixes(points, timesSec)
+        val clean = cleanFixes(points, timesSec)
         val n = clean.size
         if (n <= 2) return clean
 
         var meanLat = 0.0
-        for (p in clean) meanLat += p.lat
+        for (f in clean) meanLat += f.p.lat
         meanLat /= n
         val kx = cos(meanLat * DEG) * DEG * EARTH_RADIUS_M
         val ky = DEG * EARTH_RADIUS_M
-        val xs = DoubleArray(n) { clean[it].lng * kx }
-        val ys = DoubleArray(n) { clean[it].lat * ky }
+        val xs = DoubleArray(n) { clean[it].p.lng * kx }
+        val ys = DoubleArray(n) { clean[it].p.lat * ky }
 
         val sig = DoubleArray(n)
         val order = IntArray(n) { n }

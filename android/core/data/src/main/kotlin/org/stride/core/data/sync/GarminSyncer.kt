@@ -43,7 +43,8 @@ sealed interface SyncOutcome {
  * 1. **Incremental:** the last few days, so new runs appear first.
  * 2. **Backfill:** newest-first ≤ 28-day windows back to the configured window
  *    (default 180 days), resuming from a cursor stored in Room after each window.
- * 3. **FIT:** laps and streams for runs that don't have them yet.
+ * 3. **FIT:** laps, streams and the GPS route (MAP-010, [FitRoutes]) for runs that don't have streams yet.
+ *    Runs imported before routes existed get one when their FIT file is next downloaded.
  *
  * Metrics are recomputed after the incremental week and after each backfill window from
  * summary-level load (MVP-024), so Fitness fills in while the sync is still running; a final
@@ -159,9 +160,12 @@ class GarminSyncer @Inject constructor(
                     // Only runs are fetched, so a FIT file without a session message still gets run cadence.
                     when (val parsed = FitParser.parse(fit.value, id, fallbackIsRun = true)) {
                         is StrideResult.Ok -> {
+                            val route = FitRoutes.from(parsed.value)
                             db.withTransaction {
                                 db.lapDao().replace(id, parsed.value.laps.map { it.toEntity() })
                                 db.streamDao().upsert(parsed.value.streams.toEntity())
+                                // No GPS (treadmill, indoor): no route row, and none left from an earlier import.
+                                if (route != null) db.routeDao().upsert(route.toEntity()) else db.routeDao().delete(id)
                                 db.activityDao().markHasStreams(id)
                             }
                             db.activityDao().get(id)?.let { e -> changes.note(listOf(e.toModel()), newIds = setOf(id)) }
