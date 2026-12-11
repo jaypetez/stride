@@ -9,6 +9,7 @@ test('docs-only changes trigger no surface jobs', () => {
     ios: false,
     web: false,
     engine: false,
+    kotlin: false,
   });
 });
 
@@ -25,6 +26,7 @@ test('package changes trigger web and cloud but not android', () => {
     ios: false,
     web: true,
     engine: false,
+    kotlin: false,
   });
 });
 
@@ -65,6 +67,19 @@ test('android app-only, web and other workflow changes skip the ios job', () => 
   assert.equal(classify(['apps/web/src/App.tsx']).ios, false);
   assert.equal(classify(['.github/workflows/android.yml']).ios, false);
   assert.equal(classify(['iosevka.txt', 'docs/ios.md']).ios, false);
+});
+
+test('android and codeql workflow changes trigger the CodeQL java-kotlin leg', () => {
+  assert.equal(classify(['android/feature/plan/src/main/kotlin/PlanScreen.kt']).kotlin, true);
+  assert.equal(classify(['android/gradle/libs.versions.toml']).kotlin, true);
+  assert.equal(classify(['.github/workflows/codeql.yml']).kotlin, true);
+});
+
+test('web, golden and other workflow changes skip the CodeQL java-kotlin leg', () => {
+  assert.equal(classify(['apps/web/src/App.tsx']).kotlin, false);
+  assert.equal(classify(['contracts/science-golden/load.json']).kotlin, false);
+  assert.equal(classify(['.github/workflows/android.yml']).kotlin, false);
+  assert.equal(classify(['docs/adr/0010-solo-garmin-mvp.md']).kotlin, false);
 });
 
 test('a PR merge commit is diffed against the tip it was merged into, not a stale base', () => {
