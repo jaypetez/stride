@@ -144,9 +144,14 @@ struct StrideStoreTests {
 
         for item in [url, directory.url] {
             let path = item.path(percentEncoded: false)
-            let attributes = try FileManager.default.attributesOfItem(atPath: path)
-            let protection = attributes[.protectionKey] as? FileProtectionType
-            #expect(protection == .completeUntilFirstUserAuthentication, "\(item.lastPathComponent)")
+            #if !targetEnvironment(simulator)
+                // The simulator has no Data Protection and reports no class for
+                // any file, so the class is read back only on a device; the
+                // simulator run checks the class StoreFiles applies (above).
+                let attributes = try FileManager.default.attributesOfItem(atPath: path)
+                let protection = attributes[.protectionKey] as? FileProtectionType
+                #expect(protection == .completeUntilFirstUserAuthentication, "\(item.lastPathComponent)")
+            #endif
             let values = try URL(filePath: path).resourceValues(forKeys: [.isExcludedFromBackupKey])
             #expect(values.isExcludedFromBackup == true, "\(item.lastPathComponent)")
         }

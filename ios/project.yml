@@ -67,7 +67,14 @@ targets:
       - path: StrideTests
       # Room's exported schemas (1.json to 4.json): StrideStoreTests checks the
       # GRDB schema against them so iOS and Android cannot drift (IOS-024).
-      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase
+      # Listed one by one: XcodeGen treats the dotted folder name as a bundle.
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/1.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/2.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/3.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/4.json
         buildPhase: resources
     dependencies:
       - target: Stride
