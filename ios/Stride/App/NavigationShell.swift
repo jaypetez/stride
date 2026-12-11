@@ -37,8 +37,14 @@ struct NavigationShell: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             List(TopLevelDestination.allCases, id: \.self, selection: $navigation.sidebarSelection) { destination in
                 NavigationLink(value: destination) {
-                    DestinationLabel(destination: destination, isSelected: navigation.selected == destination)
-                        .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+                    DestinationLabel(
+                        destination: destination,
+                        isSelected: navigation.selected == destination,
+                        // The tint on the selected row's grey highlight is under 4.5:1; the text
+                        // keeps the body colour and only the icon takes the tint.
+                        textColor: BrandColors.text.color
+                    )
+                    .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 }
                 .accessibilityIdentifier(destination.navigationID)
             }
@@ -63,14 +69,23 @@ struct NavigationShell: View {
 }
 
 /// A destination's Phosphor icon and label: the fill weight when selected. The label is the
-/// VoiceOver label; the icon only repeats it.
+/// VoiceOver label; the icon only repeats it. `textColor` pins the label's colour where the
+/// container's tint would not meet text contrast (the sidebar); tabs leave it to the tab bar.
 struct DestinationLabel: View {
     let destination: TopLevelDestination
     let isSelected: Bool
+    var textColor: Color?
 
     var body: some View {
         Label {
-            Text(destination.label)
+            if let textColor {
+                Text(destination.label)
+                    .foregroundStyle(textColor)
+                    // Never clipped by the row: the label takes the height its font needs.
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(destination.label)
+            }
         } icon: {
             (isSelected ? destination.selectedIcon : destination.icon).image
         }
