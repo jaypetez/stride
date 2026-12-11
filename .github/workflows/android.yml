@@ -112,9 +112,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # One engine, two platforms (ADR 0012, IOS-012): core:model and core:science are
-  # Kotlin Multiplatform, and their commonTest (the four golden test classes and the
-  # rest of the science tests) runs here on the iOS simulator against the same
+  # One engine, two platforms (ADR 0012, IOS-012): core:model, core:science and
+  # core:shared (the demo season, coach facts and number check, IOS-013) are Kotlin
+  # Multiplatform, and their commonTest (the golden test classes and the rest of the
+  # science tests) runs here on the iOS simulator against the same
   # contracts/science-golden/*.json the `check` job reads on the JVM. Kotlin/Native
   # iOS targets build only on macOS (Windows and Ubuntu skip them), so this job is
   # the proof. ci.yml passes `ios-engine` only when the engine, its Gradle build or
@@ -159,13 +160,14 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      # Builds both engine modules for iosArm64 and iosSimulatorArm64, then runs
-      # core:science's commonTest on the simulator.
+      # Builds the shared modules for iosArm64 and iosSimulatorArm64, then runs
+      # core:science's and core:shared's commonTest on the simulator.
       - name: Build for iOS and test on the iOS simulator
         run: |
           ./android/gradlew -p android \
             :core:model:compileKotlinIosArm64 :core:model:compileKotlinIosSimulatorArm64 \
-            :core:science:compileKotlinIosArm64 :core:science:iosSimulatorArm64Test
+            :core:science:compileKotlinIosArm64 :core:science:iosSimulatorArm64Test \
+            :core:shared:compileKotlinIosArm64 :core:shared:iosSimulatorArm64Test
       # Proof, not just a green task: every golden test class ran on the simulator.
       - name: The golden tests ran on the simulator
         run: |
@@ -173,7 +175,9 @@ jobs:
           for c in GoldenParityTest AdaptationGoldenTest PlanVisualsGoldenTest VdotProgressionGoldenTest; do
             ls "$dir"/*".golden.$c.xml" > /dev/null || { echo "::error::$c did not run on the iOS simulator"; exit 1; }
           done
-          grep -ho 'tests="[0-9]*"' "$dir"/*.xml | awk -F'"' '{ s += $2 } END { print s " tests ran on the iOS simulator" }'
+          shared=android/core/shared/build/test-results/iosSimulatorArm64Test
+          ls "$shared"/*".golden.SharedGoldenTest.xml" > /dev/null || { echo "::error::SharedGoldenTest did not run on the iOS simulator"; exit 1; }
+          grep -ho 'tests="[0-9]*"' "$dir"/*.xml "$shared"/*.xml | awk -F'"' '{ s += $2 } END { print s " tests ran on the iOS simulator" }'
       - name: Upload iOS test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -182,6 +186,8 @@ jobs:
           path: |
             android/core/science/build/reports/tests/iosSimulatorArm64Test/**
             android/core/science/build/test-results/iosSimulatorArm64Test/**
+            android/core/shared/build/reports/tests/iosSimulatorArm64Test/**
+            android/core/shared/build/test-results/iosSimulatorArm64Test/**
           if-no-files-found: ignore
           retention-days: 14
 

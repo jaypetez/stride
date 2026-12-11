@@ -8,6 +8,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
+import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.captureScreenshot
 

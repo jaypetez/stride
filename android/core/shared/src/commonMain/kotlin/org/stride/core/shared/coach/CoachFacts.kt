@@ -1,23 +1,26 @@
-package org.stride.feature.coach
+package org.stride.core.shared.coach
 
-import android.content.res.Resources
-import androidx.annotation.StringRes
-import java.time.Instant
-import java.time.ZoneId
 import kotlin.math.roundToLong
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.stride.core.data.insights.TodayInsights
-import org.stride.core.data.insights.WeeklyVolume
 import org.stride.core.model.ActivityDetail
+import org.stride.core.model.DailyLoadPoint
+import org.stride.core.model.FormBand
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.AcwrFlag
 
 /*
  * The FACTS payload (MVP-019, ADR 0010): the only data the coach ever sends to
  * Anthropic. Every value is a number core:science already computed, rounded
  * for display. It never carries streams, laps, GPS, FIT data or Garmin
  * payloads; the builders below take what they need field by field.
+ *
+ * Shared Kotlin since IOS-013 (ADR 0012): Android (feature:coach) and iOS send the same facts, pinned by
+ * contracts/science-golden/coach-facts.json. The "What Stride sends" labels stay with each app's resources.
  */
 
 @Serializable
@@ -107,21 +110,24 @@ private fun distanceIn(metres: Double, units: UnitSystem) = round2(
 private fun paceOf(speedMps: Double?, units: UnitSystem): String? {
     if (speedMps == null || speedMps <= 0) return null
     val secs = ((if (units == UnitSystem.IMPERIAL) METRES_PER_MILE else 1000.0) / speedMps).roundToLong()
-    return "%d:%02d".format(java.util.Locale.ROOT, secs / 60, secs % 60)
+    return "${secs / 60}:${(secs % 60).toString().padStart(2, '0')}"
 }
 
 fun unitLabel(units: UnitSystem) = if (units == UnitSystem.IMPERIAL) "mi" else "km"
 
-/** Facts about one activity: its summary and computed metrics only (laps and streams are ignored). */
-fun buildActivityFacts(detail: ActivityDetail, units: UnitSystem, zone: ZoneId): CoachFacts {
+/**
+ * Facts about one activity: its summary and computed metrics only (laps and streams are ignored). The date is the
+ * activity's own time zone's, falling back to [zone] (the device's) when it has none or an unknown one.
+ */
+fun buildActivityFacts(detail: ActivityDetail, units: UnitSystem, zone: TimeZone): CoachFacts {
     val a = detail.activity
     val m = detail.metrics
-    val tz = a.timeZone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: zone
+    val tz = a.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: zone
     return CoachFacts(
         subject = CoachFacts.SUBJECT_ACTIVITY,
         distanceUnit = unitLabel(units),
         activity = ActivityFacts(
-            date = Instant.ofEpochSecond(a.startEpochSec).atZone(tz).toLocalDate().toString(),
+            date = Instant.fromEpochSeconds(a.startEpochSec).toLocalDateTime(tz).date.toString(),
             sport = a.sport.label,
             distance = distanceIn(a.distanceM, units),
             durationMin = round1((a.movingTimeSec ?: a.durationSec) / 60.0),
@@ -140,9 +146,26 @@ fun buildActivityFacts(detail: ActivityDetail, units: UnitSystem, zone: ZoneId):
     )
 }
 
+/** A week's running totals for the trend facts (Android's `WeeklyVolume`). */
+@Serializable
+data class WeekTotals(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)
+
+/** The computed numbers the trend facts are built from (Android's `TodayInsights`, field for field). */
+@Serializable
+data class TrendInputs(
+    /** YYYY-MM-DD. */
+    val today: String,
+    val form: DailyLoadPoint?,
+    val band: FormBand?,
+    val acwr: Double?,
+    val acwrFlag: AcwrFlag?,
+    val thisWeek: WeekTotals,
+    val lastWeek: WeekTotals
+)
+
 /** Facts about the current fitness trend (PMC, ACWR, weekly volume, VDOT). */
-fun buildTrendFacts(today: TodayInsights, vdot: Double?, units: UnitSystem): CoachFacts {
-    fun week(v: WeeklyVolume) = WeekFacts(distanceIn(v.distanceM, units), round1(v.durationSec / 60.0), round1(v.load), v.runs)
+fun buildTrendFacts(today: TrendInputs, vdot: Double?, units: UnitSystem): CoachFacts {
+    fun week(v: WeekTotals) = WeekFacts(distanceIn(v.distanceM, units), round1(v.durationSec / 60.0), round1(v.load), v.runs)
     val form = today.form
     return CoachFacts(
         subject = CoachFacts.SUBJECT_TREND,
@@ -160,53 +183,4 @@ fun buildTrendFacts(today: TodayInsights, vdot: Double?, units: UnitSystem): Coa
             vdot = vdot?.let(::round1)
         )
     )
-}
-
-/** Human-readable lines of what will be sent, for the "What Stride sends" card (labels from [res], AUD-034). */
-fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList {
-    fun add(@StringRes label: Int, value: Any?) {
-        if (value != null) add(res.getString(label) to value.toString())
-    }
-    activity?.let { a ->
-        add(R.string.coach_fact_date, a.date)
-        add(R.string.coach_fact_sport, a.sport)
-        add(R.string.coach_fact_distance, "${a.distance} $distanceUnit")
-        add(R.string.coach_fact_duration, res.getString(R.string.coach_fact_minutes, a.durationMin.toString()))
-        add(R.string.coach_fact_avg_pace, a.avgPace?.let { "$it /$distanceUnit" })
-        add(R.string.coach_fact_avg_hr, a.avgHr?.let { res.getString(R.string.coach_fact_bpm, it.toString()) })
-        add(R.string.coach_fact_load, a.load?.let { "$it (${a.loadMethod})" })
-        add(R.string.coach_fact_intensity, a.intensityFactor)
-        add(R.string.coach_fact_zone_minutes, a.hrZoneMinutes?.joinToString(" / "))
-        add(R.string.coach_fact_vdot, a.vdot)
-        add(R.string.coach_fact_efficiency, a.efficiencyFactor)
-        add(R.string.coach_fact_decoupling, a.decouplingPct?.let { "$it%" })
-    }
-    fitness?.let { f ->
-        add(R.string.coach_fact_date, f.date)
-        add(R.string.coach_fact_ctl, f.ctl)
-        add(R.string.coach_fact_atl, f.atl)
-        add(R.string.coach_fact_tsb, f.tsb?.let { t -> "$t${f.formBand?.let { " · $it" }.orEmpty()}" })
-        add(R.string.coach_fact_acwr, f.acwr)
-        fun week(
-            w: WeekFacts
-        ) = res.getQuantityString(R.plurals.coach_fact_week, w.runs, "${w.distance} $distanceUnit", w.runs, w.load.toString())
-        add(R.string.coach_fact_this_week, week(f.thisWeek))
-        add(R.string.coach_fact_last_week, week(f.lastWeek))
-        add(R.string.coach_fact_vdot, f.vdot)
-    }
-    plan?.let { p ->
-        add(R.string.coach_fact_date, p.date)
-        add(R.string.coach_fact_plan_week, res.getString(R.string.coach_fact_plan_week_value, p.week, p.weeksTotal, p.phase))
-        add(R.string.coach_fact_vdot, p.vdot?.let { v -> describeVdot(res, v) })
-        p.paces?.let { paces ->
-            add(R.string.coach_fact_paces, paces.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${paces.unit}")
-        }
-        p.today.forEach { s -> add(R.string.coach_fact_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
-        if (p.adaptations.isNotEmpty()) add(R.string.coach_fact_adaptations, p.adaptations.joinToString("; "))
-    }
-}
-
-private fun describeVdot(res: Resources, v: VdotFacts): String {
-    val current = v.current ?: return res.getString(R.string.coach_fact_vdot_plan_only, v.planVdot.toString())
-    return res.getString(R.string.coach_fact_vdot_value, current.toString(), v.source.orEmpty(), v.planVdot.toString())
 }

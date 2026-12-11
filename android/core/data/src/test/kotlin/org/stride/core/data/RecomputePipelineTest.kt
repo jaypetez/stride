@@ -15,7 +15,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.data.demo.DemoDataGenerator
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
@@ -159,17 +158,5 @@ class RecomputePipelineTest {
         env.db.wellnessDao().upsert(listOf(DailyWellness(date = env.clock.today().toString(), sleepSec = 25_000).toEntity()))
         assertNull(insights.today().readiness)
         assertNull(insights.fitness().restingHr)
-    }
-
-    @Test
-    fun demoDatasetIsDeterministic() {
-        val today = java.time.LocalDate.parse("2026-11-01")
-        val a = DemoDataGenerator.generate(today)
-        val b = DemoDataGenerator.generate(today)
-        assertEquals(a.activities.map { it.activity }, b.activities.map { it.activity })
-        assertEquals(a.activities.map { it.streams }, b.activities.map { it.streams })
-        assertEquals(a.wellness, b.wellness)
-        assertTrue(a.activities.size in 90..130, "~26 weeks of runs, got ${a.activities.size}")
-        assertTrue(a.activities.all { it.activity.startEpochSec <= today.plusDays(1).toEpochDay() * 86_400 })
     }
 }

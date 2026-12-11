@@ -17,6 +17,9 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideLog
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.shared.coach.CheckedReply
+import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.checkReplyNumbers
 import org.stride.core.ui.UiText
 
 enum class CoachSubject { ACTIVITY, TREND, PLAN }

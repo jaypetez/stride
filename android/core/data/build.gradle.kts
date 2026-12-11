@@ -13,6 +13,8 @@ dependencies {
     api(project(":core:datastore"))
     api(project(":core:garmin"))
     api(project(":core:science"))
+    // The demo season, shared with iOS (IOS-013, ADR 0012).
+    api(project(":core:shared"))
     implementation(libs.androidx.work.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)

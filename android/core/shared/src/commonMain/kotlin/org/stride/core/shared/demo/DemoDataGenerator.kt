@@ -1,12 +1,20 @@
-package org.stride.core.data.demo
+package org.stride.core.shared.demo
 
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyWellness
@@ -24,12 +32,16 @@ data class DemoDataset(val activities: List<DemoActivity>, val wellness: List<Da
  * recreational runner building toward a half marathon, with 3:1 load/recovery
  * weeks, easy runs, intervals, tempo and long runs, plus daily wellness.
  * Same [seed] + same [today] → byte-identical data. No real person's data.
+ *
+ * Shared Kotlin since IOS-013 (ADR 0012): Android (core:data `DemoMode`) and iOS load the same season, and
+ * `contracts/science-golden/demo-season.json` pins it, so a change to the demo shows up in review.
  */
 object DemoDataGenerator {
     const val DEFAULT_SEED = 2026L
     const val WEEKS = 26
     private const val SAMPLE_SEC = 5
     private const val ZONE = "Europe/London"
+    private const val DAYS_PER_WEEK = 7
 
     private enum class Kind(val title: String) {
         EASY("Easy run"),
@@ -43,7 +55,7 @@ object DemoDataGenerator {
     @Suppress("LoopWithTooManyJumpStatements")
     fun generate(today: LocalDate, seed: Long = DEFAULT_SEED): DemoDataset {
         val random = Random(seed)
-        val start = today.minusWeeks(WEEKS.toLong()).with(DayOfWeek.MONDAY)
+        val start = today.minus(WEEKS * DAYS_PER_WEEK, DateTimeUnit.DAY).withDay(DayOfWeek.MONDAY)
         val activities = mutableListOf<DemoActivity>()
         var id = 9_000_000_000L
         // WEEKS full weeks of history plus the current (partial) week up to today.
@@ -60,17 +72,17 @@ object DemoDataGenerator {
                 DayOfWeek.SUNDAY to Kind.LONG
             ) + if (week % 2 == 1) listOf(DayOfWeek.SATURDAY to Kind.RIDE) else emptyList()
             for ((day, kind) in plan) {
-                val date = start.plusWeeks(week.toLong()).with(day)
-                if (date.isAfter(today)) continue
+                val date = start.plus(week * DAYS_PER_WEEK, DateTimeUnit.DAY).withDay(day)
+                if (date > today) continue
                 if (random.nextDouble() < 0.06) continue // the odd missed session
                 val hour = if (day == DayOfWeek.SUNDAY) 8 else 7
-                val startSec = date.atTime(hour, random.nextInt(0, 45)).toEpochSecond(ZoneOffset.UTC)
+                val startSec = LocalDateTime(date, LocalTime(hour, random.nextInt(0, 45))).toInstant(TimeZone.UTC).epochSeconds
                 activities += session(++id, kind, startSec, thresholdMps, volume, progress, random)
             }
         }
-        val days = java.time.temporal.ChronoUnit.DAYS.between(start, today).toInt()
+        val days = start.daysUntil(today)
         val wellness = (0..days).map { offset ->
-            val date = start.plusDays(offset.toLong())
+            val date = start.plus(offset, DateTimeUnit.DAY)
             val fatigue = sin(offset / 7.0 * PI / 2)
             DailyWellness(
                 date = date.toString(),
@@ -87,7 +99,7 @@ object DemoDataGenerator {
                 weightKg = (71.5 - 1.5 * (offset / (WEEKS * 7.0)) + random.nextDouble(-0.3, 0.3)).round1(),
                 source = DataSource.DEMO
             )
-        }.filter { !LocalDate.parse(it.date).isAfter(today) }
+        }.filter { LocalDate.parse(it.date) <= today }
         return DemoDataset(markRaces(activities.sortedBy { it.activity.startEpochSec }, today), wellness)
     }
 
@@ -97,8 +109,9 @@ object DemoDataGenerator {
      * change, so every number (and every other screen) stays exactly as before.
      */
     private fun markRaces(activities: List<DemoActivity>, today: LocalDate): List<DemoActivity> {
-        fun lastBefore(title: String, weeksAgo: Long): Long? {
-            val cutoff = today.minusWeeks(weeksAgo).atStartOfDay().toEpochSecond(ZoneOffset.UTC)
+        fun lastBefore(title: String, weeksAgo: Int): Long? {
+            val cutoff = LocalDateTime(today.minus(weeksAgo * DAYS_PER_WEEK, DateTimeUnit.DAY), LocalTime(0, 0))
+                .toInstant(TimeZone.UTC).epochSeconds
             return activities.lastOrNull { it.activity.name == title && it.activity.startEpochSec < cutoff }?.activity?.id
         }
         val races = listOfNotNull(
@@ -239,6 +252,9 @@ object DemoDataGenerator {
         )
         return DemoActivity(activity, laps, streams)
     }
+
+    /** The [day] of the ISO week (Monday first) holding this date, like java.time's `with(DayOfWeek)`. */
+    private fun LocalDate.withDay(day: DayOfWeek): LocalDate = plus(day.isoDayNumber - dayOfWeek.isoDayNumber, DateTimeUnit.DAY)
 
     private fun Double.round1() = (this * 10).roundToInt() / 10.0
 

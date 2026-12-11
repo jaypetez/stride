@@ -6,6 +6,7 @@ import {
   DEFAULT_NOW,
   GOLDEN_DIR,
   generateGoldens,
+  KOTLIN_GOLDENS,
   sameGolden,
   stableStringify,
   staleFiles,
@@ -34,6 +35,11 @@ describe('science goldens', () => {
       fs.writeFileSync(path.join(dir, 'vdot.json'), '{}\n');
       fs.rmSync(path.join(dir, 'pmc.json'));
       fs.writeFileSync(path.join(dir, 'extra.json'), '{}\n');
+      // Kotlin-generated goldens (IOS-013) are not TypeScript's to judge.
+      for (const name of KOTLIN_GOLDENS) {
+        expect(generated[name], name).toBeUndefined();
+        fs.writeFileSync(path.join(dir, name), '{}\n');
+      }
       expect(staleFiles(generated, dir)).toEqual([
         'extra.json (unexpected)',
         'pmc.json',

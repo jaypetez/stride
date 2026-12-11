@@ -11,7 +11,8 @@ import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
- * Pure Kotlin Multiplatform module shared by Android and iOS (ADR 0012, IOS-012): `core:model` and `core:science`.
+ * Pure Kotlin Multiplatform module shared by Android and iOS (ADR 0012, IOS-012): `core:model`, `core:science` and
+ * `core:shared` (IOS-013).
  *
  * Targets `jvm` (what every Android module depends on, exactly as before through `project(":core:…")`),
  * `iosArm64` and `iosSimulatorArm64`. Sources live in `commonMain`/`commonTest`; JVM-only tests go in `jvmTest`.

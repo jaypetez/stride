@@ -1,4 +1,4 @@
-package org.stride.feature.coach
+package org.stride.core.shared.coach
 
 import kotlin.math.abs
 import kotlin.math.pow
@@ -13,7 +13,8 @@ import kotlinx.serialization.json.doubleOrNull
  * The coach's reply after the number post-check (MVP-019, compute-in-code).
  * [text] keeps only sentences whose numbers all come from the facts;
  * [removed] lists the sentences that were dropped. [rejected] means too much
- * of the reply was unverifiable to show any of it.
+ * of the reply was unverifiable to show any of it. Shared Kotlin since IOS-013 (ADR 0012): Android and iOS drop
+ * the same sentences, pinned by contracts/science-golden/coach-facts.json.
  */
 data class CheckedReply(val text: String, val removed: List<String>, val rejected: Boolean)
 

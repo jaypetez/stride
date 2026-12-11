@@ -29,6 +29,12 @@ test('package changes trigger web and cloud but not android', () => {
 test('engine, build and golden changes trigger the iOS simulator engine job', () => {
   assert.equal(classify(['android/core/science/src/commonMain/kotlin/Load.kt']).engine, true);
   assert.equal(classify(['android/core/model/build.gradle.kts']).engine, true);
+  // IOS-013: the shared demo season, coach facts and number check, and their Kotlin goldens.
+  assert.equal(
+    classify(['android/core/shared/src/commonMain/kotlin/coach/NumberCheck.kt']).engine,
+    true,
+  );
+  assert.equal(classify(['contracts/science-golden/coach-facts.json']).engine, true);
   assert.equal(classify(['contracts/science-golden/load.json']).engine, true);
   assert.equal(classify(['android/gradle/libs.versions.toml']).engine, true);
   assert.equal(classify(['android/build-logic/convention/build.gradle.kts']).engine, true);

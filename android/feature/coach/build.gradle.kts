@@ -6,6 +6,8 @@ plugins {
 // Optional bring-your-own-key AI coach over computed facts only (MVP-019, ADR 0010).
 dependencies {
     implementation(project(":core:data"))
+    // The FACTS builders and the number check, shared with iOS (IOS-013, ADR 0012).
+    implementation(project(":core:shared"))
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
 

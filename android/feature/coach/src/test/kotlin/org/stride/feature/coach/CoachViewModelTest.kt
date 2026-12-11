@@ -18,6 +18,9 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
+import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
+import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.testing.MainDispatcherRule
 
 /** Enabling, asking and the number post-check with a fake LLM (MVP-019). */

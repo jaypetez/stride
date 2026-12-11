@@ -17,6 +17,30 @@ If a `packages/core` change alters any number or string here, CI fails until
 you regenerate and commit these files. The diff is then a review item: it
 shows exactly what behaviour changed, and the Kotlin port has to follow.
 
+## Kotlin-generated goldens (no TypeScript twin)
+
+Two files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
+§1, IOS-013). They live in `android/core/shared` (Kotlin Multiplatform), are
+written by its `SharedGoldenTest`, and are compared on every run, on the JVM
+(`pnpm check:android`) and on the iOS simulator (`android.yml`'s
+`ios-simulator` job). `pnpm science:golden --check` skips them
+(`KOTLIN_GOLDENS` in `scripts/science-golden.mts`).
+
+```sh
+# regenerate after changing the demo season, the coach facts or the number check
+./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true
+./android/gradlew -p android :core:shared:jvmTest   # compare (CI)
+```
+
+Never edit them by hand; the diff is the review item, as above. Both use the
+same `{ meta, cases: [{ name, fn, input, output }] }` shape, so the iOS
+facade's bridge tests (IOS-014) can replay the inputs.
+
+| File | Functions |
+|---|---|
+| `demo-season.json` | `DemoDataGenerator.generate` (MVP-020: the synthetic season both apps load in demo mode, anchored to a pinned day: every activity summary, lap totals, a digest (count, sum, first, last) of each 5-second stream, and the daily wellness) |
+| `coach-facts.json` | `buildActivityFacts`, `buildTrendFacts`, `buildPlanFacts` (MVP-019, PLAN-066: the FACTS JSON the coach sends; the plan is `buildDanielsPlan(planParams)`, pinned by `daniels-plan.json`), `checkReplyNumbers`, `unverifiedNumbers` (the number check that drops reply sentences whose numbers are not in the facts) |
+
 ## Files
 
 | File | Functions |

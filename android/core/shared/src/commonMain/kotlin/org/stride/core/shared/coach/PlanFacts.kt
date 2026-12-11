@@ -1,7 +1,8 @@
-package org.stride.feature.coach
+package org.stride.core.shared.coach
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlin.math.roundToLong
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -24,7 +25,7 @@ import org.stride.core.science.vdot.VdotResolution
  * packages/core/src/coach/plan-facts.ts (PLAN-027). Everything here is gathered
  * or formatted from numbers core:science already computed (the stored plan, its
  * steps, the pace ladder at the plan's VDOT, the VDOT resolver); nothing is a new
- * calculation, and the model is never asked for a number.
+ * calculation, and the model is never asked for a number. Shared Kotlin since IOS-013 (ADR 0012).
  */
 
 /** Daniels' names for the four season phases (DRF4 ch. 10). Mirrors daniels-plan.ts#DANIELS_PHASE_NAME. */
@@ -55,7 +56,7 @@ fun currentPlanWeekNumber(plan: TrainingPlan, asOf: String): Int {
     for (w in sorted) {
         val start = w.days.mapNotNull { it.date }.minOrNull() ?: continue
         if (today < start) return if (w === first) w.weekNumber else w.weekNumber - 1
-        if (ChronoUnit.DAYS.between(LocalDate.parse(start), LocalDate.parse(today)) < DAYS_PER_WEEK) return w.weekNumber
+        if (LocalDate.parse(start).daysUntil(LocalDate.parse(today)) < DAYS_PER_WEEK) return w.weekNumber
     }
     return sorted.last().weekNumber
 }
@@ -123,7 +124,7 @@ data class PlanFacts(
 )
 
 private const val DATE_KEY_LENGTH = 10
-private const val DAYS_PER_WEEK = 7L
+private const val DAYS_PER_WEEK = 7
 private const val METRES_PER_KM = 1000.0
 private const val METRES_PER_MILE = 1609.344
 private const val SECONDS_PER_MINUTE = 60.0
@@ -134,9 +135,9 @@ private fun wire(type: WorkoutType): String = WIRE.encodeToJsonElement(WorkoutTy
 
 private fun wire(phase: PlanPhase): String = WIRE.encodeToJsonElement(PlanPhase.serializer(), phase).jsonPrimitive.content
 
-private fun r1(v: Double) = Math.round(v * 10) / 10.0
+private fun r1(v: Double) = (v * 10).roundToLong() / 10.0
 
-private fun r2(v: Double) = Math.round(v * 100) / 100.0
+private fun r2(v: Double) = (v * 100).roundToLong() / 100.0
 
 private fun UnitSystem.units() = if (this == UnitSystem.IMPERIAL) Units.IMPERIAL else Units.METRIC
 
