@@ -59,7 +59,6 @@ import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.component.ThemePreviews
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
-import org.stride.core.science.route.Polyline
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.ConnectGarminRoute
 import org.stride.core.navigation.LicencesRoute
@@ -67,6 +66,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.DISCLAIMER
+import org.stride.core.science.route.Polyline
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.R as CoreUiR
