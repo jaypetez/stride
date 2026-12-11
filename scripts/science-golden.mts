@@ -262,6 +262,7 @@ import {
   routeFromPoints,
   type SimplifyRouteOptions,
   simplifyRoute,
+  simplifyRouteIndices,
 } from '../packages/core/src/science/polyline.ts';
 import {
   assessGoal,
@@ -7479,6 +7480,21 @@ function routeSimplifyFile(): GoldenFile {
   });
   simplify('null island and out-of-range fixes', junk);
 
+  // MAP-030/MAP-010: which input fixes survive, so per-fix distance/time can ride along.
+  const indices = (name: string, points: LatLng[], options?: SimplifyRouteOptions) =>
+    run(cases, name, 'simplifyRouteIndices', { points, options }, (i) =>
+      simplifyRouteIndices(i.points, i.options),
+    );
+  indices('indices: loop, maxPoints 20', loop, { maxPoints: 20 });
+  indices('indices: random walk, defaults', walk);
+  indices('indices: GPS spikes with times', spiky, { timesSec: spikyTimes });
+  indices('indices: leading spike with times', leadSpike, {
+    timesSec: leadSpike.map((_, i) => i),
+    toleranceM: 2,
+  });
+  indices('indices: null island and out-of-range fixes', junk);
+  indices('indices: single fix', [[10.1, 20.2]]);
+
   for (const [name, points, times] of [
     ['spikes, 1 Hz times', spiky.slice(25, 40), spikyTimes.slice(25, 40)],
     ['leading spike', leadSpike.slice(0, 8), [0, 1, 2, 3, 4, 5, 6, 7]],
@@ -7536,6 +7552,7 @@ function routeSimplifyFile(): GoldenFile {
       'GPS route simplification to a bounded point count, bad-fix filtering and the storable route of raw fixes (MAP-001).',
     functions: {
       simplifyRoute: 'packages/core/src/science/polyline.ts',
+      simplifyRouteIndices: 'packages/core/src/science/polyline.ts',
       cleanGpsFixes: 'packages/core/src/science/polyline.ts',
       routeFromPoints: 'packages/core/src/science/polyline.ts',
       encodePolyline: 'packages/core/src/science/polyline.ts',

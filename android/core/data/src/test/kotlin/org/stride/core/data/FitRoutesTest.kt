@@ -3,7 +3,6 @@ package org.stride.core.data
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -13,7 +12,6 @@ import org.stride.core.data.sync.FitRoutes
 import org.stride.core.garmin.fit.FitActivity
 import org.stride.core.garmin.fit.FitPositions
 import org.stride.core.model.ActivityStreams
-import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
 
 /** MAP-010: the stored route keeps each kept point's own record time and distance. */
@@ -85,17 +83,5 @@ class FitRoutesTest {
         val route = assertNotNull(FitRoutes.from(fit(300, withDistance = false)))
         assertNull(route.distanceM)
         assertEquals(Polyline.decode(route.polyline).size, route.timeSec.size)
-    }
-
-    @Test
-    fun alignmentWalksForwardThroughRepeatedFixes() {
-        val a = LatLng(51.5, -0.12)
-        val b = LatLng(51.501, -0.12)
-        val fixes = listOf(a, a, a, b, b, a)
-        assertContentEquals(intArrayOf(0, 3, 5), FitRoutes.alignToFixes(listOf(a, b, a), fixes))
-        assertContentEquals(intArrayOf(0, 1), FitRoutes.alignToFixes(listOf(a, a), fixes))
-        // Snapped by the engine: a fix within the 5th decimal still matches its rounded point.
-        assertContentEquals(intArrayOf(0), FitRoutes.alignToFixes(listOf(a), listOf(LatLng(51.500001, -0.120001))))
-        assertNull(FitRoutes.alignToFixes(listOf(b, a, b), fixes))
     }
 }

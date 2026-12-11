@@ -33,6 +33,10 @@ class RouteSimplifyGoldenTest {
                     val o = options(c)
                     points(Polyline.simplifyRoute(c.points("points"), o.toleranceM, o.maxPoints, o.timesSec))
                 },
+                "simplifyRouteIndices" runs { c ->
+                    val o = options(c)
+                    JsonArray(Polyline.simplifyRouteIndices(c.points("points"), o.toleranceM, o.maxPoints, o.timesSec).map(::JsonPrimitive))
+                },
                 "cleanGpsFixes" runs { c -> points(Polyline.cleanGpsFixes(c.points("points"), times(c.input["timesSec"]))) },
                 "routeFromPoints" runs { c ->
                     val o = options(c)
