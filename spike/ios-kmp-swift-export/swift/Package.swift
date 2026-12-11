@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.0
 // THROWAWAY spike (ADR 0012), option B: consumes the Swift package that `exportReleaseSwiftPackage`
 // generates in ../SwiftPackage/Release (never committed).
 import PackageDescription

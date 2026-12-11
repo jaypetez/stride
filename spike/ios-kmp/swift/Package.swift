@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.0
 // THROWAWAY spike for IOS-001 / ADR 0012. The workflow copies the XCFramework built by Gradle into
 // Frameworks/ and the golden file into the test resources before `xcodebuild test`; neither is committed.
 import PackageDescription

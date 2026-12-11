@@ -108,6 +108,7 @@ jobs:
           secs=$(( $(date +%s) - start ))
           pkg=spike/ios-kmp-swift-export/SwiftPackage/Release
           find "$pkg" -maxdepth 4 -print | head -60
+          cat "$pkg/Package.swift"
           echo "--- generated Swift API (excerpt) ---"
           grep -rn -E "func danielsPaces|class DanielsPaces|var m1000|var mile" "$pkg" --include=*.swift | head -20 || true
           {
