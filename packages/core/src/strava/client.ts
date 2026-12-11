@@ -52,6 +52,9 @@ const DEFAULT_STREAM_KEYS = [
   'heartrate',
   'cadence',
   'grade_smooth',
+  // MAP-030: GPS fixes for the detailed route. Same endpoint and read scope as
+  // the other streams; sync simplifies it and never stores it raw.
+  'latlng',
 ];
 
 /** Strava rate-limit windows reset at :00/:15/:30/:45 UTC (900-second periods). */

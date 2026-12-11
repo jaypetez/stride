@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  activityRouteFromStreams,
   activitySegmentEfforts,
   DEMO_PROFILE,
   demoActivity,
@@ -230,6 +231,79 @@ const ROUTE_TESTS: Record<
           '/activities',
         );
         await expectEnvelope(res, 502, /^Upstream Strava request failed$/);
+      },
+    },
+  },
+
+  'GET /activities/:id': {
+    success: {
+      'demo: the demo run with a stream route and its distance/time track': async () => {
+        const res = await (await emptyApp()).request('/activities/demo-activity?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.id).toBe('demo-activity');
+        expect(body).not.toHaveProperty('streams');
+        expect(body.route.source).toBe('stream');
+        expect(body.route.points.length).toBeGreaterThan(20);
+        expect(body.route.distanceM).toHaveLength(body.route.points.length);
+        expect(body.route.timeSec).toHaveLength(body.route.points.length);
+        expect(body.route.bounds.south).toBeLessThan(body.route.bounds.north);
+        // A demo history run has no GPS: no route, no map.
+        const hist = (await (
+          await (await emptyApp()).request('/activities/demo-hist-0?demo=true')
+        ).json()) as any;
+        expect(hist.route).toBeNull();
+      },
+      'live: stream route, summary fallback, and none indoors': async () => {
+        // A Strava-shaped GPS stream: a zigzag at 1 Hz, simplified in core as sync does.
+        const latlng: [number, number][] = Array.from({ length: 300 }, (_, i) => [
+          -1.29 + i * 0.00003,
+          36.82 + (Math.floor(i / 30) % 2 === 0 ? i % 30 : 30 - (i % 30)) * 0.00003,
+        ]);
+        const time = latlng.map((_, i) => i);
+        const distance = latlng.map((_, i) => i * 4);
+        const route = activityRouteFromStreams({ latlng, time, distance }) ?? undefined;
+        const summaryPolyline = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+        const base = { ...demoActivity(), source: 'strava' as const };
+        const store = await tempStore();
+        await store.saveActivities([
+          { ...base, id: 's1', route, summaryPolyline },
+          { ...base, id: 's2', summaryPolyline },
+          { ...base, id: 's3', trainer: true, route, summaryPolyline },
+        ]);
+        const app = buildApp({ config, store, llm: null });
+        const get = async (id: string) =>
+          (await (await app.request(`/activities/${id}`)).json()) as any;
+        const s1 = await get('s1');
+        expect(s1.route.source).toBe('stream');
+        expect(s1.route.points.length).toBeGreaterThan(2);
+        expect(s1.route.points.length).toBeLessThan(latlng.length);
+        expect(s1.route.distanceM[0]).toBe(0);
+        expect(s1.route.timeSec.at(-1)).toBe(299);
+        expect(s1).not.toHaveProperty('streams');
+        const s2 = await get('s2');
+        expect(s2.route.source).toBe('summary');
+        expect(s2.route.start).toEqual([38.5, -120.2]);
+        expect((await get('s3')).route).toBeNull();
+        // The analysis view draws the same resolved route.
+        const analyzed = (await (await app.request('/analyze/s1')).json()) as any;
+        expect(analyzed.route).toEqual(s1.route);
+        // The list stays light: no route track there.
+        const list = (await (await app.request('/activities')).json()) as any[];
+        for (const a of list) expect(a).not.toHaveProperty('route');
+      },
+    },
+    failure: {
+      'an unknown id is a 404 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/activities/nope?demo=true'),
+          404,
+          /Activity "nope" not found/,
+        );
+      },
+      'a store failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/activities/x');
+        await expectEnvelope(res, 500);
       },
     },
   },

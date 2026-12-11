@@ -1,5 +1,6 @@
 /** Deterministic sports-science engine. Every number Stride reports comes from here. */
 
+export * from './activity-route';
 export * from './acwr';
 export * from './analysis';
 export * from './anchors';

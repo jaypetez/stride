@@ -9,6 +9,7 @@ import { assertStravaConfigured, type StrideConfig } from './config';
 import { createLogger } from './log';
 import { refreshPlanProgress } from './plan-progress-view';
 import { checkpointStoredPlan, type PlanCheckpointRun } from './plan-replan-view';
+import { activityRouteFromStreams, isIndoorActivity } from './science/activity-route';
 import { toDateKey } from './science/dates';
 import {
   type AnchorRecalibration,
@@ -124,9 +125,11 @@ function oldestStartEpochSec(activities: Activity[]): number | undefined {
  *
  *   1. migration-seed the durable series from existing raw (upgrade safety);
  *   2. fetch (backfill newest→oldest, incremental via `after`, or rebuild);
- *   3. enrich recent runs with streams (run-only, budgeted); fetch the shoe
+ *   3. enrich recent runs with streams (run-only, budgeted) and simplify the
+ *      GPS stream into the stored route (MAP-030); fetch the shoe
  *      list from `/athlete` (best-effort);
- *   4. merge into retained raw (preserving prior streams) + prune raw > 7 days;
+ *   4. merge into retained raw (preserving prior streams and routes) + prune
+ *      raw > 7 days (the route goes with its activity);
  *   5. reconcile deletions within the fetched window (backfill/rebuild/opt-in),
  *      then update the durable shoe ledger (RACE-021);
  *   6. recompute + upsert the durable daily-load series, then score races and
@@ -195,7 +198,14 @@ async function runSync(
   let rateLimited = fetch.rateLimited;
   for (const activity of toEnrich) {
     try {
-      activity.streams = await client.getActivityStreams(activity.id);
+      const { latlng, ...streams } = await client.getActivityStreams(activity.id);
+      // MAP-030: simplify the GPS stream into the stored route (core, MAP-001)
+      // and drop the raw fixes. No stream: the summary line stays the fallback.
+      const route = isIndoorActivity(activity)
+        ? null
+        : activityRouteFromStreams({ ...streams, latlng });
+      if (route) activity.route = route;
+      activity.streams = streams;
       enriched++;
     } catch (err) {
       if (err instanceof StravaRateLimitError) {
@@ -219,7 +229,12 @@ async function runSync(
   const byId = new Map(startRaw.map((a) => [a.id, a]));
   for (const activity of fetch.summaries) {
     const prev = byId.get(activity.id);
-    byId.set(activity.id, { ...activity, streams: activity.streams ?? prev?.streams });
+    byId.set(activity.id, {
+      ...activity,
+      streams: activity.streams ?? prev?.streams,
+      // The route lives (and expires) with the cached activity (MAP-030).
+      route: activity.route ?? prev?.route,
+    });
   }
   const merged = [...byId.values()];
   await store.saveActivities(merged);

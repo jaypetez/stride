@@ -173,6 +173,17 @@ async function checkApi() {
       'GET /analyze/demo returns the decoded demo route with bounds (RACE-006)',
       `got ${JSON.stringify(analyze?.route)?.slice(0, 160)}`,
     );
+    const demoRun = await (await fetch(`${base}/activities/demo-activity?demo=true`)).json();
+    const demoRoute = demoRun?.route;
+    assert(
+      demoRoute?.source === 'stream' &&
+        demoRoute.points?.length > 1 &&
+        demoRoute.distanceM?.length === demoRoute.points.length &&
+        demoRoute.timeSec?.length === demoRoute.points.length &&
+        demoRun.streams === undefined,
+      'GET /activities/:id?demo returns the stream route with its distance/time track (MAP-030)',
+      `got ${JSON.stringify(demoRun)?.slice(0, 160)}`,
+    );
 
     const pmc = await (await fetch(`${base}/pmc?demo=true`)).json();
     assert(Array.isArray(pmc?.pmc) && pmc.pmc.length > 0, 'GET /pmc?demo returns a PMC series');

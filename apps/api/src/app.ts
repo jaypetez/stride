@@ -15,6 +15,7 @@ import {
   DEMO_PROFILE,
   DISCLAIMER,
   demoActivity,
+  demoActivityRoute,
   demoCurrentVdot,
   demoGoal,
   demoHistory,
@@ -29,7 +30,6 @@ import {
   demoRacePredictionsView,
   demoRaceResults,
   demoReplanView,
-  demoRoutePolyline,
   demoShoes,
   demoVdotHistoryView,
   demoWellness,
@@ -62,10 +62,10 @@ import {
   REPLAN_REASON_MAX,
   rampRatePerWeek,
   replanStoredPlan,
+  resolveActivityRoute,
   resolveNowIso,
   resolvePlanGoal,
   restingHrTrend,
-  routeFromPolyline,
   ScreeningAnswers,
   ShoeError,
   STRIDE_CORE_VERSION,
@@ -176,6 +176,11 @@ const ScreeningBody = z.object({
 });
 
 const DemoQuery = z.object({ demo: z.string().optional() });
+/** The demo run with its stream-shaped demo route (MAP-030); `demoActivity()` stays route-free for the goldens. */
+function demoActivityWithRoute(): Activity {
+  return { ...demoActivity(), route: demoActivityRoute() };
+}
+
 const ActivitiesQuery = z.object({ demo: z.string().optional(), limit: z.string().optional() });
 const AnalyzeQuery = z.object({ note: Note.optional() });
 /** RACE-020: heatmap width in Monday-start weeks (1..CALENDAR_MAX_WEEKS, default 53). */
@@ -488,8 +493,25 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const summaries = activities
         .sort((a, b) => b.startDate.localeCompare(a.startDate))
         .slice(0, Number.isFinite(limit) && limit > 0 ? limit : 50)
-        .map(({ streams, ...rest }) => rest);
+        // The list stays light: no streams, no route track (GET /activities/:id has it).
+        .map(({ streams, route, ...rest }) => rest);
       return c.json(summaries);
+    })
+    // MAP-030: one activity with its drawable route, resolved in core: the
+    // simplified GPS-stream line (with its distance/time track) when sync stored
+    // one, else Strava's summary line, else null (indoor/manual runs). Owner-only
+    // local data, read-only; `?demo=true` reads the bundled demo activities.
+    .get('/activities/:id', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const id = c.req.param('id');
+      const demo = c.req.valid('query').demo === 'true';
+      const activities = demo
+        ? [...demoHistory(), demoActivityWithRoute()]
+        : await store.loadActivities();
+      const activity = activities.find((a) => a.id === id);
+      if (!activity)
+        return c.json({ error: `Activity "${id}" not found`, requestId: c.get('requestId') }, 404);
+      const { streams, route, ...rest } = activity;
+      return c.json({ ...rest, route: resolveActivityRoute(activity) });
     })
     .get('/pmc', zValidator('query', DemoQuery, onInvalid), async (c) => {
       const demo = c.req.valid('query').demo === 'true';
@@ -564,12 +586,10 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const analysis = await analyzeWorkout({ activity, profile, context, note, deps });
       // RACE-003: time in HR zones + the 80/20 split for the zone chart.
       const hrZones = hrZoneBreakdown(metrics, computeZones(profile).hr);
-      // RACE-006: the decoded route (points + bounds from core) for the route
-      // map, or null when the activity has no GPS route (no route, no map).
+      // RACE-006 / MAP-030: the route (points + bounds from core) for the route
+      // map: the GPS-stream line, else the summary line, else null (no map).
       // The demo activity borrows a fixed demo route so its loads don't move.
-      const route = routeFromPolyline(
-        id === 'demo' ? demoRoutePolyline() : activity.summaryPolyline,
-      );
+      const route = resolveActivityRoute(id === 'demo' ? demoActivityWithRoute() : activity);
       return c.json({
         metrics,
         hrZones,

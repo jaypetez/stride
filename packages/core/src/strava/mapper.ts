@@ -109,5 +109,10 @@ export function mapStreams(raw: Raw): ActivityStreams {
   if (grade) streams.gradeSmooth = grade;
   const moving = raw?.moving?.data;
   if (Array.isArray(moving)) streams.moving = moving;
+  const latlng = raw?.latlng?.data;
+  // All-or-nothing: dropping single fixes would misalign latlng with time/distance.
+  const isFix = (p: unknown): p is [number, number] =>
+    Array.isArray(p) && p.length === 2 && typeof p[0] === 'number' && typeof p[1] === 'number';
+  if (Array.isArray(latlng) && latlng.every(isFix)) streams.latlng = latlng;
   return streams;
 }

@@ -29,9 +29,10 @@ curl -X POST http://localhost:8720/plan -H 'content-type: application/json' -d '
 | `GET /health` | Liveness: `{ status: "ok", version }` |
 | `GET /profile` | The stored athlete profile (defaults if unset) |
 | `POST /profile/screening` | Run PAR-Q screening; body `{ answers: boolean[] }`; persists `medicalClearance` + `healthFlags`; returns `{ screening, profile }` |
-| `GET /activities` | Recent activity summaries (streams stripped); query `demo`, `limit` |
+| `GET /activities` | Recent activity summaries (streams and route track stripped); query `demo`, `limit` |
+| `GET /activities/:id` | One activity (no streams) with its drawable `route` (MAP-030): the simplified GPS-stream line with an index-aligned `distanceM`/`timeSec` track (`source: "stream"`), else Strava's summary line (`source: "summary"`), else `null` (indoor/manual). Read-only; query `demo` |
 | `GET /pmc` | PMC + ACWR series and latest values; query `demo`. Live reads the durable daily-load series |
-| `GET /analyze/:id` | Analyze one activity; `:id` may be `demo`, `last`, or an id; query `note`. Returns `{ metrics, analysis, disclaimer, flags }` |
+| `GET /analyze/:id` | Analyze one activity; `:id` may be `demo`, `last`, or an id; query `note`. Returns `{ metrics, hrZones, route, analysis, disclaimer, flags }` (`route` as on `GET /activities/:id`) |
 | `GET /next` | Next-workout suggestion; query `demo`, `note`. Returns `{ context, workout, disclaimer, flags }` |
 | `POST /plan` | Generate a plan; body `{ kind?, race?, goalTimeSec?, customDistanceM?, weeks?, start?, date?, note?, demo? }` (`race: "custom"` needs `customDistanceM`, or a stored custom goal). Returns `goalAssessment` (rating, gapSec, requiredVdot, `suggestedGoalSec` when unrealistic). Saves plan + goal when not demo |
 | `GET /plan` | The saved plan plus an additive `progress` summary (completed / partial / missed / skipped / pending, adherence; computed in memory), or `404` if none |
