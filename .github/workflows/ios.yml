@@ -10,11 +10,13 @@ on:
     branches: [main]
     paths:
       - "ios/**"
+      - "scripts/ios-privacy-report.mjs"
       - ".github/workflows/ios.yml"
   push:
     branches: [main]
     paths:
       - "ios/**"
+      - "scripts/ios-privacy-report.mjs"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
@@ -86,6 +88,10 @@ jobs:
             -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult" \
             CODE_SIGNING_ALLOWED=NO
+      # Headless stand-in for Xcode's privacy report (IOS-025): fails when the
+      # built app uses a required-reason API no PrivacyInfo.xcprivacy declares.
+      - name: Privacy report
+        run: node ../scripts/ios-privacy-report.mjs --app
       - name: Test on iPad
         run: |
           xcodebuild test \
