@@ -30,12 +30,24 @@ settings:
     CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
     DEVELOPMENT_TEAM: ""
 
+# Swift packages are pinned to exact versions (ADR 0012 §7); the resolved
+# revisions are committed in
+# Stride.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved.
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    exactVersion: 7.12.1
+
 targets:
   Stride:
     type: application
     platform: iOS
     sources:
       - path: Stride
+    dependencies:
+      # The on-device database (IOS-024, ios/Stride/Store).
+      - package: GRDB
+        product: GRDB
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.stride.app
@@ -53,6 +65,17 @@ targets:
     platform: iOS
     sources:
       - path: StrideTests
+      # Room's exported schemas (1.json to 4.json): StrideStoreTests checks the
+      # GRDB schema against them so iOS and Android cannot drift (IOS-024).
+      # Listed one by one: XcodeGen treats the dotted folder name as a bundle.
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/1.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/2.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/3.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/4.json
+        buildPhase: resources
     dependencies:
       - target: Stride
     settings:

@@ -51,8 +51,16 @@ playwright/.cache/
 .claude/*
 !.claude/skills/
 
-# iOS: the Xcode project is generated from ios/project.yml (XcodeGen), never committed
-ios/*.xcodeproj/
+# iOS: the Xcode project is generated from ios/project.yml (XcodeGen), never committed,
+# except the Swift package pins (Package.resolved), which XcodeGen keeps on regeneration.
+ios/*.xcodeproj/*
+!ios/Stride.xcodeproj/project.xcworkspace/
+ios/Stride.xcodeproj/project.xcworkspace/*
+!ios/Stride.xcodeproj/project.xcworkspace/xcshareddata/
+ios/Stride.xcodeproj/project.xcworkspace/xcshareddata/*
+!ios/Stride.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+ios/Stride.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!ios/Stride.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 ios/*.xcworkspace/
 ios/build/
 ios/DerivedData/

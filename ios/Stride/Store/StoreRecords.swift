@@ -1,0 +1,220 @@
+import Foundation
+import GRDB
+
+/// A row type of the on-device database (IOS-024). Swift properties are
+/// camelCase and the columns snake_case, as Room's are on Android.
+///
+/// Records only carry stored values: metrics and loads are written by the
+/// shared engine and read back unchanged, never derived here (ADR 0012).
+protocol StoreRecord: Codable, Equatable, Sendable, FetchableRecord, PersistableRecord {}
+
+extension StoreRecord {
+    static var databaseColumnDecodingStrategy: DatabaseColumnDecodingStrategy { .convertFromSnakeCase }
+    static var databaseColumnEncodingStrategy: DatabaseColumnEncodingStrategy { .convertToSnakeCase }
+}
+
+/// A synced run or other activity (`activity`; Android `ActivityEntity`).
+struct ActivityRecord: StoreRecord {
+    static let databaseTableName = "activity"
+
+    var id: Int64
+    var name: String
+    var sport: String
+    var startEpochSec: Int64
+    var localDate: String
+    var timeZone: String?
+    var durationSec: Double
+    var movingTimeSec: Double?
+    var distanceM: Double
+    var elevationGainM: Double?
+    var avgHr: Double?
+    var maxHr: Double?
+    var avgSpeedMps: Double?
+    var maxSpeedMps: Double?
+    var avgCadenceSpm: Double?
+    var calories: Double?
+    var source: String
+    var hasStreams: Bool
+    var isRaceFlagged: Bool
+}
+
+/// One lap of an activity (`lap`; Android `LapEntity`).
+struct LapRecord: StoreRecord {
+    static let databaseTableName = "lap"
+
+    var activityId: Int64
+    var lapIndex: Int
+    var startOffsetSec: Double
+    var durationSec: Double
+    var distanceM: Double
+    var avgHr: Double?
+    var maxHr: Double?
+    var avgSpeedMps: Double?
+    var elevationGainM: Double?
+    var avgCadenceSpm: Double?
+}
+
+/// An activity's sample streams (`stream`; Android `StreamEntity`). Each
+/// channel is packed exactly as Android packs it (little-endian float32 per
+/// sample, NaN for a gap) and is stored and loaded as opaque bytes.
+struct StreamRecord: StoreRecord {
+    static let databaseTableName = "stream"
+
+    var activityId: Int64
+    var sampleCount: Int
+    var timeSec: Data
+    var heartRate: Data?
+    var speedMps: Data?
+    var distanceM: Data?
+    var altitudeM: Data?
+    var cadenceSpm: Data?
+}
+
+/// One day's wellness readings (`daily_wellness`; Android `DailyWellnessEntity`).
+struct DailyWellnessRecord: StoreRecord {
+    static let databaseTableName = "daily_wellness"
+
+    var date: String
+    var restingHr: Int?
+    var hrvLastNightMs: Double?
+    var hrvWeeklyAvgMs: Double?
+    var hrvStatus: String?
+    var sleepSec: Int?
+    var sleepScore: Int?
+    var stressAvg: Int?
+    var bodyBatteryHigh: Int?
+    var bodyBatteryLow: Int?
+    var steps: Int?
+    var weightKg: Double?
+    var source: String
+}
+
+/// The engine's per-activity metrics (`activity_metrics`; Android `ActivityMetricsEntity`).
+struct ActivityMetricsRecord: StoreRecord {
+    static let databaseTableName = "activity_metrics"
+
+    var activityId: Int64
+    var load: Double
+    var loadMethod: String
+    var ngpMps: Double?
+    var intensityFactor: Double?
+    var trimp: Double?
+    var hrZoneSeconds: String?
+    var efficiencyFactor: Double?
+    var decouplingPct: Double?
+    var vdot: Double?
+    var engineVersion: Int
+    var anchorsHash: String
+}
+
+/// The engine's daily load row (`daily_load`; Android `DailyLoadEntity`).
+struct DailyLoadRecord: StoreRecord {
+    static let databaseTableName = "daily_load"
+
+    var date: String
+    var load: Double
+    var ctl: Double
+    var atl: Double
+    var tsb: Double
+    var acuteLoad: Double?
+    var chronicLoad: Double?
+    var acwr: Double?
+}
+
+/// The Garmin backfill cursor (`sync_state`; Android `SyncStateEntity`).
+struct SyncStateRecord: StoreRecord {
+    static let databaseTableName = "sync_state"
+
+    var id: Int64
+    var backfillTargetDate: String?
+    var backfillCursorDate: String?
+    var backfillComplete: Bool
+    var lastSuccessEpochSec: Int64?
+}
+
+/// The engine's race verdict for an activity (`race_result`; Android `RaceResultEntity`).
+struct RaceResultRecord: StoreRecord {
+    static let databaseTableName = "race_result"
+
+    var activityId: Int64
+    var date: String
+    var startDate: String
+    var startEpochSec: Int64
+    var name: String
+    var sport: String
+    var distanceM: Double
+    var movingTimeSec: Double
+    var elapsedTimeSec: Double
+    var vdot: Double
+    var score: Double
+    var isRace: Bool
+    var reasons: String
+    var detectedAt: String
+}
+
+/// The user's race confirm or reject (`race_override`; Android `RaceOverrideEntity`).
+struct RaceOverrideRecord: StoreRecord {
+    static let databaseTableName = "race_override"
+
+    var activityId: Int64
+    var verdict: String
+    var setAt: String
+}
+
+/// A best effort at a standard distance (`best_effort`; Android `BestEffortEntity`).
+struct BestEffortRecord: StoreRecord {
+    static let databaseTableName = "best_effort"
+
+    var activityId: Int64
+    var distance: String
+    var meters: Double
+    var timeSec: Double
+    var activityName: String
+    var date: String
+    var startDate: String
+    var startOffsetSec: Double?
+}
+
+/// A plan session matched to a run (`plan_progress`; Android `PlanProgressEntity`).
+struct PlanProgressRecord: StoreRecord {
+    static let databaseTableName = "plan_progress"
+
+    var planId: String
+    var sessionKey: String
+    var date: String
+    var sessionIndex: Int
+    var status: String
+    var activityId: String?
+    var actualDistanceM: Double?
+    var actualDurationSec: Double?
+    var actualPaceSecPerKm: Double?
+    var matchedAt: String?
+    var overridden: Bool
+}
+
+/// The user's override of a session's progress (`plan_progress_override`;
+/// Android `PlanProgressOverrideEntity`).
+struct PlanProgressOverrideRecord: StoreRecord {
+    static let databaseTableName = "plan_progress_override"
+
+    var planId: String
+    var sessionKey: String
+    var action: String
+    var setAt: String
+}
+
+/// The saved plan (`saved_plan`, iOS only; Android keeps it in `PlanRepository`'s
+/// DataStore). `planJson` is the engine's JSON, stored and loaded unchanged.
+struct SavedPlanRecord: StoreRecord {
+    static let databaseTableName = "saved_plan"
+
+    var slot: Slot
+    var planId: String
+    var planJson: String
+
+    /// The current revision, or the one kept for a single undo.
+    enum Slot: String, Codable, Sendable, DatabaseValueConvertible {
+        case current
+        case previous
+    }
+}
