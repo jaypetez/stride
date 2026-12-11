@@ -24,6 +24,12 @@ struct DesignSystemSnapshotTests {
         size: DynamicTypeSize = .large,
         testName: String = #function
     ) {
+        // An iPhone configuration rendered in an iPad-hosted test run places text a little
+        // differently, so iPhone snapshots are compared on the iPhone simulator only. iPad
+        // configurations render the same on both hosts and are compared on both.
+        if config.traits.userInterfaceIdiom == .phone && UIDevice.current.userInterfaceIdiom != .phone {
+            return
+        }
         let traits = UITraitCollection { traits in
             traits.userInterfaceStyle = style
             traits.preferredContentSizeCategory = UIContentSizeCategory(size)
