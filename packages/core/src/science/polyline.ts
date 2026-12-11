@@ -171,6 +171,11 @@ function fixDistanceM(a: LatLng, b: LatLng): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Local equirectangular distance in metres between two `[lat, lng]` fixes (good at running scale). */
+export function gpsDistanceM(a: LatLng, b: LatLng): number {
+  return fixDistanceM(a, b);
+}
+
 function isUsableFix(p: LatLng): boolean {
   const [lat, lng] = p;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
@@ -190,7 +195,18 @@ export function cleanGpsFixes(
   points: readonly LatLng[],
   timesSec?: readonly (number | null)[],
 ): LatLng[] {
-  const fixes: { p: LatLng; t: number | null }[] = [];
+  return cleanFixes(points, timesSec).map((f) => f.p);
+}
+
+/** A cleaned fix: its snapped point, its time (if any) and its index in the input. */
+interface CleanFix {
+  p: LatLng;
+  t: number | null;
+  i: number;
+}
+
+function cleanFixes(points: readonly LatLng[], timesSec?: readonly (number | null)[]): CleanFix[] {
+  const fixes: CleanFix[] = [];
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
     if (!p || !isUsableFix(p)) continue;
@@ -198,9 +214,10 @@ export function cleanGpsFixes(
     fixes.push({
       p: [round(p[0], POLYLINE_PRECISION), round(p[1], POLYLINE_PRECISION)],
       t: typeof t === 'number' && Number.isFinite(t) ? t : null,
+      i,
     });
   }
-  const tooFast = (a: { p: LatLng; t: number | null }, b: { p: LatLng; t: number | null }) => {
+  const tooFast = (a: CleanFix, b: CleanFix) => {
     if (a.t === null || b.t === null) return false;
     const dt = b.t - a.t;
     const d = fixDistanceM(a.p, b.p);
@@ -214,12 +231,12 @@ export function cleanGpsFixes(
   ) {
     start++;
   }
-  const kept: LatLng[] = [];
-  let last: { p: LatLng; t: number | null } | null = null;
+  const kept: CleanFix[] = [];
+  let last: CleanFix | null = null;
   for (let i = start; i < fixes.length; i++) {
     const f = fixes[i];
     if (last && tooFast(last, f)) continue;
-    kept.push(f.p);
+    kept.push(f);
     last = f;
   }
   return kept;
@@ -287,22 +304,38 @@ export function simplifyRoute(
   points: readonly LatLng[],
   options: SimplifyRouteOptions = {},
 ): LatLng[] {
+  return simplifyRouteFixes(points, options).map((f) => f.p);
+}
+
+/**
+ * The indices into `points` of the fixes {@link simplifyRoute} keeps, in order
+ * (MAP-030). Use them to carry per-fix data (a Strava `distance` or `time`
+ * stream) onto the simplified line without re-deriving anything.
+ */
+export function simplifyRouteIndices(
+  points: readonly LatLng[],
+  options: SimplifyRouteOptions = {},
+): number[] {
+  return simplifyRouteFixes(points, options).map((f) => f.i);
+}
+
+function simplifyRouteFixes(points: readonly LatLng[], options: SimplifyRouteOptions): CleanFix[] {
   const toleranceM = Math.max(0, options.toleranceM ?? ROUTE_TOLERANCE_M);
   const maxPoints = Math.max(2, Math.floor(options.maxPoints ?? ROUTE_MAX_POINTS));
-  const clean = cleanGpsFixes(points, options.timesSec);
-  const n = clean.length;
-  if (n <= 2) return clean;
+  const fixes = cleanFixes(points, options.timesSec);
+  const n = fixes.length;
+  if (n <= 2) return fixes;
 
   let meanLat = 0;
-  for (const p of clean) meanLat += p[0];
+  for (const f of fixes) meanLat += f.p[0];
   meanLat /= n;
   const kx = Math.cos(meanLat * DEG) * DEG * EARTH_RADIUS_M;
   const ky = DEG * EARTH_RADIUS_M;
   const xs = new Float64Array(n);
   const ys = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    xs[i] = clean[i][1] * kx;
-    ys[i] = clean[i][0] * ky;
+    xs[i] = fixes[i].p[1] * kx;
+    ys[i] = fixes[i].p[0] * ky;
   }
 
   const { sig, order } = rdpSignificance(xs, ys);
@@ -312,7 +345,7 @@ export function simplifyRoute(
     keep.sort((i, j) => (sig[j] === sig[i] ? order[i] - order[j] : sig[j] > sig[i] ? 1 : -1));
     keep = keep.slice(0, maxPoints).sort((i, j) => i - j);
   }
-  return keep.map((i) => clean[i]);
+  return keep.map((i) => fixes[i]);
 }
 
 /**
