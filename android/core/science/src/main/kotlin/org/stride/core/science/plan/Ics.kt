@@ -97,7 +97,7 @@ private fun icsDate(dateKey: String): String = dateKey.replace("-", "")
 private val ICS_UTC: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
 
 /** An ISO instant (or date) → `20260302T081500Z`, as `new Date(iso).toISOString()` reads it. */
-private fun icsDateTimeUtc(iso: String): String {
+internal fun icsDateTimeUtc(iso: String): String {
     val instant = parseInstant(iso) ?: throw IllegalArgumentException("planToIcs: invalid clock value \"$iso\"")
     return ICS_UTC.format(instant)
 }
