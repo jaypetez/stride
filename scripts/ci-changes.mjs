@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Path filter for CI (GOV-001). Writes `android`, `cloud`, `web` and `engine` booleans
-// to $GITHUB_OUTPUT based on the files changed by the pull request. `engine` (IOS-012,
-// ADR 0012) runs the shared Kotlin engine's tests on the iOS simulator (macOS) when the
-// engine (android/core/**, including core:shared since IOS-013), its Gradle build or the
-// goldens change. Non-PR events
+// Path filter for CI (GOV-001). Writes `android`, `cloud`, `ios`, `web` and `engine`
+// booleans to $GITHUB_OUTPUT based on the files changed by the pull request. `engine`
+// (IOS-012, ADR 0012) runs the shared Kotlin engine's tests on the iOS simulator (macOS)
+// when the engine (android/core/**, including core:shared since IOS-013), its Gradle
+// build or the goldens change. ci.yml reads android, cloud, web and engine; ios.yml
+// reads `ios` (IOS-021), which stays out of the required `build` gate until IOS-073
+// proves the macOS job stable. Non-PR events
+// (push to main, workflow_dispatch) mark every surface as changed.
 // (push to main, workflow_dispatch) mark every surface as changed.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -11,6 +14,17 @@ import { appendFileSync } from 'node:fs';
 export const FILTERS = {
   android: [/^android\//, /^contracts\//, /^\.github\/workflows\/(android|ci)\.yml$/],
   cloud: [/^apps\/cloud\//, /^packages\//, /^contracts\//],
+  // The iOS app, the shared Kotlin engine it links (ADR 0012), the goldens the
+  // engine is held to, the brand tokens its design system is generated from,
+  // and the privacy-report script the workflow runs on the built app.
+  ios: [
+    /^ios\//,
+    /^android\/core\//,
+    /^contracts\/science-golden\//,
+    /^assets\/brand\//,
+    /^scripts\/ios-privacy-report\.mjs$/,
+    /^\.github\/workflows\/ios\.yml$/,
+  ],
   web: [/^apps\/web\//, /^packages\//],
   engine: [
     /^android\/core\//,
@@ -31,8 +45,24 @@ export function classify(files) {
   return out;
 }
 
+// The git diff range for a pull request. Actions checks out the PR's test
+// merge commit, made against the base branch's *current* tip, while the
+// event's `pull_request.base.sha` can be an older tip (it is not refreshed when
+// main moves). Diffing `base...HEAD` would then count main's newer commits as
+// the PR's changes, so a merge commit is diffed against its first parent: the
+// tip it was merged into. Anything else (a non-merge checkout) uses the base.
+export function diffRange(baseSha, headParents) {
+  return headParents.length === 2 ? [`${headParents[0]}`, 'HEAD'] : [`${baseSha}...HEAD`];
+}
+
 function changedFiles(baseSha) {
-  const out = execFileSync('git', ['diff', '--name-only', `${baseSha}...HEAD`], {
+  const parents = execFileSync('git', ['rev-list', '--parents', '-n', '1', 'HEAD'], {
+    encoding: 'utf8',
+  })
+    .trim()
+    .split(' ')
+    .slice(1);
+  const out = execFileSync('git', ['diff', '--name-only', ...diffRange(baseSha, parents)], {
     encoding: 'utf8',
   });
   return out.split('\n').filter(Boolean);

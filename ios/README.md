@@ -89,17 +89,70 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
 | `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
 | `xcrun swift-format format --in-place --recursive Stride StrideTests StrideUITests` | Apply swift-format. |
-| Snapshots | Not yet: snapshot tests and their `record-snapshots` CI input arrive with IOS-021/IOS-022. No one records locally; CI records and commits baselines. |
+| Snapshots | Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). The snapshot tests themselves arrive with IOS-022. |
 
 ## Without a Mac
 
 Development is on Windows: no iOS build or test runs locally. Every iOS claim
 is proven by the **`iOS` GitHub Actions workflow** (`.github/workflows/ios.yml`)
-on the pinned macOS image, and the PR links that run. It runs on PRs that
-touch `ios/**` or the workflow: XcodeGen, SwiftLint, swift-format, then
-`xcodebuild test` on the iPhone and the iPad simulator, uploading the
-`.xcresult` bundles when something fails. Iterate with pushes and
+on the pinned macOS image, and the PR links that run. Iterate with pushes and
 `gh run view <id> --log-failed`.
+
+**When it runs.** Every PR to `main` starts the cheap `changes` job;
+[`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs) decides whether the
+macOS `ios` job runs. It does for changes to `ios/**`, the shared engine
+(`android/core/**`), `contracts/science-golden/**`, `assets/brand/**` (the
+design system is generated from the tokens), `scripts/ios-privacy-report.mjs`
+or the workflow itself, and shows
+as *skipped* otherwise. Pushes to `main` on those paths and manual runs always
+run it. The `ios` check is **not** part of the required `build` gate yet
+(IOS-073 decides that once the macOS job has proven stable).
+
+**What it does,** in one macOS job (budget: under 25 minutes with warm caches):
+
+1. Select the pinned Xcode.
+2. Build the `StrideEngine` XCFramework from the Kotlin engine. *Placeholder
+   until IOS-014:* the step is skipped while `ios/Packages/StrideEngine` does
+   not exist; the JDK, Gradle and Kotlin/Native (`~/.konan`, keyed on the
+   Kotlin version) caches are already wired for it.
+3. `xcodegen generate`, SwiftLint, swift-format.
+4. `xcodebuild build-for-testing` once (signed ad hoc, see Signing above),
+   the privacy report on the built app, then `test-without-building` on the
+   iPhone and the iPad simulator. Swift package checkouts are cached
+   (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
+5. On failure, upload the `.xcresult` bundles (`ios-xcresult`) and the
+   snapshot diff images (`ios-snapshot-diffs`).
+
+Open a downloaded `.xcresult` with `xcrun xcresulttool` on any Mac, or read
+the failing assertion in the step log.
+
+## Snapshot baselines
+
+Snapshot tests use swift-snapshot-testing (IOS-022). The workflow sets its
+environment for the test process (`TEST_RUNNER_*` variables, which xcodebuild
+passes on without the prefix):
+
+- `SNAPSHOT_TESTING_RECORD=never` on normal runs: a missing or different
+  baseline fails the test; it is never recorded silently.
+- `SNAPSHOT_ARTIFACTS=$RUNNER_TEMP/snapshot-diffs`: where failure images go,
+  uploaded as the `ios-snapshot-diffs` artifact.
+
+Baselines live in `__Snapshots__/` next to each test file and are committed.
+No one records them by hand. To record or re-record them for a PR:
+
+```sh
+gh workflow run ios.yml --ref <your-pr-branch> -f record-snapshots=true
+```
+
+That run tests with `SNAPSHOT_TESTING_RECORD=all` on both simulators (the
+snapshot assertions fail by design while recording, so the test steps may go
+red without failing the job), packs every file under `ios/**/__Snapshots__/`,
+and a separate `commit-snapshots` job (the only one with `contents: write`;
+it never runs repository code) pushes them to the branch as a signed-off
+`test(ios): re-record snapshot baselines` commit. It refuses to run on `main`.
+A push made with the workflow's token does not start new checks: push again
+to the branch afterwards so CI verifies the new baselines. Review the PNGs in
+the PR diff before merging.
 
 ## Layout
 
