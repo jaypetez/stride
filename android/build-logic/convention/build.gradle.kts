@@ -73,6 +73,10 @@ gradlePlugin {
             id = "stride.android.room"
             implementationClass = "stride.RoomConventionPlugin"
         }
+        register("kmpLibrary") {
+            id = "stride.kmp.library"
+            implementationClass = "stride.KmpLibraryConventionPlugin"
+        }
         register("jvmLibrary") {
             id = "stride.jvm.library"
             implementationClass = "stride.JvmLibraryConventionPlugin"

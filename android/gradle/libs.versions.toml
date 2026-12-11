@@ -115,6 +115,7 @@ roborazzi-gradlePlugin = { group = "io.github.takahirom.roborazzi", name = "robo
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -136,3 +137,4 @@ stride-android-hilt = { id = "stride.android.hilt" }
 stride-android-roborazzi = { id = "stride.android.roborazzi" }
 stride-android-room = { id = "stride.android.room" }
 stride-jvm-library = { id = "stride.jvm.library" }
+stride-kmp-library = { id = "stride.kmp.library" }

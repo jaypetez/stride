@@ -1,10 +1,8 @@
 package org.stride.core.science.golden
 
-import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.test.assertTrue
-import kotlin.test.fail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -28,10 +26,16 @@ val goldenJson = Json {
 /** One `{ name, fn, input, output }` case from contracts/science-golden. */
 data class GoldenCase(val file: String, val name: String, val fn: String, val input: JsonObject, val output: JsonElement)
 
-/** Loads a golden file from the directory given by the `stride.goldenDir` system property. */
+/**
+ * Reads [file] from contracts/science-golden as UTF-8 text. The directory comes from Gradle (core/science
+ * build.gradle.kts): the `stride.goldenDir` system property on the JVM, the `STRIDE_GOLDEN_DIR` environment
+ * variable on the iOS simulator. The same files are read on both, so both run the same parity checks (ADR 0012).
+ */
+expect fun readGoldenText(file: String): String
+
+/** Loads a golden file from contracts/science-golden (see [readGoldenText]). */
 fun loadGolden(file: String): List<GoldenCase> {
-    val dir = System.getProperty("stride.goldenDir") ?: fail("stride.goldenDir system property is not set")
-    val root = goldenJson.parseToJsonElement(File(dir, file).readText()).jsonObject
+    val root = goldenJson.parseToJsonElement(readGoldenText(file)).jsonObject
     return root.getValue("cases").jsonArray.map {
         val c = it.jsonObject
         GoldenCase(

@@ -1,7 +1,5 @@
 package org.stride.core.science
 
-import java.nio.ByteBuffer
-import java.nio.charset.CodingErrorAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -85,11 +83,11 @@ class IcsTest {
         val physical = folded.split("\r\n")
         assertTrue(physical.size > 1)
         physical.forEachIndexed { i, l ->
-            assertTrue(l.toByteArray(Charsets.UTF_8).size <= 75, "line $i is at most 75 octets")
+            assertTrue(l.encodeToByteArray().size <= 75, "line $i is at most 75 octets")
             if (i > 0) assertTrue(l.startsWith(" "), "continuations start with a space")
-            // Every physical line is valid UTF-8 on its own: nothing was split mid-character.
-            val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-            decoder.decode(ByteBuffer.wrap(l.toByteArray(Charsets.UTF_8)))
+            // Every physical line is valid UTF-8 on its own: nothing was split mid-character (a lone surrogate from a
+            // split emoji would throw here).
+            l.encodeToByteArray(throwOnInvalidSequence = true).decodeToString(throwOnInvalidSequence = true)
         }
         assertEquals(line, folded.replace("\r\n ", ""))
     }
