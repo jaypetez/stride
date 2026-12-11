@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify } from './ci-changes.mjs';
+import { classify, diffRange } from './ci-changes.mjs';
 
 test('docs-only changes trigger no surface jobs', () => {
   assert.deepEqual(classify(['README.md', 'docs/adr/0010-solo-garmin-mvp.md']), {
     android: false,
     cloud: false,
+    ios: false,
     web: false,
     engine: false,
   });
@@ -21,6 +22,7 @@ test('package changes trigger web and cloud but not android', () => {
   assert.deepEqual(classify(['packages/core/src/science/load.ts']), {
     android: false,
     cloud: true,
+    ios: false,
     web: true,
     engine: false,
   });
@@ -45,4 +47,30 @@ test('android app and feature changes skip the iOS simulator engine job', () => 
   assert.equal(classify(['android/app/build.gradle.kts']).engine, false);
   assert.equal(classify(['android/feature/plan/src/main/kotlin/PlanScreen.kt']).engine, false);
   assert.equal(classify(['contracts/cloud/openapi.json']).engine, false);
+});
+
+test('ios, engine, golden, brand, privacy-report and workflow changes trigger the ios job', () => {
+  assert.equal(classify(['ios/Stride/App/StrideApp.swift']).ios, true);
+  assert.equal(classify(['ios/project.yml']).ios, true);
+  assert.equal(classify(['android/core/science/src/main/kotlin/Vdot.kt']).ios, true);
+  assert.equal(classify(['contracts/science-golden/daniels-paces.json']).ios, true);
+  assert.equal(classify(['assets/brand/tokens.json']).ios, true);
+  assert.equal(classify(['scripts/ios-privacy-report.mjs']).ios, true);
+  assert.equal(classify(['.github/workflows/ios.yml']).ios, true);
+});
+
+test('android app-only, web and other workflow changes skip the ios job', () => {
+  assert.equal(classify(['android/app/src/main/kotlin/MainActivity.kt']).ios, false);
+  assert.equal(classify(['android/feature/plan/build.gradle.kts']).ios, false);
+  assert.equal(classify(['apps/web/src/App.tsx']).ios, false);
+  assert.equal(classify(['.github/workflows/android.yml']).ios, false);
+  assert.equal(classify(['iosevka.txt', 'docs/ios.md']).ios, false);
+});
+
+test('a PR merge commit is diffed against the tip it was merged into, not a stale base', () => {
+  assert.deepEqual(diffRange('oldbase', ['maintip', 'prhead']), ['maintip', 'HEAD']);
+});
+
+test('a non-merge checkout is diffed against the merge base with the base sha', () => {
+  assert.deepEqual(diffRange('base', ['parent']), ['base...HEAD']);
 });
