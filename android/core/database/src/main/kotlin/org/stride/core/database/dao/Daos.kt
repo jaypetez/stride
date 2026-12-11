@@ -15,6 +15,7 @@ import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -96,6 +97,22 @@ interface StreamDao {
 
     @Query("SELECT * FROM stream WHERE activity_id = :activityId")
     fun observe(activityId: Long): Flow<StreamEntity?>
+}
+
+/** GPS routes (MAP-010): one row per activity with GPS. */
+@Dao
+interface RouteDao {
+    @Upsert
+    suspend fun upsert(route: RouteEntity)
+
+    @Query("DELETE FROM activity_route WHERE activity_id = :activityId")
+    suspend fun delete(activityId: Long)
+
+    @Query("SELECT * FROM activity_route WHERE activity_id = :activityId")
+    suspend fun get(activityId: Long): RouteEntity?
+
+    @Query("SELECT * FROM activity_route WHERE activity_id = :activityId")
+    fun observe(activityId: Long): Flow<RouteEntity?>
 }
 
 @Dao

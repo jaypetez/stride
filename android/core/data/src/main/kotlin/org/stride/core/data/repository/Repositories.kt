@@ -46,14 +46,16 @@ class ActivityRepository @Inject constructor(private val holder: DatabaseHolder)
             db.activityDao().observe(id),
             db.metricsDao().observeActivityMetrics(id),
             db.lapDao().observe(id),
-            db.streamDao().observe(id)
-        ) { activity, metrics, laps, streams ->
+            db.streamDao().observe(id),
+            db.routeDao().observe(id)
+        ) { activity, metrics, laps, streams, route ->
             activity?.let {
                 ActivityDetail(
                     activity = it.toModel(),
                     metrics = metrics?.toModel(),
                     laps = laps.map { lap -> lap.toModel() },
-                    streams = streams?.toModel()
+                    streams = streams?.toModel(),
+                    route = route?.toModel()
                 )
             }
         }

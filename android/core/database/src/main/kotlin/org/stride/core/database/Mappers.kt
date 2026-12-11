@@ -6,8 +6,10 @@ import java.time.ZoneOffset
 import org.stride.core.database.entity.ActivityEntity
 import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
+import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.model.Activity
+import org.stride.core.model.ActivityRoute
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
@@ -92,6 +94,21 @@ fun StreamEntity.toModel() = ActivityStreams(
     distanceM = distanceM?.let(StreamCodec::decode),
     altitudeM = altitudeM?.let(StreamCodec::decode),
     cadenceSpm = cadenceSpm?.let(StreamCodec::decode)
+)
+
+fun ActivityRoute.toEntity() = RouteEntity(
+    activityId = activityId,
+    polyline = polyline,
+    pointCount = size,
+    timeSec = StreamCodec.encode(timeSec),
+    distanceM = distanceM?.let(StreamCodec::encode)
+)
+
+fun RouteEntity.toModel() = ActivityRoute(
+    activityId = activityId,
+    polyline = polyline,
+    timeSec = StreamCodec.decode(timeSec),
+    distanceM = distanceM?.let(StreamCodec::decode)
 )
 
 fun DailyWellness.toEntity() = DailyWellnessEntity(

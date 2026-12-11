@@ -88,6 +88,45 @@ data class StreamEntity(
     override fun hashCode(): Int = activityId.hashCode()
 }
 
+/**
+ * An activity's simplified GPS route (MAP-010, schema v5), one row per activity with GPS; runs without
+ * GPS have no row. The format is portable on purpose (the iOS GRDB store mirrors it, MAP-020):
+ * - `polyline`: Google encoded polyline, precision 5, cleaned and simplified by core:science
+ *   (`Polyline.routeFromPoints`, at most 500 points).
+ * - `point_count`: the number of points `polyline` decodes to.
+ * - `time_sec`: per point, seconds since the activity's first record; packed little-endian float32,
+ *   exactly like the [StreamEntity] channels ([StreamCodec]).
+ * - `distance_m`: per point, the device's cumulative distance in metres; same packing, NaN where the
+ *   record had none; NULL when the FIT file has no distance channel.
+ */
+@Entity(
+    tableName = "activity_route",
+    foreignKeys = [
+        ForeignKey(
+            entity = ActivityEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["activity_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class RouteEntity(
+    @PrimaryKey @ColumnInfo(name = "activity_id") val activityId: Long,
+    val polyline: String,
+    @ColumnInfo(name = "point_count") val pointCount: Int,
+    @ColumnInfo(name = "time_sec", typeAffinity = ColumnInfo.BLOB) val timeSec: ByteArray,
+    @ColumnInfo(name = "distance_m", typeAffinity = ColumnInfo.BLOB) val distanceM: ByteArray?
+) {
+    override fun equals(other: Any?): Boolean = other is RouteEntity &&
+        activityId == other.activityId &&
+        polyline == other.polyline &&
+        pointCount == other.pointCount &&
+        timeSec.contentEquals(other.timeSec) &&
+        distanceM.contentEquals(other.distanceM)
+
+    override fun hashCode(): Int = 31 * activityId.hashCode() + polyline.hashCode()
+}
+
 /** One calendar day of Garmin Health data, keyed by ISO date. */
 @Entity(tableName = "daily_wellness")
 data class DailyWellnessEntity(

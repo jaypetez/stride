@@ -20,6 +20,7 @@ import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.route.Polyline
 import org.stride.core.science.route.Route
 
 @Immutable
@@ -34,8 +35,8 @@ data class ActivityDetailUiState(
     /** The run could not be read; the screen shows an error with "Try again" (AUD-032). */
     val loadFailed: Boolean = false,
     /**
-     * The run's GPS route (RACE-006), drawn offline by [RouteCard]; null hides the card. Garmin
-     * syncs do not carry GPS yet, so this stays null until route ingestion lands.
+     * The run's GPS route (RACE-006), drawn offline by [RouteCard]; null hides the card. Decoded from the
+     * route stored at FIT import (MAP-010); runs without GPS have none.
      */
     val route: Route? = null
 )
@@ -69,7 +70,8 @@ class ActivityDetailViewModel @AssistedInject constructor(
                 detail = detail,
                 charts = detail?.streams?.let(::streamCharts),
                 zoneShares = detail?.metrics?.hrZoneSeconds?.let(::zoneShares).orEmpty(),
-                units = settings.unitSystem
+                units = settings.unitSystem,
+                route = detail?.route?.let { Polyline.route(it.polyline) }
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActivityDetailUiState())

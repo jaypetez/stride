@@ -10,6 +10,7 @@ import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
+import org.stride.core.database.dao.RouteDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
@@ -23,6 +24,7 @@ import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -39,9 +41,10 @@ import org.stride.core.database.entity.SyncStateEntity
         RaceOverrideEntity::class,
         BestEffortEntity::class,
         PlanProgressEntity::class,
-        PlanProgressOverrideEntity::class
+        PlanProgressOverrideEntity::class,
+        RouteEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -62,6 +65,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun bestEffortDao(): BestEffortDao
 
     abstract fun planProgressDao(): PlanProgressDao
+
+    abstract fun routeDao(): RouteDao
 
     companion object {
         const val NAME = "stride.db"
@@ -98,6 +103,24 @@ abstract class StrideDatabase : RoomDatabase() {
                 MIGRATION_3_4_SQL.forEach(db::execSQL)
             }
         }
+
+        /**
+         * v4 → v5 (MAP-010): GPS routes. The table starts empty: new runs get a route when their FIT file is
+         * imported, and runs synced before v5 get one the next time their FIT file is re-synced (their streams are
+         * already stored, so a normal sync does not download it again).
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_4_5_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /** The create statement from the exported 5.json, so a migrated schema matches a fresh install. */
+        private val MIGRATION_4_5_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `activity_route` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, " +
+                "`point_count` INTEGER NOT NULL, `time_sec` BLOB NOT NULL, `distance_m` BLOB, PRIMARY KEY(`activity_id`), " +
+                "FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
 
         /** The create statements from the exported 4.json, so a migrated schema matches a fresh install. */
         private val MIGRATION_3_4_SQL = listOf(

@@ -22,6 +22,7 @@ import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
+import org.stride.core.model.ActivityRoute
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
@@ -149,6 +150,28 @@ class DaoTest {
         assertTrue(back.heartRate!![1].isNaN())
         assertEquals(142.0, back.heartRate!![2])
         assertNull(back.altitudeM)
+    }
+
+    /** MAP-010: a route round-trips (NaN distance gaps included), replaces on upsert and goes with its activity. */
+    @Test
+    fun routesRoundTripReplaceAndCascade() = runTest {
+        db.activityDao().upsert(listOf(activity(8, 1).toEntity()))
+        val route = ActivityRoute(
+            activityId = 8,
+            polyline = "_p~iF~ps|U_ulLnnqC_mqNvxq`@",
+            timeSec = doubleArrayOf(0.0, 600.5, 1200.0),
+            distanceM = doubleArrayOf(0.0, Double.NaN, 3712.25)
+        )
+        db.routeDao().upsert(route.toEntity())
+        assertEquals(3, db.routeDao().get(8)!!.pointCount)
+        assertEquals(route, db.routeDao().get(8)!!.toModel())
+
+        val noDistance = route.copy(polyline = "_p~iF~ps|U_ulLnnqC", timeSec = doubleArrayOf(0.0, 60.0), distanceM = null)
+        db.routeDao().upsert(noDistance.toEntity())
+        assertEquals(noDistance, db.routeDao().observe(8).first()!!.toModel())
+
+        db.openHelper.writableDatabase.execSQL("DELETE FROM activity WHERE id = 8")
+        assertNull(db.routeDao().get(8))
     }
 
     @Test

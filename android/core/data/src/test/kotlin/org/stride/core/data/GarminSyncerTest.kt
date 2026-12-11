@@ -4,11 +4,13 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -18,16 +20,19 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.orLastFailure
+import org.stride.core.database.toModel
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
+import org.stride.core.science.route.Polyline
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -330,6 +335,31 @@ class GarminSyncerTest {
         assertEquals(history.take(3).map { it.id }.toSet(), client.fitRequests.toSet())
     }
 
+    /** MAP-010: a FIT file with GPS stores a route (with per-point time and distance); one without stores none. */
+    @Test
+    fun gpsRunsGetAStoredRouteAndTreadmillRunsNone() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val (gpsRun, treadmill) = history.take(2).map { it.id }
+        val client = FakeGarminClient(history.take(2)).apply {
+            fitFiles = mapOf(gpsRun to garminFit("gps-run-10min.fit"), treadmill to garminFit("easy-run-30min.fit"))
+        }
+        assertIs<SyncOutcome.Success>(env.syncer(client).sync())
+
+        val route = assertNotNull(env.db.routeDao().get(gpsRun)).toModel()
+        val points = assertNotNull(Polyline.route(route.polyline)).points
+        assertTrue(points.size in 2..Polyline.ROUTE_MAX_POINTS)
+        assertEquals(points.size, route.size)
+        assertEquals(0.0, route.timeSec.first())
+        assertEquals(599.0, route.timeSec.last())
+        val distance = assertNotNull(route.distanceM)
+        assertEquals(0.0, distance.first())
+        assertTrue(distance.toList().zipWithNext().all { (a, b) -> b >= a }, "cumulative distance never falls")
+        assertNull(env.db.routeDao().get(treadmill), "no GPS, no route")
+
+        // The detail flow carries it to the screen.
+        assertEquals(route, ActivityRepository(env.holder).observeDetail(gpsRun).first()?.route)
+    }
+
     @Test
     fun demoModeNeverCallsGarmin() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
@@ -396,4 +426,7 @@ class GarminSyncerTest {
         env.syncer(FakeGarminClient(listOf(tokyo), wellness)).sync()
         assertEquals("2026-10-31", env.db.activityDao().get(42)!!.localDate)
     }
+
+    /** A committed FIT fixture from core:garmin's tests (synthetic, no personal data). */
+    private fun garminFit(name: String): ByteArray = java.io.File("../garmin/src/test/resources/fit/$name").readBytes()
 }

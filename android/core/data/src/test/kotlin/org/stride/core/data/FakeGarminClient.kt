@@ -20,6 +20,9 @@ class FakeGarminClient(
     var failWith: GarminError = GarminError.Network("IOException")
     var fitRequests = mutableListOf<Long>()
 
+    /** FIT bytes served per activity id; any other id is a 404. */
+    var fitFiles: Map<Long, ByteArray> = emptyMap()
+
     /** Thrown from `activities` (an unexpected failure, not a typed error). */
     var throwOnActivities: Throwable? = null
 
@@ -69,7 +72,7 @@ class FakeGarminClient(
         fitRequests += activityId
         fitEntered.complete(Unit)
         fitGate?.await()
-        return StrideResult.Err(GarminError.Http(404))
+        return fitFiles[activityId]?.let { StrideResult.Ok(it) } ?: StrideResult.Err(GarminError.Http(404))
     }
 
     override suspend fun wellness(start: LocalDate, end: LocalDate): GarminResult<List<DailyWellness>> =
