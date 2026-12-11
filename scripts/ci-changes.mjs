@@ -14,12 +14,15 @@ import { appendFileSync } from 'node:fs';
 export const FILTERS = {
   android: [/^android\//, /^contracts\//, /^\.github\/workflows\/(android|ci)\.yml$/],
   cloud: [/^apps\/cloud\//, /^packages\//, /^contracts\//],
-  // The iOS app, the shared Kotlin engine it links (ADR 0012), the goldens the
+  // The iOS app, the shared Kotlin engine it links (ADR 0012) and its Gradle
+  // build logic and version catalog (IOS-014 builds its XCFramework), the goldens the
   // engine is held to, the brand tokens its design system is generated from,
   // and the privacy-report script the workflow runs on the built app.
   ios: [
     /^ios\//,
     /^android\/core\//,
+    /^android\/build-logic\//,
+    /^android\/gradle\/libs\.versions\.toml$/,
     /^contracts\/science-golden\//,
     /^assets\/brand\//,
     /^scripts\/ios-privacy-report\.mjs$/,

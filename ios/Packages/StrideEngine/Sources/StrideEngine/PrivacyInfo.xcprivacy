@@ -5,12 +5,14 @@
   computation over data the app passes in: it does no tracking, collects no
   data and contacts no domain.
 
-  IOS-014 creates this package; its Package.swift must ship this file as a
-  resource of the StrideEngine target (`resources: [.copy("PrivacyInfo.xcprivacy")]`)
+  Package.swift ships this file as a resource of the StrideEngine target
+  (`resources: [.copy("PrivacyInfo.xcprivacy")]`), and build-xcframework.sh
+  copies it into each slice of StrideEngineKt.framework (the Kotlin engine),
   so it lands in the app next to the engine's code. The ios workflow's
-  privacy report (scripts/ios-privacy-report.mjs) then scans the linked
+  privacy report (scripts/ios-privacy-report.mjs) scans the linked
   Kotlin/Native code too: any required-reason API it uses (for example
-  mach_absolute_time, system boot time, 35F9.1) must be declared here.
+  mach_absolute_time, system boot time, 35F9.1) must be declared here. As of
+  IOS-014 the report finds none.
 -->
 <plist version="1.0">
 <dict>

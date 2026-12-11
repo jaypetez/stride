@@ -1,0 +1,125 @@
+# StrideEngine: the shared engine for the iOS app
+
+The Swift package the app uses for **every** number, plan and prediction
+([ADR 0012](../../../docs/adr/0012-ios-app-architecture.md) §1 and §4, IOS-014).
+It wraps the shared Kotlin engine (`android/core/model`, `core:science`,
+`core:shared`), the same code the Android app runs, held to
+[`contracts/science-golden`](../../../contracts/science-golden/README.md).
+
+```
+StrideEngineKt   binary target: the Kotlin engine as a static XCFramework (built, never committed)
+StrideEngine     the facade: plain Swift types, the only module app code may import
+```
+
+```swift
+import StrideEngine
+
+let paces = try StrideEngine.shared.paces(vdot: 50)
+paces.splits.interval.m1000   // 235 (Int?, nil where Daniels' table leaves it blank)
+```
+
+## Rules
+
+- **App code imports `StrideEngine` only**, never `StrideEngineKt`. `pnpm guard:ios`
+  (`scripts/ios-engine-guard.mjs`) fails on a raw Kotlin import outside this package,
+  and `StrideEngine` itself uses `internal import StrideEngineKt`, so no public
+  declaration here can expose a Kotlin type.
+- **No logic in Swift**, here or in the app. The facade only maps types. If a screen
+  needs something the engine does not expose, add an engine function (TypeScript first
+  for a science rule, then Kotlin, with a golden), an entry in
+  `android/core/shared/src/iosMain/kotlin/org/stride/engine/EngineBridge.kt`, a Swift
+  entry point here, a bridge test, and a row in the table below.
+- **Errors, not crashes.** Every Kotlin entry point is `@Throws(Throwable::class)`, so a
+  Kotlin `require` (NaN, a broken document) is a Swift ``EngineError``; a refused re-plan
+  is a ``ReplanError`` with its code and guardrail findings.
+- **How values cross.** Outputs are the engine's typed Kotlin objects, read field by
+  field into Swift structs: doubles are bit-exact (no text round trip), Kotlin's boxed
+  `Int?`/`Double?` become Swift optionals, enums become their wire names (`"easy"`,
+  `"10k"`) or Swift enums with those raw values. Structured inputs are `Encodable`
+  Swift values sent as JSON in the engine's wire format (packages/schemas, the goldens,
+  Android's stored plan) and decoded by the engine's own serializers, so a field means
+  exactly what it means on Android. Plans and plan progress are engine documents: Swift
+  reads them through typed, read-only views and stores their `json`; only the engine
+  builds or changes one.
+- **Names** avoid `NSObject` selectors (`description`, `hash`, `zone`, `copy`, `class`)
+  on the Kotlin side; a clashing Kotlin property is read through a helper.
+- Calls are synchronous and thread-safe; the engine holds no state.
+
+## The facade
+
+Every engine call the app may make. Each has at least one Swift bridge test in
+`Tests/StrideEngineTests`.
+
+| `StrideEngine.shared.…` | Kotlin engine call | Bridge test |
+|---|---|---|
+| `paces(vdot:)` → `DanielsPaces` | `danielsPaces` | every `danielsPaces` case of `daniels-paces.json`, Table 5.2 at VDOT 50, NaN throws |
+| `velocityAtVo2(_:)` → `Double` | `velocityAtVo2` | every `velocityAtVo2` case of `daniels-paces.json` |
+| `riegelTimeSec(t1Sec:d1M:d2M:exponent:)` → `Double` | `riegelTimeSec` | every case of `predictions.json` |
+| `goalDistanceM(_:)` → `Double` | `goalDistanceM` | 〃 |
+| `predict(_: PredictionInput)` → `RacePredictions` | `predictRaces` | 〃 |
+| `assessGoal(_:predictions:)` → `GoalAssessment` | `assessGoal` | 〃 |
+| `pmc(dailyLoads:options:)` → `[PmcPoint]` | `buildPmcSeries` | every `buildPmcSeries` case of `pmc.json` |
+| `buildPlan(_: PlanRequest)` → `PlanBuild` | `danielsPlanInputs` + `buildAthletePlan` | build, validate, JSON round trip |
+| `matchPlan(_:request:prior:)` → `PlanProgress` | `matchPlan` | a run on a planned day is matched |
+| `progressSummary(_:progress:asOf:)` → `PlanProgressSummary` | `summarizeProgress` | 〃 |
+| `replan(plan:progress:options:)` → `ReplanResult` (throws `ReplanError`) | `replan` | every case of `replan.json` |
+| `replanWeekStart(plan:asOf:)`, `replanEntryOptions(pastWeeks:)`, `replanProgress(plan:progress:regenerated:)`, `planDayDate(plan:week:day:)` | the same | 〃 |
+| `TrainingPlan(json:)` / `.json`, `PlanProgress(json:)` / `.json`, `PlanWeek.list(json:)`, `PlanDay(json:)`, `RacePredictions(json:)` | the engine's serializers | used by every plan and prediction test; bad JSON throws |
+| `demoSeason(today:seed:)` → `DemoSeason` | `DemoDataGenerator.generate` | `demo-season.json`: every activity, its laps and streams, every wellness day |
+| `coachPlanFacts(plan:today:units:vdotJson:adaptations:)` → FACTS JSON | `buildPlanFacts` | every `buildPlanFacts` case of `coach-facts.json` |
+| `coachTrendFacts(inputsJson:vdot:units:)` → FACTS JSON | `buildTrendFacts` | every `buildTrendFacts` case of `coach-facts.json` |
+| `checkReplyNumbers(_:factsJson:)` → `CheckedReply` | `checkReplyNumbers` | every `checkReplyNumbers` case of `coach-facts.json` |
+
+Not in the facade yet (add them with the screens that need them, as above): the coach's
+activity facts (`buildActivityFacts`, it needs the activity metrics pipeline), loads
+from activities (`toDailyLoads`), ACWR, zones, the VDOT resolver and history, readiness,
+best efforts and race detection, heat adjustment, step text, ICS export.
+
+The bridge tests read the goldens straight from `contracts/science-golden/` (the
+simulator shares the Mac's file system) and compare as `Golden.kt` does: strings and
+booleans exactly, numbers within 1e-6 relative. The `replan.json` scenarios and the
+`buildPlanFacts` plans are built by the engine's own fixtures
+(`EngineGoldenFixtures`, through `Tests/StrideEngineTests/EngineFixtures.swift`, the one
+test file that imports the raw module), never by a Swift copy of them.
+
+## Build and test (macOS)
+
+```sh
+ios/Packages/StrideEngine/build-xcframework.sh     # Gradle: assembleStrideEngineXCFramework, copies into Frameworks/
+cd ios/Packages/StrideEngine
+xcodebuild test -scheme StrideEngine -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+```
+
+The package is iOS-only (its binary target has `ios-arm64` and `ios-arm64-simulator`
+slices), so its tests run on a simulator through `xcodebuild test`, not a host
+`swift test`. Rebuild the framework after any change under `android/core/`. The app
+(`ios/project.yml`) depends on the package, so `xcodegen generate` and `xcodebuild`
+need the framework built first.
+
+There is no Mac in development: the **`iOS` workflow** (`.github/workflows/ios.yml`)
+builds the framework, uploads it as the `StrideEngineKt.xcframework` artifact, runs
+the bridge tests, then builds and tests the app (which links the engine).
+
+## Size and build time
+
+Measured on the `iOS` workflow ([run 48719846466](https://github.com/jaypetez/stride/actions/runs/48719846466):
+`macos-26`, Xcode 26.6, Kotlin 2.4.21), release framework, static:
+
+| | |
+|---|---|
+| `assembleStrideEngineXCFramework` (fresh runner, Gradle cache read-only) | 259 s |
+| `StrideEngineKt.xcframework` | 38 MB on disk: 18 MB static library per slice (`ios-arm64`, `ios-arm64-simulator`); 10.8 MB zipped as the CI artifact |
+| Objective-C header | 7,410 lines (the facade plus every engine type it reaches) |
+| Bridge tests (`xcodebuild test`: package build, simulator boot, 11 tests) | 342 s, of which the tests themselves 23 s |
+| Call cost | 1,101 `paces(vdot:)` calls in 57 ms |
+
+The static library is linked into the app, which strips what it does not use; the
+spike's single-file framework was 4.6 MB, the whole engine is about four times larger.
+
+## Privacy
+
+`Sources/StrideEngine/PrivacyInfo.xcprivacy` ships as a resource of the `StrideEngine`
+target, so it lands in the app next to the engine's code. The engine does no tracking
+and collects nothing. The `iOS` workflow's privacy report
+(`scripts/ios-privacy-report.mjs --app`) scans the linked app, Kotlin/Native runtime
+included, for required-reason APIs; every one it finds is declared there.

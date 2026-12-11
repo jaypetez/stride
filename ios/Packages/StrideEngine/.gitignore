@@ -1,0 +1,4 @@
+# The Kotlin engine XCFramework is built by ./build-xcframework.sh (Gradle, macOS) and is a CI artifact: never commit it.
+/Frameworks/
+/.build/
+/.swiftpm/

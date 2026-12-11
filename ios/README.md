@@ -16,8 +16,9 @@ Android app. The architecture is [ADR 0012](../docs/adr/0012-ios-app-architectur
 Swift here is UI, platform I/O and presentation only. Every number (load,
 CTL/ATL/TSB, zones, VDOT, paces, predictions, plans, re-plans) and every
 number formatted as text comes from the shared Kotlin engine through the
-`StrideEngine` facade package (`ios/Packages/StrideEngine`, added by IOS-014).
-App code may only `import StrideEngine`, never the raw Kotlin module.
+`StrideEngine` facade package ([`Packages/StrideEngine`](Packages/StrideEngine/README.md),
+IOS-014), which lists every engine call the app may make. App code may only
+`import StrideEngine`, never the raw Kotlin module (`StrideEngineKt`).
 
 If a screen needs a number the engine does not expose, add an engine function
 (TypeScript first for a science rule, then Kotlin, with a golden) and a facade
@@ -81,6 +82,7 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 
 | Command | What it does |
 |---|---|
+| `Packages/StrideEngine/build-xcframework.sh` | Build the shared Kotlin engine as `StrideEngineKt.xcframework` (Gradle, JDK 21) into the engine package. Run it first, and again after any change under `android/core/`: the app links it. |
 | `xcodegen generate` | Generate `Stride.xcodeproj` from `project.yml`. Run it after every pull and every `project.yml` change. |
 | `xcodebuild build -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | Build the app for the iPhone simulator. |
 | `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | Unit tests (Swift Testing, `StrideTests`) and UI tests (XCUITest, `StrideUITests`) on an iPhone. |
@@ -90,13 +92,17 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
 | `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
 | `xcrun swift-format format --in-place --recursive Stride StrideTests StrideUITests` | Apply swift-format. |
+| `cd Packages/StrideEngine && xcodebuild test -scheme StrideEngine -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | The engine's Swift bridge tests: the facade replays the science goldens. |
 | Snapshots | `StrideTests/DesignSystem/DesignSystemSnapshotTests.swift` ([swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing), pinned in `project.yml`). Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). iPhone snapshots are compared on the iPhone simulator only (an iPad host draws their text slightly differently); iPad snapshots are compared on both. |
 
 ## Without a Mac
 
 Development is on Windows: no iOS build or test runs locally. Every iOS claim
 is proven by the **`iOS` GitHub Actions workflow** (`.github/workflows/ios.yml`)
-on the pinned macOS image, and the PR links that run. Iterate with pushes and
+on the pinned macOS image, and the PR links that run. It builds the shared
+Kotlin engine as `StrideEngineKt.xcframework` (uploaded as an artifact) and runs
+the engine package's Swift bridge tests before the app is built and tested.
+Iterate with pushes and
 `gh run view <id> --log-failed`.
 
 **When it runs.** Every PR to `main` starts the cheap `changes` job;
@@ -168,7 +174,7 @@ Stride/                the app target
   Resources/Fonts/     generated copies of the brand fonts
   Info.plist           launch screen, orientations, scene manifest, export compliance
   PrivacyInfo.xcprivacy  the app's privacy manifest
-Packages/StrideEngine/ the engine facade package (IOS-014); for now only its privacy manifest
+Packages/StrideEngine/ the engine facade package (IOS-014): see its README
 StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
@@ -235,8 +241,8 @@ fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
 - **Privacy manifests:** `Stride/PrivacyInfo.xcprivacy` (no tracking; health
   and fitness data for app functionality, not linked, not tracking;
   UserDefaults `CA92.1`) and
-  `Packages/StrideEngine/Sources/StrideEngine/PrivacyInfo.xcprivacy` (IOS-014
-  ships it as a resource of the package). `node scripts/ios-privacy-report.mjs`
+  `Packages/StrideEngine/Sources/StrideEngine/PrivacyInfo.xcprivacy` (shipped
+  as a resource of the package's `StrideEngine` target). `node scripts/ios-privacy-report.mjs`
   validates both (it runs in `pnpm test:scripts`); with `--app` the `iOS`
   workflow scans the built app's imported symbols and selectors for
   required-reason APIs and fails on one that no manifest declares, writing
