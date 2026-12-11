@@ -134,11 +134,14 @@ internal fun shortestDigits(v: Double): Digits {
         val high = if (even) cHigh >= 0 else cHigh > 0
         when {
             !low && !high -> out.append('0' + digit)
+
             low && !high -> {
                 out.append('0' + digit)
                 break
             }
+
             !low && high -> return finish(out, digit + 1, k, r0, s, mPlus0, mMinus0, even)
+
             else -> {
                 val c = r.copy().shl(1).compareTo(s)
                 val up = c > 0 || (c == 0 && digit % 2 == 1)
@@ -158,7 +161,7 @@ private fun finish(
     s: BigNat,
     mPlus0: BigNat,
     mMinus0: BigNat,
-    even: Boolean,
+    even: Boolean
 ): Digits {
     var exp = k
     var raw = out.toString()
@@ -225,7 +228,9 @@ private fun closestOfTwoDigits(k0: Int, r0: BigNat, s: BigNat, mPlus0: BigNat, m
             val c = r.copy().shl(1).compareTo(s)
             if (c < 0 || (c == 0 && lo % 2 == 0)) lo else lo + 1
         }
+
         loOk -> lo
+
         else -> lo + 1
     }
     val str = pick.toString()

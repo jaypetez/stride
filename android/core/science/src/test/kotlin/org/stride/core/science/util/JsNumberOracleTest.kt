@@ -54,19 +54,27 @@ class JsNumberOracleTest {
         return sign * when (rnd.nextInt(9)) {
             // Any finite bit pattern: every exponent, normals and subnormals.
             0 -> Double.fromBits(rnd.nextLong() and Long.MAX_VALUE).takeIf { it.isFinite() } ?: 1.0
+
             // Subnormals.
             1 -> Double.fromBits(rnd.nextLong(1L, 1L shl 52))
+
             // Exact binary halves and quarters: k/2, k/4 ... k/2^10.
             2 -> rnd.nextLong(0, 1L shl 40).toDouble() / (1L shl rnd.nextInt(1, 11))
+
             // Decimal "ties" that are not exact in binary: n.dd5 style.
             3 -> ("${rnd.nextInt(0, 100_000)}." + "${rnd.nextInt(0, 1000)}".padStart(3, '0') + "5").toDouble()
+
             // Near 1e21, where JS switches to exponents, and around 2^63, where Long saturates.
             4 -> nearby(rnd, if (rnd.nextBoolean()) 1e21 else 9.223372036854775807E18)
+
             // Engine-like magnitudes: paces, distances, percentages, VDOTs.
             5 -> rnd.nextDouble(0.0, 1000.0)
+
             6 -> rnd.nextDouble(0.0, 1.0) * Math.pow(10.0, rnd.nextInt(-30, 30).toDouble())
+
             // Short decimals, as typed or as toFixed produces them.
             7 -> rnd.nextLong(0, 10_000_000).toDouble() / Math.pow(10.0, rnd.nextInt(0, 8).toDouble())
+
             // Powers of two and ten and their neighbours (unequal gaps, carries).
             else -> nearby(rnd, powerOfTwoOrTen(rnd))
         }
@@ -92,7 +100,9 @@ class JsNumberOracleTest {
             0.5, -0.5, 1.5, 2.5, -2.5, 0.49999999999999994, 1.005, 1e21, -1e21, Math.nextDown(1e21), 1e-7, 1e-6,
             9.223372036854775807E18, 123456789.125, 4.35, 0.1, 0.2, 0.3,
         )
-        for (x in edges) for (d in 0..20) check(x, d)
+        for (x in edges) {
+            for (d in 0..20) check(x, d)
+        }
         repeat(1_000_000) {
             val digits = if (rnd.nextInt(4) == 0) rnd.nextInt(0, 21) else rnd.nextInt(0, 4)
             check(sample(rnd), digits)
