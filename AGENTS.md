@@ -20,11 +20,12 @@ run/verify → observe — locally with **no secrets and no network**.
 
 | Command | What it does |
 |---|---|
-| `pnpm check` | **The gate.** lint → typecheck → test → script tests → build → verify, fail-fast. Run before committing. |
+| `pnpm check` | **The gate.** lint → iOS engine guard → typecheck → test → script tests → build → verify, fail-fast. Run before committing. |
 | `pnpm verify` | **Runtime smoke** (`scripts/smoke.mjs`): boots the API on a real socket, drives the MCP stdio protocol, runs the CLI — all offline — and asserts. The deterministic verifier. |
+| `pnpm guard:ios` | **iOS engine guard** (`scripts/ios-engine-guard.mjs`, ADR 0012): scans `ios/**/*.swift` (not `ios/Packages/StrideEngine/`) and fails, with `file:line:col [rule]`, on raw Kotlin module imports, engine constants/formulas (Daniels/VDOT, CTL/ATL, zone fractions, `exp`/`log`/`pow`/`sqrt` outside chart geometry) and number formatting that bypasses the engine. `// engine-guard: allow <reason>` exempts a line. Passes with a notice while `ios/` is absent. Runs in `pnpm check` and CI's lint job. |
 | `pnpm lint` / `pnpm format` | Biome check / autofix (whole repo, incl. CLI and `scripts/**/*.mjs`). |
 | `pnpm typecheck` | `tsc --noEmit` per package (Turbo, incl. `apps/web/e2e`), then `typecheck:scripts` (`tsc -p scripts`: `science-golden.mts`, `scripts/*.test.ts`). |
-| `pnpm test:scripts` | `node --test` for plain-Node repo scripts (`scripts/**/*.test.mjs`, e.g. the Garmin probe sanitizer and the `osv-gate` vulnerability gate). Runs in CI's lint job. |
+| `pnpm test:scripts` | `node --test` for plain-Node repo scripts (`scripts/**/*.test.mjs`, e.g. the Garmin probe sanitizer, the `osv-gate` vulnerability gate and the iOS engine guard). Runs in CI's lint job. |
 | `pnpm test` | Vitest per package (Turbo), then root `vitest run` for `scripts/**/*.test.ts`. Covers schemas, core, cli, api, mcp, web, scripts. |
 | `pnpm science:golden` | Regenerate `contracts/science-golden/*.json` (the Kotlin-port parity contract) from `packages/core`; `--check` fails if they are stale. **Run after any core science/planner/guardrail/safety change.** |
 | `pnpm test:watch` | `turbo watch test` — re-runs on change. |

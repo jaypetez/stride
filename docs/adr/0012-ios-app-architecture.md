@@ -95,24 +95,32 @@ demo season, coach facts) gets a Kotlin-generated golden, documented in
    facade with golden inputs and assert golden outputs (IOS-014), proving
    doubles, optionals, enums and dates survive the bridge. Every facade
    entry point has at least one bridge test.
-3. **A cheap static guard in `pnpm check`** (proposed; runs on Windows and
-   Ubuntu, no Mac): `scripts/ios-engine-guard.mjs` scans `ios/**/*.swift` and
-   fails when
-   - a file outside `ios/Packages/StrideEngine/Sources/` imports the raw
+3. **A cheap static guard in `pnpm check`** (`pnpm guard:ios`, IOS-015;
+   runs on Windows and Ubuntu, no Mac, and in CI's lint job):
+   `scripts/ios-engine-guard.mjs` scans `ios/**/*.swift` (skipping the
+   facade package `ios/Packages/StrideEngine/` and build output; a missing
+   `ios/` passes with a notice) and fails, with `file:line:col [rule]`, when
+   - a file outside `ios/Packages/StrideEngine/` imports the raw
      Kotlin module (the binary target, e.g. `import StrideEngineKt`); app
      code may only `import StrideEngine` (the facade package);
    - app Swift contains science-shaped code: the engine's constants
      (`1609.344`, `42195`, the Daniels-Gilbert coefficients `0.000104`,
      `0.182258`), transcendental maths (`exp(`, `log(`, `pow(`, `sqrt(`)
      outside chart geometry files, or number formatting of engine values
-     (`String(format:`, `.formatted(.number`, `NumberFormatter`) outside an
-     allowlist;
+     (`String(format:`, `.formatted(.number`, `NumberFormatter`); zone
+     fractions and the CTL/ATL 42/7-day constants, and arithmetic between a
+     literal and a science quantity (`vdot - 1`), count only on a line that
+     names one (pace, VDOT, CTL, ATL, TSB, TRIMP, LTHR...), so layout numbers,
+     opacity and animation durations never trip it;
    - each exception needs an inline `// engine-guard: allow <reason>`
-     comment, so it shows up in review.
+     comment (on the line or a comment line directly above), so it shows up
+     in review; a bare allow without a reason is itself a finding.
 
-   It ships with `node --test` cases (a fixture that must fail, one that must
-   pass) like the other `scripts/*.test.mjs` gates. The guard is heuristic;
-   the bridge and golden tests are the proof, the guard is the tripwire.
+   It ships with `node --test` cases (`scripts/ios-engine-guard.test.mjs`: a
+   failing fixture per rule, a clean one, the allow comment) like the other
+   `scripts/*.test.mjs` gates. The guard is heuristic and prefers precision
+   to recall; the bridge and golden tests are the proof, the guard is the
+   tripwire. Its rules and constant table are documented in the script.
 4. **Review rule.** A PR that adds maths to `ios/` is sent back to add an
    engine function. AGENTS.md gets this line when `ios/` lands (IOS-020).
 
