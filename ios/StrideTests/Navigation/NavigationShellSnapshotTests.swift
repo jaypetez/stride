@@ -26,9 +26,10 @@ struct NavigationShellSnapshotTests {
         selected: TopLevelDestination = .today,
         testName: String = #function
     ) {
-        // As in DesignSystemSnapshotTests: iPhone configurations are compared on the iPhone
-        // simulator only; iPad configurations on both.
-        if config.traits.userInterfaceIdiom == .phone && UIDevice.current.userInterfaceIdiom != .phone {
+        // Each configuration is compared on its own simulator only: the shell's text (most of
+        // all at the accessibility sizes) renders slightly differently on the other host, and a
+        // baseline is recorded once.
+        if config.traits.userInterfaceIdiom != UIDevice.current.userInterfaceIdiom {
             return
         }
         let traits = UITraitCollection { traits in
