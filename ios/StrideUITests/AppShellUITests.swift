@@ -12,10 +12,10 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     private func launch(onboardingComplete: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = Self.arguments(onboardingComplete: onboardingComplete)
-            // Empty data in the argument domain hides the navigation an earlier test saved
-            // (`NavigationStore`), so every test starts from a fresh shell.
-            + ["-\(Self.navigationKey)", "<data></data>"]
+        // Empty data in the argument domain hides the navigation an earlier test saved
+        // (`NavigationStore`), so every test starts from a fresh shell.
+        let freshNavigation = ["-\(Self.navigationKey)", "<data></data>"]
+        app.launchArguments = Self.arguments(onboardingComplete: onboardingComplete) + freshNavigation
         app.launch()
         return app
     }
