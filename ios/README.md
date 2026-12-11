@@ -50,9 +50,10 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | Command | What it does |
 |---|---|
 | `xcodegen generate` | Generate `Stride.xcodeproj` from `project.yml`. Run it after every pull and every `project.yml` change. |
-| `xcodebuild build -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO` | Build the app for the iPhone simulator. |
-| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO` | Unit tests (Swift Testing, `StrideTests`) and UI tests (XCUITest, `StrideUITests`) on an iPhone. |
-| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' CODE_SIGNING_ALLOWED=NO` | The same tests on an iPad. |
+| `xcodebuild build -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | Build the app for the iPhone simulator. |
+| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | Unit tests (Swift Testing, `StrideTests`) and UI tests (XCUITest, `StrideUITests`) on an iPhone. |
+| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)'` | The same tests on an iPad. |
+| Signing | Simulator builds sign ad hoc (`CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -`, no team). Don't pass `CODE_SIGNING_ALLOWED=NO`: the Keychain refuses an unsigned app (`-34018`) and the Keychain tests fail. |
 | `xcodebuild test ... -only-testing:StrideTests` | Only the unit tests (any destination above). |
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
 | `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |

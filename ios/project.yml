@@ -22,8 +22,12 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    # Simulator builds in CI are unsigned; signing arrives with TestFlight (IOS-003).
+    # Signing with a team arrives with TestFlight (IOS-003). Simulator builds
+    # sign ad hoc ("Sign to Run Locally", no team needed): the Keychain
+    # refuses an unsigned app (errSecMissingEntitlement, -34018), so the
+    # Keychain tests need it (IOS-025). Don't pass CODE_SIGNING_ALLOWED=NO.
     CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
     DEVELOPMENT_TEAM: ""
 
 targets:
