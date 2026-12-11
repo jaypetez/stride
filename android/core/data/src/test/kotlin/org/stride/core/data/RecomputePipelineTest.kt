@@ -32,8 +32,8 @@ import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildPmcSeries
 import org.stride.core.science.pmc.toDailyLoads
 import org.stride.core.science.route.Polyline
-import org.stride.core.shared.demo.DemoRoutes
 import org.stride.core.science.wellness.readiness
+import org.stride.core.shared.demo.DemoRoutes
 
 /** The pipeline stores exactly what core:science computes, over the demo dataset (MVP-012/020). */
 @OptIn(ExperimentalCoroutinesApi::class)
