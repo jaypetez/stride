@@ -477,7 +477,13 @@ function randomPlan(r: () => number): {
 }
 
 describe('guardrail property: every repaired Daniels plan passes validatePlan', () => {
-  it('300 random plans (half seeded with CTL/ATL): repairPlan output has no error-level violations', () => {
+  // Deterministic (seeded RNG) but CPU-bound: ~0.6 s alone, yet it hit Vitest's
+  // 5 s default under `pnpm coverage` on a loaded CI runner (5.07 s). A slow
+  // test is not a flaky one, so it gets an explicit budget, not a quarantine
+  // (docs/testing/flaky-tests.md, "Slow is not flaky").
+  it('300 random plans (half seeded with CTL/ATL): repairPlan output has no error-level violations', {
+    timeout: 30_000,
+  }, () => {
     const r = rng(595);
     for (let k = 0; k < 300; k++) {
       const { plan, recentRuns } = randomPlan(r);

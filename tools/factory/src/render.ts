@@ -21,6 +21,7 @@ export function factoryLabels(backlogs: WorkstreamBacklog[]): Record<string, [st
     'human-only': ['b60205', 'Needs a human: accounts, secrets, legal sign-off'],
     'status:in-progress': ['fbca04', 'Claimed by an agent or human'],
     'status:needs-human': ['d93f0b', 'Agent hit a stop condition — needs a human'],
+    flaky: ['e99695', 'A quarantined flaky test (docs/testing/flaky-tests.md)'],
     'priority:high': ['b60205', 'High priority'],
     'priority:medium': ['fbca04', 'Medium priority'],
     'priority:low': ['c2e0c6', 'Low priority'],

@@ -86,4 +86,4 @@ If the same command fails 2–3 times with the same error:
 2. It comments the error on the issue.
 3. It runs `pnpm factory release <n> --needs-human`.
 
-Never retry into bankruptcy.
+Never retry into bankruptcy. A test that fails intermittently is fixed or quarantined, never re-run into green: see [flaky-tests.md](../testing/flaky-tests.md).

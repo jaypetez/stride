@@ -77,6 +77,10 @@ describe('the real backlog', () => {
     for (const b of BACKLOG) expect(labels[`area:${b.workstream.area}`]).toBeDefined();
   });
 
+  it('owns the flaky label that quarantine issues carry (QA-008)', () => {
+    expect(factoryLabels(BACKLOG).flaky?.[1]).toMatch(/flaky-tests\.md/);
+  });
+
   it('declares a Workstream field only on the orchestrator', () => {
     expect(projectFieldSpecs(BACKLOG, true).map((f) => f.name)).toContain('Workstream');
     expect(projectFieldSpecs(BACKLOG, false).map((f) => f.name)).not.toContain('Workstream');
