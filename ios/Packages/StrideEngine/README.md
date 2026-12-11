@@ -102,14 +102,19 @@ the bridge tests, then builds and tests the app (which links the engine).
 
 ## Size and build time
 
-Measured on the `iOS` workflow (`macos-26`, Xcode 26.6, Kotlin 2.4.21), release
-framework, static:
+Measured on the `iOS` workflow ([run 48719846466](https://github.com/jaypetez/stride/actions/runs/48719846466):
+`macos-26`, Xcode 26.6, Kotlin 2.4.21), release framework, static:
 
 | | |
 |---|---|
-| `assembleStrideEngineXCFramework` (cold Kotlin/Native toolchain) | _filled from the first green run_ |
-| `StrideEngineKt.xcframework` | _filled from the first green run_ |
-| Bridge tests (`xcodebuild test`, cold simulator) | _filled from the first green run_ |
+| `assembleStrideEngineXCFramework` (fresh runner, Gradle cache read-only) | 259 s |
+| `StrideEngineKt.xcframework` | 38 MB on disk: 18 MB static library per slice (`ios-arm64`, `ios-arm64-simulator`); 10.8 MB zipped as the CI artifact |
+| Objective-C header | 7,410 lines (the facade plus every engine type it reaches) |
+| Bridge tests (`xcodebuild test`: package build, simulator boot, 11 tests) | 342 s, of which the tests themselves 23 s |
+| Call cost | 1,101 `paces(vdot:)` calls in 57 ms |
+
+The static library is linked into the app, which strips what it does not use; the
+spike's single-file framework was 4.6 MB, the whole engine is about four times larger.
 
 ## Privacy
 
