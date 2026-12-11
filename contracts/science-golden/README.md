@@ -81,6 +81,7 @@ facade's bridge tests (IOS-014) can replay the inputs.
 | `plan-text.json` | `sessionStepLines`, `sessionPaceText`, `sessionSummaryText`, `glyphText`, `stripBar`, `shortDayLabel`, `planHeaderPlate`, `describeIcsSession`, `planToIcs` (PLAN-046: the plan text the CLI and the iCalendar export share, including a whole VCALENDAR as exact bytes; ported to Kotlin in PLAN-067: `core:science` `plan/PlanText.kt` and `plan/Ics.kt`, byte for byte, and the Android plan screen shares the `.ics`) |
 | `checkpoints.json` | `planTrainingVdot`, `evaluateCheckpoint`, `checkpointFor`, `checkpointVdot`, `readinessFlags` (PLAN-032: VDOT checkpoints during a plan; ported to Kotlin in PLAN-061: `core:science` `plan/Checkpoints.kt`, read by `AdaptationGoldenTest`) |
 | `disruptions.json` | `gapBand`, `gapReturnDays`, `classifyIllness`, `detectGap`, `adaptForGap`, `adaptForIllness`, `applyReadinessToPlan` (PLAN-033: missed days, illness, breaks and low readiness defer or reduce, never add load; ported to Kotlin in PLAN-061: `core:science` `plan/Disruptions.kt`, with `classifyIllness` and the breathlessness STOP keywords in `coach/Safety.kt`; read by `AdaptationGoldenTest`) |
+| `route-simplify.json` | `simplifyRoute`, `cleanGpsFixes`, `routeFromPoints`, `encodePolyline` (MAP-001: GPS routes simplified to a bounded point count, bad fixes dropped; a loop, an out-and-back, a 2-point route and GPS spikes; ported to Kotlin in the same change: `core:science` `route/Polyline.kt`, read by `RouteSimplifyGoldenTest` on the JVM and the iOS simulator) |
 
 ## Format
 

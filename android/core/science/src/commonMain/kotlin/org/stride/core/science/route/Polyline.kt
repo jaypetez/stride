@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToLong
+import kotlin.math.sqrt
 import org.stride.core.science.util.jsRoundLong
 
 /**
@@ -124,6 +125,185 @@ object Polyline {
             xs = route.points.map { (offX + (it.lng - b.west) * kx * scale).toFloat() },
             ys = route.points.map { (offY + (b.north - it.lat) * scale).toFloat() }
         )
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // GPS route simplification (MAP-001): mirrors simplifyRoute / cleanGpsFixes / routeFromPoints
+    // in packages/core/src/science/polyline.ts, pinned by contracts/science-golden/route-simplify.json.
+    // -----------------------------------------------------------------------------------------
+
+    /** Mean Earth radius in metres (IUGG), for the local equirectangular projection. */
+    const val EARTH_RADIUS_M = 6_371_008.8
+
+    /** Default simplification tolerance in metres. */
+    const val ROUTE_TOLERANCE_M = 5.0
+
+    /** Default upper bound on the points a simplified route keeps. */
+    const val ROUTE_MAX_POINTS = 500
+
+    /** A jump between two GPS fixes faster than this (m/s) is a bad fix, not running. */
+    const val GPS_MAX_SPEED_MPS = 15.0
+
+    private const val DEG = PI / 180
+    private const val NULL_ISLAND_DEG = 1e-5
+
+    private class Fix(val p: LatLng, val t: Double?)
+
+    /**
+     * Drops obviously bad GPS fixes and snaps the rest to [PRECISION] decimals so an encoded route
+     * round-trips exactly. Bad: non-finite or out of range, null island, or (with [timesSec], parallel
+     * to [points]) a jump from the last kept fix faster than [GPS_MAX_SPEED_MPS]. A leading fix that is
+     * itself the spike (too fast to the next fix while the next two agree) is dropped too.
+     */
+    fun cleanGpsFixes(points: List<LatLng>, timesSec: List<Double?>? = null): List<LatLng> {
+        val fixes = ArrayList<Fix>(points.size)
+        points.forEachIndexed { i, p ->
+            if (!isUsableFix(p)) return@forEachIndexed
+            val t = timesSec?.getOrNull(i)?.takeIf { it.isFinite() }
+            fixes += Fix(LatLng(round(p.lat, PRECISION), round(p.lng, PRECISION)), t)
+        }
+        var start = 0
+        while (start + 2 < fixes.size && tooFast(fixes[start], fixes[start + 1]) && !tooFast(fixes[start + 1], fixes[start + 2])) {
+            start++
+        }
+        val kept = ArrayList<LatLng>()
+        var last: Fix? = null
+        for (i in start until fixes.size) {
+            val f = fixes[i]
+            if (last != null && tooFast(last, f)) continue
+            kept += f.p
+            last = f
+        }
+        return kept
+    }
+
+    /**
+     * Simplifies a GPS route for storage and drawing: [cleanGpsFixes], then Ramer–Douglas–Peucker on an
+     * equirectangular projection around the route's mean latitude with [toleranceM], tightened (the
+     * tolerance raised) until at most [maxPoints] remain. The first and last kept fixes always stay.
+     */
+    fun simplifyRoute(
+        points: List<LatLng>,
+        toleranceM: Double = ROUTE_TOLERANCE_M,
+        maxPoints: Int = ROUTE_MAX_POINTS,
+        timesSec: List<Double?>? = null
+    ): List<LatLng> {
+        val tol = maxOf(0.0, toleranceM)
+        val cap = maxOf(2, maxPoints)
+        val clean = cleanGpsFixes(points, timesSec)
+        val n = clean.size
+        if (n <= 2) return clean
+
+        var meanLat = 0.0
+        for (p in clean) meanLat += p.lat
+        meanLat /= n
+        val kx = cos(meanLat * DEG) * DEG * EARTH_RADIUS_M
+        val ky = DEG * EARTH_RADIUS_M
+        val xs = DoubleArray(n) { clean[it].lng * kx }
+        val ys = DoubleArray(n) { clean[it].lat * ky }
+
+        val sig = DoubleArray(n)
+        val order = IntArray(n) { n }
+        rdpSignificance(xs, ys, sig, order)
+        var keep = (0 until n).filter { sig[it] > tol }
+        if (keep.size > cap) {
+            keep = keep.sortedWith { i, j ->
+                when {
+                    sig[i] == sig[j] -> order[i].compareTo(order[j])
+                    sig[j] > sig[i] -> 1
+                    else -> -1
+                }
+            }.take(cap).sorted()
+        }
+        return keep.map { clean[it] }
+    }
+
+    /**
+     * The drawable, storable route of raw GPS fixes (FIT records, a Strava `latlng` stream):
+     * [simplifyRoute], or null when fewer than two points survive. Store it with [encode].
+     */
+    fun routeFromPoints(
+        points: List<LatLng>,
+        toleranceM: Double = ROUTE_TOLERANCE_M,
+        maxPoints: Int = ROUTE_MAX_POINTS,
+        timesSec: List<Double?>? = null
+    ): Route? {
+        val simplified = simplifyRoute(points, toleranceM, maxPoints, timesSec)
+        if (simplified.size < 2) return null
+        return Route(simplified, bounds(simplified)!!)
+    }
+
+    private fun isUsableFix(p: LatLng): Boolean {
+        if (!p.lat.isFinite() || !p.lng.isFinite()) return false
+        if (abs(p.lat) > 90 || abs(p.lng) > 180) return false
+        return !(abs(p.lat) < NULL_ISLAND_DEG && abs(p.lng) < NULL_ISLAND_DEG)
+    }
+
+    private fun fixDistanceM(a: LatLng, b: LatLng): Double {
+        val kx = cos((a.lat + b.lat) / 2 * DEG)
+        val dx = (b.lng - a.lng) * kx * DEG * EARTH_RADIUS_M
+        val dy = (b.lat - a.lat) * DEG * EARTH_RADIUS_M
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    private fun tooFast(a: Fix, b: Fix): Boolean {
+        val ta = a.t ?: return false
+        val tb = b.t ?: return false
+        val dt = tb - ta
+        val d = fixDistanceM(a.p, b.p)
+        return if (dt > 0) d / dt > GPS_MAX_SPEED_MPS else d > GPS_MAX_SPEED_MPS
+    }
+
+    /** RDP significance (the TS `rdpSignificance`): each point's pick distance capped by its parent's. */
+    private fun rdpSignificance(xs: DoubleArray, ys: DoubleArray, sig: DoubleArray, order: IntArray) {
+        val n = xs.size
+        sig[0] = Double.POSITIVE_INFINITY
+        sig[n - 1] = Double.POSITIVE_INFINITY
+        order[0] = 0
+        order[n - 1] = 1
+        var seq = 2
+        val stackA = ArrayList<Int>()
+        val stackB = ArrayList<Int>()
+        val stackCap = ArrayList<Double>()
+        stackA += 0
+        stackB += n - 1
+        stackCap += Double.POSITIVE_INFINITY
+        while (stackA.isNotEmpty()) {
+            val a = stackA.removeAt(stackA.lastIndex)
+            val b = stackB.removeAt(stackB.lastIndex)
+            val capD = stackCap.removeAt(stackCap.lastIndex)
+            if (b - a < 2) continue
+            val ax = xs[a]
+            val ay = ys[a]
+            val dx = xs[b] - ax
+            val dy = ys[b] - ay
+            val len2 = dx * dx + dy * dy
+            var best = -1
+            var bestD = -1.0
+            for (i in a + 1 until b) {
+                var px = xs[i] - ax
+                var py = ys[i] - ay
+                if (len2 > 0) {
+                    val t = min(1.0, maxOf(0.0, (px * dx + py * dy) / len2))
+                    px -= t * dx
+                    py -= t * dy
+                }
+                val d = sqrt(px * px + py * py)
+                if (d > bestD) {
+                    bestD = d
+                    best = i
+                }
+            }
+            val s = min(bestD, capD)
+            sig[best] = s
+            order[best] = seq++
+            stackA += best
+            stackB += b
+            stackCap += s
+            stackA += a
+            stackB += best
+            stackCap += s
+        }
     }
 
     private fun encodeValue(delta: Long, out: StringBuilder) {

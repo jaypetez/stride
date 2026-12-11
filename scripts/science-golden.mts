@@ -256,6 +256,14 @@ import {
   resampleProfile,
 } from '../packages/core/src/science/pacing.ts';
 import {
+  cleanGpsFixes,
+  encodePolyline,
+  type LatLng,
+  routeFromPoints,
+  type SimplifyRouteOptions,
+  simplifyRoute,
+} from '../packages/core/src/science/polyline.ts';
+import {
   assessGoal,
   goalDistanceM,
   type PredictionRace,
@@ -7369,6 +7377,179 @@ function replanFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// route-simplify.json (MAP-001)
+// ---------------------------------------------------------------------------
+
+/** Degrees per metre of latitude (mean Earth radius 6,371,008.8 m). */
+const DEG_PER_M = 180 / (Math.PI * 6_371_008.8);
+const r7 = (x: number) => Number(x.toFixed(7));
+
+/** A seeded 1 Hz run: ~3 m steps with a drifting heading, at 7 decimals. */
+function gpsWalk(seed: number, n: number, start: LatLng, turn = 0.6): LatLng[] {
+  const rnd = mulberry32(seed);
+  const pts: LatLng[] = [];
+  let [lat, lng] = start;
+  let heading = rnd() * 2 * Math.PI;
+  for (let i = 0; i < n; i++) {
+    pts.push([r7(lat), r7(lng)]);
+    heading += (rnd() - 0.5) * turn;
+    const step = 2 + rnd() * 2;
+    lat += step * Math.cos(heading) * DEG_PER_M;
+    lng += (step * Math.sin(heading) * DEG_PER_M) / Math.cos((lat * Math.PI) / 180);
+  }
+  return pts;
+}
+
+/** A closed, wobbly ~2.5 km loop sampled at n fixes (first == last). */
+function gpsLoop(seed: number, n: number, center: LatLng): LatLng[] {
+  const rnd = mulberry32(seed);
+  const pts: LatLng[] = [];
+  const kx = Math.cos((center[0] * Math.PI) / 180);
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1)) * 2 * Math.PI;
+    const rM = 400 + 60 * Math.sin(3 * t) + (i === 0 || i === n - 1 ? 0 : (rnd() - 0.5) * 4);
+    pts.push([
+      r7(center[0] + rM * Math.sin(t) * DEG_PER_M),
+      r7(center[1] + (rM * Math.cos(t) * DEG_PER_M) / kx),
+    ]);
+  }
+  return pts;
+}
+
+function routeSimplifyFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const simplify = (name: string, points: LatLng[], options?: SimplifyRouteOptions) =>
+    run(cases, name, 'simplifyRoute', { points, options }, (i) =>
+      simplifyRoute(i.points, i.options),
+    );
+
+  const loop = gpsLoop(11, 360, [-1.2345, 36.8355]);
+  const out = gpsWalk(21, 150, [51.5007, -0.1246], 0.15);
+  const outAndBack: LatLng[] = [
+    ...out,
+    ...out
+      .slice(0, -1)
+      .reverse()
+      .map(([lat, lng], i): LatLng => [r7(lat + 0.00004 + (i % 5) * 1e-6), r7(lng)]),
+  ];
+  const walk = gpsWalk(31, 900, [47.6062, -122.3321]);
+  const line: LatLng[] = Array.from({ length: 40 }, (_, i) => [r7(40 + i * 0.00003), -3.7]);
+  const spiky = gpsWalk(41, 120, [35.6762, 139.6503], 0.3);
+  spiky[30] = [r7(spiky[30][0] + 0.01), spiky[30][1]]; // ~1.1 km in 1 s
+  spiky[31] = [r7(spiky[31][0] + 0.01), spiky[31][1]];
+  spiky[80] = [spiky[80][0], r7(spiky[80][1] - 0.02)];
+  const spikyTimes = spiky.map((_, i) => i);
+  const leadSpike: LatLng[] = [[r7(spiky[1][0] + 0.05), spiky[1][1]], ...spiky.slice(1, 40)];
+  const junk: LatLng[] = [
+    [0, 0],
+    [-33.8688, 151.2093],
+    [-33.86883, 151.20934],
+    [95, 10],
+    [-33.86886, 200],
+    [0.000001, -0.000004],
+    [-33.86889, 151.20941],
+    [-33.86892, 151.20945],
+  ];
+
+  simplify('loop, 360 fixes, defaults (first == last kept)', loop);
+  simplify('loop, maxPoints 20 (tolerance raised)', loop, { maxPoints: 20 });
+  simplify('loop, tolerance 1 m', loop, { toleranceM: 1 });
+  simplify('out-and-back, 299 fixes, defaults', outAndBack);
+  simplify('out-and-back, tolerance 2 m, maxPoints 30', outAndBack, {
+    toleranceM: 2,
+    maxPoints: 30,
+  });
+  simplify('2-point route', [
+    [10.123456, 20.654321],
+    [10.12401, 20.6549],
+  ]);
+  simplify('single fix', [[10.1, 20.2]]);
+  simplify('empty', []);
+  simplify('straight line -> its ends', line);
+  simplify('random walk, 900 fixes, defaults', walk);
+  simplify('random walk, maxPoints 50', walk, { maxPoints: 50 });
+  simplify('random walk, tolerance 20 m', walk, { toleranceM: 20 });
+  simplify('random walk, maxPoints 2', walk, { maxPoints: 2 });
+  simplify('GPS spikes with times (3 fixes dropped)', spiky, { timesSec: spikyTimes });
+  simplify('GPS spikes without times (kept)', spiky);
+  simplify('leading spike with times', leadSpike, {
+    timesSec: leadSpike.map((_, i) => i),
+    toleranceM: 2,
+  });
+  simplify('null island and out-of-range fixes', junk);
+
+  for (const [name, points, times] of [
+    ['spikes, 1 Hz times', spiky.slice(25, 40), spikyTimes.slice(25, 40)],
+    ['leading spike', leadSpike.slice(0, 8), [0, 1, 2, 3, 4, 5, 6, 7]],
+    ['junk fixes, no times', junk, undefined],
+    [
+      'null and repeated times: a repeated time allows <= 15 m, a null time skips the check',
+      [
+        [47.6, -122.3],
+        [47.60005, -122.3],
+        [47.6005, -122.3],
+        [47.601, -122.3],
+        [47.7, -122.3],
+      ],
+      [0, 0, 0, null, 10],
+    ],
+    [
+      'long gap at running speed',
+      [
+        [47.6, -122.3],
+        [47.601, -122.3],
+        [47.611, -122.3],
+      ],
+      [0, 60, 61],
+    ],
+  ] as Array<[string, LatLng[], (number | null)[] | undefined]>) {
+    run(cases, name, 'cleanGpsFixes', { points, timesSec: times }, (i) =>
+      cleanGpsFixes(i.points, i.timesSec),
+    );
+  }
+
+  run(
+    cases,
+    'loop route, maxPoints 60',
+    'routeFromPoints',
+    { points: loop, options: { maxPoints: 60 } },
+    (i) => routeFromPoints(i.points, i.options),
+  );
+  run(cases, 'one usable fix -> null', 'routeFromPoints', { points: junk.slice(0, 2) }, (i) =>
+    routeFromPoints(i.points),
+  );
+  for (const [name, points, options] of [
+    ['loop', loop, { maxPoints: 60 }],
+    ['out-and-back', outAndBack, { maxPoints: 40 }],
+    ['random walk', walk, { maxPoints: 80 }],
+  ] as Array<[string, LatLng[], SimplifyRouteOptions]>) {
+    const simplified = simplifyRoute(points, options);
+    run(cases, `encoded simplified ${name}`, 'encodePolyline', { points: simplified }, (i) =>
+      encodePolyline(i.points),
+    );
+  }
+
+  return {
+    file: 'route-simplify.json',
+    description:
+      'GPS route simplification to a bounded point count, bad-fix filtering and the storable route of raw fixes (MAP-001).',
+    functions: {
+      simplifyRoute: 'packages/core/src/science/polyline.ts',
+      cleanGpsFixes: 'packages/core/src/science/polyline.ts',
+      routeFromPoints: 'packages/core/src/science/polyline.ts',
+      encodePolyline: 'packages/core/src/science/polyline.ts',
+    },
+    notes: [
+      'Points are [lat, lng] in decimal degrees. options (all optional): toleranceM (default 5, floored at 0), maxPoints (default 500, floor, at least 2), timesSec (elapsed seconds parallel to points; null = unknown).',
+      'cleanGpsFixes: drop a fix that is non-finite, |lat| > 90, |lng| > 180 or null island (|lat| < 1e-5 and |lng| < 1e-5); round the rest to 5 decimals (JS Math.round(x * 1e5) / 1e5). tooFast(a, b): both times known and (dt = tb - ta) > 0 ? d / dt > 15 : d > 15, d = local equirectangular metres (kx = cos(mean of the two lats), R = 6371008.8). While start + 2 < n and tooFast(start, start+1) and not tooFast(start+1, start+2): start++. Then keep each fix from start that is not tooFast from the last kept fix.',
+      'simplifyRoute: cleaned fixes; <= 2 are returned as is. Project x = lng * cos(mean lat) * R * pi/180, y = lat * R * pi/180. RDP significance with an explicit stack (pop [a, b, cap]; the point of max distance to the SEGMENT a-b (to point a when a == b), first index on ties, gets sig = min(d, cap) and the next pick number; push [best, b, sig] then [a, best, sig]); the ends have sig Infinity and pick numbers 0, 1. Keep every index with sig > toleranceM; when more than maxPoints, keep the maxPoints with the highest sig (ties: lower pick number first), in index order.',
+      'routeFromPoints: simplifyRoute, then null when < 2 points, else { points, bounds, start, finish } as routeFromPolyline.',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -7408,6 +7589,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     checkpointsFile(),
     disruptionsFile(),
     replanFile(),
+    routeSimplifyFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

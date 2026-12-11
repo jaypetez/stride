@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanGpsFixes,
   decodePolyline,
   demoRoutePolyline,
+  EARTH_RADIUS_M,
   encodePolyline,
   type LatLng,
   projectRoute,
   routeBounds,
+  routeFromPoints,
   routeFromPolyline,
+  simplifyRoute,
 } from '../src/science/polyline';
 
 // Google's documented example (polylinealgorithm reference page).
@@ -155,5 +159,184 @@ describe('demoRoutePolyline', () => {
     }
     expect(km).toBeGreaterThan(7);
     expect(km).toBeLessThan(13);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// MAP-001: simplifyRoute / routeFromPoints
+// ---------------------------------------------------------------------------
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A seeded 1 Hz random-walk run: ~3 m steps with a drifting heading. */
+function randomWalk(seed: number, n: number, start: LatLng = [47.6, -122.3]): LatLng[] {
+  const rnd = mulberry32(seed);
+  const pts: LatLng[] = [];
+  let [lat, lng] = start;
+  let heading = rnd() * 2 * Math.PI;
+  for (let i = 0; i < n; i++) {
+    pts.push([lat, lng]);
+    heading += (rnd() - 0.5) * 0.6;
+    const step = 2 + rnd() * 2;
+    lat += ((step * Math.cos(heading)) / EARTH_RADIUS_M) * (180 / Math.PI);
+    lng +=
+      ((step * Math.sin(heading)) / (EARTH_RADIUS_M * Math.cos((lat * Math.PI) / 180))) *
+      (180 / Math.PI);
+  }
+  return pts;
+}
+
+/** Max distance (m) of every cleaned fix from the simplified line, in the same projection. */
+function maxDeviationM(clean: LatLng[], simplified: LatLng[]): number {
+  const meanLat = clean.reduce((a, p) => a + p[0], 0) / clean.length;
+  const k = (Math.PI / 180) * EARTH_RADIUS_M;
+  const kx = Math.cos((meanLat * Math.PI) / 180) * k;
+  const xy = (p: LatLng): [number, number] => [p[1] * kx, p[0] * k];
+  let worst = 0;
+  let j = 0; // index into clean of simplified[s]
+  for (let s = 0; s + 1 < simplified.length; s++) {
+    let end = j + 1;
+    const next = simplified[s + 1];
+    while (clean[end][0] !== next[0] || clean[end][1] !== next[1]) end++;
+    const [ax, ay] = xy(clean[j]);
+    const [bx, by] = xy(clean[end]);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    for (let i = j + 1; i < end; i++) {
+      const [x, y] = xy(clean[i]);
+      let px = x - ax;
+      let py = y - ay;
+      if (len2 > 0) {
+        const t = Math.min(1, Math.max(0, (px * dx + py * dy) / len2));
+        px -= t * dx;
+        py -= t * dy;
+      }
+      worst = Math.max(worst, Math.hypot(px, py));
+    }
+    j = end;
+  }
+  return worst;
+}
+
+describe('simplifyRoute', () => {
+  it('keeps both ends, never exceeds maxPoints and stays within tolerance (seeded walks)', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const n = 200 + Math.floor(mulberry32(seed * 7)() * 3800);
+      const pts = randomWalk(seed, n);
+      const clean = cleanGpsFixes(pts);
+      for (const [toleranceM, maxPoints] of [
+        [2, 5000],
+        [5, 500],
+        [10, 50],
+        [5, 2],
+      ] as const) {
+        const out = simplifyRoute(pts, { toleranceM, maxPoints });
+        expect(out.length).toBeLessThanOrEqual(maxPoints);
+        expect(out.length).toBeGreaterThanOrEqual(2);
+        expect(out[0]).toEqual(clean[0]);
+        expect(out[out.length - 1]).toEqual(clean[clean.length - 1]);
+        // Uncapped results are plain RDP: every fix within toleranceM of the line.
+        if (out.length < maxPoints) {
+          expect(maxDeviationM(clean, out)).toBeLessThanOrEqual(toleranceM + 1e-9);
+        }
+        // Precision 5: encode -> decode round-trips exactly.
+        expect(decodePolyline(encodePolyline(out))).toEqual(out);
+      }
+    }
+  });
+
+  it('bounds an hour of 1 Hz fixes to the default 500 points', () => {
+    const pts = randomWalk(42, 3600);
+    const out = simplifyRoute(pts);
+    expect(out.length).toBeLessThanOrEqual(500);
+    expect(out.length).toBeGreaterThan(2);
+  });
+
+  it('drops a straight line to its ends and keeps a 2-point route as is', () => {
+    const line: LatLng[] = Array.from({ length: 50 }, (_, i) => [10 + i * 0.0001, 20]);
+    expect(simplifyRoute(line)).toEqual([line[0], [10.0049, 20]]);
+    expect(
+      simplifyRoute([
+        [1, 2],
+        [1.001, 2.001],
+      ]),
+    ).toEqual([
+      [1, 2],
+      [1.001, 2.001],
+    ]);
+    expect(simplifyRoute([])).toEqual([]);
+  });
+
+  it('drops null island, out-of-range and spike fixes', () => {
+    const pts: LatLng[] = [
+      [0, 0],
+      [47.6, -122.3],
+      [47.60003, -122.3],
+      [91, 0],
+      [47.7, -122.3], // ~11 km in 1 s
+      [47.60006, -122.3],
+      [Number.NaN, 1],
+      [47.60009, -122.3],
+    ];
+    const times = [0, 0, 1, 2, 3, 4, 5, 6];
+    expect(cleanGpsFixes(pts, times)).toEqual([
+      [47.6, -122.3],
+      [47.60003, -122.3],
+      [47.60006, -122.3],
+      [47.60009, -122.3],
+    ]);
+    // Without times the spike can't be judged and stays.
+    expect(cleanGpsFixes(pts)).toHaveLength(5);
+  });
+
+  it('drops a spike at the very first fix', () => {
+    const pts: LatLng[] = [
+      [48, -122.3],
+      [47.6, -122.3],
+      [47.60003, -122.3],
+      [47.60006, -122.3],
+    ];
+    expect(cleanGpsFixes(pts, [0, 1, 2, 3])).toEqual(pts.slice(1));
+  });
+
+  it('accepts a long signal gap at running speed', () => {
+    const pts: LatLng[] = [
+      [47.6, -122.3],
+      [47.601, -122.3], // ~111 m in 60 s
+    ];
+    expect(cleanGpsFixes(pts, [0, 60])).toEqual(pts);
+  });
+});
+
+describe('routeFromPoints', () => {
+  it('is null with fewer than two usable fixes', () => {
+    expect(routeFromPoints([])).toBeNull();
+    expect(
+      routeFromPoints([
+        [0, 0],
+        [47.6, -122.3],
+      ]),
+    ).toBeNull();
+  });
+
+  it('builds a bounded, storable route', () => {
+    const pts = randomWalk(7, 1800);
+    const route = routeFromPoints(pts, { maxPoints: 100 });
+    if (!route) throw new Error('expected a route');
+    expect(route.points.length).toBeLessThanOrEqual(100);
+    expect(route.start).toEqual(route.points[0]);
+    expect(route.finish).toEqual(route.points[route.points.length - 1]);
+    expect(route.bounds).toEqual(routeBounds(route.points));
+    expect(routeFromPolyline(encodePolyline(route.points))?.points).toEqual(route.points);
   });
 });
