@@ -27,11 +27,11 @@ struct RouteTests {
 
     static let allRoutes: [Route] = oneOfEach + [.coach(activityId: 7), .methods(anchor: "vdot")]
 
-    private static func json(_ value: some Encodable) throws -> String {
+    private static func json(_ value: some Encodable) throws -> String? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(value)
-        return String(decoding: data, as: UTF8.self)
+        return String(bytes: data, encoding: .utf8)
     }
 
     @Test("Every route survives an encode and decode", arguments: RouteTests.allRoutes)
@@ -78,7 +78,7 @@ struct RouteTests {
         let runs = #""runs":[{"activityDetail":{"activityId":9}},{"races":{}}]"#
         let expected = #"{"paths":{"# + plan + "," + runs + #"},"selected":"plan"}"#
         #expect(NavigationState.decoded(from: data) == state)
-        #expect(String(decoding: data, as: UTF8.self) == expected)
+        #expect(String(bytes: data, encoding: .utf8) == expected)
     }
 
     @Test("Missing or unreadable saved state gives nil, so the window opens on Today")
