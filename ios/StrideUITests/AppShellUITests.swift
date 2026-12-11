@@ -12,9 +12,19 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     private func launch(onboardingComplete: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-onboardingComplete", onboardingComplete ? "YES" : "NO"]
+        app.launchArguments = Self.arguments(onboardingComplete: onboardingComplete)
+            // Empty data in the argument domain hides the navigation an earlier test saved
+            // (`NavigationStore`), so every test starts from a fresh shell.
+            + ["-\(Self.navigationKey)", "<data></data>"]
         app.launch()
         return app
+    }
+
+    /// `NavigationStore.key`; the UI test target cannot import the app.
+    private static let navigationKey = "navigation"
+
+    private static func arguments(onboardingComplete: Bool) -> [String] {
+        ["-onboardingComplete", onboardingComplete ? "YES" : "NO"]
     }
 
     @MainActor
@@ -91,6 +101,8 @@ final class AppShellUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackgroundSuspended, timeout: Self.timeout)
         app.terminate()
+        // Relaunch without the empty-navigation argument, so the app reads what it saved.
+        app.launchArguments = Self.arguments(onboardingComplete: true)
         app.launch()
         XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
     }
