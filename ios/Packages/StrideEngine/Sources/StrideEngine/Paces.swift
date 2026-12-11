@@ -56,13 +56,13 @@ public struct DanielsPaces: Codable, Sendable, Equatable {
 }
 
 extension PaceSet {
-    init(_ k: StrideEngineKt.PaceSet) {
+    init(_ k: StrideEngineKt.SciencePaceSet) {
         self.init(secPerKm: k.secPerKm, secPerMile: k.secPerMile, secPer400: k.secPer400)
     }
 }
 
 extension DanielsPaces {
-    init(_ k: StrideEngineKt.DanielsPaces) {
+    init(_ k: StrideEngineKt.ScienceDanielsPaces) {
         let t = k.splits.threshold
         let i = k.splits.interval
         let r = k.splits.repetition

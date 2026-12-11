@@ -32,7 +32,7 @@ public struct PlanDay: Encodable, Sendable {
     public let date: String?
     public let sessions: [PlanSession]
 
-    let ref: KotlinRef<StrideEngineKt.PlanDay>
+    let ref: KotlinRef<StrideEngineKt.SciencePlanDay>
 
     private enum CodingKeys: String, CodingKey {
         case day, date, sessions
@@ -56,7 +56,7 @@ public struct PlanWeek: Encodable, Sendable {
     public let targetDistanceKm: Double?
     public let days: [PlanDay]
 
-    let ref: KotlinRef<StrideEngineKt.PlanWeek>
+    let ref: KotlinRef<StrideEngineKt.SciencePlanWeek>
 
     private enum CodingKeys: String, CodingKey {
         case weekNumber, phase, danielsPhase, focus, targetTss, targetDistanceKm, days
@@ -86,7 +86,7 @@ public struct TrainingPlan: Encodable, Sendable {
     public let replannedFrom: String?
     public let replanReason: String?
 
-    let ref: KotlinRef<StrideEngineKt.TrainingPlan>
+    let ref: KotlinRef<StrideEngineKt.ScienceTrainingPlan>
 
     private enum CodingKeys: String, CodingKey {
         case id, createdAt, goal, startDate, endDate, summary, weeks, kind, methodology, revision, replannedFrom
@@ -132,7 +132,7 @@ public struct PlanProgress: Encodable, Sendable {
     public let entries: [PlanProgressEntry]
     public let overrides: [PlanProgressOverride]
 
-    let ref: KotlinRef<StrideEngineKt.PlanProgress>
+    let ref: KotlinRef<StrideEngineKt.SciencePlanProgress>
 
     private enum CodingKeys: String, CodingKey {
         case planId, updatedAt, entries, overrides
@@ -301,7 +301,7 @@ public struct MatchRequest: Codable, Sendable, Equatable {
 // MARK: - Mapping from the Kotlin objects
 
 extension PlanSession {
-    init(_ k: StrideEngineKt.WorkoutSuggestion) {
+    init(_ k: StrideEngineKt.ScienceWorkoutSuggestion) {
         self.init(
             type: Bridge.wire(k.type), label: k.label.map { Bridge.wire($0) }, title: k.title,
             description: Bridge.kotlin.sessionDescription(session: k), date: k.date,
@@ -313,7 +313,7 @@ extension PlanSession {
 }
 
 extension PlanDay {
-    init(_ k: StrideEngineKt.PlanDay) {
+    init(_ k: StrideEngineKt.SciencePlanDay) {
         ref = KotlinRef(k)
         day = Int(k.day)
         date = k.date
@@ -322,7 +322,7 @@ extension PlanDay {
 }
 
 extension PlanWeek {
-    init(_ k: StrideEngineKt.PlanWeek) {
+    init(_ k: StrideEngineKt.SciencePlanWeek) {
         ref = KotlinRef(k)
         weekNumber = Int(k.weekNumber)
         phase = Bridge.wire(k.phase)
@@ -335,7 +335,7 @@ extension PlanWeek {
 }
 
 extension RaceGoal {
-    init(_ k: StrideEngineKt.RaceGoal) {
+    init(_ k: StrideEngineKt.ScienceRaceGoal) {
         self.init(
             distance: RaceDistance(rawValue: Bridge.wire(k.distance)) ?? .custom,
             customDistanceM: k.customDistanceM.double, name: k.name, date: k.date, goalTimeSec: k.goalTimeSec.double,
@@ -349,7 +349,7 @@ extension RaceGoal {
 }
 
 extension TrainingPlan {
-    init(_ k: StrideEngineKt.TrainingPlan) {
+    init(_ k: StrideEngineKt.ScienceTrainingPlan) {
         ref = KotlinRef(k)
         id = k.id
         createdAt = k.createdAt
@@ -367,7 +367,7 @@ extension TrainingPlan {
 }
 
 extension PlanProgress {
-    init(_ k: StrideEngineKt.PlanProgress) {
+    init(_ k: StrideEngineKt.SciencePlanProgress) {
         ref = KotlinRef(k)
         planId = k.planId
         updatedAt = k.updatedAt
@@ -388,7 +388,7 @@ extension PlanProgress {
 }
 
 extension GuardrailViolation {
-    init(_ k: StrideEngineKt.GuardrailViolation) {
+    init(_ k: StrideEngineKt.ScienceGuardrailViolation) {
         self.init(
             rule: k.rule, message: k.message, severity: k.severity, weekNumber: k.weekNumber.int,
             evidence: k.evidence.map { Bridge.wire($0) })
@@ -396,13 +396,13 @@ extension GuardrailViolation {
 }
 
 extension PlanValidation {
-    init(_ k: StrideEngineKt.PlanValidation) {
+    init(_ k: StrideEngineKt.SciencePlanValidation) {
         self.init(valid: k.valid, violations: k.violations.map(GuardrailViolation.init), repaired: k.repaired)
     }
 }
 
 extension PlanInputs {
-    init(_ k: StrideEngineKt.DanielsPlanInputs) {
+    init(_ k: StrideEngineKt.ScienceDanielsPlanInputs) {
         self.init(
             vdot: k.vdot, vdotSource: Bridge.wire(k.vdotSource), recentWeeklyKm: k.recentWeeklyKm,
             measuredWeeklyKm: k.measuredWeeklyKm, recentRunCount: k.recentRuns.count)

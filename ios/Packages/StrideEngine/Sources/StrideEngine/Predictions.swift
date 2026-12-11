@@ -73,7 +73,7 @@ public struct RacePredictions: Encodable, Sendable, Equatable {
     public let volume: PredictionVolume?
     public let riegelExponent: IndividualExponent?
 
-    let ref: KotlinRef<StrideEngineKt.RacePredictions>
+    let ref: KotlinRef<StrideEngineKt.ScienceRacePredictions>
 
     private enum CodingKeys: String, CodingKey {
         case estimate, asOfDate, source, predictions, reason, notes, volume, riegelExponent
@@ -116,7 +116,7 @@ public struct GoalAssessment: Codable, Sendable, Equatable {
 }
 
 extension RacePredictions {
-    init(_ k: StrideEngineKt.RacePredictions) {
+    init(_ k: StrideEngineKt.ScienceRacePredictions) {
         ref = KotlinRef(k)
         estimate = k.estimate
         asOfDate = k.asOfDate
@@ -148,7 +148,7 @@ extension RacePredictions {
 }
 
 extension GoalAssessment {
-    init(_ k: StrideEngineKt.GoalAssessment) {
+    init(_ k: StrideEngineKt.ScienceGoalAssessment) {
         self.init(
             estimate: k.estimate, rating: k.rating, reason: k.reason, goalDistanceM: k.goalDistanceM.double,
             goalTimeSec: k.goalTimeSec.double, predictedTimeSec: k.predictedTimeSec.double,
