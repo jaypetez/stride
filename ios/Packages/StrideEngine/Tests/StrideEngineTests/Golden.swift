@@ -45,7 +45,8 @@ enum Golden {
 
     static func cases(_ file: String) throws -> [GoldenCase] {
         let data = try Data(contentsOf: directory.appendingPathComponent(file))
-        let root = try #require(try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any])
+        let root = try #require(
+            try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any])
         let cases = try #require(root["cases"] as? [[String: Any]])
         return try cases.map { c in
             GoldenCase(
@@ -122,7 +123,9 @@ enum Golden {
         let cases = all.filter { only?.contains($0.fn) ?? true }
         #expect(!cases.isEmpty, "\(file) has no cases", sourceLocation: sourceLocation)
         let unknown = Set(cases.map(\.fn)).subtracting(handlers.keys)
-        #expect(unknown.isEmpty, "\(file) has functions without a handler: \(unknown.sorted())", sourceLocation: sourceLocation)
+        #expect(
+            unknown.isEmpty, "\(file) has functions without a handler: \(unknown.sorted())",
+            sourceLocation: sourceLocation)
         let unused = Set(handlers.keys).subtracting(cases.map(\.fn))
         #expect(unused.isEmpty, "handlers without cases in \(file): \(unused.sorted())", sourceLocation: sourceLocation)
         var failures: [String] = []
@@ -138,7 +141,8 @@ enum Golden {
             }
         }
         #expect(
-            failures.isEmpty, "\(failures.count)/\(cases.count) golden cases failed:\n\(failures.joined(separator: "\n"))",
+            failures.isEmpty,
+            "\(failures.count)/\(cases.count) golden cases failed:\n\(failures.joined(separator: "\n"))",
             sourceLocation: sourceLocation)
         print("[bridge] \(file): \(cases.count - failures.count)/\(cases.count) cases match")
         return cases.count

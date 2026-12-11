@@ -100,7 +100,8 @@ extension StrideEngine {
                 let a = d.activity
                 return DemoActivity(
                     activity: RecordedActivity(
-                        id: a.id, name: a.name, sport: a.sport.name, startEpochSec: a.startEpochSec, timeZone: a.timeZone,
+                        id: a.id, name: a.name, sport: a.sport.name, startEpochSec: a.startEpochSec,
+                        timeZone: a.timeZone,
                         durationSec: a.durationSec, movingTimeSec: a.movingTimeSec.double, distanceM: a.distanceM,
                         elevationGainM: a.elevationGainM.double, avgHr: a.avgHr.double, maxHr: a.maxHr.double,
                         avgSpeedMps: a.avgSpeedMps.double, maxSpeedMps: a.maxSpeedMps.double,

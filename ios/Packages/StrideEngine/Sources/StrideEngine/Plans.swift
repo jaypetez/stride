@@ -423,20 +423,27 @@ extension StrideEngine {
     }
 
     /// Matches the plan's sessions to activities (`matchPlan`). Feed the result back as `prior` next time.
-    public func matchPlan(_ plan: TrainingPlan, request: MatchRequest, prior: PlanProgress? = nil) throws -> PlanProgress {
+    public func matchPlan(_ plan: TrainingPlan, request: MatchRequest, prior: PlanProgress? = nil) throws
+        -> PlanProgress
+    {
         let json = try Bridge.json(request)
         return PlanProgress(
-            try Bridge.call { try Bridge.kotlin.matchPlan(plan: plan.ref.value, requestJson: json, prior: prior?.ref.value) })
+            try Bridge.call {
+                try Bridge.kotlin.matchPlan(plan: plan.ref.value, requestJson: json, prior: prior?.ref.value)
+            })
     }
 
     /// Session counts and adherence as of `asOf` (`summarizeProgress`).
-    public func progressSummary(_ plan: TrainingPlan, progress: PlanProgress?, asOf: String) throws -> PlanProgressSummary {
+    public func progressSummary(_ plan: TrainingPlan, progress: PlanProgress?, asOf: String) throws
+        -> PlanProgressSummary
+    {
         let k = try Bridge.call {
             try Bridge.kotlin.summarizeProgress(plan: plan.ref.value, progress: progress?.ref.value, asOf: asOf)
         }
         return PlanProgressSummary(
             planId: k.planId, asOf: k.asOf, total: Int(k.total), completed: Int(k.completed), partial: Int(k.partial),
-            missed: Int(k.missed), skipped: Int(k.skipped), pending: Int(k.pending), adherencePct: k.adherencePct.double)
+            missed: Int(k.missed), skipped: Int(k.skipped), pending: Int(k.pending), adherencePct: k.adherencePct.double
+        )
     }
 
     /// Rebuilds the rest of the plan from today, keeping the past (`replan`). Throws a ``ReplanError`` when the plan
@@ -466,14 +473,19 @@ extension StrideEngine {
     }
 
     /// `progress` with the regenerated days' entries and overrides dropped (`replanProgress`).
-    public func replanProgress(plan: TrainingPlan, progress: PlanProgress?, regenerated: [String]) throws -> PlanProgress? {
+    public func replanProgress(plan: TrainingPlan, progress: PlanProgress?, regenerated: [String]) throws
+        -> PlanProgress?
+    {
         try Bridge.call {
-            try Bridge.kotlin.replanProgress(plan: plan.ref.value, progress: progress?.ref.value, regenerated: regenerated)
+            try Bridge.kotlin.replanProgress(
+                plan: plan.ref.value, progress: progress?.ref.value, regenerated: regenerated)
         }.map(PlanProgress.init)
     }
 
     /// The date of `day` in `week` of `plan` (`planDayDate`).
     public func planDayDate(plan: TrainingPlan, week: PlanWeek, day: PlanDay) throws -> String {
-        try Bridge.call { try Bridge.kotlin.planDayDate(plan: plan.ref.value, week: week.ref.value, day: day.ref.value) }
+        try Bridge.call {
+            try Bridge.kotlin.planDayDate(plan: plan.ref.value, week: week.ref.value, day: day.ref.value)
+        }
     }
 }

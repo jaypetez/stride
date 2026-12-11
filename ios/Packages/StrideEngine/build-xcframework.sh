@@ -5,7 +5,7 @@
 #   ios/Packages/StrideEngine/build-xcframework.sh
 #
 # Runs `assembleStrideEngineXCFramework` (android/core/shared: the release XCFramework, slices ios-arm64 and
-# ios-arm64-simulator), then prints the build time and the framework size; in GitHub Actions it also writes them
+# ios-arm64-simulator), adds the package's PrivacyInfo.xcprivacy to each framework, then prints the build time and the framework size; in GitHub Actions it also writes them
 # to the job summary. Run it again after any change under android/core/.
 set -euo pipefail
 
@@ -29,6 +29,11 @@ mkdir -p "$here/Frameworks"
 cp -R "$built" "$here/Frameworks/"
 
 xcf="$here/Frameworks/$name.xcframework"
+# Each framework carries the engine's privacy manifest, as Apple asks of SDK frameworks: Xcode copies the framework
+# into the app, and the privacy report (scripts/ios-privacy-report.mjs --app) wants a manifest in every framework.
+for fw in "$xcf"/*/"$name.framework"; do
+  cp "$here/Sources/StrideEngine/PrivacyInfo.xcprivacy" "$fw/PrivacyInfo.xcprivacy"
+done
 header=$(find "$xcf" -path "*ios-arm64/*" -name "$name.h" | head -1)
 {
   echo "### StrideEngineKt.xcframework"

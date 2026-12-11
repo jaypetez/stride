@@ -187,7 +187,9 @@ public struct DailyLoad: Codable, Sendable, Equatable {
     public var method: String
     public var activityIds: [String] = []
 
-    public init(date: String, tss: Double, durationSec: Double, distanceM: Double, method: String, activityIds: [String] = []) {
+    public init(
+        date: String, tss: Double, durationSec: Double, distanceM: Double, method: String, activityIds: [String] = []
+    ) {
         self.date = date
         self.tss = tss
         self.durationSec = durationSec

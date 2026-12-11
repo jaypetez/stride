@@ -53,7 +53,8 @@ import Testing
             id: "a1", name: "Easy", startDate: "\(date)T07:00:00Z", startDateLocal: "\(date)T07:00:00",
             distance: session.targetDistanceM ?? 8000, movingTime: session.targetDurationSec ?? 2700,
             elapsedTime: session.targetDurationSec ?? 2700)
-        let progress = try engine.matchPlan(built.plan, request: MatchRequest(activities: [run], asOf: "\(date)T20:00:00Z"))
+        let progress = try engine.matchPlan(
+            built.plan, request: MatchRequest(activities: [run], asOf: "\(date)T20:00:00Z"))
         let entry = try #require(progress.entries.first { $0.key == "\(date).0" })
         #expect(entry.activityId == "a1")
         #expect(entry.status == .completed)
@@ -68,7 +69,8 @@ import Testing
         let c = try #require(try Golden.cases("demo-season.json").first)
         let out = try #require(c.output as? [String: Any])
         let goldenActivities = try #require(out["activities"] as? [[String: Any]])
-        let season = try engine.demoSeason(today: try #require(c.string("today")), seed: Int64(try #require(c.double("seed"))))
+        let season = try engine.demoSeason(
+            today: try #require(c.string("today")), seed: Int64(try #require(c.double("seed"))))
         #expect(season.activities.count == goldenActivities.count)
         var failures: [String] = []
         for (a, g) in zip(season.activities, goldenActivities) {
@@ -93,11 +95,13 @@ import Testing
             "coach-facts.json",
             [
                 "checkReplyNumbers": { c in
-                    try Golden.tree(try engine.checkReplyNumbers(try #require(c.string("reply")), factsJson: c.json("facts")))
+                    try Golden.tree(
+                        try engine.checkReplyNumbers(try #require(c.string("reply")), factsJson: c.json("facts")))
                 },
                 "buildTrendFacts": { c in
                     try Golden.parse(
-                        try engine.coachTrendFacts(inputsJson: c.json("today"), vdot: c.double("vdot"), units: units(c)))
+                        try engine.coachTrendFacts(inputsJson: c.json("today"), vdot: c.double("vdot"), units: units(c))
+                    )
                 },
                 "buildPlanFacts": { c in
                     let legacy = (c.input["legacy"] as? NSNumber)?.boolValue ?? false

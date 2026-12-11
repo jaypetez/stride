@@ -13,13 +13,15 @@ import Testing
             [
                 "replan": { c in try scenario(c) },
                 "replanWeekStart": { c in
-                    try engine.replanWeekStart(plan: TrainingPlan(json: c.json("plan")), asOf: try #require(c.string("asOf")))
+                    try engine.replanWeekStart(
+                        plan: TrainingPlan(json: c.json("plan")), asOf: try #require(c.string("asOf")))
                 },
                 "replanEntryOptions": { c in
                     try Golden.tree(try engine.replanEntryOptions(pastWeeks: PlanWeek.list(json: c.json("pastWeeks"))))
                 },
                 "replanProgress": { c in
-                    let progress = c.input["progress"] is NSNull || c.input["progress"] == nil
+                    let progress =
+                        c.input["progress"] is NSNull || c.input["progress"] == nil
                         ? nil : try PlanProgress(json: c.json("progress"))
                     let regenerated = try c.decode([String].self, "regenerated")
                     let out = try engine.replanProgress(

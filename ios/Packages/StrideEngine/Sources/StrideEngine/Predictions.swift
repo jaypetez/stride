@@ -86,7 +86,8 @@ public struct RacePredictions: Encodable, Sendable, Equatable {
 
     public static func == (a: RacePredictions, b: RacePredictions) -> Bool {
         a.estimate == b.estimate && a.asOfDate == b.asOfDate && a.source == b.source && a.predictions == b.predictions
-            && a.reason == b.reason && a.notes == b.notes && a.volume == b.volume && a.riegelExponent == b.riegelExponent
+            && a.reason == b.reason && a.notes == b.notes && a.volume == b.volume
+            && a.riegelExponent == b.riegelExponent
     }
 }
 
@@ -123,7 +124,8 @@ extension RacePredictions {
         source = k.source.map { s in
             PredictionSource(
                 kind: s.kind, vdot: s.vdot, distanceM: s.distanceM, timeSec: s.timeSec, date: s.date,
-                ageDays: s.ageDays.int, activityId: s.activityId, name: s.name, decidedBy: s.decidedBy.map { Bridge.wire($0) },
+                ageDays: s.ageDays.int, activityId: s.activityId, name: s.name,
+                decidedBy: s.decidedBy.map { Bridge.wire($0) },
                 description: Bridge.kotlin.sourceDescription(source: s))
         }
         predictions = k.predictions.map { p in
@@ -132,10 +134,12 @@ extension RacePredictions {
                 riegelTimeSec: p.riegelTimeSec, spreadSec: p.spreadSec, confidence: p.confidence,
                 confidenceLevel: p.confidenceLevel,
                 range: p.range.map {
-                    PredictionRange(medianSec: $0.medianSec, lowSec: $0.lowSec, highSec: $0.highSec, coverage: $0.coverage)
+                    PredictionRange(
+                        medianSec: $0.medianSec, lowSec: $0.lowSec, highSec: $0.highSec, coverage: $0.coverage)
                 },
                 estimators: p.estimators?.map {
-                    PredictionEstimator(id: $0.id, timeSec: $0.timeSec, role: $0.role, relSd: $0.relSd.double, detail: $0.detail)
+                    PredictionEstimator(
+                        id: $0.id, timeSec: $0.timeSec, role: $0.role, relSd: $0.relSd.double, detail: $0.detail)
                 })
         }
         reason = k.reason
@@ -168,7 +172,9 @@ public struct PredictionInput: Codable, Sendable, Equatable {
     /// Nil: no daily-load series (no Vickers or Tanda estimate).
     public var dailyLoads: [DailyLoad]?
 
-    public init(profile: AthleteProfile, raceResults: [PredictionRace], asOfDate: String, dailyLoads: [DailyLoad]? = nil) {
+    public init(
+        profile: AthleteProfile, raceResults: [PredictionRace], asOfDate: String, dailyLoads: [DailyLoad]? = nil
+    ) {
         self.profile = profile
         self.raceResults = raceResults
         self.asOfDate = asOfDate
