@@ -77,7 +77,12 @@ import Testing
             var summary = g
             summary["laps"] = nil
             summary["streams"] = nil
+            summary["route"] = nil
             failures += Golden.diff(summary, try Golden.tree(a.activity), "activity \(a.activity.id)")
+            // MAP-004: the route golden is {seq, distanceM, polyline}; the facade carries the polyline.
+            let route = g["route"] as? [String: Any]
+            let polyline: Any = a.route ?? NSNull()
+            failures += Golden.diff(route?["polyline"] ?? NSNull(), polyline, "activity \(a.activity.id) route")
             let laps = try #require(g["laps"] as? [String: Any])
             failures += Golden.diff(laps["count"] ?? NSNull(), a.laps.count, "activity \(a.activity.id) laps")
             if let streams = g["streams"] as? [String: Any], let time = streams["timeSec"] as? [String: Any] {

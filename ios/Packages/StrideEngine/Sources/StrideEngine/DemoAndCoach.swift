@@ -69,11 +69,13 @@ public struct DailyWellness: Codable, Sendable, Equatable {
     public let source: String
 }
 
-/// One demo activity with its laps and streams.
+/// One demo activity with its laps and streams, and (MAP-004) its synthetic GPS route as an encoded polyline: set on
+/// every outdoor run, nil on rides and indoor runs.
 public struct DemoActivity: Codable, Sendable, Equatable {
     public let activity: RecordedActivity
     public let laps: [Lap]
     public let streams: ActivityStreams?
+    public let route: String?
 }
 
 /// The synthetic demo season both apps load in demo mode (MVP-020), pinned by demo-season.json.
@@ -119,7 +121,8 @@ extension StrideEngine {
                             activityId: s.activityId, timeSec: s.timeSec.doubles, heartRate: s.heartRate?.doubles,
                             speedMps: s.speedMps?.doubles, distanceM: s.distanceM?.doubles,
                             altitudeM: s.altitudeM?.doubles, cadenceSpm: s.cadenceSpm?.doubles)
-                    })
+                    },
+                    route: d.route)
             },
             wellness: k.wellness.map { w in
                 DailyWellness(
