@@ -30,6 +30,7 @@
     "check": "pnpm lint && pnpm guard:ios && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm build && pnpm verify",
     "verify": "node scripts/smoke.mjs",
     "guard:ios": "node scripts/ios-engine-guard.mjs",
+    "brand:ios": "node scripts/brand-ios.mjs",
     "check:android": "node scripts/check-android.mjs",
     "gradle": "node scripts/gradle.mjs",
     "android:apk": "node scripts/gradle.mjs :app:assembleDebug",

@@ -358,7 +358,7 @@ describe('assets/brand manifest and THIRD_PARTY_NOTICES.md', () => {
     expect(has('art/fluent-emoji/person_running_color_default.svg')).toBe(true);
   });
 
-  it('ships the logo, favicon set and adaptive launcher icon sources', () => {
+  it('ships the logo, favicon set, adaptive launcher and iOS app icon sources', () => {
     for (const rel of [
       'logo/stride-mark.svg',
       'logo/stride-wordmark.svg',
@@ -369,6 +369,9 @@ describe('assets/brand manifest and THIRD_PARTY_NOTICES.md', () => {
       'android/ic_launcher_foreground.svg',
       'android/ic_launcher_background.svg',
       'android/ic_launcher_monochrome.svg',
+      'ios/AppIcon.svg',
+      'ios/AppIcon-Dark.svg',
+      'ios/AppIcon-Tinted.svg',
     ]) {
       expect(onDisk, rel).toContain(rel);
     }
