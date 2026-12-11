@@ -20,6 +20,7 @@ export * from './polyline';
 export * from './predictions';
 export * from './race';
 export * from './readiness';
+export * from './route-track';
 export * from './seed';
 export * from './util';
 export * from './vdot';

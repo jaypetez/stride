@@ -107,6 +107,15 @@ struct DesignSystemTests {
         #expect(ZoneBadge.colorToken(forZoneIndex: ChartColors.zones.count) == ChartColors.axis)
     }
 
+    @Test("Route pace bands map the engine band ids to the pace-ladder zone colours (MAP-002)")
+    func routeBandColours() {
+        #expect(Set(ChartColors.routeBands.keys) == ["slow", "E", "M", "T", "I", "R"])
+        for (index, band) in ["E", "M", "T", "I", "R"].enumerated() {
+            #expect(ChartColors.routeBands[band] == ChartColors.zones[index], "\(band)")
+        }
+        #expect(!ChartColors.zones.contains(ChartColors.routeBandSlow))
+    }
+
     @Test("Inter and Barlow Condensed are registered")
     func fontsAreRegistered() {
         for name in FontNames.all {

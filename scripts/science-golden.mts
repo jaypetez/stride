@@ -281,6 +281,13 @@ import {
   toRaceResult,
 } from '../packages/core/src/science/race.ts';
 import {
+  cleanRouteTrack,
+  type RouteTrack,
+  routePaceBandLimits,
+  routePaceSegments,
+  routeSplitMarkers,
+} from '../packages/core/src/science/route-track.ts';
+import {
   trainingBreaks,
   vdotHistory,
   vdotHistoryWeeks,
@@ -7567,6 +7574,229 @@ function routeSimplifyFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// route-splits.json (MAP-002)
+// ---------------------------------------------------------------------------
+
+/** Haversine metres (R = 6371008.8), for the fixtures' distance streams. */
+function fixtureDistanceM(a: LatLng, b: LatLng): number {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLng = (b[1] - a[1]) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_008.8 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * A track over `points` like a FIT/Strava stream: distance in metres and
+ * elapsed seconds (both 1 decimal) at `pace(distanceM)` s/km.
+ */
+function fixtureTrack(points: LatLng[], pace: (distanceM: number) => number): RouteTrack {
+  const distanceM = [0];
+  const timeSec = [0];
+  let d = 0;
+  let t = 0;
+  for (let i = 1; i < points.length; i++) {
+    const dd = fixtureDistanceM(points[i - 1], points[i]);
+    t += (dd * pace(d)) / 1000;
+    d += dd;
+    distanceM.push(r1(d));
+    timeSec.push(r1(t));
+  }
+  return { points, distanceM, timeSec };
+}
+
+/** The track with a stop after point `at`: `fixes` fixes `dtSec` apart, creeping `creepM` each. */
+function fixturePause(
+  tr: RouteTrack,
+  at: number,
+  fixes: number,
+  dtSec: number,
+  creepM = 0,
+): RouteTrack {
+  const points = tr.points.slice(0, at + 1) as LatLng[];
+  const distanceM = tr.distanceM.slice(0, at + 1);
+  const timeSec = tr.timeSec.slice(0, at + 1);
+  for (let k = 1; k <= fixes; k++) {
+    const [lat, lng] = tr.points[at];
+    points.push([r7(lat + (k % 2) * creepM * DEG_PER_M), lng]);
+    distanceM.push(r1(tr.distanceM[at] + k * creepM));
+    timeSec.push(r1(tr.timeSec[at] + k * dtSec));
+  }
+  for (let i = at + 1; i < tr.points.length; i++) {
+    points.push(tr.points[i]);
+    distanceM.push(r1(tr.distanceM[i] + fixes * creepM));
+    timeSec.push(r1(tr.timeSec[i] + fixes * dtSec));
+  }
+  return { points, distanceM, timeSec };
+}
+
+/** Seeded ~16 m-spaced fixes (a simplified run's spacing). */
+function gpsSpread(seed: number, n: number, start: LatLng): LatLng[] {
+  const rnd = mulberry32(seed);
+  const pts: LatLng[] = [];
+  let [lat, lng] = start;
+  let heading = 0.3;
+  for (let i = 0; i < n; i++) {
+    pts.push([r7(lat), r7(lng)]);
+    heading += (rnd() - 0.5) * 0.25;
+    const step = 14 + rnd() * 4;
+    lat += step * Math.cos(heading) * DEG_PER_M;
+    lng += (step * Math.sin(heading) * DEG_PER_M) / Math.cos((lat * Math.PI) / 180);
+  }
+  return pts;
+}
+
+/** A track as JSON: a NaN coordinate is recorded as null (Kotlin reads it back as NaN). */
+interface TrackJson {
+  points: (number | null)[][];
+  distanceM: number[];
+  timeSec: number[];
+}
+const trackJson = (tr: RouteTrack): TrackJson => ({
+  points: tr.points.map((p) => p.map((v) => (Number.isFinite(v) ? v : null))),
+  distanceM: [...tr.distanceM],
+  timeSec: [...tr.timeSec],
+});
+const trackFromJson = (tr: TrackJson): RouteTrack => ({
+  points: tr.points.map((p) => p.map((v) => (v === null ? Number.NaN : v)) as LatLng),
+  distanceM: tr.distanceM,
+  timeSec: tr.timeSec,
+});
+
+function routeSplitsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  /** Whole s/km per pace, as the pace ladder shows them. */
+  const ladder = (vdot: number) => {
+    const p = danielsPaces(vdot);
+    return {
+      E: Math.round(p.easy.fast.secPerKm),
+      Eslow: Math.round(p.easy.slow.secPerKm),
+      M: Math.round(p.marathon.secPerKm),
+      T: Math.round(p.threshold.secPerKm),
+      I: Math.round(p.interval.secPerKm),
+    };
+  };
+  const z50 = ladder(50);
+  const z38 = ladder(38);
+
+  const loop = gpsLoop(52, 240, [-1.2345, 36.8355]); // ~2.6 km
+  const spread = gpsSpread(54, 300, [40.4168, -3.7038]); // ~4.8 km
+  const noise = mulberry32(55);
+  const steadyEasy = fixtureTrack(spread, () => z50.E);
+  const intervals = fixtureTrack(spread, (d) =>
+    d >= 1000 && d < 3000 ? (Math.floor((d - 1000) / 500) % 2 === 0 ? z50.I : z50.E + 20) : z50.E,
+  );
+  const progression = fixtureTrack(spread, (d) => (d < 1600 ? z38.E : d < 3200 ? z38.M : z38.T));
+  const noisy = fixtureTrack(spread, () => z50.T * (1 + (noise() - 0.5) * 0.06));
+  const tempoPaused = fixturePause(
+    fixturePause(
+      fixtureTrack(loop, (d) => (d < 800 ? z50.E : z50.T)),
+      120,
+      8,
+      5,
+      0.4,
+    ),
+    20,
+    20,
+    3,
+  );
+  const shuffle = fixtureTrack(spread, () => z50.Eslow + 90);
+  const exactKm: RouteTrack = {
+    points: [
+      [0.5, 0.5],
+      [0.5045, 0.5],
+      [0.509, 0.5],
+    ],
+    distanceM: [0, 500, 1000],
+    timeSec: [0, 140, 260],
+  };
+  const dirty: RouteTrack = {
+    points: [
+      [10, 10],
+      [Number.NaN, 10],
+      [10.0045, 10],
+      [10.009, 10],
+      [10.0135, 10],
+      [10.018, 10],
+    ],
+    distanceM: [0, 100, 500, 450, 1500, 2000],
+    timeSec: [0, 30, 150, 200, 450, 600],
+  };
+  const still: RouteTrack = {
+    points: [
+      [1, 1],
+      [1, 1],
+      [1, 1],
+    ],
+    distanceM: [0, 0, 0],
+    timeSec: [0, 10, 20],
+  };
+
+  for (const [name, tr, unit] of [
+    ['steady easy, km', steadyEasy, 'km'],
+    ['steady easy, mi', steadyEasy, 'mi'],
+    ['intervals, km (uneven splits)', intervals, 'km'],
+    ['paused tempo loop, km (pause time counts)', tempoPaused, 'km'],
+    ['finish exactly on 1 km', exactKm, 'km'],
+    ['under a mile', exactKm, 'mi'],
+    ['dirty: NaN fix and distance running backwards', dirty, 'km'],
+    ['one point', { points: [[1, 1]], distanceM: [0], timeSec: [0] }, 'km'],
+  ] as Array<[string, RouteTrack, 'km' | 'mi']>) {
+    run(cases, name, 'routeSplitMarkers', { track: trackJson(tr), unit }, (i) =>
+      routeSplitMarkers(trackFromJson(i.track), i.unit),
+    );
+  }
+
+  for (const vdot of [20, 30, 38, 50, 66, 85]) {
+    run(cases, `vdot ${vdot}`, 'routePaceBandLimits', { vdot }, (i) =>
+      routePaceBandLimits(danielsPaces(i.vdot)),
+    );
+  }
+
+  for (const [name, tr, vdot] of [
+    ['steady easy at VDOT 50: one E band', steadyEasy, 50],
+    ['intervals 2 x 500 m I with 500 m easy at VDOT 50', intervals, 50],
+    ['progression E -> M -> T at VDOT 38', progression, 38],
+    ['T pace with +-3% noise at VDOT 50', noisy, 50],
+    ['paused tempo loop (stop and standing jitter) at VDOT 50', tempoPaused, 50],
+    ['shuffle slower than easy at VDOT 50', shuffle, 50],
+    ['same shuffle at VDOT 30', shuffle, 30],
+    ['short run under the window', exactKm, 50],
+    ['dirty track', dirty, 50],
+    ['no movement', still, 50],
+  ] as Array<[string, RouteTrack, number]>) {
+    run(cases, name, 'routePaceSegments', { track: trackJson(tr), vdot }, (i) =>
+      routePaceSegments(trackFromJson(i.track), danielsPaces(i.vdot)),
+    );
+  }
+
+  run(cases, 'dirty track', 'cleanRouteTrack', { track: trackJson(dirty) }, (i) =>
+    cleanRouteTrack(trackFromJson(i.track)),
+  );
+
+  return {
+    file: 'route-splits.json',
+    description:
+      'Whole-km / whole-mile split markers on a GPS route and the route cut into Daniels pace bands (MAP-002).',
+    functions: {
+      routeSplitMarkers: 'packages/core/src/science/route-track.ts',
+      routePaceBandLimits: 'packages/core/src/science/route-track.ts',
+      routePaceSegments: 'packages/core/src/science/route-track.ts',
+      cleanRouteTrack: 'packages/core/src/science/route-track.ts',
+    },
+    notes: [
+      'track: { points: [lat, lng][], distanceM: number[], timeSec: number[] }, parallel; a null coordinate stands for NaN. Pace bands take danielsPaces(vdot).',
+      'cleanRouteTrack: the first min(lengths) entries; drop a point with a non-finite lat, lng, distance or time; distance and time become running maxima.',
+      'routeSplitMarkers: unit km = 1000 m, mi = 1609.344 m; < 2 points -> []. For n = 1.. while n * unit <= last distance: j = first index with distance >= x; j == 0 -> point 0 and its time; else lerp lat, lng and time by f = (x - d[j-1]) / (d[j] - d[j-1]). label String(n); distanceM toFixed 1, position toFixed 6, elapsedSec and splitSec (minus the previous marker, or minus the time at distance 0) toFixed 1.',
+      'routePaceBandLimits: Math.round s/km of easy.slow, easy.fast, M, T, I, R; edges [Eslow, (Efast + M) / 2, (M + T) / 2, (T + I) / 2, (I + R) / 2], each min-ed with the previous; band k has slow edge edges[k-1] (null for slow) and fast edge edges[k] (null for R). A pace is in the first band whose fast edge is null or < the pace.',
+      'routePaceSegments: stretch s (points s, s+1) moves when dt > 0 and dd / dt >= 1 m/s; raw pace dt / dd * 1000. md / mt = cumulative moving distance / time. width = min(200, total moving distance); lo = min(max(centre - width / 2, 0), total - width), centre = (md[s] + md[s+1]) / 2, hi = lo + width. Pace = distance-weighted median of the moving stretches overlapping [lo, hi] (overlap min(hi, md[j+1]) - max(lo, md[j]) > 0; sort by pace, ties by index; the first whose cumulative weight >= half the total), toFixed 1, then banded. A non-moving stretch takes the band before it (the first moving band at the start). Runs of one band become segments that share their boundary point; distanceM (track distance) and movingSec toFixed 1; secPerKm = movingSec / moving distance * 1000 toFixed 1, null when 0. No moving distance -> [].',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -7607,6 +7837,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     disruptionsFile(),
     replanFile(),
     routeSimplifyFile(),
+    routeSplitsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

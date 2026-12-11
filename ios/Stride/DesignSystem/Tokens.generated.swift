@@ -42,7 +42,7 @@ enum BrandColors {
     static let all: [ColorToken] = [background, surface, surfaceRaised, border, text, textMuted, accent, accentText, onAccent, accent2, accent2Text, onAccent2, warn, warnText, onWarn, danger, dangerText, onDanger, focus]
 }
 
-/// The chart colours (tokens.json `chart`): series, PMC lines, the five pace zones, form bands, grid and axis.
+/// The chart colours (tokens.json `chart`): series, PMC lines, the five pace zones, form bands, route pace bands, grid and axis.
 enum ChartColors {
     static let series1 = ColorToken(assetName: "chartSeries1", light: 0x0891B2, dark: 0x22D3EE)
     static let series2 = ColorToken(assetName: "chartSeries2", light: 0x4D7C0F, dark: 0xA3E635)
@@ -62,10 +62,18 @@ enum ChartColors {
     static let formBandOptimal = ColorToken(assetName: "chartFormBandOptimal", light: 0x4D7C0F, dark: 0xA3E635)
     static let formBandNeutral = ColorToken(assetName: "chartFormBandNeutral", light: 0x64748B, dark: 0x94A3B8)
     static let formBandOverreaching = ColorToken(assetName: "chartFormBandOverreaching", light: 0xDC2626, dark: 0xF87171)
+    static let routeBandSlow = ColorToken(assetName: "chartRouteBandSlow", light: 0x334155, dark: 0x64748B)
+    static let routeBandE = ColorToken(assetName: "chartRouteBandE", light: 0x64748B, dark: 0x94A3B8)
+    static let routeBandM = ColorToken(assetName: "chartRouteBandM", light: 0x0891B2, dark: 0x22D3EE)
+    static let routeBandT = ColorToken(assetName: "chartRouteBandT", light: 0x4D7C0F, dark: 0xA3E635)
+    static let routeBandI = ColorToken(assetName: "chartRouteBandI", light: 0xB45309, dark: 0xF59E0B)
+    static let routeBandR = ColorToken(assetName: "chartRouteBandR", light: 0xDC2626, dark: 0xF87171)
     static let grid = ColorToken(assetName: "chartGrid", light: 0xE6EDF7, dark: 0x26324A)
     static let axis = ColorToken(assetName: "chartAxis", light: 0x475569, dark: 0x94A3B8)
     static let zones: [ColorToken] = [zone1, zone2, zone3, zone4, zone5]
-    static let all: [ColorToken] = [series1, series2, series3, series4, series5, series6, fitness, fatigue, form, zone1, zone2, zone3, zone4, zone5, formBandFresh, formBandOptimal, formBandNeutral, formBandOverreaching, grid, axis]
+    /// Route pace band colours by the engine band id (`RoutePaceBand.id`: slow, E, M, T, I, R), MAP-002.
+    static let routeBands: [String: ColorToken] = ["slow": routeBandSlow, "E": routeBandE, "M": routeBandM, "T": routeBandT, "I": routeBandI, "R": routeBandR]
+    static let all: [ColorToken] = [series1, series2, series3, series4, series5, series6, fitness, fatigue, form, zone1, zone2, zone3, zone4, zone5, formBandFresh, formBandOptimal, formBandNeutral, formBandOverreaching, routeBandSlow, routeBandE, routeBandM, routeBandT, routeBandI, routeBandR, grid, axis]
 }
 
 /// WCAG pairs: tokens.json `a11y` (4.5:1 body text, 3:1 large text and icons), every chart

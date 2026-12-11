@@ -237,6 +237,11 @@ function chartColors(tokens) {
     const cap = `${key[0].toUpperCase()}${key.slice(1)}`;
     add(`chartFormBand${cap}`, `formBand${cap}`, light.formBands[key], dark.formBands[key]);
   }
+  // Route pace bands (MAP-002), keyed by the engine band id: slow, E, M, T, I, R.
+  for (const key of Object.keys(light.routeBands)) {
+    const cap = `${key[0].toUpperCase()}${key.slice(1)}`;
+    add(`chartRouteBand${cap}`, `routeBand${cap}`, light.routeBands[key], dark.routeBands[key]);
+  }
   add('chartGrid', 'grid', light.grid, dark.grid);
   add('chartAxis', 'axis', light.axis, dark.axis);
   return rows;
@@ -288,7 +293,7 @@ function swiftTokens(tokens, fontNames) {
   L.push('}');
   L.push('');
   L.push(
-    '/// The chart colours (tokens.json `chart`): series, PMC lines, the five pace zones, form bands, grid and axis.',
+    '/// The chart colours (tokens.json `chart`): series, PMC lines, the five pace zones, form bands, route pace bands, grid and axis.',
   );
   L.push('enum ChartColors {');
   for (const [asset, name, l, d] of chart) L.push(`    static let ${name} = ${token(asset, l, d)}`);
@@ -296,6 +301,14 @@ function swiftTokens(tokens, fontNames) {
     `    static let zones: [ColorToken] = [${chart
       .filter(([a]) => a.startsWith('chartZone'))
       .map(([, n]) => n)
+      .join(', ')}]`,
+  );
+  L.push(
+    '    /// Route pace band colours by the engine band id (`RoutePaceBand.id`: slow, E, M, T, I, R), MAP-002.',
+  );
+  L.push(
+    `    static let routeBands: [String: ColorToken] = [${Object.keys(tokens.chart.light.routeBands)
+      .map((k) => `"${k}": routeBand${k[0].toUpperCase()}${k.slice(1)}`)
       .join(', ')}]`,
   );
   L.push(`    static let all: [ColorToken] = [${chart.map(([, n]) => n).join(', ')}]`);
