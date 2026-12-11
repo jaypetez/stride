@@ -82,6 +82,7 @@ function chartColours(theme: (typeof THEMES)[number]): [string, string][] {
     ...c.series.map((v: string, i: number) => [`series[${i}]`, v]),
     ...c.zones.map((v: string, i: number) => [`zones[${i}]`, v]),
     ...Object.entries(c.formBands).map(([k, v]) => [`formBands.${k}`, v as string]),
+    ...Object.entries(c.routeBands).map(([k, v]) => [`routeBands.${k}`, v as string]),
     ['fitness', c.fitness],
     ['fatigue', c.fatigue],
     ['form', c.form],
@@ -140,6 +141,18 @@ describe('tokens.json schema', () => {
     for (const [name, v] of chartColours(theme)) expect(v, name).toMatch(HEX);
     expect(c.grid).toMatch(HEX);
   });
+
+  it.each(THEMES)(
+    '%s route pace bands (MAP-002): slow, then E-R in the pace-ladder zone colours',
+    (theme) => {
+      const c = tokens.chart[theme];
+      // Order matters: slow to fast, the band ids core and the shared Kotlin engine return.
+      expect(Object.keys(c.routeBands)).toEqual(['slow', 'E', 'M', 'T', 'I', 'R']);
+      const { slow, ...zones } = c.routeBands;
+      expect(Object.values(zones), 'E-R reuse chart.zones').toEqual(c.zones);
+      expect(c.zones, 'slow is its own colour').not.toContain(slow);
+    },
+  );
 
   it('defines the type scale, font families, radii and spacing', () => {
     const t = tokens.typography;

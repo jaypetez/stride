@@ -100,7 +100,8 @@ class ContrastTest {
                 "fresh" to c.fresh,
                 "neutral" to c.neutral,
                 "productive" to c.productive,
-                "overreaching" to c.overreaching
+                "overreaching" to c.overreaching,
+                "routeSlow" to c.routeSlow
             )
             val pairs = buildMap {
                 for ((mark, color) in marks) {
@@ -150,6 +151,9 @@ class ContrastTest {
         assertEquals(Color(0xFF475569), LightStrideColors.axis, "light chart.axis")
         assertBands(DarkStrideColors, fresh = 0xFF22D3EE, optimal = 0xFFA3E635, neutral = 0xFF94A3B8, over = 0xFFF87171)
         assertBands(LightStrideColors, fresh = 0xFF0891B2, optimal = 0xFF4D7C0F, neutral = 0xFF64748B, over = 0xFFDC2626)
+        // chart.routeBands (MAP-002): slow, then E-R in the zone colours.
+        assertEquals(listOf(Color(0xFF64748B)) + darkChart, listOf("slow", "E", "M", "T", "I", "R").map(DarkStrideColors::routeBand))
+        assertEquals(listOf(Color(0xFF334155)) + lightChart, listOf("slow", "E", "M", "T", "I", "R").map(LightStrideColors::routeBand))
     }
 
     private fun assertBands(c: StrideColors, fresh: Long, optimal: Long, neutral: Long, over: Long) {

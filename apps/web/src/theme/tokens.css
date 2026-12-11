@@ -130,6 +130,12 @@
   --chart-band-optimal: #A3E635;
   --chart-band-neutral: #94A3B8;
   --chart-band-overreaching: #F87171;
+  --route-band-slow: #64748B;
+  --route-band-e: #94A3B8;
+  --route-band-m: #22D3EE;
+  --route-band-t: #A3E635;
+  --route-band-i: #F59E0B;
+  --route-band-r: #F87171;
 }
 
 :root[data-theme='light'] {
@@ -173,6 +179,12 @@
   --chart-band-optimal: #4D7C0F;
   --chart-band-neutral: #64748B;
   --chart-band-overreaching: #DC2626;
+  --route-band-slow: #334155;
+  --route-band-e: #64748B;
+  --route-band-m: #0891B2;
+  --route-band-t: #4D7C0F;
+  --route-band-i: #B45309;
+  --route-band-r: #DC2626;
 }
 
 /* No explicit choice yet (before the pre-paint script runs): follow the OS. */
@@ -218,5 +230,11 @@
     --chart-band-optimal: #4D7C0F;
     --chart-band-neutral: #64748B;
     --chart-band-overreaching: #DC2626;
+    --route-band-slow: #334155;
+    --route-band-e: #64748B;
+    --route-band-m: #0891B2;
+    --route-band-t: #4D7C0F;
+    --route-band-i: #B45309;
+    --route-band-r: #DC2626;
   }
 }

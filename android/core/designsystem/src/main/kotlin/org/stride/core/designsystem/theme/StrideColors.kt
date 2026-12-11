@@ -27,9 +27,25 @@ data class StrideColors(
     /** Chart gridlines (tokens.json chart.grid). Decorative, so no contrast floor. */
     val grid: Color,
     /** Chart axis lines, tick labels and the touch-marker guideline (tokens.json chart.axis). */
-    val axis: Color
+    val axis: Color,
+    /** Route stretches slower than easy (tokens.json chart.routeBands.slow, MAP-002). */
+    val routeSlow: Color
 ) {
     val zones: List<Color> get() = listOf(zone1, zone2, zone3, zone4, zone5)
+
+    /**
+     * The colour of a route pace band by its engine id (`RoutePaceBand.id` in core:science: slow, E, M, T, I, R),
+     * from tokens.json chart.routeBands: E-R are the pace-ladder zone colours. An unknown id draws in the axis colour.
+     */
+    fun routeBand(id: String): Color = when (id) {
+        "slow" -> routeSlow
+        "E" -> zone1
+        "M" -> zone2
+        "T" -> zone3
+        "I" -> zone4
+        "R" -> zone5
+        else -> axis
+    }
 }
 
 // Night track chart tokens (assets/brand/tokens.json chart.light / chart.dark). Every colour
@@ -51,7 +67,8 @@ internal val LightStrideColors = StrideColors(
     positive = Lime800,
     warning = Amber800,
     grid = Navy100,
-    axis = Navy500
+    axis = Navy500,
+    routeSlow = Navy600
 )
 
 internal val DarkStrideColors = StrideColors(
@@ -70,7 +87,8 @@ internal val DarkStrideColors = StrideColors(
     positive = Lime400,
     warning = Amber400,
     grid = Navy700,
-    axis = Navy300
+    axis = Navy300,
+    routeSlow = Navy400
 )
 
 val LocalStrideColors = staticCompositionLocalOf { LightStrideColors }

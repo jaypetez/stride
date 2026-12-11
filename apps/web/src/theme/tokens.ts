@@ -19,6 +19,8 @@ interface ChartTokens {
   form: Hex;
   zones: Hex[];
   formBands: Record<string, Hex>;
+  /** Route pace bands by core band id (`slow`, `E`..`R`), MAP-002. */
+  routeBands: Record<string, Hex>;
   grid: Hex;
   axis: Hex;
 }
@@ -45,6 +47,12 @@ export type ThemeName = 'dark' | 'light';
 /** `surfaceRaised` -> `surface-raised`. */
 export const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+/**
+ * The CSS colour of a route pace band (core `routePaceSegments` band id: `slow`, `E`, `M`, `T`, `I`
+ * or `R`), from tokens.json `chart.<theme>.routeBands` (MAP-002).
+ */
+export const routeBandVar = (band: string) => `var(--route-band-${band.toLowerCase()})`;
+
 const fontStack = (families: string[]) =>
   families.map((f) => (/\s/.test(f) ? `'${f}'` : f)).join(', ');
 
@@ -70,6 +78,10 @@ export function themeVars(tokens: BrandTokens, theme: ThemeName): [string, strin
   });
   for (const [band, c] of Object.entries(chart.formBands)) {
     vars.push([`--chart-band-${kebab(band)}`, c]);
+  }
+  // `--route-band-slow`, `--route-band-e` .. `--route-band-r`: see routeBandVar.
+  for (const [band, c] of Object.entries(chart.routeBands)) {
+    vars.push([`--route-band-${band.toLowerCase()}`, c]);
   }
   return vars;
 }

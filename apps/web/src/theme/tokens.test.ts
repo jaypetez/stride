@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { THEME_COLOR, THEME_STORAGE_KEY } from './theme';
-import { type BrandTokens, themeVars, tokensToCss } from './tokens';
+import { type BrandTokens, routeBandVar, themeVars, tokensToCss } from './tokens';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '../..');
@@ -29,6 +29,18 @@ describe('design tokens -> CSS (RACE-002)', () => {
     expect(css).toContain('--bg: #0B1220;');
     expect(css).toContain("--font-display: 'Barlow Condensed', Inter, system-ui, sans-serif;");
     expect(css).toContain('--numeric: tabular-nums;');
+  });
+
+  it('maps every route pace band id to its tokens.json colour (MAP-002)', () => {
+    for (const theme of ['dark', 'light'] as const) {
+      const vars = new Map(themeVars(tokens, theme));
+      for (const [band, hex] of Object.entries(tokens.chart[theme].routeBands)) {
+        const name = routeBandVar(band).slice(4, -1);
+        expect(vars.get(name), `${theme} ${band}`).toBe(hex);
+      }
+    }
+    expect(routeBandVar('slow')).toBe('var(--route-band-slow)');
+    expect(routeBandVar('T')).toBe('var(--route-band-t)');
   });
 
   it('never uses Strava orange as a brand colour', () => {
