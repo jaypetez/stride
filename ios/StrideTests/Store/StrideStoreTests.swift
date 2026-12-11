@@ -57,7 +57,8 @@ struct StrideStoreTests {
         let store = try StrideStore.inMemory()
         try store.write { db in
             for sample in StoreSamples.all {
-                #expect(try Self.roundTrips(sample, in: db), "\(type(of: sample))")
+                let unchanged = try Self.roundTrips(sample, in: db)
+                #expect(unchanged, "\(type(of: sample))")
             }
         }
     }
@@ -116,14 +117,18 @@ struct StrideStoreTests {
             }
             _ = try ActivityRecord.deleteOne(db, key: StoreSamples.activity.id)
         }
-        try store.read { db in
-            #expect(try LapRecord.fetchCount(db) == 0)
-            #expect(try StreamRecord.fetchCount(db) == 0)
-            #expect(try ActivityMetricsRecord.fetchCount(db) == 0)
-            #expect(try RaceResultRecord.fetchCount(db) == 0)
-            #expect(try BestEffortRecord.fetchCount(db) == 0)
-            #expect(try DailyWellnessRecord.fetchCount(db) == 1)
+        let counts = try store.read { db in
+            [
+                try LapRecord.fetchCount(db),
+                try StreamRecord.fetchCount(db),
+                try ActivityMetricsRecord.fetchCount(db),
+                try RaceResultRecord.fetchCount(db),
+                try BestEffortRecord.fetchCount(db),
+                try DailyWellnessRecord.fetchCount(db),
+            ]
         }
+        // Children of the activity are gone; the wellness day has no parent.
+        #expect(counts == [0, 0, 0, 0, 0, 1])
     }
 
     // MARK: - Files at rest
