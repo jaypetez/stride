@@ -50,3 +50,11 @@ playwright/.cache/
 # Claude Code agent worktrees / local scratch
 .claude/*
 !.claude/skills/
+
+# iOS: the Xcode project is generated from ios/project.yml (XcodeGen), never committed
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/build/
+ios/DerivedData/
+*.xcresult
+xcuserdata/

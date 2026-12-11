@@ -1,0 +1,102 @@
+name: iOS
+
+# Minimal iOS job for the scaffold (IOS-020): generate the Xcode project with
+# XcodeGen, lint, then build and run the unit and UI tests on an iPhone and an
+# iPad simulator. There is no Mac in development (ADR 0012), so this run is the
+# proof for every iOS claim. IOS-021 grows it (engine XCFramework, caches,
+# .xcresult uploads, snapshot recording) and decides whether it joins the gate.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+# Pinned toolchain (ADR 0012 §7). An upgrade is its own PR that changes these
+# values and ios/README.md together.
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  IPHONE_SIMULATOR: iPhone 17 Pro
+  IPAD_SIMULATOR: iPad Pro 13-inch (M5)
+  XCODEGEN_VERSION: "2.49.1"
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+  SWIFTLINT_VERSION: "0.65.1"
+  SWIFTLINT_SHA256: c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select the pinned Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+          xcrun simctl list devices available
+      - name: Install XcodeGen and SwiftLint (pinned, checksummed)
+        run: |
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl -fsSL -o "$tools/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          curl -fsSL -o "$tools/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip"
+          echo "$XCODEGEN_SHA256  $tools/xcodegen.zip" | shasum -a 256 -c -
+          echo "$SWIFTLINT_SHA256  $tools/swiftlint.zip" | shasum -a 256 -c -
+          unzip -q "$tools/xcodegen.zip" -d "$tools"
+          unzip -q "$tools/swiftlint.zip" -d "$tools/swiftlint"
+          echo "$tools/xcodegen/bin" >> "$GITHUB_PATH"
+          echo "$tools/swiftlint" >> "$GITHUB_PATH"
+      - name: Generate the Xcode project
+        run: |
+          xcodegen --version
+          xcodegen generate
+      - name: SwiftLint
+        run: |
+          swiftlint version
+          swiftlint lint --strict
+      - name: swift-format
+        run: |
+          xcrun swift-format --version
+          xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests
+      - name: Test on iPhone
+        run: |
+          xcodebuild test \
+            -project Stride.xcodeproj -scheme Stride \
+            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -resultBundlePath "$RUNNER_TEMP/iphone.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Test on iPad
+        run: |
+          xcodebuild test \
+            -project Stride.xcodeproj -scheme Stride \
+            -destination "platform=iOS Simulator,name=$IPAD_SIMULATOR" \
+            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-xcresult
+          path: ${{ runner.temp }}/*.xcresult
+          retention-days: 7
