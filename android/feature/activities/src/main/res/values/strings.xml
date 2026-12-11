@@ -78,6 +78,9 @@
     <string name="run_zone_description">zone %1$d %2$s</string>
     <string name="run_route">Route</string>
     <string name="run_route_subtitle">GPS track · drawn offline</string>
+    <string name="run_route_subtitle_map">GPS track · map by OpenFreeMap</string>
+    <!-- Required credit for the OpenStreetMap data under the map tiles (ODbL); not translated. -->
+    <string name="run_route_attribution" translatable="false">© OpenStreetMap contributors</string>
     <string name="run_route_description">Route map of this run, with start and finish marked</string>
     <string name="run_route_start">Start</string>
     <string name="run_route_finish">Finish</string>

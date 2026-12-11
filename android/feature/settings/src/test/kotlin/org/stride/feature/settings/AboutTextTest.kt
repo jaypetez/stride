@@ -105,6 +105,8 @@ class AboutTextTest {
         listOf(
             "Garmin FIT SDK", "FIT Protocol License", "Jetpack Compose", "Kotlin", "kotlinx", "Hilt", "Dagger",
             "OkHttp", "Tink", "Room", "WorkManager", "DataStore",
+            // MAP-011: the route map and the OpenStreetMap data under it.
+            "MapLibre Compose", "MapLibre Native", "OpenStreetMap contributors",
             // RACE-004: the bundled brand fonts, icons and art.
             "Inter", "Barlow Condensed", "SIL Open Font License", "Phosphor Icons", "Fluent Emoji"
         ).forEach { assertTrue(names.contains(it), "licences must list $it") }
