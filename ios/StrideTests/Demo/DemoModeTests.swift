@@ -362,9 +362,8 @@ enum DemoGolden {
     static func diff(
         _ golden: [String: Any], _ actual: [String: Any?], _ label: String, tolerance: Double = 0
     ) -> [String] {
-        actual.keys.sorted().compactMap { key in
+        actual.sorted { $0.key < $1.key }.compactMap { key, value in
             let expected = golden[key]
-            let value = actual[key] ?? nil
             return same(expected, value, tolerance: tolerance)
                 ? nil : "\(label).\(key): expected \(String(describing: expected)), got \(String(describing: value))"
         }
