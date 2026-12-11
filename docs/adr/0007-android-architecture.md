@@ -64,3 +64,6 @@ For the local-only MVP (ADR 0010) there is no backend, so the app **does**
 compute metrics. It uses a Kotlin `core:science` port that is parity-tested
 against golden outputs from `packages/core`. Everything else in this ADR
 applies unchanged.
+
+## Addendum (2026-12-10): iOS
+The iOS app is native SwiftUI on this engine: `core:model` and `core:science` become Kotlin Multiplatform and are shared with iOS, never ported to Swift. See [ADR 0012](0012-ios-app-architecture.md).
