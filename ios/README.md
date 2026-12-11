@@ -75,6 +75,33 @@ table (Android keeps the saved plan in a DataStore).
   plan progress are computed by the shared engine and stored unchanged; no
   SQL aggregates (ADR 0012).
 
+## Demo mode
+
+`Stride/Demo` is "Try the demo" (IOS-026, Android `DemoMode`): it fills the
+separate demo database (`stride-demo.sqlite`) with the synthetic season from the
+shared Kotlin generator (`StrideEngine.demoSeason`, IOS-013), so the whole app
+works with no Garmin key and iOS stores exactly the rows Android stores.
+Leaving demo mode deletes the demo file and reopens the real database
+untouched. At launch `restore()` reopens the demo database, and rebuilds it if
+it was filled on an earlier day. `DemoModeTests` checks the rows against
+`contracts/science-golden/demo-season.json` and hashes two pinned runs.
+
+The derived tables (metrics, daily load, best efforts, races) are filled by the
+recompute pipeline (IOS-032), and the synthetic routes wait for the route table
+(Room v5).
+
+**Launch arguments** (the iOS twin of `STRIDE_NOW`, for UI tests, snapshots and
+Maestro flows; `LaunchOptions`):
+
+| Argument | Effect |
+|---|---|
+| `-StrideNow 2026-12-10T12:00:00Z` | Pins the clock (ISO 8601, fractional seconds allowed). |
+| `-StrideTimeZone Europe/London` | The pinned clock's zone (IANA id or offset); UTC if omitted. |
+| `-StrideDemo` | Start in demo mode. |
+
+`DemoMode.start(with:)` applies them at launch (enter demo mode, or restore
+it). The app calls it once the first screens open the store.
+
 ## Commands
 
 Run them from `ios/` on a Mac with the pinned Xcode selected
@@ -174,7 +201,8 @@ project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp and the root view (a placeholder for now)
   Secrets/             SecretStore: the Keychain store and an in-memory double
-  Store/               the GRDB database: schema, records, files, demo/real holder
+  Store/               the GRDB database: schema, records, engine-to-row mappers, files, demo/real holder
+  Demo/                demo mode (the shared demo season) and the clock with its launch arguments
   DesignSystem/        Night track theme, components, Tokens.generated.swift
   Assets.xcassets/     generated colours, icons, app icon and launch screen
   Resources/Fonts/     generated copies of the brand fonts
@@ -182,7 +210,8 @@ Stride/                the app target
   PrivacyInfo.xcprivacy  the app's privacy manifest
 Packages/StrideEngine/ the engine facade package (IOS-014): see its README
 StrideTests/           unit tests (Swift Testing), hosted in the app
-  Store/               StrideStoreTests: Room schema parity, migrations, files
+  Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
+  Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest)
 .swiftlint.yml         SwiftLint rules
