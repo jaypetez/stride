@@ -111,9 +111,13 @@ struct DesignSystemTests {
     func routeBandColours() {
         #expect(Set(ChartColors.routeBands.keys) == ["slow", "E", "M", "T", "I", "R"])
         for (index, band) in ["E", "M", "T", "I", "R"].enumerated() {
-            #expect(ChartColors.routeBands[band] == ChartColors.zones[index], "\(band)")
+            // Same colour values as the pace-ladder zone; the asset names differ by design.
+            let token = ChartColors.routeBands[band]
+            #expect(token?.light == ChartColors.zones[index].light, "\(band) light")
+            #expect(token?.dark == ChartColors.zones[index].dark, "\(band) dark")
         }
-        #expect(!ChartColors.zones.contains(ChartColors.routeBandSlow))
+        let slow = ChartColors.routeBandSlow
+        #expect(!ChartColors.zones.contains { $0.light == slow.light && $0.dark == slow.dark })
     }
 
     @Test("Inter and Barlow Condensed are registered")
