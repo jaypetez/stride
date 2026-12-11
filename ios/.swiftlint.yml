@@ -1,0 +1,41 @@
+# SwiftLint for the iOS app (IOS-020). CI runs `swiftlint lint --strict`
+# from ios/, so any warning fails the build. Formatting is swift-format's job
+# (.swift-format); rules that would fight it are disabled here.
+included:
+  - Stride
+  - StrideTests
+  - StrideUITests
+excluded:
+  - Stride.xcodeproj
+  - build
+  - DerivedData
+
+disabled_rules:
+  # swift-format owns layout: it adds trailing commas to multi-line literals
+  # and wraps lines at 120 columns.
+  - trailing_comma
+  - opening_brace
+  - line_length
+
+opt_in_rules:
+  - closure_spacing
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - last_where
+  - modifier_order
+  - overridden_super_call
+  - private_over_fileprivate
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - vertical_whitespace_closing_braces
+  - yoda_condition
+
+reporter: xcode

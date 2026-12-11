@@ -36,6 +36,7 @@ run/verify → observe — locally with **no secrets and no network**.
 | `pnpm check:android` | **The Android gate:** `./android/gradlew -p android check` (unit + Robolectric tests, Lint, Detekt, ktlint, Kover). Skips with a notice if `android/` is absent. Needs JDK 21 + Android SDK. See [`android/README.md`](android/README.md). |
 | `pnpm android:apk` / `pnpm gradle <tasks>` | Debug APK (`android/app/build/outputs/apk/debug/app-debug.apk`) / any Gradle task, from the repo root. Both find the Android SDK (env, `android/local.properties`, or Android Studio's default folder) so no `ANDROID_HOME` setup is needed. |
 | `pnpm check:all` | `pnpm check && pnpm check:android`. |
+| iOS (`ios/`) | SwiftUI app for iPhone and iPad (ADR 0012). **No Mac locally:** every iOS build, lint and test runs in the `iOS` workflow (`.github/workflows/ios.yml`, pinned `macos-26` + Xcode) on PRs touching `ios/**`; link that run in the PR. `xcodegen generate` makes the git-ignored `Stride.xcodeproj` from `ios/project.yml`. Every command and the pinned Xcode: [`ios/README.md`](ios/README.md). |
 | Per package | `pnpm --filter @stride/<name> <script>` (e.g. `... @stride/core exec vitest run`). |
 
 Prefer `pnpm check` + `pnpm verify` as the two commands that gate a change.
@@ -84,6 +85,7 @@ packages/config   shared tsconfig
 apps/cli          commander CLI (@stride/cli)   apps/api  Hono HTTP API (@stride/api)
 apps/web          Vite + React dashboard        apps/mcp  MCP stdio server (@stride/mcp)
 android/          native Android app (standalone Gradle build, NOT in the pnpm workspace) — ADR 0007/0010
+ios/              SwiftUI iPhone & iPad app (XcodeGen project.yml, NOT in the pnpm workspace) — ADR 0012
 assets/brand/     "Night track" brand kit: tokens.json (single source for web + Android), logo, favicons,
                   launcher icon sources, vendored fonts/icons/art. Every file must be in manifest.json and
                   THIRD_PARTY_NOTICES.md (scripts/brand-tokens.test.ts enforces it, plus WCAG contrast)
@@ -93,6 +95,7 @@ scripts/smoke.mjs the pnpm verify harness
 ## Conventions & boundaries (non-negotiable)
 
 1. **Compute-in-code, reason-in-LLM.** Every number (load, CTL/ATL/TSB, zones, plans) is computed deterministically in `packages/core`. The LLM only writes prose. If you need a number, add a tested function to core — never ask the model for it.
+   - **No core logic in Swift (ADR 0012).** `ios/` is UI, platform I/O and presentation only: no training maths, formulas, engine constants or pace/distance number formatting. Those come from the shared Kotlin engine through the `StrideEngine` facade (IOS-014). A PR that adds maths to `ios/` is sent back to add an engine function (TypeScript first, then Kotlin, with a golden) and a facade entry.
 2. **Every plan feature ships with a guardrail test.** `packages/core/src/coach/guardrail.ts` enforces ramp / rest / no-back-to-back-hard / long-run caps; keep it green.
 3. **Strava compliance:** read-only scopes only, owner-only data, 7-day cache expiry, "View on Strava" / "Powered by Strava" attribution in any UI. See `GOAL.md` §4.
 4. **Add tests for runtime behavior**; run `pnpm check` (and `pnpm verify` for cross-surface changes) before committing.
