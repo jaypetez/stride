@@ -98,7 +98,7 @@ class JsNumberOracleTest {
         val edges = listOf(
             0.0, -0.0, Double.MIN_VALUE, -Double.MIN_VALUE, Double.MAX_VALUE, java.lang.Double.MIN_NORMAL,
             0.5, -0.5, 1.5, 2.5, -2.5, 0.49999999999999994, 1.005, 1e21, -1e21, Math.nextDown(1e21), 1e-7, 1e-6,
-            9.223372036854775807E18, 123456789.125, 4.35, 0.1, 0.2, 0.3,
+            9.223372036854775807E18, 123456789.125, 4.35, 0.1, 0.2, 0.3
         )
         for (x in edges) {
             for (d in 0..20) check(x, d)
