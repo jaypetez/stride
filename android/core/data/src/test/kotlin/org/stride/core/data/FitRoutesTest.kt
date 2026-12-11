@@ -68,20 +68,20 @@ class FitRoutesTest {
         val distance = assertNotNull(route.distanceM)
         points.forEachIndexed { k, p ->
             // Time is the record index here, so each point must sit on that record's own fix.
-            val i = route.timeSec[k].toInt()
+            val i = route.timeSec!![k].toInt()
             assertTrue(i !in gaps && i !in spikes, "point $k came from a dropped record $i")
             assertTrue(abs(p.lat - positions.latDeg[i]) <= 5e-6 && abs(p.lng - positions.lngDeg[i]) <= 5e-6, "point $k vs record $i")
             assertEquals(i * 3.0, distance[k])
         }
-        assertEquals(route.timeSec.sorted(), route.timeSec.toList(), "points stay in time order")
-        assertEquals(1.0, route.timeSec.first(), "the first fix after the leading gap")
-        assertEquals(1199.0, route.timeSec.last())
+        assertEquals(route.timeSec!!.sorted(), route.timeSec!!.toList(), "points stay in time order")
+        assertEquals(1.0, route.timeSec!!.first(), "the first fix after the leading gap")
+        assertEquals(1199.0, route.timeSec!!.last())
     }
 
     @Test
     fun noDistanceChannelStoresNoDistances() {
         val route = assertNotNull(FitRoutes.from(fit(300, withDistance = false)))
         assertNull(route.distanceM)
-        assertEquals(Polyline.decode(route.polyline).size, route.timeSec.size)
+        assertEquals(Polyline.decode(route.polyline).size, route.timeSec!!.size)
     }
 }

@@ -166,9 +166,15 @@ class DaoTest {
         assertEquals(3, db.routeDao().get(8)!!.pointCount)
         assertEquals(route, db.routeDao().get(8)!!.toModel())
 
-        val noDistance = route.copy(polyline = "_p~iF~ps|U_ulLnnqC", timeSec = doubleArrayOf(0.0, 60.0), distanceM = null)
+        val noDistance = route.copy(polyline = "_p~iF~ps|U_ulLnnqC", timeSec = doubleArrayOf(0.0, 60.0), distanceM = null, size = 2)
         db.routeDao().upsert(noDistance.toEntity())
         assertEquals(noDistance, db.routeDao().observe(8).first()!!.toModel())
+
+        // A route without timing (the demo season's synthetic routes, MAP-004) keeps its point count.
+        val lineOnly = ActivityRoute(activityId = 8, polyline = "_p~iF~ps|U_ulLnnqC", timeSec = null, distanceM = null, size = 2)
+        db.routeDao().upsert(lineOnly.toEntity())
+        assertEquals(2, db.routeDao().get(8)!!.pointCount)
+        assertEquals(lineOnly, db.routeDao().get(8)!!.toModel())
 
         db.openHelper.writableDatabase.execSQL("DELETE FROM activity WHERE id = 8")
         assertNull(db.routeDao().get(8))

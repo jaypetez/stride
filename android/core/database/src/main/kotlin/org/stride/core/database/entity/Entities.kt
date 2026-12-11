@@ -95,7 +95,8 @@ data class StreamEntity(
  *   (`Polyline.routeFromPoints`, at most 500 points).
  * - `point_count`: the number of points `polyline` decodes to.
  * - `time_sec`: per point, seconds since the activity's first record; packed little-endian float32,
- *   exactly like the [StreamEntity] channels ([StreamCodec]).
+ *   exactly like the [StreamEntity] channels ([StreamCodec]); NULL when the route has no timing (the
+ *   synthetic demo routes, MAP-004).
  * - `distance_m`: per point, the device's cumulative distance in metres; same packing, NaN where the
  *   record had none; NULL when the FIT file has no distance channel.
  */
@@ -114,7 +115,7 @@ data class RouteEntity(
     @PrimaryKey @ColumnInfo(name = "activity_id") val activityId: Long,
     val polyline: String,
     @ColumnInfo(name = "point_count") val pointCount: Int,
-    @ColumnInfo(name = "time_sec", typeAffinity = ColumnInfo.BLOB) val timeSec: ByteArray,
+    @ColumnInfo(name = "time_sec", typeAffinity = ColumnInfo.BLOB) val timeSec: ByteArray?,
     @ColumnInfo(name = "distance_m", typeAffinity = ColumnInfo.BLOB) val distanceM: ByteArray?
 ) {
     override fun equals(other: Any?): Boolean = other is RouteEntity &&

@@ -118,7 +118,7 @@ abstract class StrideDatabase : RoomDatabase() {
         /** The create statement from the exported 5.json, so a migrated schema matches a fresh install. */
         private val MIGRATION_4_5_SQL = listOf(
             "CREATE TABLE IF NOT EXISTS `activity_route` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, " +
-                "`point_count` INTEGER NOT NULL, `time_sec` BLOB NOT NULL, `distance_m` BLOB, PRIMARY KEY(`activity_id`), " +
+                "`point_count` INTEGER NOT NULL, `time_sec` BLOB, `distance_m` BLOB, PRIMARY KEY(`activity_id`), " +
                 "FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
         )
 

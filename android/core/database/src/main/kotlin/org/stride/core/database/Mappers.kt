@@ -100,15 +100,16 @@ fun ActivityRoute.toEntity() = RouteEntity(
     activityId = activityId,
     polyline = polyline,
     pointCount = size,
-    timeSec = StreamCodec.encode(timeSec),
+    timeSec = timeSec?.let(StreamCodec::encode),
     distanceM = distanceM?.let(StreamCodec::encode)
 )
 
 fun RouteEntity.toModel() = ActivityRoute(
     activityId = activityId,
     polyline = polyline,
-    timeSec = StreamCodec.decode(timeSec),
-    distanceM = distanceM?.let(StreamCodec::decode)
+    timeSec = timeSec?.let(StreamCodec::decode),
+    distanceM = distanceM?.let(StreamCodec::decode),
+    size = pointCount
 )
 
 fun DailyWellness.toEntity() = DailyWellnessEntity(

@@ -86,6 +86,8 @@ class ActivitiesViewModelTest {
         val pointCount = Polyline.decode(DEMO_ROUTE_POLYLINE).size
         val stored = ActivityRoute(withGps, DEMO_ROUTE_POLYLINE, DoubleArray(pointCount) { it * 10.0 }, null)
         fx.holder.db.routeDao().upsert(stored.toEntity())
+        // Demo mode stores MAP-004's synthetic route for every outdoor run; drop one to stand in for a run without GPS.
+        fx.holder.db.routeDao().delete(withoutGps)
         ActivityDetailViewModel(withGps, fx.activities, fx.prefs).uiState.test {
             val state = awaitWhere { !it.isLoading }
             assertEquals(stored, assertNotNull(state.detail).route)

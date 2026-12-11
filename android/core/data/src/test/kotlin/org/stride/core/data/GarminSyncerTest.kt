@@ -349,8 +349,8 @@ class GarminSyncerTest {
         val points = assertNotNull(Polyline.route(route.polyline)).points
         assertTrue(points.size in 2..Polyline.ROUTE_MAX_POINTS)
         assertEquals(points.size, route.size)
-        assertEquals(0.0, route.timeSec.first())
-        assertEquals(599.0, route.timeSec.last())
+        assertEquals(0.0, route.timeSec!!.first())
+        assertEquals(599.0, route.timeSec!!.last())
         val distance = assertNotNull(route.distanceM)
         assertEquals(0.0, distance.first())
         assertTrue(distance.toList().zipWithNext().all { (a, b) -> b >= a }, "cumulative distance never falls")

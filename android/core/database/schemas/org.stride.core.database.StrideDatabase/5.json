@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "01c4fca8ee851d754151c5f82f02baad",
+    "identityHash": "a30096bf6d013a3aef016da92073fd7c",
     "entities": [
       {
         "tableName": "activity",
@@ -903,7 +903,7 @@
       },
       {
         "tableName": "activity_route",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, `point_count` INTEGER NOT NULL, `time_sec` BLOB NOT NULL, `distance_m` BLOB, PRIMARY KEY(`activity_id`), FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, `point_count` INTEGER NOT NULL, `time_sec` BLOB, `distance_m` BLOB, PRIMARY KEY(`activity_id`), FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "activityId",
@@ -926,8 +926,7 @@
           {
             "fieldPath": "timeSec",
             "columnName": "time_sec",
-            "affinity": "BLOB",
-            "notNull": true
+            "affinity": "BLOB"
           },
           {
             "fieldPath": "distanceM",
@@ -958,7 +957,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '01c4fca8ee851d754151c5f82f02baad')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a30096bf6d013a3aef016da92073fd7c')"
     ]
   }
 }
