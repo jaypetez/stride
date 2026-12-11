@@ -42,7 +42,15 @@ class RouteSimplifyGoldenTest {
                     val o = options(c)
                     route(Polyline.routeFromPoints(c.points("points"), o.toleranceM, o.maxPoints, o.timesSec))
                 },
-                "encodePolyline" runs { c -> JsonPrimitive(Polyline.encode(c.points("points"))) }
+                "encodePolyline" runs { c -> JsonPrimitive(Polyline.encode(c.points("points"))) },
+                "simplifyRouteIndices" runs { c ->
+                    val o = options(c)
+                    JsonArray(Polyline.simplifyRouteIndices(c.points("points"), o.toleranceM, o.maxPoints, o.timesSec).map(::JsonPrimitive))
+                },
+                "gpsDistanceM" runs { c ->
+                    val (a, b) = parsePoints(JsonArray(listOf(c.input.getValue("a"), c.input.getValue("b"))))
+                    JsonPrimitive(Polyline.gpsDistanceM(a, b))
+                }
             )
         )
         assertEquals(true, checked >= 8, "route-simplify.json needs at least 8 cases, got $checked")

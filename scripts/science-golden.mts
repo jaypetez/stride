@@ -258,6 +258,7 @@ import {
 import {
   cleanGpsFixes,
   encodePolyline,
+  gpsDistanceM,
   type LatLng,
   routeFromPoints,
   type SimplifyRouteOptions,
@@ -7553,6 +7554,26 @@ function routeSimplifyFile(): GoldenFile {
     );
   }
 
+  // MAP-030: the indices of the kept fixes, to carry distance/time streams onto the simplified line.
+  for (const [name, points, options] of [
+    ['loop, maxPoints 60', loop, { maxPoints: 60 }],
+    ['random walk, defaults', walk, {}],
+    ['GPS spikes with times', spiky, { timesSec: spikyTimes, toleranceM: 2 }],
+    ['null island and out-of-range fixes', junk, {}],
+    ['single fix', [[10.1, 20.2]], {}],
+  ] as Array<[string, LatLng[], SimplifyRouteOptions]>) {
+    run(cases, name, 'simplifyRouteIndices', { points, options }, (i) =>
+      simplifyRouteIndices(i.points, i.options),
+    );
+  }
+  for (const [name, a, b] of [
+    ['100 m north at the equator', [0, 0], [0.000899, 0]],
+    ['east at 60 degrees', [60, 10], [60, 10.002]],
+    ['diagonal in Nairobi', [-1.2345, 36.8355], [-1.2301, 36.8402]],
+  ] as Array<[string, LatLng, LatLng]>) {
+    run(cases, name, 'gpsDistanceM', { a, b }, (i) => gpsDistanceM(i.a, i.b));
+  }
+
   return {
     file: 'route-simplify.json',
     description:
@@ -7563,11 +7584,14 @@ function routeSimplifyFile(): GoldenFile {
       cleanGpsFixes: 'packages/core/src/science/polyline.ts',
       routeFromPoints: 'packages/core/src/science/polyline.ts',
       encodePolyline: 'packages/core/src/science/polyline.ts',
+      simplifyRouteIndices: 'packages/core/src/science/polyline.ts',
+      gpsDistanceM: 'packages/core/src/science/polyline.ts',
     },
     notes: [
       'Points are [lat, lng] in decimal degrees. options (all optional): toleranceM (default 5, floored at 0), maxPoints (default 500, floor, at least 2), timesSec (elapsed seconds parallel to points; null = unknown).',
       'cleanGpsFixes: drop a fix that is non-finite, |lat| > 90, |lng| > 180 or null island (|lat| < 1e-5 and |lng| < 1e-5); round the rest to 5 decimals (JS Math.round(x * 1e5) / 1e5). tooFast(a, b): both times known and (dt = tb - ta) > 0 ? d / dt > 15 : d > 15, d = local equirectangular metres (kx = cos(mean of the two lats), R = 6371008.8). While start + 2 < n and tooFast(start, start+1) and not tooFast(start+1, start+2): start++. Then keep each fix from start that is not tooFast from the last kept fix.',
       'simplifyRoute: cleaned fixes; <= 2 are returned as is. Project x = lng * cos(mean lat) * R * pi/180, y = lat * R * pi/180. RDP significance with an explicit stack (pop [a, b, cap]; the point of max distance to the SEGMENT a-b (to point a when a == b), first index on ties, gets sig = min(d, cap) and the next pick number; push [best, b, sig] then [a, best, sig]); the ends have sig Infinity and pick numbers 0, 1. Keep every index with sig > toleranceM; when more than maxPoints, keep the maxPoints with the highest sig (ties: lower pick number first), in index order.',
+      'simplifyRouteIndices (MAP-030): the input indices of the fixes simplifyRoute keeps, in order. gpsDistanceM: the local equirectangular metres cleanGpsFixes uses (kx = cos(mean of the two lats), R = 6371008.8).',
       'routeFromPoints: simplifyRoute, then null when < 2 points, else { points, bounds, start, finish } as routeFromPolyline.',
     ],
     cases,

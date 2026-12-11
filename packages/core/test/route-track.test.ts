@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { paceLadder } from '../src/coach/plan-visuals';
+import { demoActivityRoute, resolveActivityRoute } from '../src/science/activity-route';
 import { danielsPaces } from '../src/science/daniels';
 import { EARTH_RADIUS_M, type LatLng } from '../src/science/polyline';
 import {
@@ -10,6 +11,7 @@ import {
   routePaceBandLimits,
   routePaceSegments,
   routeSplitMarkers,
+  routeTrackOf,
 } from '../src/science/route-track';
 
 const DEG = Math.PI / 180;
@@ -314,5 +316,44 @@ describe('routePaceSegments', () => {
     expect(segs[0].secPerKm).toBe(300);
     expect(segs[0].distanceM).toBe(90);
     expect(segs[0].movingSec).toBe(27);
+  });
+});
+
+describe('routeTrackOf (the MAP-030 stored route)', () => {
+  it('feeds a resolved stream route straight in', () => {
+    const resolved = resolveActivityRoute({
+      trainer: false,
+      manual: false,
+      route: demoActivityRoute(),
+    });
+    expect(resolved?.source).toBe('stream');
+    const t = routeTrackOf(resolved as NonNullable<typeof resolved>);
+    expect(t).not.toBeNull();
+    const track = t as RouteTrack;
+    expect(track.points).toBe(resolved?.points);
+    const km = routeSplitMarkers(track, 'km');
+    const total = track.distanceM[track.distanceM.length - 1];
+    expect(km).toHaveLength(Math.floor(total / 1000));
+    // The demo loop is an even ~6:04/km.
+    for (const m of km) expect(m.splitSec).toBeGreaterThan(355);
+    for (const m of km) expect(m.splitSec).toBeLessThan(375);
+    const segs = routePaceSegments(track, danielsPaces(40));
+    expect(segs.length).toBeGreaterThan(0);
+    expect(segs[segs.length - 1].endIndex).toBe(track.points.length - 1);
+  });
+
+  it('is null for a summary-line route or misaligned arrays', () => {
+    const points: LatLng[] = [
+      [1, 1],
+      [1.001, 1],
+    ];
+    expect(routeTrackOf({ points })).toBeNull();
+    expect(routeTrackOf({ points, distanceM: [0, 111] })).toBeNull();
+    expect(routeTrackOf({ points, distanceM: [0], timeSec: [0, 30] })).toBeNull();
+    expect(routeTrackOf({ points, distanceM: [0, 111], timeSec: [0, 30] })).toEqual({
+      points,
+      distanceM: [0, 111],
+      timeSec: [0, 30],
+    });
   });
 });

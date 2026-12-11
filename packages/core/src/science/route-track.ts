@@ -2,8 +2,11 @@
  * Split markers and pace-coloured segments along a GPS route (MAP-002).
  *
  * The input is a route's points with their cumulative distance and elapsed
- * time (a FIT file's records or Strava's `latlng` + `distance` + `time`
- * streams, usually after {@link simplifyRoute} from MAP-001). Both functions
+ * time: exactly the stored route of MAP-030 (`Activity.route`, the
+ * simplified Strava `latlng` stream with its `distance` / `time` values
+ * carried over by index), as `resolveActivityRoute` returns it decoded, or
+ * the equivalent FIT-derived track on Android and iOS. {@link routeTrackOf}
+ * turns a resolved route into a track. Both functions
  * return plain data: positions, labels and band ids. Each platform maps a band
  * id to a colour from `assets/brand/tokens.json` (`chart.<theme>.routeBands`),
  * so the colours mean the same thing as the pace ladder.
@@ -21,6 +24,23 @@ export interface RouteTrack {
   distanceM: readonly number[];
   /** Elapsed seconds at each point (parallel to `points`), pauses included. */
   timeSec: readonly number[];
+}
+
+/**
+ * The track of a decoded route with index-aligned `distanceM` / `timeSec`
+ * (`resolveActivityRoute(activity)` for a stream route), or `null` when
+ * either array is missing or does not line up with the points (a summary-line
+ * route has neither: no markers, no pace colours).
+ */
+export function routeTrackOf(route: {
+  points: readonly LatLng[];
+  distanceM?: readonly number[];
+  timeSec?: readonly number[];
+}): RouteTrack | null {
+  const { points, distanceM, timeSec } = route;
+  if (!distanceM || !timeSec) return null;
+  if (distanceM.length !== points.length || timeSec.length !== points.length) return null;
+  return { points, distanceM, timeSec };
 }
 
 /** The unit split markers are placed at. */

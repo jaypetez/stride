@@ -126,6 +126,16 @@ class RouteTrackTest {
     }
 
     @Test
+    fun routeTrackOfNeedsAlignedArrays() {
+        val pts = listOf(LatLng(1.0, 1.0), LatLng(1.001, 1.0))
+        assertEquals(null, RouteTracks.routeTrackOf(pts, null, null))
+        assertEquals(null, RouteTracks.routeTrackOf(pts, listOf(0.0), listOf(0.0, 30.0)))
+        val d = listOf(0.0, 111.0)
+        val t = listOf(0.0, 30.0)
+        assertEquals(RouteTrack(pts, d, t), RouteTracks.routeTrackOf(pts, d, t))
+    }
+
+    @Test
     fun noMovementNoSegments() {
         val still = RouteTrack(List(3) { LatLng(1.0, 1.0) }, listOf(0.0, 0.0, 0.0), listOf(0.0, 10.0, 20.0))
         assertEquals(emptyList(), RouteTracks.routePaceSegments(still, danielsPaces(50.0)))

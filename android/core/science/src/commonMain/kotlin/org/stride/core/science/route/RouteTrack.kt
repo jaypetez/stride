@@ -94,6 +94,16 @@ object RouteTracks {
         return RouteTrack(points, distanceM, timeSec)
     }
 
+    /**
+     * The track of decoded route points with index-aligned [distanceM] / [timeSec] (the stored route shape of
+     * MAP-030 / MAP-004), or null when either is missing or does not line up. Mirrors route-track.ts#routeTrackOf.
+     */
+    fun routeTrackOf(points: List<LatLng>, distanceM: List<Double>?, timeSec: List<Double>?): RouteTrack? {
+        if (distanceM == null || timeSec == null) return null
+        if (distanceM.size != points.size || timeSec.size != points.size) return null
+        return RouteTrack(points, distanceM, timeSec)
+    }
+
     private fun isUsable(p: LatLng, d: Double, t: Double): Boolean = p.lat.isFinite() && p.lng.isFinite() && d.isFinite() && t.isFinite()
 
     /** First index whose value is >= [x] (values non-decreasing), or the size. */

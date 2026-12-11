@@ -256,6 +256,9 @@ object Polyline {
         return !(abs(p.lat) < NULL_ISLAND_DEG && abs(p.lng) < NULL_ISLAND_DEG)
     }
 
+    /** Local equirectangular distance in metres between two fixes (polyline.ts#gpsDistanceM). */
+    fun gpsDistanceM(a: LatLng, b: LatLng): Double = fixDistanceM(a, b)
+
     private fun fixDistanceM(a: LatLng, b: LatLng): Double {
         val kx = cos((a.lat + b.lat) / 2 * DEG)
         val dx = (b.lng - a.lng) * kx * DEG * EARTH_RADIUS_M
