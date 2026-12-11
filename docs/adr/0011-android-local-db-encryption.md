@@ -74,3 +74,27 @@ Rationale:
   Store to a wider audience, or if Room gains first-party encryption support.
   Moving to SQLCipher later means a new ADR that supersedes this one and a
   plaintext-to-encrypted migration.
+
+## iOS note (IOS-024)
+
+The iPhone and iPad app ([ADR 0012](0012-ios-app-architecture.md)) follows the
+same reasoning. Its GRDB database (`stride.sqlite`, and `stride-demo.sqlite`
+in demo mode, in `Application Support/Store`) has the same tables as Room v4
+and is not encrypted by the app:
+
+- **Data Protection class: `completeUntilFirstUserAuthentication`.** The files
+  are encrypted by iOS with a key that is available from the first unlock
+  after a restart. `NSFileProtectionComplete` was rejected because the
+  background Garmin refresh (`BGAppRefreshTask`, IOS-032) runs while the
+  device is locked and must write to the database; with `complete` it would
+  fail. This matches the Keychain class chosen for the Garmin token
+  (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, IOS-025).
+- **Excluded from iCloud and device backup** (`isExcludedFromBackup` on the
+  directory and on each file). App Review guideline 5.1.3 forbids storing
+  personal health data in iCloud; as on Android, a new device starts empty
+  and re-syncs from Garmin.
+- `StrideStoreTests` asserts both attributes on the database file, so a
+  regression fails the `iOS` workflow.
+
+The residual risk is the same as on Android: a forensic image of an unlocked
+device can read the data.

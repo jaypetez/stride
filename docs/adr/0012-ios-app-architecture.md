@@ -154,8 +154,9 @@ GRDB on SQLite, with the same tables as Room v4
 (IOS-024). Following [ADR 0011](0011-android-local-db-encryption.md): the
 file is not encrypted by the app; it relies on iOS Data Protection
 (`NSFileProtectionComplete`, or `completeUntilFirstUserAuthentication` if
-background refresh needs it; IOS-024 records which) and is excluded from
-iCloud and device backup. Secrets go in the Keychain,
+background refresh needs it; IOS-024 chose
+`completeUntilFirstUserAuthentication` for the background Garmin refresh, see
+ADR 0011's iOS note) and is excluded from iCloud and device backup. Secrets go in the Keychain,
 `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (IOS-025).
 
 ### 6. Distribution: TestFlight

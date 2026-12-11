@@ -39,8 +39,39 @@ sends such a PR back.
 
 An Xcode upgrade is its own PR that changes the image, `XCODE_APP` and this
 table together, and keeps the `ios` workflow green. Apple's yearly minimum SDK
-for uploads (each April) is the deadline for it. Swift packages, when they
-arrive, are pinned to exact versions with a committed `Package.resolved`.
+for uploads (each April) is the deadline for it.
+
+Swift packages are pinned to exact versions (`exactVersion` in
+[`project.yml`](project.yml)), and their resolved revisions are committed in
+`Stride.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`,
+the one file under the generated project that is not git-ignored (XcodeGen
+keeps it when it regenerates). A package bump changes both in one PR.
+
+| Package | Version | Used for |
+|---|---|---|
+| [GRDB.swift](https://github.com/groue/GRDB.swift) | 7.12.1 | The on-device SQLite database (`Stride/Store`) |
+
+## Storage
+
+`Stride/Store` is the on-device database (IOS-024): GRDB on SQLite with the
+same tables, columns, keys and indices as Android's Room v4 schema
+(`android/core/database/schemas/.../4.json`), plus the iOS-only `saved_plan`
+table (Android keeps the saved plan in a DataStore).
+
+- **Migrations** `v1` to `v4` each reach the Room version of the same number
+  and run the create statements from its exported JSON. Append a migration
+  for every new Room version; never edit one that has shipped.
+  `StrideStoreTests` compares each step with Room's `N.json` (copied into the
+  test bundle from `android/`), so the schemas cannot drift, and migrates
+  from every earlier version with rows in it.
+- **At rest:** `stride.sqlite` (and `stride-demo.sqlite` in demo mode, a
+  separate file so rows never mix) live in `Application Support/Store` with
+  Data Protection `completeUntilFirstUserAuthentication` and excluded from
+  backup. Why: [ADR 0011](../docs/adr/0011-android-local-db-encryption.md),
+  iOS note.
+- **Dumb storage:** the store loads and saves rows. Metrics, loads, races and
+  plan progress are computed by the shared engine and stored unchanged; no
+  SQL aggregates (ADR 0012).
 
 ## Commands
 
@@ -77,10 +108,12 @@ project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp and the root view (a placeholder for now)
   Secrets/             SecretStore: the Keychain store and an in-memory double
+  Store/               the GRDB database: schema, records, files, demo/real holder
   Info.plist           launch screen, orientations, scene manifest, export compliance
   PrivacyInfo.xcprivacy  the app's privacy manifest
 Packages/StrideEngine/ the engine facade package (IOS-014); for now only its privacy manifest
 StrideTests/           unit tests (Swift Testing), hosted in the app
+  Store/               StrideStoreTests: Room schema parity, migrations, files
 StrideUITests/         UI tests (XCUITest)
 .swiftlint.yml         SwiftLint rules
 .swift-format          swift-format rules
