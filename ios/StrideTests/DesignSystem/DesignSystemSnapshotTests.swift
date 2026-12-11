@@ -29,7 +29,10 @@ struct DesignSystemSnapshotTests {
             traits.preferredContentSizeCategory = UIContentSizeCategory(size)
             traits.displayScale = displayScale
         }
+        // The host simulator's own window safe area differs between iPhone and iPad; ignoring it
+        // makes the image depend only on the device configuration.
         let view = DesignSystemShowcase()
+            .ignoresSafeArea()
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
         assertSnapshot(
