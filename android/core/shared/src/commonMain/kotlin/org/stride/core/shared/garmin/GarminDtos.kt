@@ -1,10 +1,10 @@
-package org.stride.core.garmin.dto
+package org.stride.core.shared.garmin
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /*
- * Wire shapes from docs/garmin/personal-api.md. Every field is nullable and
+ * Wire shapes from docs/garmin/personal-api.md, shared by Android (core:garmin) and iOS (IOS-030). Every field is nullable and
  * unknown keys are ignored: Garmin's live API differs from its schema in places.
  */
 

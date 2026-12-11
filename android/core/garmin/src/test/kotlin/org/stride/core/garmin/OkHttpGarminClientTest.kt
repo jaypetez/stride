@@ -398,6 +398,16 @@ class OkHttpGarminClientTest {
         assertEquals(StrideResult.Err(GarminError.Parse("download contained no .fit file")), noFit)
     }
 
+    /** The recorded download (fixtures/activity-file.zip, shared with the iOS client's tests, IOS-030) unzips to its FIT file. */
+    @Test
+    fun recordedZipFixtureUnzipsToTheFitFile() {
+        val fit = requireNotNull(javaClass.classLoader.getResource("fit/easy-run-30min.fit")).readBytes()
+        val zipped = requireNotNull(javaClass.classLoader.getResource("fixtures/activity-file.zip")).readBytes()
+        val result = OkHttpGarminClient.unzipFit(zipped)
+        assertIs<StrideResult.Ok<ByteArray>>(result)
+        assertContentEquals(fit, result.value)
+    }
+
     /** AUD-028: a zip bomb is rejected once it inflates past the cap, without inflating it all. */
     @Test
     fun inflatedFitAboveCapIsRejected() {

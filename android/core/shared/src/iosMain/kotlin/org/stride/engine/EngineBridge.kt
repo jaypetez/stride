@@ -5,6 +5,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.jsonPrimitive
+import org.stride.core.model.Activity
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.DanielsPhase
@@ -60,6 +61,9 @@ import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.buildTrendFacts
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.demo.DemoDataset
+import org.stride.core.shared.garmin.GarminActivityPage
+import org.stride.core.shared.garmin.GarminDecoder
+import org.stride.core.shared.garmin.GarminWellness
 
 /** What [EngineBridge.buildPlan] returns: the plan, its validation and repairs, and the inputs it was built from. */
 class EnginePlanBuild(
@@ -276,6 +280,26 @@ object EngineBridge {
         },
         metres
     )
+
+    // ---- Garmin Personal API bodies (IOS-030) -------------------------------------------------------------------
+
+    /** One activity search page (a JSON array) as core:model activities; malformed items are skipped and counted. */
+    @Throws(Throwable::class)
+    fun garminActivityPage(body: String): GarminActivityPage = GarminDecoder.activityPage(body)
+
+    /** The activity detail body as a core:model activity with its IANA zone; null without a usable start time. */
+    @Throws(Throwable::class)
+    fun garminActivityDetail(body: String): Activity? = GarminDecoder.activityDetail(body)
+
+    /** The wellness endpoints' bodies, merged into one core:model day per date; bodies that don't decode are named. */
+    @Throws(Throwable::class)
+    fun garminWellness(
+        dailies: List<String>,
+        sleeps: List<String>,
+        hrv: List<String>,
+        stress: List<String>,
+        weights: List<String>
+    ): GarminWellness = GarminDecoder.wellness(dailies, sleeps, hrv, stress, weights)
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 

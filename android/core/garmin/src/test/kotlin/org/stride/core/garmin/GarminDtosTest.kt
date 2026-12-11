@@ -6,20 +6,17 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.junit.Test
-import org.stride.core.garmin.dto.ActivityDetailDto
-import org.stride.core.garmin.dto.ActivityDto
-import org.stride.core.garmin.dto.EventTypeDto
 import org.stride.core.model.SportType
+import org.stride.core.shared.garmin.ActivityDetailDto
+import org.stride.core.shared.garmin.ActivityDto
+import org.stride.core.shared.garmin.EventTypeDto
+import org.stride.core.shared.garmin.GarminDecoder
+import org.stride.core.shared.garmin.toActivityOrNull
 
 /** RACE-010: Garmin's `eventType.typeKey` becomes the model's `isRaceFlagged`. */
 class GarminDtosTest {
-    // Same decoder settings as OkHttpGarminClient.
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        coerceInputValues = true
-        explicitNulls = false
-    }
+    // Same decoder settings as OkHttpGarminClient (and the iOS client, IOS-030).
+    private val json: Json = GarminDecoder.json
 
     private fun fixtureActivities(): List<ActivityDto> =
         json.decodeFromString(ListSerializer(ActivityDto.serializer()), Fixtures.text("activities.json"))

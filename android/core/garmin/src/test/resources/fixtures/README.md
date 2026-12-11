@@ -1,6 +1,8 @@
 # Garmin Personal API fixtures
 
-These are test fixtures for the `core:garmin` Kotlin client. Their shapes follow
+These are test fixtures for the `core:garmin` Kotlin client and the iOS client
+(`ios/Stride/Garmin`, whose `GarminClientTests` replay them through a `URLProtocol`
+stub, IOS-030). Their shapes follow
 [`docs/garmin/personal-api.md`](../../../../../../../docs/garmin/personal-api.md).
 
 ## Files in this folder are synthetic
@@ -28,6 +30,7 @@ real person's data:
 | `body-comps.json` | `GET /weight-service/weight/range/{start}/{end}` | `weight` is in **grams** |
 | `error-401.json` | any data endpoint without a valid token | Usually an empty object |
 | `error-400.json` | an oversized range | The `ErrorBody` shape `{error, clientMessage, message, errorId}` |
+| `activity-file.zip` | `GET /download-service/files/activity/{id}` | A zip of `../fit/easy-run-30min.fit` written with a data descriptor (as `ZipOutputStream` does). Both clients unzip it to the same bytes |
 
 ## Real fixtures (`real/`)
 
