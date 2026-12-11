@@ -11,6 +11,7 @@ import org.stride.core.science.plan.shortDayLabel
 import org.stride.core.science.race.isoToEpochMs
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.util.jsRoundLong
 import org.stride.core.science.util.jsString
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.toFixedString
@@ -41,6 +42,45 @@ class JsSemanticsTest {
         assertEquals("5.5", jsString(5.5))
         assertEquals("0", jsString(-0.0))
         assertEquals("-30", jsString(-30.0))
+    }
+
+    // IOS-011: the pure-Kotlin number code at its edges. Common APIs only, so this file can run in commonTest.
+    @Test
+    fun toFixedEdges() {
+        assertEquals("100000000000000000000.00", toFixedString(1e20, 2))
+        assertEquals("0.000", toFixedString(Double.MIN_VALUE, 3))
+        assertEquals("0.0000010", toFixedString(0.000001, 7))
+        assertEquals("0.30000000000000004441", toFixedString(0.1 + 0.2, 20))
+        assertEquals("1000", toFixedString(999.5, 0))
+        assertEquals("-0.00", toFixedString(-0.001, 2))
+        assertEquals("Infinity", toFixedString(Double.POSITIVE_INFINITY, 2))
+        assertEquals(-0.0, toFixed(-0.04, 1))
+        assertEquals(0.0, toFixed(-0.0, 1))
+        assertEquals(4.34, toFixed(4.345, 2)) // 4.345 is just below the tie in binary
+        assertEquals(1e20, toFixed(1e20, 3))
+    }
+
+    @Test
+    fun mathRoundEdges() {
+        assertEquals(0.0, jsRound(-0.4)) // the Long round trip drops JS's -0, as Java's Math.round did
+        assertEquals(-1.0, jsRound(-0.5000000000000001))
+        assertEquals(4503599627370497.0, jsRound(4503599627370497.0))
+        assertEquals(0L, jsRoundLong(Double.NaN))
+        assertEquals(Long.MAX_VALUE, jsRoundLong(Double.POSITIVE_INFINITY))
+        assertEquals(Long.MIN_VALUE, jsRoundLong(-1e300))
+    }
+
+    @Test
+    fun numbersPrintTheirShortestRoundTripDigits() {
+        assertEquals("0.30000000000000004", jsString(0.1 + 0.2))
+        assertEquals("123.456", jsString(123.456))
+        assertEquals("-0.1", jsString(-0.1))
+        assertEquals("0.0000001", jsString(1e-7)) // plain, never "1e-7"
+        assertEquals("1000000000000000000000", jsString(1e21))
+        assertEquals("9223372036854775807", jsString(1e20)) // Long saturation, as before
+        assertEquals("1.7976931348623157", jsString(1.7976931348623157))
+        assertEquals("0." + "0".repeat(323) + "49", jsString(Double.MIN_VALUE)) // two digits when one would do
+        assertEquals("2.2250738585072014", jsString(2.2250738585072014))
     }
 
     @Test

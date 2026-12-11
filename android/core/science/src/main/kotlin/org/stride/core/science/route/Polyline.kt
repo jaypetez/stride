@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToLong
+import org.stride.core.science.util.jsRoundLong
 
 /**
  * Route geometry (RACE-006): the on-device port of `packages/core/src/science/polyline.ts`.
@@ -136,6 +137,6 @@ object Polyline {
 
     private fun round(n: Double, places: Int): Double {
         val f = 10.0.pow(places)
-        return Math.round(n * f) / f
+        return jsRoundLong(n * f) / f
     }
 }

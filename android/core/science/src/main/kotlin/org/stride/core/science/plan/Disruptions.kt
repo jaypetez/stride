@@ -30,6 +30,7 @@ import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.util.jsRoundLong
 import org.stride.core.science.util.jsString
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.toFixedString
@@ -1045,7 +1046,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     }
 
     if (gap.band == GapBand.RESUME) {
-        val pct = Math.round(GAP_RESUME_FRACTION * PERCENT)
+        val pct = jsRoundLong(GAP_RESUME_FRACTION * PERCENT)
         reasons += "$missedWords: the first week back runs at about $pct% of the plan, easy only for the first " +
             "$GAP_RESUME_EASY_DAYS days. Missed volume is not made up."
         val end = DateKeys.addDays(back, 6)
@@ -1117,7 +1118,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
     val plannedKm = plannedWeekLoads(plan).associate { it.weekNumber to it.km }
     reasons += "Return (DRF4 Table 9.2): " +
         rtr.phases.joinToString(", then ") {
-            "${it.days} days at ${Math.round(it.loadFraction * PERCENT)}% (about ${toFixedString(it.weeklyKm, 0)} km/week)"
+            "${it.days} days at ${jsRoundLong(it.loadFraction * PERCENT)}% (about ${toFixedString(it.weeklyKm, 0)} km/week)"
         } + ", easy running only."
     val rebuiltDays = daysByDate(rebuilt)
     for (i in 0 until rtr.returnDays) {
@@ -1129,7 +1130,7 @@ fun adaptForGap(plan: TrainingPlan, progress: PlanProgress?, gap: TrainingGap, o
         val phase = rtr.phases.find { i + 1 >= it.startDay && i + 1 < it.startDay + it.days }
         val allowed = phase?.weeklyKm ?: (frac * pre)
         val share = if (weekKm > 0) min(1.0, allowed / weekKm) else 1.0
-        val why = "Day ${i + 1} of the return from ${gap.days} days off: easy running at ${Math.round(frac * PERCENT)}% of your " +
+        val why = "Day ${i + 1} of the return from ${gap.days} days off: easy running at ${jsRoundLong(frac * PERCENT)}% of your " +
             "pre-break volume (DRF4 Table 9.2)."
         edits[date] = Edit(at.day.sessions.map { easyInstead(it, why, Double.POSITIVE_INFINITY, share) }, why)
         dayReasons[date] = why
@@ -1351,7 +1352,7 @@ fun adaptForIllness(plan: TrainingPlan, progress: PlanProgress?, opts: IllnessOp
 fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: ReadinessPlanOptions): ReadinessAdaptation {
     val asOf = DateKeys.toDateKey(opts.base.asOf)
     val weeks = weeksInOrder(plan)
-    val idx = Math.floorDiv(DateKeys.daysBetween(DateKeys.toDateKey(plan.startDate), asOf), DAYS_PER_WEEK)
+    val idx = DateKeys.daysBetween(DateKeys.toDateKey(plan.startDate), asOf).floorDiv(DAYS_PER_WEEK)
     fun low(d: String) = opts.readiness[d]?.level == ReadinessLevel.LOW
     val week = weeks.getOrNull(idx)
     if (week == null || idx < 0) return ReadinessAdaptation(unchanged(plan), null, false)
@@ -1454,7 +1455,7 @@ fun applyReadinessToPlan(plan: TrainingPlan, progress: PlanProgress?, opts: Read
     if (deload) {
         reasons.add(
             0,
-            "$deloadWhy The rest of this week is a deload: easy running at ${Math.round(READINESS_DELOAD_FACTOR * PERCENT)}%. " +
+            "$deloadWhy The rest of this week is a deload: easy running at ${jsRoundLong(READINESS_DELOAD_FACTOR * PERCENT)}%. " +
                 "Are you unwell? If so, tell Stride (a note such as \"fever\" or \"head cold\") so the plan can follow the illness rules."
         )
         val why = "Deload week after repeated low readiness."

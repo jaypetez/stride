@@ -1,7 +1,7 @@
 package org.stride.core.science.util
 
-import java.math.BigDecimal
-import java.math.RoundingMode
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -19,28 +19,65 @@ internal fun Double?.truthy(): Boolean = this != null && this != 0.0 && !this.is
 internal fun Int?.truthy(): Boolean = this != null && this != 0
 
 /**
- * `Number(x.toFixed(digits))`. JS toFixed rounds the EXACT binary value half away from zero, which is
- * BigDecimal(double) with HALF_UP; doubles are never re-parsed from a decimal approximation first.
+ * `Number(x.toFixed(digits))`. JS toFixed rounds the EXACT binary value half away from zero; the digits come
+ * from integer arithmetic on the double's bits (JsDecimal.kt), never from re-parsing a decimal approximation.
  */
-internal fun toFixed(x: Double, digits: Int): Double = toFixedString(x, digits).toDouble()
+internal fun toFixed(x: Double, digits: Int): Double {
+    if (x.isNaN() || x.isInfinite()) return x
+    require(digits in 0..MAX_FIXED_DIGITS) { "toFixed digits must be in 0..$MAX_FIXED_DIGITS" }
+    val scaled = fixedScaled(x, digits)
+    // An integer below 2^53 over an exact power of ten is one correctly rounded IEEE division: the nearest
+    // double to the decimal, which is exactly what parsing the toFixed string yields.
+    val magnitude = if (scaled.bitLength() <= EXACT_INT_BITS && digits <= EXACT_POW10_MAX) {
+        scaled.toLong().toDouble() / POW10[digits]
+    } else {
+        fixedDigits(x, digits).toDouble()
+    }
+    return if (x < 0) -magnitude else magnitude
+}
 
 /** `x.toFixed(digits)` as a string, including JS's "-0.0" for small negatives. */
 internal fun toFixedString(x: Double, digits: Int): String {
     if (x.isNaN()) return "NaN"
-    val negative = x < 0
-    val abs = BigDecimal(kotlin.math.abs(x)).setScale(digits, RoundingMode.HALF_UP).toPlainString()
-    return if (negative) "-$abs" else abs
+    if (x.isInfinite()) return if (x > 0) "Infinity" else "-Infinity"
+    require(digits in 0..MAX_FIXED_DIGITS) { "toFixed digits must be in 0..$MAX_FIXED_DIGITS" }
+    val abs = fixedDigits(x, digits)
+    return if (x < 0) "-$abs" else abs
 }
 
-/** JS `Math.round`: nearest integer, ties toward +Infinity (Java's Math.round has the same rule). */
-internal fun jsRound(x: Double): Double = if (x.isNaN() || x.isInfinite()) x else Math.round(x).toDouble()
+/**
+ * JS `Math.round` as a Long, with the edges of Java's `Math.round(double)` it replaces: nearest integer, ties
+ * toward +Infinity, NaN -> 0, saturating at the Long range.
+ */
+internal fun jsRoundLong(x: Double): Long {
+    if (x.isNaN()) return 0L
+    val f = floor(x)
+    // x - floor(x) is exact for every finite double, so the tie test never sees a rounded difference.
+    return (if (x - f >= HALF) f + 1.0 else f).toLong()
+}
 
-/** JS `String(n)` for the values that appear in coaching text (integers and short decimals). */
+/** JS `Math.round`: nearest integer, ties toward +Infinity. */
+internal fun jsRound(x: Double): Double = if (x.isNaN() || x.isInfinite()) x else jsRoundLong(x).toDouble()
+
+/**
+ * JS `String(n)` for the values that appear in coaching text (integers and short decimals): integers print
+ * whole, anything else prints its shortest round-trip digits in plain notation.
+ */
 internal fun jsString(n: Double): String = when {
     n.isNaN() -> "NaN"
     n.isInfinite() -> if (n > 0) "Infinity" else "-Infinity"
-    n == Math.rint(n) && kotlin.math.abs(n) < 1e21 -> n.toLong().toString()
-    else -> BigDecimal(n.toString()).stripTrailingZeros().toPlainString()
+    n == floor(n) && abs(n) < JS_EXPONENT_THRESHOLD -> n.toLong().toString()
+    else -> (if (n < 0) "-" else "") + plainDecimal(shortestDigits(abs(n)))
+}
+
+private const val HALF = 0.5
+private const val MAX_FIXED_DIGITS = 100
+private const val EXACT_INT_BITS = 53
+private const val EXACT_POW10_MAX = 22
+private const val JS_EXPONENT_THRESHOLD = 1e21
+private val POW10 = DoubleArray(EXACT_POW10_MAX + 1).also { p ->
+    p[0] = 1.0
+    for (i in 1 until p.size) p[i] = p[i - 1] * 10
 }
 
 /** Calendar-day helpers on "YYYY-MM-DD" keys (UTC, DST-free). Mirrors packages/core/src/science/dates.ts. */

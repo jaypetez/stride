@@ -18,6 +18,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
+import org.stride.core.science.util.jsRoundLong
 import org.stride.core.science.util.jsString
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.vdot.VDOT_MARATHON_GOAL_MIN_M
@@ -223,7 +224,7 @@ fun evaluateCheckpoint(
                 to = to,
                 source = if (best.source == VdotSource.RACE) PlanCheckpointSource.RACE else PlanCheckpointSource.TIME_TRIAL,
                 sourceRef = best.sourceRef,
-                reason = if (capped) "$base, at most ${Math.round(CHECKPOINT_MAX_RAISE * PERCENT)}% at once." else "$base."
+                reason = if (capped) "$base, at most ${jsRoundLong(CHECKPOINT_MAX_RAISE * PERCENT)}% at once." else "$base."
             )
         }
         // Only a result with nothing faster since the last change is "slower".
@@ -284,7 +285,7 @@ fun evaluateCheckpoint(
         return none(
             from,
             "$completed of ${quality.size} quality sessions completed since $levelSince; an unproven raise needs " +
-                "${Math.round(CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION * PERCENT)}%."
+                "${jsRoundLong(CHECKPOINT_UNPROVEN_MIN_Q_COMPLETION * PERCENT)}%."
         )
     }
     val to = round1(from + CHECKPOINT_UNPROVEN_STEP)

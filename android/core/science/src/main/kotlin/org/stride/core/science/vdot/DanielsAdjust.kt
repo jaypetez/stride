@@ -33,7 +33,7 @@ fun detrainingFactor(days: Double, crossTraining: Boolean = false): Double {
     if (d <= DETRAINING_GRACE_DAYS) return 1.0
     val over = d - DETRAINING_GRACE_DAYS
     if (crossTraining) {
-        val thousandths = Math.floorDiv(10_000 - 15 * over, 10)
+        val thousandths = (10_000 - 15 * over).floorDiv(10)
         return maxOf(DETRAINING_FLOOR_CROSS_TRAINING * 1000, thousandths.toDouble()) / 1000
     }
     val thousandths = 1000 - 3 * over
