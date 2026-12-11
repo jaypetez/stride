@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkQuarantine, isTestFile, scanSource, today } from './check-quarantine.mjs';
+import {
+  checkQuarantine,
+  hasIssueUrl,
+  isTestFile,
+  scanSource,
+  today,
+} from './check-quarantine.mjs';
 
 // This file is itself a scanned test file, so the skip calls in the fixtures
 // are assembled at runtime and never appear literally in the source.
@@ -54,6 +60,18 @@ test('a marker without an issue URL fails', () => {
 test('a non-GitHub-issue URL does not count as the linked issue', () => {
   const src = `${marker('2026-12-20', 'https://github.com/jaypetez/stride/pull/12')}\n${SKIP}('x', () => {});\n`;
   assert.deepEqual(rules('a.test.ts', src), ['missing-issue']);
+});
+
+test('only an https github.com issue URL counts', () => {
+  for (const url of [
+    'https://github.com.evil.example/jaypetez/stride/issues/1',
+    'https://evil.example/github.com/jaypetez/stride/issues/1',
+    'http://github.com/jaypetez/stride/issues/1',
+    'https://github.com/jaypetez/stride/issues/abc',
+  ]) {
+    assert.equal(hasIssueUrl(`quarantine: ${url} until 2026-12-20`), false, url);
+  }
+  assert.equal(hasIssueUrl(`quarantine: (${ISSUE}) until 2026-12-20`), true);
 });
 
 test('a marker without an expiry fails', () => {

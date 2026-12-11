@@ -101,7 +101,27 @@ function skipsFor(rel) {
 }
 
 const MARKER = /\bquarantine:/i;
-const ISSUE_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+/;
+const ISSUE_PATH = /^\/[\w.-]+\/[\w.-]+\/issues\/\d+\/?$/;
+
+/** Does `text` contain an https URL of a github.com issue (not a PR, not another host)? */
+export function hasIssueUrl(text) {
+  for (const [token] of text.matchAll(/\bhttps?:\/\/[^\s)>\]'"`]+/g)) {
+    let url;
+    try {
+      url = new URL(token);
+    } catch {
+      continue;
+    }
+    if (
+      url.protocol === 'https:' &&
+      url.hostname === 'github.com' &&
+      ISSUE_PATH.test(url.pathname)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 const UNTIL = /\buntil\s+(\d{4}-\d{2}-\d{2})\b/i;
 
 /** Today as `YYYY-MM-DD` (UTC), from `STRIDE_NOW` when it is set. */
@@ -160,7 +180,7 @@ export function scanSource(rel, source, now) {
         );
         break;
       }
-      if (!ISSUE_URL.test(marker)) {
+      if (!hasIssueUrl(marker)) {
         add('missing-issue', `quarantine for \`${m[0]}\` links no GitHub issue URL`);
       }
       const until = UNTIL.exec(marker)?.[1];
