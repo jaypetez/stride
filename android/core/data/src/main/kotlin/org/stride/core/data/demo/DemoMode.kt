@@ -8,6 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.toKotlinLocalDate
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
@@ -16,6 +17,7 @@ import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.shared.demo.DemoDataGenerator
 
 /** Enter / exit demo mode; [DemoMode] implements it (fakes in screen tests). */
 interface DemoController {
@@ -75,7 +77,8 @@ class DemoMode @Inject constructor(
 
     /** Inserts the dataset and computes metrics; public for tests on an in-memory database. */
     suspend fun load(db: StrideDatabase) {
-        val data = DemoDataGenerator.generate(clock.today())
+        // The season itself is shared Kotlin (core:shared, IOS-013): only the date type is mapped here.
+        val data = DemoDataGenerator.generate(clock.today().toKotlinLocalDate())
         db.withTransaction {
             db.activityDao().upsert(data.activities.map { it.activity.toEntity(clock.zone()) })
             data.activities.forEach { demo ->

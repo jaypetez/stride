@@ -11,6 +11,8 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.buildPlanFacts
 
 /** Where the coach's facts come from; faked in tests. */
 interface CoachFactsSource {

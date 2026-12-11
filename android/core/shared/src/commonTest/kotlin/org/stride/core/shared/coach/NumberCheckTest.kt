@@ -1,10 +1,10 @@
-package org.stride.feature.coach
+package org.stride.core.shared.coach
 
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
-import org.junit.Test
 import org.stride.core.model.UnitSystem
 
 /** Every number in the coach's reply must come from the facts (MVP-019 post-check). */

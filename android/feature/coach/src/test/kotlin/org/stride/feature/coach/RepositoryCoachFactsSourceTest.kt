@@ -18,6 +18,8 @@ import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.planVdot
 
 /** The coach's facts come from the real repositories over the demo pipeline (AUD-038). */
 @RunWith(RobolectricTestRunner::class)

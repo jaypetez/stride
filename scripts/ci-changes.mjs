@@ -2,7 +2,8 @@
 // Path filter for CI (GOV-001). Writes `android`, `cloud`, `web` and `engine` booleans
 // to $GITHUB_OUTPUT based on the files changed by the pull request. `engine` (IOS-012,
 // ADR 0012) runs the shared Kotlin engine's tests on the iOS simulator (macOS) when the
-// engine, its Gradle build or the goldens change. Non-PR events
+// engine (android/core/**, including core:shared since IOS-013), its Gradle build or the
+// goldens change. Non-PR events
 // (push to main, workflow_dispatch) mark every surface as changed.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';

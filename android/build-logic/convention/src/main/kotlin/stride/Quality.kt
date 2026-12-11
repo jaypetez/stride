@@ -28,7 +28,7 @@ internal fun Project.configureQuality() {
             "src/main/java",
             "src/test/kotlin",
             "src/test/java",
-            // Kotlin Multiplatform modules (stride.kmp.library: core:model, core:science).
+            // Kotlin Multiplatform modules (stride.kmp.library: core:model, core:science, core:shared).
             "src/commonMain/kotlin",
             "src/commonTest/kotlin",
             "src/jvmMain/kotlin",

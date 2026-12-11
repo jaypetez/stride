@@ -1,17 +1,17 @@
-package org.stride.feature.coach
+package org.stride.core.shared.coach
 
-import java.time.ZoneOffset
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import org.junit.Test
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.Units
 import org.stride.core.science.plan.describeSteps
@@ -52,7 +52,7 @@ class CoachFactsTest {
 
     @Test
     fun activityPayloadContainsOnlyFactFields() {
-        val json = buildActivityFacts(Samples.detail, UnitSystem.METRIC, ZoneOffset.UTC).toJson()
+        val json = buildActivityFacts(Samples.detail, UnitSystem.METRIC, TimeZone.UTC).toJson()
         val root = Json.parseToJsonElement(json)
         assertEquals(setOf("subject", "distance_unit", "activity"), root.jsonObject.keys)
         assertTrue(activityKeys.containsAll(root.jsonObject.getValue("activity").jsonObject.keys))
@@ -70,7 +70,7 @@ class CoachFactsTest {
 
     @Test
     fun activityFactsAreRoundedComputedMetrics() {
-        val a = buildActivityFacts(Samples.detail, UnitSystem.METRIC, ZoneOffset.UTC).activity!!
+        val a = buildActivityFacts(Samples.detail, UnitSystem.METRIC, TimeZone.UTC).activity!!
         assertEquals("2026-11-01", a.date)
         assertEquals(10.01, a.distance)
         assertEquals(50.0, a.durationMin)
@@ -86,7 +86,7 @@ class CoachFactsTest {
 
     @Test
     fun imperialUnitsConvertDistanceAndPace() {
-        val f = buildActivityFacts(Samples.detail, UnitSystem.IMPERIAL, ZoneOffset.UTC)
+        val f = buildActivityFacts(Samples.detail, UnitSystem.IMPERIAL, TimeZone.UTC)
         assertEquals("mi", f.distanceUnit)
         assertEquals(6.22, f.activity!!.distance)
         assertEquals("8:02", f.activity?.avgPace)
@@ -189,20 +189,19 @@ class CoachFactsTest {
     }
 
     @Test
-    fun planPromptPutsTheDanielsRuleBeforeTheFactsAndKeepsTheSystemPrompt() {
-        val facts = planFacts()
-        val prompt = coachUserPrompt(facts)
-        assertTrue(prompt.contains(DANIELS_NARRATION_RULE))
-        assertTrue(prompt.endsWith("FACTS:\n${facts.toJson()}"))
-        // Same wording as the TS plan-summary prompt (packages/core/src/coach/prompts.ts, PLAN-027).
-        assertTrue(DANIELS_NARRATION_RULE.startsWith("Name the Daniels phases (I-IV) and what each is for"))
-        assertFalse(COACH_SYSTEM_PROMPT.contains("Daniels"), "the system prompt is unchanged")
+    fun theDateIsTheActivitysZoneOrElseTheGivenOne() {
+        // 2026-11-01T08:00Z is still 31 October in Honolulu; an unknown or missing zone id falls back to the given zone.
+        val unknown = Samples.detail.copy(activity = Samples.activity.copy(timeZone = "Not/AZone"))
+        assertEquals("2026-10-31", buildActivityFacts(unknown, UnitSystem.METRIC, TimeZone.of("Pacific/Honolulu")).activity?.date)
+        val none = Samples.detail.copy(activity = Samples.activity.copy(timeZone = null))
+        assertEquals("2026-11-01", buildActivityFacts(none, UnitSystem.METRIC, TimeZone.UTC).activity?.date)
     }
 
     @Test
-    fun userPromptCarriesTheFactsJson() {
-        val facts = buildTrendFacts(Samples.today, null, UnitSystem.METRIC)
-        val prompt = coachUserPrompt(facts)
-        assertTrue(prompt.startsWith("FACTS:\n${facts.toJson()}"))
+    fun paceIsZeroPaddedAndMissingWithoutSpeed() {
+        val fast = Samples.detail.copy(activity = Samples.activity.copy(avgSpeedMps = 1000.0 / 245))
+        assertEquals("4:05", buildActivityFacts(fast, UnitSystem.METRIC, TimeZone.UTC).activity?.avgPace)
+        val still = Samples.detail.copy(activity = Samples.activity.copy(avgSpeedMps = 0.0))
+        assertNull(buildActivityFacts(still, UnitSystem.METRIC, TimeZone.UTC).activity?.avgPace)
     }
 }

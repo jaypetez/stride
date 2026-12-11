@@ -17,6 +17,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
 import org.stride.core.ui.UiText
 
 /** Why the coach could not answer. Messages never contain the API key; they are string resources (AUD-034). */

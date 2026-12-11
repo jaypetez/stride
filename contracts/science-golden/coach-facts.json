@@ -1,0 +1,964 @@
+{
+  "meta": {
+    "generator": "android/core/shared SharedGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The coach's FACTS payloads (MVP-019, PLAN-066) and the number check that drops reply sentences whose numbers are not in the facts; outputs are the exact JSON both apps send and the checked reply."
+  },
+  "cases": [
+    {
+      "name": "a 10 km run, metric",
+      "fn": "buildActivityFacts",
+      "input": {
+        "activity": {
+          "id": 42,
+          "name": "Morning Run",
+          "sport": "RUN",
+          "startEpochSec": 1793520000,
+          "timeZone": "Europe/London",
+          "durationSec": 3010.0,
+          "movingTimeSec": 3000.0,
+          "distanceM": 10012.0,
+          "elevationGainM": 84.0,
+          "avgHr": 151.4,
+          "maxHr": 176.0,
+          "avgSpeedMps": 3.337,
+          "maxSpeedMps": 4.4,
+          "avgCadenceSpm": 172.0,
+          "calories": 690.0,
+          "source": "GARMIN",
+          "hasStreams": false,
+          "isRaceFlagged": false
+        },
+        "metrics": {
+          "activityId": 42,
+          "load": 68.43,
+          "loadMethod": "RTSS",
+          "ngpMps": 3.36,
+          "intensityFactor": 0.8312,
+          "trimp": 101.2,
+          "hrZoneSeconds": [
+            120.0,
+            1500.0,
+            1080.0,
+            300.0,
+            0.0
+          ],
+          "efficiencyFactor": 1.3219,
+          "decouplingPct": 3.84,
+          "vdot": 48.27
+        },
+        "units": "METRIC",
+        "zone": "UTC"
+      },
+      "output": {
+        "subject": "activity",
+        "distance_unit": "km",
+        "activity": {
+          "date": "2026-11-01",
+          "sport": "Run",
+          "distance": 10.01,
+          "duration_min": 50.0,
+          "avg_pace": "5:00",
+          "avg_hr_bpm": 151.4,
+          "max_hr_bpm": 176.0,
+          "elevation_gain_m": 84.0,
+          "load": 68.4,
+          "load_method": "rTSS (pace)",
+          "intensity_factor": 0.83,
+          "hr_zone_minutes": [
+            2.0,
+            25.0,
+            18.0,
+            5.0,
+            0.0
+          ],
+          "vdot": 48.3,
+          "efficiency_factor": 1.32,
+          "aerobic_decoupling_pct": 3.8
+        }
+      }
+    },
+    {
+      "name": "a 10 km run, imperial",
+      "fn": "buildActivityFacts",
+      "input": {
+        "activity": {
+          "id": 42,
+          "name": "Morning Run",
+          "sport": "RUN",
+          "startEpochSec": 1793520000,
+          "timeZone": "Europe/London",
+          "durationSec": 3010.0,
+          "movingTimeSec": 3000.0,
+          "distanceM": 10012.0,
+          "elevationGainM": 84.0,
+          "avgHr": 151.4,
+          "maxHr": 176.0,
+          "avgSpeedMps": 3.337,
+          "maxSpeedMps": 4.4,
+          "avgCadenceSpm": 172.0,
+          "calories": 690.0,
+          "source": "GARMIN",
+          "hasStreams": false,
+          "isRaceFlagged": false
+        },
+        "metrics": {
+          "activityId": 42,
+          "load": 68.43,
+          "loadMethod": "RTSS",
+          "ngpMps": 3.36,
+          "intensityFactor": 0.8312,
+          "trimp": 101.2,
+          "hrZoneSeconds": [
+            120.0,
+            1500.0,
+            1080.0,
+            300.0,
+            0.0
+          ],
+          "efficiencyFactor": 1.3219,
+          "decouplingPct": 3.84,
+          "vdot": 48.27
+        },
+        "units": "IMPERIAL",
+        "zone": "UTC"
+      },
+      "output": {
+        "subject": "activity",
+        "distance_unit": "mi",
+        "activity": {
+          "date": "2026-11-01",
+          "sport": "Run",
+          "distance": 6.22,
+          "duration_min": 50.0,
+          "avg_pace": "8:02",
+          "avg_hr_bpm": 151.4,
+          "max_hr_bpm": 176.0,
+          "elevation_gain_m": 84.0,
+          "load": 68.4,
+          "load_method": "rTSS (pace)",
+          "intensity_factor": 0.83,
+          "hr_zone_minutes": [
+            2.0,
+            25.0,
+            18.0,
+            5.0,
+            0.0
+          ],
+          "vdot": 48.3,
+          "efficiency_factor": 1.32,
+          "aerobic_decoupling_pct": 3.8
+        }
+      }
+    },
+    {
+      "name": "PMC, ACWR and weekly volume with a VDOT",
+      "fn": "buildTrendFacts",
+      "input": {
+        "today": {
+          "today": "2026-11-01",
+          "form": {
+            "date": "2026-11-01",
+            "load": 68.4,
+            "ctl": 52.37,
+            "atl": 61.04,
+            "tsb": -8.67,
+            "acwr": 1.16
+          },
+          "band": "NEUTRAL",
+          "acwr": 1.1634,
+          "acwrFlag": "ok",
+          "thisWeek": {
+            "distanceM": 32400.0,
+            "durationSec": 10800.0,
+            "load": 210.5,
+            "runs": 4
+          },
+          "lastWeek": {
+            "distanceM": 28100.0,
+            "durationSec": 9600.0,
+            "load": 180.0,
+            "runs": 3
+          }
+        },
+        "vdot": 48.27,
+        "units": "METRIC"
+      },
+      "output": {
+        "subject": "fitness_trend",
+        "distance_unit": "km",
+        "fitness": {
+          "date": "2026-11-01",
+          "fitness_ctl": 52.4,
+          "fatigue_atl": 61.0,
+          "form_tsb": -8.7,
+          "form_band": "Neutral",
+          "acwr": 1.16,
+          "acwr_flag": "ok",
+          "this_week": {
+            "distance": 32.4,
+            "duration_min": 180.0,
+            "load": 210.5,
+            "runs": 4
+          },
+          "last_week": {
+            "distance": 28.1,
+            "duration_min": 160.0,
+            "load": 180.0,
+            "runs": 3
+          },
+          "vdot": 48.3
+        }
+      }
+    },
+    {
+      "name": "no form yet, imperial, no VDOT",
+      "fn": "buildTrendFacts",
+      "input": {
+        "today": {
+          "today": "2026-11-01",
+          "thisWeek": {
+            "distanceM": 32400.0,
+            "durationSec": 10800.0,
+            "load": 210.5,
+            "runs": 4
+          },
+          "lastWeek": {
+            "distanceM": 28100.0,
+            "durationSec": 9600.0,
+            "load": 180.0,
+            "runs": 3
+          }
+        },
+        "vdot": null,
+        "units": "IMPERIAL"
+      },
+      "output": {
+        "subject": "fitness_trend",
+        "distance_unit": "mi",
+        "fitness": {
+          "date": "2026-11-01",
+          "this_week": {
+            "distance": 20.13,
+            "duration_min": 180.0,
+            "load": 210.5,
+            "runs": 4
+          },
+          "last_week": {
+            "distance": 17.46,
+            "duration_min": 160.0,
+            "load": 180.0,
+            "runs": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "a Daniels half plan in week 5, metric",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "legacy": false,
+        "today": "2026-12-10",
+        "units": "METRIC",
+        "vdot": {
+          "vdot": 46.2,
+          "raw": 46.2,
+          "source": "profile",
+          "sourceRef": "profile",
+          "ageDays": 39,
+          "freshness": "fresh",
+          "underestimate": false,
+          "adjustments": [],
+          "candidates": [
+            {
+              "source": "profile",
+              "sourceRef": "profile",
+              "date": "2026-11-01",
+              "ageDays": 39,
+              "raw": 46.2,
+              "normalized": 46.2,
+              "used": true,
+              "reason": "Chosen: profile."
+            }
+          ],
+          "reasons": []
+        },
+        "adaptations": [
+          "Re-planned after 5 days off"
+        ]
+      },
+      "output": {
+        "subject": "plan",
+        "distance_unit": "km",
+        "plan": {
+          "date": "2026-12-10",
+          "methodology": "daniels",
+          "week": 5,
+          "weeks_total": 12,
+          "phase": "Phase II (early quality)",
+          "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+          "week_distance": 48.0,
+          "vdot": {
+            "current": 46.2,
+            "source": "profile",
+            "age_days": 39,
+            "freshness": "fresh",
+            "plan_vdot": 45.0
+          },
+          "paces": {
+            "unit": "/km",
+            "paces": [
+              {
+                "zone": "E",
+                "pace": "6:03–5:23",
+                "per_400m": "2:25–2:09"
+              },
+              {
+                "zone": "M",
+                "pace": "4:57",
+                "per_400m": "1:59"
+              },
+              {
+                "zone": "T",
+                "pace": "4:38",
+                "per_400m": "1:51"
+              },
+              {
+                "zone": "I",
+                "pace": "4:16",
+                "per_400m": "1:42"
+              },
+              {
+                "zone": "R",
+                "pace": "3:55",
+                "per_400m": "1:34"
+              }
+            ]
+          },
+          "today": [
+            {
+              "type": "interval",
+              "title": "7-8 × 2 min H w/1 min jg",
+              "zone": "I",
+              "library_id": "I-B1",
+              "distance": 7.53,
+              "duration_min": 39.0,
+              "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+            }
+          ],
+          "adaptations": [
+            "Re-planned after 5 days off"
+          ]
+        }
+      }
+    },
+    {
+      "name": "the same plan in miles, no resolved VDOT",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "legacy": false,
+        "today": "2026-12-10",
+        "units": "IMPERIAL",
+        "vdot": null,
+        "adaptations": []
+      },
+      "output": {
+        "subject": "plan",
+        "distance_unit": "mi",
+        "plan": {
+          "date": "2026-12-10",
+          "methodology": "daniels",
+          "week": 5,
+          "weeks_total": 12,
+          "phase": "Phase II (early quality)",
+          "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+          "week_distance": 29.8,
+          "vdot": {
+            "plan_vdot": 45.0
+          },
+          "paces": {
+            "unit": "/mi",
+            "paces": [
+              {
+                "zone": "E",
+                "pace": "9:44–8:40",
+                "per_400m": "2:25–2:09"
+              },
+              {
+                "zone": "M",
+                "pace": "7:58",
+                "per_400m": "1:59"
+              },
+              {
+                "zone": "T",
+                "pace": "7:27",
+                "per_400m": "1:51"
+              },
+              {
+                "zone": "I",
+                "pace": "6:52",
+                "per_400m": "1:42"
+              },
+              {
+                "zone": "R",
+                "pace": "6:18",
+                "per_400m": "1:34"
+              }
+            ]
+          },
+          "today": [
+            {
+              "type": "interval",
+              "title": "7-8 × 2 min H w/1 min jg",
+              "zone": "I",
+              "library_id": "I-B1",
+              "distance": 4.68,
+              "duration_min": 39.0,
+              "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+            }
+          ],
+          "adaptations": []
+        }
+      }
+    },
+    {
+      "name": "a legacy plan has no paces or VDOT",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "legacy": true,
+        "today": "2026-12-10",
+        "units": "METRIC",
+        "vdot": {
+          "vdot": 46.2,
+          "raw": 46.2,
+          "source": "profile",
+          "sourceRef": "profile",
+          "ageDays": 39,
+          "freshness": "fresh",
+          "underestimate": false,
+          "adjustments": [],
+          "candidates": [
+            {
+              "source": "profile",
+              "sourceRef": "profile",
+              "date": "2026-11-01",
+              "ageDays": 39,
+              "raw": 46.2,
+              "normalized": 46.2,
+              "used": true,
+              "reason": "Chosen: profile."
+            }
+          ],
+          "reasons": []
+        },
+        "adaptations": []
+      },
+      "output": {
+        "subject": "plan",
+        "distance_unit": "km",
+        "plan": {
+          "date": "2026-12-10",
+          "methodology": "legacy",
+          "week": 5,
+          "weeks_total": 12,
+          "phase": "Phase II (early quality)",
+          "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+          "week_distance": 48.0,
+          "today": [
+            {
+              "type": "interval",
+              "title": "7-8 × 2 min H w/1 min jg",
+              "zone": "I",
+              "library_id": "I-B1",
+              "distance": 7.53,
+              "duration_min": 39.0,
+              "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+            }
+          ],
+          "adaptations": []
+        }
+      }
+    },
+    {
+      "name": "before the plan starts: week 1",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "legacy": false,
+        "today": "2026-10-01",
+        "units": "METRIC",
+        "vdot": null,
+        "adaptations": []
+      },
+      "output": {
+        "subject": "plan",
+        "distance_unit": "km",
+        "plan": {
+          "date": "2026-10-01",
+          "methodology": "daniels",
+          "week": 1,
+          "weeks_total": 12,
+          "phase": "Phase I (foundation and injury prevention)",
+          "week_focus": "Phase I, foundation and injury prevention: easy running and strides build the base; no quality yet.",
+          "week_distance": 40.0,
+          "vdot": {
+            "plan_vdot": 45.0
+          },
+          "paces": {
+            "unit": "/km",
+            "paces": [
+              {
+                "zone": "E",
+                "pace": "6:03–5:23",
+                "per_400m": "2:25–2:09"
+              },
+              {
+                "zone": "M",
+                "pace": "4:57",
+                "per_400m": "1:59"
+              },
+              {
+                "zone": "T",
+                "pace": "4:38",
+                "per_400m": "1:51"
+              },
+              {
+                "zone": "I",
+                "pace": "4:16",
+                "per_400m": "1:42"
+              },
+              {
+                "zone": "R",
+                "pace": "3:55",
+                "per_400m": "1:34"
+              }
+            ]
+          },
+          "today": [],
+          "adaptations": []
+        }
+      }
+    },
+    {
+      "name": "an invented number is dropped",
+      "fn": "checkReplyNumbers",
+      "input": {
+        "reply": "Your fitness (CTL) is 52.4 and fatigue is 61. Form sits at -8.7, which is neutral. You should hit 60 km next week.\nThis week you ran 32.4 km over 4 runs.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": {
+        "text": "Your fitness (CTL) is 52.4 and fatigue is 61. Form sits at -8.7, which is neutral.\nThis week you ran 32.4 km over 4 runs.",
+        "removed": [
+          "You should hit 60 km next week."
+        ],
+        "rejected": false
+      }
+    },
+    {
+      "name": "mostly invented: rejected",
+      "fn": "checkReplyNumbers",
+      "input": {
+        "reply": "Run 70 km. Do 6 x 800 m. Your fitness is 52.4.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": {
+        "text": "",
+        "removed": [
+          "Run 70 km.",
+          "Do 6 x 800 m."
+        ],
+        "rejected": true
+      }
+    },
+    {
+      "name": "number-free prose is kept",
+      "fn": "checkReplyNumbers",
+      "input": {
+        "reply": "Nice steady week. Keep the easy days easy.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": {
+        "text": "Nice steady week. Keep the easy days easy.",
+        "removed": [],
+        "rejected": false
+      }
+    },
+    {
+      "name": "a pace not in the facts is dropped",
+      "fn": "checkReplyNumbers",
+      "input": {
+        "reply": "Today is a threshold day. Hold 3:01 per km.",
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": []
+          }
+        }
+      },
+      "output": {
+        "text": "Today is a threshold day.",
+        "removed": [
+          "Hold 3:01 per km."
+        ],
+        "rejected": false
+      }
+    },
+    {
+      "name": "rounded, signed and percentage variants pass",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "CTL 52, form 8.7 below zero, ACWR 116%.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": []
+    },
+    {
+      "name": "zones, list markers and names are not numbers",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "1. Keep most running in zone 2 and Z1 for a 10K.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": []
+    },
+    {
+      "name": "dates and clock times must be facts",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "You could run a half in 1:45:00 on 2027-04-01.",
+        "facts": {
+          "subject": "fitness_trend",
+          "distance_unit": "km",
+          "fitness": {
+            "date": "2026-11-01",
+            "fitness_ctl": 52.4,
+            "fatigue_atl": 61.0,
+            "form_tsb": -8.7,
+            "form_band": "Neutral",
+            "acwr": 1.16,
+            "acwr_flag": "ok",
+            "this_week": {
+              "distance": 32.4,
+              "duration_min": 180.0,
+              "load": 210.5,
+              "runs": 4
+            },
+            "last_week": {
+              "distance": 28.1,
+              "duration_min": 160.0,
+              "load": 180.0,
+              "runs": 3
+            },
+            "vdot": 48.3
+          }
+        }
+      },
+      "output": [
+        "2027-04-01",
+        "1:45:00"
+      ]
+    },
+    {
+      "name": "the plan's paces and VDOT pass",
+      "fn": "unverifiedNumbers",
+      "input": {
+        "sentence": "Threshold at 4:38 per km from your VDOT of 45 (now 46.2).",
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": []
+          }
+        }
+      },
+      "output": []
+    }
+  ]
+}
