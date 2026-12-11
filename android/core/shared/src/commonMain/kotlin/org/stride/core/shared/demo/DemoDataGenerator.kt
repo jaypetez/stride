@@ -22,8 +22,11 @@ import org.stride.core.model.DataSource
 import org.stride.core.model.Lap
 import org.stride.core.model.SportType
 
-/** One synthetic run or ride with its laps and streams. */
-data class DemoActivity(val activity: Activity, val laps: List<Lap>, val streams: ActivityStreams?)
+/**
+ * One synthetic run or ride with its laps and streams, and (MAP-004) its synthetic GPS [route] as an encoded
+ * polyline: set on every outdoor run ([DemoRoutes]), null on rides and indoor runs.
+ */
+data class DemoActivity(val activity: Activity, val laps: List<Lap>, val streams: ActivityStreams?, val route: String? = null)
 
 data class DemoDataset(val activities: List<DemoActivity>, val wellness: List<DailyWellness>)
 
@@ -39,6 +42,9 @@ data class DemoDataset(val activities: List<DemoActivity>, val wellness: List<Da
 object DemoDataGenerator {
     const val DEFAULT_SEED = 2026L
     const val WEEKS = 26
+
+    /** Activity ids count up from just above this, so `id - ID_BASE` is a run's 1-based sequence number. */
+    const val ID_BASE = 9_000_000_000L
     private const val SAMPLE_SEC = 5
     private const val ZONE = "Europe/London"
     private const val DAYS_PER_WEEK = 7
@@ -57,7 +63,7 @@ object DemoDataGenerator {
         val random = Random(seed)
         val start = today.minus(WEEKS * DAYS_PER_WEEK, DateTimeUnit.DAY).withDay(DayOfWeek.MONDAY)
         val activities = mutableListOf<DemoActivity>()
-        var id = 9_000_000_000L
+        var id = ID_BASE
         // WEEKS full weeks of history plus the current (partial) week up to today.
         for (week in 0..WEEKS) {
             val recoveryWeek = week % 4 == 3
@@ -100,7 +106,21 @@ object DemoDataGenerator {
                 source = DataSource.DEMO
             )
         }.filter { LocalDate.parse(it.date) <= today }
-        return DemoDataset(markRaces(activities.sortedBy { it.activity.startEpochSec }, today), wellness)
+        val season = markRaces(activities.sortedBy { it.activity.startEpochSec }, today).map(::withRoute)
+        return DemoDataset(season, wellness)
+    }
+
+    /** The `seq` a demo activity's route is drawn from ([DemoRoutes.polyline]): its id's offset from [ID_BASE]. */
+    fun routeSeq(activityId: Long): Int = (activityId - ID_BASE).toInt()
+
+    /**
+     * MAP-004: every outdoor run gets its synthetic route; rides and indoor runs get none. Added after the season is
+     * built, from its id and distance only, so every number in the season stays exactly as before.
+     */
+    private fun withRoute(a: DemoActivity): DemoActivity = if (DemoRoutes.isOutdoorRun(a.activity.sport)) {
+        a.copy(route = DemoRoutes.polyline(routeSeq(a.activity.id), a.activity.distanceM))
+    } else {
+        a
     }
 
     /**

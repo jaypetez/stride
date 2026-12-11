@@ -1,6 +1,9 @@
 package org.stride.feature.activities
 
-/** `demoRoutePolyline()` from packages/core (a ~10 km loop near Nairobi), for tests and screenshots. */
+/**
+ * The RACE-006 `demoRoutePolyline()` from packages/core (a ~10 km loop near Nairobi), frozen here for tests and
+ * screenshots. MAP-004 replaced the core demo route with the synthetic park routes; this copy stays as it was.
+ */
 internal const val DEMO_ROUTE_POLYLINE =
     "rbpFsj|_FaCkAcCc@cCB_C`@}Bt@wB~@wB~@wBz@}Br@aCj@eCj@iCn@gC~@}BtAkBnBsAnCs@jDObENtEp@xEhAvEvAjExA" +
         "tDpA`D|@jC`@vBDhBYbBq@dBcAhBkArBgA|B{@fCi@jCSlCBhCTdCd@`Cj@zBj@|Bd@dC\\nCR`DJtDJdEPrE\\vEp@nEfAzDb" +

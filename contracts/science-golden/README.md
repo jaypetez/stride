@@ -38,8 +38,26 @@ facade's bridge tests (IOS-014) can replay the inputs.
 
 | File | Functions |
 |---|---|
-| `demo-season.json` | `DemoDataGenerator.generate` (MVP-020: the synthetic season both apps load in demo mode, anchored to a pinned day: every activity summary, lap totals, a digest (count, sum, first, last) of each 5-second stream, and the daily wellness) |
+| `demo-season.json` | `DemoDataGenerator.generate` (MVP-020: the synthetic season both apps load in demo mode, anchored to a pinned day: every activity summary, lap totals, a digest (count, sum, first, last) of each 5-second stream, each outdoor run's synthetic GPS `route` (MAP-004: `{ seq, distanceM, polyline }`, null on rides and indoor runs), and the daily wellness) |
 | `coach-facts.json` | `buildActivityFacts`, `buildTrendFacts`, `buildPlanFacts` (MVP-019, PLAN-066: the FACTS JSON the coach sends; the plan is `buildDanielsPlan(planParams)`, pinned by `daniels-plan.json`), `checkReplyNumbers`, `unverifiedNumbers` (the number check that drops reply sentences whose numbers are not in the facts) |
+
+### Demo routes are synthetic (MAP-004)
+
+The demo season's GPS routes are **made up**. They are loops and
+out-and-backs around an invented park ("Larkfield Park", which does not
+exist), walked from a fixed table of path vertices in metres, scaled to each
+run's distance, jittered by a few metres like GPS and simplified with
+MAP-001's `simplifyRoute`. They are not anyone's recorded run, and no route
+starts at a home: every one starts and ends at the park gate, an arbitrary
+invented coordinate. Treadmill runs and other sports get no route.
+
+The route is a function of `(seq, distanceM)` only, written once per engine:
+`packages/core/src/demo/routes.ts` (`demoRoute`) and
+`android/core/shared` `DemoRoutes.polyline`. Both use only `+ - * /`, `sqrt`,
+`floor` and `%` plus a 32-bit xorshift, so they agree bit for bit.
+`demo-season.json` stores each run's `seq`, `distanceM` and `polyline`, and
+`packages/core/test/demo-routes.test.ts` replays every one through the
+TypeScript engine, so web, Android and iOS draw the same route for the same run.
 
 ## Files
 
