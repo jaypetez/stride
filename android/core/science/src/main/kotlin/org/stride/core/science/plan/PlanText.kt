@@ -1,9 +1,10 @@
 package org.stride.core.science.plan
 
-import java.time.LocalDate
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanKind
@@ -40,7 +41,7 @@ private val WEEKDAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Su
 /** `2026-07-30` → `Thu 07-30` (calendar day). Mirrors plan-text.ts#shortDayLabel. */
 fun shortDayLabel(dateKey: String): String {
     val key = DateKeys.toDateKey(dateKey)
-    val weekday = WEEKDAY_SHORT[LocalDate.parse(key).dayOfWeek.value - 1]
+    val weekday = WEEKDAY_SHORT[LocalDate.parse(key).dayOfWeek.isoDayNumber - 1]
     return "$weekday ${key.substring(5)}"
 }
 

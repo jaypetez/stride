@@ -92,6 +92,15 @@ class JsSemanticsTest {
         assertEquals(base + 900, isoToEpochMs("2026-03-02T08:15:00.9"))
         assertEquals(base, isoToEpochMs("2026-03-02T08:15")) // no seconds
         assertEquals(base, isoToEpochMs("2026-03-02T08:15Z"))
+        assertEquals(base - 7_200_000, isoToEpochMs("2026-03-02T08:15+02:00"))
+        assertEquals(base - 7_200_000, isoToEpochMs("2026-03-02T08:15:00+02")) // hours-only offset
+        assertEquals(base, isoToEpochMs("2026-03-02T08:15:00-00:00"))
+        assertEquals(base, isoToEpochMs("2026-03-02t08:15:00z")) // T and Z are case-insensitive
+        assertEquals(base, isoToEpochMs("2026-03-02t08:15"))
+        assertEquals(0L, isoToEpochMs("2026-03-02T08:15:00+0200")) // java.time never read these four
+        assertEquals(0L, isoToEpochMs("2026-03-02 08:15:00Z"))
+        assertEquals(0L, isoToEpochMs("2026-03-02T8:15:00Z"))
+        assertEquals(0L, isoToEpochMs("2026-03-02T08:15:00.1234567891Z"))
         assertEquals(1_772_409_600_000L, isoToEpochMs("2026-03-02")) // a date is UTC midnight
         assertEquals(0L, isoToEpochMs("not a date"))
         assertEquals(0L, isoToEpochMs(""))

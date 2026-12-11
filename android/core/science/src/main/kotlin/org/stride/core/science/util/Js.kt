@@ -2,8 +2,10 @@ package org.stride.core.science.util
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 
 /*
  * JavaScript numeric/date semantics the TS engine relies on. Reproducing them exactly is what keeps
@@ -50,15 +52,15 @@ object DateKeys {
     private fun parseDay(keyOrIso: String): LocalDate = LocalDate.parse(toDateKey(keyOrIso))
 
     /** Mirrors dates.ts#addDays. */
-    fun addDays(key: String, n: Int): String = parseDay(key).plusDays(n.toLong()).toString()
+    fun addDays(key: String, n: Int): String = parseDay(key).plus(n, DateTimeUnit.DAY).toString()
 
     /** Whole calendar days from [a] to [b] (keys or ISO datetimes). Mirrors dates.ts#daysBetween. */
-    fun daysBetween(a: String, b: String): Int = ChronoUnit.DAYS.between(parseDay(a), parseDay(b)).toInt()
+    fun daysBetween(a: String, b: String): Int = parseDay(a).daysUntil(parseDay(b))
 
     /** Inclusive list of keys from [start] to [end] (empty when end < start). Mirrors dates.ts#eachDay. */
     fun eachDay(start: String, end: String): List<String> {
         val total = daysBetween(start, end)
         val first = parseDay(start)
-        return (0..total).map { first.plusDays(it.toLong()).toString() }
+        return (0..total).map { first.plus(it, DateTimeUnit.DAY).toString() }
     }
 }

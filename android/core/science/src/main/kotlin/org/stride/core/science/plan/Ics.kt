@@ -1,12 +1,5 @@
 package org.stride.core.science.plan
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
@@ -17,7 +10,9 @@ import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
+import org.stride.core.science.util.icsUtcStamp
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.util.parseIsoInstant
 import org.stride.core.science.util.toFixedString
 
 /*
@@ -94,29 +89,10 @@ fun foldIcsLine(line: String): String {
 /** `2026-03-02` → `20260302` (an RFC 5545 DATE). */
 private fun icsDate(dateKey: String): String = dateKey.replace("-", "")
 
-private val ICS_UTC: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
-
 /** An ISO instant (or date) → `20260302T081500Z`, as `new Date(iso).toISOString()` reads it. */
 internal fun icsDateTimeUtc(iso: String): String {
-    val instant = parseInstant(iso) ?: throw IllegalArgumentException("planToIcs: invalid clock value \"$iso\"")
-    return ICS_UTC.format(instant)
-}
-
-private fun parseInstant(iso: String): Instant? {
-    val parsers: List<(String) -> Instant> = listOf(
-        { OffsetDateTime.parse(it).toInstant() },
-        { Instant.parse(it) },
-        { LocalDate.parse(it).atStartOfDay().toInstant(ZoneOffset.UTC) },
-        { LocalDateTime.parse(it).toInstant(ZoneOffset.UTC) }
-    )
-    for (parse in parsers) {
-        try {
-            return parse(iso)
-        } catch (_: DateTimeParseException) {
-            // try the next ISO shape
-        }
-    }
-    return null
+    val instant = parseIsoInstant(iso) ?: throw IllegalArgumentException("planToIcs: invalid clock value \"$iso\"")
+    return icsUtcStamp(instant)
 }
 
 private const val UID_PUNCTUATION = "._-"

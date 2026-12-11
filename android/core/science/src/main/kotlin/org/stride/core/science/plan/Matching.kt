@@ -1,7 +1,8 @@
 package org.stride.core.science.plan
 
-import java.time.LocalDate
 import kotlin.math.abs
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.AthleteProfile
@@ -408,6 +409,6 @@ fun summarizeProgress(plan: TrainingPlan, progress: PlanProgress?, asOf: String)
 /** The Monday on or before [date] (YYYY-MM-DD). Mirrors matching.ts#mondayOnOrBefore. */
 fun mondayOnOrBefore(date: String): String {
     val key = DateKeys.toDateKey(date)
-    val weekday = LocalDate.parse(key).dayOfWeek.value // 1 = Monday ... 7 = Sunday
+    val weekday = LocalDate.parse(key).dayOfWeek.isoDayNumber // 1 = Monday ... 7 = Sunday
     return DateKeys.addDays(key, -(weekday - 1))
 }
