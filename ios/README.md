@@ -222,6 +222,27 @@ fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
 
 `StrideTests/AppConfigurationTests.swift` asserts each of these on the built app.
 
+## Versioning
+
+`ios/version.json` (`versionName`, `build`) is the app's version (IOS-081).
+`project.yml` mirrors it as `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`,
+which `Info.plist` reads into `CFBundleShortVersionString` and
+`CFBundleVersion`; XcodeGen cannot read JSON, so `scripts/ios-version.mjs`
+writes both. Never edit one by hand without the other: `pnpm test:scripts`
+fails on drift (`node scripts/ios-version.mjs --sync` copies `version.json`
+into `project.yml`).
+
+- `pnpm run version` (after `changeset version`) runs the script. When `ios/`
+  changed since the last `ios-v*` tag, `build` goes up by one and
+  `versionName` follows the repo version in the root `package.json` (kept if
+  that has not moved, so the store gets a new build of the same version).
+  `--minor` / `--major` force a bump instead. It works on Windows too.
+- `node scripts/ios-version.mjs --check` fails unless `project.yml` matches
+  `version.json` and `build` is higher (and `versionName` no lower) than at
+  the last `ios-v*` tag.
+- `AppConfigurationTests` checks the built app reports `version.json`, which
+  `project.yml` copies into the test bundle.
+
 ## Secrets and privacy
 
 - **Secrets** (the Garmin API key and its expiry, the Garmin access token and

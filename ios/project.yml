@@ -14,6 +14,9 @@ options:
 
 settings:
   base:
+    # Mirrors ios/version.json (IOS-081): `pnpm run version` writes both with
+    # scripts/ios-version.mjs and `pnpm test:scripts` fails if they drift.
+    # Info.plist reads them into CFBundleShortVersionString / CFBundleVersion.
     MARKETING_VERSION: 0.3.0
     CURRENT_PROJECT_VERSION: 1
     # Swift 6 language mode: complete strict concurrency checking is on.
@@ -96,6 +99,9 @@ targets:
       - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/3.json
         buildPhase: resources
       - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/4.json
+        buildPhase: resources
+      # The version source: AppConfigurationTests checks the built app reports it (IOS-081).
+      - path: version.json
         buildPhase: resources
     dependencies:
       - target: Stride
