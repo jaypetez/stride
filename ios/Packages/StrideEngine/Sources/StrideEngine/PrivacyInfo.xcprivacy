@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The StrideEngine framework's privacy manifest (IOS-025). The engine is pure
+  computation over data the app passes in: it does no tracking, collects no
+  data and contacts no domain.
+
+  IOS-014 creates this package; its Package.swift must ship this file as a
+  resource of the StrideEngine target (`resources: [.copy("PrivacyInfo.xcprivacy")]`)
+  so it lands in the app next to the engine's code. The ios workflow's
+  privacy report (scripts/ios-privacy-report.mjs) then scans the linked
+  Kotlin/Native code too: any required-reason API it uses (for example
+  mach_absolute_time, system boot time, 35F9.1) must be declared here.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

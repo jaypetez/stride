@@ -32,6 +32,14 @@ table in the same PR that changes a control.
 | **MASVS-PRIVACY-3** | Transparency about data collection | met | Settings → About explains: "your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach" (MVP-021). |
 | **MASVS-PRIVACY-4** | User control over their data | met | Disconnect (optionally deleting synced data), export as JSON, and "Delete all data" wiping Room, DataStore, keys and token (MVP-021). |
 
+## iOS counterpart
+
+The iPhone and iPad app (ADR 0012) keeps the same secrets in the Keychain
+(`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never synchronisable;
+`ios/Stride/Secrets/KeychainSecretStore.swift`, IOS-025), redacts them from
+every description (`SecretStoreTests`), and ships a privacy manifest checked
+by `scripts/ios-privacy-report.mjs`. See `ios/README.md`, "Secrets and privacy".
+
 ## How to verify
 - `./android/gradlew -p android :app:testDebugUnitTest :app:testReleaseUnitTest` — manifest, network-security and backup-rule assertions (`ManifestSecurityTest`).
 - `./android/gradlew -p android :core:datastore:testDebugUnitTest` — encrypted-at-rest round trips.

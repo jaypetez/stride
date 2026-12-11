@@ -50,9 +50,10 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | Command | What it does |
 |---|---|
 | `xcodegen generate` | Generate `Stride.xcodeproj` from `project.yml`. Run it after every pull and every `project.yml` change. |
-| `xcodebuild build -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO` | Build the app for the iPhone simulator. |
-| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO` | Unit tests (Swift Testing, `StrideTests`) and UI tests (XCUITest, `StrideUITests`) on an iPhone. |
-| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' CODE_SIGNING_ALLOWED=NO` | The same tests on an iPad. |
+| `xcodebuild build -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | Build the app for the iPhone simulator. |
+| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | Unit tests (Swift Testing, `StrideTests`) and UI tests (XCUITest, `StrideUITests`) on an iPhone. |
+| `xcodebuild test -project Stride.xcodeproj -scheme Stride -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)'` | The same tests on an iPad. |
+| Signing | Simulator builds sign ad hoc (`CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -`, no team). Don't pass `CODE_SIGNING_ALLOWED=NO`: the Keychain refuses an unsigned app (`-34018`) and the Keychain tests fail. |
 | `xcodebuild test ... -only-testing:StrideTests` | Only the unit tests (any destination above). |
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
 | `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
@@ -75,7 +76,10 @@ touch `ios/**` or the workflow: XcodeGen, SwiftLint, swift-format, then
 project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp and the root view (a placeholder for now)
+  Secrets/             SecretStore: the Keychain store and an in-memory double
   Info.plist           launch screen, orientations, scene manifest, export compliance
+  PrivacyInfo.xcprivacy  the app's privacy manifest
+Packages/StrideEngine/ the engine facade package (IOS-014); for now only its privacy manifest
 StrideTests/           unit tests (Swift Testing), hosted in the app
 StrideUITests/         UI tests (XCUITest)
 .swiftlint.yml         SwiftLint rules
@@ -92,3 +96,34 @@ StrideUITests/         UI tests (XCUITest)
 - `ITSAppUsesNonExemptEncryption = NO`: the app only uses HTTPS.
 
 `StrideTests/AppConfigurationTests.swift` asserts each of these on the built app.
+
+## Secrets and privacy
+
+- **Secrets** (the Garmin API key and its expiry, the Garmin access token and
+  its expiry, the Anthropic key) go through `SecretStore`
+  (`Stride/Secrets/`). `KeychainSecretStore` keeps them as generic passwords
+  under the service `org.stride.app.secrets`,
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` and never synchronisable:
+  background sync can read the token after the first unlock, and the items
+  stay out of iCloud Keychain, backups and device transfer. The key names
+  match Android's `SecretStore.kt` (Tink + Keystore there). A `Secret` prints
+  as `Secret(<redacted>)` in every description, `dump` and the debugger; only
+  `reveal()` returns the value. `removeAll()` empties every Keychain item
+  class, which "Delete all data" (IOS-050) calls. `InMemorySecretStore` is
+  the double for tests and previews.
+- **Plain preferences** (units, sync window, demo mode, coach enabled, last
+  sync) go in `UserDefaults`, never in the Keychain.
+- **Privacy manifests:** `Stride/PrivacyInfo.xcprivacy` (no tracking; health
+  and fitness data for app functionality, not linked, not tracking;
+  UserDefaults `CA92.1`) and
+  `Packages/StrideEngine/Sources/StrideEngine/PrivacyInfo.xcprivacy` (IOS-014
+  ships it as a resource of the package). `node scripts/ios-privacy-report.mjs`
+  validates both (it runs in `pnpm test:scripts`); with `--app` the `iOS`
+  workflow scans the built app's imported symbols and selectors for
+  required-reason APIs and fails on one that no manifest declares, writing
+  the report to the job summary. Xcode's own privacy report needs an archive
+  in the Organizer, so this is its headless stand-in. Declare a new category
+  in the PR that starts using the API.
+- `StrideTests/SecretStoreTests.swift` (Keychain round trip, accessibility,
+  wipe, redaction) and `StrideTests/PrivacyManifestTests.swift` run hosted in
+  the app on both simulators.
