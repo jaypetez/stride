@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// One window's navigation, as plain values: the selected destination and the path pushed on
-/// each destination's stack. It is what a scene saves and restores (`@SceneStorage`), so two
+/// each destination's stack. It is what each window saves and restores (`NavigationStore`), so two
 /// iPad windows keep two different screens across relaunches.
 struct NavigationState: Codable, Equatable, Sendable {
     var selected: TopLevelDestination = .today

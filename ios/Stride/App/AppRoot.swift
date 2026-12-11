@@ -8,17 +8,20 @@ enum PreferenceKey {
 
 /// Keys of the per-window state SwiftUI saves for each scene.
 enum SceneStorageKey {
-    static let navigation = "navigation"
+    /// The window's ID, which keys its navigation in `NavigationStore`.
+    static let windowID = "windowID"
 }
 
 /// The root of one window (IOS-023): onboarding on its own flow until it is done, then the
-/// navigation shell. It owns the window's navigation, restores it from the scene's storage on
-/// launch, saves every change back, and routes `stride://` links into it.
+/// navigation shell. It owns the window's navigation, restores it from `NavigationStore` on
+/// launch (keyed by the window ID in the scene's storage), saves every change back as it
+/// happens, and routes `stride://` links into it.
 struct AppRoot: View {
     @AppStorage(PreferenceKey.onboardingComplete) private var onboardingComplete = false
-    @SceneStorage(SceneStorageKey.navigation) private var savedNavigation: Data?
+    @SceneStorage(SceneStorageKey.windowID) private var windowID = ""
     @State private var navigation = AppNavigation()
     @State private var hasRestored = false
+    private let store = NavigationStore()
 
     var body: some View {
         Group {
@@ -34,7 +37,8 @@ struct AppRoot: View {
         }
         .onAppear(perform: restoreOnce)
         .onChange(of: navigation.state) { _, state in
-            savedNavigation = state.encoded()
+            restoreOnce()
+            store.save(state, window: windowID)
         }
         .onOpenURL { url in
             restoreOnce()
@@ -46,7 +50,10 @@ struct AppRoot: View {
     private func restoreOnce() {
         guard !hasRestored else { return }
         hasRestored = true
-        if let state = NavigationState.decoded(from: savedNavigation) {
+        if windowID.isEmpty {
+            windowID = UUID().uuidString
+        }
+        if let state = store.load(window: windowID) {
             navigation.restore(state)
         }
     }

@@ -203,7 +203,7 @@ project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell and placeholder screens
-  Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation
+  Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -241,9 +241,12 @@ preference). The screens are placeholders until each screen's own issue builds i
   is lost.
 - **Value-based routes.** `Route` mirrors Android's `core/navigation` keys (plus
   `planDay`). Each destination has its own `NavigationStack(path:)` of `Route`s.
-- **Per-window restoration.** Each window owns an `AppNavigation` and saves its
-  `NavigationState` (JSON of the selection and the paths) in `@SceneStorage`, so two
-  iPad windows show different screens and each reopens on its own after relaunch. The
+- **Per-window restoration.** Each window owns an `AppNavigation` and keeps only a window
+  ID in `@SceneStorage`. Its `NavigationState` (JSON of the selection and the paths) is
+  written to `UserDefaults` by `NavigationStore` on every change, keyed by that ID, so two
+  iPad windows show different screens and each reopens on its own after relaunch, without
+  relying on the system saving scene state before the app is killed. A window whose ID was
+  lost opens on the last screen shown in any window. The
   encoded shape is pinned by `RouteTests`: change a case only with a migration.
 - **Deep links.** `stride://` is registered in `Info.plist`. `DeepLink` maps
   `today`, `coach[/<activityId>]`, `runs[/<activityId>|/races]`, `fitness`,

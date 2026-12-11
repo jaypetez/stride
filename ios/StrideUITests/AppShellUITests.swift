@@ -86,11 +86,9 @@ final class AppShellUITests: XCTestCase {
         let app = launch()
         select("Plan", id: "plan", in: app)
         XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
-        // Leaving the app saves the scene's state; terminating from the test (unlike swiping
-        // the app away) keeps it for the next launch.
+        // The selection is written to `NavigationStore` as it changes, so the relaunch does not
+        // depend on the system saving the scene's state before the app is killed.
         XCUIDevice.shared.press(.home)
-        // The scene saves its state as it goes to the background: wait until it is suspended,
-        // or a terminate can race the save.
         _ = app.wait(for: .runningBackgroundSuspended, timeout: Self.timeout)
         app.terminate()
         app.launch()
