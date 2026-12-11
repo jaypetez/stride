@@ -9,8 +9,10 @@ enum StoreMode: Sendable, CaseIterable {
 
     var fileName: String {
         switch self {
-        case .real: "stride.sqlite"
-        case .demo: "stride-demo.sqlite"
+        case .real:
+            "stride.sqlite"
+        case .demo:
+            "stride-demo.sqlite"
         }
     }
 }
