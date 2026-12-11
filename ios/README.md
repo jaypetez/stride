@@ -50,6 +50,7 @@ keeps it when it regenerates). A package bump changes both in one PR.
 | Package | Version | Used for |
 |---|---|---|
 | [GRDB.swift](https://github.com/groue/GRDB.swift) | 7.12.1 | The on-device SQLite database (`Stride/Store`) |
+| [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) | 1.19.7 | Design-system snapshot tests (`StrideTests` only); pulls in swift-custom-dump, swift-syntax and xctest-dynamic-overlay |
 
 ## Storage
 
@@ -89,7 +90,7 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
 | `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
 | `xcrun swift-format format --in-place --recursive Stride StrideTests StrideUITests` | Apply swift-format. |
-| Snapshots | Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). The snapshot tests themselves arrive with IOS-022. |
+| Snapshots | `StrideTests/DesignSystem/DesignSystemSnapshotTests.swift` ([swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing), pinned in `project.yml`). Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). iPhone snapshots are compared on the iPhone simulator only (an iPad host draws their text slightly differently); iPad snapshots are compared on both. |
 
 ## Without a Mac
 
@@ -162,19 +163,51 @@ Stride/                the app target
   App/                 @main StrideApp and the root view (a placeholder for now)
   Secrets/             SecretStore: the Keychain store and an in-memory double
   Store/               the GRDB database: schema, records, files, demo/real holder
+  DesignSystem/        Night track theme, components, Tokens.generated.swift
+  Assets.xcassets/     generated colours, icons, app icon and launch screen
+  Resources/Fonts/     generated copies of the brand fonts
   Info.plist           launch screen, orientations, scene manifest, export compliance
   PrivacyInfo.xcprivacy  the app's privacy manifest
 Packages/StrideEngine/ the engine facade package (IOS-014); for now only its privacy manifest
 StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files
+  DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest)
 .swiftlint.yml         SwiftLint rules
 .swift-format          swift-format rules
 ```
 
+## Design system (Night track)
+
+`assets/brand/tokens.json` is the single source for web, Android and iOS.
+[`scripts/brand-ios.mjs`](../scripts/brand-ios.mjs) (`pnpm brand:ios`) generates,
+and nobody edits by hand:
+
+- `Stride/DesignSystem/Tokens.generated.swift`: `BrandColors` and `ChartColors`
+  (asset names plus both hex values), the WCAG `ContrastPairs`, `Spacing`,
+  `Radius`, `TypeScale`, `FontNames` and the `StrideIcon` names;
+- `Stride/Assets.xcassets`: a colour set per token with light and dark
+  appearances, Phosphor icons as vector template images, the launch screen
+  (`LaunchBackground`, `LaunchMark`) and the app icon (one 1024 px image with
+  dark and tinted variants, rendered from `assets/brand/ios/*.svg` with
+  `node scripts/brand-ios.mjs --raster`);
+- `Stride/Resources/Fonts/`: Inter and Barlow Condensed, and their `UIAppFonts`
+  and `UILaunchScreen` entries in `Info.plist`.
+
+`node scripts/brand-ios.mjs --check` fails on any stale or stray file; it runs in
+`pnpm test:scripts` (`scripts/brand-ios.test.mjs`), so CI catches drift. The
+hand-written part is `Stride/DesignSystem/Theme.swift` (colours, fonts that scale
+with Dynamic Type) and `Components/`: `StrideCard`, `StatTile`, `GlyphChip`,
+`ZoneBadge` (the E/M/T/I/R letter always shows; the zone colour only repeats it)
+and the `.stridePrimary` / `.strideOutlined` / `.strideText` button styles.
+`StrideTests/DesignSystem/` checks the catalog against the tokens, every WCAG
+pair in both appearances (the same contract as Android's `ContrastTest`), the
+fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
+
 ## Info.plist requirements
 
-- `UILaunchScreen`: the launch screen (the brand version arrives with IOS-022).
+- `UILaunchScreen`: the brand launch screen (`LaunchBackground` colour, `LaunchMark` image), written by `scripts/brand-ios.mjs`.
+- `UIAppFonts`: the bundled Inter and Barlow Condensed TTFs, written by `scripts/brand-ios.mjs`.
 - `UISupportedInterfaceOrientations~ipad`: all four orientations, and no
   `UIRequiresFullScreen`, so iPad scenes are resizable (TN3192).
 - `UIApplicationSceneManifest` with `UIApplicationSupportsMultipleScenes`:

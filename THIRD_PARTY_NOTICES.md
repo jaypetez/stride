@@ -6,6 +6,8 @@ npm and Gradle dependencies are not listed here; their licences ship with the pa
 
 The Android app ships copies derived from these assets by `scripts/brand-android.mjs`: the Inter and Barlow Condensed TTFs unmodified in `android/core/designsystem/src/main/res/font/`, Phosphor icons converted to vector drawables (`res/drawable/ph_*.xml`) and Fluent Emoji rendered to PNG (`res/drawable-nodpi/art_*.png`). The app's Licences screen credits all four.
 
+The iOS app ships copies derived from these assets by `scripts/brand-ios.mjs`: the Inter and Barlow Condensed TTFs unmodified in `ios/Stride/Resources/Fonts/`, and Phosphor icons reduced to single-path template SVGs in `ios/Stride/Assets.xcassets/Icons/ph-*.imageset/`.
+
 | Asset | Version | Licence | Files |
 |---|---|---|---|
 | [Inter](#inter) | 4.1 | OFL-1.1 | 7 |

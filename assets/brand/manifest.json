@@ -302,7 +302,10 @@
       "favicon/favicon.svg",
       "android/ic_launcher_background.svg",
       "android/ic_launcher_foreground.svg",
-      "android/ic_launcher_monochrome.svg"
+      "android/ic_launcher_monochrome.svg",
+      "ios/AppIcon.svg",
+      "ios/AppIcon-Dark.svg",
+      "ios/AppIcon-Tinted.svg"
     ]
   }
 }
