@@ -10,6 +10,7 @@ import { backlog as gov } from './gov.ts';
 import { backlog as integ } from './integ.ts';
 import { backlog as ios } from './ios.ts';
 import { backlog as later } from './later.ts';
+import { backlog as map } from './map.ts';
 import { backlog as mvp } from './mvp.ts';
 import { backlog as plan } from './plan.ts';
 import { backlog as qa } from './qa.ts';
@@ -37,5 +38,6 @@ export const BACKLOG: WorkstreamBacklog[] = [
   race,
   plan,
   ios,
+  map,
   later,
 ];
