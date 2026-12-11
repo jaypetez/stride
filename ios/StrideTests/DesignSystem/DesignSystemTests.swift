@@ -17,7 +17,9 @@ struct DesignSystemTests {
     /// The sRGB channels (0...255) of an asset-catalog colour in an appearance.
     private static func channels(_ token: ColorToken, _ style: UIUserInterfaceStyle) throws -> [Int] {
         let traits = UITraitCollection(userInterfaceStyle: style)
-        let color = try #require(UIColor(named: token.assetName, in: .main, compatibleWith: traits))
+        // The catalog colour is dynamic: resolve it, or getRed reads the current appearance.
+        let named = try #require(UIColor(named: token.assetName, in: .main, compatibleWith: traits))
+        let color = named.resolvedColor(with: traits)
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
