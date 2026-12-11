@@ -154,7 +154,7 @@ fun planDayDate(plan: TrainingPlan, week: PlanWeek, day: PlanDay): String =
 
 /** 0-based index of the week holding [date] (negative before the plan, >= weeks after it). */
 private fun weekIndexOf(plan: TrainingPlan, date: String): Int =
-    Math.floorDiv(DateKeys.daysBetween(DateKeys.toDateKey(plan.startDate), date), 7)
+    DateKeys.daysBetween(DateKeys.toDateKey(plan.startDate), date).floorDiv(7)
 
 /** The first day of the week a re-plan as of [asOf] regenerates from. Mirrors replan.ts#replanWeekStart. */
 fun replanWeekStart(plan: TrainingPlan, asOf: String): String {

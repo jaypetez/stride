@@ -108,8 +108,8 @@ private fun formatDistance(m: Double, units: Units): String = if (units == Units
 private fun formatDuration(sec: Double): String {
     val s = jsRound(sec).toLong()
     if (s < 60) return "$s s"
-    val min = Math.floorDiv(s, 60L)
-    val rem = Math.floorMod(s, 60L)
+    val min = s.floorDiv(60L)
+    val rem = s.mod(60L)
     return if (rem == 0L) "$min min" else "$min:${rem.toString().padStart(2, '0')} min"
 }
 
