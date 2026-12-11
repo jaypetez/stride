@@ -41,6 +41,11 @@ packages:
   SnapshotTesting:
     url: https://github.com/pointfreeco/swift-snapshot-testing
     exactVersion: 1.19.7
+  # The shared Kotlin engine behind its Swift facade (ADR 0012 §4, IOS-014), a
+  # local package. Its binary target (Frameworks/StrideEngineKt.xcframework)
+  # is built by Packages/StrideEngine/build-xcframework.sh before xcodebuild.
+  StrideEngine:
+    path: Packages/StrideEngine
 
 targets:
   Stride:
@@ -52,6 +57,9 @@ targets:
       # The on-device database (IOS-024, ios/Stride/Store).
       - package: GRDB
         product: GRDB
+      # Every number the app shows (IOS-014): app code imports only StrideEngine.
+      - package: StrideEngine
+        product: StrideEngine
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.stride.app
