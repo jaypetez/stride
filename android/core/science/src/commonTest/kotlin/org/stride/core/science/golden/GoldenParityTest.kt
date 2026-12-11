@@ -855,7 +855,7 @@ class GoldenParityTest {
             val actual = planToIcs(c.arg<TrainingPlan>("plan"), c.arg<PlanToIcsOptions>("opts"))
             assertEquals(c.output.jsonPrimitive.content, actual, c.name)
             assertTrue(actual.endsWith("\r\n") && !actual.replace("\r\n", "").contains('\n'), "${c.name}: CRLF line endings")
-            actual.split("\r\n").forEach { line -> assertTrue(line.toByteArray(Charsets.UTF_8).size <= 75, "${c.name}: folded: $line") }
+            actual.split("\r\n").forEach { line -> assertTrue(line.encodeToByteArray().size <= 75, "${c.name}: folded: $line") }
         }
     }
 

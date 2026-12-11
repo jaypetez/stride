@@ -7,6 +7,7 @@ test('docs-only changes trigger no surface jobs', () => {
     android: false,
     cloud: false,
     web: false,
+    engine: false,
   });
 });
 
@@ -21,5 +22,21 @@ test('package changes trigger web and cloud but not android', () => {
     android: false,
     cloud: true,
     web: true,
+    engine: false,
   });
+});
+
+test('engine, build and golden changes trigger the iOS simulator engine job', () => {
+  assert.equal(classify(['android/core/science/src/commonMain/kotlin/Load.kt']).engine, true);
+  assert.equal(classify(['android/core/model/build.gradle.kts']).engine, true);
+  assert.equal(classify(['contracts/science-golden/load.json']).engine, true);
+  assert.equal(classify(['android/gradle/libs.versions.toml']).engine, true);
+  assert.equal(classify(['android/build-logic/convention/build.gradle.kts']).engine, true);
+  assert.equal(classify(['.github/workflows/android.yml']).engine, true);
+});
+
+test('android app and feature changes skip the iOS simulator engine job', () => {
+  assert.equal(classify(['android/app/build.gradle.kts']).engine, false);
+  assert.equal(classify(['android/feature/plan/src/main/kotlin/PlanScreen.kt']).engine, false);
+  assert.equal(classify(['contracts/cloud/openapi.json']).engine, false);
 });

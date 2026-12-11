@@ -33,7 +33,7 @@ class PolylineTest {
     }
 
     @Test
-    fun `route has bounds and both ends, or is null when there is nothing to draw`() {
+    fun `route has bounds and both ends or is null when there is nothing to draw`() {
         val route = Polyline.route(googleEncoded)!!
         assertEquals(RouteBounds(south = 38.5, west = -126.453, north = 43.252, east = -120.2), route.bounds)
         assertEquals(LatLng(38.5, -120.2), route.start)
@@ -46,7 +46,7 @@ class PolylineTest {
     }
 
     @Test
-    fun `projection fits the padded box, north up`() {
+    fun `projection fits the padded box with north up`() {
         val p = Polyline.project(Polyline.route(googleEncoded)!!, 200f, 100f, 10f)
         p.xs.forEach { assertTrue(it in 9.99f..190.01f) }
         p.ys.forEach { assertTrue(it in 9.99f..90.01f) }

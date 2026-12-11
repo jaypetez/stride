@@ -24,6 +24,7 @@ jobs:
       android: ${{ steps.filter.outputs.android }}
       cloud: ${{ steps.filter.outputs.cloud }}
       web: ${{ steps.filter.outputs.web }}
+      engine: ${{ steps.filter.outputs.engine }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -226,6 +227,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.android == 'true'
     uses: ./.github/workflows/android.yml
+    with:
+      # IOS-012: also run the shared engine's tests on the iOS simulator (macOS)
+      # when the engine, its build or the goldens change.
+      ios-engine: ${{ needs.changes.outputs.engine == 'true' }}
     permissions:
       contents: read
 

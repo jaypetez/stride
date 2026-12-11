@@ -23,7 +23,7 @@ This is a standalone Gradle build — not part of the pnpm workspace.
 | `pnpm gradle <tasks>` | Any Gradle task with the same SDK detection, e.g. `pnpm gradle :app:assembleRelease`. |
 | `./android/gradlew -p android assembleDebug` | The same debug APK through the wrapper directly. |
 | `./android/gradlew -p android testDebugUnitTest` | JVM + Robolectric unit tests. |
-| `./android/gradlew -p android :core:science:test` | Pure-Kotlin science parity tests against `contracts/science-golden/`. |
+| `./android/gradlew -p android :core:science:test` | Pure-Kotlin science parity tests against `contracts/science-golden/`. On the JVM (`jvmTest`); the same `commonTest` runs on the iOS simulator as `:core:science:iosSimulatorArm64Test`, macOS only (CI's `ios-simulator` job). |
 | `./android/gradlew -p android verifyRoborazziDebug` | Screenshot tests against the committed baselines. |
 | `./android/gradlew -p android recordRoborazziDebug` | Re-record baselines (read [screenshots.md](../docs/testing/screenshots.md) first). |
 | `./android/gradlew -p android detekt spotlessCheck lintDebug` | Static analysis (Detekt + Compose rules, ktlint, Android Lint). |
@@ -44,9 +44,9 @@ smoke flow) on every Android PR. The other Maestro flows run nightly (`android-e
 ## Modules
 ```
 app                     shell: Navigation 3 + adaptive navigation suite, Hilt root, manifest
-core:model              domain models (pure Kotlin)
+core:model              domain models (Kotlin Multiplatform: jvm + iOS, ADR 0012)
 core:common             dispatchers, application scope, clock, results (pure Kotlin + Hilt)
-core:science            Kotlin port of packages/core science (pure Kotlin, parity-tested)
+core:science            Kotlin port of packages/core science (Kotlin Multiplatform: jvm + iOS, parity-tested)
 core:navigation         route keys + StrideNavigator (the "api" half of each feature)
 core:designsystem       StrideTheme (Night track palette), Inter/Barlow Condensed fonts, Phosphor icons, art, components
 core:ui                 shared Compose helpers: insets, window size classes, formatting
@@ -55,9 +55,18 @@ feature:*               screens; each contributes EntryProviderInstallers via Hi
 ```
 Convention plugins live in `build-logic/convention` (`stride.android.application`,
 `stride.android.library(.compose)`, `stride.android.feature`, `stride.android.hilt`,
-`stride.android.room`, `stride.android.roborazzi`, `stride.jvm.library`). SDK levels
+`stride.android.room`, `stride.android.roborazzi`, `stride.jvm.library`, `stride.kmp.library`). SDK levels
 (compile 37, target 36, min 28) are set once in `StrideSdk.kt`; every version lives in
 `gradle/libs.versions.toml`.
+
+`stride.kmp.library` makes `core:model` and `core:science` Kotlin Multiplatform (ADR 0012,
+IOS-012): targets `jvm` (what the Android modules depend on, unchanged), `iosArm64` and
+`iosSimulatorArm64`, with sources in `src/commonMain` and tests in `src/commonTest`
+(`src/jvmTest` for JVM-only tests such as `JsNumberOracleTest`). The iOS targets build only
+on macOS; Windows and Linux skip them (`kotlin.native.ignoreDisabledTargets=true` in
+`gradle.properties`), so no Mac is needed for `pnpm check:android`. CI's macOS
+`ios-simulator` job in `android.yml` runs the same tests, goldens included, on the iOS
+simulator when `android/core/**`, the Gradle build or `contracts/science-golden/**` change.
 
 ## Brand (Night track)
 The theme, fonts, icons, art and launcher icon come from the brand kit in `assets/brand/`

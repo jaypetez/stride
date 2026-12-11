@@ -6,8 +6,17 @@ name: Android
 # boots one for the instrumented tests and the Maestro smoke flow (AUD-039).
 on:
   workflow_call:
+    inputs:
+      ios-engine:
+        description: "Also run the shared Kotlin engine's tests on the iOS simulator (macOS)"
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
+      ios-engine:
+        description: "Also run the shared Kotlin engine's tests on the iOS simulator (macOS)"
+        type: boolean
+        default: true
       record-screenshots:
         description: "Re-record Roborazzi baselines and upload them as an artifact (see docs/testing/screenshots.md)"
         type: boolean
@@ -100,6 +109,79 @@ jobs:
           path: |
             android/**/build/reports/**
             android/**/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # One engine, two platforms (ADR 0012, IOS-012): core:model and core:science are
+  # Kotlin Multiplatform, and their commonTest (the four golden test classes and the
+  # rest of the science tests) runs here on the iOS simulator against the same
+  # contracts/science-golden/*.json the `check` job reads on the JVM. Kotlin/Native
+  # iOS targets build only on macOS (Windows and Ubuntu skip them), so this job is
+  # the proof. ci.yml passes `ios-engine` only when the engine, its Gradle build or
+  # the goldens change (scripts/ci-changes.mjs `engine`).
+  ios-simulator:
+    if: ${{ inputs.ios-engine && !inputs.record-screenshots }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      # The pinned Xcode, as in ios.yml (ADR 0012 §7).
+      XCODE_APP: /Applications/Xcode_26.6.app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select the pinned Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # The Kotlin/Native toolchain (~/.konan) is cached keyed on the Kotlin version
+      # in the catalog (ADR 0012 §7); writes only on main, like the Gradle cache.
+      - name: Kotlin version
+        id: kotlin
+        run: echo "version=$(sed -n 's/^kotlin = "\(.*\)"$/\1/p' android/gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+      - name: Cache Kotlin/Native toolchain
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+      - name: Restore Kotlin/Native toolchain
+        if: ${{ github.ref != 'refs/heads/main' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ steps.kotlin.outputs.version }}
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # Builds both engine modules for iosArm64 and iosSimulatorArm64, then runs
+      # core:science's commonTest on the simulator.
+      - name: Build for iOS and test on the iOS simulator
+        run: |
+          ./android/gradlew -p android \
+            :core:model:compileKotlinIosArm64 :core:model:compileKotlinIosSimulatorArm64 \
+            :core:science:compileKotlinIosArm64 :core:science:iosSimulatorArm64Test
+      # Proof, not just a green task: every golden test class ran on the simulator.
+      - name: The golden tests ran on the simulator
+        run: |
+          dir=android/core/science/build/test-results/iosSimulatorArm64Test
+          for c in GoldenParityTest AdaptationGoldenTest PlanVisualsGoldenTest VdotProgressionGoldenTest; do
+            ls "$dir"/*".golden.$c.xml" > /dev/null || { echo "::error::$c did not run on the iOS simulator"; exit 1; }
+          done
+          grep -ho 'tests="[0-9]*"' "$dir"/*.xml | awk -F'"' '{ s += $2 } END { print s " tests ran on the iOS simulator" }'
+      - name: Upload iOS test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-engine-test-results
+          path: |
+            android/core/science/build/reports/tests/iosSimulatorArm64Test/**
+            android/core/science/build/test-results/iosSimulatorArm64Test/**
           if-no-files-found: ignore
           retention-days: 14
 

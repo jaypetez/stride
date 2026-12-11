@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Path filter for CI (GOV-001). Writes `android`, `cloud` and `web` booleans to
-// $GITHUB_OUTPUT based on the files changed by the pull request. Non-PR events
+// Path filter for CI (GOV-001). Writes `android`, `cloud`, `web` and `engine` booleans
+// to $GITHUB_OUTPUT based on the files changed by the pull request. `engine` (IOS-012,
+// ADR 0012) runs the shared Kotlin engine's tests on the iOS simulator (macOS) when the
+// engine, its Gradle build or the goldens change. Non-PR events
 // (push to main, workflow_dispatch) mark every surface as changed.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -9,6 +11,15 @@ export const FILTERS = {
   android: [/^android\//, /^contracts\//, /^\.github\/workflows\/(android|ci)\.yml$/],
   cloud: [/^apps\/cloud\//, /^packages\//, /^contracts\//],
   web: [/^apps\/web\//, /^packages\//],
+  engine: [
+    /^android\/core\//,
+    /^contracts\/science-golden\//,
+    /^android\/build-logic\//,
+    /^android\/gradle\//,
+    /^android\/(build|settings)\.gradle\.kts$/,
+    /^android\/gradle\.properties$/,
+    /^\.github\/workflows\/(android|ci)\.yml$/,
+  ],
 };
 
 export function classify(files) {

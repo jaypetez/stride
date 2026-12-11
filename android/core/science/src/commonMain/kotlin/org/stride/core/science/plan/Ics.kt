@@ -69,8 +69,10 @@ fun foldIcsLine(line: String): String {
     var limit = MAX_LINE_OCTETS
     var i = 0
     while (i < line.length) {
-        val cp = line.codePointAt(i)
-        val chars = Character.charCount(cp)
+        // The code point at i (a surrogate pair counts as one), as Java's String.codePointAt, in common Kotlin.
+        val pair = line[i].isHighSurrogate() && i + 1 < line.length && line[i + 1].isLowSurrogate()
+        val cp = if (pair) 0x10000 + ((line[i].code - 0xD800) shl 10) + (line[i + 1].code - 0xDC00) else line[i].code
+        val chars = if (pair) 2 else 1
         val len = utf8Length(cp)
         if (octets + len > limit) {
             parts += current.toString()
@@ -78,7 +80,7 @@ fun foldIcsLine(line: String): String {
             octets = 0
             limit = MAX_LINE_OCTETS - 1
         }
-        current.append(line, i, i + chars)
+        current.appendRange(line, i, i + chars)
         octets += len
         i += chars
     }

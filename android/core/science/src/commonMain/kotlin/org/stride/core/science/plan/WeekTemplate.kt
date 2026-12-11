@@ -179,8 +179,8 @@ fun weekTemplate(
 
     var best: Layout? = null
     fun consider(runMask: Int, longDay: Int, qMask: Int) {
-        val runs = Integer.bitCount(runMask)
-        val q = Integer.bitCount(qMask)
+        val runs = runMask.countOneBits()
+        val q = qMask.countOneBits()
         val eDays = runs - q - (if (longDay != 0) 1 else 0)
         val hard = daysOf(qMask or (if (longDay != 0) bit(longDay) else 0))
         val score = intArrayOf(
@@ -188,7 +188,7 @@ fun weekTemplate(
             if (!due || eDays >= STRIDES_DAYS_PER_WEEK) 1 else 0,
             runs,
             if (longDay == prefs.longRunDay) 1 else 0,
-            Integer.bitCount(qMask and preferredQMask),
+            (qMask and preferredQMask).countOneBits(),
             minCyclicGap(hard),
             minCyclicGap(daysOf(runMask)),
             if (longDay != 0 && !has(runMask, nextDay(longDay))) 1 else 0,
@@ -201,7 +201,7 @@ fun weekTemplate(
 
     for (runMask in 0 until 128) {
         if (runMask and unavailMask != 0) continue
-        val runs = Integer.bitCount(runMask)
+        val runs = runMask.countOneBits()
         if (runs > maxRuns) continue
         if (runs == 0) {
             consider(0, 0, 0)
@@ -212,7 +212,7 @@ fun weekTemplate(
             val maxQ = min(targetQuality, runs - 1)
             var sub = rest
             while (true) {
-                if (Integer.bitCount(sub) <= maxQ && spacingOk(sub, longDay)) consider(runMask, longDay, sub)
+                if (sub.countOneBits() <= maxQ && spacingOk(sub, longDay)) consider(runMask, longDay, sub)
                 if (sub == 0) break
                 sub = (sub - 1) and rest
             }
@@ -264,7 +264,7 @@ fun weekTemplate(
     if (preferredQ.isNotEmpty()) {
         val off = days.filter { it.slot.isQ && it.day !in preferredQ }
         val wanted = min(quality, preferredQ.size)
-        if (Integer.bitCount(chosen.qMask and preferredQMask) < wanted) {
+        if ((chosen.qMask and preferredQMask).countOneBits() < wanted) {
             val list = off.joinToString(", ") { "${slotName(it.slot)} on day ${it.day}" }
             warnings.add(WeekTemplateWarning(WeekTemplateRelaxation.REST, "Quality moved off the preferred days: $list."))
         }

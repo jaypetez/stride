@@ -23,7 +23,19 @@ internal fun Project.configureQuality() {
         buildUponDefaultConfig = true
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
         parallel = true
-        source.setFrom("src/main/kotlin", "src/main/java", "src/test/kotlin", "src/test/java")
+        source.setFrom(
+            "src/main/kotlin",
+            "src/main/java",
+            "src/test/kotlin",
+            "src/test/java",
+            // Kotlin Multiplatform modules (stride.kmp.library: core:model, core:science).
+            "src/commonMain/kotlin",
+            "src/commonTest/kotlin",
+            "src/jvmMain/kotlin",
+            "src/jvmTest/kotlin",
+            "src/iosMain/kotlin",
+            "src/iosTest/kotlin",
+        )
     }
     tasks.withType<Detekt>().configureEach {
         jvmTarget = "17"
