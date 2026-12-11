@@ -69,6 +69,8 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `coachPlanFacts(plan:today:units:vdotJson:adaptations:)` → FACTS JSON | `buildPlanFacts` | every `buildPlanFacts` case of `coach-facts.json` |
 | `coachTrendFacts(inputsJson:vdot:units:)` → FACTS JSON | `buildTrendFacts` | every `buildTrendFacts` case of `coach-facts.json` |
 | `checkReplyNumbers(_:factsJson:)` → `CheckedReply` | `checkReplyNumbers` | every `checkReplyNumbers` case of `coach-facts.json` |
+| `trimRoute(_:metres:)` → `[RoutePoint]` | `Polyline.trimRoute` | every `trimRoute` case of `route-trim.json` |
+| `routeTrimSettingLabel`, `routeTrimOptions` → `[RouteTrimOption]`, `routeTrimSetting(_:)` | `Polyline.ROUTE_TRIM_SETTING_LABEL`, `ROUTE_TRIM_OPTIONS`, `routeTrimSetting` | the `routeTrimOptions` case of `route-trim.json`; unknown values read as Off |
 
 Not in the facade yet (add them with the screens that need them, as above): the coach's
 activity facts (`buildActivityFacts`, it needs the activity metrics pipeline), loads

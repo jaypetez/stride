@@ -260,10 +260,15 @@ import {
   encodePolyline,
   gpsDistanceM,
   type LatLng,
+  ROUTE_TRIM_OPTIONS,
+  ROUTE_TRIM_SETTING_LABEL,
   routeFromPoints,
+  routeFromPolyline,
   type SimplifyRouteOptions,
   simplifyRoute,
   simplifyRouteIndices,
+  trimmedRoute,
+  trimRoute,
 } from '../packages/core/src/science/polyline.ts';
 import {
   assessGoal,
@@ -7820,6 +7825,104 @@ function routeSplitsFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// route-trim.json (MAP-003)
+// ---------------------------------------------------------------------------
+
+function routeTrimFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const trim = (name: string, points: LatLng[], metres: number) =>
+    run(cases, name, 'trimRoute', { points, metres }, (i) => trimRoute(i.points, i.metres));
+
+  // The MAP-001 fixtures, simplified the way a stored route is.
+  const loop = simplifyRoute(gpsLoop(11, 360, [-1.2345, 36.8355]));
+  const out = gpsWalk(21, 150, [51.5007, -0.1246], 0.15);
+  const outAndBack = simplifyRoute([
+    ...out,
+    ...out
+      .slice(0, -1)
+      .reverse()
+      .map(([lat, lng], i): LatLng => [r7(lat + 0.00004 + (i % 5) * 1e-6), r7(lng)]),
+  ]);
+  const walk = simplifyRoute(gpsWalk(31, 900, [47.6062, -122.3321]));
+  const line: LatLng[] = Array.from({ length: 41 }, (_, i) => [
+    Number((40 + i * 0.0009).toFixed(5)),
+    -3.7,
+  ]);
+
+  for (const metres of [0, 200, 500, 1000]) trim(`loop (~2.6 km), ${metres} m`, loop, metres);
+  trim('out-and-back (~0.9 km), 200 m (measured along the line)', outAndBack, 200);
+  trim('out-and-back (~0.9 km), 500 m: shorter than twice the trim, no map', outAndBack, 500);
+  trim('random walk, 500 m', walk, 500);
+  trim('random walk, 1000 m', walk, 1000);
+  trim('straight line (~4 km, a point every ~100 m), 500 m', line, 500);
+  trim('cut 5 cm short of a point (1000.7 m)', line, 1000.7);
+  trim(
+    'two points ~1.1 km apart, 200 m (cut mid-segment)',
+    [
+      [0, 0],
+      [0, 0.01],
+    ],
+    200,
+  );
+  trim(
+    'two points ~1.1 km apart, 1000 m: no map',
+    [
+      [0, 0],
+      [0, 0.01],
+    ],
+    1000,
+  );
+  trim(
+    'repeated fixes (zero-length segments), 200 m',
+    [
+      [10, 20],
+      [10, 20],
+      [10.002, 20],
+      [10.004, 20],
+      [10.004, 20],
+      [10.006, 20],
+    ],
+    200,
+  );
+  trim('single point, 200 m', [[10, 20]], 200);
+  trim('empty, 200 m', [], 200);
+  trim('negative trim is Off', line.slice(0, 5), -100);
+
+  for (const [name, encoded, metres] of [
+    ['reference polyline, 1 km', '_p~iF~ps|U_ulLnnqC_mqNvxq`@', 1000],
+    ['reference polyline, Off', '_p~iF~ps|U_ulLnnqC_mqNvxq`@', 0],
+    ['two fixes ~1.8 m apart, 200 m: null', '??_@?', 200],
+  ] as Array<[string, string, number]>) {
+    run(cases, name, 'trimmedRoute', { polyline: encoded, metres }, (i) => {
+      const route = routeFromPolyline(i.polyline);
+      return route ? trimmedRoute(route, i.metres) : null;
+    });
+  }
+
+  run(cases, 'the setting', 'routeTrimOptions', {}, () => ({
+    label: ROUTE_TRIM_SETTING_LABEL,
+    options: ROUTE_TRIM_OPTIONS,
+  }));
+
+  return {
+    file: 'route-trim.json',
+    description:
+      "The start/finish privacy trim: everything within N metres (along the line) of either end of a route removed for drawing, and the setting's choices (MAP-003).",
+    functions: {
+      trimRoute: 'packages/core/src/science/polyline.ts',
+      trimmedRoute: 'packages/core/src/science/polyline.ts',
+      routeTrimOptions: 'packages/core/src/science/polyline.ts',
+    },
+    notes: [
+      'trimRoute(points, metres): metres <= 0 or not finite -> the points unchanged. Fewer than 2 points -> []. cum[0] = 0, cum[i] = cum[i-1] + gpsDistanceM(points[i-1], points[i]) (route-simplify.json); total = cum[n-1]; not total > 2 * metres -> [] (no map). at(d): j = first index >= 1 with cum[j] >= d (or n-1); f = (d - cum[j-1]) / (cum[j] - cum[j-1]), 0 for a zero-length segment; lat and lng lerped by f, each rounded to 5 decimals (JS Math.round(x * 1e5) / 1e5). Output: at(metres), every point with metres < cum[i] < total - metres in order, at(total - metres).',
+      'trimmedRoute(route, metres): route is routeFromPolyline(polyline). Off -> the route unchanged; else trimRoute(route.points), null when < 2 points, else { points, bounds, start, finish } as routeFromPolyline.',
+      "routeTrimOptions: the setting's title and its choices { metres, label } in order; the default is Off (0 m). Every app shows exactly these labels.",
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -7861,6 +7964,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     replanFile(),
     routeSimplifyFile(),
     routeSplitsFile(),
+    routeTrimFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

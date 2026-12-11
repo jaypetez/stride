@@ -38,4 +38,16 @@ class UserPreferencesTest {
         prefs.wipe()
         assertEquals(UserSettings(), prefs.current())
     }
+
+    /** MAP-003: the route privacy trim is stored and cleared by a wipe; Off by default. */
+    @Test
+    fun routeTrim() = runTest(UnconfinedTestDispatcher()) {
+        val file = tmp.newFile("trim.preferences_pb").also { it.delete() }
+        val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
+        assertEquals(0, prefs.current().routeTrimM)
+        prefs.setRouteTrimM(500)
+        assertEquals(500, prefs.current().routeTrimM)
+        prefs.wipe()
+        assertEquals(0, prefs.current().routeTrimM)
+    }
 }

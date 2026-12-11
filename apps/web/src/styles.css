@@ -970,6 +970,34 @@ button {
   margin-left: 0;
 }
 
+/* MAP-003: the "Hide start and finish" privacy trim. */
+.route-trim {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.route-trim select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-xs);
+}
+
+.route-trim select:focus-visible {
+  border-color: var(--focus);
+}
+
+.route-hidden {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
 /* ------------------------------------------------------------------- shoes */
 
 .shoe-alert {

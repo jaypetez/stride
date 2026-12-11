@@ -1,5 +1,5 @@
 import { routeFromPolyline } from '@stride/core/science';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -84,6 +84,7 @@ beforeEach(() => {
   throwOnCreate = false;
   setOnline(true);
   document.documentElement.dataset.theme = 'dark';
+  localStorage.clear();
 });
 
 afterEach(() => vi.clearAllMocks());
@@ -174,5 +175,75 @@ describe('RouteMap', () => {
     );
     rerender(<RouteMap route={ROUTE} activityId="demo" source="manual" />);
     expect(screen.queryByRole('link', { name: 'View on Strava' })).not.toBeInTheDocument();
+  });
+
+  describe('privacy trim (MAP-003)', () => {
+    const select = () => screen.getByLabelText('Hide start and finish') as HTMLSelectElement;
+
+    it('offers Off, 200 m, 500 m and 1 km, Off by default', () => {
+      setOnline(false);
+      render(<RouteMap route={ROUTE} />);
+      expect(select().value).toBe('0');
+      expect([...select().options].map((o) => o.textContent)).toEqual([
+        'Off',
+        '200 m',
+        '500 m',
+        '1 km',
+      ]);
+    });
+
+    it('changes the drawn line and moves the markers to the trimmed ends', async () => {
+      const { container } = render(<RouteMap route={ROUTE} />);
+      const before = container.querySelector('.route-line')?.getAttribute('d');
+      const startBefore = container.querySelector('.route-start')?.getAttribute('cx');
+      await flushLazy();
+      expect(maps).toHaveLength(1);
+
+      act(() => {
+        fireEvent.change(select(), { target: { value: '1000' } });
+      });
+      await flushLazy();
+      expect(container.querySelector('.route-line')?.getAttribute('d')).not.toBe(before);
+      expect(container.querySelector('.route-start')?.getAttribute('cx')).not.toBe(startBefore);
+      expect(container.querySelector('figure')).toHaveAttribute('data-trim', '1000');
+
+      // MapLibre redraws from the trimmed line: the markers sit 1 km in from each end.
+      expect(maps).toHaveLength(2);
+      expect(maps[0].removed).toBe(true);
+      const [start, finish] = markers.slice(-2);
+      expect(start.lngLat).not.toEqual([-120.2, 38.5]);
+      expect(finish.lngLat).not.toEqual([-126.453, 43.252]);
+      expect(localStorage.getItem('stride-route-trim')).toBe('1000');
+    });
+
+    it('reads the stored choice and hides a route shorter than twice the trim', () => {
+      setOnline(false);
+      localStorage.setItem('stride-route-trim', '500');
+      const tiny = routeFromPolyline('??_@?'); // ~1.8 m
+      render(<RouteMap route={tiny} />);
+      expect(select().value).toBe('500');
+      expect(screen.queryByTestId('route-svg')).not.toBeInTheDocument();
+      expect(screen.getByTestId('route-hidden')).toBeInTheDocument();
+      act(() => {
+        fireEvent.change(select(), { target: { value: '0' } });
+      });
+      expect(screen.getByTestId('route-svg')).toBeInTheDocument();
+      expect(localStorage.getItem('stride-route-trim')).toBeNull();
+    });
+
+    it('keeps every mounted map in step', () => {
+      setOnline(false);
+      render(
+        <>
+          <RouteMap route={ROUTE} />
+          <RouteMap route={ROUTE} />
+        </>,
+      );
+      const selects = screen.getAllByLabelText('Hide start and finish') as HTMLSelectElement[];
+      act(() => {
+        fireEvent.change(selects[0], { target: { value: '200' } });
+      });
+      expect(selects[1].value).toBe('200');
+    });
   });
 });

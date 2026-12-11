@@ -8,6 +8,8 @@
     <string name="settings_race">Race %1$s</string>
     <string name="settings_display">Display</string>
     <string name="settings_units">Units</string>
+    <string name="settings_route_trim">Hide start and finish</string>
+    <string name="settings_route_trim_subtitle">Leaves this much off each end of every route map, so home stays private. Stored runs and distances do not change.</string>
     <string name="settings_dynamic_colour">Dynamic colour</string>
     <string name="settings_dynamic_colour_subtitle">Use colours from your wallpaper (Android 12+)</string>
     <string name="settings_garmin_sync">Garmin and sync</string>

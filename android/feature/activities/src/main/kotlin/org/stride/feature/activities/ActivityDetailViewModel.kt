@@ -36,7 +36,8 @@ data class ActivityDetailUiState(
     val loadFailed: Boolean = false,
     /**
      * The run's GPS route (RACE-006), drawn offline by [RouteCard]; null hides the card. Decoded from the
-     * route stored at FIT import (MAP-010); runs without GPS have none.
+     * route stored at FIT import (MAP-010); runs without GPS have none. The "Hide start and finish" setting
+     * (MAP-003) is applied here, so the card draws the trimmed line and a run shorter than twice the trim has none.
      */
     val route: Route? = null
 )
@@ -72,6 +73,7 @@ class ActivityDetailViewModel @AssistedInject constructor(
                 zoneShares = detail?.metrics?.hrZoneSeconds?.let(::zoneShares).orEmpty(),
                 units = settings.unitSystem,
                 route = detail?.route?.let { Polyline.route(it.polyline) }
+                    ?.let { Polyline.trimmedRoute(it, Polyline.routeTrimSetting(settings.routeTrimM).toDouble()) }
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActivityDetailUiState())

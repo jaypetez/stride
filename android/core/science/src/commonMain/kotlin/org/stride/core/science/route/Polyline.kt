@@ -24,6 +24,9 @@ data class Route(val points: List<LatLng>, val bounds: RouteBounds) {
     val finish: LatLng get() = points.last()
 }
 
+/** One choice of the "Hide start and finish" privacy trim setting (MAP-003): metres trimmed from each end. */
+data class RouteTrimOption(val metres: Int, val label: String)
+
 /** A route projected into a box; `x`/`y` pairs, north up. */
 data class ProjectedRoute(val xs: List<Float>, val ys: List<Float>)
 
@@ -324,6 +327,73 @@ object Polyline {
             stackB += best
             stackCap += s
         }
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Privacy trim (MAP-003): mirrors trimRoute / trimmedRoute / ROUTE_TRIM_OPTIONS in
+    // packages/core/src/science/polyline.ts, pinned by contracts/science-golden/route-trim.json.
+    // -----------------------------------------------------------------------------------------
+
+    /** The privacy trim setting's title, the same on web, Android and iOS. */
+    const val ROUTE_TRIM_SETTING_LABEL = "Hide start and finish"
+
+    /** The default privacy trim: Off, while route data never leaves the device. */
+    const val ROUTE_TRIM_DEFAULT_M = 0
+
+    /** The setting's choices in order (metres trimmed from each end) with the wording every app shows. */
+    val ROUTE_TRIM_OPTIONS: List<RouteTrimOption> = listOf(
+        RouteTrimOption(0, "Off"),
+        RouteTrimOption(200, "200 m"),
+        RouteTrimOption(500, "500 m"),
+        RouteTrimOption(1000, "1 km")
+    )
+
+    /** The setting's value for a stored number: one of [ROUTE_TRIM_OPTIONS], else Off. */
+    fun routeTrimSetting(value: Int?): Int = value?.takeIf { v -> ROUTE_TRIM_OPTIONS.any { it.metres == v } } ?: ROUTE_TRIM_DEFAULT_M
+
+    /**
+     * Hides the start and finish of a route: removes everything within [metres] of either end, measured along
+     * the line ([gpsDistanceM] between consecutive points). The new ends are interpolated on the line at exactly
+     * [metres] from each end, at [PRECISION] decimals. [metres] <= 0 (or not finite) is Off and returns the points
+     * unchanged; a route no longer than twice the trim, or under two points, leaves nothing: an empty list (no map).
+     * Display only: stored routes and distance totals never change.
+     */
+    fun trimRoute(points: List<LatLng>, metres: Double): List<LatLng> {
+        if (!(metres > 0) || !metres.isFinite()) return points.toList()
+        val n = points.size
+        if (n < 2) return emptyList()
+        val cum = DoubleArray(n)
+        for (i in 1 until n) cum[i] = cum[i - 1] + gpsDistanceM(points[i - 1], points[i])
+        val total = cum[n - 1]
+        if (!(total > 2 * metres)) return emptyList()
+
+        fun at(d: Double): LatLng {
+            var j = 1
+            while (j < n - 1 && cum[j] < d) j++
+            val span = cum[j] - cum[j - 1]
+            val f = if (span > 0) (d - cum[j - 1]) / span else 0.0
+            val a = points[j - 1]
+            val b = points[j]
+            return LatLng(round(a.lat + (b.lat - a.lat) * f, PRECISION), round(a.lng + (b.lng - a.lng) * f, PRECISION))
+        }
+        val lo = metres
+        val hi = total - metres
+        val out = ArrayList<LatLng>()
+        out += at(lo)
+        for (i in 0 until n) if (cum[i] > lo && cum[i] < hi) out += points[i]
+        out += at(hi)
+        return out
+    }
+
+    /**
+     * The route to draw with the privacy trim applied: [trimRoute] on its points with fresh bounds and ends,
+     * null when nothing is left (no map). Off ([metres] <= 0) returns [route] as it is.
+     */
+    fun trimmedRoute(route: Route, metres: Double): Route? {
+        if (!(metres > 0) || !metres.isFinite()) return route
+        val points = trimRoute(route.points, metres)
+        if (points.size < 2) return null
+        return Route(points, bounds(points)!!)
     }
 
     private fun encodeValue(delta: Long, out: StringBuilder) {

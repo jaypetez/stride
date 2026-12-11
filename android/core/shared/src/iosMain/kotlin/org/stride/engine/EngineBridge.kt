@@ -3,6 +3,7 @@ package org.stride.engine
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.DailyLoad
@@ -42,6 +43,9 @@ import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.race.RaceDecider
+import org.stride.core.science.route.LatLng
+import org.stride.core.science.route.Polyline
+import org.stride.core.science.route.RouteTrimOption
 import org.stride.core.science.vdot.DanielsPaces
 import org.stride.core.science.vdot.GoalAssessment
 import org.stride.core.science.vdot.PredictionContext
@@ -251,6 +255,27 @@ object EngineBridge {
     @Throws(Throwable::class)
     fun checkReplyNumbers(reply: String, factsJson: String): CheckedReply =
         org.stride.core.shared.coach.checkReplyNumbers(reply, wireJson.parseToJsonElement(factsJson))
+
+    // ---- Routes ----------------------------------------------------------------------------------------------
+
+    /** The privacy trim setting's title (MAP-003). */
+    fun routeTrimSettingLabel(): String = Polyline.ROUTE_TRIM_SETTING_LABEL
+
+    /** The privacy trim setting's choices in order, with their wording (MAP-003). */
+    fun routeTrimOptions(): List<RouteTrimOption> = Polyline.ROUTE_TRIM_OPTIONS
+
+    /** The setting's value for a stored number: one of [routeTrimOptions], else Off. */
+    fun routeTrimSetting(value: Int): Int = Polyline.routeTrimSetting(value)
+
+    /** A route with [metres] hidden at each end (MAP-003); [pointsJson] is `[[lat, lng], ...]`. Empty = no map. */
+    @Throws(Throwable::class)
+    fun trimRoute(pointsJson: String, metres: Double): List<LatLng> = Polyline.trimRoute(
+        decode(ListSerializer(ListSerializer(Double.serializer())), pointsJson).map {
+            require(it.size == 2) { "a route point is [lat, lng]" }
+            LatLng(it[0], it[1])
+        },
+        metres
+    )
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 
