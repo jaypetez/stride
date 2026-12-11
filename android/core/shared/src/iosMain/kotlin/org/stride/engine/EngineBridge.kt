@@ -1,0 +1,295 @@
+package org.stride.engine
+
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.jsonPrimitive
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.DailyLoad
+import org.stride.core.science.model.DanielsPhase
+import org.stride.core.science.model.EvidenceStrength
+import org.stride.core.science.model.GuardrailViolation
+import org.stride.core.science.model.IntensityLabel
+import org.stride.core.science.model.LoadMethod
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanMethodology
+import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanProgressSummary
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.PlanValidation
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.PmcPoint
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.AthletePlanParams
+import org.stride.core.science.plan.DanielsAllocationOptions
+import org.stride.core.science.plan.DanielsPlanInputs
+import org.stride.core.science.plan.DanielsPlanInputsParams
+import org.stride.core.science.plan.MatchPlanOptions
+import org.stride.core.science.plan.PlanVdotSource
+import org.stride.core.science.plan.ReplanErrorCode
+import org.stride.core.science.plan.ReplanException
+import org.stride.core.science.plan.ReplanOptions
+import org.stride.core.science.plan.ReplanResult
+import org.stride.core.science.plan.buildAthletePlan
+import org.stride.core.science.plan.danielsPlanInputs
+import org.stride.core.science.pmc.PmcOptions
+import org.stride.core.science.race.RaceDecider
+import org.stride.core.science.vdot.DanielsPaces
+import org.stride.core.science.vdot.GoalAssessment
+import org.stride.core.science.vdot.PredictionContext
+import org.stride.core.science.vdot.PredictionSource
+import org.stride.core.science.vdot.RIEGEL_EXPONENT
+import org.stride.core.science.vdot.RacePredictions
+import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.science.vdot.VdotSource
+import org.stride.core.shared.coach.CheckedReply
+import org.stride.core.shared.coach.TrendInputs
+import org.stride.core.shared.coach.buildPlanFacts
+import org.stride.core.shared.coach.buildTrendFacts
+import org.stride.core.shared.demo.DemoDataGenerator
+import org.stride.core.shared.demo.DemoDataset
+
+/** What [EngineBridge.buildPlan] returns: the plan, its validation and repairs, and the inputs it was built from. */
+class EnginePlanBuild(
+    val plan: TrainingPlan,
+    val validation: PlanValidation,
+    val repairs: List<GuardrailViolation>,
+    val inputs: DanielsPlanInputs
+)
+
+/**
+ * The Kotlin half of the iOS engine facade (ADR 0012 §4, IOS-014). The `StrideEngine` Swift package
+ * (`ios/Packages/StrideEngine`) is its only caller: it turns these calls into plain Swift types, and app code may
+ * import only that package, never this framework.
+ *
+ * Rules for this object:
+ * - It only forwards to the shared engine and maps types; it computes nothing itself.
+ * - Every entry point is `@Throws(Throwable::class)`, so a Kotlin `require` or a bad input becomes a Swift `throws`
+ *   instead of a crash.
+ * - Structured inputs arrive as JSON in the engine's wire format ([wireJson]) and are decoded by the engine's own
+ *   serializers; outputs leave as the engine's typed objects, which Swift reads field by field.
+ * - Names avoid `NSObject` selectors (`description`, `hash`, `zone`, `copy`, `class`): a clashing Kotlin property is
+ *   read through a helper here instead (e.g. [sessionDescription]).
+ */
+@Suppress("TooManyFunctions") // one entry point per engine call, by design
+object EngineBridge {
+    // ---- VDOT and paces --------------------------------------------------------------------------------------
+
+    /** Daniels E/M/T/I/R paces and rep splits (Table 5.2). Throws on NaN. */
+    @Throws(Throwable::class)
+    fun danielsPaces(vdot: Double): DanielsPaces = org.stride.core.science.vdot.danielsPaces(vdot)
+
+    /** Velocity (m/min) whose Daniels-Gilbert oxygen cost is [vo2]. */
+    @Throws(Throwable::class)
+    fun velocityAtVo2(vo2: Double): Double = org.stride.core.science.vdot.velocityAtVo2(vo2)
+
+    // ---- Predictions -----------------------------------------------------------------------------------------
+
+    /** Riegel time for [d2M] metres from [t1Sec] over [d1M] metres; null [exponent] = the population 1.06. */
+    @Throws(Throwable::class)
+    fun riegelTimeSec(t1Sec: Double, d1M: Double, d2M: Double, exponent: Double?): Double =
+        org.stride.core.science.vdot.riegelTimeSec(t1Sec, d1M, d2M, exponent ?: RIEGEL_EXPONENT)
+
+    /** The goal race's distance in metres; [goalJson] is a RaceGoal. */
+    @Throws(Throwable::class)
+    fun goalDistanceM(goalJson: String): Double = org.stride.core.science.vdot.goalDistanceM(decode(RaceGoal.serializer(), goalJson))
+
+    /** Race-time estimates; [requestJson] is `{ profile, raceResults, asOfDate, dailyLoads? }`. */
+    @Throws(Throwable::class)
+    fun predictRaces(requestJson: String): RacePredictions {
+        val r = decode(PredictionRequest.serializer(), requestJson)
+        return org.stride.core.science.vdot.predictRaces(PredictionContext(r.profile, r.raceResults, r.asOfDate, r.dailyLoads))
+    }
+
+    /** Rates a goal against [predictions]; [goalJson] is a RaceGoal or null. */
+    @Throws(Throwable::class)
+    fun assessGoal(goalJson: String?, predictions: RacePredictions): GoalAssessment =
+        org.stride.core.science.vdot.assessGoal(goalJson?.let { decode(RaceGoal.serializer(), it) }, predictions)
+
+    /** A RacePredictions document from its JSON (e.g. a stored or golden one). */
+    @Throws(Throwable::class)
+    fun decodePredictions(json: String): RacePredictions = decode(RacePredictions.serializer(), json)
+
+    /** The prediction source's sentence (`description` clashes with `NSObject.description`). */
+    fun sourceDescription(source: PredictionSource): String = source.description
+
+    // ---- Load ------------------------------------------------------------------------------------------------
+
+    /** CTL/ATL/TSB per day; [dailyLoadsJson] is a DailyLoad array, [optionsJson] a PmcOptions object. */
+    @Throws(Throwable::class)
+    fun buildPmcSeries(dailyLoadsJson: String, optionsJson: String): List<PmcPoint> = org.stride.core.science.pmc.buildPmcSeries(
+        decode(ListSerializer(DailyLoad.serializer()), dailyLoadsJson),
+        decode(PmcOptions.serializer(), optionsJson)
+    )
+
+    // ---- Plans -----------------------------------------------------------------------------------------------
+
+    /** A Daniels plan from the athlete's history: danielsPlanInputs, then buildAthletePlan. */
+    @Throws(Throwable::class)
+    fun buildPlan(requestJson: String): EnginePlanBuild {
+        val r = decode(PlanRequest.serializer(), requestJson)
+        val inputs = danielsPlanInputs(DanielsPlanInputsParams(r.profile, r.runs, r.asOf, r.currentVdot, r.trainingVdot))
+        val built = buildAthletePlan(
+            inputs,
+            AthletePlanParams(
+                goal = r.goal,
+                startDate = r.startDate,
+                weeks = r.weeks,
+                asOf = r.asOf,
+                planId = r.planId,
+                preferences = r.preferences,
+                kind = r.kind,
+                peakKm = r.peakKm,
+                athleteContext = r.athleteContext
+            )
+        ).result
+        return EnginePlanBuild(built.plan, built.validation, built.repairs, inputs)
+    }
+
+    /** Matches the plan's sessions to activities; [requestJson] is `{ activities, overrides, asOf, profile?, removedActivityIds? }`. */
+    @Throws(Throwable::class)
+    fun matchPlan(plan: TrainingPlan, requestJson: String, prior: PlanProgress?): PlanProgress {
+        val r = decode(MatchRequest.serializer(), requestJson)
+        return org.stride.core.science.plan.matchPlan(
+            plan,
+            r.activities,
+            r.overrides,
+            r.asOf,
+            MatchPlanOptions(profile = r.profile, prior = prior, removedActivityIds = r.removedActivityIds)
+        )
+    }
+
+    /** Session counts and adherence as of [asOf]. */
+    @Throws(Throwable::class)
+    fun summarizeProgress(plan: TrainingPlan, progress: PlanProgress?, asOf: String): PlanProgressSummary =
+        org.stride.core.science.plan.summarizeProgress(plan, progress, asOf)
+
+    /** Rebuilds the rest of the plan; throws a [ReplanException] (see [replanErrorCode]) when it cannot. */
+    @Throws(Throwable::class)
+    fun replan(plan: TrainingPlan, progress: PlanProgress?, optionsJson: String): ReplanResult {
+        val o = decode(ReplanRequest.serializer(), optionsJson)
+        return org.stride.core.science.plan.replan(
+            plan,
+            progress,
+            ReplanOptions(
+                asOf = o.asOf,
+                profile = o.profile,
+                runs = o.runs,
+                reason = o.reason,
+                currentVdot = o.currentVdot,
+                trainingVdot = o.trainingVdot,
+                athleteContext = o.athleteContext,
+                gap = o.gap
+            )
+        )
+    }
+
+    /** The Monday of the week a re-plan as of [asOf] starts from. */
+    @Throws(Throwable::class)
+    fun replanWeekStart(plan: TrainingPlan, asOf: String): String = org.stride.core.science.plan.replanWeekStart(plan, asOf)
+
+    /** The phase-allocation options a re-plan enters with after [pastWeeks]. */
+    @Throws(Throwable::class)
+    fun replanEntryOptions(pastWeeks: List<PlanWeek>): DanielsAllocationOptions = org.stride.core.science.plan.replanEntryOptions(pastWeeks)
+
+    /** [progress] with the [regenerated] days' entries and overrides dropped. */
+    @Throws(Throwable::class)
+    fun replanProgress(plan: TrainingPlan, progress: PlanProgress?, regenerated: List<String>): PlanProgress? =
+        org.stride.core.science.plan.replanProgress(plan, progress, regenerated.toSet())
+
+    /** The date of [day] in [week] of [plan]. */
+    @Throws(Throwable::class)
+    fun planDayDate(plan: TrainingPlan, week: PlanWeek, day: PlanDay): String = org.stride.core.science.plan.planDayDate(plan, week, day)
+
+    /** A session's text (`description` clashes with `NSObject.description`). */
+    fun sessionDescription(session: WorkoutSuggestion): String = session.description
+
+    // ---- Documents: the engine's JSON for storage and goldens ------------------------------------------------
+
+    @Throws(Throwable::class)
+    fun decodePlan(json: String): TrainingPlan = decode(TrainingPlan.serializer(), json)
+
+    fun encodePlan(plan: TrainingPlan): String = wireJson.encodeToString(TrainingPlan.serializer(), plan)
+
+    @Throws(Throwable::class)
+    fun decodeProgress(json: String): PlanProgress = decode(PlanProgress.serializer(), json)
+
+    fun encodeProgress(progress: PlanProgress): String = wireJson.encodeToString(PlanProgress.serializer(), progress)
+
+    @Throws(Throwable::class)
+    fun decodeWeeks(json: String): List<PlanWeek> = decode(ListSerializer(PlanWeek.serializer()), json)
+
+    @Throws(Throwable::class)
+    fun decodeDay(json: String): PlanDay = decode(PlanDay.serializer(), json)
+
+    // ---- Demo season and coach -------------------------------------------------------------------------------
+
+    /** The synthetic demo season ending at [today] (YYYY-MM-DD); null [seed] = the default seed. */
+    @Throws(Throwable::class)
+    fun demoSeason(today: String, seed: Long?): DemoDataset =
+        DemoDataGenerator.generate(LocalDate.parse(today), seed ?: DemoDataGenerator.DEFAULT_SEED)
+
+    /** The coach's plan FACTS JSON; [vdotJson] is a VdotResolution or null. */
+    @Throws(Throwable::class)
+    fun coachPlanFacts(plan: TrainingPlan, today: String, imperial: Boolean, vdotJson: String?, adaptations: List<String>): String =
+        buildPlanFacts(plan, today, units(imperial), vdotJson?.let { decode(VdotResolution.serializer(), it) }, adaptations).toJson()
+
+    /** The coach's fitness-trend FACTS JSON; [inputsJson] is a TrendInputs object. */
+    @Throws(Throwable::class)
+    fun coachTrendFacts(inputsJson: String, vdot: Double?, imperial: Boolean): String =
+        buildTrendFacts(decode(TrendInputs.serializer(), inputsJson), vdot, units(imperial)).toJson()
+
+    /** Drops reply sentences whose numbers are not in [factsJson]. */
+    @Throws(Throwable::class)
+    fun checkReplyNumbers(reply: String, factsJson: String): CheckedReply =
+        org.stride.core.shared.coach.checkReplyNumbers(reply, wireJson.parseToJsonElement(factsJson))
+
+    // ---- Enums and errors --------------------------------------------------------------------------------------
+
+    /** The wire name of an engine enum value (`"easy"`, `"10k"`, `"time_trial"`...), as packages/schemas spells it. */
+    @Suppress("CyclomaticComplexMethod") // one branch per bridged enum
+    fun wire(value: Any): String = when (value) {
+        is WorkoutType -> name(WorkoutType.serializer(), value)
+        is IntensityLabel -> name(IntensityLabel.serializer(), value)
+        is PlanPhase -> name(PlanPhase.serializer(), value)
+        is DanielsPhase -> name(DanielsPhase.serializer(), value)
+        is PlanMethodology -> name(PlanMethodology.serializer(), value)
+        is PlanKind -> name(PlanKind.serializer(), value)
+        is PlanSessionStatus -> name(PlanSessionStatus.serializer(), value)
+        is PlanProgressSource -> name(PlanProgressSource.serializer(), value)
+        is PlanProgressAction -> name(PlanProgressAction.serializer(), value)
+        is PlanVdotSource -> name(PlanVdotSource.serializer(), value)
+        is VdotSource -> name(VdotSource.serializer(), value)
+        is RaceDecider -> name(RaceDecider.serializer(), value)
+        is RaceDistance -> name(RaceDistance.serializer(), value)
+        is EvidenceStrength -> name(EvidenceStrength.serializer(), value)
+        is LoadMethod -> name(LoadMethod.serializer(), value)
+        is ReplanErrorCode -> name(ReplanErrorCode.serializer(), value)
+        is Enum<*> -> value.name
+        else -> throw IllegalArgumentException("wire: not an engine enum: $value")
+    }
+
+    /** The [ReplanErrorCode] wire name of a Kotlin exception from [replan], or null for any other error. */
+    fun replanErrorCode(error: Any?): String? = (error as? ReplanException)?.code?.let(::wire)
+
+    /** The guardrail findings a GUARDRAIL_FAILED re-plan carries. */
+    fun replanErrorViolations(error: Any?): List<GuardrailViolation> = (error as? ReplanException)?.violations.orEmpty()
+
+    /** A Kotlin exception's message. */
+    fun errorMessage(error: Any?): String? = (error as? Throwable)?.let { it.message ?: it.toString() }
+
+    private fun units(imperial: Boolean) = if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC
+
+    private fun <T> decode(serializer: KSerializer<T>, json: String): T = wireJson.decodeFromString(serializer, json)
+
+    private fun <T> name(serializer: KSerializer<T>, value: T): String =
+        wireJson.encodeToJsonElement(serializer, value).jsonPrimitive.content
+}
