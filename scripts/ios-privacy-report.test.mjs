@@ -69,6 +69,7 @@ test('parsePlist rejects malformed input', () => {
   assert.throws(() => parsePlist('<dict/>'), /no <plist> root/);
   assert.throws(() => parsePlist(plist('<dict><string>x</string></dict>')), /expected <key>/);
   assert.throws(() => parsePlist(plist('<dict><key>a</key><string>x</dict>')), /unclosed/);
+  assert.throws(() => parsePlist(plist('<dict/><!-- never closed')), /unclosed comment/);
 });
 
 test('a complete manifest validates and declares its categories', () => {

@@ -115,9 +115,23 @@ const COLLECTED_PURPOSES = new Set([
 
 // ── A minimal XML property-list parser (dict, array, string, bool, numbers) ──
 
+/** Removes XML comments in one left-to-right pass; an unclosed comment is an error. */
+function stripComments(xml) {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const open = xml.indexOf('<!--', at);
+    if (open === -1) return out + xml.slice(at);
+    const close = xml.indexOf('-->', open + 4);
+    if (close === -1) throw new Error('plist: unclosed comment');
+    out += xml.slice(at, open);
+    at = close + 3;
+  }
+}
+
 /** Parses an XML plist into plain JS values. Throws on anything it cannot read. */
 export function parsePlist(xml) {
-  const body = xml.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?xml[^>]*\?>|<!DOCTYPE[^>]*>/g, '');
+  const body = stripComments(xml).replace(/<\?xml[^>]*\?>|<!DOCTYPE[^>]*>/g, '');
   const tokens = [...body.matchAll(/<(\/?)(\w+)[^>]*?(\/)?>|([^<]+)/g)];
   let i = 0;
   const next = () => {
