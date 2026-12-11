@@ -6,10 +6,17 @@ import Testing
 /// Checks the app's Info.plist for what Apple requires (IOS-020): a launch
 /// screen, every iPad orientation, multiple windows and the export-compliance
 /// answer. The tests are hosted in the app, so `Bundle.main` is Stride.app.
+///
+/// They read the built Info.plist file itself, not `Bundle.infoDictionary`:
+/// the latter resolves device-specific keys, so on an iPhone it hides the
+/// `~ipad` orientations.
 @Suite("App configuration")
 struct AppConfigurationTests {
-    private var info: [String: Any] {
-        Bundle.main.infoDictionary ?? [:]
+    private static func loadInfo() throws -> [String: Any] {
+        let url = try #require(Bundle.main.url(forResource: "Info", withExtension: "plist"))
+        let data = try Data(contentsOf: url)
+        let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
+        return try #require(plist as? [String: Any])
     }
 
     @Test("The bundle is the Stride app")
@@ -18,12 +25,14 @@ struct AppConfigurationTests {
     }
 
     @Test("A launch screen is declared")
-    func launchScreen() {
+    func launchScreen() throws {
+        let info = try Self.loadInfo()
         #expect(info["UILaunchScreen"] is [String: Any])
     }
 
     @Test("iPad supports every orientation")
     func iPadOrientations() throws {
+        let info = try Self.loadInfo()
         let orientations = try #require(info["UISupportedInterfaceOrientations~ipad"] as? [String])
         let expected: Set<String> = [
             "UIInterfaceOrientationPortrait",
@@ -36,17 +45,20 @@ struct AppConfigurationTests {
 
     @Test("The scene manifest allows multiple windows")
     func multipleScenes() throws {
+        let info = try Self.loadInfo()
         let manifest = try #require(info["UIApplicationSceneManifest"] as? [String: Any])
         #expect(manifest["UIApplicationSupportsMultipleScenes"] as? Bool == true)
     }
 
     @Test("Full screen is not required, so iPad scenes stay resizable")
-    func resizableScenes() {
+    func resizableScenes() throws {
+        let info = try Self.loadInfo()
         #expect(info["UIRequiresFullScreen"] == nil)
     }
 
     @Test("The app declares no non-exempt encryption (HTTPS only)")
-    func exportCompliance() {
+    func exportCompliance() throws {
+        let info = try Self.loadInfo()
         #expect(info["ITSAppUsesNonExemptEncryption"] as? Bool == false)
     }
 
