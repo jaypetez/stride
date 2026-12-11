@@ -5,9 +5,8 @@ import Testing
 
 @testable import Stride
 
-/// Demo mode (IOS-026): the shared season fills the demo database, a pinned
-/// clock makes it identical run to run, it matches `demo-season.json`, and
-/// leaving demo mode returns to the untouched real database.
+/// Demo mode (IOS-026): the shared season fills the demo database, a pinned clock makes it identical run to run,
+/// it matches `demo-season.json`, and leaving demo mode returns to the untouched real database.
 @Suite("DemoMode")
 struct DemoModeTests {
     /// The golden's day, pinned the way a UI test or Maestro flow pins it.
