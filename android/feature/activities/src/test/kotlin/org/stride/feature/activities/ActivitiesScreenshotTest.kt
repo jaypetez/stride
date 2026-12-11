@@ -110,6 +110,16 @@ class ActivitiesScreenshotTest {
         snap("detail_route") { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
     }
 
+    /**
+     * MAP-011: the route card in its offline state, the drawing on a plain background that stands in for the
+     * tiled map with no network, no MapLibre (as here, on the JVM) or a failed style. Light runs the a11y checks.
+     */
+    @Test
+    fun routeCardFallback() {
+        val route = Polyline.route(DEMO_ROUTE_POLYLINE)!!
+        snap("route_card_fallback") { RouteCard(route = route, tiles = false) }
+    }
+
     /** Full scroll height of a Garmin-sourced run, so splits, efficiency and the attribution are covered. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2600dp-xxhdpi")

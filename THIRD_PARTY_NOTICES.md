@@ -4,6 +4,8 @@ Stride is licensed under the Apache License 2.0 (see [`LICENSE`](LICENSE) and [`
 
 npm and Gradle dependencies are not listed here; their licences ship with the packages themselves (the Android app shows them on its Licences screen).
 
+The route maps (web RACE-006, Android MAP-011) bundle no map data: they load vector tiles at runtime from [OpenFreeMap](https://openfreemap.org/)'s keyless public styles, built from OpenStreetMap data under the [Open Database License](https://www.openstreetmap.org/copyright), and always show the "© OpenStreetMap contributors" credit over the map. The Android map is drawn with MapLibre Compose (BSD-3-Clause) on MapLibre Native's FFI build (BSD-2-Clause), with Spatial K (MIT), JavaCPP (Apache-2.0) and Compose HTML converter (Apache-2.0) as runtime dependencies; MapLibre Native ships native libraries for arm64-v8a, armeabi-v7a, x86 and x86_64. All of these are listed on the app's Licences screen.
+
 The Android app ships copies derived from these assets by `scripts/brand-android.mjs`: the Inter and Barlow Condensed TTFs unmodified in `android/core/designsystem/src/main/res/font/`, Phosphor icons converted to vector drawables (`res/drawable/ph_*.xml`) and Fluent Emoji rendered to PNG (`res/drawable-nodpi/art_*.png`). The app's Licences screen credits all four.
 
 The iOS app ships copies derived from these assets by `scripts/brand-ios.mjs`: the Inter and Barlow Condensed TTFs unmodified in `ios/Stride/Resources/Fonts/`, and Phosphor icons reduced to single-path template SVGs in `ios/Stride/Assets.xcassets/Icons/ph-*.imageset/`.

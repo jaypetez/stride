@@ -29,6 +29,8 @@ kotlinxDatetime = "0.8.0"
 kotlinxSerialization = "1.13.0"
 ktlint = "1.8.0"
 leakcanary = "2.14"
+maplibreCompose = "0.20.0"
+maplibreNativeFfi = "0.202610.0"
 okhttp = "5.5.1"
 robolectric = "4.18"
 roborazzi = "1.79.0"
@@ -88,6 +90,9 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
+# MapLibre (MAP-011): the Compose map and the OpenGL build of MapLibre Native it renders with.
+maplibre-compose = { group = "org.maplibre.compose", name = "maplibre-compose", version.ref = "maplibreCompose" }
+maplibre-native-runtime-opengl = { group = "org.maplibre.nativeffi", name = "maplibre-native-ffi-runtime-opengl", version.ref = "maplibreNativeFfi" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
