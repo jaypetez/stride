@@ -133,6 +133,209 @@ export function routeFromPolyline(encoded: string | null | undefined): Route | n
   return { points, bounds, start: points[0], finish: points[points.length - 1] };
 }
 
+// ---------------------------------------------------------------------------
+// GPS route simplification (MAP-001)
+// ---------------------------------------------------------------------------
+
+/** Mean Earth radius in metres (IUGG), for the local equirectangular projection. */
+export const EARTH_RADIUS_M = 6_371_008.8;
+/** Default simplification tolerance: points within this many metres of the line are dropped. */
+export const ROUTE_TOLERANCE_M = 5;
+/** Default upper bound on the points a simplified route keeps. */
+export const ROUTE_MAX_POINTS = 500;
+/** A jump between two GPS fixes faster than this (m/s) is a bad fix, not running. */
+export const GPS_MAX_SPEED_MPS = 15;
+
+/** Options for {@link simplifyRoute} and {@link routeFromPoints}. */
+export interface SimplifyRouteOptions {
+  /** Ramer–Douglas–Peucker tolerance in metres (default {@link ROUTE_TOLERANCE_M}). */
+  toleranceM?: number;
+  /** At most this many points are kept, ends included (default {@link ROUTE_MAX_POINTS}, minimum 2). */
+  maxPoints?: number;
+  /**
+   * Elapsed seconds of each fix, parallel to the points (a FIT record's or Strava
+   * stream's `time`). With times, a fix implying a jump faster than
+   * {@link GPS_MAX_SPEED_MPS} from the last kept fix is dropped; without them
+   * only out-of-range and null-island fixes are.
+   */
+  timesSec?: readonly (number | null)[];
+}
+
+const DEG = Math.PI / 180;
+
+/** Local equirectangular distance in metres between two fixes. */
+function fixDistanceM(a: LatLng, b: LatLng): number {
+  const kx = Math.cos(((a[0] + b[0]) / 2) * DEG);
+  const dx = (b[1] - a[1]) * kx * DEG * EARTH_RADIUS_M;
+  const dy = (b[0] - a[0]) * DEG * EARTH_RADIUS_M;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function isUsableFix(p: LatLng): boolean {
+  const [lat, lng] = p;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+  // Null island: a receiver with no fix reports (0, 0).
+  return !(Math.abs(lat) < 1e-5 && Math.abs(lng) < 1e-5);
+}
+
+/**
+ * Drop obviously bad GPS fixes and snap the rest to {@link POLYLINE_PRECISION}
+ * decimals (so an encoded route round-trips exactly). Bad fixes: non-finite or
+ * out of range, null island, or (with `timesSec`) a jump from the last kept fix
+ * implying more than {@link GPS_MAX_SPEED_MPS}. A leading fix that is itself
+ * the spike (too fast to the next fix while the next two agree) is dropped too.
+ */
+export function cleanGpsFixes(
+  points: readonly LatLng[],
+  timesSec?: readonly (number | null)[],
+): LatLng[] {
+  const fixes: { p: LatLng; t: number | null }[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (!p || !isUsableFix(p)) continue;
+    const t = timesSec?.[i];
+    fixes.push({
+      p: [round(p[0], POLYLINE_PRECISION), round(p[1], POLYLINE_PRECISION)],
+      t: typeof t === 'number' && Number.isFinite(t) ? t : null,
+    });
+  }
+  const tooFast = (a: { p: LatLng; t: number | null }, b: { p: LatLng; t: number | null }) => {
+    if (a.t === null || b.t === null) return false;
+    const dt = b.t - a.t;
+    const d = fixDistanceM(a.p, b.p);
+    return dt > 0 ? d / dt > GPS_MAX_SPEED_MPS : d > GPS_MAX_SPEED_MPS;
+  };
+  let start = 0;
+  while (
+    start + 2 < fixes.length &&
+    tooFast(fixes[start], fixes[start + 1]) &&
+    !tooFast(fixes[start + 1], fixes[start + 2])
+  ) {
+    start++;
+  }
+  const kept: LatLng[] = [];
+  let last: { p: LatLng; t: number | null } | null = null;
+  for (let i = start; i < fixes.length; i++) {
+    const f = fixes[i];
+    if (last && tooFast(last, f)) continue;
+    kept.push(f.p);
+    last = f;
+  }
+  return kept;
+}
+
+/**
+ * Ramer–Douglas–Peucker significance of every point: the distance at which the
+ * recursion picks it, capped by its parent's so a point never outranks the
+ * split that exposed it. Thresholding at `tol` reproduces plain RDP at `tol`;
+ * the ends are `Infinity`. `order` is the pick order (parents before children).
+ */
+function rdpSignificance(xs: Float64Array, ys: Float64Array): { sig: number[]; order: number[] } {
+  const n = xs.length;
+  const sig = new Array<number>(n).fill(0);
+  const order = new Array<number>(n).fill(n);
+  sig[0] = Number.POSITIVE_INFINITY;
+  sig[n - 1] = Number.POSITIVE_INFINITY;
+  order[0] = 0;
+  order[n - 1] = 1;
+  let seq = 2;
+  const stack: [number, number, number][] = [[0, n - 1, Number.POSITIVE_INFINITY]];
+  while (stack.length > 0) {
+    const [a, b, cap] = stack.pop() as [number, number, number];
+    if (b - a < 2) continue;
+    const ax = xs[a];
+    const ay = ys[a];
+    const dx = xs[b] - ax;
+    const dy = ys[b] - ay;
+    const len2 = dx * dx + dy * dy;
+    let best = -1;
+    let bestD = -1;
+    for (let i = a + 1; i < b; i++) {
+      let px = xs[i] - ax;
+      let py = ys[i] - ay;
+      if (len2 > 0) {
+        const t = Math.min(1, Math.max(0, (px * dx + py * dy) / len2));
+        px -= t * dx;
+        py -= t * dy;
+      }
+      const d = Math.sqrt(px * px + py * py);
+      if (d > bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    const s = Math.min(bestD, cap);
+    sig[best] = s;
+    order[best] = seq++;
+    // Right half pushed first so the left half is picked first (stable order).
+    stack.push([best, b, s]);
+    stack.push([a, best, s]);
+  }
+  return { sig, order };
+}
+
+/**
+ * Simplify a GPS route for storage and drawing (MAP-001): drop bad fixes
+ * ({@link cleanGpsFixes}), then Ramer–Douglas–Peucker on an equirectangular
+ * projection around the route's mean latitude with `toleranceM`, tightened
+ * (the tolerance raised) until at most `maxPoints` remain. The first and last
+ * kept fixes always stay. Output points are a subset of the cleaned input,
+ * at {@link POLYLINE_PRECISION} decimals, in order.
+ */
+export function simplifyRoute(
+  points: readonly LatLng[],
+  options: SimplifyRouteOptions = {},
+): LatLng[] {
+  const toleranceM = Math.max(0, options.toleranceM ?? ROUTE_TOLERANCE_M);
+  const maxPoints = Math.max(2, Math.floor(options.maxPoints ?? ROUTE_MAX_POINTS));
+  const clean = cleanGpsFixes(points, options.timesSec);
+  const n = clean.length;
+  if (n <= 2) return clean;
+
+  let meanLat = 0;
+  for (const p of clean) meanLat += p[0];
+  meanLat /= n;
+  const kx = Math.cos(meanLat * DEG) * DEG * EARTH_RADIUS_M;
+  const ky = DEG * EARTH_RADIUS_M;
+  const xs = new Float64Array(n);
+  const ys = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    xs[i] = clean[i][1] * kx;
+    ys[i] = clean[i][0] * ky;
+  }
+
+  const { sig, order } = rdpSignificance(xs, ys);
+  let keep: number[] = [];
+  for (let i = 0; i < n; i++) if (sig[i] > toleranceM) keep.push(i);
+  if (keep.length > maxPoints) {
+    keep.sort((i, j) => (sig[j] === sig[i] ? order[i] - order[j] : sig[j] > sig[i] ? 1 : -1));
+    keep = keep.slice(0, maxPoints).sort((i, j) => i - j);
+  }
+  return keep.map((i) => clean[i]);
+}
+
+/**
+ * The drawable, storable route of raw GPS fixes (a FIT file's records or a
+ * Strava `latlng` stream): {@link simplifyRoute}, then `null` when fewer than
+ * two points survive. Encode `route.points` with {@link encodePolyline} to
+ * store one line per run.
+ */
+export function routeFromPoints(
+  points: readonly LatLng[],
+  options: SimplifyRouteOptions = {},
+): Route | null {
+  const simplified = simplifyRoute(points, options);
+  if (simplified.length < 2) return null;
+  const bounds = routeBounds(simplified) as RouteBounds;
+  return {
+    points: simplified,
+    bounds,
+    start: simplified[0],
+    finish: simplified[simplified.length - 1],
+  };
+}
+
 /** A route projected into a `width` x `height` box: SVG-ready `[x, y]` points. */
 export interface ProjectedRoute {
   points: [x: number, y: number][];
