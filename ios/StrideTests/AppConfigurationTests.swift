@@ -79,8 +79,11 @@ struct AppConfigurationTests {
         #expect(info["CFBundleVersion"] as? String == String(version.build))
     }
 
-    @Test("The placeholder screen keeps the identifier the UI tests use")
-    func placeholderIdentifier() {
-        #expect(RootViewID.placeholder == "root.placeholder")
+    @Test("The stride:// URL scheme is registered for deep links")
+    func deepLinkScheme() throws {
+        let info = try Self.loadInfo()
+        let types = try #require(info["CFBundleURLTypes"] as? [[String: Any]])
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        #expect(schemes == [DeepLink.scheme])
     }
 }
