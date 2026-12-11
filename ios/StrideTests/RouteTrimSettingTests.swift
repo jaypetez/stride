@@ -21,11 +21,11 @@ struct RouteTrimSettingTests {
 
     @Test("Off by default, a choice is kept, anything else reads as Off")
     func storage() throws {
-        let s = try setting()
-        #expect(s.metres == 0)
-        s.metres = 500
-        #expect(s.metres == 500)
-        s.defaults.set(300, forKey: RouteTrimSetting.storageKey)
-        #expect(s.metres == 0)
+        let trim = try setting()
+        #expect(trim.metres == 0)
+        trim.metres = 500
+        #expect(trim.metres == 500)
+        trim.defaults.set(300, forKey: RouteTrimSetting.storageKey)
+        #expect(trim.metres == 0)
     }
 }
