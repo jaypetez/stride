@@ -1,10 +1,9 @@
 package org.stride.core.science.calendar
 
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import kotlin.math.floor
 import kotlin.math.min
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.util.DateKeys
@@ -87,8 +86,10 @@ data class Streaks(
 fun isActiveDay(d: DailyLoad): Boolean = d.tss > 0 || d.durationSec > 0 || d.distanceM > 0
 
 /** Monday on or before a day key. Mirrors charts.ts#weekStartOf. */
-fun weekStartOf(dateKey: String): String =
-    LocalDate.parse(DateKeys.toDateKey(dateKey)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toString()
+fun weekStartOf(dateKey: String): String {
+    val key = DateKeys.toDateKey(dateKey)
+    return DateKeys.addDays(key, 1 - LocalDate.parse(key).dayOfWeek.isoDayNumber)
+}
 
 /** R-7 quantile of an ascending list. Mirrors calendar.ts#quantileSorted. */
 fun quantileSorted(sorted: List<Double>, p: Double): Double {

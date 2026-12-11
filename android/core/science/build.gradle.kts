@@ -8,6 +8,8 @@ dependencies {
     // Model types are @Serializable so the app can persist them (plans, profiles) and the parity tests can
     // decode golden inputs straight into them.
     implementation(libs.kotlinx.serialization.json)
+    // Calendar maths without java.time, so the engine can also compile for iOS (ADR 0012, IOS-010).
+    implementation(libs.kotlinx.datetime)
 }
 
 tasks.withType<Test>().configureEach {

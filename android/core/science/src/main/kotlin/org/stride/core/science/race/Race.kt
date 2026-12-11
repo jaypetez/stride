@@ -1,9 +1,7 @@
 package org.stride.core.science.race
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneOffset
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.anchors.resolveLthr
@@ -16,6 +14,7 @@ import org.stride.core.science.model.SportType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.interpolate
 import org.stride.core.science.util.jsRound
+import org.stride.core.science.util.parseIsoInstant
 import org.stride.core.science.util.toFixed
 import org.stride.core.science.util.toFixedString
 import org.stride.core.science.util.truthy
@@ -270,11 +269,7 @@ enum class AnchorRecalibrationKind {
 private fun paceTrusted(a: Activity): Boolean = !a.trainer && !a.manual && a.sportType != SportType.TREADMILL_RUN
 
 /** JS `Date.parse` for the ISO forms Stride stores (offset, `Z`, or none = UTC). */
-internal fun isoToEpochMs(iso: String): Long = runCatching { Instant.parse(iso).toEpochMilli() }
-    .recoverCatching { java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli() }
-    .recoverCatching { LocalDateTime.parse(iso).toInstant(ZoneOffset.UTC).toEpochMilli() }
-    .recoverCatching { LocalDate.parse(iso).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }
-    .getOrDefault(0L)
+internal fun isoToEpochMs(iso: String): Long = parseIsoInstant(iso)?.toEpochMilliseconds() ?: 0L
 
 /** VDOT of an effort if its pace can be trusted, else 0. Mirrors race.ts#raceEffortVdot. */
 fun raceEffortVdot(a: Activity): Double {
@@ -358,7 +353,7 @@ private fun weekendSignal(a: Activity): RaceSignal? {
     val local = a.startDateLocal
     if (local == null || local.length < 13) return null
     val date = runCatching { LocalDate.parse(local.take(10)) }.getOrNull() ?: return null
-    val dow = date.dayOfWeek.value % 7 // Sunday = 0, like JS getUTCDay
+    val dow = date.dayOfWeek.isoDayNumber % 7 // Sunday = 0, like JS getUTCDay
     val hour = local.substring(11, 13).toIntOrNull() ?: return null
     if ((dow == 0 || dow == 6) && hour >= WEEKEND_FROM_HOUR && hour < WEEKEND_TO_HOUR) {
         return RaceSignal(
