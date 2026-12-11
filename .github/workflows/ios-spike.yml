@@ -56,7 +56,8 @@ jobs:
               bin="$slice/StrideEngineSpike.framework/StrideEngineSpike"
               [ -f "$bin" ] && echo "- $(basename "$slice") static library: $(du -h "$bin" | cut -f1)"
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo "- ObjC header: $(wc -l < "$xcf"/ios-arm64/StrideEngineSpike.framework/Headers/StrideEngineSpike.h) lines"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           echo "--- generated ObjC header (excerpt) ---"
           grep -n -E "danielsPaces|StrideEngine|paces\(|KotlinInt" "$xcf"/ios-arm64/StrideEngineSpike.framework/Headers/StrideEngineSpike.h | head -40
           mkdir -p spike/ios-kmp/swift/Frameworks spike/ios-kmp/swift/Tests/StrideEngineSpikeTests/Resources
@@ -82,7 +83,7 @@ jobs:
           start=$(date +%s)
           xcodebuild test -scheme "$scheme" -destination "platform=iOS Simulator,id=$SIM_UDID" | tee xcodebuild.log | grep -E "\[spike\]|Test Case|error:|Executed|TEST "
           test "${PIPESTATUS[0]}" -eq 0
-          echo "- xcodebuild test (SwiftPM package, simulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+          echo "- xcodebuild test (SwiftPM package, simulator): $(( $(date +%s) - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
           grep "\[spike\]" xcodebuild.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
 
   swift-export:
@@ -115,7 +116,9 @@ jobs:
             echo "## B: Swift export"
             echo "- exportReleaseSwiftPackage (cold, incl. Kotlin/Native toolchain download): ${secs}s"
             echo "- generated package size: $(du -sh "$pkg" | cut -f1)"
-          } >> "$GITHUB_STEP_SUMMARY"
+            find "$pkg" -name "*.a" -exec du -h {} \;
+            echo "- generated Swift source: $(find "$pkg" -name '*.swift' ! -name Package.swift -exec cat {} + | wc -l) lines"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p spike/ios-kmp-swift-export/swift/Tests/SwiftExportTests/Resources
           cp contracts/science-golden/daniels-paces.json spike/ios-kmp-swift-export/swift/Tests/SwiftExportTests/Resources/
       - name: Swift tests call Kotlin on the simulator
@@ -134,4 +137,4 @@ jobs:
           start=$(date +%s)
           xcodebuild test -scheme "$scheme" -destination "platform=iOS Simulator,id=$udid" | tee xcodebuild.log | grep -E "\[spike-swift-export\]|Test Case|error:|Executed|TEST "
           test "${PIPESTATUS[0]}" -eq 0
-          echo "- xcodebuild test (simulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+          echo "- xcodebuild test (simulator): $(( $(date +%s) - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
