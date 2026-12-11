@@ -7584,7 +7584,6 @@ function routeSimplifyFile(): GoldenFile {
       cleanGpsFixes: 'packages/core/src/science/polyline.ts',
       routeFromPoints: 'packages/core/src/science/polyline.ts',
       encodePolyline: 'packages/core/src/science/polyline.ts',
-      simplifyRouteIndices: 'packages/core/src/science/polyline.ts',
       gpsDistanceM: 'packages/core/src/science/polyline.ts',
     },
     notes: [
