@@ -370,6 +370,17 @@ into `project.yml`).
   the double for tests and previews.
 - **Plain preferences** (units, sync window, demo mode, coach enabled, last
   sync) go in `UserDefaults`, never in the Keychain.
+- **The AI coach** (`Stride/Features/Coach/`, IOS-051) is off by default and
+  sends nothing until the user allows it: before the first request a consent
+  screen names Anthropic, lists exactly what is sent (the engine's
+  "What Stride sends" lines, made from the same FACTS JSON as the request)
+  and links the privacy policies (App Review 5.1.2(i)). The permission
+  (`coachAIConsent`) is shown in You and withdrawn there or on the coach
+  screen; `AnthropicClient` checks it again right before every request. Only
+  engine-computed facts from Garmin or demo rows are sent (there is no Strava
+  data on iOS), the key stays in the Keychain, and every reply passes the
+  engine's number check. The prompts, facts and lines come from core:shared
+  through `CoachBridge`, so iOS sends what Android sends.
 - **Privacy manifests:** `Stride/PrivacyInfo.xcprivacy` (no tracking; health
   and fitness data for app functionality, not linked, not tracking;
   UserDefaults `CA92.1`) and

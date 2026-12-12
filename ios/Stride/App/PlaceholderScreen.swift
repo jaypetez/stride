@@ -2,9 +2,17 @@ import SwiftUI
 
 /// A stand-in for a screen that its own issue has not built yet (IOS-041 onwards). It shows the
 /// screen's title and what it was opened with, so navigation, deep links and restoration can be
-/// seen and tested before the real screens exist. It shows no engine data.
-struct PlaceholderScreen: View {
+/// seen and tested before the real screens exist. It shows no engine data. `extra` is a finished
+/// section shown under the placeholder until the screen it belongs to is built (the coach's
+/// settings in You, IOS-051).
+struct PlaceholderScreen<Extra: View>: View {
     let route: Route
+    let extra: Extra
+
+    init(route: Route, @ViewBuilder extra: () -> Extra) {
+        self.route = route
+        self.extra = extra()
+    }
 
     var body: some View {
         ScrollView {
@@ -29,6 +37,7 @@ struct PlaceholderScreen: View {
                 Text("This screen is on its way to iPhone and iPad.")
                     .font(StrideFont.body(TypeScale.medium))
                     .foregroundStyle(BrandColors.textMuted.color)
+                extra
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.step5)
@@ -54,6 +63,12 @@ struct PlaceholderScreen: View {
         case .planDay(let date): date
         default: nil
         }
+    }
+}
+
+extension PlaceholderScreen where Extra == EmptyView {
+    init(route: Route) {
+        self.init(route: route) { EmptyView() }
     }
 }
 
