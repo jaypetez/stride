@@ -182,7 +182,7 @@ enum SyncGolden {
 
     static func planJSON() throws -> String {
         let plan = try #require(try input()["plan"])
-        return String(decoding: try JSONSerialization.data(withJSONObject: plan), as: UTF8.self)
+        return try #require(String(bytes: try JSONSerialization.data(withJSONObject: plan), encoding: .utf8))
     }
 
     /// Mismatches between two JSON trees: strings and booleans exactly, numbers within 1e-6 relative (Kotlin/Native
