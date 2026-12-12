@@ -18,7 +18,7 @@ enum AppServices {
     /// build their own stores. Read `current` for each operation: a mode switch replaces it.
     nonisolated static let holder: StoreHolder? = openHolder(options: LaunchOptions())
 
-    nonisolated private static func openHolder(options: LaunchOptions) -> StoreHolder? {
+    private nonisolated static func openHolder(options: LaunchOptions) -> StoreHolder? {
         guard !isTestHost, let holder = try? StoreHolder(mode: .real) else { return nil }
         let demo = DemoMode(holder: holder, preferences: DemoPreferences(), clock: options.clock)
         try? demo.start(with: options)
