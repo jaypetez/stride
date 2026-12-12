@@ -23,7 +23,8 @@ import Testing
                     return try Golden.tree(CheckOutput(errors: check.errors, profile: check.profileJSON))
                 },
                 "ProfileRules.digits": { c in
-                    let field = try #require(ProfileField(rawValue: try #require(c.string("field"))))
+                    let name = try #require(c.string("field"))
+                    let field = try #require(ProfileField(rawValue: name))
                     return engine.profileDigits(try #require(c.string("text")), field: field)
                 },
                 "ProfileRaceDistance": { _ in try Golden.tree(engine.profileRaceDistances) },
