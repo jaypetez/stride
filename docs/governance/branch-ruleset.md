@@ -53,7 +53,7 @@ check becomes required, with no change to the ruleset.
 |---|---|
 | `changes` | Path filter (`scripts/ci-changes.mjs`): which surfaces changed. |
 | `lint` | Biome, the iOS engine guard, the flaky-test quarantine check, script tests, science goldens up to date. |
-| `test` | The platform matrix: ubuntu, windows and macOS × Node 22 and 24, each running typecheck, test, build and `pnpm verify`. |
+| `test` | The platform matrix: ubuntu and windows × Node 22 and 24 on pull requests, plus macOS on pushes to `main` (macOS runners are kept for the iOS workflow), each running typecheck, test, build and `pnpm verify`. |
 | `coverage` | Vitest coverage floors (`docs/testing/coverage.md`). |
 | `e2e` | Playwright web end-to-end tests with axe scans. |
 | `audit` | osv-scanner over `pnpm-lock.yaml`, failing on High/Critical (`scripts/osv-gate.mjs`). |
