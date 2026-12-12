@@ -140,7 +140,8 @@ final class PlanUITests: XCTestCase {
         shot.name = "audit: \(element.label)"
         shot.lifetime = .keepAlways
         XCTContext.runActivity(named: "Audit issue") { $0.add(shot) }
-        XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
+        let kind = "type \(element.elementType.rawValue), id '\(element.identifier)'"
+        XCTFail("\(issue.compactDescription): '\(element.label)' \(kind) at \(frame)")
         return true
     }
 

@@ -45,9 +45,16 @@ struct SeasonStripChart: View {
             .frame(height: PlanChartSize.stripHeight)
             bands
         }
-        // One element that reads the whole strip; none of the drawing's own text reaches VoiceOver or the audit.
-        .accessibilityRepresentation {
-            Text(description)
+        // The drawing is hidden; one clear element over it reads the whole strip as an image, so none of the
+        // drawing's own text reaches VoiceOver or the audit, and the description is not judged as on-screen text.
+        .accessibilityHidden(true)
+        .overlay {
+            Rectangle()
+                .fill(.clear)
+                .contentShape(Rectangle())
+                .accessibilityElement()
+                .accessibilityLabel(description)
+                .accessibilityAddTraits(.isImage)
         }
     }
 
