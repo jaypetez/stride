@@ -1,0 +1,142 @@
+package org.stride.feature.activities
+
+import java.time.ZoneId
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.stride.core.data.insights.zoneShares
+import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.model.UnitSystem
+import org.stride.core.shared.runs.RaceFlag
+import org.stride.core.shared.runs.RaceVerdictRow
+import org.stride.core.shared.runs.RunStart
+import org.stride.core.shared.runs.RunsFormat
+import org.stride.core.shared.runs.RunsView
+import org.stride.core.ui.Format
+
+/**
+ * IOS-042: the iOS Runs screens read their numbers and text from core:shared's [RunsFormat] and [RunsView]; this
+ * holds them to what this app's Runs screens show for the whole demo season, so both apps print the same values.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class RunsParityTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @Test
+    fun everyDemoRunFormatsAsTheAndroidScreensDo() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val list = fx.activities.observeActivities().first()
+        assertTrue(list.isNotEmpty())
+        for (units in UnitSystem.entries) {
+            for (item in list) {
+                val a = item.activity
+                assertEquals(Format.distanceWithUnit(a.distanceM, units), RunsFormat.distanceWithUnit(a.distanceM, units))
+                assertEquals(Format.distance(a.distanceM, units), RunsFormat.distance(a.distanceM, units))
+                assertEquals(Format.duration(a.movingTimeSec ?: a.durationSec), RunsFormat.duration(a.movingTimeSec ?: a.durationSec))
+                assertEquals(Format.paceWithUnit(a.avgSpeedMps, units), RunsFormat.paceWithUnit(a.avgSpeedMps, units))
+                a.elevationGainM?.let { assertEquals(Format.elevation(it, units), RunsFormat.elevation(it, units)) }
+                a.avgHr?.let { assertEquals(Format.number(it, 0), RunsFormat.number(it, 0)) }
+                item.metrics?.let { m ->
+                    assertEquals(Format.number(m.load, 0), RunsFormat.number(m.load, 0))
+                    m.intensityFactor?.let { assertEquals(Format.number(it, 2), RunsFormat.number(it, 2)) }
+                    m.efficiencyFactor?.let { assertEquals(Format.number(it, 2), RunsFormat.number(it, 2)) }
+                    m.decouplingPct?.let { assertEquals(Format.number(it, 1), RunsFormat.number(it, 1)) }
+                }
+                assertEquals(a.sport.isRun, RunsView.isRun(a.sport.name))
+            }
+        }
+    }
+
+    @Test
+    fun theMonthGroupsMatch() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val list = fx.activities.observeActivities().first()
+        val android = groupByMonth(list).map { g -> g.key to g.activities.map { it.activity.id } }
+        val shared = RunsView.months(
+            list.map { RunStart(it.activity.id, it.activity.startEpochSec, it.activity.timeZone) },
+            ZoneId.systemDefault().id
+        ).map { it.key to it.activityIds }
+        assertEquals(android, shared)
+    }
+
+    @Test
+    fun theDetailChartsZonesAndSplitsMatch() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        var charted = 0
+        for (item in fx.activities.observeActivities().first()) {
+            val detail = assertNotNull(fx.activities.observeDetail(item.activity.id).first())
+            detail.streams?.let { s ->
+                val android = streamCharts(s)
+                val shared = RunsView.charts(s.timeSec.toList(), s.heartRate?.toList(), s.speedMps?.toList())
+                assertEquals(android?.timeSec, shared?.timeSec)
+                assertEquals(android?.heartRate, shared?.heartRate)
+                assertEquals(android?.paceSecPerKm, shared?.paceSecPerKm)
+                if (android != null) charted++
+            }
+            detail.metrics?.hrZoneSeconds?.let { seconds ->
+                val bars = RunsView.zoneBars(seconds.joinToString(","))
+                assertEquals(zoneShares(seconds), bars.map { it.share })
+                bars.forEach { assertEquals(Format.percent(it.share), RunsFormat.percent(it.share)) }
+                bars.forEach { assertEquals(Format.durationShort(it.seconds), RunsFormat.durationShort(it.seconds)) }
+            }
+            for (lap in detail.laps) {
+                for (units in UnitSystem.entries) {
+                    assertEquals(Format.distance(lap.distanceM, units), RunsFormat.distance(lap.distanceM, units))
+                    assertEquals(Format.pace(lap.avgSpeedMps, units), RunsFormat.pace(lap.avgSpeedMps, units))
+                    lap.elevationGainM?.let { assertEquals(Format.elevation(it, units), RunsFormat.elevation(it, units)) }
+                }
+            }
+        }
+        assertTrue(charted > 0, "the demo season has charted runs")
+    }
+
+    @Test
+    fun theRaceMedalsMatch() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val results = fx.holder.db.raceDao().allResults()
+        assertTrue(results.isNotEmpty())
+        // Flip the scorer on two runs, as a user's confirm and reject would.
+        results.take(2).forEach { r ->
+            val verdict = if (r.isRace) "rejected" else "confirmed"
+            fx.holder.db.raceDao().upsertOverride(RaceOverrideEntity(r.activityId, verdict, "2026-11-01T00:00:00Z"))
+        }
+        val overrides = fx.holder.db.raceDao().allOverrides()
+        val shared = RunsView.raceActivityIds(
+            results.map { RaceFlag(it.activityId, it.isRace) },
+            overrides.map { RaceVerdictRow(it.activityId, it.verdict) }
+        )
+        assertEquals(fx.races.observeRaceIds().first(), shared)
+    }
+
+    @Test
+    fun formattingMatchesOnASweepOfValues() {
+        val values = (0..4000).map { it * 7.5 } + listOf(1.005, 2.675, 10.005, 0.045, 9.995, -0.4, 1e-9)
+        for (v in values) {
+            for (units in UnitSystem.entries) {
+                assertEquals(Format.distance(v, units), RunsFormat.distance(v, units))
+                assertEquals(Format.elevation(v, units), RunsFormat.elevation(v, units))
+                assertEquals(Format.pace(v / 100, units), RunsFormat.pace(v / 100, units))
+                assertEquals(Format.paceFromSecPerKm(v, units), RunsFormat.paceFromSecPerKm(v, units))
+            }
+            assertEquals(Format.duration(v), RunsFormat.duration(v))
+            assertEquals(Format.durationShort(v), RunsFormat.durationShort(v))
+            for (d in 0..2) assertEquals(Format.number(v / 10, d), RunsFormat.number(v / 10, d))
+            assertEquals(Format.percent(v / 1000), RunsFormat.percent(v / 1000))
+        }
+    }
+}

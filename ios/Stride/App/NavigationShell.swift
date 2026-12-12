@@ -6,7 +6,7 @@ import SwiftUI
 /// switches live as an iPad window resizes; the selection and every stack's path live in
 /// `AppNavigation`, so nothing is lost when it does.
 ///
-/// Screens are placeholders until each screen's own issue builds it.
+/// Each destination shows its screen (`DestinationScreen`), a placeholder until its own issue builds it.
 struct NavigationShell: View {
     @Bindable var navigation: AppNavigation
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -61,9 +61,9 @@ struct NavigationShell: View {
 
     private func stack(for destination: TopLevelDestination) -> some View {
         NavigationStack(path: Bindable(navigation)[dynamicMember: \.[path: destination]]) {
-            PlaceholderScreen(route: destination.route)
+            DestinationScreen(route: destination.route)
                 .navigationDestination(for: Route.self) { route in
-                    PlaceholderScreen(route: route)
+                    DestinationScreen(route: route)
                 }
         }
     }

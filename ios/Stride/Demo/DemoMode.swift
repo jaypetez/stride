@@ -128,8 +128,15 @@ final class DemoMode: Sendable {
                 if let streams = demo.streams {
                     try StreamRecord(streams).save(db)
                 }
-                // The synthetic routes (MAP-004) need Room v5's route table, which the iOS store
-                // gains with the map work; until then they are not stored.
+                // MAP-004's synthetic routes go into the route table as FIT routes do (MAP-010): the
+                // line only, with no timing or distance arrays, as Android's demo stores them.
+                if let line = demo.route {
+                    let pointCount = try engine.decodeRoute(line).count
+                    try RouteRecord(
+                        activityId: demo.activity.id, polyline: line, pointCount: pointCount, timeSec: nil,
+                        distanceM: nil
+                    ).save(db)
+                }
             }
             for day in season.wellness {
                 try DailyWellnessRecord(day).save(db)

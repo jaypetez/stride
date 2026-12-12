@@ -94,8 +94,8 @@ it was filled on an earlier day. `DemoModeTests` checks the rows against
 `contracts/science-golden/demo-season.json` and hashes two pinned runs.
 
 The derived tables (metrics, daily load, best efforts, races) are filled by the
-recompute pipeline (IOS-032, `Stride/Sync`), and the synthetic routes wait for
-the route table (Room v5).
+recompute pipeline (IOS-032, `Stride/Sync`). The synthetic routes (MAP-004) go into the route
+table, the line only, as on Android.
 
 **Launch arguments** (the iOS twin of `STRIDE_NOW`, for UI tests, snapshots and
 Maestro flows; `LaunchOptions`):
@@ -107,7 +107,7 @@ Maestro flows; `LaunchOptions`):
 | `-StrideDemo` | Start in demo mode. |
 
 `DemoMode.start(with:)` applies them at launch (enter demo mode, or restore
-it). The app calls it once the first screens open the store.
+it). `AppServices` calls it when it opens the database at launch.
 
 ## Sync
 
@@ -235,7 +235,9 @@ the PR diff before merging.
 project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
-                       deep links), NavigationShell, placeholder screens and the live services
+                       deep links), NavigationShell, DestinationScreen (route -> screen),
+                       placeholder screens, AppServices (the one database, sync)
+  Features/Runs/       Runs (IOS-042): the month-grouped list, activity detail, charts, offline route
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
@@ -256,6 +258,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
+  Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, accessibility audits
 .swiftlint.yml         SwiftLint rules
@@ -267,7 +270,8 @@ StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, 
 The shell (IOS-023) mirrors Android's `TopLevelDestination.kt`: **Today, Runs, Fitness,
 Plan, You**, with the same labels and Phosphor icons (the fill weight when selected).
 Onboarding is its own flow before them (`AppRoot` checks the `onboardingComplete`
-preference). The screens are placeholders until each screen's own issue builds it.
+preference). `DestinationScreen` maps each route to its screen; a screen is a placeholder
+until its own issue builds it (Runs: IOS-042).
 
 - **Adaptive.** `NavigationShell` follows the horizontal size class: a `TabView` on
   compact width (iPhone, and an iPad window in Slide Over or narrowed in Split View or
