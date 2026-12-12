@@ -109,14 +109,21 @@ struct OnboardingView: View {
 }
 
 extension OnboardingServices {
-    /// The app's own: the standard preferences, the launch clock (`-StrideNow`), and demo mode on the real store.
+    /// The app's own: the standard preferences, the launch clock (`-StrideNow`), and demo mode on the app's one
+    /// database holder (`AppServices.holder`), so every screen sees the demo season it loads.
     static var live: OnboardingServices {
-        let clock = LaunchOptions().clock
+        let clock = AppServices.clock
         return OnboardingServices(store: OnboardingStore(), clock: clock) {
-            let holder = try StoreHolder(mode: .real)
+            guard let holder = AppServices.holder else { throw OnboardingError.noDatabase }
             try DemoMode(holder: holder, preferences: DemoPreferences(), clock: clock).enter()
         }
     }
+}
+
+/// Why onboarding could not load the demo.
+enum OnboardingError: Error {
+    /// The app's database could not be opened.
+    case noDatabase
 }
 
 #Preview {

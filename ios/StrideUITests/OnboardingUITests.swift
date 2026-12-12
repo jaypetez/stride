@@ -45,8 +45,14 @@ final class OnboardingUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
         // Let a scroll come to rest first: the contrast check samples the screen.
         Thread.sleep(forTimeInterval: 1)
+        let sidebarRows = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'")).allElementsBoundByIndex.map(\.frame)
         try app.performAccessibilityAudit { issue in
             let element = issue.element
+            // The shell's sidebar is audited by AppShellUITests only (iPadOS 26's glass sidebar).
+            if let frame = element?.frame, sidebarRows.contains(where: { $0.contains(frame) }) {
+                return true
+            }
             XCTFail(
                 "\(issue.compactDescription): '\(element?.label ?? "?")' id '\(element?.identifier ?? "?")' "
                     + "type \(element?.elementType.rawValue ?? 0) at \(element?.frame ?? .zero)",
