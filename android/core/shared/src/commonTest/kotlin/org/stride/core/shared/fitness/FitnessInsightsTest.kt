@@ -57,4 +57,17 @@ class FitnessInsightsTest {
         assertEquals(FitnessRange.ONE_YEAR, FitnessRange.of("ONE_YEAR"))
         assertEquals(listOf(42, 91, 182, 365), FitnessRange.entries.map { it.days })
     }
+
+    @Test
+    fun anEmptyDatabaseHasNoCards() {
+        val session = FitnessSession(FitnessRequest(today = "2026-12-10", zone = "UTC"))
+        val screen = session.screen(null, imperial = false)
+        assertTrue(!session.hasActivities && screen.noPmc)
+        assertEquals("THREE_MONTHS", screen.range)
+        assertNull(screen.pmc)
+        assertNull(screen.acwr)
+        assertNull(screen.intensity)
+        assertNull(screen.zones)
+        assertNull(screen.restingHr)
+    }
 }

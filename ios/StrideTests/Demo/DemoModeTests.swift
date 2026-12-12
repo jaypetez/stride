@@ -174,6 +174,18 @@ struct DemoModeTests {
         #expect(last?.date == "2026-12-11")
     }
 
+    @Test("Entering demo mode runs the recompute, so the daily series ends today (IOS-044)")
+    func enterFillsTheDailySeries() throws {
+        let harness = try Harness(arguments: Self.pinnedArguments)
+        defer { harness.remove() }
+        try harness.demo.enter()
+        let last = try harness.holder.current.read { db in
+            try DailyLoadRecord.order(Column("date").desc).fetchOne(db)
+        }
+        #expect(last?.date == "2026-12-10")
+        #expect(try harness.holder.current.read { db in try ActivityMetricsRecord.fetchCount(db) } > 0)
+    }
+
     @Test("-StrideDemo starts in demo mode; without it, start only restores")
     func startHonoursTheDemoArgument() throws {
         let plain = try Harness(arguments: ["Stride", "-StrideNow", "2026-12-10T12:00:00Z"])
@@ -276,7 +288,9 @@ private struct Harness {
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         holder = try StoreHolder(mode: .real, directory: directory)
         preferences = DemoPreferences(defaults: defaults)
-        demo = DemoMode(holder: holder, preferences: preferences, clock: LaunchOptions(arguments: arguments).clock)
+        demo = DemoMode(
+            holder: holder, preferences: preferences, clock: LaunchOptions(arguments: arguments).clock,
+            syncPreferences: SyncPreferences(defaults: defaults))
     }
 
     /// The same files and preferences opened again, as after a relaunch.
