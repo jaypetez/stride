@@ -1,12 +1,17 @@
 import os from 'node:os';
 import path from 'node:path';
 import { AthleteProfile, TrainingPlan, type WorkoutSuggestion } from '@stride/schemas';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeSession } from '../src/coach/planner';
 import { DEFAULT_MODELS, type StrideConfig } from '../src/config';
 import { markPlanSession } from '../src/plan-progress-view';
 import { LocalStore } from '../src/store/index';
 import { type SyncParams, syncStrava } from '../src/sync';
+
+// Deterministic, but each test syncs a real on-disk store: well under a second
+// alone, yet past Vitest's 5 s default on a loaded machine. Slow is not flaky
+// (docs/testing/flaky-tests.md), so the file gets an explicit budget.
+vi.setConfig({ testTimeout: 30_000 });
 
 // PLAN-030: plan progress is matched and stored at sync, survives the 7-day raw
 // prune, and user overrides always win, also across re-syncs.

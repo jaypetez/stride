@@ -9,6 +9,11 @@ import { LocalStore } from '../src/store/index';
 import { mapActivity } from '../src/strava/index';
 import { type SyncParams, syncStrava } from '../src/sync';
 
+// Deterministic, but each test syncs a real on-disk store: well under a second
+// alone, yet past Vitest's 5 s default on a loaded machine. Slow is not flaky
+// (docs/testing/flaky-tests.md), so the file gets an explicit budget.
+vi.setConfig({ testTimeout: 30_000 });
+
 // Each case runs in ~60 ms locally, but the shared windows-latest runner has hit
 // the 5 s default since #570 grew the sync path (race detection at sync time).
 vi.setConfig({ testTimeout: 30_000 });
