@@ -113,6 +113,6 @@ enum StoreSchema {
     static let version5 = [
         """
         CREATE TABLE IF NOT EXISTS `activity_route` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, `point_count` INTEGER NOT NULL, `time_sec` BLOB, `distance_m` BLOB, PRIMARY KEY(`activity_id`), FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
-        """,
+        """
     ]
 }
