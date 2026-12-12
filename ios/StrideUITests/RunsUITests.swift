@@ -74,21 +74,24 @@ final class RunsUITests: XCTestCase {
     }
 
     /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's.
-    /// Content scrolled under the floating tab bar (iOS 26) is also seen through the system's translucent glass, so
-    /// its contrast there is the system's too: only contrast issues of elements under the tab bar are ignored.
-    /// The audit reports text under the glass without an element, so with a tab bar on screen a contrast issue
-    /// that names no element is that text; the iPad sidebar has no tab bar, so there every contrast issue still
-    /// fails. Every other issue fails, naming the element and its frame.
+    /// Content scrolled under the system's translucent bars (the floating tab bar on iPhone, the navigation bar's
+    /// scroll-edge glass) is measured through that glass, so its contrast there is the system's too: only contrast
+    /// issues of elements under a bar are ignored. The audit reports text under the tab bar without an element, so
+    /// with a tab bar on screen a contrast issue that names no element is that text. Every other issue fails,
+    /// naming the element and its frame (or the audit's description when it names no element).
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         let tabBar = app.tabBars.firstMatch
         guard let element = issue.element else {
-            return issue.auditType == .contrast && tabBar.exists
+            if issue.auditType == .contrast && tabBar.exists { return true }
+            XCTFail("\(issue.compactDescription) (no element): \(issue.detailedDescription)")
+            return true
         }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
-        if issue.auditType == .contrast, tabBar.exists, frame.intersects(tabBar.frame) { return true }
+        let bars = [tabBar, app.navigationBars.firstMatch].filter(\.exists).map(\.frame)
+        if issue.auditType == .contrast, bars.contains(where: { $0.intersects(frame) }) { return true }
         XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
         return true
     }

@@ -43,6 +43,9 @@ struct RunChartCard: View {
                 }
             }
             .frame(minHeight: 160)
+            // One element for VoiceOver: the summary, with every point in the audio graph, instead of hundreds of
+            // tiny per-point elements.
+            .accessibilityElement(children: .ignore)
             .accessibilityChartDescriptor(RunChartDescriptor(series: series))
             .accessibilityLabel(series.summary)
         }
