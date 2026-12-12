@@ -167,8 +167,13 @@ struct CoachContent: View {
                 }
             }
             CoachConsentStatus(model: model)
-            Button(String(localized: "Turn off coach and delete key")) {
+            Button {
                 model.disable()
+            } label: {
+                // The label itself is the 44 pt target: the style's minimum height alone left a 20 pt hit area.
+                Text("Turn off coach and delete key")
+                    .frame(minHeight: Spacing.step10)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.strideText)
             .accessibilityIdentifier("coach.turnOff")
@@ -177,10 +182,9 @@ struct CoachContent: View {
 
     private var subjects: some View {
         let subjects = CoachSubject.allCases.filter { $0 != .activity || model.activityId != nil }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.step3) { subjectButtons(subjects) }
-            VStack(alignment: .leading, spacing: Spacing.step3) { subjectButtons(subjects) }
-        }
+        // One chip per row at every text size: the text wraps and grows with Dynamic Type instead of switching
+        // layouts or truncating.
+        return VStack(alignment: .leading, spacing: Spacing.step3) { subjectButtons(subjects) }
     }
 
     private func subjectButtons(_ subjects: [CoachSubject]) -> some View {
@@ -190,6 +194,9 @@ struct CoachContent: View {
                 Task { await model.choose(subject) }
             } label: {
                 Text(CoachText.subject(subject))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: Spacing.step10)
+                    .contentShape(Capsule())
             }
             .buttonStyle(CoachChipStyle(selected: selected))
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -246,8 +253,7 @@ private struct CoachChipStyle: ButtonStyle {
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
             .foregroundStyle(selected ? BrandColors.onAccent.color : BrandColors.accentText.color)
             .padding(.horizontal, Spacing.step5)
-            .padding(.vertical, Spacing.step3)
-            .frame(minHeight: Spacing.step10)
+            .padding(.vertical, Spacing.step2)
             .background(selected ? BrandColors.accent.color : Color.clear, in: Capsule())
             .overlay {
                 Capsule().strokeBorder(selected ? Color.clear : BrandColors.border.color, lineWidth: 1)
