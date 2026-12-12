@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
 import org.stride.core.data.insights.ACWR_SPIKE
 import org.stride.core.data.insights.ACWR_SWEET_SPOT_MAX
 import org.stride.core.data.insights.ACWR_SWEET_SPOT_MIN
@@ -54,8 +53,6 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.RhrFlag
-import org.stride.core.science.wellness.RHR_BASELINE_DAYS
-import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
@@ -300,16 +297,9 @@ private fun RestingHrCard(rhr: RestingHrInsights, modifier: Modifier = Modifier)
     }
 }
 
-/** One point per calendar day of the readiness window (oldest first); NaN where Garmin has no resting HR. */
-internal fun restingHrChartDays(rhr: RestingHrInsights): List<Pair<String, Double>> {
-    val end = LocalDate.parse(rhr.trend.asOf)
-    val byDate = rhr.days.associate { it.date to it.restingHr }
-    val span = RHR_RECENT_DAYS + RHR_BASELINE_DAYS
-    return (span - 1 downTo 0).map { back ->
-        val date = end.minusDays(back.toLong()).toString()
-        date to (byDate[date] ?: Double.NaN)
-    }
-}
+/** One point per calendar day of the readiness window (oldest first); NaN where Garmin has no resting HR (core:shared). */
+internal fun restingHrChartDays(rhr: RestingHrInsights): List<Pair<String, Double>> =
+    org.stride.core.shared.fitness.restingHrChartDays(rhr).map { (date, bpm) -> date to (bpm ?: Double.NaN) }
 
 @Composable
 private fun ZonesCard(weeks: List<WeeklyZones>, modifier: Modifier = Modifier) {

@@ -70,6 +70,10 @@ import org.stride.core.shared.fit.FitMessages
 import org.stride.core.shared.fit.FitRoutes
 import org.stride.core.shared.garmin.GarminActivityPage
 import org.stride.core.shared.garmin.GarminDecoder
+import org.stride.core.shared.fitness.FitnessFormat
+import org.stride.core.shared.fitness.FitnessRequest
+import org.stride.core.shared.fitness.FitnessScreenModel
+import org.stride.core.shared.fitness.FitnessSession
 import org.stride.core.shared.garmin.GarminWellness
 import org.stride.core.shared.metrics.ActivityMetricsValues
 import org.stride.core.shared.metrics.ComputedActivity
@@ -408,6 +412,27 @@ object EngineBridge {
     fun dailyLoad(row: DailyLoadValues): Double = row.load
 
     private fun timeZone(id: String): TimeZone = zoneOrNull(id) ?: TimeZone.UTC
+
+    // ---- Fitness (IOS-044) ------------------------------------------------------------------------------------------
+
+    /** The Fitness screen's session over the stored rows; [requestJson] is a [FitnessRequest]. */
+    @Throws(Throwable::class)
+    fun fitnessSession(requestJson: String): FitnessSession = FitnessSession(decode(FitnessRequest.serializer(), requestJson))
+
+    /** Adds a run's streams (from [activityStreams]) for the weekly intensity split. */
+    fun addFitnessStreams(session: FitnessSession, streams: ActivityStreams) = session.addStreams(streams)
+
+    /**
+     * The Fitness screen for [range] (a `FitnessRange` name) as JSON: a [FitnessScreenModel] of chart values, axis
+     * ticks and formatted numbers, decoded by the Swift facade.
+     */
+    @Throws(Throwable::class)
+    fun fitnessScreen(session: FitnessSession, range: String?, imperial: Boolean): String =
+        wireJson.encodeToString(FitnessScreenModel.serializer(), session.screen(range, imperial))
+
+    /** [value] with [decimals] decimals, as Android's `Format.number` prints it. */
+    @Throws(Throwable::class)
+    fun formatNumber(value: Double, decimals: Int): String = FitnessFormat.number(value, decimals)
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 

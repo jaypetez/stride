@@ -5,7 +5,6 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,9 +81,6 @@ class FitnessViewModel @Inject constructor(insights: InsightsRepository, prefs: 
     }
 }
 
-/** The last [range] days of [pmc], ending at its newest point. */
-internal fun pmcWindow(pmc: List<DailyLoadPoint>, range: FitnessRange): List<DailyLoadPoint> {
-    val last = pmc.lastOrNull() ?: return emptyList()
-    val from = LocalDate.parse(last.date).minusDays(range.days - 1).toString()
-    return pmc.filter { it.date >= from }
-}
+/** The last [range] days of [pmc], ending at its newest point (core:shared, as on iOS). */
+internal fun pmcWindow(pmc: List<DailyLoadPoint>, range: FitnessRange): List<DailyLoadPoint> =
+    org.stride.core.shared.fitness.pmcWindow(pmc, range.days.toInt())
