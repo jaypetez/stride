@@ -72,6 +72,11 @@ it. **Do not duplicate domain logic into an app.**
   messages (`feat:`, `fix:`, `docs:`, `chore:`, …).
 - We use the [Developer Certificate of Origin](https://developercertificate.org/).
   Sign off your commits with `git commit -s` (adds a `Signed-off-by` trailer).
+- `main` is protected by a ruleset: a PR, one approval and a green `build`
+  check are required, and DCO and Conventional Commits are checked on every PR.
+  [docs/governance/branch-ruleset.md](docs/governance/branch-ruleset.md)
+  describes the required checks, who may bypass and how to verify the live
+  settings.
 
 ## Reporting bugs & requesting features
 
