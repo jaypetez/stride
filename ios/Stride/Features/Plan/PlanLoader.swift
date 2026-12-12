@@ -1,0 +1,125 @@
+import Foundation
+import GRDB
+import StrideEngine
+import SwiftUI
+
+/// Where the plan screen reads from and writes to (IOS-046): the open database, the clock and the display units.
+/// Previews and tests pass their own; the app reads ``AppStore`` and `UserDefaults`.
+struct PlanContext: Sendable {
+    var store: @Sendable () -> StrideStore?
+    var clock: StrideClock
+    var units: @Sendable () -> Units
+
+    static let live = PlanContext(
+        store: { AppStore.holder?.current }, clock: AppStore.clock, units: { UnitsSetting().units })
+
+    /// No database, metric, and a clock stopped on Thursday 10 December 2026 (UTC): previews and snapshots of the
+    /// form look the same every day.
+    static let preview = PlanContext(
+        store: { nil }, clock: .pinned(at: Date(timeIntervalSince1970: 1_796_904_000), zone: .gmt), units: { .metric })
+}
+
+extension EnvironmentValues {
+    @Entry var planContext: PlanContext = .live
+}
+
+/// What the plan screen shows once it has read the store: the form's dates and limits and the recent running a
+/// new plan starts from, and the saved plan's view when there is one.
+struct PlanSnapshot: Sendable, Equatable {
+    let today: String
+    let units: Units
+    let defaults: PlanFormDefaults
+    let seed: PlanSeed?
+    let saved: SavedPlan?
+}
+
+/// The saved plan and its view as of today.
+struct SavedPlan: Sendable, Equatable {
+    let planId: String
+    let view: PlanView
+}
+
+/// What "Create plan" did (Android `PlanResult`).
+enum PlanCreation: Sendable, Equatable {
+    /// Saved; `repairs` are the fixes the guardrails made.
+    case created(repairs: [String])
+    /// The request is unusable: the message says why.
+    case invalid(message: String)
+    /// No plan passed the guardrails; nothing was saved.
+    case notSaved(message: String)
+}
+
+/// Reads and writes the plan (Android `PlanRepository` and `generatePlan`). The engine builds, validates and
+/// views the plan; Swift only loads rows, stores the engine's JSON and passes text through (ADR 0012).
+enum PlanLoader {
+    /// The screen's data as of the context's today.
+    static func load(context: PlanContext, engine: StrideEngine = .shared) throws -> PlanSnapshot {
+        let today = context.clock.today
+        let units = context.units()
+        let defaults = try engine.planFormDefaults(today: today)
+        guard let store = context.store() else {
+            return PlanSnapshot(today: today, units: units, defaults: defaults, seed: nil, saved: nil)
+        }
+        let rows = try activityRows(store)
+        let seed = try engine.fitnessSeed(rows, today: today)
+        var saved: SavedPlan?
+        if let record = try store.savedPlan() {
+            let plan = try TrainingPlan(json: record.planJson)
+            saved = SavedPlan(planId: record.planId, view: try engine.planView(plan, today: today, units: units))
+        }
+        return PlanSnapshot(today: today, units: units, defaults: defaults, seed: seed, saved: saved)
+    }
+
+    /// Builds the form's plan from the stored history and, when it passes the guardrails, saves it as the current
+    /// plan (dropping any previous revision and other plans' progress, as Android does).
+    static func create(
+        _ request: PlanFormRequest, context: PlanContext, engine: StrideEngine = .shared
+    ) throws -> PlanCreation {
+        let today = context.clock.today
+        let identity = engine.newPlanIdentity(epochSec: Int64(context.clock.now.timeIntervalSince1970))
+        var build = PlanBuildContext(today: today, createdAt: identity.createdAt, planId: identity.planId)
+        let store = context.store()
+        if let store {
+            build.activities = try activityRows(store)
+            build.guardrail = try guardrailSeed(store, today: today)
+        }
+        switch try engine.buildFormPlan(request, context: build) {
+        case .built(let plan, _, let repairs):
+            guard let store else {
+                return .notSaved(message: PlanText.nowhereToSave)
+            }
+            try store.savePlan(id: plan.id, json: plan.json, keepingPrevious: false)
+            return .created(repairs: repairs.map(\.message))
+        case .invalid(let message):
+            return .invalid(message: message)
+        case .failed(let message):
+            return .notSaved(message: message)
+        }
+    }
+
+    /// Deletes the plan, its previous revision and its progress.
+    static func delete(context: PlanContext) throws {
+        try context.store()?.deletePlan()
+    }
+
+    /// Every stored activity as the builder reads it: its local day, sport, distance and times.
+    static func activityRows(_ store: StrideStore) throws -> [PlanActivityRow] {
+        try store.read { db in
+            try ActivityRecord.order(Column("start_epoch_sec")).fetchAll(db).map { record in
+                PlanActivityRow(
+                    id: String(record.id), localDate: record.localDate, sport: record.sport,
+                    distanceM: record.distanceM, durationSec: record.durationSec,
+                    movingTimeSec: record.movingTimeSec)
+            }
+        }
+    }
+
+    /// Today's fitness and fatigue as the recompute stored them (Android `PlanRepository.guardrailContext`): the
+    /// latest daily-load row on or before today, if any.
+    static func guardrailSeed(_ store: StrideStore, today: String) throws -> PlanGuardrailSeed {
+        let latest = try store.read { db in
+            try DailyLoadRecord.filter(Column("date") <= today).order(Column("date").desc).fetchOne(db)
+        }
+        return PlanGuardrailSeed(seedCtl: latest?.ctl, seedAtl: latest?.atl)
+    }
+}

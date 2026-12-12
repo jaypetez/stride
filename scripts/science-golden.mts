@@ -345,6 +345,7 @@ export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'coach-facts.json',
   'demo-season.json',
+  'plan-builder.json',
   'sync-recompute.json',
 ]);
 /** Reference clock used when STRIDE_NOW is unset (matches scripts/smoke.mjs). */

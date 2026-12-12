@@ -1,0 +1,151 @@
+import Foundation
+import StrideEngine
+import Testing
+
+@testable import Stride
+
+/// The plan builder (IOS-046) from the store to the screen: the app makes the same plan as Android for every kind of
+/// plan (`contracts/science-golden/plan-builder.json`, which Android's `PlanBuilderParityTest` also holds), saves it,
+/// shows it, and refuses what the engine refuses.
+@Suite("Plan loader")
+struct PlanLoaderTests {
+    // MARK: - The same plan as Android
+
+    private static let goldenURL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()  // Plan
+        .deletingLastPathComponent()  // Features
+        .deletingLastPathComponent()  // StrideTests
+        .deletingLastPathComponent()  // ios
+        .deletingLastPathComponent()  // repository root
+        .appendingPathComponent("contracts/science-golden/plan-builder.json")
+
+    private static func goldenCases() throws -> [[String: Any]] {
+        let data = try Data(contentsOf: goldenURL)
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try #require(root["cases"] as? [[String: Any]])
+    }
+
+    /// Mismatches between two JSON trees: strings and booleans exactly, numbers within 1e-9 relative.
+    private static func diff(_ expected: Any, _ actual: Any, _ path: String = "$") -> [String] {
+        switch (expected, actual) {
+        case (let lhs as [String: Any], let rhs as [String: Any]):
+            return Set(lhs.keys).union(rhs.keys).sorted().flatMap { key in
+                diff(lhs[key] ?? NSNull(), rhs[key] ?? NSNull(), "\(path).\(key)")
+            }
+        case (let lhs as [Any], let rhs as [Any]):
+            guard lhs.count == rhs.count else { return ["\(path): \(lhs.count) vs \(rhs.count) items"] }
+            return zip(lhs, rhs).enumerated().flatMap { index, pair in diff(pair.0, pair.1, "\(path)[\(index)]") }
+        case (let lhs as String, let rhs as String):
+            return lhs == rhs ? [] : ["\(path): \(lhs) vs \(rhs)"]
+        case (let lhs as NSNumber, let rhs as NSNumber):
+            let tolerance = 1e-9 * max(abs(lhs.doubleValue), abs(rhs.doubleValue), 1)
+            return abs(lhs.doubleValue - rhs.doubleValue) <= tolerance ? [] : ["\(path): \(lhs) vs \(rhs)"]
+        case (is NSNull, is NSNull):
+            return []
+        default:
+            return ["\(path): \(expected) vs \(actual)"]
+        }
+    }
+
+    @Test("Every kind of plan the form makes from the demo season is the plan Android makes")
+    func theAppMakesTheGoldenPlans() throws {
+        let built = try Self.goldenCases().filter { ($0["fn"] as? String) == "buildFormPlan" }
+            .filter { (($0["output"] as? [String: Any])?["outcome"] as? String) == "built" }
+        #expect(built.count == 6)
+        for golden in built {
+            let name = golden["name"] as? String ?? "?"
+            let input = try #require(golden["input"] as? [String: Any])
+            let requestData = try JSONSerialization.data(withJSONObject: try #require(input["request"]))
+            let request = try JSONDecoder().decode(PlanFormRequest.self, from: requestData)
+            let store = try PlanFixture.store()
+            let outcome = try PlanLoader.create(request, context: PlanFixture.context(store))
+            #expect(outcome == .created(repairs: []), "\(name)")
+            let saved = try #require(try store.savedPlan(), "\(name)")
+            let actual = try JSONSerialization.jsonObject(with: Data(saved.planJson.utf8))
+            let expected = try #require((golden["output"] as? [String: Any])?["plan"])
+            let mismatches = Self.diff(expected, actual)
+            #expect(mismatches.isEmpty, "\(name): \(mismatches.prefix(5))")
+        }
+    }
+
+    // MARK: - Loading, creating, deleting
+
+    @Test("Without a database the form still opens, with the engine's dates and no seed")
+    func loadsWithoutAStore() throws {
+        let snapshot = try PlanLoader.load(context: PlanFixture.context(nil))
+        #expect(snapshot.today == "2026-12-10")
+        #expect(snapshot.defaults.earliestRaceDate == "2026-12-20")
+        #expect(snapshot.defaults.defaultRaceDate == "2027-03-04")
+        #expect(snapshot.seed == nil)
+        #expect(snapshot.saved == nil)
+        let refused = try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(nil))
+        #expect(refused == .notSaved(message: PlanText.nowhereToSave))
+    }
+
+    @Test("The demo season seeds the build form; a created plan is saved and shown")
+    func createsAndShowsAPlan() throws {
+        let store = try PlanFixture.store()
+        let before = try PlanLoader.load(context: PlanFixture.context(store))
+        #expect(before.seed != nil)
+        #expect(before.saved == nil)
+        #expect(try PlanLoader.create(PlanFixture.tenK, context: PlanFixture.context(store)) == .created(repairs: []))
+        let after = try PlanLoader.load(context: PlanFixture.context(store))
+        let saved = try #require(after.saved)
+        #expect(saved.planId == "plan-1796904000")
+        #expect(saved.view.distance == "10k")
+        #expect(saved.view.goalTimeText == "45:00")
+        #expect(saved.view.currentWeekIndex == nil)
+        #expect(saved.view.ladder != nil)
+        let later = PlanFixture.context(store, at: PlanFixture.midPlan)
+        let midPlan = try #require(try PlanLoader.load(context: later).saved)
+        #expect(midPlan.view.currentWeekIndex == 5)
+        #expect(midPlan.view.weeks[5].isCurrent)
+        let miles = try #require(try PlanLoader.load(context: PlanFixture.context(store, units: .imperial)).saved)
+        #expect(miles.view.distanceUnit == "mi")
+    }
+
+    @Test("A race too soon is refused and nothing is saved; delete removes the plan")
+    func refusesAndDeletes() throws {
+        let store = try PlanFixture.storeWithPlan()
+        var tooSoon = PlanFixture.tenK
+        tooSoon.raceDate = "2026-12-13"
+        guard case .invalid(let message) = try PlanLoader.create(tooSoon, context: PlanFixture.context(store)) else {
+            Issue.record("a race before the first full week must be refused")
+            return
+        }
+        #expect(message.contains("2026-12-20"))
+        #expect(try store.savedPlan()?.planId == "plan-1796904000")
+        try PlanLoader.delete(context: PlanFixture.context(store))
+        #expect(try store.savedPlan() == nil)
+    }
+
+    @Test("The guardrail seed is the latest stored daily load on or before today")
+    func guardrailSeedReadsTheStoredLoad() throws {
+        let store = try PlanFixture.store()
+        #expect(try PlanLoader.guardrailSeed(store, today: PlanFixture.today) == PlanGuardrailSeed())
+        try store.write { db in
+            try DailyLoadRecord(date: "2026-12-09", load: 50, ctl: 41, atl: 47, tsb: -6).save(db)
+            try DailyLoadRecord(date: "2026-12-11", load: 60, ctl: 43, atl: 49, tsb: -6).save(db)
+        }
+        let seed = try PlanLoader.guardrailSeed(store, today: PlanFixture.today)
+        #expect(seed.seedCtl == 41)
+        #expect(seed.seedAtl == 47)
+    }
+
+    // MARK: - Dates
+
+    @Test("Day keys print in the phone's locale and survive the date picker")
+    func datesPrintForTheLocale() throws {
+        let britain = Locale(identifier: "en_GB")
+        #expect(PlanDates.day("2026-12-13", locale: britain) == "Sun 13 Dec")
+        #expect(PlanDates.shortDate("2026-12-13", locale: britain) == "13 Dec")
+        #expect(PlanDates.weekday("2026-12-14", locale: britain) == "Mon")
+        #expect(PlanDates.weekdayName(isoDay: 1, locale: britain) == "Mon")
+        #expect(PlanDates.weekdayName(isoDay: 7, locale: britain) == "Sun")
+        #expect(PlanDates.fullWeekdayName(isoDay: 6, locale: britain) == "Saturday")
+        let date = try #require(PlanDates.date(fromKey: "2027-03-07"))
+        #expect(PlanDates.key(from: date) == "2027-03-07")
+        #expect(PlanDates.date(fromKey: "soon") == nil)
+        #expect(PlanDates.day("soon") == "soon")
+    }
+}
