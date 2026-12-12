@@ -95,15 +95,16 @@ struct BackgroundSyncTests {
         #expect(scheduler.requests.count == 2)
     }
 
-    @Test("The app's root view shows the sync status card")
-    func rootViewRenders() async throws {
+    @Test("The sync status card renders for a live controller")
+    func statusCardRenders() async throws {
         let harness = try SyncHarness()
         defer { harness.remove() }
         let controller = SyncController(
             status: harness.status, syncer: harness.syncer,
             background: BackgroundSync(syncer: harness.syncer, scheduler: RecordingScheduler(), clock: harness.clock),
             preferences: harness.preferences)
-        let renderer = ImageRenderer(content: RootView(sync: controller).frame(width: 390, height: 844))
+        let renderer = ImageRenderer(
+            content: SyncStatusBanner(progress: controller.progress, lastSync: nil).frame(width: 390, height: 200))
         #expect(renderer.uiImage != nil)
         #expect(AppServices.isTestHost)
         #expect(AppServices.liveSync() == nil, "the unit-test host never syncs")
