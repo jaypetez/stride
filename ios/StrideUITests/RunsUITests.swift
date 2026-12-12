@@ -76,14 +76,18 @@ final class RunsUITests: XCTestCase {
     /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's.
     /// Content scrolled under the floating tab bar (iOS 26) is also seen through the system's translucent glass, so
     /// its contrast there is the system's too: only contrast issues of elements under the tab bar are ignored.
-    /// Every other issue fails, naming the element and its frame.
+    /// The audit reports text under the glass without an element, so with a tab bar on screen a contrast issue
+    /// that names no element is that text; the iPad sidebar has no tab bar, so there every contrast issue still
+    /// fails. Every other issue fails, naming the element and its frame.
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard let element = issue.element else { return false }
+        let tabBar = app.tabBars.firstMatch
+        guard let element = issue.element else {
+            return issue.auditType == .contrast && tabBar.exists
+        }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
-        let tabBar = app.tabBars.firstMatch
         if issue.auditType == .contrast, tabBar.exists, frame.intersects(tabBar.frame) { return true }
         XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
         return true
