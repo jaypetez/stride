@@ -80,12 +80,11 @@ enum TodayFixture {
             wellness: report.wellness)
     }
 
+    /// A missing value as JSON null.
+    private static func value(_ optional: Any?) -> Any { optional ?? NSNull() }
+
     /// A report as today-screen.json spells it.
     static func json(_ report: TodayReport) -> [String: Any] {
-        let value = { (optional: Any?) -> Any in optional ?? NSNull() }
-        let line = { (line: TodayWeekLine) -> Any in
-            ["current": line.current, "previous": line.previous, "change": line.change]
-        }
         let form = report.form
         return [
             "today": report.today,
@@ -98,44 +97,55 @@ enum TodayFixture {
                 report.readiness.map { readiness -> [String: Any] in
                     ["score": readiness.score, "level": readiness.level, "reasons": readiness.reasons]
                 }),
-            "nextWorkout": value(
-                report.nextWorkout.map { workout -> [String: Any] in
-                    [
-                        "typeName": workout.typeName, "title": workout.title, "description": workout.details,
-                        "targets": workout.targets.map { ["kind": $0.kind, "value": $0.value] },
-                        "rationale": workout.rationale,
-                    ]
-                }),
+            "nextWorkout": value(report.nextWorkout.map(json)),
             "hasPlan": report.hasPlan,
-            "plan": value(
-                report.plan.map { plan -> [String: Any] in
-                    [
-                        "sessions": plan.sessions, "planned": plan.planned, "deferredTitle": value(plan.deferredTitle),
-                        "deferredTo": value(plan.deferredTo), "deferredWhy": value(plan.deferredWhy),
-                        "reasons": plan.reasons, "halted": plan.halted,
-                    ]
-                }),
-            "lastRun": value(
-                report.lastRun.map { run -> [String: Any] in
-                    [
-                        "activityId": run.activityId, "name": run.name, "startEpochSec": run.startEpochSec,
-                        "timeZone": value(run.timeZone), "distance": run.distance, "time": run.time,
-                        "pace": run.pace, "load": value(run.load),
-                    ]
-                }),
-            "week": [
-                "distanceUnit": report.week.distanceUnit, "distance": line(report.week.distance),
-                "time": line(report.week.time), "load": line(report.week.load), "runs": line(report.week.runs),
-            ] as [String: Any],
-            "wellness": value(
-                report.wellness.map { wellness -> [String: Any] in
-                    [
-                        "date": wellness.date,
-                        "tiles": wellness.items.map {
-                            ["kind": $0.kind, "value": $0.value, "caption": value($0.caption)] as [String: Any]
-                        },
-                    ]
-                }),
+            "plan": value(report.plan.map(json)),
+            "lastRun": value(report.lastRun.map(json)),
+            "week": json(report.week),
+            "wellness": value(report.wellness.map(json)),
+        ]
+    }
+
+    private static func json(_ workout: TodayWorkoutSummary) -> [String: Any] {
+        [
+            "typeName": workout.typeName, "title": workout.title, "description": workout.details,
+            "targets": workout.targets.map { ["kind": $0.kind, "value": $0.value] },
+            "rationale": workout.rationale,
+        ]
+    }
+
+    private static func json(_ plan: TodayPlanSummary) -> [String: Any] {
+        [
+            "sessions": plan.sessions, "planned": plan.planned, "deferredTitle": value(plan.deferredTitle),
+            "deferredTo": value(plan.deferredTo), "deferredWhy": value(plan.deferredWhy),
+            "reasons": plan.reasons, "halted": plan.halted,
+        ]
+    }
+
+    private static func json(_ run: TodayLastRunSummary) -> [String: Any] {
+        [
+            "activityId": run.activityId, "name": run.name, "startEpochSec": run.startEpochSec,
+            "timeZone": value(run.timeZone), "distance": run.distance, "time": run.time,
+            "pace": run.pace, "load": value(run.load),
+        ]
+    }
+
+    private static func json(_ week: TodayWeekSummary) -> [String: Any] {
+        let line = { (line: TodayWeekLine) -> [String: String] in
+            ["current": line.current, "previous": line.previous, "change": line.change]
+        }
+        return [
+            "distanceUnit": week.distanceUnit, "distance": line(week.distance), "time": line(week.time),
+            "load": line(week.load), "runs": line(week.runs),
+        ]
+    }
+
+    private static func json(_ wellness: TodayWellnessSummary) -> [String: Any] {
+        [
+            "date": wellness.date,
+            "tiles": wellness.items.map { item -> [String: Any] in
+                ["kind": item.kind, "value": item.value, "caption": value(item.caption)]
+            },
         ]
     }
 }

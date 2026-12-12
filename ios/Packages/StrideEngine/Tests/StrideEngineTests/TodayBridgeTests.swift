@@ -38,7 +38,9 @@ struct TodayBridgeTests {
                 source: "GARMIN", hasStreams: false, isRaceFlagged: false)
         ]
         inputs.loads = [TodayActivityLoad(activityId: 1, load: 61.6)]
-        inputs.dailyLoads = [TodayDailyLoad(date: "2026-12-10", load: 61.6, ctl: 40.4, atl: 52.6, tsb: -12.2, acwr: nil)]
+        inputs.dailyLoads = [
+            TodayDailyLoad(date: "2026-12-10", load: 61.6, ctl: 40.4, atl: 52.6, tsb: -12.2, acwr: nil)
+        ]
         inputs.wellness = [
             TodayWellnessRow(
                 date: "2026-12-09", restingHr: nil, hrvLastNightMs: nil, hrvWeeklyAvgMs: nil, hrvStatus: nil,
