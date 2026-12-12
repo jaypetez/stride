@@ -1,0 +1,159 @@
+import Foundation
+import GRDB
+import StrideEngine
+
+/// Reads the Runs screens' data from the store and turns it into text (IOS-042). Every number comes from the
+/// store (written by the engine) or the engine, and every number is formatted by the engine (`RunsFormat`, the twin
+/// of Android's `Format`); Swift only picks the wording and formats dates for the phone's locale (ADR 0012).
+enum RunsLoader {
+    // MARK: - Runs list
+
+    /// The runs list: every activity, newest month first, newest first within a month.
+    static func list(context: RunsContext, engine: StrideEngine = .shared) throws -> RunsListModel {
+        guard let store = context.store() else { return RunsListModel(months: []) }
+        let rows = try store.read { db in
+            ListRows(
+                activities: try ActivityRecord.order(Column("start_epoch_sec").desc).fetchAll(db),
+                metrics: try ActivityMetricsRecord.fetchAll(db),
+                results: try RaceResultRecord.fetchAll(db),
+                overrides: try RaceOverrideRecord.fetchAll(db))
+        }
+        let races = try engine.raceActivityIds(
+            results: rows.results.map { RaceFlag(activityId: $0.activityId, isRace: $0.isRace) },
+            overrides: rows.overrides.map { RaceVerdict(activityId: $0.activityId, verdict: $0.verdict) })
+        var loads: [Int64: Double] = [:]
+        for metrics in rows.metrics {
+            loads[metrics.activityId] = metrics.load
+        }
+        var byId: [Int64: ActivityRecord] = [:]
+        for activity in rows.activities {
+            byId[activity.id] = activity
+        }
+        let starts = rows.activities.map {
+            RunStart(id: $0.id, startEpochSec: $0.startEpochSec, timeZone: $0.timeZone)
+        }
+        let units = context.units()
+        var sections: [RunsMonthSection] = []
+        for month in try engine.runMonths(starts, fallbackZone: context.zone.identifier) {
+            var monthRows: [RunRowModel] = []
+            for id in month.activityIds {
+                guard let activity = byId[id] else { continue }
+                let item = RunItem(activity: activity, load: loads[id], isRace: races.contains(id))
+                monthRows.append(row(item, units: units, context: context, engine: engine))
+            }
+            let title = monthTitle(year: month.year, month: month.month, locale: context.locale)
+            sections.append(RunsMonthSection(id: month.key, title: title, rows: monthRows))
+        }
+        return RunsListModel(months: sections)
+    }
+
+    private struct ListRows {
+        let activities: [ActivityRecord]
+        let metrics: [ActivityMetricsRecord]
+        let results: [RaceResultRecord]
+        let overrides: [RaceOverrideRecord]
+    }
+
+    private struct RunItem {
+        let activity: ActivityRecord
+        let load: Double?
+        let isRace: Bool
+    }
+
+    private static func row(_ item: RunItem, units: Units, context: RunsContext, engine: StrideEngine) -> RunRowModel {
+        let activity = item.activity
+        var metrics = [
+            engine.distanceWithUnit(activity.distanceM, units: units),
+            engine.duration(activity.movingTimeSec ?? activity.durationSec),
+        ]
+        if engine.isRun(sport: activity.sport) {
+            metrics.append(engine.paceWithUnit(speedMps: activity.avgSpeedMps, units: units))
+        }
+        if let load = item.load {
+            metrics.append("Load \(engine.number(load, decimals: 0))")
+        }
+        let when = dayTime(activity.startEpochSec, zone: activity.timeZone, context: context)
+        return RunRowModel(id: activity.id, name: activity.name, when: when, metrics: metrics, isRace: item.isRace)
+    }
+
+    // MARK: - Activity detail
+
+    /// One activity's detail, or nil when it is no longer in the store.
+    static func detail(
+        activityId: Int64, context: RunsContext, engine: StrideEngine = .shared
+    ) throws -> RunDetailModel? {
+        guard let store = context.store() else { return nil }
+        let found = try store.read { db -> DetailRows? in
+            guard let activity = try ActivityRecord.fetchOne(db, key: activityId) else { return nil }
+            let laps = LapRecord.filter(Column("activity_id") == activityId).order(Column("lap_index"))
+            return DetailRows(
+                activity: activity,
+                metrics: try ActivityMetricsRecord.fetchOne(db, key: activityId),
+                laps: try laps.fetchAll(db),
+                streams: try StreamRecord.fetchOne(db, key: activityId),
+                route: try RouteRecord.fetchOne(db, key: activityId))
+        }
+        guard let rows = found else { return nil }
+        let units = context.units()
+        let activity = rows.activity
+        let charts = try rows.streams.flatMap { stream in
+            try engine.runCharts(
+                timeSec: StreamCodec.decode(stream.timeSec),
+                heartRate: stream.heartRate.map(StreamCodec.decode),
+                speedMps: stream.speedMps.map(StreamCodec.decode))
+        }
+        let when = dayTime(activity.startEpochSec, zone: activity.timeZone, context: context)
+        return RunDetailModel(
+            id: activity.id,
+            name: activity.name,
+            subtitle: "\(when) · \(engine.sportLabel(activity.sport))",
+            tiles: RunsText.tiles(activity, units: units, engine: engine),
+            route: try route(rows.route, trimMetres: context.trimMetres(), engine: engine),
+            load: rows.metrics.map { RunsText.load($0, engine: engine) },
+            heartRate: charts.flatMap { RunsText.heartRate($0, units: units, engine: engine) },
+            pace: charts.flatMap { RunsText.pace($0, units: units, engine: engine) },
+            zones: RunsText.zones(rows.metrics?.hrZoneSeconds, engine: engine),
+            splits: RunsText.splits(rows.laps, units: units, engine: engine),
+            efficiency: rows.metrics.map { RunsText.efficiency($0, engine: engine) } ?? [],
+            source: activity.source)
+    }
+
+    private struct DetailRows {
+        let activity: ActivityRecord
+        let metrics: ActivityMetricsRecord?
+        let laps: [LapRecord]
+        let streams: StreamRecord?
+        let route: RouteRecord?
+    }
+
+    /// The route card's line: shown only when the privacy trim leaves something to draw (MAP-003).
+    private static func route(_ record: RouteRecord?, trimMetres: Int, engine: StrideEngine) throws -> RouteModel? {
+        guard let record, try engine.hasRouteDrawing(polyline: record.polyline, trimMetres: trimMetres) else {
+            return nil
+        }
+        return RouteModel(polyline: record.polyline, trimMetres: trimMetres)
+    }
+
+    // MARK: - Dates (presentation: the phone's locale and the activity's zone)
+
+    /// "Sun 1 Nov · 07:05" (en-GB) or "Sun, Nov 1 · 7:05 AM" (en-US), in the activity's own zone.
+    static func dayTime(_ startEpochSec: Int64, zone: String?, context: RunsContext) -> String {
+        let timeZone = zone.flatMap(StoreDates.zone) ?? context.zone
+        let date = Date(timeIntervalSince1970: TimeInterval(startEpochSec))
+        let calendar = Calendar(identifier: .gregorian)
+        let base = Date.FormatStyle(locale: context.locale, calendar: calendar, timeZone: timeZone)
+        let day = base.weekday(.abbreviated).day().month(.abbreviated).format(date)
+        let time = base.hour().minute().format(date)
+        return "\(day) · \(time)"
+    }
+
+    /// "November 2026": a month header.
+    static func monthTitle(year: Int, month: Int, locale: Locale) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        guard let date = calendar.date(from: DateComponents(year: year, month: month, day: 1)) else {
+            return ""
+        }
+        return Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).month(.wide).year().format(date)
+    }
+}
