@@ -62,6 +62,7 @@ import Testing
 
     @Test func noTimestampedRecordIsNil() throws {
         #expect(try engine.fitActivity(FitDecodedFile(), activityId: 1) == nil)
-        #expect(try engine.fitActivity(FitDecodedFile(records: [FitDecodedRecord(heartRate: 140)]), activityId: 1) == nil)
+        #expect(
+            try engine.fitActivity(FitDecodedFile(records: [FitDecodedRecord(heartRate: 140)]), activityId: 1) == nil)
     }
 }
