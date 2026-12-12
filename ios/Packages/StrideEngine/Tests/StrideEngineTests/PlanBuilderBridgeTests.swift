@@ -6,6 +6,11 @@ import Testing
 /// through the facade. plan-builder.json is Kotlin-generated and Android's `PlanBuilderParityTest` builds the same
 /// plans, so a match here means iOS makes and shows the same plan as Android.
 @Suite struct PlanBuilderBridgeTests {
+    /// A `planView` case whose plan the builder refused.
+    struct NotBuilt: Error {
+        let name: String
+    }
+
     let engine = StrideEngine.shared
 
     private func progress(_ c: GoldenCase) throws -> PlanProgress? {
@@ -14,7 +19,8 @@ import Testing
     }
 
     private func units(_ c: GoldenCase) throws -> Units {
-        try #require(Units(rawValue: try #require(c.string("units"))))
+        let name = try #require(c.string("units"))
+        return try #require(Units(rawValue: name))
     }
 
     @Test func planVisualsGoldenMatches() throws {
@@ -71,7 +77,7 @@ import Testing
                 },
                 "planView": { c in
                     guard case .built(let plan, _, _) = try build(c) else {
-                        throw EngineError(message: "\(c.name): the plan was not built")
+                        throw NotBuilt(name: c.name)
                     }
                     let imperial = (c.input["imperial"] as? Bool) ?? false
                     let view = try engine.planView(
