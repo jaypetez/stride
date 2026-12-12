@@ -7,6 +7,8 @@ enum PlanID {
     static let content = "plan.content"
     static let create = "plan.create"
     static let delete = "plan.delete"
+    static let deleteBottom = "plan.deleteBottom"
+    static let summary = "plan.summary"
     static let retry = "plan.retry"
     static let kind = "plan.kind"
     static let goalTime = "plan.goalTime"
@@ -59,6 +61,14 @@ struct PlanScreenContent: View {
             .background(BrandColors.background.color.ignoresSafeArea())
             .navigationTitle(PlanText.title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if model.snapshot?.saved != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }
+                            .accessibilityIdentifier(PlanID.delete)
+                    }
+                }
+            }
             .confirmationDialog(PlanText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(PlanText.deleteConfirm, role: .destructive) {
                     Task { await model.delete() }
