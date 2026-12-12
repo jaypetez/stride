@@ -63,7 +63,7 @@ public struct FitnessRequest: Encodable, Sendable {
 }
 
 /// One axis value and its label, as the engine formats it.
-public struct AxisTick: Codable, Sendable, Equatable, Hashable {
+public struct ChartTick: Codable, Sendable, Equatable, Hashable {
     public let value: Double
     public let label: String
 }
@@ -95,7 +95,7 @@ public struct PmcCardModel: Codable, Sendable, Equatable {
     public let ramp: String?
     /// Four evenly spaced dates for the x axis.
     public let xLabels: [String]
-    public let yTicks: [AxisTick]
+    public let yTicks: [ChartTick]
 }
 
 public struct AcwrChartPoint: Codable, Sendable, Equatable {
@@ -118,7 +118,7 @@ public struct AcwrCardModel: Codable, Sendable, Equatable {
     public let sweetSpotMaxText: String
     public let spikeText: String
     public let xLabels: [String]
-    public let yTicks: [AxisTick]
+    public let yTicks: [ChartTick]
 }
 
 public struct RestingHrChartPoint: Codable, Sendable, Equatable {
@@ -144,7 +144,7 @@ public struct RestingHrCardModel: Codable, Sendable, Equatable {
     public let reason: String
     public let points: [RestingHrChartPoint]
     public let xLabels: [String]
-    public let yTicks: [AxisTick]
+    public let yTicks: [ChartTick]
 }
 
 public struct IntensityWeek: Codable, Sendable, Equatable {
@@ -166,7 +166,7 @@ public struct IntensityCardModel: Codable, Sendable, Equatable {
     public let targetPct: Double
     public let targetText: String
     public let labelEvery: Int
-    public let yTicks: [AxisTick]
+    public let yTicks: [ChartTick]
 }
 
 public struct CalendarCell: Codable, Sendable, Equatable {
