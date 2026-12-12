@@ -16,8 +16,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
-import org.stride.core.data.metrics.TimedActivity
-import org.stride.core.data.metrics.detectRaceResultsWindowed
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.database.toEntity
@@ -31,6 +29,8 @@ import org.stride.core.science.race.RaceResultsContext
 import org.stride.core.science.race.activitySegmentEfforts
 import org.stride.core.science.race.buildPersonalRecords
 import org.stride.core.science.race.detectRaceResults
+import org.stride.core.shared.metrics.TimedActivity
+import org.stride.core.shared.metrics.detectRaceResultsWindowed
 
 /** Races and personal records over Room (RACE-016): scorer output, user overrides and the PR table. */
 @OptIn(ExperimentalCoroutinesApi::class)

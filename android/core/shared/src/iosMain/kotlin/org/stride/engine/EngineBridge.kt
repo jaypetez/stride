@@ -1,12 +1,14 @@
 package org.stride.engine
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
+import org.stride.core.model.ActivityStreams
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.DanielsPhase
@@ -69,6 +71,15 @@ import org.stride.core.shared.fit.FitRoutes
 import org.stride.core.shared.garmin.GarminActivityPage
 import org.stride.core.shared.garmin.GarminDecoder
 import org.stride.core.shared.garmin.GarminWellness
+import org.stride.core.shared.metrics.ActivityMetricsValues
+import org.stride.core.shared.metrics.ComputedActivity
+import org.stride.core.shared.metrics.DailyLoadValues
+import org.stride.core.shared.metrics.MetricsPass
+import org.stride.core.shared.metrics.MetricsResult
+import org.stride.core.shared.metrics.PlanMatcher
+import org.stride.core.shared.metrics.PlanProgressRows
+import org.stride.core.shared.metrics.StoredRaceOverride
+import org.stride.core.shared.metrics.zoneOrNull
 
 /** What [EngineBridge.buildPlan] returns: the plan, its validation and repairs, and the inputs it was built from. */
 class EnginePlanBuild(
@@ -327,6 +338,76 @@ object EngineBridge {
      */
     @Throws(Throwable::class)
     fun fitRoute(activity: FitActivity): ActivityRoute? = FitRoutes.from(activity)
+
+    // ---- Sync recompute (IOS-032) ---------------------------------------------------------------------------------
+
+    /**
+     * A metrics pass over the stored activities ([requestJson] is a [MetricsPassRequest]): the profile is resolved and
+     * [MetricsPass.toComputeIds] says which activities to [computeActivityMetrics] before [finishMetrics].
+     */
+    @Throws(Throwable::class)
+    fun metricsPass(requestJson: String): MetricsPass {
+        val r = decode(MetricsPassRequest.serializer(), requestJson)
+        return MetricsPass(
+            activities = r.activities,
+            baseProfile = r.profile,
+            stored = r.stored,
+            changedActivityIds = r.changedActivityIds?.toSet(),
+            fromDate = r.fromDate,
+            today = LocalDate.parse(r.today),
+            nowIso = r.now,
+            zone = timeZone(r.zone)
+        )
+    }
+
+    /** One activity's metrics and best efforts; [streams] from [activityStreams], null without them. */
+    @Throws(Throwable::class)
+    fun computeActivityMetrics(pass: MetricsPass, activityId: Long, streams: ActivityStreams?): ComputedActivity =
+        pass.compute(activityId, streams)
+
+    /** The rows to store; [overridesJson] is a StoredRaceOverride array. */
+    @Throws(Throwable::class)
+    fun finishMetrics(pass: MetricsPass, computed: List<ComputedActivity>, overridesJson: String): MetricsResult =
+        pass.finish(computed, decode(ListSerializer(StoredRaceOverride.serializer()), overridesJson))
+
+    /**
+     * Stored streams as the engine's type. Arrays, not JSON: a missing sample is NaN, which JSON cannot carry.
+     */
+    fun activityStreams(
+        activityId: Long,
+        timeSec: DoubleArray,
+        heartRate: DoubleArray?,
+        speedMps: DoubleArray?,
+        distanceM: DoubleArray?,
+        altitudeM: DoubleArray?,
+        cadenceSpm: DoubleArray?
+    ): ActivityStreams = ActivityStreams(activityId, timeSec, heartRate, speedMps, distanceM, altitudeM, cadenceSpm)
+
+    /** A plan matcher over the stored activities; [requestJson] is a [PlanMatcherRequest]. */
+    @Throws(Throwable::class)
+    fun planMatcher(plan: TrainingPlan, requestJson: String): PlanMatcher {
+        val r = decode(PlanMatcherRequest.serializer(), requestJson)
+        return PlanMatcher(plan, r.activities, r.profile, LocalDate.parse(r.today), timeZone(r.zone))
+    }
+
+    /** Adds a candidate's streams to [matcher]. */
+    fun addMatcherStreams(matcher: PlanMatcher, activityId: Long, streams: ActivityStreams) =
+        matcher.addStreams(activityId, streams)
+
+    /** The plan progress rows to store; [requestJson] is a [PlanMatchRequest] (the stored rows and the instant). */
+    @Throws(Throwable::class)
+    fun matchPlanRows(matcher: PlanMatcher, requestJson: String): PlanProgressRows {
+        val r = decode(PlanMatchRequest.serializer(), requestJson)
+        return matcher.match(r.entries, r.overrides, r.asOf)
+    }
+
+    /** A metrics row's load (read through here: `load` is an NSObject class method name). */
+    fun metricsLoad(row: ActivityMetricsValues): Double = row.load
+
+    /** A daily row's load (as [metricsLoad]). */
+    fun dailyLoad(row: DailyLoadValues): Double = row.load
+
+    private fun timeZone(id: String): TimeZone = zoneOrNull(id) ?: TimeZone.UTC
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 
