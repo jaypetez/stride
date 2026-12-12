@@ -39,7 +39,6 @@ struct PlanFormView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .accessibilityIdentifier(PlanID.form)
     }
 
     private var startNote: String {

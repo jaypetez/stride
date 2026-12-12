@@ -46,7 +46,6 @@ struct PlanContentView: View {
                 }
             }
         }
-        .accessibilityIdentifier(PlanID.content)
     }
 }
 
@@ -87,7 +86,6 @@ struct PlanHeaderCard: View {
                     .foregroundStyle(BrandColors.warnText.color)
             }
         }
-        .accessibilityIdentifier(PlanID.header)
     }
 }
 
@@ -116,7 +114,6 @@ struct SeasonStripCard: View {
             }
             .accessibilityHidden(true)
         }
-        .accessibilityIdentifier(PlanID.strip)
     }
 
     private func key(_ text: String, @ViewBuilder swatch: () -> some View) -> some View {

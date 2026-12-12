@@ -75,11 +75,15 @@ struct SeasonStripChart: View {
         .padding(.horizontal, PlanChartSize.barGap / 2)
         .overlay(alignment: .bottom) {
             if !column.qualityLetters.isEmpty {
+                // On the card's surface, never on the bar's fill, so the letters keep their contrast. The chart's
+                // VoiceOver label says the same.
                 Text(column.qualityLetters.joined())
                     .font(StrideFont.body(TypeScale.xSmall, weight: .bold))
                     .foregroundStyle(BrandColors.text.color)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
+                    .background(BrandColors.surface.color)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -97,6 +101,7 @@ struct SeasonStripChart: View {
                         .foregroundStyle(BrandColors.text.color)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
+                        .accessibilityHidden(true)
                         .frame(width: max(span - PlanChartSize.barGap, 0))
                         .background(BrandColors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Radius.small))
                         .offset(x: CGFloat(band.from) * slot + PlanChartSize.barGap / 2)

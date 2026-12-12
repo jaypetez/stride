@@ -13,7 +13,6 @@ struct PlanWeekSection: View {
                 PlanDayLane(day: day, paceUnit: view.paceUnit)
             }
         }
-        .accessibilityIdentifier(PlanID.week(week.weekNumber))
     }
 
     private var phase: String {

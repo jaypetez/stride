@@ -3,8 +3,6 @@ import SwiftUI
 
 /// Accessibility identifiers shared with the tests.
 enum PlanID {
-    static let form = "plan.form"
-    static let content = "plan.content"
     static let create = "plan.create"
     static let delete = "plan.delete"
     static let deleteBottom = "plan.deleteBottom"
@@ -14,13 +12,10 @@ enum PlanID {
     static let goalTime = "plan.goalTime"
     static let customDistance = "plan.customDistance"
     static let raceDate = "plan.raceDate"
-    static let header = "plan.header"
-    static let strip = "plan.strip"
 
     static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
     static func runDays(_ days: Int) -> String { "plan.runDays.\(days)" }
     static func longRunDay(_ day: Int) -> String { "plan.longRunDay.\(day)" }
-    static func week(_ number: Int) -> String { "plan.week.\(number)" }
 }
 
 /// Plan (IOS-046, Android `PlanScreen`): the plan builder form, or the saved plan as lanes and splits.
