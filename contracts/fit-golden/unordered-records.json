@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "generator": "android/core/garmin FitGoldenTest (FIT Java SDK + core:shared FitActivityMapper)",
+    "update": "./android/gradlew -p android :core:garmin:test -PupdateGoldens=true",
+    "fixtures": "android/core/garmin/src/test/resources/fit",
+    "file": "unordered-records.json"
+  },
+  "cases": [
+    {
+      "name": "timestampless records dropped, the rest sorted",
+      "input": {
+        "fixture": "unordered-records.fit",
+        "activityId": 1,
+        "fallbackIsRun": false
+      },
+      "output": {
+        "startEpochSec": 1793516405,
+        "sport": 1,
+        "laps": [],
+        "streams": {
+          "activityId": 1,
+          "timeSec": [0.0, 5.0, 15.0],
+          "heartRate": [102.0, 100.0, 103.0],
+          "speedMps": null,
+          "distanceM": null,
+          "altitudeM": null,
+          "cadenceSpm": [172.0, 172.0, 172.0]
+        },
+        "positions": null
+      }
+    }
+  ]
+}

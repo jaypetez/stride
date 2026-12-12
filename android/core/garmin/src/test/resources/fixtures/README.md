@@ -31,6 +31,7 @@ real person's data:
 | `error-401.json` | any data endpoint without a valid token | Usually an empty object |
 | `error-400.json` | an oversized range | The `ErrorBody` shape `{error, clientMessage, message, errorId}` |
 | `activity-file.zip` | `GET /download-service/files/activity/{id}` | A zip of `../fit/easy-run-30min.fit` written with a data descriptor (as `ZipOutputStream` does). Both clients unzip it to the same bytes |
+| `activity-file-multi.zip` | `GET /download-service/files/activity/{id}` (a multi-file download) | A `notes/` folder, `notes/readme.txt`, then `../fit/gps-dropouts-2min.fit` (deflated, as `21000000001_ACTIVITY.FIT`) and `../fit/no-session.fit` (stored). Both clients take the first `.fit` entry (IOS-031) |
 
 ## Real fixtures (`real/`)
 

@@ -61,6 +61,9 @@ import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.buildTrendFacts
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.demo.DemoDataset
+import org.stride.core.shared.fit.FitActivity
+import org.stride.core.shared.fit.FitActivityMapper
+import org.stride.core.shared.fit.FitMessages
 import org.stride.core.shared.garmin.GarminActivityPage
 import org.stride.core.shared.garmin.GarminDecoder
 import org.stride.core.shared.garmin.GarminWellness
@@ -300,6 +303,16 @@ object EngineBridge {
         stress: List<String>,
         weights: List<String>
     ): GarminWellness = GarminDecoder.wellness(dailies, sleeps, hrv, stress, weights)
+
+    // ---- FIT files (IOS-031) ----------------------------------------------------------------------------------
+
+    /**
+     * The laps and streams of one FIT file, from the messages the FIT Swift SDK decoded ([messagesJson] is a
+     * FitMessages object), with the mapper Android's core:garmin uses. Null when no record has a timestamp.
+     */
+    @Throws(Throwable::class)
+    fun fitActivity(messagesJson: String, activityId: Long, fallbackIsRun: Boolean): FitActivity? =
+        FitActivityMapper.map(decode(FitMessages.serializer(), messagesJson), activityId, fallbackIsRun)
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 

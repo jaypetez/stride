@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "generator": "android/core/garmin FitGoldenTest (FIT Java SDK + core:shared FitActivityMapper)",
+    "update": "./android/gradlew -p android :core:garmin:test -PupdateGoldens=true",
+    "fixtures": "android/core/garmin/src/test/resources/fit",
+    "file": "errors.json"
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "input": {
+        "text": "",
+        "activityId": 1,
+        "fallbackIsRun": false
+      },
+      "error": "empty"
+    },
+    {
+      "name": "not a FIT file",
+      "input": {
+        "text": "not a fit file at all",
+        "activityId": 1,
+        "fallbackIsRun": false
+      },
+      "error": "notFit"
+    },
+    {
+      "name": "truncated",
+      "input": {
+        "fixture": "easy-run-30min.fit",
+        "prefixBytes": 4096,
+        "activityId": 1,
+        "fallbackIsRun": false
+      },
+      "error": "corrupt"
+    },
+    {
+      "name": "no timestamped records",
+      "input": {
+        "fixture": "no-timestamps.fit",
+        "activityId": 1,
+        "fallbackIsRun": false
+      },
+      "error": "noRecords"
+    }
+  ]
+}

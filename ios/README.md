@@ -51,6 +51,7 @@ keeps it when it regenerates). A package bump changes both in one PR.
 | Package | Version | Used for |
 |---|---|---|
 | [GRDB.swift](https://github.com/groue/GRDB.swift) | 7.12.1 | The on-device SQLite database (`Stride/Store`) |
+| [FIT Swift SDK](https://github.com/garmin/fit-swift-sdk) | 21.222.0 | Reading FIT files (`Stride/Garmin/Fit`, IOS-031), the same profile version as Android's `com.garmin:fit`; FIT Protocol License (`THIRD_PARTY_NOTICES.md`); pulls in swift-collections |
 | [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) | 1.19.7 | Design-system snapshot tests (`StrideTests` only); pulls in swift-custom-dump, swift-syntax and xctest-dynamic-overlay |
 
 ## Storage
@@ -135,7 +136,8 @@ Iterate with pushes and
 **When it runs.** Every PR to `main` starts the cheap `changes` job;
 [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs) decides whether the
 macOS `ios` job runs. It does for changes to `ios/**`, the shared engine
-(`android/core/**`), `contracts/science-golden/**`, `assets/brand/**` (the
+(`android/core/**`), `contracts/science-golden/**`, `contracts/fit-golden/**`
+(the FIT parser's parity contract, IOS-031), `assets/brand/**` (the
 design system is generated from the tokens), `scripts/ios-privacy-report.mjs`,
 `scripts/ios-coverage.mjs` or the workflow itself, and shows
 as *skipped* otherwise. Pushes to `main` on those paths and manual runs always
@@ -201,6 +203,7 @@ project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp and the root view (a placeholder for now)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
+    Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
   Store/               the GRDB database: schema, records, engine-to-row mappers, files, demo/real holder
   Demo/                demo mode (the shared demo season) and the clock with its launch arguments
@@ -214,6 +217,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
+    Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest)
 .swiftlint.yml         SwiftLint rules

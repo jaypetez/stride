@@ -1,0 +1,141 @@
+internal import StrideEngineKt
+
+// FIT files to laps and streams (IOS-031). The app reads the messages with Garmin's FIT Swift SDK (platform I/O,
+// ios/Stride/Garmin/Fit); the engine turns them into laps and streams with core:shared's FitActivityMapper, the
+// mapper Android's core:garmin runs on the FIT Java SDK's messages. contracts/fit-golden pins both.
+
+/// One FIT `record` message's fields as the FIT SDK decodes them (the engine's `FitRecordFields`): raw values,
+/// already scaled by the SDK, nothing derived. A field the record does not carry is nil.
+public struct FitDecodedRecord: Codable, Sendable, Equatable {
+    /// Seconds since the FIT epoch (1989-12-31T00:00:00Z).
+    public var timestamp: Int64?
+    public var heartRate: Double?
+    public var speed: Double?
+    public var enhancedSpeed: Double?
+    public var distance: Double?
+    public var altitude: Double?
+    public var enhancedAltitude: Double?
+    /// Strides (one foot) per minute for a run.
+    public var cadence: Double?
+    public var fractionalCadence: Double?
+    /// Semicircles.
+    public var positionLat: Int32?
+    public var positionLong: Int32?
+
+    public init(
+        timestamp: Int64? = nil, heartRate: Double? = nil, speed: Double? = nil, enhancedSpeed: Double? = nil,
+        distance: Double? = nil, altitude: Double? = nil, enhancedAltitude: Double? = nil, cadence: Double? = nil,
+        fractionalCadence: Double? = nil, positionLat: Int32? = nil, positionLong: Int32? = nil
+    ) {
+        self.timestamp = timestamp
+        self.heartRate = heartRate
+        self.speed = speed
+        self.enhancedSpeed = enhancedSpeed
+        self.distance = distance
+        self.altitude = altitude
+        self.enhancedAltitude = enhancedAltitude
+        self.cadence = cadence
+        self.fractionalCadence = fractionalCadence
+        self.positionLat = positionLat
+        self.positionLong = positionLong
+    }
+}
+
+/// One FIT `lap` message's fields (the engine's `FitLapFields`), as ``FitDecodedRecord``.
+public struct FitDecodedLap: Codable, Sendable, Equatable {
+    /// Seconds since the FIT epoch.
+    public var startTime: Int64?
+    public var totalTimerTime: Double?
+    public var totalElapsedTime: Double?
+    public var totalDistance: Double?
+    public var avgHeartRate: Double?
+    public var maxHeartRate: Double?
+    public var avgSpeed: Double?
+    public var enhancedAvgSpeed: Double?
+    public var totalAscent: Double?
+    public var avgRunningCadence: Double?
+    public var avgCadence: Double?
+
+    public init(
+        startTime: Int64? = nil, totalTimerTime: Double? = nil, totalElapsedTime: Double? = nil,
+        totalDistance: Double? = nil, avgHeartRate: Double? = nil, maxHeartRate: Double? = nil, avgSpeed: Double? = nil,
+        enhancedAvgSpeed: Double? = nil, totalAscent: Double? = nil, avgRunningCadence: Double? = nil,
+        avgCadence: Double? = nil
+    ) {
+        self.startTime = startTime
+        self.totalTimerTime = totalTimerTime
+        self.totalElapsedTime = totalElapsedTime
+        self.totalDistance = totalDistance
+        self.avgHeartRate = avgHeartRate
+        self.maxHeartRate = maxHeartRate
+        self.avgSpeed = avgSpeed
+        self.enhancedAvgSpeed = enhancedAvgSpeed
+        self.totalAscent = totalAscent
+        self.avgRunningCadence = avgRunningCadence
+        self.avgCadence = avgCadence
+    }
+}
+
+/// The messages of one FIT file Stride reads, in file order (the engine's `FitMessages`).
+public struct FitDecodedFile: Codable, Sendable, Equatable {
+    public var records: [FitDecodedRecord]
+    public var laps: [FitDecodedLap]
+    /// The first `session` message's `sport` as its FIT enum value (1 = running); nil without one.
+    public var sport: Int?
+
+    public init(records: [FitDecodedRecord] = [], laps: [FitDecodedLap] = [], sport: Int? = nil) {
+        self.records = records
+        self.laps = laps
+        self.sport = sport
+    }
+}
+
+/// GPS fixes in degrees, one per record of the streams; NaN where a record has no fix.
+public struct FitPositions: Sendable, Equatable {
+    public let latDeg: [Double]
+    public let lngDeg: [Double]
+}
+
+/// A decoded FIT activity: laps and per-sample streams, all SI units (Android's `FitActivity`).
+public struct FitActivity: Sendable, Equatable {
+    /// The first timestamped record's time, Unix seconds; nil when it is the FIT epoch itself.
+    public let startEpochSec: Int64?
+    public let laps: [Lap]
+    public let streams: ActivityStreams
+    /// The session's FIT `sport` value (1 = running), when the file has one.
+    public let sport: Int?
+    /// Nil when no record has a fix (a treadmill or indoor run).
+    public let positions: FitPositions?
+}
+
+extension StrideEngine {
+    /// The laps and streams of one FIT file's decoded messages (`FitActivityMapper.map`); nil when no record has a
+    /// timestamp. `fallbackIsRun` is the Garmin summary's sport, used for cadence when the file has no session sport.
+    public func fitActivity(_ file: FitDecodedFile, activityId: Int64, fallbackIsRun: Bool = false) throws
+        -> FitActivity?
+    {
+        let json = try Bridge.json(file)
+        let mapped = try Bridge.call {
+            try Bridge.kotlin.fitActivity(messagesJson: json, activityId: activityId, fallbackIsRun: fallbackIsRun)
+        }
+        // The Kotlin types are inferred, never named.
+        return mapped.map { a in
+            let s = a.streams
+            return FitActivity(
+                startEpochSec: a.startEpochSec?.int64Value,
+                laps: a.laps.map { l in
+                    Lap(
+                        activityId: l.activityId, index: Int(l.index), startOffsetSec: l.startOffsetSec,
+                        durationSec: l.durationSec, distanceM: l.distanceM, avgHr: l.avgHr.double,
+                        maxHr: l.maxHr.double, avgSpeedMps: l.avgSpeedMps.double,
+                        elevationGainM: l.elevationGainM.double, avgCadenceSpm: l.avgCadenceSpm.double)
+                },
+                streams: ActivityStreams(
+                    activityId: s.activityId, timeSec: s.timeSec.doubles, heartRate: s.heartRate?.doubles,
+                    speedMps: s.speedMps?.doubles, distanceM: s.distanceM?.doubles, altitudeM: s.altitudeM?.doubles,
+                    cadenceSpm: s.cadenceSpm?.doubles),
+                sport: a.sport.int,
+                positions: a.positions.map { p in FitPositions(latDeg: p.latDeg.doubles, lngDeg: p.lngDeg.doubles) })
+        }
+    }
+}
