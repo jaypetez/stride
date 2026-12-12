@@ -5,13 +5,13 @@ package org.stride.core.data.insights
  * live here (not in the UI) so every number on screen is computed in tested code.
  */
 
-/** ACWR sweet spot and spike threshold (GOAL.md §7; the flag logic is core:science `buildAcwrSeries`). */
-const val ACWR_SWEET_SPOT_MIN = 0.8
-const val ACWR_SWEET_SPOT_MAX = 1.3
-const val ACWR_SPIKE = 1.5
+/** ACWR sweet spot and spike threshold (GOAL.md §7); shared with iOS in core:shared (IOS-044). */
+const val ACWR_SWEET_SPOT_MIN = org.stride.core.shared.fitness.ACWR_SWEET_SPOT_MIN
+const val ACWR_SWEET_SPOT_MAX = org.stride.core.shared.fitness.ACWR_SWEET_SPOT_MAX
+const val ACWR_SPIKE = org.stride.core.shared.fitness.ACWR_SPIKE
 
-/** Seiler's polarized target: about 80 % of running time easy. */
-const val POLARIZED_EASY_TARGET_PCT = 80.0
+/** Seiler's polarized target: about 80 % of running time easy (core:shared). */
+const val POLARIZED_EASY_TARGET_PCT = org.stride.core.shared.fitness.POLARIZED_EASY_TARGET_PCT
 
 /** This week minus last week, per field. */
 data class VolumeDelta(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)

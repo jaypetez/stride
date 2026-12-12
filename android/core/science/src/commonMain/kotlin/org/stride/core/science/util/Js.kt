@@ -70,6 +70,12 @@ internal fun jsString(n: Double): String = when {
     else -> (if (n < 0) "-" else "") + plainDecimal(shortestDigits(abs(n)))
 }
 
+/**
+ * [jsString] for other modules: JS `String(n)`, the shortest round-trip digits in plain notation, computed in common
+ * code so the JVM and Kotlin/Native print the same text (core:shared's display formatting, IOS-044).
+ */
+fun jsNumberString(n: Double): String = jsString(n)
+
 private const val HALF = 0.5
 private const val MAX_FIXED_DIGITS = 100
 private const val EXACT_INT_BITS = 53

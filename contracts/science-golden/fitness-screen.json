@@ -1,0 +1,5270 @@
+{
+  "meta": {
+    "generator": "android/core/shared FitnessGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The Fitness screen (IOS-044) for the demo season after a full sync: the PMC, ACWR, resting HR, intensity split, calendar and zones cards as FitnessScreenModel. Input: the demo season, the daily loads and profile anchors of sync-recompute.json, streams as float32. The iOS bridge test (FitnessBridgeTests) must build the same screens."
+  },
+  "cases": [
+    {
+      "name": "three_months in kilometres",
+      "fn": "fitnessScreen",
+      "input": {
+        "today": "2026-12-10",
+        "seed": 2026,
+        "zone": "UTC",
+        "range": "THREE_MONTHS",
+        "imperial": false,
+        "dailyLoads": "sync-recompute.json output.dailyLoads",
+        "profile": "sync-recompute.json output.profileAnchors"
+      },
+      "output": {
+        "range": "THREE_MONTHS",
+        "ranges": [
+          {
+            "key": "SIX_WEEKS",
+            "days": 42
+          },
+          {
+            "key": "THREE_MONTHS",
+            "days": 91
+          },
+          {
+            "key": "SIX_MONTHS",
+            "days": 182
+          },
+          {
+            "key": "ONE_YEAR",
+            "days": 365
+          }
+        ],
+        "noPmc": false,
+        "pmc": {
+          "days": 91,
+          "points": [
+            {
+              "date": "2026-09-11",
+              "ctl": 54.26,
+              "atl": 48.97,
+              "tsb": 2.95,
+              "ctlText": "54",
+              "atlText": "49",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-09-12",
+              "ctl": 64.1,
+              "atl": 105.36,
+              "tsb": 5.28,
+              "ctlText": "64",
+              "atlText": "105",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-09-13",
+              "ctl": 65.35,
+              "atl": 106.98,
+              "tsb": -41.26,
+              "ctlText": "65",
+              "atlText": "107",
+              "tsbText": "−41"
+            },
+            {
+              "date": "2026-09-14",
+              "ctl": 63.82,
+              "atl": 92.73,
+              "tsb": -41.62,
+              "ctlText": "64",
+              "atlText": "93",
+              "tsbText": "−42"
+            },
+            {
+              "date": "2026-09-15",
+              "ctl": 63.87,
+              "atl": 89.2,
+              "tsb": -28.92,
+              "ctlText": "64",
+              "atlText": "89",
+              "tsbText": "−29"
+            },
+            {
+              "date": "2026-09-16",
+              "ctl": 62.37,
+              "atl": 77.33,
+              "tsb": -25.33,
+              "ctlText": "62",
+              "atlText": "77",
+              "tsbText": "−25"
+            },
+            {
+              "date": "2026-09-17",
+              "ctl": 63.08,
+              "atl": 79.37,
+              "tsb": -14.96,
+              "ctlText": "63",
+              "atlText": "79",
+              "tsbText": "−15"
+            },
+            {
+              "date": "2026-09-18",
+              "ctl": 62.31,
+              "atl": 72.83,
+              "tsb": -16.29,
+              "ctlText": "62",
+              "atlText": "73",
+              "tsbText": "−16"
+            },
+            {
+              "date": "2026-09-19",
+              "ctl": 60.84,
+              "atl": 63.13,
+              "tsb": -10.52,
+              "ctlText": "61",
+              "atlText": "63",
+              "tsbText": "−11"
+            },
+            {
+              "date": "2026-09-20",
+              "ctl": 62.28,
+              "atl": 70.96,
+              "tsb": -2.29,
+              "ctlText": "62",
+              "atlText": "71",
+              "tsbText": "−2"
+            },
+            {
+              "date": "2026-09-21",
+              "ctl": 60.82,
+              "atl": 61.51,
+              "tsb": -8.68,
+              "ctlText": "61",
+              "atlText": "62",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-09-22",
+              "ctl": 60.9,
+              "atl": 61.92,
+              "tsb": -0.7,
+              "ctlText": "61",
+              "atlText": "62",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-09-23",
+              "ctl": 59.47,
+              "atl": 53.68,
+              "tsb": -1.02,
+              "ctlText": "59",
+              "atlText": "54",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-09-24",
+              "ctl": 58.07,
+              "atl": 46.53,
+              "tsb": 5.79,
+              "ctlText": "58",
+              "atlText": "47",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-09-25",
+              "ctl": 57.23,
+              "atl": 43.29,
+              "tsb": 11.54,
+              "ctlText": "57",
+              "atlText": "43",
+              "tsbText": "+12"
+            },
+            {
+              "date": "2026-09-26",
+              "ctl": 64.7,
+              "atl": 87.45,
+              "tsb": 13.94,
+              "ctlText": "65",
+              "atlText": "87",
+              "tsbText": "+14"
+            },
+            {
+              "date": "2026-09-27",
+              "ctl": 65.27,
+              "atl": 87.62,
+              "tsb": -22.74,
+              "ctlText": "65",
+              "atlText": "88",
+              "tsbText": "−23"
+            },
+            {
+              "date": "2026-09-28",
+              "ctl": 63.73,
+              "atl": 75.95,
+              "tsb": -22.35,
+              "ctlText": "64",
+              "atlText": "76",
+              "tsbText": "−22"
+            },
+            {
+              "date": "2026-09-29",
+              "ctl": 63.83,
+              "atl": 74.88,
+              "tsb": -12.22,
+              "ctlText": "64",
+              "atlText": "75",
+              "tsbText": "−12"
+            },
+            {
+              "date": "2026-09-30",
+              "ctl": 62.33,
+              "atl": 64.91,
+              "tsb": -11.05,
+              "ctlText": "62",
+              "atlText": "65",
+              "tsbText": "−11"
+            },
+            {
+              "date": "2026-10-01",
+              "ctl": 63.07,
+              "atl": 68.75,
+              "tsb": -2.58,
+              "ctlText": "63",
+              "atlText": "69",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-02",
+              "ctl": 62.31,
+              "atl": 63.7,
+              "tsb": -5.68,
+              "ctlText": "62",
+              "atlText": "64",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-10-03",
+              "ctl": 60.84,
+              "atl": 55.22,
+              "tsb": -1.39,
+              "ctlText": "61",
+              "atlText": "55",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-10-04",
+              "ctl": 62.48,
+              "atl": 65.22,
+              "tsb": 5.63,
+              "ctlText": "62",
+              "atlText": "65",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-10-05",
+              "ctl": 61.01,
+              "atl": 56.54,
+              "tsb": -2.75,
+              "ctlText": "61",
+              "atlText": "57",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-06",
+              "ctl": 61.2,
+              "atl": 58.23,
+              "tsb": 4.47,
+              "ctlText": "61",
+              "atlText": "58",
+              "tsbText": "+4"
+            },
+            {
+              "date": "2026-10-07",
+              "ctl": 59.76,
+              "atl": 50.48,
+              "tsb": 2.97,
+              "ctlText": "60",
+              "atlText": "50",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-10-08",
+              "ctl": 60.24,
+              "atl": 54.43,
+              "tsb": 9.28,
+              "ctlText": "60",
+              "atlText": "54",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-10-09",
+              "ctl": 59.55,
+              "atl": 51.3,
+              "tsb": 5.81,
+              "ctlText": "60",
+              "atlText": "51",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-10-10",
+              "ctl": 66.09,
+              "atl": 89.4,
+              "tsb": 8.26,
+              "ctlText": "66",
+              "atlText": "89",
+              "tsbText": "+8"
+            },
+            {
+              "date": "2026-10-11",
+              "ctl": 67.73,
+              "atl": 95.55,
+              "tsb": -23.31,
+              "ctlText": "68",
+              "atlText": "96",
+              "tsbText": "−23"
+            },
+            {
+              "date": "2026-10-12",
+              "ctl": 66.14,
+              "atl": 82.83,
+              "tsb": -27.83,
+              "ctlText": "66",
+              "atlText": "83",
+              "tsbText": "−28"
+            },
+            {
+              "date": "2026-10-13",
+              "ctl": 66.21,
+              "atl": 81.06,
+              "tsb": -16.7,
+              "ctlText": "66",
+              "atlText": "81",
+              "tsbText": "−17"
+            },
+            {
+              "date": "2026-10-14",
+              "ctl": 64.66,
+              "atl": 70.27,
+              "tsb": -14.85,
+              "ctlText": "65",
+              "atlText": "70",
+              "tsbText": "−15"
+            },
+            {
+              "date": "2026-10-15",
+              "ctl": 65.38,
+              "atl": 73.6,
+              "tsb": -5.61,
+              "ctlText": "65",
+              "atlText": "74",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-10-16",
+              "ctl": 64.57,
+              "atl": 67.96,
+              "tsb": -8.22,
+              "ctlText": "65",
+              "atlText": "68",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-10-17",
+              "ctl": 63.06,
+              "atl": 58.92,
+              "tsb": -3.39,
+              "ctlText": "63",
+              "atlText": "59",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-18",
+              "ctl": 64.88,
+              "atl": 69.8,
+              "tsb": 4.14,
+              "ctlText": "65",
+              "atlText": "70",
+              "tsbText": "+4"
+            },
+            {
+              "date": "2026-10-19",
+              "ctl": 63.35,
+              "atl": 60.51,
+              "tsb": -4.92,
+              "ctlText": "63",
+              "atlText": "61",
+              "tsbText": "−5"
+            },
+            {
+              "date": "2026-10-20",
+              "ctl": 63.45,
+              "atl": 61.41,
+              "tsb": 2.85,
+              "ctlText": "63",
+              "atlText": "61",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-10-21",
+              "ctl": 61.95,
+              "atl": 53.24,
+              "tsb": 2.04,
+              "ctlText": "62",
+              "atlText": "53",
+              "tsbText": "+2"
+            },
+            {
+              "date": "2026-10-22",
+              "ctl": 62.45,
+              "atl": 57.19,
+              "tsb": 8.72,
+              "ctlText": "62",
+              "atlText": "57",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-10-23",
+              "ctl": 61.51,
+              "atl": 52.6,
+              "tsb": 5.25,
+              "ctlText": "62",
+              "atlText": "53",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-10-24",
+              "ctl": 69.42,
+              "atl": 98.52,
+              "tsb": 8.91,
+              "ctlText": "69",
+              "atlText": "99",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-10-25",
+              "ctl": 70.16,
+              "atl": 98.81,
+              "tsb": -29.1,
+              "ctlText": "70",
+              "atlText": "99",
+              "tsbText": "−29"
+            },
+            {
+              "date": "2026-10-26",
+              "ctl": 68.51,
+              "atl": 85.66,
+              "tsb": -28.66,
+              "ctlText": "69",
+              "atlText": "86",
+              "tsbText": "−29"
+            },
+            {
+              "date": "2026-10-27",
+              "ctl": 68.6,
+              "atl": 83.91,
+              "tsb": -17.15,
+              "ctlText": "69",
+              "atlText": "84",
+              "tsbText": "−17"
+            },
+            {
+              "date": "2026-10-28",
+              "ctl": 66.99,
+              "atl": 72.74,
+              "tsb": -15.31,
+              "ctlText": "67",
+              "atlText": "73",
+              "tsbText": "−15"
+            },
+            {
+              "date": "2026-10-29",
+              "ctl": 67.69,
+              "atl": 75.96,
+              "tsb": -5.75,
+              "ctlText": "68",
+              "atlText": "76",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-10-30",
+              "ctl": 66.1,
+              "atl": 65.85,
+              "tsb": -8.27,
+              "ctlText": "66",
+              "atlText": "66",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-10-31",
+              "ctl": 64.54,
+              "atl": 57.08,
+              "tsb": 0.25,
+              "ctlText": "65",
+              "atlText": "57",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-01",
+              "ctl": 66.52,
+              "atl": 69.28,
+              "tsb": 7.46,
+              "ctlText": "67",
+              "atlText": "69",
+              "tsbText": "+7"
+            },
+            {
+              "date": "2026-11-02",
+              "ctl": 64.96,
+              "atl": 60.05,
+              "tsb": -2.75,
+              "ctlText": "65",
+              "atlText": "60",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-03",
+              "ctl": 65.15,
+              "atl": 61.77,
+              "tsb": 4.9,
+              "ctlText": "65",
+              "atlText": "62",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-11-04",
+              "ctl": 63.61,
+              "atl": 53.55,
+              "tsb": 3.37,
+              "ctlText": "64",
+              "atlText": "54",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-11-05",
+              "ctl": 64.12,
+              "atl": 57.77,
+              "tsb": 10.06,
+              "ctlText": "64",
+              "atlText": "58",
+              "tsbText": "+10"
+            },
+            {
+              "date": "2026-11-06",
+              "ctl": 63.37,
+              "atl": 54.35,
+              "tsb": 6.35,
+              "ctlText": "63",
+              "atlText": "54",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-11-07",
+              "ctl": 73.17,
+              "atl": 111.02,
+              "tsb": 9.02,
+              "ctlText": "73",
+              "atlText": "111",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-11-08",
+              "ctl": 74.99,
+              "atl": 116.29,
+              "tsb": -37.85,
+              "ctlText": "75",
+              "atlText": "116",
+              "tsbText": "−38"
+            },
+            {
+              "date": "2026-11-09",
+              "ctl": 73.23,
+              "atl": 100.81,
+              "tsb": -41.3,
+              "ctlText": "73",
+              "atlText": "101",
+              "tsbText": "−41"
+            },
+            {
+              "date": "2026-11-10",
+              "ctl": 73.26,
+              "atl": 97.31,
+              "tsb": -27.58,
+              "ctlText": "73",
+              "atlText": "97",
+              "tsbText": "−28"
+            },
+            {
+              "date": "2026-11-11",
+              "ctl": 71.54,
+              "atl": 84.35,
+              "tsb": -24.05,
+              "ctlText": "72",
+              "atlText": "84",
+              "tsbText": "−24"
+            },
+            {
+              "date": "2026-11-12",
+              "ctl": 72.16,
+              "atl": 86.2,
+              "tsb": -12.82,
+              "ctlText": "72",
+              "atlText": "86",
+              "tsbText": "−13"
+            },
+            {
+              "date": "2026-11-13",
+              "ctl": 71.23,
+              "atl": 79.03,
+              "tsb": -14.03,
+              "ctlText": "71",
+              "atlText": "79",
+              "tsbText": "−14"
+            },
+            {
+              "date": "2026-11-14",
+              "ctl": 69.55,
+              "atl": 68.51,
+              "tsb": -7.81,
+              "ctlText": "70",
+              "atlText": "69",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-15",
+              "ctl": 71.54,
+              "atl": 79.9,
+              "tsb": 1.04,
+              "ctlText": "72",
+              "atlText": "80",
+              "tsbText": "+1"
+            },
+            {
+              "date": "2026-11-16",
+              "ctl": 69.86,
+              "atl": 69.26,
+              "tsb": -8.36,
+              "ctlText": "70",
+              "atlText": "69",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-17",
+              "ctl": 69.88,
+              "atl": 69.47,
+              "tsb": 0.6,
+              "ctlText": "70",
+              "atlText": "69",
+              "tsbText": "+1"
+            },
+            {
+              "date": "2026-11-18",
+              "ctl": 68.24,
+              "atl": 60.23,
+              "tsb": 0.41,
+              "ctlText": "68",
+              "atlText": "60",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-19",
+              "ctl": 68.71,
+              "atl": 63.95,
+              "tsb": 8.01,
+              "ctlText": "69",
+              "atlText": "64",
+              "tsbText": "+8"
+            },
+            {
+              "date": "2026-11-20",
+              "ctl": 67.64,
+              "atl": 58.53,
+              "tsb": 4.75,
+              "ctlText": "68",
+              "atlText": "59",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-11-21",
+              "ctl": 76.63,
+              "atl": 110.65,
+              "tsb": 9.1,
+              "ctlText": "77",
+              "atlText": "111",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-11-22",
+              "ctl": 77.39,
+              "atl": 110.41,
+              "tsb": -34.02,
+              "ctlText": "77",
+              "atlText": "110",
+              "tsbText": "−34"
+            },
+            {
+              "date": "2026-11-23",
+              "ctl": 75.57,
+              "atl": 95.71,
+              "tsb": -33.01,
+              "ctlText": "76",
+              "atlText": "96",
+              "tsbText": "−33"
+            },
+            {
+              "date": "2026-11-24",
+              "ctl": 75.6,
+              "atl": 93.21,
+              "tsb": -20.14,
+              "ctlText": "76",
+              "atlText": "93",
+              "tsbText": "−20"
+            },
+            {
+              "date": "2026-11-25",
+              "ctl": 73.82,
+              "atl": 80.8,
+              "tsb": -17.61,
+              "ctlText": "74",
+              "atlText": "81",
+              "tsbText": "−18"
+            },
+            {
+              "date": "2026-11-26",
+              "ctl": 74.42,
+              "atl": 83.27,
+              "tsb": -6.98,
+              "ctlText": "74",
+              "atlText": "83",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-11-27",
+              "ctl": 73.45,
+              "atl": 76.57,
+              "tsb": -8.85,
+              "ctlText": "73",
+              "atlText": "77",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-28",
+              "ctl": 71.72,
+              "atl": 66.38,
+              "tsb": -3.12,
+              "ctlText": "72",
+              "atlText": "66",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-29",
+              "ctl": 73.78,
+              "atl": 78.74,
+              "tsb": 5.34,
+              "ctlText": "74",
+              "atlText": "79",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-11-30",
+              "ctl": 72.04,
+              "atl": 68.26,
+              "tsb": -4.96,
+              "ctlText": "72",
+              "atlText": "68",
+              "tsbText": "−5"
+            },
+            {
+              "date": "2026-12-01",
+              "ctl": 72.2,
+              "atl": 69.67,
+              "tsb": 3.79,
+              "ctlText": "72",
+              "atlText": "70",
+              "tsbText": "+4"
+            },
+            {
+              "date": "2026-12-02",
+              "ctl": 70.5,
+              "atl": 60.4,
+              "tsb": 2.53,
+              "ctlText": "71",
+              "atlText": "60",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-12-03",
+              "ctl": 70.99,
+              "atl": 64.51,
+              "tsb": 10.11,
+              "ctlText": "71",
+              "atlText": "65",
+              "tsbText": "+10"
+            },
+            {
+              "date": "2026-12-04",
+              "ctl": 70.1,
+              "atl": 60.34,
+              "tsb": 6.48,
+              "ctlText": "70",
+              "atlText": "60",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-12-05",
+              "ctl": 77.28,
+              "atl": 102.23,
+              "tsb": 9.77,
+              "ctlText": "77",
+              "atlText": "102",
+              "tsbText": "+10"
+            },
+            {
+              "date": "2026-12-06",
+              "ctl": 79.28,
+              "atl": 110.25,
+              "tsb": -24.95,
+              "ctlText": "79",
+              "atlText": "110",
+              "tsbText": "−25"
+            },
+            {
+              "date": "2026-12-07",
+              "ctl": 77.42,
+              "atl": 95.57,
+              "tsb": -30.96,
+              "ctlText": "77",
+              "atlText": "96",
+              "tsbText": "−31"
+            },
+            {
+              "date": "2026-12-08",
+              "ctl": 77.45,
+              "atl": 93.34,
+              "tsb": -18.15,
+              "ctlText": "77",
+              "atlText": "93",
+              "tsbText": "−18"
+            },
+            {
+              "date": "2026-12-09",
+              "ctl": 75.63,
+              "atl": 80.92,
+              "tsb": -15.89,
+              "ctlText": "76",
+              "atlText": "81",
+              "tsbText": "−16"
+            },
+            {
+              "date": "2026-12-10",
+              "ctl": 76.21,
+              "atl": 83.5,
+              "tsb": -5.29,
+              "ctlText": "76",
+              "atlText": "84",
+              "tsbText": "−5"
+            }
+          ],
+          "latestCtl": "76",
+          "latestAtl": "84",
+          "latestTsb": "−5",
+          "ramp": "+5.2",
+          "xLabels": [
+            "2026-09-11",
+            "2026-10-11",
+            "2026-11-10",
+            "2026-12-10"
+          ],
+          "yTicks": [
+            {
+              "value": -50.0,
+              "label": "-50"
+            },
+            {
+              "value": 0.0,
+              "label": "0"
+            },
+            {
+              "value": 50.0,
+              "label": "50"
+            },
+            {
+              "value": 100.0,
+              "label": "100"
+            },
+            {
+              "value": 150.0,
+              "label": "150"
+            }
+          ]
+        },
+        "acwr": {
+          "days": 91,
+          "points": [
+            {
+              "date": "2026-09-11",
+              "acwr": 0.78,
+              "acwrText": "0.78",
+              "spike": false
+            },
+            {
+              "date": "2026-09-12",
+              "acwr": 1.79,
+              "acwrText": "1.79",
+              "spike": true
+            },
+            {
+              "date": "2026-09-13",
+              "acwr": 1.64,
+              "acwrText": "1.64",
+              "spike": true
+            },
+            {
+              "date": "2026-09-14",
+              "acwr": 1.32,
+              "acwrText": "1.32",
+              "spike": false
+            },
+            {
+              "date": "2026-09-15",
+              "acwr": 1.21,
+              "acwrText": "1.21",
+              "spike": false
+            },
+            {
+              "date": "2026-09-16",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-09-17",
+              "acwr": 1.03,
+              "acwrText": "1.03",
+              "spike": false
+            },
+            {
+              "date": "2026-09-18",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-09-19",
+              "acwr": 0.73,
+              "acwrText": "0.73",
+              "spike": false
+            },
+            {
+              "date": "2026-09-20",
+              "acwr": 0.95,
+              "acwrText": "0.95",
+              "spike": false
+            },
+            {
+              "date": "2026-09-21",
+              "acwr": 0.76,
+              "acwrText": "0.76",
+              "spike": false
+            },
+            {
+              "date": "2026-09-22",
+              "acwr": 0.82,
+              "acwrText": "0.82",
+              "spike": false
+            },
+            {
+              "date": "2026-09-23",
+              "acwr": 0.66,
+              "acwrText": "0.66",
+              "spike": false
+            },
+            {
+              "date": "2026-09-24",
+              "acwr": 0.53,
+              "acwrText": "0.53",
+              "spike": false
+            },
+            {
+              "date": "2026-09-25",
+              "acwr": 0.52,
+              "acwrText": "0.52",
+              "spike": false
+            },
+            {
+              "date": "2026-09-26",
+              "acwr": 1.5,
+              "acwrText": "1.50",
+              "spike": false
+            },
+            {
+              "date": "2026-09-27",
+              "acwr": 1.4,
+              "acwrText": "1.40",
+              "spike": false
+            },
+            {
+              "date": "2026-09-28",
+              "acwr": 1.12,
+              "acwrText": "1.12",
+              "spike": false
+            },
+            {
+              "date": "2026-09-29",
+              "acwr": 1.08,
+              "acwrText": "1.08",
+              "spike": false
+            },
+            {
+              "date": "2026-09-30",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-10-01",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-10-02",
+              "acwr": 0.88,
+              "acwrText": "0.88",
+              "spike": false
+            },
+            {
+              "date": "2026-10-03",
+              "acwr": 0.71,
+              "acwrText": "0.71",
+              "spike": false
+            },
+            {
+              "date": "2026-10-04",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-10-05",
+              "acwr": 0.79,
+              "acwrText": "0.79",
+              "spike": false
+            },
+            {
+              "date": "2026-10-06",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-10-07",
+              "acwr": 0.7,
+              "acwrText": "0.70",
+              "spike": false
+            },
+            {
+              "date": "2026-10-08",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-10-09",
+              "acwr": 0.79,
+              "acwrText": "0.79",
+              "spike": false
+            },
+            {
+              "date": "2026-10-10",
+              "acwr": 1.54,
+              "acwrText": "1.54",
+              "spike": true
+            },
+            {
+              "date": "2026-10-11",
+              "acwr": 1.52,
+              "acwrText": "1.52",
+              "spike": true
+            },
+            {
+              "date": "2026-10-12",
+              "acwr": 1.22,
+              "acwrText": "1.22",
+              "spike": false
+            },
+            {
+              "date": "2026-10-13",
+              "acwr": 1.15,
+              "acwrText": "1.15",
+              "spike": false
+            },
+            {
+              "date": "2026-10-14",
+              "acwr": 0.93,
+              "acwrText": "0.93",
+              "spike": false
+            },
+            {
+              "date": "2026-10-15",
+              "acwr": 1.01,
+              "acwrText": "1.01",
+              "spike": false
+            },
+            {
+              "date": "2026-10-16",
+              "acwr": 0.9,
+              "acwrText": "0.90",
+              "spike": false
+            },
+            {
+              "date": "2026-10-17",
+              "acwr": 0.73,
+              "acwrText": "0.73",
+              "spike": false
+            },
+            {
+              "date": "2026-10-18",
+              "acwr": 1.01,
+              "acwrText": "1.01",
+              "spike": false
+            },
+            {
+              "date": "2026-10-19",
+              "acwr": 0.81,
+              "acwrText": "0.81",
+              "spike": false
+            },
+            {
+              "date": "2026-10-20",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-10-21",
+              "acwr": 0.7,
+              "acwrText": "0.70",
+              "spike": false
+            },
+            {
+              "date": "2026-10-22",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-10-23",
+              "acwr": 0.76,
+              "acwrText": "0.76",
+              "spike": false
+            },
+            {
+              "date": "2026-10-24",
+              "acwr": 1.61,
+              "acwrText": "1.61",
+              "spike": true
+            },
+            {
+              "date": "2026-10-25",
+              "acwr": 1.49,
+              "acwrText": "1.49",
+              "spike": false
+            },
+            {
+              "date": "2026-10-26",
+              "acwr": 1.2,
+              "acwrText": "1.20",
+              "spike": false
+            },
+            {
+              "date": "2026-10-27",
+              "acwr": 1.14,
+              "acwrText": "1.14",
+              "spike": false
+            },
+            {
+              "date": "2026-10-28",
+              "acwr": 0.92,
+              "acwrText": "0.92",
+              "spike": false
+            },
+            {
+              "date": "2026-10-29",
+              "acwr": 1.0,
+              "acwrText": "1.00",
+              "spike": false
+            },
+            {
+              "date": "2026-10-30",
+              "acwr": 0.81,
+              "acwrText": "0.81",
+              "spike": false
+            },
+            {
+              "date": "2026-10-31",
+              "acwr": 0.65,
+              "acwrText": "0.65",
+              "spike": false
+            },
+            {
+              "date": "2026-11-01",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-11-02",
+              "acwr": 0.79,
+              "acwrText": "0.79",
+              "spike": false
+            },
+            {
+              "date": "2026-11-03",
+              "acwr": 0.86,
+              "acwrText": "0.86",
+              "spike": false
+            },
+            {
+              "date": "2026-11-04",
+              "acwr": 0.7,
+              "acwrText": "0.70",
+              "spike": false
+            },
+            {
+              "date": "2026-11-05",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-11-06",
+              "acwr": 0.79,
+              "acwrText": "0.79",
+              "spike": false
+            },
+            {
+              "date": "2026-11-07",
+              "acwr": 1.74,
+              "acwrText": "1.74",
+              "spike": true
+            },
+            {
+              "date": "2026-11-08",
+              "acwr": 1.65,
+              "acwrText": "1.65",
+              "spike": true
+            },
+            {
+              "date": "2026-11-09",
+              "acwr": 1.33,
+              "acwrText": "1.33",
+              "spike": false
+            },
+            {
+              "date": "2026-11-10",
+              "acwr": 1.22,
+              "acwrText": "1.22",
+              "spike": false
+            },
+            {
+              "date": "2026-11-11",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-11-12",
+              "acwr": 1.03,
+              "acwrText": "1.03",
+              "spike": false
+            },
+            {
+              "date": "2026-11-13",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-11-14",
+              "acwr": 0.73,
+              "acwrText": "0.73",
+              "spike": false
+            },
+            {
+              "date": "2026-11-15",
+              "acwr": 1.0,
+              "acwrText": "1.00",
+              "spike": false
+            },
+            {
+              "date": "2026-11-16",
+              "acwr": 0.81,
+              "acwrText": "0.81",
+              "spike": false
+            },
+            {
+              "date": "2026-11-17",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-11-18",
+              "acwr": 0.68,
+              "acwrText": "0.68",
+              "spike": false
+            },
+            {
+              "date": "2026-11-19",
+              "acwr": 0.82,
+              "acwrText": "0.82",
+              "spike": false
+            },
+            {
+              "date": "2026-11-20",
+              "acwr": 0.73,
+              "acwrText": "0.73",
+              "spike": false
+            },
+            {
+              "date": "2026-11-21",
+              "acwr": 1.61,
+              "acwrText": "1.61",
+              "spike": true
+            },
+            {
+              "date": "2026-11-22",
+              "acwr": 1.48,
+              "acwrText": "1.48",
+              "spike": false
+            },
+            {
+              "date": "2026-11-23",
+              "acwr": 1.19,
+              "acwrText": "1.19",
+              "spike": false
+            },
+            {
+              "date": "2026-11-24",
+              "acwr": 1.12,
+              "acwrText": "1.12",
+              "spike": false
+            },
+            {
+              "date": "2026-11-25",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-11-26",
+              "acwr": 0.97,
+              "acwrText": "0.97",
+              "spike": false
+            },
+            {
+              "date": "2026-11-27",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-11-28",
+              "acwr": 0.7,
+              "acwrText": "0.70",
+              "spike": false
+            },
+            {
+              "date": "2026-11-29",
+              "acwr": 0.99,
+              "acwrText": "0.99",
+              "spike": false
+            },
+            {
+              "date": "2026-11-30",
+              "acwr": 0.8,
+              "acwrText": "0.80",
+              "spike": false
+            },
+            {
+              "date": "2026-12-01",
+              "acwr": 0.86,
+              "acwrText": "0.86",
+              "spike": false
+            },
+            {
+              "date": "2026-12-02",
+              "acwr": 0.69,
+              "acwrText": "0.69",
+              "spike": false
+            },
+            {
+              "date": "2026-12-03",
+              "acwr": 0.83,
+              "acwrText": "0.83",
+              "spike": false
+            },
+            {
+              "date": "2026-12-04",
+              "acwr": 0.77,
+              "acwrText": "0.77",
+              "spike": false
+            },
+            {
+              "date": "2026-12-05",
+              "acwr": 1.49,
+              "acwrText": "1.49",
+              "spike": false
+            },
+            {
+              "date": "2026-12-06",
+              "acwr": 1.49,
+              "acwrText": "1.49",
+              "spike": false
+            },
+            {
+              "date": "2026-12-07",
+              "acwr": 1.2,
+              "acwrText": "1.20",
+              "spike": false
+            },
+            {
+              "date": "2026-12-08",
+              "acwr": 1.13,
+              "acwrText": "1.13",
+              "spike": false
+            },
+            {
+              "date": "2026-12-09",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-12-10",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            }
+          ],
+          "latest": "0.98",
+          "spikeDays": 8,
+          "sweetSpotMin": 0.8,
+          "sweetSpotMax": 1.3,
+          "spike": 1.5,
+          "sweetSpotMinText": "0.8",
+          "sweetSpotMaxText": "1.3",
+          "spikeText": "1.5",
+          "xLabels": [
+            "2026-09-11",
+            "2026-10-11",
+            "2026-11-10",
+            "2026-12-10"
+          ],
+          "yTicks": [
+            {
+              "value": 0.0,
+              "label": "0.0"
+            },
+            {
+              "value": 0.5,
+              "label": "0.5"
+            },
+            {
+              "value": 1.0,
+              "label": "1.0"
+            },
+            {
+              "value": 1.5,
+              "label": "1.5"
+            },
+            {
+              "value": 2.0,
+              "label": "2.0"
+            }
+          ]
+        },
+        "restingHr": {
+          "flag": "normal",
+          "days": 37,
+          "readings": 37,
+          "baseline": 48.4,
+          "baselineText": "48.4",
+          "bandLow": 45.1,
+          "bandHigh": 51.7,
+          "latestText": "47",
+          "reason": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+          "points": [
+            {
+              "date": "2026-11-04",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-05",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-06",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-07",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-08",
+              "bpm": 48.0,
+              "bpmText": "48"
+            },
+            {
+              "date": "2026-11-09",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-11-10",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-11",
+              "bpm": 48.0,
+              "bpmText": "48"
+            },
+            {
+              "date": "2026-11-12",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-13",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-14",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-15",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-16",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-17",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-18",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-19",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-20",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-21",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-22",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-11-23",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-24",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-11-25",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-26",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-27",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-28",
+              "bpm": 51.0,
+              "bpmText": "51"
+            },
+            {
+              "date": "2026-11-29",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-30",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-01",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-02",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-03",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-04",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-05",
+              "bpm": 48.0,
+              "bpmText": "48"
+            },
+            {
+              "date": "2026-12-06",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-12-07",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-12-08",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-12-09",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-12-10",
+              "bpm": 47.0,
+              "bpmText": "47"
+            }
+          ],
+          "xLabels": [
+            "2026-11-04",
+            "2026-11-16",
+            "2026-11-28",
+            "2026-12-10"
+          ],
+          "yTicks": [
+            {
+              "value": 44.0,
+              "label": "44"
+            },
+            {
+              "value": 46.0,
+              "label": "46"
+            },
+            {
+              "value": 48.0,
+              "label": "48"
+            },
+            {
+              "value": 50.0,
+              "label": "50"
+            },
+            {
+              "value": 52.0,
+              "label": "52"
+            }
+          ]
+        },
+        "intensity": {
+          "weeks": [
+            {
+              "weekStart": "2026-09-21",
+              "easyPct": 94.9,
+              "moderatePct": 5.1,
+              "hardPct": 0.0,
+              "easyText": "95",
+              "moderateText": "5",
+              "hardText": "0"
+            },
+            {
+              "weekStart": "2026-09-28",
+              "easyPct": 76.1,
+              "moderatePct": 16.0,
+              "hardPct": 7.9,
+              "easyText": "76",
+              "moderateText": "16",
+              "hardText": "8"
+            },
+            {
+              "weekStart": "2026-10-05",
+              "easyPct": 76.6,
+              "moderatePct": 14.4,
+              "hardPct": 9.0,
+              "easyText": "77",
+              "moderateText": "14",
+              "hardText": "9"
+            },
+            {
+              "weekStart": "2026-10-12",
+              "easyPct": 74.8,
+              "moderatePct": 17.5,
+              "hardPct": 7.7,
+              "easyText": "75",
+              "moderateText": "18",
+              "hardText": "8"
+            },
+            {
+              "weekStart": "2026-10-19",
+              "easyPct": 84.0,
+              "moderatePct": 4.5,
+              "hardPct": 11.4,
+              "easyText": "84",
+              "moderateText": "5",
+              "hardText": "11"
+            },
+            {
+              "weekStart": "2026-10-26",
+              "easyPct": 70.9,
+              "moderatePct": 20.6,
+              "hardPct": 8.5,
+              "easyText": "71",
+              "moderateText": "21",
+              "hardText": "9"
+            },
+            {
+              "weekStart": "2026-11-02",
+              "easyPct": 72.9,
+              "moderatePct": 17.7,
+              "hardPct": 9.4,
+              "easyText": "73",
+              "moderateText": "18",
+              "hardText": "9"
+            },
+            {
+              "weekStart": "2026-11-09",
+              "easyPct": 72.3,
+              "moderatePct": 20.2,
+              "hardPct": 7.5,
+              "easyText": "72",
+              "moderateText": "20",
+              "hardText": "8"
+            },
+            {
+              "weekStart": "2026-11-16",
+              "easyPct": 82.1,
+              "moderatePct": 6.0,
+              "hardPct": 11.9,
+              "easyText": "82",
+              "moderateText": "6",
+              "hardText": "12"
+            },
+            {
+              "weekStart": "2026-11-23",
+              "easyPct": 73.3,
+              "moderatePct": 19.4,
+              "hardPct": 7.3,
+              "easyText": "73",
+              "moderateText": "19",
+              "hardText": "7"
+            },
+            {
+              "weekStart": "2026-11-30",
+              "easyPct": 69.9,
+              "moderatePct": 20.4,
+              "hardPct": 9.6,
+              "easyText": "70",
+              "moderateText": "20",
+              "hardText": "10"
+            },
+            {
+              "weekStart": "2026-12-07",
+              "easyPct": 75.1,
+              "moderatePct": 8.2,
+              "hardPct": 16.7,
+              "easyText": "75",
+              "moderateText": "8",
+              "hardText": "17"
+            }
+          ],
+          "latestEasy": "75",
+          "latestModerate": "8",
+          "latestHard": "17",
+          "targetPct": 80.0,
+          "targetText": "80",
+          "labelEvery": 2,
+          "yTicks": [
+            {
+              "value": 0.0,
+              "label": "0%"
+            },
+            {
+              "value": 25.0,
+              "label": "25%"
+            },
+            {
+              "value": 50.0,
+              "label": "50%"
+            },
+            {
+              "value": 75.0,
+              "label": "75%"
+            },
+            {
+              "value": 100.0,
+              "label": "100%"
+            }
+          ]
+        },
+        "calendar": {
+          "start": "2026-06-15",
+          "end": "2026-12-10",
+          "weeks": [
+            {
+              "weekStart": "2026-06-15",
+              "days": [
+                {
+                  "date": "2026-06-15",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-16",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-17",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-18",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-19",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-20",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-21",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-06-22",
+              "days": [
+                {
+                  "date": "2026-06-22",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-23",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-24",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-25",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-26",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-27",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-28",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-06-29",
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-30",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-01",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-02",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-03",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-04",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-05",
+                  "level": 2,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-06",
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-07",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-08",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-09",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-10",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-11",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-12",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-13",
+              "days": [
+                {
+                  "date": "2026-07-13",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-14",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-15",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-16",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-17",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-18",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-19",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-20",
+              "days": [
+                {
+                  "date": "2026-07-20",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-21",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-22",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-23",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-24",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-25",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-26",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-27",
+              "days": [
+                {
+                  "date": "2026-07-27",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-28",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-29",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-31",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-01",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-02",
+                  "level": 2,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-03",
+              "days": [
+                {
+                  "date": "2026-08-03",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-04",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-05",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-06",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-07",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-08",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-09",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-10",
+              "days": [
+                {
+                  "date": "2026-08-10",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-11",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-12",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-13",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-14",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-15",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-16",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-17",
+              "days": [
+                {
+                  "date": "2026-08-17",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-18",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-19",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-20",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-21",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-22",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-23",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-24",
+              "days": [
+                {
+                  "date": "2026-08-24",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-25",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-26",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-27",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-28",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-29",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-30",
+                  "level": 2,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-31",
+              "days": [
+                {
+                  "date": "2026-08-31",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-01",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-02",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-03",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-04",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-05",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-06",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-07",
+              "days": [
+                {
+                  "date": "2026-09-07",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-08",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-09",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-10",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-11",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-12",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-13",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-14",
+              "days": [
+                {
+                  "date": "2026-09-14",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-15",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-16",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-17",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-18",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-19",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-20",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-21",
+              "days": [
+                {
+                  "date": "2026-09-21",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-22",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-23",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-24",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-25",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-26",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-27",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-28",
+              "days": [
+                {
+                  "date": "2026-09-28",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-29",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-01",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-02",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-03",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-04",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-05",
+              "days": [
+                {
+                  "date": "2026-10-05",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-06",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-07",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-08",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-09",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-10",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-11",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-12",
+              "days": [
+                {
+                  "date": "2026-10-12",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-13",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-14",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-15",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-16",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-17",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-18",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-19",
+              "days": [
+                {
+                  "date": "2026-10-19",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-20",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-21",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-22",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-23",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-24",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-25",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-26",
+              "days": [
+                {
+                  "date": "2026-10-26",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-27",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-28",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-29",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-31",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-01",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-02",
+              "days": [
+                {
+                  "date": "2026-11-02",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-03",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-04",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-05",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-07",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-08",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-09",
+              "days": [
+                {
+                  "date": "2026-11-09",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-10",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-11",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-12",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-13",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-14",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-15",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-16",
+              "days": [
+                {
+                  "date": "2026-11-16",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-17",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-18",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-19",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-20",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-21",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-22",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-23",
+              "days": [
+                {
+                  "date": "2026-11-23",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-24",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-25",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-26",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-27",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-28",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-29",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-30",
+              "days": [
+                {
+                  "date": "2026-11-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-01",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-02",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-03",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-04",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-05",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-06",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-12-07",
+              "days": [
+                {
+                  "date": "2026-12-07",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-08",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-09",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-10",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-11",
+                  "level": 0,
+                  "future": true
+                },
+                {
+                  "date": "2026-12-12",
+                  "level": 0,
+                  "future": true
+                },
+                {
+                  "date": "2026-12-13",
+                  "level": 0,
+                  "future": true
+                }
+              ]
+            }
+          ],
+          "months": [
+            {
+              "weekIndex": 2,
+              "month": "2026-07"
+            },
+            {
+              "weekIndex": 6,
+              "month": "2026-08"
+            },
+            {
+              "weekIndex": 11,
+              "month": "2026-09"
+            },
+            {
+              "weekIndex": 15,
+              "month": "2026-10"
+            },
+            {
+              "weekIndex": 19,
+              "month": "2026-11"
+            },
+            {
+              "weekIndex": 24,
+              "month": "2026-12"
+            }
+          ],
+          "activeDays": 112,
+          "currentDays": 1,
+          "longestDays": 4,
+          "currentWeeks": 27,
+          "longestWeeks": 27
+        },
+        "zones": {
+          "hr": [
+            {
+              "zone": 1,
+              "tag": "Z1",
+              "name": "Recovery",
+              "range": "0–139",
+              "openEnded": false
+            },
+            {
+              "zone": 2,
+              "tag": "Z2",
+              "name": "Aerobic",
+              "range": "139–148",
+              "openEnded": false
+            },
+            {
+              "zone": 3,
+              "tag": "Z3",
+              "name": "Tempo",
+              "range": "148–156",
+              "openEnded": false
+            },
+            {
+              "zone": 4,
+              "tag": "Z4",
+              "name": "Threshold",
+              "range": "156–164",
+              "openEnded": false
+            },
+            {
+              "zone": 5,
+              "tag": "Z5",
+              "name": "VO2max",
+              "range": "164–183",
+              "openEnded": false
+            }
+          ],
+          "paceUnit": "/km",
+          "pace": [
+            {
+              "zone": 1,
+              "tag": "E",
+              "name": "Easy",
+              "range": "5:35",
+              "openEnded": true
+            },
+            {
+              "zone": 2,
+              "tag": "M",
+              "name": "Marathon",
+              "range": "5:35–5:13",
+              "openEnded": false
+            },
+            {
+              "zone": 3,
+              "tag": "T",
+              "name": "Threshold",
+              "range": "5:13–4:46",
+              "openEnded": false
+            },
+            {
+              "zone": 4,
+              "tag": "I",
+              "name": "Interval",
+              "range": "4:46–4:23",
+              "openEnded": false
+            },
+            {
+              "zone": 5,
+              "tag": "R",
+              "name": "Repetition",
+              "range": "4:23–2:27",
+              "openEnded": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "six_weeks in miles",
+      "fn": "fitnessScreen",
+      "input": {
+        "today": "2026-12-10",
+        "seed": 2026,
+        "zone": "UTC",
+        "range": "SIX_WEEKS",
+        "imperial": true,
+        "dailyLoads": "sync-recompute.json output.dailyLoads",
+        "profile": "sync-recompute.json output.profileAnchors"
+      },
+      "output": {
+        "range": "SIX_WEEKS",
+        "ranges": [
+          {
+            "key": "SIX_WEEKS",
+            "days": 42
+          },
+          {
+            "key": "THREE_MONTHS",
+            "days": 91
+          },
+          {
+            "key": "SIX_MONTHS",
+            "days": 182
+          },
+          {
+            "key": "ONE_YEAR",
+            "days": 365
+          }
+        ],
+        "noPmc": false,
+        "pmc": {
+          "days": 42,
+          "points": [
+            {
+              "date": "2026-10-30",
+              "ctl": 66.1,
+              "atl": 65.85,
+              "tsb": -8.27,
+              "ctlText": "66",
+              "atlText": "66",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-10-31",
+              "ctl": 64.54,
+              "atl": 57.08,
+              "tsb": 0.25,
+              "ctlText": "65",
+              "atlText": "57",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-01",
+              "ctl": 66.52,
+              "atl": 69.28,
+              "tsb": 7.46,
+              "ctlText": "67",
+              "atlText": "69",
+              "tsbText": "+7"
+            },
+            {
+              "date": "2026-11-02",
+              "ctl": 64.96,
+              "atl": 60.05,
+              "tsb": -2.75,
+              "ctlText": "65",
+              "atlText": "60",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-03",
+              "ctl": 65.15,
+              "atl": 61.77,
+              "tsb": 4.9,
+              "ctlText": "65",
+              "atlText": "62",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-11-04",
+              "ctl": 63.61,
+              "atl": 53.55,
+              "tsb": 3.37,
+              "ctlText": "64",
+              "atlText": "54",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-11-05",
+              "ctl": 64.12,
+              "atl": 57.77,
+              "tsb": 10.06,
+              "ctlText": "64",
+              "atlText": "58",
+              "tsbText": "+10"
+            },
+            {
+              "date": "2026-11-06",
+              "ctl": 63.37,
+              "atl": 54.35,
+              "tsb": 6.35,
+              "ctlText": "63",
+              "atlText": "54",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-11-07",
+              "ctl": 73.17,
+              "atl": 111.02,
+              "tsb": 9.02,
+              "ctlText": "73",
+              "atlText": "111",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-11-08",
+              "ctl": 74.99,
+              "atl": 116.29,
+              "tsb": -37.85,
+              "ctlText": "75",
+              "atlText": "116",
+              "tsbText": "−38"
+            },
+            {
+              "date": "2026-11-09",
+              "ctl": 73.23,
+              "atl": 100.81,
+              "tsb": -41.3,
+              "ctlText": "73",
+              "atlText": "101",
+              "tsbText": "−41"
+            },
+            {
+              "date": "2026-11-10",
+              "ctl": 73.26,
+              "atl": 97.31,
+              "tsb": -27.58,
+              "ctlText": "73",
+              "atlText": "97",
+              "tsbText": "−28"
+            },
+            {
+              "date": "2026-11-11",
+              "ctl": 71.54,
+              "atl": 84.35,
+              "tsb": -24.05,
+              "ctlText": "72",
+              "atlText": "84",
+              "tsbText": "−24"
+            },
+            {
+              "date": "2026-11-12",
+              "ctl": 72.16,
+              "atl": 86.2,
+              "tsb": -12.82,
+              "ctlText": "72",
+              "atlText": "86",
+              "tsbText": "−13"
+            },
+            {
+              "date": "2026-11-13",
+              "ctl": 71.23,
+              "atl": 79.03,
+              "tsb": -14.03,
+              "ctlText": "71",
+              "atlText": "79",
+              "tsbText": "−14"
+            },
+            {
+              "date": "2026-11-14",
+              "ctl": 69.55,
+              "atl": 68.51,
+              "tsb": -7.81,
+              "ctlText": "70",
+              "atlText": "69",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-15",
+              "ctl": 71.54,
+              "atl": 79.9,
+              "tsb": 1.04,
+              "ctlText": "72",
+              "atlText": "80",
+              "tsbText": "+1"
+            },
+            {
+              "date": "2026-11-16",
+              "ctl": 69.86,
+              "atl": 69.26,
+              "tsb": -8.36,
+              "ctlText": "70",
+              "atlText": "69",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-17",
+              "ctl": 69.88,
+              "atl": 69.47,
+              "tsb": 0.6,
+              "ctlText": "70",
+              "atlText": "69",
+              "tsbText": "+1"
+            },
+            {
+              "date": "2026-11-18",
+              "ctl": 68.24,
+              "atl": 60.23,
+              "tsb": 0.41,
+              "ctlText": "68",
+              "atlText": "60",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-19",
+              "ctl": 68.71,
+              "atl": 63.95,
+              "tsb": 8.01,
+              "ctlText": "69",
+              "atlText": "64",
+              "tsbText": "+8"
+            },
+            {
+              "date": "2026-11-20",
+              "ctl": 67.64,
+              "atl": 58.53,
+              "tsb": 4.75,
+              "ctlText": "68",
+              "atlText": "59",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-11-21",
+              "ctl": 76.63,
+              "atl": 110.65,
+              "tsb": 9.1,
+              "ctlText": "77",
+              "atlText": "111",
+              "tsbText": "+9"
+            },
+            {
+              "date": "2026-11-22",
+              "ctl": 77.39,
+              "atl": 110.41,
+              "tsb": -34.02,
+              "ctlText": "77",
+              "atlText": "110",
+              "tsbText": "−34"
+            },
+            {
+              "date": "2026-11-23",
+              "ctl": 75.57,
+              "atl": 95.71,
+              "tsb": -33.01,
+              "ctlText": "76",
+              "atlText": "96",
+              "tsbText": "−33"
+            },
+            {
+              "date": "2026-11-24",
+              "ctl": 75.6,
+              "atl": 93.21,
+              "tsb": -20.14,
+              "ctlText": "76",
+              "atlText": "93",
+              "tsbText": "−20"
+            },
+            {
+              "date": "2026-11-25",
+              "ctl": 73.82,
+              "atl": 80.8,
+              "tsb": -17.61,
+              "ctlText": "74",
+              "atlText": "81",
+              "tsbText": "−18"
+            },
+            {
+              "date": "2026-11-26",
+              "ctl": 74.42,
+              "atl": 83.27,
+              "tsb": -6.98,
+              "ctlText": "74",
+              "atlText": "83",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-11-27",
+              "ctl": 73.45,
+              "atl": 76.57,
+              "tsb": -8.85,
+              "ctlText": "73",
+              "atlText": "77",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-28",
+              "ctl": 71.72,
+              "atl": 66.38,
+              "tsb": -3.12,
+              "ctlText": "72",
+              "atlText": "66",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-29",
+              "ctl": 73.78,
+              "atl": 78.74,
+              "tsb": 5.34,
+              "ctlText": "74",
+              "atlText": "79",
+              "tsbText": "+5"
+            },
+            {
+              "date": "2026-11-30",
+              "ctl": 72.04,
+              "atl": 68.26,
+              "tsb": -4.96,
+              "ctlText": "72",
+              "atlText": "68",
+              "tsbText": "−5"
+            },
+            {
+              "date": "2026-12-01",
+              "ctl": 72.2,
+              "atl": 69.67,
+              "tsb": 3.79,
+              "ctlText": "72",
+              "atlText": "70",
+              "tsbText": "+4"
+            },
+            {
+              "date": "2026-12-02",
+              "ctl": 70.5,
+              "atl": 60.4,
+              "tsb": 2.53,
+              "ctlText": "71",
+              "atlText": "60",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-12-03",
+              "ctl": 70.99,
+              "atl": 64.51,
+              "tsb": 10.11,
+              "ctlText": "71",
+              "atlText": "65",
+              "tsbText": "+10"
+            },
+            {
+              "date": "2026-12-04",
+              "ctl": 70.1,
+              "atl": 60.34,
+              "tsb": 6.48,
+              "ctlText": "70",
+              "atlText": "60",
+              "tsbText": "+6"
+            },
+            {
+              "date": "2026-12-05",
+              "ctl": 77.28,
+              "atl": 102.23,
+              "tsb": 9.77,
+              "ctlText": "77",
+              "atlText": "102",
+              "tsbText": "+10"
+            },
+            {
+              "date": "2026-12-06",
+              "ctl": 79.28,
+              "atl": 110.25,
+              "tsb": -24.95,
+              "ctlText": "79",
+              "atlText": "110",
+              "tsbText": "−25"
+            },
+            {
+              "date": "2026-12-07",
+              "ctl": 77.42,
+              "atl": 95.57,
+              "tsb": -30.96,
+              "ctlText": "77",
+              "atlText": "96",
+              "tsbText": "−31"
+            },
+            {
+              "date": "2026-12-08",
+              "ctl": 77.45,
+              "atl": 93.34,
+              "tsb": -18.15,
+              "ctlText": "77",
+              "atlText": "93",
+              "tsbText": "−18"
+            },
+            {
+              "date": "2026-12-09",
+              "ctl": 75.63,
+              "atl": 80.92,
+              "tsb": -15.89,
+              "ctlText": "76",
+              "atlText": "81",
+              "tsbText": "−16"
+            },
+            {
+              "date": "2026-12-10",
+              "ctl": 76.21,
+              "atl": 83.5,
+              "tsb": -5.29,
+              "ctlText": "76",
+              "atlText": "84",
+              "tsbText": "−5"
+            }
+          ],
+          "latestCtl": "76",
+          "latestAtl": "84",
+          "latestTsb": "−5",
+          "ramp": "+5.2",
+          "xLabels": [
+            "2026-10-30",
+            "2026-11-12",
+            "2026-11-26",
+            "2026-12-10"
+          ],
+          "yTicks": [
+            {
+              "value": -50.0,
+              "label": "-50"
+            },
+            {
+              "value": 0.0,
+              "label": "0"
+            },
+            {
+              "value": 50.0,
+              "label": "50"
+            },
+            {
+              "value": 100.0,
+              "label": "100"
+            },
+            {
+              "value": 150.0,
+              "label": "150"
+            }
+          ]
+        },
+        "acwr": {
+          "days": 42,
+          "points": [
+            {
+              "date": "2026-10-30",
+              "acwr": 0.81,
+              "acwrText": "0.81",
+              "spike": false
+            },
+            {
+              "date": "2026-10-31",
+              "acwr": 0.65,
+              "acwrText": "0.65",
+              "spike": false
+            },
+            {
+              "date": "2026-11-01",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-11-02",
+              "acwr": 0.79,
+              "acwrText": "0.79",
+              "spike": false
+            },
+            {
+              "date": "2026-11-03",
+              "acwr": 0.86,
+              "acwrText": "0.86",
+              "spike": false
+            },
+            {
+              "date": "2026-11-04",
+              "acwr": 0.7,
+              "acwrText": "0.70",
+              "spike": false
+            },
+            {
+              "date": "2026-11-05",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-11-06",
+              "acwr": 0.79,
+              "acwrText": "0.79",
+              "spike": false
+            },
+            {
+              "date": "2026-11-07",
+              "acwr": 1.74,
+              "acwrText": "1.74",
+              "spike": true
+            },
+            {
+              "date": "2026-11-08",
+              "acwr": 1.65,
+              "acwrText": "1.65",
+              "spike": true
+            },
+            {
+              "date": "2026-11-09",
+              "acwr": 1.33,
+              "acwrText": "1.33",
+              "spike": false
+            },
+            {
+              "date": "2026-11-10",
+              "acwr": 1.22,
+              "acwrText": "1.22",
+              "spike": false
+            },
+            {
+              "date": "2026-11-11",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            },
+            {
+              "date": "2026-11-12",
+              "acwr": 1.03,
+              "acwrText": "1.03",
+              "spike": false
+            },
+            {
+              "date": "2026-11-13",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-11-14",
+              "acwr": 0.73,
+              "acwrText": "0.73",
+              "spike": false
+            },
+            {
+              "date": "2026-11-15",
+              "acwr": 1.0,
+              "acwrText": "1.00",
+              "spike": false
+            },
+            {
+              "date": "2026-11-16",
+              "acwr": 0.81,
+              "acwrText": "0.81",
+              "spike": false
+            },
+            {
+              "date": "2026-11-17",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-11-18",
+              "acwr": 0.68,
+              "acwrText": "0.68",
+              "spike": false
+            },
+            {
+              "date": "2026-11-19",
+              "acwr": 0.82,
+              "acwrText": "0.82",
+              "spike": false
+            },
+            {
+              "date": "2026-11-20",
+              "acwr": 0.73,
+              "acwrText": "0.73",
+              "spike": false
+            },
+            {
+              "date": "2026-11-21",
+              "acwr": 1.61,
+              "acwrText": "1.61",
+              "spike": true
+            },
+            {
+              "date": "2026-11-22",
+              "acwr": 1.48,
+              "acwrText": "1.48",
+              "spike": false
+            },
+            {
+              "date": "2026-11-23",
+              "acwr": 1.19,
+              "acwrText": "1.19",
+              "spike": false
+            },
+            {
+              "date": "2026-11-24",
+              "acwr": 1.12,
+              "acwrText": "1.12",
+              "spike": false
+            },
+            {
+              "date": "2026-11-25",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-11-26",
+              "acwr": 0.97,
+              "acwrText": "0.97",
+              "spike": false
+            },
+            {
+              "date": "2026-11-27",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-11-28",
+              "acwr": 0.7,
+              "acwrText": "0.70",
+              "spike": false
+            },
+            {
+              "date": "2026-11-29",
+              "acwr": 0.99,
+              "acwrText": "0.99",
+              "spike": false
+            },
+            {
+              "date": "2026-11-30",
+              "acwr": 0.8,
+              "acwrText": "0.80",
+              "spike": false
+            },
+            {
+              "date": "2026-12-01",
+              "acwr": 0.86,
+              "acwrText": "0.86",
+              "spike": false
+            },
+            {
+              "date": "2026-12-02",
+              "acwr": 0.69,
+              "acwrText": "0.69",
+              "spike": false
+            },
+            {
+              "date": "2026-12-03",
+              "acwr": 0.83,
+              "acwrText": "0.83",
+              "spike": false
+            },
+            {
+              "date": "2026-12-04",
+              "acwr": 0.77,
+              "acwrText": "0.77",
+              "spike": false
+            },
+            {
+              "date": "2026-12-05",
+              "acwr": 1.49,
+              "acwrText": "1.49",
+              "spike": false
+            },
+            {
+              "date": "2026-12-06",
+              "acwr": 1.49,
+              "acwrText": "1.49",
+              "spike": false
+            },
+            {
+              "date": "2026-12-07",
+              "acwr": 1.2,
+              "acwrText": "1.20",
+              "spike": false
+            },
+            {
+              "date": "2026-12-08",
+              "acwr": 1.13,
+              "acwrText": "1.13",
+              "spike": false
+            },
+            {
+              "date": "2026-12-09",
+              "acwr": 0.91,
+              "acwrText": "0.91",
+              "spike": false
+            },
+            {
+              "date": "2026-12-10",
+              "acwr": 0.98,
+              "acwrText": "0.98",
+              "spike": false
+            }
+          ],
+          "latest": "0.98",
+          "spikeDays": 3,
+          "sweetSpotMin": 0.8,
+          "sweetSpotMax": 1.3,
+          "spike": 1.5,
+          "sweetSpotMinText": "0.8",
+          "sweetSpotMaxText": "1.3",
+          "spikeText": "1.5",
+          "xLabels": [
+            "2026-10-30",
+            "2026-11-12",
+            "2026-11-26",
+            "2026-12-10"
+          ],
+          "yTicks": [
+            {
+              "value": 0.0,
+              "label": "0.0"
+            },
+            {
+              "value": 0.5,
+              "label": "0.5"
+            },
+            {
+              "value": 1.0,
+              "label": "1.0"
+            },
+            {
+              "value": 1.5,
+              "label": "1.5"
+            },
+            {
+              "value": 2.0,
+              "label": "2.0"
+            }
+          ]
+        },
+        "restingHr": {
+          "flag": "normal",
+          "days": 37,
+          "readings": 37,
+          "baseline": 48.4,
+          "baselineText": "48.4",
+          "bandLow": 45.1,
+          "bandHigh": 51.7,
+          "latestText": "47",
+          "reason": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+          "points": [
+            {
+              "date": "2026-11-04",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-05",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-06",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-07",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-08",
+              "bpm": 48.0,
+              "bpmText": "48"
+            },
+            {
+              "date": "2026-11-09",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-11-10",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-11",
+              "bpm": 48.0,
+              "bpmText": "48"
+            },
+            {
+              "date": "2026-11-12",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-13",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-14",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-15",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-16",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-17",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-18",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-19",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-20",
+              "bpm": 46.0,
+              "bpmText": "46"
+            },
+            {
+              "date": "2026-11-21",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-22",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-11-23",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-11-24",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-11-25",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-26",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-27",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-28",
+              "bpm": 51.0,
+              "bpmText": "51"
+            },
+            {
+              "date": "2026-11-29",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-11-30",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-01",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-02",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-03",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-04",
+              "bpm": 50.0,
+              "bpmText": "50"
+            },
+            {
+              "date": "2026-12-05",
+              "bpm": 48.0,
+              "bpmText": "48"
+            },
+            {
+              "date": "2026-12-06",
+              "bpm": 49.0,
+              "bpmText": "49"
+            },
+            {
+              "date": "2026-12-07",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-12-08",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-12-09",
+              "bpm": 47.0,
+              "bpmText": "47"
+            },
+            {
+              "date": "2026-12-10",
+              "bpm": 47.0,
+              "bpmText": "47"
+            }
+          ],
+          "xLabels": [
+            "2026-11-04",
+            "2026-11-16",
+            "2026-11-28",
+            "2026-12-10"
+          ],
+          "yTicks": [
+            {
+              "value": 44.0,
+              "label": "44"
+            },
+            {
+              "value": 46.0,
+              "label": "46"
+            },
+            {
+              "value": 48.0,
+              "label": "48"
+            },
+            {
+              "value": 50.0,
+              "label": "50"
+            },
+            {
+              "value": 52.0,
+              "label": "52"
+            }
+          ]
+        },
+        "intensity": {
+          "weeks": [
+            {
+              "weekStart": "2026-09-21",
+              "easyPct": 94.9,
+              "moderatePct": 5.1,
+              "hardPct": 0.0,
+              "easyText": "95",
+              "moderateText": "5",
+              "hardText": "0"
+            },
+            {
+              "weekStart": "2026-09-28",
+              "easyPct": 76.1,
+              "moderatePct": 16.0,
+              "hardPct": 7.9,
+              "easyText": "76",
+              "moderateText": "16",
+              "hardText": "8"
+            },
+            {
+              "weekStart": "2026-10-05",
+              "easyPct": 76.6,
+              "moderatePct": 14.4,
+              "hardPct": 9.0,
+              "easyText": "77",
+              "moderateText": "14",
+              "hardText": "9"
+            },
+            {
+              "weekStart": "2026-10-12",
+              "easyPct": 74.8,
+              "moderatePct": 17.5,
+              "hardPct": 7.7,
+              "easyText": "75",
+              "moderateText": "18",
+              "hardText": "8"
+            },
+            {
+              "weekStart": "2026-10-19",
+              "easyPct": 84.0,
+              "moderatePct": 4.5,
+              "hardPct": 11.4,
+              "easyText": "84",
+              "moderateText": "5",
+              "hardText": "11"
+            },
+            {
+              "weekStart": "2026-10-26",
+              "easyPct": 70.9,
+              "moderatePct": 20.6,
+              "hardPct": 8.5,
+              "easyText": "71",
+              "moderateText": "21",
+              "hardText": "9"
+            },
+            {
+              "weekStart": "2026-11-02",
+              "easyPct": 72.9,
+              "moderatePct": 17.7,
+              "hardPct": 9.4,
+              "easyText": "73",
+              "moderateText": "18",
+              "hardText": "9"
+            },
+            {
+              "weekStart": "2026-11-09",
+              "easyPct": 72.3,
+              "moderatePct": 20.2,
+              "hardPct": 7.5,
+              "easyText": "72",
+              "moderateText": "20",
+              "hardText": "8"
+            },
+            {
+              "weekStart": "2026-11-16",
+              "easyPct": 82.1,
+              "moderatePct": 6.0,
+              "hardPct": 11.9,
+              "easyText": "82",
+              "moderateText": "6",
+              "hardText": "12"
+            },
+            {
+              "weekStart": "2026-11-23",
+              "easyPct": 73.3,
+              "moderatePct": 19.4,
+              "hardPct": 7.3,
+              "easyText": "73",
+              "moderateText": "19",
+              "hardText": "7"
+            },
+            {
+              "weekStart": "2026-11-30",
+              "easyPct": 69.9,
+              "moderatePct": 20.4,
+              "hardPct": 9.6,
+              "easyText": "70",
+              "moderateText": "20",
+              "hardText": "10"
+            },
+            {
+              "weekStart": "2026-12-07",
+              "easyPct": 75.1,
+              "moderatePct": 8.2,
+              "hardPct": 16.7,
+              "easyText": "75",
+              "moderateText": "8",
+              "hardText": "17"
+            }
+          ],
+          "latestEasy": "75",
+          "latestModerate": "8",
+          "latestHard": "17",
+          "targetPct": 80.0,
+          "targetText": "80",
+          "labelEvery": 2,
+          "yTicks": [
+            {
+              "value": 0.0,
+              "label": "0%"
+            },
+            {
+              "value": 25.0,
+              "label": "25%"
+            },
+            {
+              "value": 50.0,
+              "label": "50%"
+            },
+            {
+              "value": 75.0,
+              "label": "75%"
+            },
+            {
+              "value": 100.0,
+              "label": "100%"
+            }
+          ]
+        },
+        "calendar": {
+          "start": "2026-06-15",
+          "end": "2026-12-10",
+          "weeks": [
+            {
+              "weekStart": "2026-06-15",
+              "days": [
+                {
+                  "date": "2026-06-15",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-16",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-17",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-18",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-19",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-20",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-21",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-06-22",
+              "days": [
+                {
+                  "date": "2026-06-22",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-23",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-24",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-25",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-26",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-27",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-28",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-06-29",
+              "days": [
+                {
+                  "date": "2026-06-29",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-06-30",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-01",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-02",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-03",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-04",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-05",
+                  "level": 2,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-06",
+              "days": [
+                {
+                  "date": "2026-07-06",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-07",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-08",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-09",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-10",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-11",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-12",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-13",
+              "days": [
+                {
+                  "date": "2026-07-13",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-14",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-15",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-16",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-17",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-18",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-19",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-20",
+              "days": [
+                {
+                  "date": "2026-07-20",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-21",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-22",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-23",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-24",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-25",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-26",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-07-27",
+              "days": [
+                {
+                  "date": "2026-07-27",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-28",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-29",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-07-31",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-01",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-02",
+                  "level": 2,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-03",
+              "days": [
+                {
+                  "date": "2026-08-03",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-04",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-05",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-06",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-07",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-08",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-09",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-10",
+              "days": [
+                {
+                  "date": "2026-08-10",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-11",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-12",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-13",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-14",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-15",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-16",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-17",
+              "days": [
+                {
+                  "date": "2026-08-17",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-18",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-19",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-20",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-21",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-22",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-23",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-24",
+              "days": [
+                {
+                  "date": "2026-08-24",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-25",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-26",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-27",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-28",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-29",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-08-30",
+                  "level": 2,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-08-31",
+              "days": [
+                {
+                  "date": "2026-08-31",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-01",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-02",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-03",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-04",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-05",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-06",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-07",
+              "days": [
+                {
+                  "date": "2026-09-07",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-08",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-09",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-10",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-11",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-12",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-13",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-14",
+              "days": [
+                {
+                  "date": "2026-09-14",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-15",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-16",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-17",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-18",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-19",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-20",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-21",
+              "days": [
+                {
+                  "date": "2026-09-21",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-22",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-23",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-24",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-25",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-26",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-27",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-09-28",
+              "days": [
+                {
+                  "date": "2026-09-28",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-29",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-09-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-01",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-02",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-03",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-04",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-05",
+              "days": [
+                {
+                  "date": "2026-10-05",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-06",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-07",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-08",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-09",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-10",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-11",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-12",
+              "days": [
+                {
+                  "date": "2026-10-12",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-13",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-14",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-15",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-16",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-17",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-18",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-19",
+              "days": [
+                {
+                  "date": "2026-10-19",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-20",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-21",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-22",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-23",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-24",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-25",
+                  "level": 3,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-10-26",
+              "days": [
+                {
+                  "date": "2026-10-26",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-27",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-28",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-29",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-10-31",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-01",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-02",
+              "days": [
+                {
+                  "date": "2026-11-02",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-03",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-04",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-05",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-07",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-08",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-09",
+              "days": [
+                {
+                  "date": "2026-11-09",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-10",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-11",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-12",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-13",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-14",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-15",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-16",
+              "days": [
+                {
+                  "date": "2026-11-16",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-17",
+                  "level": 2,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-18",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-19",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-20",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-21",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-22",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-23",
+              "days": [
+                {
+                  "date": "2026-11-23",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-24",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-25",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-26",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-27",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-28",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-11-29",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-11-30",
+              "days": [
+                {
+                  "date": "2026-11-30",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-01",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-02",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-03",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-04",
+                  "level": 1,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-05",
+                  "level": 4,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-06",
+                  "level": 4,
+                  "future": false
+                }
+              ]
+            },
+            {
+              "weekStart": "2026-12-07",
+              "days": [
+                {
+                  "date": "2026-12-07",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-08",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-09",
+                  "level": 0,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-10",
+                  "level": 3,
+                  "future": false
+                },
+                {
+                  "date": "2026-12-11",
+                  "level": 0,
+                  "future": true
+                },
+                {
+                  "date": "2026-12-12",
+                  "level": 0,
+                  "future": true
+                },
+                {
+                  "date": "2026-12-13",
+                  "level": 0,
+                  "future": true
+                }
+              ]
+            }
+          ],
+          "months": [
+            {
+              "weekIndex": 2,
+              "month": "2026-07"
+            },
+            {
+              "weekIndex": 6,
+              "month": "2026-08"
+            },
+            {
+              "weekIndex": 11,
+              "month": "2026-09"
+            },
+            {
+              "weekIndex": 15,
+              "month": "2026-10"
+            },
+            {
+              "weekIndex": 19,
+              "month": "2026-11"
+            },
+            {
+              "weekIndex": 24,
+              "month": "2026-12"
+            }
+          ],
+          "activeDays": 112,
+          "currentDays": 1,
+          "longestDays": 4,
+          "currentWeeks": 27,
+          "longestWeeks": 27
+        },
+        "zones": {
+          "hr": [
+            {
+              "zone": 1,
+              "tag": "Z1",
+              "name": "Recovery",
+              "range": "0–139",
+              "openEnded": false
+            },
+            {
+              "zone": 2,
+              "tag": "Z2",
+              "name": "Aerobic",
+              "range": "139–148",
+              "openEnded": false
+            },
+            {
+              "zone": 3,
+              "tag": "Z3",
+              "name": "Tempo",
+              "range": "148–156",
+              "openEnded": false
+            },
+            {
+              "zone": 4,
+              "tag": "Z4",
+              "name": "Threshold",
+              "range": "156–164",
+              "openEnded": false
+            },
+            {
+              "zone": 5,
+              "tag": "Z5",
+              "name": "VO2max",
+              "range": "164–183",
+              "openEnded": false
+            }
+          ],
+          "paceUnit": "/mi",
+          "pace": [
+            {
+              "zone": 1,
+              "tag": "E",
+              "name": "Easy",
+              "range": "8:59",
+              "openEnded": true
+            },
+            {
+              "zone": 2,
+              "tag": "M",
+              "name": "Marathon",
+              "range": "8:59–8:24",
+              "openEnded": false
+            },
+            {
+              "zone": 3,
+              "tag": "T",
+              "name": "Threshold",
+              "range": "8:24–7:40",
+              "openEnded": false
+            },
+            {
+              "zone": 4,
+              "tag": "I",
+              "name": "Interval",
+              "range": "7:40–7:03",
+              "openEnded": false
+            },
+            {
+              "zone": 5,
+              "tag": "R",
+              "name": "Repetition",
+              "range": "7:03–3:57",
+              "openEnded": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
