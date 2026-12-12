@@ -1,0 +1,223 @@
+import Foundation
+import GRDB
+import StrideEngine
+import Testing
+
+@testable import Stride
+
+/// The Garmin sync (IOS-032) against the stubbed client: a full sync fills every table, a second identical one
+/// changes nothing, a sync in progress refuses another, and failures are stored and shown.
+@MainActor
+@Suite("Sync")
+struct SyncTests {
+    @Test("A full sync fills every synced and derived table, and a second identical sync changes nothing")
+    func fullSyncThenIdempotent() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let plan = try harness.savePlan()
+
+        let outcome = await harness.syncer.sync()
+        guard case .success(let added) = outcome else {
+            Issue.record("sync failed: \(outcome)")
+            return
+        }
+        #expect(added > 0)
+        let store = harness.store
+        #expect(try harness.count(ActivityRecord.self) == added)
+        #expect(try harness.count(LapRecord.self) > 0)
+        #expect(try harness.count(StreamRecord.self) > 0)
+        #expect(try harness.count(DailyWellnessRecord.self) > 0)
+        #expect(try harness.count(ActivityMetricsRecord.self) == added)
+        #expect(try harness.count(DailyLoadRecord.self) > 0)
+        #expect(try harness.count(BestEffortRecord.self) > 0)
+        #expect(try harness.count(RaceResultRecord.self) > 0)
+        #expect(try harness.count(SyncStateRecord.self) == 1)
+        #expect(try !store.planProgress(planId: plan.id).entries.isEmpty)
+        let state = try #require(try store.syncState())
+        #expect(state.backfillComplete)
+        #expect(state.backfillTargetDate == "2026-11-13")
+        #expect(state.lastSuccessEpochSec == Int64(SyncHarness.now.timeIntervalSince1970))
+        // Every run got its FIT file; no run is left without streams.
+        #expect(try store.idsMissingStreams(sports: GarminSyncer.runSports).isEmpty)
+        #expect(harness.status.progress == .succeeded(atEpochSec: 1_796_904_000, newActivities: added))
+        #expect(harness.preferences.lastSyncEpochSec == 1_796_904_000)
+        #expect(harness.preferences.lastFailure == nil)
+
+        let digest = try DatabaseDigest.sha256(store)
+        #expect(await harness.syncer.sync() == .success(newActivities: 0))
+        #expect(try DatabaseDigest.sha256(store) == digest, "row hashes are equal after a second identical sync")
+    }
+
+    @Test("A sync in progress refuses a second one")
+    func concurrentSyncsAreRefused() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        await harness.client.hold()
+        let first = Task { await harness.syncer.sync() }
+        await harness.client.waitUntilHeld()
+        #expect(harness.lock.isHeld)
+        #expect(await harness.syncer.sync() == .alreadyRunning)
+        #expect(harness.status.progress == .running(.checking, done: 0, total: 1))
+        await harness.client.release()
+        guard case .success = await first.value else {
+            Issue.record("the first sync should finish")
+            return
+        }
+        #expect(!harness.lock.isHeld)
+    }
+
+    @Test(
+        "Garmin failures are stored and shown, and decide stop or retry",
+        arguments: [
+            (GarminError.keyMissing, SyncOutcome.stop(.keyMissing)),
+            (GarminError.keyInvalid, SyncOutcome.stop(.keyInvalid)),
+            (GarminError.network(reason: "URLError(-1009)"), SyncOutcome.retry(.offline)),
+            (GarminError.rateLimited(retryAfterSec: 60), SyncOutcome.retry(.rateLimited)),
+            (GarminError.server(code: 503), SyncOutcome.retry(.server)),
+            (GarminError.parse(reason: "bad"), SyncOutcome.retry(.unexpected)),
+        ])
+    func failuresAreStored(error: GarminError, expected: SyncOutcome) async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        await harness.client.set(failure: error)
+
+        #expect(await harness.syncer.sync() == expected)
+        let failure = SyncFailure(error)
+        #expect(harness.preferences.lastFailure == failure)
+        #expect(harness.preferences.garminKeyRejected == (error == .keyInvalid))
+        #expect(harness.status.progress == .failed(failure))
+        #expect(!harness.lock.isHeld)
+
+        // After a relaunch (no live progress) Today and You still show the stored failure.
+        #expect(SyncProgress.idle.orLastFailure(harness.preferences.lastFailure) == .failed(failure))
+
+        // The next successful sync clears it.
+        await harness.client.set(failure: nil)
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("the retry should succeed")
+            return
+        }
+        #expect(harness.preferences.lastFailure == nil)
+        #expect(!harness.preferences.garminKeyRejected)
+    }
+
+    @Test("A rejected key during the FIT downloads stops the sync; other FIT errors skip the run")
+    func fitFailures() async throws {
+        let rejected = try SyncHarness()
+        defer { rejected.remove() }
+        await rejected.client.set(fitFailure: .keyInvalid)
+        #expect(await rejected.syncer.sync() == .stop(.keyInvalid))
+        // What was imported before the stop is kept, with its summary-level metrics.
+        #expect(try rejected.count(ActivityRecord.self) > 0)
+        #expect(try rejected.count(ActivityMetricsRecord.self) == rejected.count(ActivityRecord.self))
+
+        let flaky = try SyncHarness()
+        defer { flaky.remove() }
+        await flaky.client.set(fitFailure: .server(code: 500))
+        guard case .success = await flaky.syncer.sync() else {
+            Issue.record("a FIT server error only skips the run")
+            return
+        }
+        #expect(try flaky.count(StreamRecord.self) == 0)
+        #expect(try !flaky.store.idsMissingStreams(sports: GarminSyncer.runSports).isEmpty)
+    }
+
+    @Test("An unreadable FIT file is skipped; summary-level metrics still work")
+    func unreadableFit() async throws {
+        let harness = try SyncHarness(fit: Data("not a fit file".utf8))
+        defer { harness.remove() }
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("an unreadable FIT is skipped")
+            return
+        }
+        #expect(try harness.count(StreamRecord.self) == 0)
+        #expect(try harness.count(ActivityMetricsRecord.self) == harness.count(ActivityRecord.self))
+    }
+
+    @Test("Demo mode never syncs")
+    func demoModeSkips() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        harness.demo.isOn = true
+        #expect(await harness.syncer.sync() == .success(newActivities: 0))
+        #expect(await harness.client.calls.isEmpty)
+    }
+
+    @Test("A widened window resumes the backfill further back from the stored cursor")
+    func widenedWindowResumes() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        _ = await harness.syncer.sync()
+        let before = try harness.count(ActivityRecord.self)
+
+        harness.preferences.windowDays = 56
+        guard case .success(let added) = await harness.syncer.sync() else {
+            Issue.record("the wider sync should succeed")
+            return
+        }
+        #expect(added > 0)
+        #expect(try harness.count(ActivityRecord.self) == before + added)
+        let state = try #require(try harness.store.syncState())
+        #expect(state.backfillTargetDate == "2026-10-16")
+        #expect(state.backfillCursorDate == "2026-10-16")
+        // Only the new range was fetched: the incremental week and the four weeks before the old target.
+        let ranges = await harness.client.calls.filter { $0.hasPrefix("activities") }.suffix(2)
+        #expect(Array(ranges) == ["activities 2026-12-04 2026-12-10", "activities 2026-10-16 2026-11-12"])
+    }
+
+    @Test("A cancelled sync settles the status and keeps what it imported")
+    func cancellation() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        await harness.client.hold()
+        let task = Task { await harness.syncer.sync() }
+        await harness.client.waitUntilHeld()
+        task.cancel()
+        await harness.client.release()
+        #expect(await task.value == .cancelled)
+        #expect(harness.status.progress == .idle)
+        #expect(!harness.lock.isHeld)
+        #expect(harness.preferences.lastFailure == nil)
+    }
+
+    @Test("A broken database fails as unexpected instead of hanging")
+    func unexpectedFailure() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        try harness.store.close()
+        #expect(await harness.syncer.sync() == .retry(.unexpected))
+        #expect(harness.preferences.lastFailure == .unexpected)
+        #expect(harness.status.progress == .failed(.unexpected))
+    }
+
+    @Test("The adaptation step runs after the plan progress, and its failure never fails the sync")
+    func adaptationIsBestEffort() async throws {
+        let adapter = RecordingAdapter(fails: true)
+        let harness = try SyncHarness(adapter: adapter)
+        defer { harness.remove() }
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("a failing adaptation never fails the sync")
+            return
+        }
+        #expect(adapter.runs == 1)
+        try NoPlanAdaptation().afterSync(store: harness.store)
+    }
+}
+
+/// Counts adaptation runs; optionally fails.
+final class RecordingAdapter: PlanAdapting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    let fails: Bool
+
+    init(fails: Bool) {
+        self.fails = fails
+    }
+
+    var runs: Int { lock.withLock { count } }
+
+    func afterSync(store: StrideStore) throws {
+        lock.withLock { count += 1 }
+        if fails { throw SyncFailure.unexpected }
+    }
+}

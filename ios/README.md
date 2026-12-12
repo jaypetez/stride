@@ -94,8 +94,8 @@ it was filled on an earlier day. `DemoModeTests` checks the rows against
 `contracts/science-golden/demo-season.json` and hashes two pinned runs.
 
 The derived tables (metrics, daily load, best efforts, races) are filled by the
-recompute pipeline (IOS-032), and the synthetic routes wait for the route table
-(Room v5).
+recompute pipeline (IOS-032, `Stride/Sync`), and the synthetic routes wait for
+the route table (Room v5).
 
 **Launch arguments** (the iOS twin of `STRIDE_NOW`, for UI tests, snapshots and
 Maestro flows; `LaunchOptions`):
@@ -108,6 +108,33 @@ Maestro flows; `LaunchOptions`):
 
 `DemoMode.start(with:)` applies them at launch (enter demo mode, or restore
 it). The app calls it once the first screens open the store.
+
+## Sync
+
+`Stride/Sync` is the Swift twin of Android's `GarminSyncer` and `SyncManager`
+(IOS-032). A run fetches the last 7 days, then backfills newest-first 28-day
+windows back to the sync window (28–730 days, default 180; the cursor in
+`sync_state` makes it resumable), downloads the FIT files of runs without
+streams, and recomputes with the shared engine in Android's order:
+`MetricsRecomputer` (activity metrics, daily load and PMC/ACWR, best efforts,
+races and the PLAN-004 anchor recalibration, through the facade's
+`metricsSession`, which is core:shared's `MetricsPass`, the pass Android's
+`ScienceMetricsRecomputer` runs), then `PlanProgressRefresher` (`planMatchSession`,
+PLAN-062), then the plan adaptation hook (`PlanAdapting`; PLAN-063's port is
+IOS-047, until then the plan stays as saved). Every write is an upsert, so a
+second identical sync leaves every row hash unchanged.
+
+It runs on launch, on pull-to-refresh, from "Sync now" (`SyncController`), and
+in a `BGAppRefreshTask` (`BackgroundSync`, identifier `org.stride.app.sync`)
+asked for about once a day; iOS decides the exact time and the UI says so. A
+sync in progress refuses a second one (`SyncLock`, ADR 0004's advisory lock).
+Failures are stored by Android's names (`lastSyncFailure` in `UserDefaults`)
+and shown on the status card (`SyncStatusBanner`) until a sync succeeds.
+
+`SyncTests` drive it against a stubbed Garmin client; `SyncParityTests` check
+the stored rows against `contracts/science-golden/sync-recompute.json`, which
+core:shared writes and Android's Room path (`SyncRecomputeParityTest`)
+reproduces.
 
 ## Commands
 
@@ -210,6 +237,7 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell and placeholder screens
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
+  Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -224,6 +252,7 @@ Packages/StrideEngine/ the engine facade package (IOS-014): see its README
 StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
+  Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
@@ -299,6 +328,8 @@ fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
 - `UIApplicationSceneManifest` with `UIApplicationSupportsMultipleScenes`:
   multiple windows on iPad.
 - `ITSAppUsesNonExemptEncryption = NO`: the app only uses HTTPS.
+- `BGTaskSchedulerPermittedIdentifiers` (`org.stride.app.sync`) and
+  `UIBackgroundModes` `fetch`: the daily background sync (IOS-032).
 
 `StrideTests/AppConfigurationTests.swift` asserts each of these on the built app.
 

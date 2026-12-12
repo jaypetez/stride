@@ -23,6 +23,33 @@ public struct RecordedActivity: Codable, Sendable, Equatable {
     public let source: String
     public let hasStreams: Bool
     public let isRaceFlagged: Bool
+
+    /// An activity summary as stored (the database row's columns).
+    public init(
+        id: Int64, name: String, sport: String, startEpochSec: Int64, timeZone: String?, durationSec: Double,
+        movingTimeSec: Double?, distanceM: Double, elevationGainM: Double?, avgHr: Double?, maxHr: Double?,
+        avgSpeedMps: Double?, maxSpeedMps: Double?, avgCadenceSpm: Double?, calories: Double?, source: String,
+        hasStreams: Bool, isRaceFlagged: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.sport = sport
+        self.startEpochSec = startEpochSec
+        self.timeZone = timeZone
+        self.durationSec = durationSec
+        self.movingTimeSec = movingTimeSec
+        self.distanceM = distanceM
+        self.elevationGainM = elevationGainM
+        self.avgHr = avgHr
+        self.maxHr = maxHr
+        self.avgSpeedMps = avgSpeedMps
+        self.maxSpeedMps = maxSpeedMps
+        self.avgCadenceSpm = avgCadenceSpm
+        self.calories = calories
+        self.source = source
+        self.hasStreams = hasStreams
+        self.isRaceFlagged = isRaceFlagged
+    }
 }
 
 /// One lap of an activity.
@@ -48,6 +75,20 @@ public struct ActivityStreams: Codable, Sendable, Equatable {
     public let distanceM: [Double]?
     public let altitudeM: [Double]?
     public let cadenceSpm: [Double]?
+
+    /// Streams as stored: each channel aligned with `timeSec`, NaN for a missing sample.
+    public init(
+        activityId: Int64, timeSec: [Double], heartRate: [Double]?, speedMps: [Double]?, distanceM: [Double]?,
+        altitudeM: [Double]?, cadenceSpm: [Double]?
+    ) {
+        self.activityId = activityId
+        self.timeSec = timeSec
+        self.heartRate = heartRate
+        self.speedMps = speedMps
+        self.distanceM = distanceM
+        self.altitudeM = altitudeM
+        self.cadenceSpm = cadenceSpm
+    }
 }
 
 /// One day of health data.

@@ -11,9 +11,15 @@ import SwiftUI
 /// navigation, saved and restored per scene (`AppRoot`).
 @main
 struct StrideApp: App {
+    /// Garmin sync (IOS-032): on launch, on pull-to-refresh and in the daily background refresh.
+    @State private var sync = AppServices.liveSync()
+
     var body: some Scene {
         WindowGroup {
             AppRoot()
+        }
+        .backgroundTask(.appRefresh(BackgroundSync.taskIdentifier)) { [sync] in
+            _ = await sync?.handleAppRefresh()
         }
     }
 }
