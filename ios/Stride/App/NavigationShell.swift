@@ -40,8 +40,8 @@ struct NavigationShell: View {
                     DestinationLabel(
                         destination: destination,
                         isSelected: navigation.selected == destination,
-                        // The tint on the selected row's grey highlight is under 4.5:1; the text
-                        // keeps the body colour and only the icon takes the tint.
+                        // The tint on the selected row's grey highlight is under 4.5:1, so the
+                        // label and its icon keep the body colour; the fill icon marks the selection.
                         textColor: BrandColors.text.color
                     )
                     .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
@@ -69,8 +69,8 @@ struct NavigationShell: View {
 }
 
 /// A destination's Phosphor icon and label: the fill weight when selected. The label is the
-/// VoiceOver label; the icon only repeats it. `textColor` pins the label's colour where the
-/// container's tint would not meet text contrast (the sidebar); tabs leave it to the tab bar.
+/// VoiceOver label; the icon only repeats it. `textColor` pins the label's and icon's colour where
+/// the container's tint would not meet text contrast (the sidebar); tabs leave it to the tab bar.
 struct DestinationLabel: View {
     let destination: TopLevelDestination
     let isSelected: Bool
@@ -81,13 +81,20 @@ struct DestinationLabel: View {
             if let textColor {
                 Text(destination.label)
                     .foregroundStyle(textColor)
-                    // Never clipped by the row: the label takes the height its font needs.
-                    .fixedSize(horizontal: false, vertical: true)
+                    // Never clipped by the row: the label takes the size its font needs, with
+                    // room for the brand font's ascenders and descenders.
+                    .fixedSize()
+                    .padding(.vertical, 2)
             } else {
                 Text(destination.label)
             }
         } icon: {
-            (isSelected ? destination.selectedIcon : destination.icon).image
+            if let textColor {
+                (isSelected ? destination.selectedIcon : destination.icon).image
+                    .foregroundStyle(textColor)
+            } else {
+                (isSelected ? destination.selectedIcon : destination.icon).image
+            }
         }
     }
 }
