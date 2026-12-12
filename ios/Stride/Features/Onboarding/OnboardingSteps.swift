@@ -68,6 +68,7 @@ struct ParqStep: View {
             }
         }
         let screening = model.screening
+        let flags = screening.healthFlags.joined(separator: ", ")
         if !screening.cleared {
             StrideCard(title: String(localized: "See a professional first")) {
                 BodyText(
@@ -78,7 +79,7 @@ struct ParqStep: View {
                             health professional before you start training or make it harder. You can still use \
                             Stride to look at your data.
                             """))
-                Text(String(localized: "You flagged: \(screening.healthFlags.joined(separator: ", ")).")
+                Text(String(localized: "You flagged: \(flags)."))
                     .font(StrideFont.body(TypeScale.medium))
                     .foregroundStyle(BrandColors.dangerText.color)
             }
