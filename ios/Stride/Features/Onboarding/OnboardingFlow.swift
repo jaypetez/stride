@@ -98,8 +98,8 @@ struct OnboardingView: View {
                     .frame(minWidth: Spacing.step10)
             }
             .buttonStyle(.strideText)
-                .disabled(model.working)
-                .accessibilityIdentifier(OnboardingID.back)
+            .disabled(model.working)
+            .accessibilityIdentifier(OnboardingID.back)
         }
     }
 
