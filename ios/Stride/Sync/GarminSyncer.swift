@@ -90,7 +90,7 @@ actor GarminSyncer {
 
         // 2. Backfill, resumable.
         if !state.backfillComplete {
-            try await backfill(store, state: &state, target: target, recentStart: recentStart, recomputer, &changes)
+            try await backfill(store, state: &state, days: (target, recentStart), recomputer, &changes)
         }
 
         // 3. FIT files for runs without streams (newest first).
@@ -114,11 +114,12 @@ actor GarminSyncer {
         return .success(newActivities: changes.newIds.count)
     }
 
-    /// Newest-first windows back to `target`, saving the cursor after each one.
+    /// Newest-first windows back to `days.target`, saving the cursor after each one.
     private func backfill(
-        _ store: StrideStore, state: inout SyncStateRecord, target: GarminDay, recentStart: GarminDay,
+        _ store: StrideStore, state: inout SyncStateRecord, days: (target: GarminDay, recentStart: GarminDay),
         _ recomputer: MetricsRecomputer, _ changes: inout ChangeTracker
     ) async throws {
+        let (target, recentStart) = days
         let cursor = state.backfillCursorDate.flatMap(GarminDay.init) ?? recentStart
         let windows = GarminDateWindow.split(from: target, to: cursor.adding(days: -1), maxDays: Self.windowDays)
         for (index, window) in windows.enumerated() {
