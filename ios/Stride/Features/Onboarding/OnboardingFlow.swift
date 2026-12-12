@@ -92,8 +92,8 @@ struct OnboardingView: View {
             // Outlined, so the drawn pill (and its hit area) is at least 48 pt, not just the word.
             Button(String(localized: "Back")) { model.back() }
                 .buttonStyle(.strideOutlined)
-            .disabled(model.working)
-            .accessibilityIdentifier(OnboardingID.back)
+                .disabled(model.working)
+                .accessibilityIdentifier(OnboardingID.back)
         }
     }
 
