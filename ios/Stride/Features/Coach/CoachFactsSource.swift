@@ -55,7 +55,7 @@ struct StoreCoachFactsSource: CoachFactsSource {
             guard let activity = try ActivityRecord.fetchOne(db, key: id) else { return nil }
             return (activity, try ActivityMetricsRecord.fetchOne(db, key: id))
         }
-        guard case let (activity, metrics)? = rows else { return nil }
+        guard case (let activity, let metrics)? = rows else { return nil }
         return try engine.coachActivityFacts(
             activityJson: Self.json(activity), metricsJson: try metrics.map { try Self.json(EngineMetrics($0)) },
             units: units(), zone: clock.zone.identifier)
