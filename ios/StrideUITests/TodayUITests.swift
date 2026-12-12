@@ -84,7 +84,14 @@ final class TodayUITests: XCTestCase {
     /// code while the label is whole (as in AppShellUITests). Every other issue fails, naming the element.
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard let element = issue.element else { return false }
+        guard let element = issue.element else {
+            // Fails like every other issue, with what the audit says about it and the controls that could be meant.
+            // The candidates are listed once per test: the query is slow.
+            let candidates = listedSmallControls ? "" : smallControls(in: app)
+            listedSmallControls = true
+            XCTFail("(no element) \(issue.compactDescription): \(issue.detailedDescription) \(candidates)")
+            return true
+        }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
@@ -94,15 +101,38 @@ final class TodayUITests: XCTestCase {
         return true
     }
 
+    /// Whether this test run listed the small controls already.
+    @MainActor private static var listedSmallControls = false
+
+    /// The interactive elements under 44 pt on a side, to name what a "Hit area" report without an element means.
+    @MainActor
+    private static func smallControls(in app: XCUIApplication) -> String {
+        let types: [XCUIElement.ElementType] = [.button, .link, .cell, .switch, .slider, .textField, .other]
+        let small = types.flatMap { type in
+            app.descendants(matching: type).allElementsBoundByIndex.filter { element in
+                element.isHittable && (element.frame.width < 44 || element.frame.height < 44)
+            }
+        }
+        let names = small.prefix(30).map { element in
+            "[\(element.elementType.rawValue) '\(element.label)' id=\(element.identifier) \(element.frame)]"
+        }
+        return "small: " + names.joined(separator: " ")
+    }
+
     @MainActor
     private static func isInSidebarRow(_ frame: CGRect, in app: XCUIApplication) -> Bool {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'"))
         return rows.allElementsBoundByIndex.contains { $0.frame.contains(frame) }
     }
 
+    /// iOS 26 fades scrolling content into the bars' glass (the scroll edge effect) a little before it reaches them,
+    /// so a contrast report that close to a bar is the system's, not the screen's.
     @MainActor
     private static func isUnderBars(_ frame: CGRect, in app: XCUIApplication) -> Bool {
         let bars = app.tabBars.allElementsBoundByIndex + app.navigationBars.allElementsBoundByIndex
-        return bars.contains { $0.frame.intersects(frame) }
+        return bars.contains { $0.frame.insetBy(dx: 0, dy: -scrollEdge).intersects(frame) }
     }
+
+    /// How far the scroll edge effect reaches past a bar.
+    private static let scrollEdge: CGFloat = 64
 }
