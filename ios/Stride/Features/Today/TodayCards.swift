@@ -144,9 +144,11 @@ struct TodayValues: View {
                         .font(StrideFont.body(TypeScale.large, weight: .semiBold))
                         .foregroundStyle(BrandColors.text.color)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
+        // One element for the row: small separate nodes fail the audit's hit-area check.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(values.map { "\($0.label) \($0.value)" }.joined(separator: ", "))
     }
 }
 

@@ -78,12 +78,11 @@ struct TodayWeekCardView: View {
             } else {
                 Grid(alignment: .leading, horizontalSpacing: Spacing.step3, verticalSpacing: Spacing.step3) {
                     GridRow {
-                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]).accessibilityHidden(true)
+                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                         header(TodayText.thisWeek)
                         header(TodayText.lastWeek)
                         header(TodayText.change)
                     }
-                    .accessibilityHidden(true)
                     ForEach(rows, id: \.label) { row in
                         GridRow {
                             cell(row.label, muted: true)
@@ -91,17 +90,25 @@ struct TodayWeekCardView: View {
                             cell(row.line.previous)
                             cell(row.line.change)
                         }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(
-                            TodayText.weekRow(
-                                row.label, current: row.line.current, previous: row.line.previous,
-                                change: row.line.change))
                     }
                 }
+                // Modifiers on a GridRow leave every cell its own small node: the table is one element that reads
+                // row by row.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(tableLabel)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(TodayID.week)
+    }
+
+    /// The table read row by row, from the engine's text.
+    private var tableLabel: String {
+        rows.map { row in
+            let line = row.line
+            return TodayText.weekRow(row.label, current: line.current, previous: line.previous, change: line.change)
+        }
+        .joined(separator: "\n")
     }
 
     private func header(_ text: String) -> some View {
