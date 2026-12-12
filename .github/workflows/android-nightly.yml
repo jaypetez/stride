@@ -1,0 +1,91 @@
+name: Android Nightly
+
+# Baseline Profile + Macrobenchmarks (ANDF-011). Both need an emulator, so they run
+# nightly (and on demand), never on every PR: android.yml only compiles :benchmarks.
+#
+# 1. :app:generateBaselineProfile runs :benchmarks' BaselineProfileGenerator on the
+#    `pixel6Api34` Gradle Managed Device (AOSP API 34 image) and writes
+#    android/app/src/main/generated/baselineProfiles/baseline-prof.txt.
+#    Actions cannot open PRs here, so a changed profile is uploaded as the
+#    `baseline-profile` artifact and flagged in the job summary: download it and
+#    commit it (signed off) in a normal PR.
+# 2. The startup and Runs-feed scroll Macrobenchmarks run on the same device against
+#    the benchmarkRelease build. Their `BaselineProfileMode.Require` cases fail when
+#    profileinstaller did not install the profile shipped in the APK.
+# Offline, no secrets: the app runs in demo mode.
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Gradle Managed Devices on a GitHub runner: software GPU, no window.
+      GMD_FLAGS: >-
+        -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+        -Pandroid.experimental.testOptions.managedDevices.setupTimeoutMinutes=20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Generate the Baseline Profile
+        run: ./android/gradlew -p android :app:generateBaselineProfile $GMD_FLAGS
+      - name: Report profile drift
+        run: |
+          profile=android/app/src/main/generated/baselineProfiles/baseline-prof.txt
+          test -s "$profile" || { echo "::error::$profile was not generated"; exit 1; }
+          {
+            echo "### Baseline Profile"
+            echo
+            echo "$(grep -cv '^#' "$profile") rules."
+            if git diff --quiet -- "$profile"; then
+              echo "Unchanged from the committed profile."
+            else
+              echo "**Changed**: $(git diff --numstat -- "$profile" | awk '{ print "+" $1 " / -" $2 }') lines."
+              echo "Download the \`baseline-profile\` artifact and commit it in a PR."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          git diff --quiet -- "$profile" || echo "::warning::the regenerated Baseline Profile differs from the committed one"
+      - name: Upload the Baseline Profile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profile
+          path: android/app/src/main/generated/baselineProfiles/
+          retention-days: 14
+      - name: Startup and scroll Macrobenchmarks
+        run: ./android/gradlew -p android :benchmarks:pixel6Api34BenchmarkReleaseAndroidTest $GMD_FLAGS
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macrobenchmark-results
+          path: |
+            android/benchmarks/build/outputs/managed_device_android_test_additional_output/**
+            android/benchmarks/build/outputs/androidTest-results/**
+            android/benchmarks/build/reports/androidTests/**
+            android/app/build/outputs/managed_device_android_test_additional_output/**
+          if-no-files-found: ignore
+          retention-days: 14

@@ -32,6 +32,9 @@ This is a standalone Gradle build — not part of the pnpm workspace.
 | `./android/gradlew -p android spotlessApply` | Auto-format Kotlin and `.kts`. |
 | `./android/gradlew -p android koverHtmlReport` | Aggregated coverage report (threshold: 60% lines, see root `build.gradle.kts`). |
 | `./android/gradlew -p android :app:assembleRelease` | R8-minified release APK (debug-signed without release secrets). CI builds it on every Android PR. |
+| `./android/gradlew -p android :benchmarks:assemble` | Compile the Baseline Profile generator and the Macrobenchmarks (ANDF-011). CI does this on every Android PR. |
+| `./android/gradlew -p android :app:generateBaselineProfile` | Regenerate `app/src/main/generated/baselineProfiles/baseline-prof.txt` on the `pixel6Api34` Gradle Managed Device (downloads the AOSP API 34 image and boots it; needs hardware acceleration). Commit the result. Runs nightly in `android-nightly.yml`. |
+| `./android/gradlew -p android :benchmarks:pixel6Api34BenchmarkReleaseAndroidTest` | Cold-startup and Runs-feed scroll Macrobenchmarks, without and with the profile (the `Require` cases fail if profileinstaller did not install it). Nightly too. |
 | `./android/gradlew -p android connectedDebugAndroidTest` | Instrumented tests on a running emulator/device (the SecretStore round trip on the real Keystore). |
 | `maestro test android/maestro/ --exclude-tags=dark` | Offline Maestro flows on an emulator with the debug APK installed: demo smoke, plan, plan adapt (re-plan, undo, mark done, illness check-in), wipe, rotation/process death. |
 | `adb shell cmd uimode night yes && maestro test android/maestro/ --include-tags=dark` | The dark-mode flow (switch back with `night no`). |
@@ -41,6 +44,10 @@ aggregate plus per-module floors in `build-logic/.../CoverageFloors.kt`). CI add
 `-Proborazzi.test.verify=true` so the same test run also verifies screenshots, builds
 `:app:assembleRelease`, and runs an emulator job (instrumented tests + the Maestro
 smoke flow) on every Android PR. The other Maestro flows run nightly (`android-e2e.yml`).
+PRs also compile `:benchmarks` and check the release APK carries the Baseline Profile
+(`assets/dexopt/baseline.prof`); generating it and running the Macrobenchmarks needs an
+emulator, so that happens nightly (`android-nightly.yml`), which uploads a changed profile
+as an artifact to commit.
 
 ## Modules
 ```
@@ -53,11 +60,12 @@ core:navigation         route keys + StrideNavigator (the "api" half of each fea
 core:designsystem       StrideTheme (Night track palette), Inter/Barlow Condensed fonts, Phosphor icons, art, components
 core:ui                 shared Compose helpers: insets, window size classes, formatting
 core:testing            MainDispatcherRule, HiltTestRunner, fake clock, screenshot qualifiers
+benchmarks              Baseline Profile generator + startup/scroll Macrobenchmarks (com.android.test, device only)
 feature:*               screens; each contributes EntryProviderInstallers via Hilt @IntoSet
 ```
 Convention plugins live in `build-logic/convention` (`stride.android.application`,
 `stride.android.library(.compose)`, `stride.android.feature`, `stride.android.hilt`,
-`stride.android.room`, `stride.android.roborazzi`, `stride.jvm.library`, `stride.kmp.library`). SDK levels
+`stride.android.room`, `stride.android.roborazzi`, `stride.android.test`, `stride.jvm.library`, `stride.kmp.library`). SDK levels
 (compile 37, target 36, min 28) are set once in `StrideSdk.kt`; every version lives in
 `gradle/libs.versions.toml`.
 

@@ -68,8 +68,10 @@ jobs:
           fi
           # :app:assembleRelease builds the R8-minified release (debug-signed: no secrets
           # here) on every Android PR, not only in the release dry run (AUD-040).
-          ./android/gradlew -p android check assembleDebug :app:assembleRelease "-Proborazzi.test.${mode}=true" --continue
-      - name: Release APK is minified and not debuggable
+          # :benchmarks:assemble only compiles the Baseline Profile generator and the
+          # Macrobenchmarks (ANDF-011); they run nightly on an emulator (android-nightly.yml).
+          ./android/gradlew -p android check assembleDebug :app:assembleRelease :benchmarks:assemble "-Proborazzi.test.${mode}=true" --continue
+      - name: Release APK is minified, not debuggable and carries the Baseline Profile
         if: ${{ !inputs.record-screenshots }}
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
@@ -81,7 +83,11 @@ jobs:
             echo "::error::the release APK is debuggable"
             exit 1
           fi
-          echo "release APK OK: $(du -h "$apk" | cut -f1), R8 mapping $(wc -l < "$mapping") lines"
+          # The committed Baseline Profile is compiled into the APK for profileinstaller (ANDF-011).
+          for f in assets/dexopt/baseline.prof assets/dexopt/baseline.profm; do
+            unzip -l "$apk" | grep -q " $f\$" || { echo "::error::the release APK has no $f (Baseline Profile)"; exit 1; }
+          done
+          echo "release APK OK: $(du -h "$apk" | cut -f1), R8 mapping $(wc -l < "$mapping") lines, Baseline Profile included"
       - name: Upload captured screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

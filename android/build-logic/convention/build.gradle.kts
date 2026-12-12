@@ -61,6 +61,10 @@ gradlePlugin {
             id = "stride.android.feature"
             implementationClass = "stride.AndroidFeatureConventionPlugin"
         }
+        register("androidTest") {
+            id = "stride.android.test"
+            implementationClass = "stride.AndroidTestConventionPlugin"
+        }
         register("androidHilt") {
             id = "stride.android.hilt"
             implementationClass = "stride.HiltConventionPlugin"

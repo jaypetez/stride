@@ -1,0 +1,23 @@
+# Seed Baseline Profile for org.stride.app (ANDF-011), hand-written in the ART
+# human-readable format because generating needs an emulator. The nightly workflow
+# (.github/workflows/android-nightly.yml) runs :app:generateBaselineProfile on a Gradle
+# Managed Device and uploads the generated profile, which replaces this file.
+# It covers the startup path (application, activity, shell, Today) and the Runs feed.
+HSPLorg/stride/app/StrideApplication;->**(**)**
+HSPLorg/stride/app/MainActivity;->**(**)**
+HSPLorg/stride/app/MainActivityViewModel;->**(**)**
+HSPLorg/stride/app/ui/**;->**(**)**
+HSPLorg/stride/app/navigation/**;->**(**)**
+HSPLorg/stride/core/designsystem/**;->**(**)**
+HSPLorg/stride/core/ui/**;->**(**)**
+HSPLorg/stride/core/navigation/**;->**(**)**
+HSPLorg/stride/core/datastore/**;->**(**)**
+HSPLorg/stride/feature/today/**;->**(**)**
+HSPLorg/stride/feature/activities/**;->**(**)**
+Lorg/stride/app/StrideApplication;
+Lorg/stride/app/MainActivity;
+Lorg/stride/app/MainActivityViewModel;
+Lorg/stride/app/ui/**;
+Lorg/stride/core/designsystem/**;
+Lorg/stride/feature/today/**;
+Lorg/stride/feature/activities/**;
