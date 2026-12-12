@@ -1,0 +1,77 @@
+import Foundation
+
+/// Every screen the app can navigate to, as a value (IOS-023).
+///
+/// It mirrors Android's route keys (`android/core/navigation/.../StrideRoutes.kt`) case for
+/// case, plus `planDay`, the one route iOS adds for the `stride://plan/day/<date>` deep link.
+/// Routes are `Codable` so a window's navigation path survives relaunch (scene restoration)
+/// and deep links and restoration share one path type. The encoded shape is stored on the
+/// device: rename a case or a label only with a migration.
+enum Route: Codable, Hashable, Sendable {
+    // Top-level destinations: the root of each tab or sidebar entry.
+    case today
+    case activities
+    case fitness
+    case plan
+    case settings
+
+    // Detail and flow destinations.
+    case activityDetail(activityId: Int64)
+    case connectGarmin
+    case onboarding
+    case coach(activityId: Int64?)
+    case licences
+    /// Runs → Races & records (RACE-016).
+    case races
+    /// Plan → "Why this pace?": the methods page, opened at an anchor (`paces`, `vdot`, `caps`, `season`).
+    case methods(anchor: String?)
+    /// You → Edit profile (MVP-021).
+    case profileEdit
+    /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged.
+    case planDay(date: String)
+}
+
+extension Route {
+    /// The screen title, also its VoiceOver label. Placeholder screens show it until each
+    /// screen's own issue builds it.
+    var title: String {
+        switch self {
+        case .today: "Today"
+        case .activities: "Runs"
+        case .fitness: "Fitness"
+        case .plan: "Plan"
+        case .settings: "You"
+        case .activityDetail: "Run"
+        case .connectGarmin: "Connect Garmin"
+        case .onboarding: "Welcome"
+        case .coach: "Coach"
+        case .licences: "Licences"
+        case .races: "Races & records"
+        case .methods: "Methods"
+        case .profileEdit: "Edit profile"
+        case .planDay: "Plan day"
+        }
+    }
+
+    /// A stable accessibility identifier for UI tests: `screen.<name>`.
+    var screenID: String {
+        let name: String
+        switch self {
+        case .today: name = "today"
+        case .activities: name = "runs"
+        case .fitness: name = "fitness"
+        case .plan: name = "plan"
+        case .settings: name = "you"
+        case .activityDetail: name = "run"
+        case .connectGarmin: name = "connectGarmin"
+        case .onboarding: name = "onboarding"
+        case .coach: name = "coach"
+        case .licences: name = "licences"
+        case .races: name = "races"
+        case .methods: name = "methods"
+        case .profileEdit: name = "profileEdit"
+        case .planDay: name = "planDay"
+        }
+        return "screen.\(name)"
+    }
+}

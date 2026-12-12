@@ -127,7 +127,7 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
 | `xcrun swift-format format --in-place --recursive Stride StrideTests StrideUITests` | Apply swift-format. |
 | `cd Packages/StrideEngine && xcodebuild test -scheme StrideEngine -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | The engine's Swift bridge tests: the facade replays the science goldens. |
-| Snapshots | `StrideTests/DesignSystem/DesignSystemSnapshotTests.swift` ([swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing), pinned in `project.yml`). Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). iPhone snapshots are compared on the iPhone simulator only (an iPad host draws their text slightly differently); iPad snapshots are compared on both. |
+| Snapshots | `StrideTests/DesignSystem/DesignSystemSnapshotTests.swift` ([swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing), pinned in `project.yml`). Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). iPhone snapshots are compared on the iPhone simulator only (an iPad host draws their text slightly differently); iPad snapshots are compared on both. The app shell snapshots (`StrideTests/Navigation`) compare every configuration on its own simulator only. |
 
 ## Without a Mac
 
@@ -207,7 +207,9 @@ the PR diff before merging.
 ```
 project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
-  App/                 @main StrideApp and the root view (a placeholder for now)
+  App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
+                       deep links), NavigationShell and placeholder screens
+  Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -224,11 +226,42 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
+  Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
-StrideUITests/         UI tests (XCUITest)
+StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, accessibility audits
 .swiftlint.yml         SwiftLint rules
 .swift-format          swift-format rules
 ```
+
+## App shell and navigation
+
+The shell (IOS-023) mirrors Android's `TopLevelDestination.kt`: **Today, Runs, Fitness,
+Plan, You**, with the same labels and Phosphor icons (the fill weight when selected).
+Onboarding is its own flow before them (`AppRoot` checks the `onboardingComplete`
+preference). The screens are placeholders until each screen's own issue builds it.
+
+- **Adaptive.** `NavigationShell` follows the horizontal size class: a `TabView` on
+  compact width (iPhone, and an iPad window in Slide Over or narrowed in Split View or
+  Stage Manager), a `NavigationSplitView` sidebar on regular width. It switches live as a
+  window resizes; the selection and every stack's path live in `AppNavigation`, so nothing
+  is lost.
+- **Value-based routes.** `Route` mirrors Android's `core/navigation` keys (plus
+  `planDay`). Each destination has its own `NavigationStack(path:)` of `Route`s.
+- **Per-window restoration.** Each window owns an `AppNavigation` and keeps only a window
+  ID in `@SceneStorage`. Its `NavigationState` (JSON of the selection and the paths) is
+  written to `UserDefaults` by `NavigationStore` on every change, keyed by that ID, so two
+  iPad windows show different screens and each reopens on its own after relaunch, without
+  relying on the system saving scene state before the app is killed. A window whose ID was
+  lost opens on the last screen shown in any window. The
+  encoded shape is pinned by `RouteTests`: change a case only with a migration.
+- **Deep links.** `stride://` is registered in `Info.plist`. `DeepLink` maps
+  `today`, `coach[/<activityId>]`, `runs[/<activityId>|/races]`, `fitness`,
+  `plan[/day/<yyyy-MM-dd>|/methods[/<anchor>]]` and `you[/profile|/licences|/garmin]`
+  to a destination and path; anything else opens Today.
+- **Tests.** `StrideTests/Navigation` (route encoding, deep links, the navigation model,
+  shell snapshots at compact and regular width) and `StrideUITests/AppShellUITests`
+  (every destination, a deep link, an unknown link, restoration after relaunch,
+  onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
 
 ## Design system (Night track)
 

@@ -1,0 +1,147 @@
+import XCTest
+
+/// The app shell (IOS-023) on the simulator the scheme runs on: tabs on the iPhone, the sidebar
+/// on a full-screen iPad. Onboarding is set with a launch argument (the `UserDefaults` argument
+/// domain), so the tests need no hooks in the app.
+///
+/// Each window restores its last screen, so no test assumes where the app opens: each one
+/// selects what it checks first.
+final class AppShellUITests: XCTestCase {
+    private static let timeout: TimeInterval = 30
+
+    @MainActor
+    private func launch(onboardingComplete: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        // Empty data in the argument domain hides the navigation an earlier test saved
+        // (`NavigationStore`), so every test starts from a fresh shell.
+        let freshNavigation = ["-\(Self.navigationKey)", "<data></data>"]
+        app.launchArguments = Self.arguments(onboardingComplete: onboardingComplete) + freshNavigation
+        app.launch()
+        return app
+    }
+
+    /// `NavigationStore.key`; the UI test target cannot import the app.
+    private static let navigationKey = "navigation"
+
+    private static func arguments(onboardingComplete: Bool) -> [String] {
+        ["-onboardingComplete", onboardingComplete ? "YES" : "NO"]
+    }
+
+    @MainActor
+    private func screen(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["screen.\(name)"].firstMatch
+    }
+
+    /// Selects a destination in the tab bar (compact width) or the sidebar (regular width).
+    @MainActor
+    private func select(_ label: String, id: String, in app: XCUIApplication) {
+        let tab = app.tabBars.buttons[label]
+        if tab.exists {
+            tab.tap()
+        } else {
+            let row = app.descendants(matching: .any)["nav.\(id)"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for \(label)")
+            row.tap()
+        }
+    }
+
+    @MainActor
+    func testFiveDestinationsOpenTheirScreens() {
+        let app = launch()
+        // Label and identifier: each destination's screen is `screen.<id>`.
+        let destinations = [
+            ("Today", "today"),
+            ("Runs", "runs"),
+            ("Fitness", "fitness"),
+            ("Plan", "plan"),
+            ("You", "you"),
+        ]
+        for (label, id) in destinations {
+            select(label, id: id, in: app)
+            XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), label)
+        }
+    }
+
+    @MainActor
+    func testShellSurvivesRotation() {
+        let app = launch()
+        select("Fitness", id: "fitness", in: app)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    func testDeepLinkOpensTheMatchingScreen() throws {
+        let link = try XCTUnwrap(URL(string: "stride://plan/day/2026-12-14"))
+        let app = launch()
+        select("Runs", id: "runs", in: app)
+        app.open(link)
+        XCTAssertTrue(screen("planDay", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["2026-12-14"].exists)
+    }
+
+    @MainActor
+    func testUnknownDeepLinkOpensToday() throws {
+        let link = try XCTUnwrap(URL(string: "stride://nowhere/at/all"))
+        let app = launch()
+        select("Fitness", id: "fitness", in: app)
+        app.open(link)
+        XCTAssertTrue(screen("today", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    func testRestoresTheScreenAfterRelaunch() {
+        let app = launch()
+        select("Plan", id: "plan", in: app)
+        XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
+        // The selection is written to `NavigationStore` as it changes, so the relaunch does not
+        // depend on the system saving the scene's state before the app is killed.
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackgroundSuspended, timeout: Self.timeout)
+        app.terminate()
+        // Relaunch without the empty-navigation argument, so the app reads what it saved.
+        app.launchArguments = Self.arguments(onboardingComplete: true)
+        app.launch()
+        XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    func testOnboardingComesBeforeTheShell() {
+        let app = launch(onboardingComplete: false)
+        XCTAssertTrue(screen("onboarding", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["onboarding.getStarted"].exists)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["nav.today"].exists)
+    }
+
+    @MainActor
+    func testShellPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        select("Today", id: "today", in: app)
+        XCTAssertTrue(screen("today", in: app).waitForExistence(timeout: Self.timeout))
+        try app.performAccessibilityAudit { issue in
+            Self.handle(issue, in: app)
+        }
+    }
+
+    /// The navigation bar's title is drawn by the system over its glass, so its
+    /// contrast and clipping are Apple's; every other issue fails, naming the element.
+    @MainActor
+    private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard let element = issue.element else { return false }
+        let frame = element.frame
+        let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
+        if titles.contains(where: { $0.frame == frame }) { return true }
+        XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
+        return true
+    }
+
+    @MainActor
+    func testOnboardingPassesTheAccessibilityAudit() throws {
+        let app = launch(onboardingComplete: false)
+        XCTAssertTrue(screen("onboarding", in: app).waitForExistence(timeout: Self.timeout))
+        try app.performAccessibilityAudit()
+    }
+}
