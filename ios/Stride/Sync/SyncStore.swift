@@ -62,7 +62,8 @@ extension StrideStore {
         }
     }
 
-    /// Stores a decoded FIT file: its laps (replacing any), its streams, and marks the activity as having streams.
+    /// Stores a decoded FIT file: its laps (replacing any), its streams and its GPS route, and marks the activity as
+    /// having streams.
     func saveFit(_ fit: FitActivity, activityId: Int64) throws {
         try write { db in
             _ = try LapRecord.filter(Column("activity_id") == activityId).deleteAll(db)
@@ -70,8 +71,8 @@ extension StrideStore {
                 try LapRecord(lap).save(db)
             }
             try StreamRecord(fit.streams).save(db)
-            // MAP-020 (#811) adds the GPS route: call `saveRoute(of: fit, in: db)` here once it is merged, in this
-            // same transaction, so a FIT file without GPS also drops a stale route.
+            // The GPS route (MAP-020) in the same transaction: a FIT file without GPS also drops a stale route.
+            try Self.saveRoute(of: fit, in: db)
             try db.execute(sql: "UPDATE activity SET has_streams = 1 WHERE id = ?", arguments: [activityId])
         }
     }

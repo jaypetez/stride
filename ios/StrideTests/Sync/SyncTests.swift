@@ -134,6 +134,39 @@ struct SyncTests {
         #expect(try harness.count(ActivityMetricsRecord.self) == harness.count(ActivityRecord.self))
     }
 
+    @Test("A GPS FIT file stores its route with the laps and streams; one without GPS stores none")
+    func gpsRoutesAreStored() async throws {
+        let fit = try GarminFixtures.data("fit/gps-run-10min.fit")
+        let harness = try SyncHarness(fit: fit)
+        defer { harness.remove() }
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("the GPS sync should succeed")
+            return
+        }
+        let runs = try harness.store.read { db in
+            try ActivityRecord.filter(Column("has_streams") == true).fetchAll(db)
+        }
+        #expect(!runs.isEmpty)
+        #expect(try harness.count(RouteRecord.self) == runs.count)
+        for run in runs {
+            let parsed = try FitParser.parse(fit, activityId: run.id, fallbackIsRun: true).get()
+            let route = try #require(parsed.route)
+            // The store keeps route distances as 32-bit floats: compare with the stored form.
+            #expect(try harness.store.route(activityId: run.id) == RouteRecord(route).route)
+        }
+
+        // The same runs re-imported from a FIT file without GPS (a treadmill run) lose their stale route.
+        try harness.store.write { db in
+            try db.execute(sql: "UPDATE activity SET has_streams = 0")
+        }
+        await harness.client.set(fit: try GarminFixtures.data("fit/easy-run-30min.fit"))
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("the re-import should succeed")
+            return
+        }
+        #expect(try harness.count(RouteRecord.self) == 0)
+    }
+
     @Test("Demo mode never syncs")
     func demoModeSkips() async throws {
         let harness = try SyncHarness()

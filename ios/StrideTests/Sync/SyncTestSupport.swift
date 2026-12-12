@@ -31,6 +31,8 @@ actor StubGarminClient: GarminClient {
 
     func set(fitFailure: GarminError?) { self.fitFailure = fitFailure }
 
+    func set(fit: Data?) { self.fit = fit }
+
     /// The next ranged call waits until ``release()``.
     func hold() { holding = true }
 
