@@ -78,37 +78,50 @@ final class OnboardingUITests: XCTestCase {
         }
     }
 
+    /// Waits until a step's title is on screen and hittable: the step has appeared and stopped moving.
+    @MainActor
+    private func arrive(at title: String, in app: XCUIApplication) {
+        let header = app.staticTexts[title]
+        XCTAssertTrue(header.waitForExistence(timeout: Self.timeout), "no step \(title)")
+        let hittable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: header)
+        wait(for: [hittable], timeout: Self.timeout)
+    }
+
     @MainActor
     func testWalksEveryStepAndOpensConnectGarmin() throws {
         let app = launch()
         XCTAssertTrue(element("screen.onboarding", in: app).waitForExistence(timeout: Self.timeout))
+        // Each step is audited as it opens, at its top and before anything scrolls it.
+        arrive(at: "Welcome to Stride", in: app)
         try audit(app)
         tap("onboarding.getStarted", in: app)
 
+        arrive(at: "About you", in: app)
+        try audit(app)
         // An empty profile stays on its step with the engine's errors.
         tap("onboarding.continue", in: app)
         XCTAssertTrue(app.staticTexts["Enter your name"].waitForExistence(timeout: Self.timeout))
-        try audit(app)
         fillProfile(in: app)
         tap("onboarding.continue", in: app)
 
         // PAR-Q: Continue waits for every answer.
-        XCTAssertTrue(element("onboarding.parq.no.0", in: app).waitForExistence(timeout: Self.timeout))
+        arrive(at: "Health check", in: app)
+        try audit(app)
         XCTAssertFalse(element("onboarding.continue", in: app).isEnabled)
         answerEveryQuestionNo(in: app)
-        try audit(app)
         tap("onboarding.continue", in: app)
 
         // The disclaimer must be accepted.
-        XCTAssertFalse(element("onboarding.continue", in: app).isEnabled)
+        arrive(at: "Before you start", in: app)
         try audit(app)
+        XCTAssertFalse(element("onboarding.continue", in: app).isEnabled)
         let accept = app.switches["onboarding.disclaimer"]
         XCTAssertTrue(accept.waitForExistence(timeout: Self.timeout))
         // The switch itself, at the row's trailing end: tapping the label does not toggle it.
         accept.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         tap("onboarding.continue", in: app)
 
-        XCTAssertTrue(element("onboarding.connectGarmin", in: app).waitForExistence(timeout: Self.timeout))
+        arrive(at: "You're all set, Ada", in: app)
         try audit(app)
         tap("onboarding.connectGarmin", in: app)
         XCTAssertTrue(element("screen.connectGarmin", in: app).waitForExistence(timeout: Self.timeout))

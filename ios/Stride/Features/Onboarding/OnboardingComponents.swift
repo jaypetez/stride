@@ -39,6 +39,23 @@ struct OnboardingContinueStyle: ButtonStyle {
     }
 }
 
+/// Back: an outlined pill in the body text colour (full contrast on the background), at least 48 pt.
+struct OnboardingBackStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            .foregroundStyle(BrandColors.text.color)
+            .padding(.horizontal, Spacing.step6)
+            .padding(.vertical, Spacing.step4)
+            .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
+            .background(BrandColors.background.color, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(BrandColors.border.color, lineWidth: 1)
+            }
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 /// A step's title and optional subtitle; the title is a VoiceOver header.
 struct StepTitle: View {
     let title: String
@@ -75,6 +92,9 @@ struct ChoiceChip: View {
             Text(label)
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 .foregroundStyle((isSelected ? BrandColors.onAccent : BrandColors.text).color)
+                // Wraps and grows with Dynamic Type instead of truncating.
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Spacing.step5)
                 .padding(.vertical, Spacing.step3)
                 .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)

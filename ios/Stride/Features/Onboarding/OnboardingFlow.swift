@@ -55,6 +55,9 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            // A new scroll view per step, so each step opens at its top instead of inheriting (and then
+            // clamping) the previous step's offset.
+            .id(model.step)
         }
         .background(BrandColors.background.color.ignoresSafeArea())
         .accessibilityElement(children: .contain)
@@ -91,7 +94,7 @@ struct OnboardingView: View {
         if model.step != .welcome {
             // Outlined, so the drawn pill (and its hit area) is at least 48 pt, not just the word.
             Button(String(localized: "Back")) { model.back() }
-                .buttonStyle(.strideOutlined)
+                .buttonStyle(OnboardingBackStyle())
                 .disabled(model.working)
                 .accessibilityIdentifier(OnboardingID.back)
         }
