@@ -24,3 +24,12 @@ dependencies {
     testImplementation(project(":core:testing"))
     testImplementation(libs.androidx.work.testing)
 }
+
+// SyncRecomputeParityTest compares the Room path with contracts/science-golden/sync-recompute.json (IOS-032), which
+// core:shared writes; this module only reads it.
+val goldenDir = rootProject.file("../contracts/science-golden")
+
+tasks.withType<Test>().configureEach {
+    systemProperty("stride.goldenDir", goldenDir.absolutePath)
+    inputs.file(File(goldenDir, "sync-recompute.json")).withPropertyName("syncRecomputeGolden")
+}

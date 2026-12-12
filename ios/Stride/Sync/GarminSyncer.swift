@@ -1,0 +1,285 @@
+import Foundation
+import StrideEngine
+import os
+
+/// Pulls Garmin data onto the phone and recomputes with the shared engine (IOS-032): the Swift twin of Android's
+/// `GarminSyncer` (MVP-008), in the same order.
+///
+/// 1. **Incremental:** the last 7 days, so new runs appear first.
+/// 2. **Backfill:** newest-first ≤ 28-day windows back to the sync window (28–730 days, default 180), resuming
+///    from the cursor in `sync_state` after each window.
+/// 3. **FIT:** laps and streams for runs that have none yet, newest first.
+///
+/// Metrics are recomputed after the incremental week and after each backfill window from summary-level load, so
+/// Fitness fills in while the sync runs; a final recompute after the FIT downloads refines them with streams. Then
+/// the saved plan's progress is re-matched (PLAN-062) and the plan adaptation loop runs (PLAN-063, ``PlanAdapting``).
+/// Every write is an idempotent upsert, so a second identical sync changes nothing.
+///
+/// A sync in progress refuses a second one (``SyncLock``). Every run settles the status (succeeded, failed, or idle
+/// when cancelled), never a stuck "running"; a failure is stored so Today and You show it after a relaunch.
+actor GarminSyncer {
+    static let windowDays = 28
+    static let incrementalDays = 7
+    static let runSports = ["RUN", "TRAIL_RUN", "TREADMILL_RUN"]
+
+    private let client: any GarminClient
+    private let holder: StoreHolder
+    private let preferences: SyncPreferences
+    private let demo: DemoPreferences
+    private let clock: StrideClock
+    private let status: SyncStatus
+    private let lock: SyncLock
+    private let adapter: any PlanAdapting
+    private let engine: StrideEngine
+    private let log = Logger(subsystem: "org.stride.app", category: "sync")
+
+    init(
+        client: any GarminClient, holder: StoreHolder, preferences: SyncPreferences, demo: DemoPreferences,
+        clock: StrideClock, status: SyncStatus, lock: SyncLock, adapter: any PlanAdapting = NoPlanAdaptation(),
+        engine: StrideEngine = .shared
+    ) {
+        self.client = client
+        self.holder = holder
+        self.preferences = preferences
+        self.demo = demo
+        self.clock = clock
+        self.status = status
+        self.lock = lock
+        self.adapter = adapter
+        self.engine = engine
+    }
+
+    /// Runs one sync, or returns ``SyncOutcome/alreadyRunning`` at once when another holds the lock.
+    func sync() async -> SyncOutcome {
+        guard lock.tryAcquire() else { return .alreadyRunning }
+        defer { lock.release() }
+        let store = holder.current
+        do {
+            return try await run(store)
+        } catch is CancellationError {
+            await settle()
+            return .cancelled
+        } catch let error as GarminError {
+            log.warning("sync stopped: \(error.description, privacy: .public)")
+            recomputeWhatWasImported(store)
+            return await fail(SyncFailure(error))
+        } catch {
+            // Database, zip or engine failures: report them instead of spinning forever.
+            log.warning("sync failed unexpectedly: \(String(describing: type(of: error)), privacy: .public)")
+            recomputeWhatWasImported(store)
+            return await fail(.unexpected)
+        }
+    }
+
+    // MARK: - The run
+
+    private func run(_ store: StrideStore) async throws -> SyncOutcome {
+        if store.mode == .demo || demo.isOn { return .success(newActivities: 0) }
+        guard let today = GarminDay(clock.today) else { throw SyncFailure.unexpected }
+        let target = today.adding(days: 1 - preferences.windowDays)
+        var state = try startState(store, target: target)
+        try store.saveSyncState(state)
+        let recomputer = MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
+        var changes = ChangeTracker()
+
+        // 1. Incremental: the recent week (cheap; catches edits and late uploads).
+        await status.update(.running(.checking, done: 0, total: 1))
+        let recentStart = max(target, today.adding(days: 1 - Self.incrementalDays))
+        try await fetchWindow(store, from: recentStart, to: today, changes: &changes)
+        try recomputeCheckpoint(recomputer, &changes)
+
+        // 2. Backfill, resumable.
+        if !state.backfillComplete {
+            try await backfill(store, state: &state, target: target, recentStart: recentStart, recomputer, &changes)
+        }
+
+        // 3. FIT files for runs without streams (newest first).
+        try await downloadFitFiles(store, changes: &changes)
+
+        // Final pass: FIT streams refine the summary-level metrics computed above.
+        await status.update(.running(.computing, done: 0, total: 1))
+        let (ids, from) = changes.drain()
+        // Without a checkpoint recompute, a nil date keeps the full rebuild; otherwise only what FIT changed.
+        try recomputer.recompute(changed: ids, from: from ?? (changes.checkpoints > 0 ? today.description : nil))
+        refreshPlanProgress(store)
+        adaptPlan(store)
+
+        let now = Int64(clock.now.timeIntervalSince1970)
+        state.lastSuccessEpochSec = now
+        try store.saveSyncState(state)
+        preferences.lastSyncEpochSec = now
+        preferences.garminKeyRejected = false
+        preferences.lastFailure = nil
+        await status.update(.succeeded(atEpochSec: now, newActivities: changes.newIds.count))
+        return .success(newActivities: changes.newIds.count)
+    }
+
+    /// Newest-first windows back to `target`, saving the cursor after each one.
+    private func backfill(
+        _ store: StrideStore, state: inout SyncStateRecord, target: GarminDay, recentStart: GarminDay,
+        _ recomputer: MetricsRecomputer, _ changes: inout ChangeTracker
+    ) async throws {
+        let cursor = state.backfillCursorDate.flatMap(GarminDay.init) ?? recentStart
+        let windows = GarminDateWindow.split(from: target, to: cursor.adding(days: -1), maxDays: Self.windowDays)
+        for (index, window) in windows.enumerated() {
+            try Task.checkCancellation()
+            await status.update(.running(.importing, done: index, total: windows.count))
+            try await fetchWindow(store, from: window.start, to: window.end, changes: &changes)
+            state.backfillCursorDate = window.start.description
+            state.backfillComplete = window.start <= target
+            try store.saveSyncState(state)
+            // At most one recompute per window, so the charts fill in as older runs arrive.
+            try recomputeCheckpoint(recomputer, &changes)
+        }
+        state.backfillCursorDate = target.description
+        state.backfillComplete = true
+        try store.saveSyncState(state)
+    }
+
+    /// The stored backfill state, or a fresh one; a widened window resumes the backfill further back.
+    private func startState(_ store: StrideStore, target: GarminDay) throws -> SyncStateRecord {
+        guard var state = try store.syncState() else {
+            return SyncStateRecord(
+                id: StrideStore.syncStateId, backfillTargetDate: target.description, backfillCursorDate: nil,
+                backfillComplete: false, lastSuccessEpochSec: nil)
+        }
+        if let stored = state.backfillTargetDate.flatMap(GarminDay.init), stored > target {
+            state.backfillTargetDate = target.description
+            state.backfillComplete = false
+        }
+        return state
+    }
+
+    private func fetchWindow(
+        _ store: StrideStore, from start: GarminDay, to end: GarminDay, changes: inout ChangeTracker
+    ) async throws {
+        let activities = try await client.activities(from: start, to: end)
+        let wellness = try await client.wellness(from: start, to: end)
+        let added = try store.upsertWindow(activities, wellness: wellness, fallbackZone: clock.zone)
+        changes.note(
+            dates: activities.map {
+                StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: clock.zone)
+            }, newIds: added)
+    }
+
+    private func downloadFitFiles(_ store: StrideStore, changes: inout ChangeTracker) async throws {
+        let missing = try store.idsMissingStreams(sports: Self.runSports)
+        for (index, id) in missing.enumerated() {
+            try Task.checkCancellation()
+            await status.update(.running(.details, done: index, total: missing.count))
+            let data: Data
+            do throws(GarminError) {
+                data = try await client.fitFile(activityID: id)
+            } catch {
+                // The key, throttling or a missing key stop the sync; anything else skips this run's details.
+                if error.stopsFitDownloads { throw error }
+                continue
+            }
+            // Only runs are fetched, so a FIT file without a session message still gets run cadence.
+            switch FitParser.parse(data, activityId: id, fallbackIsRun: true, engine: engine) {
+            case .success(let fit):
+                try store.saveFit(fit, activityId: id)
+                let row = try store.read { db in try ActivityRecord.fetchOne(db, key: id) }
+                changes.note(dates: row.map { [$0.localDate] } ?? [], newIds: [id])
+            case .failure:
+                // An unreadable FIT is skipped: summary-level metrics still work.
+                log.warning("skipped an unreadable FIT file")
+            }
+        }
+    }
+
+    /// Mid-sync recompute of what changed since the last checkpoint; skipped when nothing did.
+    private func recomputeCheckpoint(_ recomputer: MetricsRecomputer, _ changes: inout ChangeTracker) throws {
+        guard changes.dirty else { return }
+        let (ids, from) = changes.drain()
+        try recomputer.recompute(changed: ids, from: from)
+        changes.checkpoints += 1
+    }
+
+    // MARK: - Best effort steps and failures
+
+    /// A sync that stops partway has already saved some runs: compute their metrics anyway.
+    private func recomputeWhatWasImported(_ store: StrideStore) {
+        guard store.mode == .real else { return }
+        do {
+            try MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
+                .recompute(changed: nil, from: nil)
+        } catch {
+            log.warning("recompute after a failed sync also failed")
+        }
+    }
+
+    /// Plan progress is best effort: a matcher failure never fails a sync that imported data.
+    private func refreshPlanProgress(_ store: StrideStore) {
+        do {
+            try PlanProgressRefresher(store: store, preferences: preferences, clock: clock, engine: engine).refresh()
+        } catch {
+            log.warning("plan progress refresh failed")
+        }
+    }
+
+    /// The adaptation loop is best effort too: on failure the plan stays as it was.
+    private func adaptPlan(_ store: StrideStore) {
+        do {
+            try adapter.afterSync(store: store)
+        } catch {
+            log.warning("plan adaptation failed; the plan is unchanged")
+        }
+    }
+
+    private func fail(_ reason: SyncFailure) async -> SyncOutcome {
+        if reason == .keyInvalid {
+            preferences.garminKeyRejected = true
+        }
+        preferences.lastFailure = reason
+        await status.update(.failed(reason))
+        return reason.needsUser ? .stop(reason) : .retry(reason)
+    }
+
+    /// Cancelled (the background task expired): never leave the spinner on.
+    private func settle() async {
+        if await status.progress.isRunning {
+            await status.update(.idle)
+        }
+    }
+}
+
+/// What changed since the last recompute, plus the new ids of the whole run.
+struct ChangeTracker {
+    private(set) var newIds = Set<Int64>()
+    private var pendingIds = Set<Int64>()
+    private var pendingFrom: String?
+    var checkpoints = 0
+
+    var dirty: Bool { pendingFrom != nil }
+
+    /// Notes activities on `dates` (YYYY-MM-DD) and which of them were new.
+    mutating func note(dates: [String], newIds added: Set<Int64>) {
+        newIds.formUnion(added)
+        pendingIds.formUnion(added)
+        for date in dates where pendingFrom.map({ date < $0 }) ?? true {
+            pendingFrom = date
+        }
+    }
+
+    /// Returns and clears the pending ids and the earliest changed date.
+    mutating func drain() -> (Set<Int64>, String?) {
+        defer {
+            pendingIds.removeAll()
+            pendingFrom = nil
+        }
+        return (pendingIds, pendingFrom)
+    }
+}
+
+extension GarminError {
+    /// Errors that stop the FIT downloads (Android `isFatal`): the key or throttling. Others skip one file.
+    var stopsFitDownloads: Bool {
+        switch self {
+        case .keyMissing, .keyInvalid, .rateLimited:
+            true
+        case .network, .server, .http, .parse:
+            false
+        }
+    }
+}
