@@ -2,10 +2,15 @@ import { readdir, stat, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { Activity } from '@stride/schemas';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demoActivity } from '../src/fixtures';
 import { LocalStore } from '../src/store/index';
 import { SyncLockError } from '../src/store/lock';
+
+// Deterministic, but each test syncs a real on-disk store: well under a second
+// alone, yet past Vitest's 5 s default on a loaded machine. Slow is not flaky
+// (docs/testing/flaky-tests.md), so the file gets an explicit budget.
+vi.setConfig({ testTimeout: 30_000 });
 
 const dirs: string[] = [];
 function tmpStore(): LocalStore {

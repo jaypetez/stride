@@ -8,6 +8,11 @@ import { LocalStore } from '../src/store/index';
 import { syncStrava } from '../src/sync';
 import { trackStreamsResponse } from './fixtures/strava-streams';
 
+// Deterministic, but each test syncs a real on-disk store: well under a second
+// alone, yet past Vitest's 5 s default on a loaded machine. Slow is not flaky
+// (docs/testing/flaky-tests.md), so the file gets an explicit budget.
+vi.setConfig({ testTimeout: 30_000 });
+
 /**
  * MAP-030: sync fetches the `latlng` stream with the others, stores the core
  * simplification of it on the cached activity, and lets it expire with it.
