@@ -52,8 +52,6 @@ struct SplitsCard: View {
                 heading("HR")
                 heading("Elev")
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
             ForEach(splits.rows) { row in
                 GridRow {
                     cell(row.number)
@@ -62,10 +60,12 @@ struct SplitsCard: View {
                     cell(row.heartRate)
                     cell(row.elevation)
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken(row))
             }
         }
+        // One element read lap by lap: modifiers on a GridRow reach its cells, not the row, so per-row elements
+        // left every cell as its own tiny node.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(splits.rows.map(spoken).joined(separator: ". "))
     }
 
     private func heading(_ text: String) -> some View {
