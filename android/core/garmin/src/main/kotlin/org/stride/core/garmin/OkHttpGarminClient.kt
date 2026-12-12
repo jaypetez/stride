@@ -28,15 +28,21 @@ import okhttp3.Response
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
 import org.stride.core.common.StrideResult
-import org.stride.core.garmin.dto.ActivityDetailDto
-import org.stride.core.garmin.dto.ActivityDto
-import org.stride.core.garmin.dto.DailiesEnvelope
-import org.stride.core.garmin.dto.HrvEnvelope
-import org.stride.core.garmin.dto.SleepDto
-import org.stride.core.garmin.dto.StressDayDto
-import org.stride.core.garmin.dto.WeightEnvelope
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
+import org.stride.core.shared.garmin.ActivityDetailDto
+import org.stride.core.shared.garmin.ActivityDto
+import org.stride.core.shared.garmin.DailiesEnvelope
+import org.stride.core.shared.garmin.DailySummaryDto
+import org.stride.core.shared.garmin.GarminDecoder
+import org.stride.core.shared.garmin.HrvEnvelope
+import org.stride.core.shared.garmin.HrvSummaryDto
+import org.stride.core.shared.garmin.SleepDto
+import org.stride.core.shared.garmin.StressDayDto
+import org.stride.core.shared.garmin.WeightDayDto
+import org.stride.core.shared.garmin.WeightEnvelope
+import org.stride.core.shared.garmin.mergeWellness
+import org.stride.core.shared.garmin.toActivityOrNull
 
 /**
  * [GarminClient] on OkHttp. Never logs, and never puts the key or token into an
@@ -52,12 +58,8 @@ class OkHttpGarminClient(
     /** Injectable so tests don't actually wait. */
     private val sleep: suspend (Long) -> Unit = { delay(it) }
 ) : GarminClient {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        coerceInputValues = true
-        explicitNulls = false
-    }
+    /** The shared decoder settings (core:shared), the same on iOS (IOS-030). */
+    private val json: Json = GarminDecoder.json
     private val tokenMutex = Mutex()
 
     override suspend fun exchangeToken(apiKey: String?): GarminResult<AccessToken> {
@@ -116,16 +118,8 @@ class OkHttpGarminClient(
             is StrideResult.Err -> return r
             is StrideResult.Ok -> r.value ?: return StrideResult.Err(GarminError.Http(204))
         }
-        // The detail endpoint nests summary fields differently; reuse the list shape for the numbers.
-        val dto = ActivityDto(
-            activityId = detail.activityId,
-            activityName = detail.activityName,
-            activityType = detail.activityTypeDTO,
-            eventType = detail.eventTypeDTO,
-            startTimeGMT = detail.summaryDTO?.startTimeGMT,
-            startTimeLocal = detail.summaryDTO?.startTimeLocal
-        )
-        return dto.toActivityOrNull(timeZone = detail.timeZoneUnitDTO?.timeZone)?.let { StrideResult.Ok(it) }
+        // The detail endpoint nests summary fields differently; the shared mapper reuses the list shape for the numbers.
+        return detail.toActivityOrNull()?.let { StrideResult.Ok(it) }
             ?: StrideResult.Err(GarminError.Parse("activity has no usable start time"))
     }
 
@@ -140,11 +134,11 @@ class OkHttpGarminClient(
 
     @Suppress("ReturnCount") // each endpoint short-circuits on its typed error
     override suspend fun wellness(start: LocalDate, end: LocalDate): GarminResult<List<DailyWellness>> {
-        val dailies = mutableListOf<org.stride.core.garmin.dto.DailySummaryDto>()
+        val dailies = mutableListOf<DailySummaryDto>()
         val sleeps = mutableListOf<SleepDto>()
-        val hrv = mutableListOf<org.stride.core.garmin.dto.HrvSummaryDto>()
+        val hrv = mutableListOf<HrvSummaryDto>()
         val stress = mutableListOf<StressDayDto>()
-        val weights = mutableListOf<org.stride.core.garmin.dto.WeightDayDto>()
+        val weights = mutableListOf<WeightDayDto>()
         for (w in dateWindows(start, end, config.maxWindowDays)) {
             val s = w.start.toString()
             val e = w.end.toString()

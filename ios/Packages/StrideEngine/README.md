@@ -71,6 +71,7 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `checkReplyNumbers(_:factsJson:)` → `CheckedReply` | `checkReplyNumbers` | every `checkReplyNumbers` case of `coach-facts.json` |
 | `trimRoute(_:metres:)` → `[RoutePoint]` | `Polyline.trimRoute` | every `trimRoute` case of `route-trim.json` |
 | `routeTrimSettingLabel`, `routeTrimOptions` → `[RouteTrimOption]`, `routeTrimSetting(_:)` | `Polyline.ROUTE_TRIM_SETTING_LABEL`, `ROUTE_TRIM_OPTIONS`, `routeTrimSetting` | the `routeTrimOptions` case of `route-trim.json`; unknown values read as Off |
+| `garminActivityPage(_:)` → `GarminActivityPage`, `garminActivityDetail(_:)` → `RecordedActivity?`, `garminWellness(_: GarminWellnessBodies)` → `GarminWellness` | `GarminDecoder.activityPage` / `activityDetail` / `wellness` (core:shared, also used by Android's core:garmin) | Android's Garmin fixtures (`android/core/garmin/src/test/resources/fixtures`): pages, malformed items, detail zone, merged wellness (IOS-030) |
 
 Not in the facade yet (add them with the screens that need them, as above): the coach's
 activity facts (`buildActivityFacts`, it needs the activity metrics pipeline), loads

@@ -1,22 +1,22 @@
-package org.stride.core.garmin
+package org.stride.core.shared.garmin
 
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.math.roundToLong
-import org.stride.core.garmin.dto.ActivityDto
-import org.stride.core.garmin.dto.DailySummaryDto
-import org.stride.core.garmin.dto.HrvSummaryDto
-import org.stride.core.garmin.dto.SleepDto
-import org.stride.core.garmin.dto.StressDayDto
-import org.stride.core.garmin.dto.WeightDayDto
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.toInstant
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 
+// Garmin Personal API wire shapes to the shared core:model types, once for Android (core:garmin) and iOS (the
+// StrideEngine facade, IOS-030): both apps see the same activities and wellness days from the same bodies.
+
 private const val QUARTER_HOUR_SEC = 900.0
 private const val MAX_OFFSET_SEC = 18 * 3600L
+private const val GRAMS_PER_KG = 1000.0
 
 /**
  * Parses Garmin's local/GMT timestamps: `2026-11-04 07:05:00` (list endpoint) or
@@ -27,16 +27,19 @@ fun parseGarminDateTime(text: String?): LocalDateTime? {
     return runCatching { LocalDateTime.parse(trimmed.replace(' ', 'T')) }.getOrNull()
 }
 
+/** Seconds since the epoch of a Garmin timestamp read as UTC. */
+private fun LocalDateTime.utcEpochSec(): Long = toInstant(TimeZone.UTC).epochSeconds
+
 /**
  * The fixed UTC offset (e.g. `+09:00`, `Z`) where the activity was recorded, from Garmin's
  * `startTimeLocal` and the UTC start (AUD-029). Rounded to the quarter hour; null when unknown.
  */
 internal fun recordedOffsetId(startTimeLocal: String?, startEpochSec: Long): String? {
     val local = parseGarminDateTime(startTimeLocal) ?: return null
-    val diff = local.toEpochSecond(ZoneOffset.UTC) - startEpochSec
+    val diff = local.utcEpochSec() - startEpochSec
     val rounded = (diff / QUARTER_HOUR_SEC).roundToLong() * QUARTER_HOUR_SEC.toLong()
     if (abs(rounded) > MAX_OFFSET_SEC) return null
-    return ZoneOffset.ofTotalSeconds(rounded.toInt()).id
+    return UtcOffset(seconds = rounded.toInt()).toString()
 }
 
 /** Garmin `typeKey` → Stride sport. */
@@ -66,7 +69,7 @@ fun isRaceEventType(typeKey: String?): Boolean = typeKey?.trim()?.equals(RACE_EV
  */
 fun ActivityDto.toActivityOrNull(timeZone: String? = null): Activity? {
     val start = beginTimestamp?.takeIf { it > 0 }?.let { it / 1000 }
-        ?: parseGarminDateTime(startTimeGMT)?.toEpochSecond(ZoneOffset.UTC)?.takeIf { it > 0 }
+        ?: parseGarminDateTime(startTimeGMT)?.utcEpochSec()?.takeIf { it > 0 }
         ?: return null
     return Activity(
         id = activityId,
@@ -89,6 +92,19 @@ fun ActivityDto.toActivityOrNull(timeZone: String? = null): Activity? {
     )
 }
 
+/**
+ * Maps the detail endpoint's body to an [Activity] enriched with its IANA time zone, or null when it has no usable
+ * start time. The detail endpoint nests the summary fields differently; the list shape is reused for the numbers.
+ */
+fun ActivityDetailDto.toActivityOrNull(): Activity? = ActivityDto(
+    activityId = activityId,
+    activityName = activityName,
+    activityType = activityTypeDTO,
+    eventType = eventTypeDTO,
+    startTimeGMT = summaryDTO?.startTimeGMT,
+    startTimeLocal = summaryDTO?.startTimeLocal
+).toActivityOrNull(timeZone = timeZoneUnitDTO?.timeZone)
+
 /** Merges the separate Health endpoints into one [DailyWellness] per calendar date. */
 fun mergeWellness(
     dailies: List<DailySummaryDto>,
@@ -97,7 +113,7 @@ fun mergeWellness(
     stress: List<StressDayDto>,
     weights: List<WeightDayDto>
 ): List<DailyWellness> {
-    val byDate = sortedMapOf<String, DailyWellness>()
+    val byDate = mutableMapOf<String, DailyWellness>()
     fun update(date: String, f: (DailyWellness) -> DailyWellness) {
         byDate[date] = f(byDate[date] ?: DailyWellness(date = date))
     }
@@ -130,7 +146,8 @@ fun mergeWellness(
     }
     weights.forEach { w ->
         val grams = w.latestWeight?.weightGrams
-        if (grams != null) update(w.summaryDate) { it.copy(weightKg = grams / 1000.0) }
+        if (grams != null) update(w.summaryDate) { it.copy(weightKg = grams / GRAMS_PER_KG) }
     }
-    return byDate.values.toList()
+    // Calendar dates are YYYY-MM-DD, so string order is date order (the JVM used a sortedMapOf).
+    return byDate.entries.sortedBy { it.key }.map { it.value }
 }

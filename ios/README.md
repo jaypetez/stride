@@ -200,6 +200,7 @@ the PR diff before merging.
 project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp and the root view (a placeholder for now)
+  Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
   Secrets/             SecretStore: the Keychain store and an in-memory double
   Store/               the GRDB database: schema, records, engine-to-row mappers, files, demo/real holder
   Demo/                demo mode (the shared demo season) and the clock with its launch arguments
@@ -212,6 +213,7 @@ Packages/StrideEngine/ the engine facade package (IOS-014): see its README
 StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
+  Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest)
 .swiftlint.yml         SwiftLint rules

@@ -9,6 +9,8 @@ plugins {
 dependencies {
     api(project(":core:common"))
     api(project(":core:model"))
+    // The Garmin wire shapes and their mapping to core:model, shared with iOS (IOS-030, ADR 0012).
+    api(project(":core:shared"))
     api(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.garmin.fit)
