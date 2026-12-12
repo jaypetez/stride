@@ -67,9 +67,14 @@ class PlanViewParityTest {
             for (units in UnitSystem.entries) {
                 for (today in listOf("2026-11-01", "2026-11-25", "2027-01-20")) {
                     val p = progress(plan)
-                    val android = planVisuals(plan, today, units, p.entries.map { e ->
-                        org.stride.core.science.plan.StripProgressEntry(e.date, e.status.name.lowercase(), e.actualDistanceM)
-                    })
+                    val android = planVisuals(
+                        plan,
+                        today,
+                        units,
+                        p.entries.map { e ->
+                            org.stride.core.science.plan.StripProgressEntry(e.date, e.status.name.lowercase(), e.actualDistanceM)
+                        }
+                    )
                     val shared = PlanViews.build(plan, today, units == UnitSystem.IMPERIAL, p)
                     compare(plan, android, shared, units, "${plan.goal.distance} $units $today")
                 }

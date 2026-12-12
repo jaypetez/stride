@@ -296,7 +296,6 @@ object PlanBuilder {
         AppSport.HIKE -> SportType.HIKE
         else -> SportType.OTHER
     }
-
 }
 
 /**
