@@ -151,7 +151,7 @@ struct IntensityAudioGraph: AXChartDescriptorRepresentable {
 }
 
 /// Your heart-rate and pace zones (Android `ZoneTablesCard`).
-struct ZonesCard: View {
+struct FitnessZonesCard: View {
     let card: ZonesCardModel
 
     var body: some View {

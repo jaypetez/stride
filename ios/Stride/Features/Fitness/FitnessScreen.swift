@@ -102,7 +102,7 @@ struct FitnessCards: View {
                     TrainingCalendarCard(card: calendar)
                 }
                 if let zones = screen.zones {
-                    ZonesCard(card: zones)
+                    FitnessZonesCard(card: zones)
                 }
             }
             .padding(.horizontal, Spacing.step5)
