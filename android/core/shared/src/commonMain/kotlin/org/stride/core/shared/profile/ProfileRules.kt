@@ -185,8 +185,10 @@ object ProfileRules {
         val year = text.trim().toIntOrNull()
         return when {
             text.isBlank() -> ProfileError(ProfileField.BIRTH_YEAR, ProfileProblem.BIRTH_YEAR_EMPTY)
+
             year == null || year !in years ->
                 ProfileError(ProfileField.BIRTH_YEAR, ProfileProblem.BIRTH_YEAR_RANGE, years.first, years.last)
+
             else -> null
         }
     }
