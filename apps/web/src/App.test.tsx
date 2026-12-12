@@ -361,6 +361,20 @@ describe('App', () => {
   });
 });
 
+describe('activity list thumbnails (MAP-031)', () => {
+  it('draws an SVG route thumbnail for runs with a line, none for runs without', async () => {
+    mockApi.activities.mockResolvedValue([
+      { ...fixtures.activity, routePolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' },
+      { ...fixtures.activity, id: 'treadmill', name: 'Treadmill', routePolyline: null },
+    ]);
+    renderApp();
+    const card = (await screen.findByText('Treadmill')).closest('section') as HTMLElement;
+    const rows = within(card).getAllByRole('row').slice(1);
+    expect(within(rows[0]).getByTestId('route-thumb')).toBeInTheDocument();
+    expect(within(rows[1]).queryByTestId('route-thumb')).not.toBeInTheDocument();
+  });
+});
+
 describe('mode toggle', () => {
   it('exposes the selected mode with aria-pressed', () => {
     renderApp();

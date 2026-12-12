@@ -204,6 +204,11 @@ const ROUTE_TESTS: Record<
         const dates = body.map((a) => a.startDate);
         expect([...dates].sort().reverse()).toEqual(dates);
         for (const a of body) expect(a).not.toHaveProperty('streams');
+        // MAP-031: every demo outdoor run has its thumbnail line; no route track in the list.
+        for (const a of body) {
+          expect(typeof a.routePolyline).toBe('string');
+          expect(a).not.toHaveProperty('route');
+        }
       },
       'live: strips stored streams; bad limits fall back to 50': async () => {
         const { app } = await seededApp();

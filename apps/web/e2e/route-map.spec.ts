@@ -106,3 +106,78 @@ test('MAP-003: hiding the start and finish redraws a shorter route', async ({ pa
   await figure.getByLabel('Hide start and finish').selectOption({ label: 'Off' });
   await expect(figure.locator('.route-line')).toHaveAttribute('d', before ?? '');
 });
+
+test.describe('MAP-031: full-screen route map', () => {
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`${scheme}: expand shows markers, pace colours and a legend; Escape and Close return focus`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await interceptStyles(page);
+      await page.goto('/');
+      const figure = card(page).locator('figure.route-map');
+      await expect(figure).toHaveAttribute('data-map', 'tiles', { timeout: 15_000 });
+
+      const expand = figure.getByRole('button', { name: 'Full screen' });
+      await expand.click();
+      const dialog = page.getByRole('dialog', { name: 'Route' });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+      await expect(dialog).toHaveAttribute('data-map', 'tiles', { timeout: 15_000 });
+      await expect(dialog).toHaveAttribute('data-mode', 'pace');
+      await expect(dialog.locator('.route-split').first()).toBeAttached();
+      await expect(dialog.getByRole('list', { name: 'Pace colours' })).toContainText('Easy');
+      await expect(dialog.locator('.maplibregl-ctrl-attrib')).toContainText(
+        'OpenStreetMap contributors',
+      );
+
+      const results = await new AxeBuilder({ page })
+        .include('[data-testid="route-full"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const serious = results.violations.filter((v) =>
+        ['serious', 'critical'].includes(v.impact ?? ''),
+      );
+      expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+
+      // Plain line hides the legend.
+      await dialog.getByRole('radio', { name: 'Plain line' }).check();
+      await expect(dialog).toHaveAttribute('data-mode', 'plain');
+      await expect(dialog.getByRole('list', { name: 'Pace colours' })).toHaveCount(0);
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(expand).toBeFocused();
+
+      await expand.click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(expand).toBeFocused();
+    });
+  }
+
+  test('without tiles the full-screen route is an SVG with markers and pace colours', async ({
+    page,
+  }) => {
+    await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+    await page.goto('/');
+    await card(page).getByRole('button', { name: 'Full screen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Route' });
+    await expect(dialog.getByTestId('route-svg')).toBeVisible();
+    await expect(dialog.getByTestId('route-split-svg').first()).toBeVisible();
+    await expect(dialog.locator('.route-line-band').first()).toBeAttached();
+    await expect(dialog.getByText('Offline: route shown without map tiles.')).toBeVisible();
+    await expect(dialog.getByTestId('route-map-gl')).toHaveCount(0);
+  });
+});
+
+test('MAP-031: the activity list shows offline SVG route thumbnails', async ({ page }) => {
+  // No tile host is reachable: thumbnails never need one.
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+  await page.goto('/');
+  const list = page
+    .locator('section.card')
+    .filter({ has: page.getByRole('heading', { level: 2, name: 'Recent activities' }) });
+  await expect(list.getByTestId('route-thumb').first()).toBeVisible();
+  await expect(list.locator('canvas, .maplibregl-map')).toHaveCount(0);
+});

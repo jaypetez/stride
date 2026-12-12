@@ -16,6 +16,7 @@
  */
 import type { DanielsPaces } from './daniels';
 import { gpsDistanceM, type LatLng, trimRoute } from './polyline';
+import { formatPace } from './util';
 
 /** A route with the cumulative distance (m) and elapsed time (s) of each point. */
 export interface RouteTrack {
@@ -385,4 +386,65 @@ export function trimmedRouteSplitMarkers(
   const from = kept.distanceM[0];
   const to = kept.distanceM[kept.distanceM.length - 1];
   return markers.filter((m) => m.distanceM >= from && m.distanceM <= to);
+}
+
+// ---------------------------------------------------------------------------
+// Map overlay (MAP-031): legend wording and the trimmed markers and colours together
+// ---------------------------------------------------------------------------
+
+/** What each pace band is called in a map legend, the same words as the pace ladder. */
+export const ROUTE_PACE_BAND_LABEL: Readonly<Record<RoutePaceBand, string>> = {
+  slow: 'Slower than easy',
+  E: 'Easy',
+  M: 'Marathon',
+  T: 'Threshold',
+  I: 'Interval',
+  R: 'Repetition',
+};
+
+/** One row of a pace-colour legend. */
+export interface RoutePaceLegendEntry {
+  band: RoutePaceBand;
+  label: string;
+  /** The band's pace range, e.g. `"5:31–4:58/km"`, `"slower than 6:40/km"`, `"faster than 4:02/km"`. */
+  range: string;
+}
+
+/**
+ * The legend of the pace-coloured line, slow to fast: each band's name and
+ * pace range under {@link routePaceBandLimits}, formatted by `formatPace`.
+ */
+export function routePaceLegend(paces: DanielsPaces): RoutePaceLegendEntry[] {
+  return routePaceBandLimits(paces).map(({ band, slowSecPerKm, fastSecPerKm }) => {
+    let range: string;
+    if (slowSecPerKm === null) range = `slower than ${formatPace(fastSecPerKm ?? undefined)}`;
+    else if (fastSecPerKm === null) range = `faster than ${formatPace(slowSecPerKm)}`;
+    else range = `${formatPace(slowSecPerKm).replace('/km', '')}–${formatPace(fastSecPerKm)}`;
+    return { band, label: ROUTE_PACE_BAND_LABEL[band], range };
+  });
+}
+
+/** What a full-screen map draws over the line: split markers and pace-coloured segments. */
+export interface RouteOverlay {
+  markers: RouteSplitMarker[];
+  segments: RoutePaceSegment[];
+}
+
+/**
+ * The split markers and pace-coloured segments of a full-screen map with the
+ * privacy trim (MAP-003) applied, composed exactly as Android's route map
+ * (MAP-012) does: {@link trimmedRouteSplitMarkers} (whole-run markers on the
+ * kept part) and {@link routePaceSegments} of {@link trimRouteTrack} (the
+ * timed track the trim keeps, so the segments join into the trimmed line).
+ * `paces: null` (no VDOT yet) gives no segments; nothing left gives neither.
+ */
+export function routeOverlay(
+  track: RouteTrack,
+  options: { unit: RouteSplitUnit; paces: DanielsPaces | null; trimM?: number },
+): RouteOverlay {
+  const trimM = options.trimM ?? 0;
+  const markers = trimmedRouteSplitMarkers(track, options.unit, trimM);
+  const kept = options.paces ? trimRouteTrack(track, trimM) : null;
+  const segments = kept && options.paces ? routePaceSegments(kept, options.paces) : [];
+  return { markers, segments };
 }

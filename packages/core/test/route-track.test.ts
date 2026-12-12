@@ -7,14 +7,17 @@ import {
   cleanRouteTrack,
   ROUTE_PACE_BANDS,
   type RouteTrack,
+  routeOverlay,
   routePaceBand,
   routePaceBandLimits,
+  routePaceLegend,
   routePaceSegments,
   routeSplitMarkers,
   routeTrackOf,
   trimmedRouteSplitMarkers,
   trimRouteTrack,
 } from '../src/science/route-track';
+import { formatPace } from '../src/science/util';
 
 const DEG = Math.PI / 180;
 
@@ -407,5 +410,66 @@ describe('trimRouteTrack / trimmedRouteSplitMarkers (MAP-012)', () => {
     }
     // Nothing within 1 km of the finish, and km 2 onwards survives.
     expect(kept[0].n).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('routePaceLegend (MAP-031)', () => {
+  it('names every band slow to fast with its pace range from the band limits', () => {
+    const paces = danielsPaces(50);
+    const legend = routePaceLegend(paces);
+    const limits = routePaceBandLimits(paces);
+    expect(legend.map((e) => e.band)).toEqual([...ROUTE_PACE_BANDS]);
+    expect(legend.map((e) => e.label)).toEqual([
+      'Slower than easy',
+      'Easy',
+      'Marathon',
+      'Threshold',
+      'Interval',
+      'Repetition',
+    ]);
+    expect(legend[0].range).toBe(`slower than ${formatPace(limits[0].fastSecPerKm ?? 0)}`);
+    expect(legend[5].range).toBe(`faster than ${formatPace(limits[5].slowSecPerKm ?? 0)}`);
+    expect(legend[2].range).toMatch(/^\d+:\d\d–\d+:\d\d\/km$/);
+  });
+});
+
+describe('routeOverlay (MAP-031)', () => {
+  const pts = curve(180, 37.3); // ~6.68 km
+  // Easy for 3 km, then faster: two bands.
+  const t = track(pts, (d) => (d < 3000 ? 330 : 250));
+  const paces = danielsPaces(50);
+
+  it("is the whole track's markers and segments with the trim off", () => {
+    const o = routeOverlay(t, { unit: 'km', paces });
+    expect(o.markers).toEqual(routeSplitMarkers(t, 'km'));
+    expect(o.segments).toEqual(routePaceSegments(t, paces));
+    expect(routeOverlay(t, { unit: 'km', paces, trimM: 0 })).toEqual(o);
+  });
+
+  it('gives no segments without paces (no VDOT yet)', () => {
+    const o = routeOverlay(t, { unit: 'mi', paces: null });
+    expect(o.segments).toEqual([]);
+    expect(o.markers.map((m) => m.unit)).toEqual(['mi', 'mi', 'mi', 'mi']);
+  });
+
+  it('composes the MAP-012 trim functions, so its segments join into the trimmed line', () => {
+    const trimM = 1200;
+    const o = routeOverlay(t, { unit: 'km', paces, trimM });
+    expect(o.markers).toEqual(trimmedRouteSplitMarkers(t, 'km', trimM));
+    const kept = trimRouteTrack(t, trimM);
+    expect(o.segments).toEqual(routePaceSegments(kept as RouteTrack, paces));
+    const joined: LatLng[] = [];
+    for (const [i, s] of o.segments.entries()) {
+      joined.push(...(i === 0 ? s.points : s.points.slice(1)));
+    }
+    expect(joined).toEqual(trimRoute(pts, trimM));
+  });
+
+  it('shows nothing when the track is no longer than twice the trim', () => {
+    const short = track(curve(20, 40), () => 300); // ~760 m
+    expect(routeOverlay(short, { unit: 'km', paces, trimM: 500 })).toEqual({
+      markers: [],
+      segments: [],
+    });
   });
 });
