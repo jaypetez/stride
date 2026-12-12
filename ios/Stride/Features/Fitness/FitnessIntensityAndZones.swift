@@ -3,14 +3,16 @@ import Charts
 import StrideEngine
 import SwiftUI
 
+/// The three shares, in stacking order, with their colours (not tied to a view, so the audio graph can read them).
+enum IntensitySegments {
+    static let all: [(name: String, color: ColorToken)] = [
+        ("Easy", ChartColors.zone2), ("Moderate", ChartColors.zone3), ("Hard", ChartColors.zone5),
+    ]
+}
+
 /// Weekly easy, moderate and hard running time against the 80/20 target (Android `ZonesCard`).
 struct IntensityCard: View {
     let card: IntensityCardModel
-
-    /// The three shares, in stacking order, with their colours.
-    static let segments: [(name: String, color: ColorToken)] = [
-        ("Easy", ChartColors.zone2), ("Moderate", ChartColors.zone3), ("Hard", ChartColors.zone5),
-    ]
 
     private var summary: String {
         let weeks = card.weeks.count == 1 ? "1 week" : "\(card.weeks.count) weeks"
@@ -53,7 +55,7 @@ struct IntensityChart: View {
     @ChartContentBuilder private var marks: some ChartContent {
         ForEach(card.weeks, id: \.weekStart) { week in
             let shares = [week.easyPct, week.moderatePct, week.hardPct]
-            ForEach(Array(IntensityCard.segments.enumerated()), id: \.offset) { segment, style in
+            ForEach(Array(IntensitySegments.all.enumerated()), id: \.offset) { segment, style in
                 BarMark(x: .value("Week", week.weekStart), y: .value("Share", shares[segment]))
                     .foregroundStyle(style.color.color)
             }
@@ -100,7 +102,7 @@ struct IntensityLegend: View {
     }
 
     @ViewBuilder private var items: some View {
-        ForEach(Array(IntensityCard.segments.enumerated()), id: \.offset) { segment, style in
+        ForEach(Array(IntensitySegments.all.enumerated()), id: \.offset) { segment, style in
             HStack(spacing: Spacing.step2) {
                 RoundedRectangle(cornerRadius: Radius.small)
                     .fill(style.color.color)
@@ -135,7 +137,7 @@ struct IntensityAudioGraph: AXChartDescriptorRepresentable {
             card.weeks.map { (value: $0.moderatePct, text: $0.moderateText) },
             card.weeks.map { (value: $0.hardPct, text: $0.hardText) },
         ]
-        let series = zip(IntensityCard.segments, shares).map { style, values in
+        let series = zip(IntensitySegments.all, shares).map { style, values in
             AXDataSeriesDescriptor(
                 name: style.name, isContinuous: false,
                 dataPoints: zip(weeks, values).map { week, share in
