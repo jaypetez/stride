@@ -393,6 +393,7 @@ class InsightsRepository @Inject constructor(
     companion object {
         private const val RECENT_COUNT = 14
         private const val WEEK_SEC = 7L * 24 * 3600
+
         /** Heatmap width on the phone (core:shared, shared with iOS). */
         const val CALENDAR_WEEKS = org.stride.core.shared.fitness.CALENDAR_WEEKS
 

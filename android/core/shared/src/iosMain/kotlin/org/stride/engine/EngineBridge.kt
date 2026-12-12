@@ -68,12 +68,12 @@ import org.stride.core.shared.fit.FitActivity
 import org.stride.core.shared.fit.FitActivityMapper
 import org.stride.core.shared.fit.FitMessages
 import org.stride.core.shared.fit.FitRoutes
-import org.stride.core.shared.garmin.GarminActivityPage
-import org.stride.core.shared.garmin.GarminDecoder
 import org.stride.core.shared.fitness.FitnessFormat
 import org.stride.core.shared.fitness.FitnessRequest
 import org.stride.core.shared.fitness.FitnessScreenModel
 import org.stride.core.shared.fitness.FitnessSession
+import org.stride.core.shared.garmin.GarminActivityPage
+import org.stride.core.shared.garmin.GarminDecoder
 import org.stride.core.shared.garmin.GarminWellness
 import org.stride.core.shared.metrics.ActivityMetricsValues
 import org.stride.core.shared.metrics.ComputedActivity
