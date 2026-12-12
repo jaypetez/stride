@@ -29,7 +29,12 @@ data class UserSettings(
     /** Set when Garmin rejected the key during sync; the Connect screen shows it (MVP-008). */
     val garminKeyRejected: Boolean = false,
     /** Name of the last sync failure (SyncFailure), kept across process death; null after a successful sync (AUD-032). */
-    val lastSyncFailure: String? = null
+    val lastSyncFailure: String? = null,
+    /**
+     * The "Hide start and finish" privacy trim in metres (MAP-003): 0 (Off, the default), 200, 500 or 1000.
+     * Read it through `Polyline.routeTrimSetting`; it changes what maps draw, never stored routes or totals.
+     */
+    val routeTrimM: Int = 0
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
@@ -53,7 +58,8 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             coachEnabled = p[COACH] ?: false,
             lastSyncEpochSec = p[LAST_SYNC],
             garminKeyRejected = p[KEY_REJECTED] ?: false,
-            lastSyncFailure = p[LAST_SYNC_FAILURE]
+            lastSyncFailure = p[LAST_SYNC_FAILURE],
+            routeTrimM = p[ROUTE_TRIM] ?: 0
         )
     }
 
@@ -106,6 +112,12 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { if (reason == null) it.remove(LAST_SYNC_FAILURE) else it[LAST_SYNC_FAILURE] = reason }
     }
 
+    /** Settings → Hide start and finish (MAP-003): metres trimmed from each end of every drawn route. */
+    suspend fun setRouteTrimM(metres: Int) {
+        require(metres >= 0) { "route trim must be >= 0 m" }
+        dataStore.edit { it[ROUTE_TRIM] = metres }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -124,5 +136,6 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val LAST_SYNC = longPreferencesKey("last_sync_epoch_sec")
         private val KEY_REJECTED = booleanPreferencesKey("garmin_key_rejected")
         private val LAST_SYNC_FAILURE = stringPreferencesKey("last_sync_failure")
+        private val ROUTE_TRIM = intPreferencesKey("route_trim_m")
     }
 }

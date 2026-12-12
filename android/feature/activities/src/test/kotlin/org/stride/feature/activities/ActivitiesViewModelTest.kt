@@ -20,6 +20,7 @@ import org.stride.core.database.toEntity
 import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.model.ActivityRoute
 import org.stride.core.model.ActivityStreams
+import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
 import org.stride.core.testing.MainDispatcherRule
 
@@ -97,6 +98,39 @@ class ActivitiesViewModelTest {
         }
         ActivityDetailViewModel(withoutGps, fx.activities, fx.prefs).uiState.test {
             assertNull(awaitWhere { !it.isLoading }.route)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** MAP-003: "Hide start and finish" trims the drawn route, never the stored one; a short run shows no map. */
+    @Test
+    fun detailAppliesThePrivacyTrim() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val runs = fx.activities.observeActivities().first().filter { it.activity.sport.isRun }
+        val long = runs[0].activity.id
+        val short = runs[1].activity.id
+        val pointCount = Polyline.decode(DEMO_ROUTE_POLYLINE).size
+        val stored = ActivityRoute(long, DEMO_ROUTE_POLYLINE, DoubleArray(pointCount) { it * 10.0 }, null)
+        fx.holder.db.routeDao().upsert(stored.toEntity())
+        // ~670 m: shorter than twice a 500 m trim.
+        val shortLine = Polyline.encode(listOf(LatLng(47.6, -122.3), LatLng(47.603, -122.3), LatLng(47.606, -122.3)))
+        fx.holder.db.routeDao().upsert(ActivityRoute(short, shortLine, null, null).toEntity())
+        val full = assertNotNull(Polyline.route(DEMO_ROUTE_POLYLINE))
+
+        ActivityDetailViewModel(long, fx.activities, fx.prefs).uiState.test {
+            assertEquals(full, awaitWhere { !it.isLoading }.route, "Off draws the whole route")
+            fx.prefs.setRouteTrimM(500)
+            val trimmed = awaitWhere { it.route != full }
+            assertEquals(Polyline.trimmedRoute(full, 500.0), trimmed.route)
+            assertTrue(assertNotNull(trimmed.route).start != full.start)
+            assertEquals(stored, assertNotNull(trimmed.detail).route, "the stored route is untouched")
+            cancelAndIgnoreRemainingEvents()
+        }
+        ActivityDetailViewModel(short, fx.activities, fx.prefs).uiState.test {
+            assertNull(awaitWhere { !it.isLoading }.route, "shorter than twice the trim: no map")
+            fx.prefs.setRouteTrimM(0)
+            assertNotNull(awaitWhere { it.route != null }.route)
             cancelAndIgnoreRemainingEvents()
         }
     }

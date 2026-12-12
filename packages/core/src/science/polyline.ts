@@ -408,3 +408,93 @@ export function projectRoute(
   ]);
   return { points, start: points[0], finish: points[points.length - 1] };
 }
+
+// ---------------------------------------------------------------------------
+// Privacy trim (MAP-003)
+// ---------------------------------------------------------------------------
+
+/** One choice of the "Hide start and finish" setting: metres trimmed from each end, and its label. */
+export interface RouteTrimOption {
+  metres: number;
+  label: string;
+}
+
+/** The setting's title, the same on web, Android and iOS. */
+export const ROUTE_TRIM_SETTING_LABEL = 'Hide start and finish';
+
+/**
+ * The choices of the privacy trim setting, in order, with the wording every app
+ * shows. The default is Off ({@link ROUTE_TRIM_DEFAULT_M}) while route data
+ * never leaves the device.
+ */
+export const ROUTE_TRIM_OPTIONS: readonly RouteTrimOption[] = [
+  { metres: 0, label: 'Off' },
+  { metres: 200, label: '200 m' },
+  { metres: 500, label: '500 m' },
+  { metres: 1000, label: '1 km' },
+];
+
+/** The default privacy trim: Off. */
+export const ROUTE_TRIM_DEFAULT_M = 0;
+
+/** The setting's value for a stored number: one of {@link ROUTE_TRIM_OPTIONS}, else Off. */
+export function routeTrimSetting(value: unknown): number {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  return ROUTE_TRIM_OPTIONS.some((o) => o.metres === n) ? (n as number) : ROUTE_TRIM_DEFAULT_M;
+}
+
+function lerpFix(a: LatLng, b: LatLng, f: number): LatLng {
+  return [
+    round(a[0] + (b[0] - a[0]) * f, POLYLINE_PRECISION),
+    round(a[1] + (b[1] - a[1]) * f, POLYLINE_PRECISION),
+  ];
+}
+
+/**
+ * Hide the start and finish of a route (MAP-003): remove everything within
+ * `metres` of either end, measured along the line ({@link gpsDistanceM}
+ * between consecutive points). The new ends are interpolated on the line at
+ * exactly `metres` from each end, at {@link POLYLINE_PRECISION} decimals, so
+ * the start and finish markers sit on the trimmed ends.
+ *
+ * `metres` <= 0 (or not finite) is Off and returns the points unchanged. A
+ * route no longer than twice the trim, or with fewer than two points, has
+ * nothing left to show: `[]` (no map). Display only: stored routes and
+ * distance totals never change.
+ */
+export function trimRoute(points: readonly LatLng[], metres: number): LatLng[] {
+  if (!(metres > 0) || !Number.isFinite(metres)) return points.slice();
+  const n = points.length;
+  if (n < 2) return [];
+  const cum = new Array<number>(n);
+  cum[0] = 0;
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + gpsDistanceM(points[i - 1], points[i]);
+  const total = cum[n - 1];
+  if (!(total > 2 * metres)) return [];
+
+  const at = (d: number): LatLng => {
+    let j = 1;
+    while (j < n - 1 && cum[j] < d) j++;
+    const span = cum[j] - cum[j - 1];
+    return lerpFix(points[j - 1], points[j], span > 0 ? (d - cum[j - 1]) / span : 0);
+  };
+  const lo = metres;
+  const hi = total - metres;
+  const out: LatLng[] = [at(lo)];
+  for (let i = 0; i < n; i++) if (cum[i] > lo && cum[i] < hi) out.push(points[i]);
+  out.push(at(hi));
+  return out;
+}
+
+/**
+ * The route to draw with the privacy trim applied (MAP-003): {@link trimRoute}
+ * on its points, with fresh bounds and ends; `null` when nothing is left (no
+ * map). Off (`metres` <= 0) returns the route as it is.
+ */
+export function trimmedRoute(route: Route, metres: number): Route | null {
+  if (!(metres > 0) || !Number.isFinite(metres)) return route;
+  const points = trimRoute(route.points, metres);
+  if (points.length < 2) return null;
+  const bounds = routeBounds(points) as RouteBounds;
+  return { points, bounds, start: points[0], finish: points[points.length - 1] };
+}

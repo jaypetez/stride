@@ -30,6 +30,7 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.route.Polyline
 import org.stride.core.ui.UiText
 
 /** Sync windows offered in Settings (UserPreferences accepts 28..730 days). */
@@ -39,6 +40,8 @@ data class SettingsUiState(
     val loading: Boolean = true,
     val profile: AthleteProfile = AthleteProfile(),
     val dynamicColor: Boolean = false,
+    /** The "Hide start and finish" privacy trim in metres (MAP-003), one of `Polyline.ROUTE_TRIM_OPTIONS`. */
+    val routeTrimM: Int = Polyline.ROUTE_TRIM_DEFAULT_M,
     val demoMode: Boolean = false,
     val syncWindowDays: Int = 180,
     /** When the last sync succeeded (null before the first); the screen formats it for the device locale. */
@@ -63,6 +66,8 @@ sealed interface SettingsEvent {
     data class UnitsChanged(val units: UnitSystem) : SettingsEvent
 
     data class DynamicColorChanged(val enabled: Boolean) : SettingsEvent
+
+    data class RouteTrimChanged(val metres: Int) : SettingsEvent
 
     data class SyncWindowChanged(val days: Int) : SettingsEvent
 
@@ -135,6 +140,7 @@ class SettingsViewModel @Inject constructor(
                         loadFailed = false,
                         profile = settings.profile,
                         dynamicColor = settings.dynamicColor,
+                        routeTrimM = Polyline.routeTrimSetting(settings.routeTrimM),
                         demoMode = settings.demoMode,
                         syncWindowDays = settings.syncWindowDays,
                         lastSync = settings.lastSyncEpochSec?.let(Instant::ofEpochSecond),
@@ -156,6 +162,8 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.UnitsChanged -> launch { prefs.setUnitSystem(event.units) }
 
             is SettingsEvent.DynamicColorChanged -> launch { prefs.setDynamicColor(event.enabled) }
+
+            is SettingsEvent.RouteTrimChanged -> launch { prefs.setRouteTrimM(Polyline.routeTrimSetting(event.metres)) }
 
             is SettingsEvent.SyncWindowChanged -> launch {
                 prefs.setSyncWindowDays(event.days)

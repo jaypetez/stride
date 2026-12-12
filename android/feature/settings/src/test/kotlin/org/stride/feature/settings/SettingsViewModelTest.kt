@@ -188,6 +188,19 @@ class SettingsViewModelTest {
         assertEquals(UnitSystem.IMPERIAL, env.fx.prefs.current().unitSystem)
     }
 
+    /** MAP-003: the privacy trim is persisted; an unknown value reads as Off. */
+    @Test
+    fun routeTrimIsPersisted() = runTest {
+        val env = Env(this)
+        val vm = env.vm()
+        assertEquals(0, vm.loaded().routeTrimM, "Off by default")
+        vm.onEvent(SettingsEvent.RouteTrimChanged(500))
+        assertEquals(500, vm.uiState.first { it.routeTrimM == 500 }.routeTrimM)
+        assertEquals(500, env.fx.prefs.current().routeTrimM)
+        env.fx.prefs.setRouteTrimM(300)
+        assertEquals(0, vm.uiState.first { it.routeTrimM == 0 }.routeTrimM)
+    }
+
     @Test
     fun syncWindowSyncsOnlyWhenConnected() = runTest {
         val env = Env(this)

@@ -1,5 +1,12 @@
-import { projectRoute, type Route } from '@stride/core/science';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import {
+  projectRoute,
+  ROUTE_TRIM_OPTIONS,
+  ROUTE_TRIM_SETTING_LABEL,
+  type Route,
+  trimmedRoute,
+} from '@stride/core/science';
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { useRouteTrim } from '../route-trim';
 
 /**
  * Route map (RACE-006). Offline-first: the route is always drawn first as an
@@ -7,6 +14,10 @@ import { lazy, Suspense, useEffect, useState } from 'react';
  * the browser is online, MapLibre GL (its own lazy chunk, so the dashboard
  * shell stays light) loads the keyless OpenFreeMap style on top; if the style,
  * the tiles or WebGL fail, the SVG stays. No route means no map at all.
+ *
+ * MAP-003: the "Hide start and finish" setting trims the drawn line (core's
+ * `trimmedRoute`), so the start and finish markers sit on the trimmed ends. A
+ * route shorter than twice the trim shows no map, only the setting.
  */
 const RouteMapGl = lazy(() => import('./RouteMapGl'));
 
@@ -65,6 +76,10 @@ export function RouteMap({
   source?: string;
 }) {
   const theme = useResolvedTheme();
+  const [trimM, setTrimM] = useRouteTrim();
+  const trimId = useId();
+  // Memoised so MapLibre only redraws when the route or the trim changes.
+  const shown = useMemo(() => (route ? trimmedRoute(route, trimM) : null), [route, trimM]);
   const [isOnline, setIsOnline] = useState(online);
   // 'pending' until MapLibre reports its first render; 'failed' keeps the SVG.
   const [gl, setGl] = useState<'pending' | 'ready' | 'failed'>('pending');
@@ -80,30 +95,60 @@ export function RouteMap({
   }, []);
 
   if (!route) return null;
-  const tryGl = isOnline && gl !== 'failed';
+  const tryGl = shown !== null && isOnline && gl !== 'failed';
   const showSvg = gl !== 'ready' || !isOnline;
 
   return (
-    <figure className="route-map" data-map={tryGl && gl === 'ready' ? 'tiles' : 'offline'}>
-      <div className="route-map-box">
-        {showSvg && <RouteSvg route={route} />}
-        {tryGl && (
-          <Suspense fallback={null}>
-            <RouteMapGl
-              route={route}
-              theme={theme}
-              onReady={() => setGl('ready')}
-              onFail={() => setGl('failed')}
-            />
-          </Suspense>
-        )}
-      </div>
+    <figure
+      className="route-map"
+      data-map={tryGl && gl === 'ready' ? 'tiles' : 'offline'}
+      data-trim={trimM}
+    >
+      {shown ? (
+        <div className="route-map-box">
+          {showSvg && <RouteSvg route={shown} />}
+          {tryGl && (
+            <Suspense fallback={null}>
+              <RouteMapGl
+                route={shown}
+                theme={theme}
+                onReady={() => setGl('ready')}
+                onFail={() => setGl('failed')}
+              />
+            </Suspense>
+          )}
+        </div>
+      ) : (
+        <p className="route-hidden muted" data-testid="route-hidden">
+          Route hidden: this run is shorter than twice the distance hidden at each end.
+        </p>
+      )}
       <figcaption className="route-caption muted">
-        <span>
-          <span className="route-key route-key-start" aria-hidden="true" /> Start
-          <span className="route-key route-key-finish" aria-hidden="true" /> Finish
+        {shown && (
+          <span>
+            <span className="route-key route-key-start" aria-hidden="true" /> Start
+            <span className="route-key route-key-finish" aria-hidden="true" /> Finish
+          </span>
+        )}
+        <span className="route-trim">
+          <label htmlFor={trimId}>{ROUTE_TRIM_SETTING_LABEL}</label>
+          <select
+            id={trimId}
+            value={trimM}
+            onChange={(e) => {
+              // A new line: MapLibre redraws from scratch, the SVG shows meanwhile.
+              setGl('pending');
+              setTrimM(Number(e.target.value));
+            }}
+          >
+            {ROUTE_TRIM_OPTIONS.map((o) => (
+              <option key={o.metres} value={o.metres}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </span>
-        {!tryGl && <span>Offline: route shown without map tiles.</span>}
+        {shown && !tryGl && <span>Offline: route shown without map tiles.</span>}
         {source === 'strava' && activityId && (
           <a
             className="strava-link"

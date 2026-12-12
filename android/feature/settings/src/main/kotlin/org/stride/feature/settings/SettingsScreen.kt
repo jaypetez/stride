@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,6 +66,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.DISCLAIMER
+import org.stride.core.science.route.Polyline
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.R as CoreUiR
@@ -173,6 +175,23 @@ fun SettingsScreen(
                                     )
                                 )
                             }
+                        )
+                    }
+                }
+                // MAP-003: the choices and their wording come from the engine, the same on every app.
+                Text(stringResource(R.string.settings_route_trim), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.settings_route_trim_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Polyline.ROUTE_TRIM_OPTIONS.forEach { option ->
+                        FilterChip(
+                            selected = state.routeTrimM == option.metres,
+                            onClick = { onEvent(SettingsEvent.RouteTrimChanged(option.metres)) },
+                            label = { Text(option.label) },
+                            modifier = Modifier.testTag(routeTrimTag(option.metres))
                         )
                     }
                 }
@@ -308,6 +327,9 @@ fun SettingsScreen(
         if (state.confirmDelete) DeleteDialog(onEvent)
     }
 }
+
+/** Test tag of the privacy trim chip for [metres] (MAP-003). */
+fun routeTrimTag(metres: Int) = "settings-route-trim-$metres"
 
 private fun profileSummary(res: Resources, state: SettingsUiState): String {
     val p = state.profile

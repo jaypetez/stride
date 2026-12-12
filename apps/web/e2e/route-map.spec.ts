@@ -85,3 +85,24 @@ test('going offline keeps the route as an SVG on a plain background', async ({ p
   await expect(figure).toHaveAttribute('data-map', 'offline');
   await context.setOffline(false);
 });
+
+test('MAP-003: hiding the start and finish redraws a shorter route', async ({ page }) => {
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+  await page.goto('/');
+  const figure = card(page).locator('figure.route-map');
+  const line = figure.locator('.route-line');
+  await expect(line).toBeVisible();
+  const before = await line.getAttribute('d');
+
+  const trim = figure.getByLabel('Hide start and finish');
+  await expect(trim).toHaveValue('0');
+  await trim.selectOption({ label: '500 m' });
+  await expect(figure).toHaveAttribute('data-trim', '500');
+  await expect(line).not.toHaveAttribute('d', before ?? '');
+
+  // The choice survives a reload; Off restores the full line.
+  await page.reload();
+  await expect(figure.getByLabel('Hide start and finish')).toHaveValue('500');
+  await figure.getByLabel('Hide start and finish').selectOption({ label: 'Off' });
+  await expect(figure.locator('.route-line')).toHaveAttribute('d', before ?? '');
+});
