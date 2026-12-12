@@ -31,6 +31,7 @@ rootProject.name = "stride"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
+include(":benchmarks")
 
 include(":core:model")
 include(":core:common")
