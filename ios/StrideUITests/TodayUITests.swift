@@ -71,8 +71,12 @@ final class TodayUITests: XCTestCase {
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         // Audit each screenful from the sync status at the top to wellness at the bottom.
         for _ in 0..<6 {
+            Self.unnamedIssues = 0
             try app.performAccessibilityAudit { issue in
                 Self.handle(issue, in: app)
+            }
+            if Self.unnamedIssues > 0 {
+                XCTFail("(no element) candidates: \(Self.smallControls(in: app))")
             }
             app.swipeUp()
         }
@@ -86,10 +90,8 @@ final class TodayUITests: XCTestCase {
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard let element = issue.element else {
             // Fails like every other issue, with what the audit says about it and the controls that could be meant.
-            // The candidates are listed once per test: the query is slow.
-            let candidates = listedSmallControls ? "" : smallControls(in: app)
-            listedSmallControls = true
-            XCTFail("(no element) \(issue.compactDescription): \(issue.detailedDescription) \(candidates)")
+            unnamedIssues += 1
+            XCTFail("(no element) \(issue.compactDescription): \(issue.detailedDescription)")
             return true
         }
         let frame = element.frame
@@ -101,13 +103,14 @@ final class TodayUITests: XCTestCase {
         return true
     }
 
-    /// Whether this test run listed the small controls already.
-    @MainActor private static var listedSmallControls = false
+    /// Issues without an element in the current audit: the small controls are listed after it (querying inside the
+    /// handler makes the audit time out).
+    @MainActor private static var unnamedIssues = 0
 
     /// The interactive elements under 44 pt on a side, to name what a "Hit area" report without an element means.
     @MainActor
     private static func smallControls(in app: XCUIApplication) -> String {
-        let types: [XCUIElement.ElementType] = [.button, .link, .cell, .switch, .slider, .textField, .other]
+        let types: [XCUIElement.ElementType] = [.button, .link, .cell, .switch, .slider, .textField, .image]
         let small = types.flatMap { type in
             app.descendants(matching: type).allElementsBoundByIndex.filter { element in
                 element.isHittable && (element.frame.width < 44 || element.frame.height < 44)
