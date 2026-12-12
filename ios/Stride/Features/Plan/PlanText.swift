@@ -102,8 +102,8 @@ enum PlanText {
     static func stripPlanned(_ unit: String) -> String { text("Planned \(unit)") }
     static func stripDone(_ unit: String) -> String { text("Completed \(unit)") }
     static var stripLetters: String { text("M T I R: quality sessions") }
-    static func stripCheckpoint(week: Int, from: String, to: String) -> String {
-        text("VDOT checkpoint in week \(week): \(from) to \(to).")
+    static func stripCheckpoint(week: Int, from before: String, to after: String) -> String {
+        text("VDOT checkpoint in week \(week): \(before) to \(after).")
     }
     static func phaseDaniels(_ phase: String) -> String { text("Phase \(phase)") }
 
