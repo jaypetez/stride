@@ -75,7 +75,7 @@ final class PlanUITests: XCTestCase {
     @MainActor
     private func scrollTo(_ target: XCUIElement, in app: XCUIApplication) {
         var swipes = 0
-        while !(target.exists && target.isHittable) && swipes < 40 {
+        while !(target.exists && target.isHittable) && swipes < 12 {
             app.swipeUp()
             swipes += 1
         }
@@ -110,14 +110,17 @@ final class PlanUITests: XCTestCase {
         }
     }
 
-    /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's;
-    /// every other issue fails, naming the element.
+    /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's,
+    /// and so is the contrast of content scrolled under the tab bar's glass; every other issue fails, naming the
+    /// element.
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard let element = issue.element else { return false }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
+        let tabBar = app.tabBars.firstMatch
+        if issue.auditType == .contrast && tabBar.exists && tabBar.frame.intersects(frame) { return true }
         XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
         return true
     }

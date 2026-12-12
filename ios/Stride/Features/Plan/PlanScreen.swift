@@ -27,7 +27,9 @@ struct PlanScreen: View {
     @State private var model: PlanModel?
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: the screen's identifier must sit on its own container, or it would replace the
+        // form's and the plan's identifiers on the same view.
+        ZStack {
             if let model {
                 PlanScreenContent(model: model)
             } else {
@@ -53,7 +55,7 @@ struct PlanScreenContent: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        content
+        ZStack { content }
             .background(BrandColors.background.color.ignoresSafeArea())
             .navigationTitle(PlanText.title)
             .navigationBarTitleDisplayMode(.inline)
