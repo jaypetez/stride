@@ -41,7 +41,8 @@ struct RouteStoreTests {
         try store.saveRoute(of: fit)
 
         let stored = try #require(try store.route(activityId: 9))
-        #expect(stored == route)
+        // Distances are kept as 32-bit floats, as Android's Room column keeps them.
+        #expect(stored == RouteRecord(route).route)
         #expect(try StrideEngine.shared.decodeRoute(stored.polyline).count == stored.pointCount)
         #expect(stored.pointCount >= 2)
         let times = try #require(stored.timeSec)
@@ -89,7 +90,7 @@ struct RouteStoreTests {
             try StrideStore.saveRoute(of: fit, in: db)
         }
         #expect(try store.read { db in try RouteRecord.fetchCount(db) } == 1)
-        #expect(try store.route(activityId: 9) == fit.route)
+        #expect(try store.route(activityId: 9) == fit.route.map { RouteRecord($0).route })
     }
 
     @Test("A route needs its activity, and goes with it")
