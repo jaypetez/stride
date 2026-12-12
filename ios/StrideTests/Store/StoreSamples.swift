@@ -20,6 +20,10 @@ enum StoreSamples {
         activityId: 100, sampleCount: 2, timeSec: Data([0, 0, 0, 0, 0, 0, 128, 63]), heartRate: Data([11, 12]),
         speedMps: Data([13, 14]), distanceM: Data([15, 16]), altitudeM: Data([17, 18]), cadenceSpm: Data([19, 20]))
 
+    static let route = RouteRecord(
+        activityId: 100, polyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@", pointCount: 3, timeSec: Data([21, 22]),
+        distanceM: Data([23, 24]))
+
     static let wellness = DailyWellnessRecord(
         date: "2026-12-02", restingHr: 48, hrvLastNightMs: 62.5, hrvWeeklyAvgMs: 60.25, hrvStatus: "BALANCED",
         sleepSec: 27_000, sleepScore: 81, stressAvg: 24, bodyBatteryHigh: 90, bodyBatteryLow: 20, steps: 12_000,
@@ -62,7 +66,7 @@ enum StoreSamples {
 
     /// Every table's sample, parents before children (foreign keys).
     static let all: [any StoreRecord] = [
-        activity, lap, stream, wellness, metrics, dailyLoad, syncState, raceResult, raceOverride, bestEffort,
+        activity, lap, stream, route, wellness, metrics, dailyLoad, syncState, raceResult, raceOverride, bestEffort,
         planProgress, planProgressOverride, savedPlan,
     ]
 }

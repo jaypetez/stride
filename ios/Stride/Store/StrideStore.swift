@@ -2,11 +2,11 @@ import Foundation
 import GRDB
 
 /// The on-device database (IOS-024): GRDB on SQLite with the tables of
-/// Android's Room v4 schema, migrated on open.
+/// Android's Room v5 schema, migrated on open.
 ///
 /// It only loads and saves rows. Every number in it (metrics, daily load,
-/// races, best efforts, plan progress) is computed by the shared engine and
-/// stored unchanged; queries never aggregate (ADR 0012).
+/// races, best efforts, plan progress, routes) is computed by the shared
+/// engine and stored unchanged; queries never aggregate (ADR 0012).
 final class StrideStore: Sendable {
     /// Which data this store holds.
     let mode: StoreMode

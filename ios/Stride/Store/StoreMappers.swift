@@ -45,6 +45,23 @@ extension StreamRecord {
     }
 }
 
+extension RouteRecord {
+    /// The row for an activity's route, its channels packed by ``StreamCodec``
+    /// (Android `ActivityRoute.toEntity()`).
+    init(_ route: ActivityRoute) {
+        self.init(
+            activityId: route.activityId, polyline: route.polyline, pointCount: route.pointCount,
+            timeSec: route.timeSec.map(StreamCodec.encode), distanceM: route.distanceM.map(StreamCodec.encode))
+    }
+
+    /// The route this row holds (Android `RouteEntity.toModel()`).
+    var route: ActivityRoute {
+        ActivityRoute(
+            activityId: activityId, polyline: polyline, pointCount: pointCount,
+            timeSec: timeSec.map(StreamCodec.decode), distanceM: distanceM.map(StreamCodec.decode))
+    }
+}
+
 extension DailyWellnessRecord {
     /// The row for a day of wellness (Android `DailyWellness.toEntity()`).
     init(_ day: DailyWellness) {

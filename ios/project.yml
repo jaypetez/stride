@@ -98,7 +98,7 @@ targets:
         # Snapshot baselines are read from the source tree, not the bundle.
         excludes:
           - "**/__Snapshots__/**"
-      # Room's exported schemas (1.json to 4.json): StrideStoreTests checks the
+      # Room's exported schemas (1.json to 5.json): StrideStoreTests checks the
       # GRDB schema against them so iOS and Android cannot drift (IOS-024).
       # Listed one by one: XcodeGen treats the dotted folder name as a bundle.
       - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/1.json
@@ -108,6 +108,8 @@ targets:
       - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/3.json
         buildPhase: resources
       - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/4.json
+        buildPhase: resources
+      - path: ../android/core/database/schemas/org.stride.core.database.StrideDatabase/5.json
         buildPhase: resources
       # The version source: AppConfigurationTests checks the built app reports it (IOS-081).
       - path: version.json

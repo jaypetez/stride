@@ -57,11 +57,17 @@ keeps it when it regenerates). A package bump changes both in one PR.
 ## Storage
 
 `Stride/Store` is the on-device database (IOS-024): GRDB on SQLite with the
-same tables, columns, keys and indices as Android's Room v4 schema
-(`android/core/database/schemas/.../4.json`), plus the iOS-only `saved_plan`
+same tables, columns, keys and indices as Android's Room v5 schema
+(`android/core/database/schemas/.../5.json`), plus the iOS-only `saved_plan`
 table (Android keeps the saved plan in a DataStore).
 
-- **Migrations** `v1` to `v4` each reach the Room version of the same number
+- **GPS routes** (`activity_route`, MAP-020): the engine builds the route
+  with the FIT file (`fitActivity` returns it as `route`: cleaned,
+  simplified and encoded, with each point's time and distance, Android's
+  `FitRoutes`), and `StrideStore.saveRoute(of:)` stores it, or deletes the
+  row when the file has no GPS. Draw it with the facade's `decodeRoute`;
+  Swift does no route maths.
+- **Migrations** `v1` to `v5` each reach the Room version of the same number
   and run the create statements from its exported JSON. Append a migration
   for every new Room version; never edit one that has shipped.
   `StrideStoreTests` compares each step with Room's `N.json` (copied into the

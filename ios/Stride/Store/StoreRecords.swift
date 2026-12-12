@@ -70,6 +70,20 @@ struct StreamRecord: StoreRecord {
     var cadenceSpm: Data?
 }
 
+/// An activity's simplified GPS route (`activity_route`; Android `RouteEntity`,
+/// MAP-010). One row per activity with GPS; a run without GPS has none. The
+/// polyline is the engine's encoding and the two channels are packed as the
+/// stream channels are (``StreamCodec``), so a row means the same on both apps.
+struct RouteRecord: StoreRecord {
+    static let databaseTableName = "activity_route"
+
+    var activityId: Int64
+    var polyline: String
+    var pointCount: Int
+    var timeSec: Data?
+    var distanceM: Data?
+}
+
 /// One day's wellness readings (`daily_wellness`; Android `DailyWellnessEntity`).
 struct DailyWellnessRecord: StoreRecord {
     static let databaseTableName = "daily_wellness"

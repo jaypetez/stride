@@ -1,8 +1,8 @@
 import GRDB
 
 /// The on-device database schema (IOS-024): the same tables, columns, keys and
-/// indices as Android's Room database, version 4
-/// (`android/core/database/schemas/org.stride.core.database.StrideDatabase/4.json`).
+/// indices as Android's Room database, version 5
+/// (`android/core/database/schemas/org.stride.core.database.StrideDatabase/5.json`).
 ///
 /// Each migration is named after the Room version it reaches and runs the
 /// create statements from that version's exported schema, so a migrated
@@ -13,11 +13,11 @@ import GRDB
 /// paces) are computed by the shared engine, never in SQL (ADR 0012).
 enum StoreSchema {
     /// The Room schema version these tables mirror.
-    static let roomVersion = 4
+    static let roomVersion = 5
 
     /// The migration identifiers, oldest first: `vN` reaches Room version N.
     /// Append, never edit or reorder.
-    static let migrationIdentifiers = ["v1", "v2", "v3", "v4"]
+    static let migrationIdentifiers = ["v1", "v2", "v3", "v4", "v5"]
 
     /// Tables only iOS has. Android keeps the saved plan in a DataStore
     /// (`PlanRepository`); iOS keeps it in the same protected database.
@@ -30,6 +30,7 @@ enum StoreSchema {
         migrator.registerMigration("v2") { db in try execute(version2, in: db) }
         migrator.registerMigration("v3") { db in try execute(version3, in: db) }
         migrator.registerMigration("v4") { db in try execute(version4, in: db) }
+        migrator.registerMigration("v5") { db in try execute(version5, in: db) }
         return migrator
     }
 
@@ -105,5 +106,13 @@ enum StoreSchema {
         """
         CREATE TABLE IF NOT EXISTS `saved_plan` (`slot` TEXT NOT NULL, `plan_id` TEXT NOT NULL, `plan_json` TEXT NOT NULL, PRIMARY KEY(`slot`))
         """,
+    ]
+
+    /// Room 4 → 5 (MAP-010, MAP-020): GPS routes, one row per activity with GPS. The table starts empty: a run gets
+    /// its route when its FIT file is next imported, as on Android.
+    static let version5 = [
+        """
+        CREATE TABLE IF NOT EXISTS `activity_route` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, `point_count` INTEGER NOT NULL, `time_sec` BLOB, `distance_m` BLOB, PRIMARY KEY(`activity_id`), FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
+        """
     ]
 }

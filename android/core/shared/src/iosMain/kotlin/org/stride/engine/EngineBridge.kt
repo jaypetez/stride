@@ -6,6 +6,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.model.Activity
+import org.stride.core.model.ActivityRoute
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.DanielsPhase
@@ -64,6 +65,7 @@ import org.stride.core.shared.demo.DemoDataset
 import org.stride.core.shared.fit.FitActivity
 import org.stride.core.shared.fit.FitActivityMapper
 import org.stride.core.shared.fit.FitMessages
+import org.stride.core.shared.fit.FitRoutes
 import org.stride.core.shared.garmin.GarminActivityPage
 import org.stride.core.shared.garmin.GarminDecoder
 import org.stride.core.shared.garmin.GarminWellness
@@ -284,6 +286,10 @@ object EngineBridge {
         metres
     )
 
+    /** The points of a stored route's encoded polyline (MAP-020), for drawing; `Polyline.decode`, precision 5. */
+    @Throws(Throwable::class)
+    fun decodePolyline(polyline: String): List<LatLng> = Polyline.decode(polyline)
+
     // ---- Garmin Personal API bodies (IOS-030) -------------------------------------------------------------------
 
     /** One activity search page (a JSON array) as core:model activities; malformed items are skipped and counted. */
@@ -313,6 +319,14 @@ object EngineBridge {
     @Throws(Throwable::class)
     fun fitActivity(messagesJson: String, activityId: Long, fallbackIsRun: Boolean): FitActivity? =
         FitActivityMapper.map(decode(FitMessages.serializer(), messagesJson), activityId, fallbackIsRun)
+
+    /**
+     * The route to store for a FIT file (MAP-020): the GPS fixes cleaned, simplified and encoded, with each kept
+     * point's own record time and distance, exactly as Android's sync stores it ([FitRoutes]). Null when the file
+     * has no usable GPS (a treadmill or indoor run), so no route row is kept.
+     */
+    @Throws(Throwable::class)
+    fun fitRoute(activity: FitActivity): ActivityRoute? = FitRoutes.from(activity)
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 
