@@ -6,6 +6,7 @@ import SwiftUI
 // frame; colour always comes with a letter or a word, and each drawing has one VoiceOver label.
 
 /// The `chart.zones` colour of a zone index (E, M, T, I, R), the axis colour without one.
+@MainActor
 func planZoneColor(_ zoneIndex: Int?) -> Color {
     ZoneBadge.colorToken(forZoneIndex: zoneIndex).color
 }
