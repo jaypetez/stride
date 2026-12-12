@@ -13,6 +13,11 @@ struct DestinationScreen: View {
             RunDetailScreen(activityId: activityId)
         case .plan:
             PlanScreen()
+        case .coach(let activityId):
+            CoachScreen(activityId: activityId)
+        case .settings:
+            // The coach's settings until You is built (IOS-051).
+            PlaceholderScreen(route: route) { CoachSettingsSection() }
         default:
             PlaceholderScreen(route: route)
         }

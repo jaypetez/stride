@@ -69,6 +69,9 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `coachPlanFacts(plan:today:units:vdotJson:adaptations:)` → FACTS JSON | `buildPlanFacts` | every `buildPlanFacts` case of `coach-facts.json` |
 | `coachTrendFacts(inputsJson:vdot:units:)` → FACTS JSON | `buildTrendFacts` | every `buildTrendFacts` case of `coach-facts.json` |
 | `checkReplyNumbers(_:factsJson:)` → `CheckedReply` | `checkReplyNumbers` | every `checkReplyNumbers` case of `coach-facts.json` |
+| `coachActivityFacts(activityJson:metricsJson:units:zone:)` → FACTS JSON | `buildActivityFacts` (through `CoachBridge`) | every `buildActivityFacts` case of `coach-facts.json`; no metrics |
+| `coachTrendInputs(requestJson:)` → TrendInputs JSON or nil | core:shared `trendInputs` (Android `InsightsRepository.today()`'s trend part, IOS-051) | stored rows to trend facts; nothing to explain; bad input throws |
+| `coachFactLines(factsJson:)` → `[CoachFactLine]`, `coachUserPrompt(factsJson:)`, `coachSystemPrompt`, `coachDisclaimer` | core:shared `coachFactLines`, `coachUserPrompt`, `COACH_SYSTEM_PROMPT`; core:science `DISCLAIMER` | the lines and prompt carry the same FACTS; bad JSON throws |
 | `trimRoute(_:metres:)` → `[RoutePoint]` | `Polyline.trimRoute` | every `trimRoute` case of `route-trim.json` |
 | `routeTrimSettingLabel`, `routeTrimOptions` → `[RouteTrimOption]`, `routeTrimSetting(_:)` | `Polyline.ROUTE_TRIM_SETTING_LABEL`, `ROUTE_TRIM_OPTIONS`, `routeTrimSetting` | the `routeTrimOptions` case of `route-trim.json`; unknown values read as Off |
 | `garminActivityPage(_:)` → `GarminActivityPage`, `garminActivityDetail(_:)` → `RecordedActivity?`, `garminWellness(_: GarminWellnessBodies)` → `GarminWellness` | `GarminDecoder.activityPage` / `activityDetail` / `wellness` (core:shared, also used by Android's core:garmin) | Android's Garmin fixtures (`android/core/garmin/src/test/resources/fixtures`): pages, malformed items, detail zone, merged wellness (IOS-030) |
@@ -86,10 +89,10 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `checkProfile(_: ProfileEntry, today:base:)` → `ProfileCheck`, `profileEntry(stored:)` → `ProfileEntry`, `profileDigits(_:field:)`, `profileRaceDistances` | `ProfileRules.check` / `entry` / `digits`, `ProfileRaceDistance` (core:shared, also behind Android's `ProfileFormState.validate`) | every case of `profile-rules.json`; a stored profile reads back into the form; errors carry their bounds; a broken profile throws (IOS-040) |
 | `parqQuestions`, `healthDisclaimer`, `screenReadiness(_:)` → `ReadinessScreening` | `PARQ_QUESTIONS`, `DISCLAIMER`, `screenReadiness` | the `PARQ_QUESTIONS`, `DISCLAIMER` and `screenReadiness` cases of `safety.json` (IOS-040) |
 
-Not in the facade yet (add them with the screens that need them, as above): the coach's
-activity facts (`buildActivityFacts`), zones, the VDOT resolver and history, readiness,
-the PR table (`buildPersonalRecords`), heat adjustment, ICS export. (Loads, ACWR,
-best efforts and race detection run inside `metricsSession`, IOS-032.)
+Not in the facade yet (add them with the screens that need them, as above): zones, the
+VDOT resolver and history, readiness, the PR table (`buildPersonalRecords`), heat
+adjustment, ICS export. (Loads, ACWR, best efforts and race detection run inside
+`metricsSession`, IOS-032.)
 
 The bridge tests read the goldens straight from `contracts/science-golden/` (the
 simulator shares the Mac's file system) and compare as `Golden.kt` does: strings and

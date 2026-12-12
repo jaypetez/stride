@@ -91,17 +91,12 @@ import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.computePaceZones
 import org.stride.core.science.zones.zoneDistribution
 
-/** Form band from TSB (GOAL.md §7): race-day form +5..+25, productive 0..−30, below −30 back off. */
-fun formBand(tsb: Double): FormBand = when {
-    tsb >= FRESH_MIN_TSB -> FormBand.FRESH
-    tsb >= NEUTRAL_MIN_TSB -> FormBand.NEUTRAL
-    tsb >= PRODUCTIVE_MIN_TSB -> FormBand.PRODUCTIVE
-    else -> FormBand.OVERREACHING
-}
+/** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
+fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
 
-const val FRESH_MIN_TSB = 5.0
-const val NEUTRAL_MIN_TSB = -10.0
-const val PRODUCTIVE_MIN_TSB = -30.0
+const val FRESH_MIN_TSB = org.stride.core.shared.coach.FRESH_MIN_TSB
+const val NEUTRAL_MIN_TSB = org.stride.core.shared.coach.NEUTRAL_MIN_TSB
+const val PRODUCTIVE_MIN_TSB = org.stride.core.shared.coach.PRODUCTIVE_MIN_TSB
 
 /** Week-over-week volume. */
 data class WeeklyVolume(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)
