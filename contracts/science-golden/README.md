@@ -19,15 +19,15 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 
 ## Kotlin-generated goldens (no TypeScript twin)
 
-Three files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
-§1, IOS-013). They live in `android/core/shared` (Kotlin Multiplatform), are
-written by its `SharedGoldenTest` and `SyncRecomputeGoldenTest`, and are compared on every run, on the JVM
+Four files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
+§1, IOS-013, IOS-032, IOS-040). They live in `android/core/shared` (Kotlin Multiplatform), are
+written by its `SharedGoldenTest`, `SyncRecomputeGoldenTest` and `ProfileRulesGoldenTest`, and are compared on every run, on the JVM
 (`pnpm check:android`) and on the iOS simulator (`android.yml`'s
 `ios-simulator` job). `pnpm science:golden --check` skips them
 (`KOTLIN_GOLDENS` in `scripts/science-golden.mts`).
 
 ```sh
-# regenerate after changing the demo season, the coach facts, the number check or the sync recompute pipeline
+# regenerate after changing the demo season, the coach facts, the number check, the sync recompute pipeline or the profile rules
 ./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true
 ./android/gradlew -p android :core:shared:jvmTest   # compare (CI)
 ```
@@ -40,6 +40,7 @@ facade's bridge tests (IOS-014) can replay the inputs.
 |---|---|
 | `demo-season.json` | `DemoDataGenerator.generate` (MVP-020: the synthetic season both apps load in demo mode, anchored to a pinned day: every activity summary, lap totals, a digest (count, sum, first, last) of each 5-second stream, each outdoor run's synthetic GPS `route` (MAP-004: `{ seq, distanceM, polyline }`, null on rides and indoor runs), and the daily wellness) |
 | `coach-facts.json` | `buildActivityFacts`, `buildTrendFacts`, `buildPlanFacts` (MVP-019, PLAN-066: the FACTS JSON the coach sends; the plan is `buildDanielsPlan(planParams)`, pinned by `daniels-plan.json`), `checkReplyNumbers`, `unverifiedNumbers` (the number check that drops reply sentences whose numbers are not in the facts) |
+| `profile-rules.json` | `ProfileRules.check`, `ProfileRules.digits`, `ProfileRaceDistance` (MVP-013, IOS-040: the profile form's rules Android's form and iOS onboarding share, written by `ProfileRulesGoldenTest`: each check's errors (field, problem and the bounds the message names) in form order, and the profile as Android's `UserPreferences` stores it when there are none; what number fields keep as they are typed; the race-goal distances) |
 | `sync-recompute.json` | `MetricsPass` + `PlanMatcher` (IOS-032: what a Garmin sync stores after recomputing the demo season, streams as float32 as both databases hold them: every `activity_metrics`, `daily_load`, `best_effort`, `race_result` and `plan_progress` row, with the coach-facts Daniels half plan saved). core:data's Room path (`SyncRecomputeParityTest`) and the iOS sync (`SyncParityTests`) must store the same rows |
 
 ### Demo routes are synthetic (MAP-004)

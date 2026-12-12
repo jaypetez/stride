@@ -237,6 +237,8 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, placeholder screens and the live services
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
+  Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
+                       disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
@@ -246,6 +248,7 @@ Stride/                the app target
   DesignSystem/        Night track theme, components, Tokens.generated.swift
   Assets.xcassets/     generated colours, icons, app icon and launch screen
   Resources/Fonts/     generated copies of the brand fonts
+  Localizable.xcstrings  the String Catalog: user-facing text, matching Android's copy
   Info.plist           launch screen, orientations, scene manifest, export compliance
   PrivacyInfo.xcprivacy  the app's privacy manifest
 Packages/StrideEngine/ the engine facade package (IOS-014): see its README
@@ -256,8 +259,9 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
+  Features/Onboarding/ OnboardingModelTests and onboarding snapshots in __Snapshots__/
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
-StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, accessibility audits
+StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules
 .swift-format          swift-format rules
 ```
