@@ -5,11 +5,16 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
 import org.stride.core.model.ActivityStreams
+import org.stride.core.model.AthleteProfile
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.DISCLAIMER
+import org.stride.core.science.coach.PARQ_QUESTIONS
+import org.stride.core.science.coach.ReadinessScreening
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.DanielsPhase
 import org.stride.core.science.model.EvidenceStrength
@@ -80,6 +85,11 @@ import org.stride.core.shared.metrics.PlanMatcher
 import org.stride.core.shared.metrics.PlanProgressRows
 import org.stride.core.shared.metrics.StoredRaceOverride
 import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.profile.ProfileEntry
+import org.stride.core.shared.profile.ProfileError
+import org.stride.core.shared.profile.ProfileField
+import org.stride.core.shared.profile.ProfileRaceDistance
+import org.stride.core.shared.profile.ProfileRules
 
 /** What [EngineBridge.buildPlan] returns: the plan, its validation and repairs, and the inputs it was built from. */
 class EnginePlanBuild(
@@ -88,6 +98,15 @@ class EnginePlanBuild(
     val repairs: List<GuardrailViolation>,
     val inputs: DanielsPlanInputs
 )
+
+/** What [EngineBridge.profileCheck] returns: the errors in form order, and the profile to store only when there are none. */
+class EngineProfileCheck(val errors: List<ProfileError>, val profileJson: String?)
+
+/**
+ * The stored profile's JSON, as Android's `UserPreferences` writes it (`Json { ignoreUnknownKeys = true }`): an iOS
+ * profile and an Android one are the same text.
+ */
+private val storedProfileJson = Json { ignoreUnknownKeys = true }
 
 /**
  * The Kotlin half of the iOS engine facade (ADR 0012 §4, IOS-014). The `StrideEngine` Swift package
@@ -408,6 +427,42 @@ object EngineBridge {
     fun dailyLoad(row: DailyLoadValues): Double = row.load
 
     private fun timeZone(id: String): TimeZone = zoneOrNull(id) ?: TimeZone.UTC
+
+    // ---- Onboarding: the profile form, PAR-Q and the disclaimer (IOS-040) ------------------------------------
+
+    /**
+     * Checks the profile form ([entryJson] is a ProfileEntry, [today] YYYY-MM-DD) with the rules Android's form uses
+     * ([ProfileRules.check]); [baseJson] is the saved profile whose other fields are kept, in the stored format.
+     */
+    @Throws(Throwable::class)
+    fun profileCheck(entryJson: String, today: String, baseJson: String?): EngineProfileCheck {
+        val base = baseJson?.let { storedProfileJson.decodeFromString(AthleteProfile.serializer(), it) } ?: AthleteProfile()
+        val check = ProfileRules.check(decode(ProfileEntry.serializer(), entryJson), LocalDate.parse(today), base)
+        return EngineProfileCheck(check.errors, check.profile?.let { storedProfileJson.encodeToString(AthleteProfile.serializer(), it) })
+    }
+
+    /** The form filled in from a stored profile ([profileJson], as [profileCheck] returns it), as ProfileEntry JSON. */
+    @Throws(Throwable::class)
+    fun profileEntry(profileJson: String): String = wireJson.encodeToString(
+        ProfileEntry.serializer(),
+        ProfileRules.entry(storedProfileJson.decodeFromString(AthleteProfile.serializer(), profileJson))
+    )
+
+    /** What a number field keeps of [text] as it is typed; [field] is a ProfileField name (`BIRTH_YEAR`, `MAX_HR`). */
+    @Throws(Throwable::class)
+    fun profileDigits(text: String, field: String): String = ProfileRules.digits(text, ProfileField.valueOf(field))
+
+    /** The race-goal distances the form offers, in order. */
+    fun profileRaceDistances(): List<ProfileRaceDistance> = ProfileRaceDistance.entries
+
+    /** The PAR-Q questions, in order (contract text, `safety.ts#PARQ_QUESTIONS`). */
+    fun parqQuestions(): List<String> = PARQ_QUESTIONS
+
+    /** The health disclaimer every surface shows (contract text, `safety.ts#DISCLAIMER`). */
+    fun healthDisclaimer(): String = DISCLAIMER
+
+    /** The PAR-Q screening of [answers] (true = yes), `safety.ts#screenReadiness`. */
+    fun screenReadiness(answers: List<Boolean>): ReadinessScreening = org.stride.core.science.coach.screenReadiness(answers)
 
     // ---- Enums and errors --------------------------------------------------------------------------------------
 

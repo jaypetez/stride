@@ -63,7 +63,7 @@ fun ProfileForm(
         FormField(
             label = stringResource(R.string.profile_birth_year),
             value = state.birthYear,
-            onValueChange = { onChange(state.copy(birthYear = it.digits(4))) },
+            onValueChange = { onChange(state.copy(birthYear = ProfileField.BIRTH_YEAR.digits(it))) },
             error = errors[ProfileField.BIRTH_YEAR],
             keyboard = NUMBER
         )
@@ -95,19 +95,19 @@ fun ProfileForm(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         FormField(stringResource(R.string.profile_max_hr), state.maxHr, {
-            onChange(state.copy(maxHr = it.digits(3)))
+            onChange(state.copy(maxHr = ProfileField.MAX_HR.digits(it)))
         }, errors[ProfileField.MAX_HR], NUMBER)
         FormField(
             stringResource(R.string.profile_resting_hr),
             state.restingHr,
-            { onChange(state.copy(restingHr = it.digits(3))) },
+            { onChange(state.copy(restingHr = ProfileField.RESTING_HR.digits(it))) },
             errors[ProfileField.RESTING_HR],
             NUMBER
         )
         FormField(
             stringResource(R.string.profile_threshold_hr),
             state.thresholdHr,
-            { onChange(state.copy(thresholdHr = it.digits(3))) },
+            { onChange(state.copy(thresholdHr = ProfileField.THRESHOLD_HR.digits(it))) },
             errors[ProfileField.THRESHOLD_HR],
             NUMBER
         )
@@ -196,8 +196,6 @@ private val SEX_OPTIONS = listOf(
     Sex.MALE to R.string.profile_sex_male,
     Sex.UNSPECIFIED to R.string.profile_sex_unspecified
 )
-
-private fun String.digits(max: Int) = filter(Char::isDigit).take(max)
 
 /** Material3 date pickers work in UTC millis at midnight. */
 fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

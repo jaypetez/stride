@@ -28,9 +28,9 @@ struct AppRoot: View {
             if onboardingComplete {
                 NavigationShell(navigation: navigation)
             } else {
-                OnboardingFlow {
-                    // Like Android, the shell opens on Today once onboarding hands over.
-                    navigation.open(.home)
+                OnboardingFlow { destination in
+                    // Like Android: You → Connect Garmin, or Today in demo mode (IOS-040).
+                    navigation.open(destination.target)
                     onboardingComplete = true
                 }
             }
