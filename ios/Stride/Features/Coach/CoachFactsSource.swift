@@ -1,0 +1,148 @@
+import Foundation
+import GRDB
+import StrideEngine
+
+/// What the coach explains (Android `CoachSubject`).
+enum CoachSubject: String, CaseIterable, Sendable {
+    case activity
+    case trend
+    case plan
+}
+
+/// The FACTS for one subject: the JSON that is sent, and the "What Stride sends" lines the engine made from that same
+/// JSON. Both come from the shared engine (IOS-013, IOS-051), so the list shows exactly what the request carries.
+struct CoachFacts: Equatable, Sendable {
+    let json: String
+    let lines: [CoachFactLine]
+
+    init(json: String, engine: StrideEngine = .shared) throws {
+        self.json = json
+        lines = try engine.coachFactLines(factsJson: json)
+    }
+}
+
+/// Where the coach's facts come from (Android `CoachFactsSource`); faked in tests.
+protocol CoachFactsSource: Sendable {
+    /// The facts for `subject`, or nil when there is nothing to explain yet.
+    func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts?
+}
+
+/// The facts from the on-device store (the demo season or synced Garmin data): the engine builds every value.
+///
+/// Only Garmin and demo rows exist in the store (the engine's `DataSource`), so no Strava data can reach the coach:
+/// Strava's API terms forbid sending it to an AI model. Laps, streams, GPS and FIT data are never read here.
+struct StoreCoachFactsSource: CoachFactsSource {
+    let holder: StoreHolder
+    let clock: StrideClock
+    var engine: StrideEngine = .shared
+    var units: @Sendable () -> Units = { .metric }
+
+    func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts? {
+        let json: String?
+        switch subject {
+        case .activity:
+            json = try activityId.flatMap(activityFacts)
+        case .trend:
+            json = try trendFacts()
+        case .plan:
+            json = try planFacts()
+        }
+        return try json.map { try CoachFacts(json: $0, engine: engine) }
+    }
+
+    private func activityFacts(_ id: Int64) throws -> String? {
+        let rows = try holder.current.read { db -> (ActivityRecord, ActivityMetricsRecord?)? in
+            guard let activity = try ActivityRecord.fetchOne(db, key: id) else { return nil }
+            return (activity, try ActivityMetricsRecord.fetchOne(db, key: id))
+        }
+        guard case let (activity, metrics)? = rows else { return nil }
+        return try engine.coachActivityFacts(
+            activityJson: Self.json(activity), metricsJson: try metrics.map { try Self.json(EngineMetrics($0)) },
+            units: units(), zone: clock.zone.identifier)
+    }
+
+    private func trendFacts() throws -> String? {
+        let today = clock.today
+        // Every row from 15 days back: a superset of this and last calendar week, which the engine picks out.
+        let from = StoreDates.day(of: clock.now.addingTimeInterval(-15 * 86_400), in: clock.zone)
+        let request = try holder.current.read { db in
+            let loads = try DailyLoadRecord.order(Column("date")).fetchAll(db)
+            let activities = try ActivityRecord.filter(Column("local_date") >= from).fetchAll(db)
+            let metrics = try ActivityMetricsRecord.filter(activities.map(\.id).contains(Column("activity_id")))
+                .fetchAll(db)
+            let loadById = Dictionary(metrics.map { ($0.activityId, $0.load) }, uniquingKeysWith: { first, _ in first })
+            return TrendRequest(
+                today: today, dailyLoads: loads,
+                activities: activities.map { TrendRequest.Activity($0, load: loadById[$0.id]) })
+        }
+        guard let inputs = try engine.coachTrendInputs(requestJson: Self.json(request)) else { return nil }
+        // The current VDOT joins the trend facts with the VDOT resolver (Fitness), as on Android.
+        return try engine.coachTrendFacts(inputsJson: inputs, vdot: nil, units: units())
+    }
+
+    private func planFacts() throws -> String? {
+        guard let saved = try holder.current.savedPlan() else { return nil }
+        let plan = try TrainingPlan(json: saved.planJson)
+        return try engine.coachPlanFacts(plan: plan, today: clock.today, units: units())
+    }
+
+    private static func json<T: Encodable>(_ value: T) throws -> String {
+        String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+    }
+}
+
+/// A stored metrics row in the engine's `ActivityMetrics` shape: the zone seconds column is a comma-separated list
+/// in the store (Android `Repositories.kt`), a list in the engine. Values are copied, never computed.
+private struct EngineMetrics: Encodable {
+    let activityId: Int64
+    let load: Double
+    let loadMethod: String
+    let ngpMps: Double?
+    let intensityFactor: Double?
+    let trimp: Double?
+    let hrZoneSeconds: [Double]?
+    let efficiencyFactor: Double?
+    let decouplingPct: Double?
+    let vdot: Double?
+
+    init(_ row: ActivityMetricsRecord) {
+        activityId = row.activityId
+        load = row.load
+        loadMethod = row.loadMethod
+        ngpMps = row.ngpMps
+        intensityFactor = row.intensityFactor
+        trimp = row.trimp
+        // Android writes "120.0,1500.0,…"; brackets and spaces are tolerated.
+        hrZoneSeconds = row.hrZoneSeconds.map { text in
+            text.split { ",[] ".contains($0) }.compactMap { Double(String($0)) }
+        }
+        efficiencyFactor = row.efficiencyFactor
+        decouplingPct = row.decouplingPct
+        vdot = row.vdot
+    }
+}
+
+/// core:shared `TrendRequest`: the daily load rows and the recent activities with their stored load.
+private struct TrendRequest: Encodable {
+    struct Activity: Encodable {
+        let localDate: String
+        let sport: String
+        let distanceM: Double
+        let durationSec: Double
+        let movingTimeSec: Double?
+        let load: Double?
+
+        init(_ row: ActivityRecord, load: Double?) {
+            localDate = row.localDate
+            sport = row.sport
+            distanceM = row.distanceM
+            durationSec = row.durationSec
+            movingTimeSec = row.movingTimeSec
+            self.load = load
+        }
+    }
+
+    let today: String
+    let dailyLoads: [DailyLoadRecord]
+    let activities: [Activity]
+}
