@@ -43,6 +43,8 @@ final class OnboardingUITests: XCTestCase {
     /// Every issue fails, naming the element, so a CI log says which control to fix.
     @MainActor
     private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        // Let a scroll come to rest first: the contrast check samples the screen.
+        Thread.sleep(forTimeInterval: 1)
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             XCTFail(

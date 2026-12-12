@@ -45,6 +45,9 @@ struct OnboardingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.step5) {
                     step
+                    // In the scrolling content, not pinned below it: at the largest text sizes a pinned bar
+                    // cannot grow, which the accessibility audit flags.
+                    bar(continues: model.step != .finish)
                 }
                 .frame(maxWidth: OnboardingLayout.maxWidth, alignment: .leading)
                 .padding(.horizontal, Spacing.step7)
@@ -52,7 +55,6 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            bar(continues: model.step != .finish)
         }
         .background(BrandColors.background.color.ignoresSafeArea())
         .accessibilityElement(children: .contain)
@@ -82,22 +84,14 @@ struct OnboardingView: View {
                 backButton
             }
         }
-        .frame(maxWidth: OnboardingLayout.maxWidth)
-        .padding(.horizontal, Spacing.step7)
-        .padding(.vertical, Spacing.step4)
-        .frame(maxWidth: .infinity)
+        .padding(.top, Spacing.step3)
     }
 
     @ViewBuilder private var backButton: some View {
         if model.step != .welcome {
-            Button {
-                model.back()
-            } label: {
-                // At least 48 pt wide: "Back" alone is narrower than the 44 pt hit target.
-                Text(String(localized: "Back"))
-                    .frame(minWidth: Spacing.step10)
-            }
-            .buttonStyle(.strideText)
+            // Outlined, so the drawn pill (and its hit area) is at least 48 pt, not just the word.
+            Button(String(localized: "Back")) { model.back() }
+                .buttonStyle(.strideOutlined)
             .disabled(model.working)
             .accessibilityIdentifier(OnboardingID.back)
         }

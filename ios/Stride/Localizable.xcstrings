@@ -1,18 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@: %@": {
-      "comment": "VoiceOver label of a PAR-Q answer: the answer, then its question (Android AUD-035).",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: %@"
-          }
-        }
-      }
-    },
     "10K": {
       "extractionState": "manual",
       "localizations": {

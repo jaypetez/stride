@@ -91,8 +91,8 @@ struct ParqStep: View {
         return ChoiceChip(
             label: label,
             isSelected: model.parqAnswers[index] == yes,
-            // VoiceOver reads the answer with its question, not a bare "Yes" (Android AUD-035).
-            accessibilityLabel: String(localized: "\(label): \(question)"),
+            // VoiceOver reads the answer, then its question as the hint, not a bare "Yes" (Android AUD-035).
+            hint: question,
             identifier: OnboardingID.parq(index, yes: yes)
         ) {
             model.answer(index, yes: yes)

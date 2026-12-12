@@ -65,8 +65,8 @@ struct StepTitle: View {
 struct ChoiceChip: View {
     let label: String
     let isSelected: Bool
-    /// What VoiceOver reads instead of `label`, when the label alone is ambiguous ("Yes").
-    var accessibilityLabel: String?
+    /// What VoiceOver reads after `label`, when the label alone is ambiguous ("Yes": the question).
+    var hint: String?
     var identifier: String?
     let action: () -> Void
 
@@ -82,7 +82,7 @@ struct ChoiceChip: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel ?? label)
+        .accessibilityHint(hint ?? "")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityIdentifier(identifier ?? label)
     }
