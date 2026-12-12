@@ -40,9 +40,17 @@ final class OnboardingUITests: XCTestCase {
         }
     }
 
+    /// Every issue fails, naming the element, so a CI log says which control to fix.
     @MainActor
-    private func audit(_ app: XCUIApplication) throws {
-        try app.performAccessibilityAudit()
+    private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            XCTFail(
+                "\(issue.compactDescription): '\(element?.label ?? "?")' id '\(element?.identifier ?? "?")' "
+                    + "type \(element?.elementType.rawValue ?? 0) at \(element?.frame ?? .zero)",
+                file: file, line: line)
+            return true
+        }
     }
 
     @MainActor

@@ -22,6 +22,23 @@ enum OnboardingLayout {
     static let maxWidth: CGFloat = 640
 }
 
+/// Continue: the primary pill, and while the step is incomplete a grey pill whose text keeps full contrast (the
+/// design system's faded disabled button is below 4.5:1, which the accessibility audit rejects).
+struct OnboardingContinueStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            .foregroundStyle((isEnabled ? BrandColors.onAccent : BrandColors.textMuted).color)
+            .padding(.horizontal, Spacing.step6)
+            .padding(.vertical, Spacing.step4)
+            .frame(minHeight: Spacing.step10)
+            .background((isEnabled ? BrandColors.accent : BrandColors.surfaceRaised).color, in: Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 /// A step's title and optional subtitle; the title is a VoiceOver header.
 struct StepTitle: View {
     let title: String

@@ -79,7 +79,6 @@ private struct LabeledField: View {
             Text(label)
                 .font(StrideFont.body(TypeScale.small, weight: .semiBold))
                 .foregroundStyle(BrandColors.text.color)
-                .accessibilityHidden(true)
             TextField(label, text: $text)
                 .font(StrideFont.body(TypeScale.medium))
                 .foregroundStyle(BrandColors.text.color)

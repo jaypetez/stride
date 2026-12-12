@@ -33,7 +33,10 @@ struct OnboardingView: View {
             ProgressView(value: Double(model.step.number), total: Double(OnboardingStep.allCases.count))
                 .tint(BrandColors.accentText.color)
                 .padding(.horizontal, Spacing.step7)
-                .padding(.vertical, Spacing.step4)
+                .frame(minHeight: Spacing.step10)
+                // One static element (not a tiny progress control) that reads "Setup progress, step n of 5".
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
                 .accessibilityLabel(String(localized: "Setup progress"))
                 .accessibilityValue(
                     String(
@@ -87,8 +90,14 @@ struct OnboardingView: View {
 
     @ViewBuilder private var backButton: some View {
         if model.step != .welcome {
-            Button(String(localized: "Back")) { model.back() }
-                .buttonStyle(.strideText)
+            Button {
+                model.back()
+            } label: {
+                // At least 48 pt wide: "Back" alone is narrower than the 44 pt hit target.
+                Text(String(localized: "Back"))
+                    .frame(minWidth: Spacing.step10)
+            }
+            .buttonStyle(.strideText)
                 .disabled(model.working)
                 .accessibilityIdentifier(OnboardingID.back)
         }
@@ -99,7 +108,7 @@ struct OnboardingView: View {
         return Button(isWelcome ? String(localized: "Get started") : String(localized: "Continue")) {
             model.next()
         }
-        .buttonStyle(.stridePrimary)
+        .buttonStyle(OnboardingContinueStyle())
         .disabled(!model.canContinue)
         .accessibilityIdentifier(isWelcome ? OnboardingID.getStarted : OnboardingID.next)
     }
