@@ -199,11 +199,9 @@ struct ChartLegend: View {
     let series: [ChartSeries]
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.step5) { items }
-            VStack(alignment: .leading, spacing: Spacing.step2) { items }
-        }
-        .accessibilityElement(children: .combine)
+        // One item per line: the names grow with Dynamic Type and wrap instead of being cut.
+        VStack(alignment: .leading, spacing: Spacing.step2) { items }
+            .accessibilityElement(children: .combine)
     }
 
     private var items: some View {
@@ -213,7 +211,7 @@ struct ChartLegend: View {
                 Text(line.latest.map { "\(line.name) \($0)" } ?? line.name)
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(BrandColors.text.color)
-                    .fixedSize()
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

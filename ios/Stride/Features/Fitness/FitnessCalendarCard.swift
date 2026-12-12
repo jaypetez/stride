@@ -5,6 +5,7 @@ import SwiftUI
 /// level comes from the engine; this view only colours and places the cells.
 struct TrainingCalendarCard: View {
     let card: CalendarCardModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var subtitle: String {
         let days = card.activeDays == 1 ? "1 active day" : "\(card.activeDays) active days"
@@ -19,12 +20,17 @@ struct TrainingCalendarCard: View {
             + "Week streak: \(card.currentWeeks), longest \(card.longestWeeks)."
     }
 
+    /// The streak tiles side by side at the usual sizes; stacked at the accessibility sizes.
+    private var tileLayout: AnyLayout {
+        if typeSize.isAccessibilitySize {
+            return AnyLayout(VStackLayout(spacing: Spacing.step4))
+        }
+        return AnyLayout(HStackLayout(spacing: Spacing.step4))
+    }
+
     var body: some View {
         StrideCard(title: "Training calendar", subtitle: subtitle) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.step4) { tiles }
-                VStack(spacing: Spacing.step4) { tiles }
-            }
+            tileLayout { tiles }
             HeatmapGrid(card: card)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(description)
@@ -154,7 +160,7 @@ struct HeatmapLayout: Layout {
     }
 }
 
-/// "Less ▢▢▢▢▢ More". Decorative: the grid's description already explains the colours.
+/// "Less ▢▢▢▢▢ More", read as one sentence by VoiceOver.
 struct HeatmapLegend: View {
     var body: some View {
         HStack(spacing: Spacing.step2) {
@@ -168,6 +174,8 @@ struct HeatmapLegend: View {
         }
         .font(StrideFont.body(TypeScale.xSmall))
         .foregroundStyle(BrandColors.textMuted.color)
-        .accessibilityHidden(true)
+        // One element, so its words are not left outside the accessibility tree.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Colour key: lighter cells are less load, darker cells more")
     }
 }

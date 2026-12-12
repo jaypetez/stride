@@ -94,11 +94,9 @@ struct IntensityLegend: View {
     private var latest: [String] { [card.latestEasy, card.latestModerate, card.latestHard] }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.step5) { items }
-            VStack(alignment: .leading, spacing: Spacing.step2) { items }
-        }
-        .accessibilityElement(children: .combine)
+        // One item per line: the names grow with Dynamic Type and wrap instead of being cut.
+        VStack(alignment: .leading, spacing: Spacing.step2) { items }
+            .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var items: some View {
@@ -111,7 +109,7 @@ struct IntensityLegend: View {
                 Text("\(style.name) \(latest[segment]) %")
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(BrandColors.text.color)
-                    .fixedSize()
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         // The dashed target line.
@@ -120,7 +118,7 @@ struct IntensityLegend: View {
             Text("\(card.targetText)/20 target")
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.text.color)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -189,6 +187,7 @@ struct ZoneTable: View {
 
 struct ZoneTableRow: View {
     let row: ZoneRowModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var range: String { row.openEnded ? "slower than \(row.range)" : row.range }
 
@@ -196,20 +195,22 @@ struct ZoneTableRow: View {
         ChartColors.zones.indices.contains(row.zone - 1) ? ChartColors.zones[row.zone - 1] : ChartColors.zone1
     }
 
+    /// Side by side at the usual sizes; stacked at the accessibility sizes, where the text wraps instead.
+    private var layout: AnyLayout {
+        if typeSize.isAccessibilitySize {
+            return AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.step1))
+        }
+        return AnyLayout(HStackLayout(spacing: Spacing.step4))
+    }
+
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.step4) {
-                tag
-                Text(row.name).frame(maxWidth: .infinity, alignment: .leading)
-                Text(range)
-            }
-            VStack(alignment: .leading, spacing: Spacing.step1) {
-                HStack(spacing: Spacing.step4) {
-                    tag
-                    Text(row.name)
-                }
-                Text(range)
-            }
+        layout {
+            tag
+            Text(row.name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(range)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(StrideFont.body(TypeScale.medium))
         .foregroundStyle(BrandColors.text.color)
