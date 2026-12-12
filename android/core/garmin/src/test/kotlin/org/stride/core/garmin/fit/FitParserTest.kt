@@ -15,6 +15,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.stride.core.common.StrideResult
+import org.stride.core.shared.fit.FitActivity
+import org.stride.core.shared.fit.FitActivityMapper
 
 class FitParserTest {
     private fun fixture(name: String): ByteArray = java.io.File("src/test/resources/fit/$name").readBytes()
@@ -25,7 +27,7 @@ class FitParserTest {
         assertIs<StrideResult.Ok<FitActivity>>(result)
         val activity = result.value
         assertEquals(1800, activity.streams.size)
-        assertEquals("RUNNING", activity.sport)
+        assertEquals(FitActivityMapper.SPORT_RUNNING, activity.sport)
         assertEquals(SyntheticFit.START.epochSecond, activity.startEpochSec)
         // ~3.1 m/s for 30 min ≈ 5.6 km → 5 full 1-km laps + a partial one.
         assertEquals(6, activity.laps.size)
@@ -235,16 +237,21 @@ class FitParserTest {
     fun committedSampleMatchesGenerator() {
         assertCommittedMatches("easy-run-30min.fit", SyntheticFit.run(1800))
         assertCommittedMatches(GPS_FIXTURE, SyntheticFit.run(600, withGps = true))
+        // The FIT parity goldens' edge cases (IOS-031, FitGoldenTest), committed so iOS decodes the same bytes.
+        assertCommittedMatches(
+            "gps-dropouts-2min.fit",
+            SyntheticFit.run(120, withHeartRate = false, withGps = true, missingFixes = setOf(0, 40, 41, 42, 119))
+        )
+        assertCommittedMatches("unordered-records.fit", SyntheticFit.records(listOf(10, null, 5, 20, null), withSession = true))
+        assertCommittedMatches("no-session.fit", SyntheticFit.records(listOf(0, 1, 2), withSession = false))
+        assertCommittedMatches("no-timestamps.fit", SyntheticFit.records(listOf(null, null), withSession = false))
     }
 
     private fun assertCommittedMatches(name: String, generated: ByteArray) {
         if (System.getProperty("stride.writeFitFixtures") == "true") {
             java.io.File("src/test/resources/fit/$name").apply { parentFile.mkdirs() }.writeBytes(generated)
         }
-        val decodedCommitted = (FitParser.parse(fixture(name), 1) as StrideResult.Ok).value
-        val decodedGenerated = (FitParser.parse(generated, 1) as StrideResult.Ok).value
-        assertEquals(decodedGenerated.streams, decodedCommitted.streams)
-        assertEquals(decodedGenerated.positions, decodedCommitted.positions)
+        assertEquals(FitParser.parse(generated, 1), FitParser.parse(fixture(name), 1), name)
     }
 
     private companion object {

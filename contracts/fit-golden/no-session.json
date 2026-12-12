@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "generator": "android/core/garmin FitGoldenTest (FIT Java SDK + core:shared FitActivityMapper)",
+    "update": "./android/gradlew -p android :core:garmin:test -PupdateGoldens=true",
+    "fixtures": "android/core/garmin/src/test/resources/fit",
+    "file": "no-session.json"
+  },
+  "cases": [
+    {
+      "name": "no session: the summary says run",
+      "input": {
+        "fixture": "no-session.fit",
+        "activityId": 1,
+        "fallbackIsRun": true
+      },
+      "output": {
+        "startEpochSec": 1793516400,
+        "sport": null,
+        "laps": [],
+        "streams": {
+          "activityId": 1,
+          "timeSec": [0.0, 1.0, 2.0],
+          "heartRate": [100.0, 101.0, 102.0],
+          "speedMps": null,
+          "distanceM": null,
+          "altitudeM": null,
+          "cadenceSpm": [172.0, 172.0, 172.0]
+        },
+        "positions": null
+      }
+    },
+    {
+      "name": "no session: the summary says not a run",
+      "input": {
+        "fixture": "no-session.fit",
+        "activityId": 1,
+        "fallbackIsRun": false
+      },
+      "output": {
+        "startEpochSec": 1793516400,
+        "sport": null,
+        "laps": [],
+        "streams": {
+          "activityId": 1,
+          "timeSec": [0.0, 1.0, 2.0],
+          "heartRate": [100.0, 101.0, 102.0],
+          "speedMps": null,
+          "distanceM": null,
+          "altitudeM": null,
+          "cadenceSpm": [86.0, 86.0, 86.0]
+        },
+        "positions": null
+      }
+    }
+  ]
+}

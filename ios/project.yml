@@ -40,6 +40,12 @@ packages:
   GRDB:
     url: https://github.com/groue/GRDB.swift
     exactVersion: 7.12.1
+  # Garmin's FIT SDK for Swift (IOS-031): reads FIT messages, as Android's
+  # com.garmin:fit does (same profile version, android/gradle/libs.versions.toml).
+  # FIT Protocol License: THIRD_PARTY_NOTICES.md. Pulls in apple/swift-collections.
+  FITSwiftSDK:
+    url: https://github.com/garmin/fit-swift-sdk
+    exactVersion: 21.222.0
   # Snapshot tests for the design system (IOS-022), test target only.
   SnapshotTesting:
     url: https://github.com/pointfreeco/swift-snapshot-testing
@@ -60,6 +66,9 @@ targets:
       # The on-device database (IOS-024, ios/Stride/Store).
       - package: GRDB
         product: GRDB
+      # FIT file decoding (IOS-031, ios/Stride/Garmin/Fit).
+      - package: FITSwiftSDK
+        product: FITSwiftSDK
       # Every number the app shows (IOS-014): app code imports only StrideEngine.
       - package: StrideEngine
         product: StrideEngine

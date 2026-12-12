@@ -1,6 +1,9 @@
 # Science goldens are a byte-exact contract (scripts/science-golden.mts --check).
 contracts/science-golden/*.json text eol=lf
 
+# FIT goldens are compared byte for byte by FitGoldenTest (contracts/fit-golden).
+contracts/fit-golden/*.json text eol=lf
+
 # Brand kit files are pinned by SHA-256 in assets/brand/manifest.json.
 assets/brand/** -text
 

@@ -1,9 +1,9 @@
 package org.stride.core.data.sync
 
-import org.stride.core.garmin.fit.FitActivity
 import org.stride.core.model.ActivityRoute
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
+import org.stride.core.shared.fit.FitActivity
 
 /**
  * Turns a decoded FIT file's GPS fixes into the route Room stores (MAP-010).

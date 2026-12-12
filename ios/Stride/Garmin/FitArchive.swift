@@ -6,7 +6,7 @@ import Foundation
 /// Platform I/O only: it finds the first `.fit` entry through the ZIP central directory (so archives written with
 /// data descriptors work), inflates it with the Compression framework and checks its CRC-32. A corrupt, truncated
 /// or ZIP64 archive, an entry inflating past the cap, or an archive without a `.fit` entry is a
-/// ``GarminError/parse(reason:)``, never a crash. Decoding the FIT file itself is the engine's job.
+/// ``GarminError/parse(reason:)``, never a crash. Decoding the FIT file itself is ``FitParser``'s job (IOS-031).
 enum FitArchive {
     /// The largest inflated FIT file accepted: a multi-hour run is a few MB, so anything bigger is hostile.
     static let maxFitBytes = 50 * 1_024 * 1_024

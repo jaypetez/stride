@@ -408,6 +408,19 @@ class OkHttpGarminClientTest {
         assertContentEquals(fit, result.value)
     }
 
+    /**
+     * IOS-031: a download holding several files (a folder, a text file, then two FIT files) unzips to its first FIT
+     * entry, whatever the case of its extension. iOS's FitArchive reads the same fixture to the same bytes.
+     */
+    @Test
+    fun multiFileZipUnzipsToItsFirstFitEntry() {
+        val first = requireNotNull(javaClass.classLoader.getResource("fit/gps-dropouts-2min.fit")).readBytes()
+        val zipped = requireNotNull(javaClass.classLoader.getResource("fixtures/activity-file-multi.zip")).readBytes()
+        val result = OkHttpGarminClient.unzipFit(zipped)
+        assertIs<StrideResult.Ok<ByteArray>>(result)
+        assertContentEquals(first, result.value)
+    }
+
     /** AUD-028: a zip bomb is rejected once it inflates past the cap, without inflating it all. */
     @Test
     fun inflatedFitAboveCapIsRejected() {

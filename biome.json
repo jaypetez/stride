@@ -19,6 +19,7 @@
       "!**/coverage",
       "!**/*.tsbuildinfo",
       "!contracts/science-golden",
+      "!contracts/fit-golden",
       "!android/**/schemas"
     ]
   },

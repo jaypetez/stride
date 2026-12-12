@@ -9,10 +9,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.stride.core.data.sync.FitRoutes
-import org.stride.core.garmin.fit.FitActivity
-import org.stride.core.garmin.fit.FitPositions
 import org.stride.core.model.ActivityStreams
 import org.stride.core.science.route.Polyline
+import org.stride.core.shared.fit.FitActivity
+import org.stride.core.shared.fit.FitActivityMapper
+import org.stride.core.shared.fit.FitPositions
 
 /** MAP-010: the stored route keeps each kept point's own record time and distance. */
 class FitRoutesTest {
@@ -39,7 +40,7 @@ class FitRoutesTest {
                 timeSec = DoubleArray(n) { it.toDouble() },
                 distanceM = if (withDistance) DoubleArray(n) { it * 3.0 } else null
             ),
-            sport = "RUNNING",
+            sport = FitActivityMapper.SPORT_RUNNING,
             positions = if (withGps) FitPositions(lat, lng) else null
         )
     }

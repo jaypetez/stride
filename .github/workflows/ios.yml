@@ -11,8 +11,9 @@ name: iOS
 # here, and IOS-073 decides when this one joins it. Every PR runs the cheap
 # `changes` job; the macOS `ios` job runs only when scripts/ci-changes.mjs says
 # the iOS surface changed (ios/**, android/core/**, android/build-logic/**, the
-# Gradle version catalog, contracts/science-golden/**, assets/brand/**,
-# scripts/ios-privacy-report.mjs, scripts/ios-coverage.mjs or this file) and shows as
+# Gradle version catalog, contracts/science-golden/**, contracts/fit-golden/**,
+# assets/brand/**, scripts/ios-privacy-report.mjs, scripts/ios-coverage.mjs or
+# this file) and shows as
 # skipped otherwise, so the check name is stable for when it becomes required.
 #
 # `record-snapshots` (workflow_dispatch on a PR branch) re-records the snapshot
@@ -30,6 +31,7 @@ on:
       - "android/build-logic/**"
       - "android/gradle/libs.versions.toml"
       - "contracts/science-golden/**"
+      - "contracts/fit-golden/**"
       - "assets/brand/**"
       - "scripts/ios-privacy-report.mjs"
       - "scripts/ios-coverage.mjs"
