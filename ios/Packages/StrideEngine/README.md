@@ -72,7 +72,8 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `trimRoute(_:metres:)` → `[RoutePoint]` | `Polyline.trimRoute` | every `trimRoute` case of `route-trim.json` |
 | `routeTrimSettingLabel`, `routeTrimOptions` → `[RouteTrimOption]`, `routeTrimSetting(_:)` | `Polyline.ROUTE_TRIM_SETTING_LABEL`, `ROUTE_TRIM_OPTIONS`, `routeTrimSetting` | the `routeTrimOptions` case of `route-trim.json`; unknown values read as Off |
 | `garminActivityPage(_:)` → `GarminActivityPage`, `garminActivityDetail(_:)` → `RecordedActivity?`, `garminWellness(_: GarminWellnessBodies)` → `GarminWellness` | `GarminDecoder.activityPage` / `activityDetail` / `wellness` (core:shared, also used by Android's core:garmin) | Android's Garmin fixtures (`android/core/garmin/src/test/resources/fixtures`): pages, malformed items, detail zone, merged wellness (IOS-030) |
-| `fitActivity(_: FitDecodedFile, activityId:fallbackIsRun:)` → `FitActivity?` | `FitActivityMapper.map` (core:shared, also used by Android's core:garmin `FitParser`) | records, laps, positions, cadence fallback, no timestamps (IOS-031); the app's `FitParserTests` replay `contracts/fit-golden` |
+| `fitActivity(_: FitDecodedFile, activityId:fallbackIsRun:)` → `FitActivity?` (with its `route: ActivityRoute?`) | `FitActivityMapper.map` (core:shared, also used by Android's core:garmin `FitParser`), then `FitRoutes.from` for the route (core:shared, also used by Android's sync, MAP-020) | records, laps, positions, cadence fallback, no timestamps (IOS-031); the stored route of an L-shaped run with a dropout, none without two fixes (MAP-020); the app's `FitParserTests` replay `contracts/fit-golden` |
+| `decodeRoute(_:)` → `[RoutePoint]` | `Polyline.decode` | Google's polyline example, empty line (MAP-020) |
 
 Not in the facade yet (add them with the screens that need them, as above): the coach's
 activity facts (`buildActivityFacts`, it needs the activity metrics pipeline), loads

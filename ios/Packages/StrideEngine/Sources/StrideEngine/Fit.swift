@@ -106,11 +106,14 @@ public struct FitActivity: Sendable, Equatable {
     public let sport: Int?
     /// Nil when no record has a fix (a treadmill or indoor run).
     public let positions: FitPositions?
+    /// The route to store (MAP-020, Android's `FitRoutes`): nil when the file has no usable GPS, so no route is kept.
+    public let route: ActivityRoute?
 }
 
 extension StrideEngine {
-    /// The laps and streams of one FIT file's decoded messages (`FitActivityMapper.map`); nil when no record has a
-    /// timestamp. `fallbackIsRun` is the Garmin summary's sport, used for cadence when the file has no session sport.
+    /// The laps, streams and route of one FIT file's decoded messages (`FitActivityMapper.map`, then `FitRoutes.from`
+    /// for the route); nil when no record has a timestamp. `fallbackIsRun` is the Garmin summary's sport, used for
+    /// cadence when the file has no session sport.
     public func fitActivity(_ file: FitDecodedFile, activityId: Int64, fallbackIsRun: Bool = false) throws
         -> FitActivity?
     {
@@ -119,8 +122,9 @@ extension StrideEngine {
             try Bridge.kotlin.fitActivity(messagesJson: json, activityId: activityId, fallbackIsRun: fallbackIsRun)
         }
         // The Kotlin types are inferred, never named.
-        return mapped.map { a in
+        return try mapped.map { a in
             let s = a.streams
+            let route = try Bridge.call { try Bridge.kotlin.fitRoute(activity: a) }
             return FitActivity(
                 startEpochSec: a.startEpochSec?.int64Value,
                 laps: a.laps.map { l in
@@ -135,7 +139,12 @@ extension StrideEngine {
                     speedMps: s.speedMps?.doubles, distanceM: s.distanceM?.doubles, altitudeM: s.altitudeM?.doubles,
                     cadenceSpm: s.cadenceSpm?.doubles),
                 sport: a.sport.int,
-                positions: a.positions.map { p in FitPositions(latDeg: p.latDeg.doubles, lngDeg: p.lngDeg.doubles) })
+                positions: a.positions.map { p in FitPositions(latDeg: p.latDeg.doubles, lngDeg: p.lngDeg.doubles) },
+                route: route.map { r in
+                    ActivityRoute(
+                        activityId: r.activityId, polyline: r.polyline, pointCount: Int(r.size),
+                        timeSec: r.timeSec?.doubles, distanceM: r.distanceM?.doubles)
+                })
         }
     }
 }

@@ -20,7 +20,47 @@ public struct RouteTrimOption: Codable, Sendable, Equatable, Identifiable {
     public var id: Int { metres }
 }
 
+/// An activity's stored GPS route (MAP-010, MAP-020; the engine's `ActivityRoute`): the line cleaned, simplified and
+/// encoded by the engine, with each point's own record time and distance. The app stores and loads it unchanged.
+public struct ActivityRoute: Sendable, Equatable {
+    public let activityId: Int64
+    /// Google encoded polyline, precision 5; draw it through ``StrideEngine/decodeRoute(_:)``.
+    public let polyline: String
+    /// The number of points `polyline` decodes to.
+    public let pointCount: Int
+    /// Per point, seconds since the activity's first record; nil when the route has no timing.
+    public let timeSec: [Double]?
+    /// Per point, the device's cumulative distance in metres (NaN where a record had none); nil without a distance
+    /// channel.
+    public let distanceM: [Double]?
+
+    public init(activityId: Int64, polyline: String, pointCount: Int, timeSec: [Double]?, distanceM: [Double]?) {
+        self.activityId = activityId
+        self.polyline = polyline
+        self.pointCount = pointCount
+        self.timeSec = timeSec
+        self.distanceM = distanceM
+    }
+
+    /// Equal when every field matches; a missing distance (NaN) equals a missing distance, as the stored bytes do.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.activityId == rhs.activityId && lhs.polyline == rhs.polyline && lhs.pointCount == rhs.pointCount
+            && sameSamples(lhs.timeSec, rhs.timeSec) && sameSamples(lhs.distanceM, rhs.distanceM)
+    }
+
+    private static func sameSamples(_ lhs: [Double]?, _ rhs: [Double]?) -> Bool {
+        guard let lhs, let rhs else { return lhs == nil && rhs == nil }
+        return lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { $0 == $1 || ($0.isNaN && $1.isNaN) }
+    }
+}
+
 extension StrideEngine {
+    /// The points of a stored route's encoded polyline, in order (`Polyline.decode`, precision 5).
+    public func decodeRoute(_ polyline: String) throws -> [RoutePoint] {
+        try Bridge.call { try Bridge.kotlin.decodePolyline(polyline: polyline) }
+            .map { RoutePoint(lat: $0.lat, lng: $0.lng) }
+    }
+
     /// The privacy trim setting's title (`ROUTE_TRIM_SETTING_LABEL`), the same on web and Android.
     public var routeTrimSettingLabel: String {
         Bridge.kotlin.routeTrimSettingLabel()

@@ -1,12 +1,12 @@
-package org.stride.core.data.sync
+package org.stride.core.shared.fit
 
 import org.stride.core.model.ActivityRoute
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
-import org.stride.core.shared.fit.FitActivity
 
 /**
- * Turns a decoded FIT file's GPS fixes into the route Room stores (MAP-010).
+ * Turns a decoded FIT file's GPS fixes into the route both apps store (MAP-010): Android's Room `activity_route`
+ * and, through the iOS facade's `fitActivity` (MAP-020), the GRDB table that mirrors it.
  *
  * All route maths is core:science's [Polyline]: it drops bad fixes, simplifies the line to at most
  * [Polyline.ROUTE_MAX_POINTS] points and encodes it. [Polyline.simplifyRouteIndices] says which records

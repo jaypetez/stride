@@ -1,19 +1,15 @@
-package org.stride.core.data
+package org.stride.core.shared.fit
 
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.Test
-import org.stride.core.data.sync.FitRoutes
 import org.stride.core.model.ActivityStreams
 import org.stride.core.science.route.Polyline
-import org.stride.core.shared.fit.FitActivity
-import org.stride.core.shared.fit.FitActivityMapper
-import org.stride.core.shared.fit.FitPositions
 
 /** MAP-010: the stored route keeps each kept point's own record time and distance. */
 class FitRoutesTest {

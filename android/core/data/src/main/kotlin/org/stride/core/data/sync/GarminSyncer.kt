@@ -26,6 +26,7 @@ import org.stride.core.garmin.GarminError
 import org.stride.core.garmin.dateWindows
 import org.stride.core.garmin.fit.FitParser
 import org.stride.core.model.Activity
+import org.stride.core.shared.fit.FitRoutes
 
 /** What the worker should do next. */
 sealed interface SyncOutcome {

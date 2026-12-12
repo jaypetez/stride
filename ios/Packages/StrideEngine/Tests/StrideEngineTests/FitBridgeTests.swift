@@ -60,6 +60,42 @@ import Testing
         #expect(notRun.streams.cadenceSpm == [80])
     }
 
+    /// An L-shaped run, a record a second 2.8 m apart (300 semicircles), north then east, with one dropout.
+    private func lShapedRun(gap: Int) -> FitDecodedFile {
+        let records = (0..<40).map { index -> FitDecodedRecord in
+            let north = Int32(min(index, 20) * 300)
+            let east = Int32(max(index - 20, 0) * 300)
+            let fix = index != gap
+            return FitDecodedRecord(
+                timestamp: t0 + Int64(index), speed: 2.8, distance: Double(index) * 2.8,
+                positionLat: fix ? 614_400_000 + north : nil, positionLong: fix ? -1_400_000 + east : nil)
+        }
+        return FitDecodedFile(records: records, sport: 1)
+    }
+
+    @Test func gpsFixesBecomeTheRouteToStore() throws {
+        let activity = try #require(try engine.fitActivity(lShapedRun(gap: 0), activityId: 42))
+        let route = try #require(activity.route)
+        #expect(route.activityId == 42)
+        let points = try engine.decodeRoute(route.polyline)
+        #expect(points.count == route.pointCount)
+        // The corner survives simplification; the dropout at the start does not become a point.
+        #expect(route.pointCount == 3)
+        #expect(route.timeSec == [1, 20, 39])
+        let distances = try #require(route.distanceM)
+        #expect(distances.count == 3)
+        #expect(abs(distances[1] - 56) < 1e-9)
+    }
+
+    @Test func noUsableGpsMeansNoRoute() throws {
+        let indoor = FitDecodedFile(records: [FitDecodedRecord(timestamp: t0), FitDecodedRecord(timestamp: t0 + 1)])
+        #expect(try engine.fitActivity(indoor, activityId: 1)?.route == nil)
+        let oneFix = FitDecodedFile(records: [FitDecodedRecord(timestamp: t0, positionLat: 1 << 29, positionLong: 0)])
+        let activity = try #require(try engine.fitActivity(oneFix, activityId: 1))
+        #expect(activity.positions != nil)
+        #expect(activity.route == nil)
+    }
+
     @Test func noTimestampedRecordIsNil() throws {
         #expect(try engine.fitActivity(FitDecodedFile(), activityId: 1) == nil)
         #expect(
