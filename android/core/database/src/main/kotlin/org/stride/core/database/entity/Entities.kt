@@ -128,6 +128,9 @@ data class RouteEntity(
     override fun hashCode(): Int = 31 * activityId.hashCode() + polyline.hashCode()
 }
 
+/** An activity's stored route line only ([RouteEntity] without the timing BLOBs), for the runs-list thumbnails (MAP-012). */
+data class RoutePolylineRow(@ColumnInfo(name = "activity_id") val activityId: Long, val polyline: String)
+
 /** One calendar day of Garmin Health data, keyed by ISO date. */
 @Entity(tableName = "daily_wellness")
 data class DailyWellnessEntity(

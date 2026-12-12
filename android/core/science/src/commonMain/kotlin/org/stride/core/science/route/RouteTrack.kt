@@ -291,4 +291,62 @@ object RouteTracks {
         }
         return segments
     }
+
+    /**
+     * The part of a track the privacy trim (MAP-003) keeps, for pace colours on a trimmed map (MAP-012): the track
+     * is cleaned ([cleanRouteTrack]), its points are exactly [Polyline.trimRoute] of them and the distance and time
+     * of the two new ends are interpolated by the same along-line fraction (1 decimal). Interior points keep their own
+     * distance and time, so distances stay those of the activity. [metres] <= 0 (or not finite) is Off: [track] as it
+     * is. Null when nothing is left to draw. Mirrors route-track.ts#trimRouteTrack.
+     */
+    fun trimRouteTrack(track: RouteTrack, metres: Double): RouteTrack? {
+        if (!(metres > 0) || !metres.isFinite()) return track
+        val clean = cleanRouteTrack(track)
+        val points = clean.points
+        val d = clean.distanceM
+        val t = clean.timeSec
+        val kept = Polyline.trimRoute(points, metres)
+        if (kept.size < 2) return null
+        val n = points.size
+        val cum = DoubleArray(n)
+        for (i in 1 until n) cum[i] = cum[i - 1] + Polyline.gpsDistanceM(points[i - 1], points[i])
+        val total = cum[n - 1]
+
+        fun at(x: Double): Pair<Double, Double> {
+            var j = 1
+            while (j < n - 1 && cum[j] < x) j++
+            val span = cum[j] - cum[j - 1]
+            val f = if (span > 0) (x - cum[j - 1]) / span else 0.0
+            return toFixed(d[j - 1] + (d[j] - d[j - 1]) * f, 1) to toFixed(t[j - 1] + (t[j] - t[j - 1]) * f, 1)
+        }
+        val lo = metres
+        val hi = total - metres
+        val (d0, t0) = at(lo)
+        val (d1, t1) = at(hi)
+        val distanceM = arrayListOf(d0)
+        val timeSec = arrayListOf(t0)
+        for (i in 0 until n) {
+            if (cum[i] > lo && cum[i] < hi) {
+                distanceM += d[i]
+                timeSec += t[i]
+            }
+        }
+        distanceM += d1
+        timeSec += t1
+        return RouteTrack(kept, distanceM, timeSec)
+    }
+
+    /**
+     * The split markers to show on a trimmed map (MAP-012): [routeSplitMarkers] of the whole track (numbers and split
+     * times are those of the run), keeping only those on the part [trimRouteTrack] keeps (distance within its first
+     * and last distance, inclusive). Off: every marker; nothing left: none. Mirrors route-track.ts#trimmedRouteSplitMarkers.
+     */
+    fun trimmedRouteSplitMarkers(track: RouteTrack, unit: RouteSplitUnit, metres: Double): List<RouteSplitMarker> {
+        val markers = routeSplitMarkers(track, unit)
+        if (!(metres > 0) || !metres.isFinite()) return markers
+        val kept = trimRouteTrack(track, metres) ?: return emptyList()
+        val from = kept.distanceM.first()
+        val to = kept.distanceM.last()
+        return markers.filter { it.distanceM >= from && it.distanceM <= to }
+    }
 }

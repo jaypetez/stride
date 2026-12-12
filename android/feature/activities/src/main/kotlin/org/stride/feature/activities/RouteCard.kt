@@ -2,9 +2,11 @@ package org.stride.feature.activities
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +62,7 @@ import org.maplibre.spatialk.geojson.LineString
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
@@ -67,6 +71,7 @@ import org.stride.core.science.route.RouteBounds
 
 const val ROUTE_CANVAS_TAG = "route-canvas"
 const val ROUTE_ATTRIBUTION_TAG = "route-attribution"
+const val ROUTE_EXPAND_TAG = "route-expand"
 
 /**
  * Tiles for the route map (MAP-011): OpenFreeMap's public, keyless vector styles, the same as web's
@@ -96,7 +101,7 @@ internal fun LatLng.pointGeoJson(): Point = Point(position())
 
 internal fun RouteBounds.boundingBox(): BoundingBox = BoundingBox(west = west, south = south, east = east, north = north)
 
-private fun LatLng.position(): Position = Position(longitude = lng, latitude = lat)
+internal fun LatLng.position(): Position = Position(longitude = lng, latitude = lat)
 
 /**
  * The run's route (RACE-006, MAP-011). With [tiles] (MapLibre available) it is drawn on an OpenFreeMap
@@ -106,7 +111,7 @@ private fun LatLng.position(): Position = Position(longitude = lng, latitude = l
  * card only when the activity has a GPS route; no route means no card.
  */
 @Composable
-fun RouteCard(route: Route, modifier: Modifier = Modifier, tiles: Boolean = RouteMapTiles.available) {
+fun RouteCard(route: Route, modifier: Modifier = Modifier, tiles: Boolean = RouteMapTiles.available, onExpand: (() -> Unit)? = null) {
     var mapShown by remember(route) { mutableStateOf(false) }
     var tilesFailed by remember(route) { mutableStateOf(false) }
     val showMap = tiles && !tilesFailed
@@ -124,7 +129,8 @@ fun RouteCard(route: Route, modifier: Modifier = Modifier, tiles: Boolean = Rout
                 .height(200.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .semantics { contentDescription = description }
+                // Expandable, the tap target below carries the description with its action.
+                .then(if (onExpand == null) Modifier.semantics { contentDescription = description } else Modifier)
         ) {
             if (showMap) {
                 RouteTileMap(
@@ -140,12 +146,27 @@ fun RouteCard(route: Route, modifier: Modifier = Modifier, tiles: Boolean = Rout
             // Drawn over the map until it is ready, so loading never shows a blank (or world-wide) frame.
             if (!(showMap && mapShown)) RouteDrawing(route, Modifier.fillMaxSize(), coverMap = showMap)
             if (showMap && mapShown) OsmAttribution(Modifier.align(Alignment.BottomEnd))
+            // Over the map (which takes no gestures here): a tap anywhere on it opens the full-screen map (MAP-012).
+            if (onExpand != null) {
+                val action = stringResource(R.string.run_route_open_map_action)
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .clickable(onClickLabel = action, role = Role.Button, onClick = onExpand)
+                        .semantics { contentDescription = description }
+                        .testTag(ROUTE_EXPAND_TAG)
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Key(start)
             Text(stringResource(R.string.run_route_start), style = MaterialTheme.typography.bodySmall)
             Key(finish)
             Text(stringResource(R.string.run_route_finish), style = MaterialTheme.typography.bodySmall)
+            if (onExpand != null) {
+                Spacer(Modifier.weight(1f))
+                StrideTextButton(text = stringResource(R.string.run_route_open_map), onClick = onExpand)
+            }
         }
     }
 }
@@ -216,7 +237,7 @@ private fun RouteTileMap(route: Route, onShow: () -> Unit, onFail: () -> Unit, m
 
 /** "© OpenStreetMap contributors", always expanded over the map's corner (the OpenFreeMap/ODbL terms). */
 @Composable
-private fun OsmAttribution(modifier: Modifier = Modifier) {
+internal fun OsmAttribution(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.run_route_attribution),
         style = MaterialTheme.typography.labelSmall,
@@ -259,6 +280,6 @@ private fun RouteDrawing(route: Route, modifier: Modifier = Modifier, coverMap: 
 }
 
 @Composable
-private fun Key(color: Color, modifier: Modifier = Modifier) {
+internal fun Key(color: Color, modifier: Modifier = Modifier) {
     Box(modifier = modifier.size(10.dp).clip(CircleShape).background(color))
 }

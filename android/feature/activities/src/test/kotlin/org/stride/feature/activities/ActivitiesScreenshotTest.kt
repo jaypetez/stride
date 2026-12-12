@@ -14,6 +14,7 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.DataSource
 import org.stride.core.model.RaceVerdict
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.Polyline
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
@@ -118,6 +119,29 @@ class ActivitiesScreenshotTest {
     fun routeCardFallback() {
         val route = Polyline.route(DEMO_ROUTE_POLYLINE)!!
         snap("route_card_fallback") { RouteCard(route = route, tiles = false) }
+    }
+
+    /**
+     * MAP-012: the full-screen map in its offline state (no MapLibre on the JVM, no network): the pace-coloured
+     * demo loop with km markers, the toggle and the legend. Light runs the a11y checks.
+     */
+    @Test
+    fun routeMapFallback() {
+        val layers = routeMapLayers(RouteMapTest.timedRoute(1L), 0, UnitSystem.METRIC, 50.0)!!
+        val state = RouteMapUiState(isLoading = false, name = "Tempo loop", layers = layers)
+        snap("route_map_fallback") { RouteMapScreen(state = state, onBack = {}, onPaceColours = {}, tiles = false) }
+    }
+
+    /** MAP-012: offline route thumbnails beside the GPS runs; the run without GPS keeps the full width. */
+    @Test
+    fun listThumbnails() {
+        val demo = demoList()
+        val runs = demo.months.flatMap { it.activities }.take(6)
+        val thumb = thumbnailRoute(DEMO_ROUTE_POLYLINE, 0)!!
+        // Every run but the second has a route, so the list shows both kinds of row.
+        val thumbnails = runs.filterIndexed { i, _ -> i != 1 }.associate { it.activity.id to thumb }
+        val state = demo.copy(months = groupByMonth(runs), thumbnails = thumbnails)
+        snap("list_thumbnails") { ActivitiesScreen(state = state, onOpenActivity = {}) }
     }
 
     /** Full scroll height of a Garmin-sourced run, so splits, efficiency and the attribution are covered. */

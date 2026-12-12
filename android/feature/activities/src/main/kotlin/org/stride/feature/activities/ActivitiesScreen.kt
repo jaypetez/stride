@@ -44,6 +44,7 @@ import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.RacesRoute
+import org.stride.core.science.route.Route
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
@@ -124,6 +125,7 @@ fun ActivitiesScreen(
                             ActivityRow(
                                 item = item,
                                 isRace = item.activity.id in state.raceIds,
+                                thumbnail = state.thumbnails[item.activity.id],
                                 onClick = { onOpenActivity(item.activity.id) }
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -136,16 +138,32 @@ fun ActivitiesScreen(
 }
 
 @Composable
-private fun ActivityRow(item: ActivityWithMetrics, isRace: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val units = LocalUnitSystem.current
-    val a = item.activity
-    Column(
+private fun ActivityRow(
+    item: ActivityWithMetrics,
+    isRace: Boolean,
+    thumbnail: Route?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.runs_open_run), onClick = onClick)
             .padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        // MAP-012: a GPS run's route, drawn offline from core's projection; runs without GPS keep the full width.
+        thumbnail?.let { RouteThumbnail(it) }
+        ActivityRowText(item, isRace, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ActivityRowText(item: ActivityWithMetrics, isRace: Boolean, modifier: Modifier = Modifier) {
+    val units = LocalUnitSystem.current
+    val a = item.activity
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isRace) RaceBadge()
             Text(

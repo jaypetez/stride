@@ -292,6 +292,8 @@ import {
   routePaceBandLimits,
   routePaceSegments,
   routeSplitMarkers,
+  trimmedRouteSplitMarkers,
+  trimRouteTrack,
 } from '../packages/core/src/science/route-track.ts';
 import {
   trainingBreaks,
@@ -7900,6 +7902,46 @@ function routeTrimFile(): GoldenFile {
     });
   }
 
+  // MAP-012: the trim on a track (pace colours) and on split markers.
+  const runTrack = fixtureTrack(gpsSpread(54, 300, [40.4168, -3.7038]), (d) =>
+    d < 2000 ? 330 : 270,
+  ); // ~4.8 km
+  const shortTrack = fixtureTrack(gpsSpread(56, 40, [51.5, -0.12]), () => 300); // ~640 m
+  const dirtyTrack: RouteTrack = {
+    points: [
+      [10, 10],
+      [Number.NaN, 10],
+      [10.0045, 10],
+      [10.009, 10],
+      [10.0135, 10],
+      [10.018, 10],
+    ],
+    distanceM: [0, 100, 500, 450, 1500, 2000],
+    timeSec: [0, 30, 150, 200, 450, 600],
+  };
+  for (const [name, tr, metres] of [
+    ['run (~4.8 km), Off', runTrack, 0],
+    ['run (~4.8 km), 200 m', runTrack, 200],
+    ['run (~4.8 km), 1000 m', runTrack, 1000],
+    ['short run (~640 m), 500 m: null', shortTrack, 500],
+    ['dirty track (NaN fix, distance backwards), 200 m', dirtyTrack, 200],
+  ] as Array<[string, RouteTrack, number]>) {
+    run(cases, name, 'trimRouteTrack', { track: trackJson(tr), metres }, (i) =>
+      trimRouteTrack(trackFromJson(i.track), i.metres),
+    );
+  }
+  for (const [name, tr, unit, metres] of [
+    ['run, km, Off', runTrack, 'km', 0],
+    ['run, km, 500 m', runTrack, 'km', 500],
+    ['run, km, 1000 m', runTrack, 'km', 1000],
+    ['run, mi, 1000 m', runTrack, 'mi', 1000],
+    ['short run, km, 500 m: none', shortTrack, 'km', 500],
+  ] as Array<[string, RouteTrack, 'km' | 'mi', number]>) {
+    run(cases, name, 'trimmedRouteSplitMarkers', { track: trackJson(tr), unit, metres }, (i) =>
+      trimmedRouteSplitMarkers(trackFromJson(i.track), i.unit, i.metres),
+    );
+  }
+
   run(cases, 'the setting', 'routeTrimOptions', {}, () => ({
     label: ROUTE_TRIM_SETTING_LABEL,
     options: ROUTE_TRIM_OPTIONS,
@@ -7913,11 +7955,15 @@ function routeTrimFile(): GoldenFile {
       trimRoute: 'packages/core/src/science/polyline.ts',
       trimmedRoute: 'packages/core/src/science/polyline.ts',
       routeTrimOptions: 'packages/core/src/science/polyline.ts',
+      trimRouteTrack: 'packages/core/src/science/route-track.ts',
+      trimmedRouteSplitMarkers: 'packages/core/src/science/route-track.ts',
     },
     notes: [
       'trimRoute(points, metres): metres <= 0 or not finite -> the points unchanged. Fewer than 2 points -> []. cum[0] = 0, cum[i] = cum[i-1] + gpsDistanceM(points[i-1], points[i]) (route-simplify.json); total = cum[n-1]; not total > 2 * metres -> [] (no map). at(d): j = first index >= 1 with cum[j] >= d (or n-1); f = (d - cum[j-1]) / (cum[j] - cum[j-1]), 0 for a zero-length segment; lat and lng lerped by f, each rounded to 5 decimals (JS Math.round(x * 1e5) / 1e5). Output: at(metres), every point with metres < cum[i] < total - metres in order, at(total - metres).',
       'trimmedRoute(route, metres): route is routeFromPolyline(polyline). Off -> the route unchanged; else trimRoute(route.points), null when < 2 points, else { points, bounds, start, finish } as routeFromPolyline.',
       "routeTrimOptions: the setting's title and its choices { metres, label } in order; the default is Off (0 m). Every app shows exactly these labels.",
+      'trimRouteTrack(track, metres) (MAP-012): track as in route-splits.json. Off -> the track unchanged. Else cleanRouteTrack(track); points = trimRoute(clean points, metres); < 2 points -> null. cum as in trimRoute over the clean points; at(x): the same j and f as trimRoute, distance and time lerped by f, each toFixed 1. distanceM / timeSec = at(metres), the clean value of every point with metres < cum[i] < total - metres, at(total - metres).',
+      'trimmedRouteSplitMarkers(track, unit, metres) (MAP-012): routeSplitMarkers(track, unit); Off -> all of them; trimRouteTrack null -> []; else the markers with first distance <= distanceM <= last distance of trimRouteTrack.',
     ],
     cases,
   };
