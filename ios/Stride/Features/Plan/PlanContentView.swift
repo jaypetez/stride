@@ -14,13 +14,16 @@ struct PlanContentView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.step4) {
-                    PlanHeaderCard(view: view, repairs: repairs)
-                    SeasonStripCard(view: view)
-                    if let caps = view.caps {
-                        CapsCard(caps: caps)
-                    }
-                    if let ladder = view.ladder {
-                        PaceLadderCard(ladder: ladder)
+                    // The overview cards lay out together; only the weeks below load lazily.
+                    VStack(alignment: .leading, spacing: Spacing.step4) {
+                        PlanHeaderCard(view: view, repairs: repairs)
+                        SeasonStripCard(view: view)
+                        if let caps = view.caps {
+                            CapsCard(caps: caps)
+                        }
+                        if let ladder = view.ladder {
+                            PaceLadderCard(ladder: ladder)
+                        }
                     }
                     ForEach(view.weeks, id: \.weekNumber) { week in
                         PlanWeekSection(week: week, view: view)
@@ -31,7 +34,7 @@ struct PlanContentView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.strideOutlined)
-                    .accessibilityIdentifier(PlanID.delete)
+                    .accessibilityIdentifier(PlanID.deleteBottom)
                 }
                 .padding(Spacing.step5)
                 .frame(maxWidth: 900, alignment: .leading)
@@ -71,6 +74,7 @@ struct PlanHeaderCard: View {
     var body: some View {
         StrideCard(title: title, subtitle: subtitle) {
             PlanBodyText(view.summary, weight: .semiBold)
+                .accessibilityIdentifier(PlanID.summary)
             if let summary = view.planSummary {
                 PlanBodyText(summary)
             }
@@ -134,8 +138,6 @@ struct CapsCard: View {
                     CapsBarRow(row: row)
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(PlanText.capsDescription(caps.weekNumber))
         }
     }
 }
@@ -159,8 +161,6 @@ struct PaceLadderCard: View {
                     .accessibilityHidden(true)
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(PlanText.ladderDescription(ladder.vdotText))
         }
     }
 }

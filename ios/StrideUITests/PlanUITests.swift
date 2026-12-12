@@ -38,12 +38,13 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(element("screen.plan", in: app).waitForExistence(timeout: Self.timeout))
     }
 
-    /// The demo database keeps a plan between launches on the same day: delete it so the form shows.
+    /// The demo database keeps a plan between launches on the same day: delete it so the form shows. The form is
+    /// known by its plan-type picker, the plan by its summary sentence.
     @MainActor
     private func showForm(in app: XCUIApplication) {
         openPlan(in: app)
-        let form = element("plan.form", in: app)
-        let content = element("plan.content", in: app)
+        let form = element("plan.kind", in: app)
+        let content = element("plan.summary", in: app)
         let deadline = Date().addingTimeInterval(Self.timeout)
         while !form.exists && !content.exists && Date() < deadline {
             _ = form.waitForExistence(timeout: 1)
@@ -59,13 +60,13 @@ final class PlanUITests: XCTestCase {
         let create = element("plan.create", in: app)
         scrollTo(create, in: app)
         create.tap()
-        XCTAssertTrue(element("plan.content", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor
     private func deletePlan(in app: XCUIApplication) {
-        let delete = element("plan.delete", in: app)
-        scrollTo(delete, in: app)
+        let delete = app.buttons["plan.delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: Self.timeout))
         delete.tap()
         let confirm = app.buttons["Delete"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
@@ -86,9 +87,8 @@ final class PlanUITests: XCTestCase {
         let app = launch()
         showForm(in: app)
         createPlan(in: app)
-        XCTAssertTrue(element("plan.header", in: app).exists || element("plan.week.1", in: app).exists)
         deletePlan(in: app)
-        XCTAssertTrue(element("plan.form", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(element("plan.kind", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor
@@ -111,17 +111,36 @@ final class PlanUITests: XCTestCase {
     }
 
     /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's,
-    /// and so is the contrast of content scrolled under the tab bar's glass; every other issue fails, naming the
-    /// element.
+    /// and so is the contrast of content scrolled under the tab bar's or the navigation bar's glass (frames that
+    /// intersect a bar). Sidebar rows are the shell's: their text clipping is skipped as in `AppShellUITests`, their
+    /// contrast still counts. Every other issue fails, naming the element, with a screenshot attached.
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard let element = issue.element else { return false }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
-        let tabBar = app.tabBars.firstMatch
-        if issue.auditType == .contrast && tabBar.exists && tabBar.frame.intersects(frame) { return true }
+        if issue.auditType == .contrast && isUnderBarGlass(frame, in: app) { return true }
+        if issue.auditType == .textClipped && isInSidebarRow(frame, in: app) { return true }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "audit: \(element.label)"
+        shot.lifetime = .keepAlways
+        XCTContext.runActivity(named: "Audit issue") { $0.add(shot) }
         XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
         return true
+    }
+
+    /// True when the frame meets the tab bar or a navigation bar, whose glass blurs what is under it.
+    @MainActor
+    private static func isUnderBarGlass(_ frame: CGRect, in app: XCUIApplication) -> Bool {
+        let tabBar = app.tabBars.firstMatch
+        if tabBar.exists && tabBar.frame.intersects(frame) { return true }
+        return app.navigationBars.allElementsBoundByIndex.contains { $0.frame.intersects(frame) }
+    }
+
+    @MainActor
+    private static func isInSidebarRow(_ frame: CGRect, in app: XCUIApplication) -> Bool {
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'"))
+        return rows.allElementsBoundByIndex.contains { $0.frame.contains(frame) }
     }
 }
