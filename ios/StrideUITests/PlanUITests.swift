@@ -102,6 +102,9 @@ final class PlanUITests: XCTestCase {
     func testTheFormPassesTheAccessibilityAudit() throws {
         let app = launch()
         showForm(in: app)
+        // The last tap was on the sidebar, which keeps its focus there: tap the already selected plan type so the
+        // form, not the sidebar row, is what the audit sees focused.
+        element("plan.kind", in: app).buttons.firstMatch.tap()
         settle()
         try app.performAccessibilityAudit { issue in
             Self.handle(issue, in: app)
@@ -143,6 +146,9 @@ final class PlanUITests: XCTestCase {
 
     /// How far the bars' scroll-edge effect fades the content next to them, in points.
     private static let edgeEffect: CGFloat = 32
+    /// Without a tab bar, the bottom edge: the home indicator's safe area plus the edge effect. Text there leaves the
+    /// window when the audit grows it, so its Dynamic Type cannot be judged either.
+    private static let bottomEdge: CGFloat = 72
 
     /// True when the frame lies wholly in the clear part of the window: below every navigation bar and above the
     /// tab bar (or the window's bottom), clear of the bars' scroll-edge effect. Text scrolled under a bar's glass, or
@@ -155,8 +161,8 @@ final class PlanUITests: XCTestCase {
         }
         let top = bars.map(\.frame.maxY).max() ?? window.minY
         let tabBar = app.tabBars.firstMatch
-        let bottom = tabBar.exists ? tabBar.frame.minY : window.maxY
-        return frame.minY >= top + edgeEffect && frame.maxY <= bottom - edgeEffect
+        let bottom = tabBar.exists ? tabBar.frame.minY - edgeEffect : window.maxY - bottomEdge
+        return frame.minY >= top + edgeEffect && frame.maxY <= bottom
     }
 
     @MainActor

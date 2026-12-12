@@ -45,8 +45,10 @@ struct SeasonStripChart: View {
             .frame(height: PlanChartSize.stripHeight)
             bands
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(description)
+        // One element that reads the whole strip; none of the drawing's own text reaches VoiceOver or the audit.
+        .accessibilityRepresentation {
+            Text(description)
+        }
     }
 
     private func bar(_ column: StripColumnView, index: Int, height: CGFloat) -> some View {
