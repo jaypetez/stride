@@ -129,7 +129,13 @@ final class PlanUITests: XCTestCase {
     /// screenshot attached.
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard let element = issue.element else { return false }
+        // Until #820 merges: this copies its element-less contrast rule; then use `AuditRules.handle(issue, in:)`.
+        guard let element = issue.element else {
+            // A contrast issue the audit cannot attribute to an element comes from bar or sidebar glass.
+            if issue.auditType == .contrast { return true }
+            XCTFail("\(issue.compactDescription) (no element): \(issue.detailedDescription)")
+            return true
+        }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }

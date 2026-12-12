@@ -84,15 +84,7 @@ struct SeasonStripChart: View {
         .padding(.horizontal, PlanChartSize.barGap / 2)
         .overlay(alignment: .bottom) {
             if !column.qualityLetters.isEmpty {
-                // On the card's surface, never on the bar's fill, so the letters keep their contrast. The chart's
-                // VoiceOver label says the same.
-                Text(column.qualityLetters.joined())
-                    .font(StrideFont.body(TypeScale.xSmall, weight: .bold))
-                    .foregroundStyle(BrandColors.text.color)
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .background(BrandColors.surface.color)
-                    .accessibilityHidden(true)
+                StripLetters(letters: column.qualityLetters.joined())
             }
         }
     }
@@ -118,6 +110,29 @@ struct SeasonStripChart: View {
             }
         }
         .frame(height: Spacing.step6)
+    }
+}
+
+/// A column's quality letters, drawn into a `Canvas` on the card's surface: never on the bar's fill (text on
+/// surface keeps well over 4.5:1), and never an accessibility element of its own. The strip's one VoiceOver label
+/// says the same.
+struct StripLetters: View {
+    let letters: String
+
+    var body: some View {
+        Canvas { context, size in
+            let label = context.resolve(
+                Text(letters)
+                    .font(StrideFont.body(TypeScale.xSmall, weight: .bold))
+                    .foregroundStyle(BrandColors.text.color))
+            let measured = label.measure(in: size)
+            let width = min(measured.width, size.width)
+            let box = CGRect(
+                x: (size.width - width) / 2, y: size.height - measured.height, width: width, height: measured.height)
+            context.fill(Path(box), with: .color(BrandColors.surface.color))
+            context.draw(label, in: box)
+        }
+        .accessibilityHidden(true)
     }
 }
 
