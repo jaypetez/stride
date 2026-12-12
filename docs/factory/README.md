@@ -27,6 +27,7 @@ tools/factory/src/backlog/*.ts  ──pnpm factory seed──▶  GitHub issues 
 | Dispatcher | `pnpm factory next [--workstream cloud] [--max-phase P1] [--all] [--json]` |
 | Claim, release, status | `pnpm factory claim <n>`, `pnpm factory release <n> [--needs-human]`, `pnpm factory status <n> "In review"` |
 | Agent procedure | `.claude/skills/factory-next/SKILL.md` |
+| Labels, phases and the issue lifecycle | [labels.md](labels.md) |
 | Cloud environment bootstrap | `scripts/factory/setup-cloud-env.sh` |
 
 ## GitHub layout
@@ -34,7 +35,7 @@ tools/factory/src/backlog/*.ts  ──pnpm factory seed──▶  GitHub issues 
   - **Stride · Factory (Orchestrator)** holds every issue. Its fields are Status, Workstream, Phase, Priority, Size and Agent. Its views are Board, Next up (agents), Human-only and Epics.
   - One **Stride · <Workstream>** project per workstream, 13 in all including *Parked / Later*.
 - **Milestones:** one per phase, P0 … P6 plus Later.
-- **Labels:**
+- **Labels** (every label, who sets it, and the issue lifecycle: [labels.md](labels.md)):
   - Classification: `area:*`, `phase:*`, `priority:*`, `size:*`, `type:*`.
   - Who can work it: `agent:ok` or `human-only`.
   - Structure: `epic`.
