@@ -121,21 +121,6 @@ struct AnthropicClient: CoachLLM {
         return text.range(of: #"\bmodel\b"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
-    private struct MessagesResponse: Decodable {
-        struct Block: Decodable {
-            let type: String
-            let text: String?
-        }
-
-        let content: [Block]?
-        let stopReason: String?
-
-        enum CodingKeys: String, CodingKey {
-            case content
-            case stopReason = "stop_reason"
-        }
-    }
-
     /// The reply's text blocks (thinking blocks, if any, are skipped).
     static func parse(_ body: Data) -> Result<String, CoachLLMError> {
         guard let response = try? JSONDecoder().decode(MessagesResponse.self, from: body) else {
@@ -146,5 +131,21 @@ struct AnthropicClient: CoachLLM {
         if response.stopReason == "refusal" { return .failure(.refused) }
         if text.isEmpty { return .failure(.failed("empty reply")) }
         return .success(text)
+    }
+}
+
+/// The Messages API reply: its content blocks and why it stopped.
+private struct MessagesResponse: Decodable {
+    struct Block: Decodable {
+        let type: String
+        let text: String?
+    }
+
+    let content: [Block]?
+    let stopReason: String?
+
+    enum CodingKeys: String, CodingKey {
+        case content
+        case stopReason = "stop_reason"
     }
 }
