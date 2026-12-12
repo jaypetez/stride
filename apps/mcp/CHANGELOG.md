@@ -1,5 +1,19 @@
 # @stride/mcp
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [5ddfb79]
+- Updated dependencies [10d4906]
+- Updated dependencies [1b724ee]
+- Updated dependencies [b9ea275]
+- Updated dependencies [ec2c330]
+- Updated dependencies [80f8154]
+- Updated dependencies [521ad34]
+  - @stride/core@0.4.0
+  - @stride/schemas@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

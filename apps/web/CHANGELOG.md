@@ -1,5 +1,26 @@
 # @stride/web
 
+## 0.4.0
+
+### Minor Changes
+
+- 1b724ee: Hide the start and finish of routes (MAP-003). Core `trimRoute(points, metres)` removes everything within N metres of either end, measured along the line, and interpolates the new ends on the line so the start and finish markers sit on them; a route no longer than twice the trim leaves nothing (no map). `trimmedRoute(route, metres)` gives the drawable route with fresh bounds, `ROUTE_TRIM_OPTIONS` the setting's choices and wording (Off, 200 m, 500 m, 1 km; default Off) and `routeTrimSetting` reads a stored value. Ported to the shared Kotlin engine (`Polyline.trimRoute`, also behind the iOS `StrideEngine` facade) and pinned by the new `contracts/science-golden/route-trim.json`. The web route map has a "Hide start and finish" select, stored in localStorage; Android has it under You > Display and trims the activity route card; iOS has the stored setting and its picker for the You screen and the maps to use. Display only: stored routes and distance totals never change.
+- 521ad34: Full-screen web route map, pace colours and list thumbnails (MAP-031). Core `routeOverlay(track, { unit, paces, trimM })` gives a full-screen map's km (or mile) markers and pace-coloured segments with the privacy trim applied, composed from MAP-012's `trimmedRouteSplitMarkers` and `routePaceSegments(trimRouteTrack(...))` exactly as Android's route map is, so every app shares one definition. `routePaceLegend(paces)` names each pace band with its range, and `activityRoutePolyline(activity)` gives the encoded line an activity list draws (stream route, else summary line, else null). `GET /activities` adds `routePolyline` to each summary, and the demo list carries the demo season's routes. On the web, the route card has a "Full screen" control that opens a modal map with numbered split markers, a MapLibre line coloured by pace band (data-driven `line-color`), a legend and a plain/pace toggle; Escape and Close hand focus back to the control. Offline, or when tiles fail, the dialog draws the same markers and colours as SVG. The activity list shows small offline SVG route thumbnails that never load MapLibre.
+
+### Patch Changes
+
+- 10d4906: Route split markers and pace bands (MAP-002). Core `routeSplitMarkers(track, 'km' | 'mi')` places a marker at each whole km or mile of a GPS track (points with cumulative distance and elapsed time), interpolated between the two fixes around it, with its elapsed and split time. `routePaceSegments(track, danielsPaces(vdot))` cuts the line into runs that share a pace band: `slow` (slower than easy) or the Daniels E/M/T/I/R zone the pace ladder shows (`routePaceBandLimits`), from a 200 m distance-weighted median pace, with pauses carrying the band before them. `routeTrackOf(resolveActivityRoute(activity))` feeds the MAP-030 stored route (decoded points with index-aligned `distanceM` / `timeSec`) straight in. Ported to the shared Kotlin engine (`RouteTracks`, plus the `simplifyRouteIndices` and `gpsDistanceM` twins of MAP-030, pinned in `route-simplify.json`) and pinned by the new `contracts/science-golden/route-splits.json`. The band colours are a new design token, `chart.<theme>.routeBands` in `assets/brand/tokens.json`, exposed as `--route-band-*` CSS variables (web `routeBandVar`), `StrideColors.routeBand(id)` on Android and `ChartColors.routeBands` on iOS.
+- Updated dependencies [5ddfb79]
+- Updated dependencies [10d4906]
+- Updated dependencies [1b724ee]
+- Updated dependencies [b9ea275]
+- Updated dependencies [ec2c330]
+- Updated dependencies [80f8154]
+- Updated dependencies [521ad34]
+  - @stride/core@0.4.0
+  - @stride/schemas@0.4.0
+  - @stride/api@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
