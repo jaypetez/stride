@@ -51,7 +51,7 @@ enum FitnessChartStyle {
 struct FitnessLineChart: View {
     let series: [ChartSeries]
     let xLabels: [String]
-    let yTicks: [AxisTick]
+    let yTicks: [ChartTick]
     let height: CGFloat
     var band: ChartBand?
     var threshold: ChartThreshold?
@@ -163,7 +163,7 @@ struct LineAudioGraph: AXChartDescriptorRepresentable {
     let title: String
     let summary: String
     let series: [ChartSeries]
-    let ticks: [AxisTick]
+    let ticks: [ChartTick]
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let dates = series.first?.values.map { FitnessDates.shortDate($0.date) } ?? []
@@ -185,7 +185,7 @@ struct LineAudioGraph: AXChartDescriptorRepresentable {
 
 /// The numeric axis of an audio graph over the engine's ticks.
 enum AudioGraphAxis {
-    static func numeric(title: String, ticks: [AxisTick]) -> AXNumericDataAxisDescriptor {
+    static func numeric(title: String, ticks: [ChartTick]) -> AXNumericDataAxisDescriptor {
         let low = ticks.first?.value ?? 0
         let high = ticks.last?.value ?? 1
         return AXNumericDataAxisDescriptor(
