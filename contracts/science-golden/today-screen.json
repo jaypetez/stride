@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "generator": "android/core/shared TodayGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The Today screen (IOS-041) for the demo season after a full sync: form, readiness, the next workout, today's planned session after the adaptation rules, the last run, the week and wellness, as text. core:data's Room path (TodayParityTest) and the iOS app (TodayParityTests) must show the same."
+  },
+  "cases": [
+    {
+      "name": "the demo season after a full sync with the coach-facts Daniels half plan saved",
+      "fn": "todayScreen",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races, plan progress and plan)",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "wellnessLookbackDays": 90
+      },
+      "output": {
+        "metric": {
+          "today": "2026-12-10",
+          "isEmpty": false,
+          "form": {
+            "date": "2026-12-10",
+            "tsb": "−5",
+            "band": "NEUTRAL",
+            "ctl": "76",
+            "atl": "84"
+          },
+          "readiness": {
+            "score": 100,
+            "level": "HIGH",
+            "reasons": [
+              "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+              "Form (TSB -5.29) is fresh enough for quality work.",
+              "Your recent workload is in line with your usual (ACWR not elevated)."
+            ]
+          },
+          "nextWorkout": {
+            "typeName": "Easy",
+            "title": "Easy run (45 min)",
+            "description": "45 min at a conversational, aerobic pace.",
+            "targets": [
+              {
+                "kind": "time",
+                "value": "45m"
+              },
+              {
+                "kind": "distance",
+                "value": "6.9 km"
+              },
+              {
+                "kind": "pace",
+                "value": "6:33 /km"
+              },
+              {
+                "kind": "hr",
+                "value": "2"
+              }
+            ],
+            "rationale": "Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance."
+          },
+          "hasPlan": true,
+          "plan": {
+            "sessions": [
+              "7-8 × 2 min H w/1 min jg"
+            ],
+            "planned": [],
+            "deferredTitle": null,
+            "deferredTo": null,
+            "deferredWhy": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+            "reasons": [
+              "1 day without running (2026-12-09 to 2026-12-09): carry on with the plan. Missed volume is not made up."
+            ],
+            "halted": false
+          },
+          "lastRun": {
+            "activityId": 9000000116,
+            "name": "6 × 800 m intervals",
+            "startEpochSec": 1796887080,
+            "timeZone": "Europe/London",
+            "distance": "10.36 km",
+            "time": "51:00",
+            "pace": "4:55 /km",
+            "load": "100"
+          },
+          "week": {
+            "distanceUnit": "km",
+            "distance": {
+              "current": "20.4",
+              "previous": "45.1",
+              "change": "−24.7"
+            },
+            "time": {
+              "current": "1h 46m",
+              "previous": "4h 5m",
+              "change": "−2h 19m"
+            },
+            "load": {
+              "current": "179",
+              "previous": "366",
+              "change": "−187"
+            },
+            "runs": {
+              "current": "2",
+              "previous": "4",
+              "change": "−2"
+            }
+          },
+          "wellness": {
+            "date": "2026-12-10",
+            "tiles": [
+              {
+                "kind": "restingHr",
+                "value": "47",
+                "caption": null
+              },
+              {
+                "kind": "hrv",
+                "value": "64",
+                "caption": "Balanced"
+              },
+              {
+                "kind": "sleep",
+                "value": "7h 3m",
+                "caption": "75"
+              },
+              {
+                "kind": "bodyBattery",
+                "value": "74",
+                "caption": "19"
+              },
+              {
+                "kind": "stress",
+                "value": "33",
+                "caption": null
+              }
+            ]
+          }
+        },
+        "imperial": {
+          "today": "2026-12-10",
+          "isEmpty": false,
+          "form": {
+            "date": "2026-12-10",
+            "tsb": "−5",
+            "band": "NEUTRAL",
+            "ctl": "76",
+            "atl": "84"
+          },
+          "readiness": {
+            "score": 100,
+            "level": "HIGH",
+            "reasons": [
+              "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+              "Form (TSB -5.29) is fresh enough for quality work.",
+              "Your recent workload is in line with your usual (ACWR not elevated)."
+            ]
+          },
+          "nextWorkout": {
+            "typeName": "Easy",
+            "title": "Easy run (45 min)",
+            "description": "45 min at a conversational, aerobic pace.",
+            "targets": [
+              {
+                "kind": "time",
+                "value": "45m"
+              },
+              {
+                "kind": "distance",
+                "value": "4.3 mi"
+              },
+              {
+                "kind": "pace",
+                "value": "10:32 /mi"
+              },
+              {
+                "kind": "hr",
+                "value": "2"
+              }
+            ],
+            "rationale": "Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance."
+          },
+          "hasPlan": true,
+          "plan": {
+            "sessions": [
+              "7-8 × 2 min H w/1 min jg"
+            ],
+            "planned": [],
+            "deferredTitle": null,
+            "deferredTo": null,
+            "deferredWhy": "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
+            "reasons": [
+              "1 day without running (2026-12-09 to 2026-12-09): carry on with the plan. Missed volume is not made up."
+            ],
+            "halted": false
+          },
+          "lastRun": {
+            "activityId": 9000000116,
+            "name": "6 × 800 m intervals",
+            "startEpochSec": 1796887080,
+            "timeZone": "Europe/London",
+            "distance": "6.44 mi",
+            "time": "51:00",
+            "pace": "7:55 /mi",
+            "load": "100"
+          },
+          "week": {
+            "distanceUnit": "mi",
+            "distance": {
+              "current": "12.7",
+              "previous": "28.0",
+              "change": "−15.3"
+            },
+            "time": {
+              "current": "1h 46m",
+              "previous": "4h 5m",
+              "change": "−2h 19m"
+            },
+            "load": {
+              "current": "179",
+              "previous": "366",
+              "change": "−187"
+            },
+            "runs": {
+              "current": "2",
+              "previous": "4",
+              "change": "−2"
+            }
+          },
+          "wellness": {
+            "date": "2026-12-10",
+            "tiles": [
+              {
+                "kind": "restingHr",
+                "value": "47",
+                "caption": null
+              },
+              {
+                "kind": "hrv",
+                "value": "64",
+                "caption": "Balanced"
+              },
+              {
+                "kind": "sleep",
+                "value": "7h 3m",
+                "caption": "75"
+              },
+              {
+                "kind": "bodyBattery",
+                "value": "74",
+                "caption": "19"
+              },
+              {
+                "kind": "stress",
+                "value": "33",
+                "caption": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

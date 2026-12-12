@@ -44,7 +44,7 @@ final class DemoPreferences: @unchecked Sendable {
 /// The derived tables (metrics, daily load, best efforts, races) are filled by
 /// the recompute pipeline over these rows, as for real data (IOS-032) and as
 /// Android's `DemoMode.load` does, so Races & records (IOS-043) has the
-/// season's races and personal records.
+/// season's races and personal records and Fitness and Today have their series (IOS-044).
 final class DemoMode: Sendable {
     private let holder: StoreHolder
     private let preferences: DemoPreferences

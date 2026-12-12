@@ -153,6 +153,20 @@ the stored rows against `contracts/science-golden/sync-recompute.json`, which
 core:shared writes and Android's Room path (`SyncRecomputeParityTest`)
 reproduces.
 
+## Today
+
+`Stride/Features/Today` is Android's `TodayScreen` (IOS-041): form (TSB) and
+its band, readiness from resting HR, the next workout, today's planned session
+after the adaptation rules (moved or eased, with the reasons) with the
+"How do you feel?" check-in entry, the last run, the week against last week
+and wellness, under the sync status card, with pull-to-refresh. `TodayLoader`
+reads the rows and hands them to the engine's `TodaySession` (core:shared,
+which Android's numbers are held to as well); the view lays out its text.
+`TodayParityTests` check the demo season against
+`contracts/science-golden/today-screen.json`, which Android's Room path
+(core:data `TodayParityTest`) shows too; `TodaySnapshotTests` and
+`TodayUITests` (accessibility audit) cover the screen.
+
 ## Commands
 
 Run them from `ios/` on a Mac with the pinned Xcode selected
@@ -275,6 +289,7 @@ Stride/                the app target
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
   Features/Fitness/    Fitness (IOS-044): PMC, ACWR, resting HR, intensity split, calendar heatmap, zones; Swift
                        Charts with audio graphs over the engine's FitnessScreenModel
+  Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -292,6 +307,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
   Fitness/             FitnessModelTests (fitness-screen.json parity, every state), snapshots in __Snapshots__/
+  Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/

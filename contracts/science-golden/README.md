@@ -19,15 +19,15 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 
 ## Kotlin-generated goldens (no TypeScript twin)
 
-Eight files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
-§1, IOS-013, IOS-032, IOS-040, IOS-044, IOS-046, IOS-047, IOS-049). They live in `android/core/shared` (Kotlin Multiplatform), are
-written by its `SharedGoldenTest`, `SyncRecomputeGoldenTest`, `PlanBuilderGoldenTest`, `PlanAdaptGoldenTest`, `PlanCalendarGoldenTest`, `ProfileRulesGoldenTest` and `FitnessGoldenTest`, and are compared on every run, on the JVM
+Nine files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
+§1, IOS-013, IOS-032, IOS-040, IOS-041, IOS-044, IOS-046, IOS-047, IOS-049). They live in `android/core/shared` (Kotlin Multiplatform), are
+written by its `SharedGoldenTest`, `SyncRecomputeGoldenTest`, `TodayGoldenTest`, `PlanBuilderGoldenTest`, `PlanAdaptGoldenTest`, `PlanCalendarGoldenTest`, `ProfileRulesGoldenTest` and `FitnessGoldenTest`, and are compared on every run, on the JVM
 (`pnpm check:android`) and on the iOS simulator (`android.yml`'s
 `ios-simulator` job). `pnpm science:golden --check` skips them
 (`KOTLIN_GOLDENS` in `scripts/science-golden.mts`).
 
 ```sh
-# regenerate after changing the demo season, the coach facts, the number check, the sync recompute pipeline, the plan builder, the calendar export, the profile rules or the fitness screen
+# regenerate after changing the demo season, the coach facts, the number check, the sync recompute pipeline, Today, the plan builder, the calendar export, the profile rules or the fitness screen
 ./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true
 ./android/gradlew -p android :core:shared:jvmTest   # compare (CI)
 ```
@@ -46,6 +46,7 @@ facade's bridge tests (IOS-014) can replay the inputs.
 | `profile-rules.json` | `ProfileRules.check`, `ProfileRules.digits`, `ProfileRaceDistance` (MVP-013, IOS-040: the profile form's rules Android's form and iOS onboarding share, written by `ProfileRulesGoldenTest`: each check's errors (field, problem and the bounds the message names) in form order, and the profile as Android's `UserPreferences` stores it when there are none; what number fields keep as they are typed; the race-goal distances) |
 | `fitness-screen.json` | `FitnessSession` (IOS-044: the Fitness screen for the demo season after a full sync, read from `sync-recompute.json`'s daily loads and profile anchors: the PMC, ACWR, resting-HR, intensity, calendar and zones cards with their axis ticks and formatted numbers, three months in km and six weeks in miles). Android's `InsightsRepository` uses the same core:shared functions; the iOS facade's `FitnessBridgeTests` must build the same screens |
 | `sync-recompute.json` | `MetricsPass` + `PlanMatcher` (IOS-032: what a Garmin sync stores after recomputing the demo season, streams as float32 as both databases hold them: every `activity_metrics`, `daily_load`, `best_effort`, `race_result` and `plan_progress` row, with the coach-facts Daniels half plan saved). core:data's Room path (`SyncRecomputeParityTest`) and the iOS sync (`SyncParityTests`) must store the same rows |
+| `today-screen.json` | `TodaySession` (IOS-041: the Today screen for the demo season after the sync-recompute.json sync with its plan saved, as text: form and band, readiness, the next workout, today's planned session after the adaptation rules, the last run, the week and wellness, in km and in miles). core:data's Room path (`TodayParityTest`) and the iOS app (`TodayParityTests`) must show the same |
 
 ### Demo routes are synthetic (MAP-004)
 
