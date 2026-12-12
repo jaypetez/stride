@@ -60,6 +60,11 @@ class ActivityRepository @Inject constructor(private val holder: DatabaseHolder)
             }
         }
     }
+
+    /** Every activity's stored route line (encoded polyline) by activity id, for the runs-list thumbnails (MAP-012). */
+    fun observeRoutePolylines(): Flow<Map<Long, String>> = holder.current.flatMapLatest { db ->
+        db.routeDao().observePolylines().map { rows -> rows.associate { it.activityId to it.polyline } }
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -47,6 +47,7 @@ import org.stride.core.model.ActivityDetail
 import org.stride.core.model.ActivityMetrics
 import org.stride.core.model.DataSource
 import org.stride.core.model.Lap
+import org.stride.core.navigation.ActivityRouteMapRoute
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.ui.Format
@@ -68,6 +69,7 @@ fun ActivityDetailFlow(activityId: Long, modifier: Modifier = Modifier) {
         onBack = { navigator.goBack() },
         onAskCoach = { navigator.navigate(CoachRoute(activityId)) },
         onRetry = viewModel::retry,
+        onOpenRouteMap = { navigator.navigate(ActivityRouteMapRoute(activityId)) },
         modifier = modifier
     )
 }
@@ -79,7 +81,8 @@ fun ActivityDetailScreen(
     onBack: () -> Unit,
     onAskCoach: () -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onOpenRouteMap: () -> Unit = {}
 ) {
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         val detail = state.detail
@@ -113,7 +116,7 @@ fun ActivityDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HeaderStats(detail)
-                    state.route?.let { RouteCard(it) }
+                    state.route?.let { RouteCard(it, onExpand = onOpenRouteMap) }
                     detail.metrics?.let { LoadCard(it) }
                     state.charts?.let { Charts(it) }
                     if (state.zoneShares.isNotEmpty()) HrZonesCard(state.zoneShares, detail.metrics?.hrZoneSeconds.orEmpty())

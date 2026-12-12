@@ -16,6 +16,7 @@ import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
+import org.stride.core.database.entity.RoutePolylineRow
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -113,6 +114,10 @@ interface RouteDao {
 
     @Query("SELECT * FROM activity_route WHERE activity_id = :activityId")
     fun observe(activityId: Long): Flow<RouteEntity?>
+
+    /** Every stored line without its timing columns: the runs-list thumbnails (MAP-012). */
+    @Query("SELECT activity_id, polyline FROM activity_route")
+    fun observePolylines(): Flow<List<RoutePolylineRow>>
 }
 
 @Dao

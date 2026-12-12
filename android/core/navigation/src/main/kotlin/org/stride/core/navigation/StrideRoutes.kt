@@ -30,6 +30,10 @@ data object SettingsRoute : NavKey
 @Serializable
 data class ActivityDetailRoute(val activityId: Long) : NavKey
 
+/** Run detail → the full-screen route map with km markers and pace colours (MAP-012). */
+@Serializable
+data class ActivityRouteMapRoute(val activityId: Long) : NavKey
+
 @Serializable
 data object ConnectGarminRoute : NavKey
 

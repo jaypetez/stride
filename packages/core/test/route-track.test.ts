@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { paceLadder } from '../src/coach/plan-visuals';
 import { demoActivityRoute, resolveActivityRoute } from '../src/science/activity-route';
 import { danielsPaces } from '../src/science/daniels';
-import { EARTH_RADIUS_M, type LatLng } from '../src/science/polyline';
+import { EARTH_RADIUS_M, type LatLng, trimRoute } from '../src/science/polyline';
 import {
   cleanRouteTrack,
   ROUTE_PACE_BANDS,
@@ -12,6 +12,8 @@ import {
   routePaceSegments,
   routeSplitMarkers,
   routeTrackOf,
+  trimmedRouteSplitMarkers,
+  trimRouteTrack,
 } from '../src/science/route-track';
 
 const DEG = Math.PI / 180;
@@ -355,5 +357,55 @@ describe('routeTrackOf (the MAP-030 stored route)', () => {
       distanceM: [0, 111],
       timeSec: [0, 30],
     });
+  });
+});
+
+describe('trimRouteTrack / trimmedRouteSplitMarkers (MAP-012)', () => {
+  const run = track(curve(400, 15), () => 300); // ~6 km at 5:00 /km
+
+  it('Off returns the track as it is', () => {
+    expect(trimRouteTrack(run, 0)).toBe(run);
+    expect(trimRouteTrack(run, Number.NaN)).toBe(run);
+    expect(trimmedRouteSplitMarkers(run, 'km', 0)).toEqual(routeSplitMarkers(run, 'km'));
+  });
+
+  it('keeps exactly the points trimRoute keeps, with distance and time at the new ends', () => {
+    const kept = trimRouteTrack(run, 500);
+    expect(kept).not.toBeNull();
+    if (!kept) return;
+    expect(kept.points).toEqual(trimRoute(run.points, 500));
+    expect(kept.distanceM).toHaveLength(kept.points.length);
+    expect(kept.timeSec).toHaveLength(kept.points.length);
+    // Distances stay those of the activity: the cut sits ~500 m in and ~500 m before the end.
+    expect(kept.distanceM[0]).toBeCloseTo(500, 0);
+    const last = run.distanceM[run.distanceM.length - 1];
+    expect(kept.distanceM[kept.distanceM.length - 1]).toBeCloseTo(last - 500, 0);
+    // At 5:00 /km, 500 m in is 150 s in.
+    expect(kept.timeSec[0]).toBeCloseTo(150, 0);
+    for (let i = 1; i < kept.distanceM.length; i++) {
+      expect(kept.distanceM[i]).toBeGreaterThanOrEqual(kept.distanceM[i - 1]);
+      expect(kept.timeSec[i]).toBeGreaterThanOrEqual(kept.timeSec[i - 1]);
+    }
+  });
+
+  it('is null when the trim leaves nothing (no map)', () => {
+    const short = track(curve(40, 15), () => 300); // ~600 m
+    expect(trimRouteTrack(short, 500)).toBeNull();
+    expect(trimmedRouteSplitMarkers(short, 'km', 500)).toEqual([]);
+  });
+
+  it('keeps only the whole-run markers on the trimmed line, numbers and splits unchanged', () => {
+    const all = routeSplitMarkers(run, 'km');
+    const kept = trimmedRouteSplitMarkers(run, 'km', 1000);
+    const total = run.distanceM[run.distanceM.length - 1];
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.length).toBeLessThan(all.length);
+    for (const m of kept) {
+      expect(all).toContainEqual(m);
+      expect(m.distanceM).toBeGreaterThanOrEqual(999);
+      expect(m.distanceM).toBeLessThanOrEqual(total - 999);
+    }
+    // Nothing within 1 km of the finish, and km 2 onwards survives.
+    expect(kept[0].n).toBeLessThanOrEqual(2);
   });
 });

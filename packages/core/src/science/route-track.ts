@@ -15,7 +15,7 @@
  * `contracts/science-golden/route-splits.json`.
  */
 import type { DanielsPaces } from './daniels';
-import type { LatLng } from './polyline';
+import { gpsDistanceM, type LatLng, trimRoute } from './polyline';
 
 /** A route with the cumulative distance (m) and elapsed time (s) of each point. */
 export interface RouteTrack {
@@ -312,4 +312,77 @@ export function routePaceSegments(track: RouteTrack, paces: DanielsPaces): Route
     start = end;
   }
   return segments;
+}
+
+// ---------------------------------------------------------------------------
+// Privacy trim on a track (MAP-012)
+// ---------------------------------------------------------------------------
+
+/**
+ * The part of a track the privacy trim (MAP-003) keeps, for pace colours on a
+ * trimmed map: the track is cleaned ({@link cleanRouteTrack}), its points are
+ * exactly `trimRoute(points, metres)` and the distance and time of the two new
+ * ends are interpolated by the same along-line fraction (1 decimal). Interior
+ * points keep their own distance and time, so distances stay those of the
+ * activity (they do not restart at 0).
+ *
+ * `metres` <= 0 (or not finite) is Off: the track as it is. `null` when the
+ * trim leaves nothing to draw (fewer than two usable points, or a route no
+ * longer than twice the trim). Display only.
+ */
+export function trimRouteTrack(track: RouteTrack, metres: number): RouteTrack | null {
+  if (!(metres > 0) || !Number.isFinite(metres)) return track;
+  const { points, distanceM: d, timeSec: t } = cleanRouteTrack(track);
+  const kept = trimRoute(points, metres);
+  if (kept.length < 2) return null;
+  const n = points.length;
+  const cum = new Array<number>(n);
+  cum[0] = 0;
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + gpsDistanceM(points[i - 1], points[i]);
+  const total = cum[n - 1];
+  const at = (x: number): [distance: number, time: number] => {
+    let j = 1;
+    while (j < n - 1 && cum[j] < x) j++;
+    const span = cum[j] - cum[j - 1];
+    const f = span > 0 ? (x - cum[j - 1]) / span : 0;
+    return [
+      toFixed(d[j - 1] + (d[j] - d[j - 1]) * f, 1),
+      toFixed(t[j - 1] + (t[j] - t[j - 1]) * f, 1),
+    ];
+  };
+  const lo = metres;
+  const hi = total - metres;
+  const [d0, t0] = at(lo);
+  const [d1, t1] = at(hi);
+  const distanceM = [d0];
+  const timeSec = [t0];
+  for (let i = 0; i < n; i++) {
+    if (cum[i] > lo && cum[i] < hi) {
+      distanceM.push(d[i]);
+      timeSec.push(t[i]);
+    }
+  }
+  distanceM.push(d1);
+  timeSec.push(t1);
+  return { points: kept, distanceM, timeSec };
+}
+
+/**
+ * The split markers to show on a trimmed map: {@link routeSplitMarkers} of the
+ * whole track (so numbers and split times are those of the run), keeping only
+ * the markers on the part {@link trimRouteTrack} keeps (distance within its
+ * first and last distance, inclusive). Off: every marker; nothing left: `[]`.
+ */
+export function trimmedRouteSplitMarkers(
+  track: RouteTrack,
+  unit: RouteSplitUnit,
+  metres: number,
+): RouteSplitMarker[] {
+  const markers = routeSplitMarkers(track, unit);
+  if (!(metres > 0) || !Number.isFinite(metres)) return markers;
+  const kept = trimRouteTrack(track, metres);
+  if (!kept) return [];
+  const from = kept.distanceM[0];
+  const to = kept.distanceM[kept.distanceM.length - 1];
+  return markers.filter((m) => m.distanceM >= from && m.distanceM <= to);
 }

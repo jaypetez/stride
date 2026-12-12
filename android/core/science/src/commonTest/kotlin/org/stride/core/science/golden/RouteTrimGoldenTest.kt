@@ -8,11 +8,16 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
 import org.stride.core.science.route.Route
+import org.stride.core.science.route.RouteSplitUnit
+import org.stride.core.science.route.RouteTrack
+import org.stride.core.science.route.RouteTracks
 
 /**
  * route-trim.json (MAP-003): the start/finish privacy trim and the setting's choices, replayed against
@@ -28,6 +33,31 @@ class RouteTrimGoldenTest {
                 "trimmedRoute" runs { c ->
                     val route = Polyline.route(c.input.getValue("polyline").jsonPrimitive.content)
                     route(route?.let { Polyline.trimmedRoute(it, c.metres()) })
+                },
+                "trimRouteTrack" runs { c ->
+                    RouteTracks.trimRouteTrack(track(c), c.metres())?.let { t ->
+                        buildJsonObject {
+                            put("points", points(t.points))
+                            put("distanceM", JsonArray(t.distanceM.map(::JsonPrimitive)))
+                            put("timeSec", JsonArray(t.timeSec.map(::JsonPrimitive)))
+                        }
+                    } ?: JsonNull
+                },
+                "trimmedRouteSplitMarkers" runs { c ->
+                    val unit = RouteSplitUnit.entries.first { it.id == c.input.getValue("unit").jsonPrimitive.content }
+                    JsonArray(
+                        RouteTracks.trimmedRouteSplitMarkers(track(c), unit, c.metres()).map { m ->
+                            buildJsonObject {
+                                put("n", JsonPrimitive(m.n))
+                                put("label", JsonPrimitive(m.label))
+                                put("unit", JsonPrimitive(m.unit.id))
+                                put("distanceM", JsonPrimitive(m.distanceM))
+                                put("position", point(m.position))
+                                put("elapsedSec", JsonPrimitive(m.elapsedSec))
+                                put("splitSec", JsonPrimitive(m.splitSec))
+                            }
+                        }
+                    )
                 },
                 "routeTrimOptions" runs { _ ->
                     buildJsonObject {
@@ -47,7 +77,7 @@ class RouteTrimGoldenTest {
                 }
             )
         )
-        assertEquals(true, checked >= 15, "route-trim.json needs at least 15 cases, got $checked")
+        assertEquals(true, checked >= 25, "route-trim.json needs at least 25 cases, got $checked")
     }
 
     /** A route shorter than twice the trim leaves nothing to draw, in both engines. */
@@ -59,6 +89,21 @@ class RouteTrimGoldenTest {
     }
 
     private fun GoldenCase.metres(): Double = input.getValue("metres").jsonPrimitive.double
+
+    /** A route-splits.json track; a null coordinate is NaN. */
+    private fun track(c: GoldenCase): RouteTrack {
+        val t = c.input.getValue("track").jsonObject
+        return RouteTrack(
+            points = t.getValue("points").jsonArray.map {
+                val p = it.jsonArray
+                LatLng(num(p[0]), num(p[1]))
+            },
+            distanceM = t.getValue("distanceM").jsonArray.map(::num),
+            timeSec = t.getValue("timeSec").jsonArray.map(::num)
+        )
+    }
+
+    private fun num(e: JsonElement): Double = (e as? JsonPrimitive)?.doubleOrNull ?: Double.NaN
 
     private fun parsePoints(e: JsonElement): List<LatLng> = e.jsonArray.map {
         val p = it.jsonArray
