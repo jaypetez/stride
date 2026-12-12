@@ -1,0 +1,89 @@
+import Foundation
+import StrideEngine
+import Testing
+
+@testable import Stride
+
+/// The plan screen's model (IOS-046, Android `PlanViewModel`): the form's defaults, its checks, creating and
+/// deleting a plan.
+@MainActor
+@Suite("Plan model")
+struct PlanModelTests {
+    @Test("The form opens on the engine's default race date and build length")
+    func formDefaults() async throws {
+        let model = PlanModel(context: PlanFixture.context(try PlanFixture.store()))
+        #expect(model.phase == .loading)
+        await model.load()
+        let snapshot = try #require(model.snapshot)
+        #expect(model.form.raceDate == "2027-03-04")
+        #expect(model.form.buildWeeks == 8)
+        #expect(model.form.runDays == 5)
+        #expect(model.form.longRunDay == 7)
+        #expect(snapshot.seed != nil)
+    }
+
+    @Test("A goal time or custom distance that does not parse stops the form with a message")
+    func badFieldsAreCaught() async throws {
+        let model = PlanModel(context: PlanFixture.context(nil))
+        await model.load()
+        model.form.goalTime = "1:75"
+        #expect(model.request() == nil)
+        #expect(model.error == PlanText.goalTimeError)
+        model.form.goalTime = "45:00"
+        model.setDistance(.custom)
+        #expect(model.error == nil)
+        model.form.customDistance = "0.2"
+        #expect(model.request() == nil)
+        #expect(model.error == PlanText.customDistanceError)
+        model.form.customDistance = "15"
+        let request = try #require(model.request())
+        #expect(request.distance == .custom)
+        #expect(request.customDistanceM == 15_000)
+        #expect(request.goalTimeSec == 2_700)
+        #expect(request.raceDate == "2027-03-04")
+    }
+
+    @Test("A build request carries its weeks and availability; the weeks stay within 4 to 16")
+    func buildRequests() async throws {
+        let model = PlanModel(context: PlanFixture.context(nil))
+        await model.load()
+        model.setKind(.build)
+        model.setBuildWeeks(40)
+        #expect(model.form.buildWeeks == 16)
+        model.setBuildWeeks(1)
+        #expect(model.form.buildWeeks == 4)
+        model.setRunDays(3)
+        model.setLongRunDay(6)
+        let request = try #require(model.request())
+        #expect(request.kind == .build)
+        #expect(request.weeks == 4)
+        #expect(request.preferences == PlanPreferences(runDaysPerWeek: 3, longRunDay: 6))
+    }
+
+    @Test("Create shows the plan; a race too soon shows why; delete brings the form back")
+    func createAndDelete() async throws {
+        let store = try PlanFixture.store()
+        let model = PlanModel(context: PlanFixture.context(store))
+        await model.load()
+        model.form.raceDate = "2026-12-13"
+        await model.create()
+        #expect(model.error?.contains("2026-12-20") == true)
+        #expect(model.snapshot?.saved == nil)
+        model.form.raceDate = "2027-03-07"
+        await model.create()
+        #expect(model.error == nil)
+        #expect(model.notSaved == nil)
+        #expect(model.snapshot?.saved?.view.distance == "10k")
+        await model.delete()
+        #expect(model.snapshot?.saved == nil)
+        #expect(try store.savedPlan() == nil)
+    }
+
+    @Test("A model built from a snapshot shows it straight away")
+    func snapshotModel() throws {
+        let snapshot = try PlanLoader.load(context: PlanFixture.context(nil))
+        let model = PlanModel(snapshot: snapshot, context: PlanFixture.context(nil))
+        #expect(model.snapshot == snapshot)
+        #expect(model.form.raceDate == snapshot.defaults.defaultRaceDate)
+    }
+}

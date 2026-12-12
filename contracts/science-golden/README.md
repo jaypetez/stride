@@ -19,15 +19,15 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 
 ## Kotlin-generated goldens (no TypeScript twin)
 
-Three files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
-§1, IOS-013). They live in `android/core/shared` (Kotlin Multiplatform), are
-written by its `SharedGoldenTest` and `SyncRecomputeGoldenTest`, and are compared on every run, on the JVM
+Four files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
+§1, IOS-013, IOS-032, IOS-046). They live in `android/core/shared` (Kotlin Multiplatform), are
+written by its `SharedGoldenTest`, `SyncRecomputeGoldenTest` and `PlanBuilderGoldenTest`, and are compared on every run, on the JVM
 (`pnpm check:android`) and on the iOS simulator (`android.yml`'s
 `ios-simulator` job). `pnpm science:golden --check` skips them
 (`KOTLIN_GOLDENS` in `scripts/science-golden.mts`).
 
 ```sh
-# regenerate after changing the demo season, the coach facts, the number check or the sync recompute pipeline
+# regenerate after changing the demo season, the coach facts, the number check, the sync recompute pipeline or the plan builder
 ./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true
 ./android/gradlew -p android :core:shared:jvmTest   # compare (CI)
 ```
@@ -39,6 +39,7 @@ facade's bridge tests (IOS-014) can replay the inputs.
 | File | Functions |
 |---|---|
 | `demo-season.json` | `DemoDataGenerator.generate` (MVP-020: the synthetic season both apps load in demo mode, anchored to a pinned day: every activity summary, lap totals, a digest (count, sum, first, last) of each 5-second stream, each outdoor run's synthetic GPS `route` (MAP-004: `{ seq, distanceM, polyline }`, null on rides and indoor runs), and the daily wellness) |
+| `plan-builder.json` | `PlanBuilder.build` (IOS-046: the plan builder form's plan for every kind of plan, 5K, 10K with a goal time, half with 4 run days, 24-week marathon, custom 15 km and an 8-week build, from the demo season's stored rows on a pinned day, plus a refused request) and `PlanViews.build` (the plan screen's data: Android's `planVisuals` with every number as Android prints it). Android's `PlanBuilderParityTest` and `PlanViewParityTest` hold the Android paths to the same plans and numbers; the iOS facade replays both |
 | `coach-facts.json` | `buildActivityFacts`, `buildTrendFacts`, `buildPlanFacts` (MVP-019, PLAN-066: the FACTS JSON the coach sends; the plan is `buildDanielsPlan(planParams)`, pinned by `daniels-plan.json`), `checkReplyNumbers`, `unverifiedNumbers` (the number check that drops reply sentences whose numbers are not in the facts) |
 | `sync-recompute.json` | `MetricsPass` + `PlanMatcher` (IOS-032: what a Garmin sync stores after recomputing the demo season, streams as float32 as both databases hold them: every `activity_metrics`, `daily_load`, `best_effort`, `race_result` and `plan_progress` row, with the coach-facts Daniels half plan saved). core:data's Room path (`SyncRecomputeParityTest`) and the iOS sync (`SyncParityTests`) must store the same rows |
 

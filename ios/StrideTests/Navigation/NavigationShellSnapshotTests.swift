@@ -43,6 +43,8 @@ struct NavigationShellSnapshotTests {
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
+            // The Plan screen's form shows dates from the clock: pin it.
+            .environment(\.planContext, .preview)
         assertSnapshot(
             of: UIHostingController(rootView: view),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),

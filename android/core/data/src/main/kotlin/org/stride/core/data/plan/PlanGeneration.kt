@@ -1,9 +1,8 @@
 package org.stride.core.data.plan
 
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.GuardrailViolation
@@ -12,32 +11,32 @@ import org.stride.core.science.model.PlanPreferences
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.plan.AthleteGuardrailContext
-import org.stride.core.science.plan.AthletePlanParams
-import org.stride.core.science.plan.BUILD_MAX_WEEKS
-import org.stride.core.science.plan.BUILD_MIN_WEEKS
-import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.PlanSkeletonParams
-import org.stride.core.science.plan.buildAthletePlan
 import org.stride.core.science.plan.buildPlanSkeleton
-import org.stride.core.science.plan.danielsPlanInputs
 import org.stride.core.science.plan.repairPlan
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.shared.plan.PlanBuildOutcome
+import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanFormRequest
 
-const val MIN_PLAN_WEEKS = 4
-const val MAX_PLAN_WEEKS = 24
+// The form rules and the Daniels generation are shared with iOS (core:shared PlanBuilder, IOS-046); this file keeps
+// Android's java.time API over them and the legacy fallback.
+
+const val MIN_PLAN_WEEKS = PlanBuilder.MIN_PLAN_WEEKS
+const val MAX_PLAN_WEEKS = PlanBuilder.MAX_PLAN_WEEKS
 
 /** The build-plan length the form starts at (MVP-026). */
-const val DEFAULT_BUILD_WEEKS = 8
+const val DEFAULT_BUILD_WEEKS = PlanBuilder.DEFAULT_BUILD_WEEKS
 
 /**
  * What the plan form collects (MVP-018). A [PlanKind.RACE] plan needs a [raceDate]; a [PlanKind.BUILD] plan
- * (MVP-026, no race) ignores the race fields and lasts [weeks] ([BUILD_MIN_WEEKS]..[BUILD_MAX_WEEKS]).
+ * (MVP-026, no race) ignores the race fields and lasts [weeks] (4..16).
  * [preferences] (PLAN-050) are the run days and long-run day the Daniels builder lays the week out with; null uses its
- * defaults (5 run days, long run on Sunday).
+ * defaults (5 run days, long run on Sunday). [customDistanceM] is a [RaceDistance.CUSTOM] race's distance (the iOS form
+ * offers one; IOS-046).
  */
 data class PlanRequest(
     val distance: RaceDistance,
@@ -45,8 +44,20 @@ data class PlanRequest(
     val goalTimeSec: Double? = null,
     val kind: PlanKind = PlanKind.RACE,
     val weeks: Int = DEFAULT_BUILD_WEEKS,
-    val preferences: PlanPreferences? = null
+    val preferences: PlanPreferences? = null,
+    val customDistanceM: Double? = null
 ) {
+    /** The shared builder's form for this request. */
+    fun toForm(): PlanFormRequest = PlanFormRequest(
+        kind = kind,
+        distance = distance,
+        customDistanceM = customDistanceM,
+        raceDate = raceDate?.toString(),
+        goalTimeSec = goalTimeSec,
+        weeks = weeks,
+        preferences = preferences
+    )
+
     companion object {
         /** A no-race "build my fitness" request of [weeks] weeks. */
         fun build(weeks: Int, preferences: PlanPreferences? = null): PlanRequest =
@@ -76,20 +87,19 @@ sealed interface PlanResult {
 }
 
 /** Plans start on the Monday after [today] (a Monday also moves to the next one). */
-fun planStartDate(today: LocalDate): LocalDate = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+fun planStartDate(today: LocalDate): LocalDate = PlanBuilder.planStartDate(today.toKotlinLocalDate()).toJavaLocalDate()
 
 /**
  * The earliest race date: the Sunday that ends the first plan week. Plans end ON race day
  * (core:science aligns the last week to it), so the race needs at least one full week after [planStartDate].
  */
-fun earliestRaceDate(today: LocalDate): LocalDate = planStartDate(today).plusDays(6)
+fun earliestRaceDate(today: LocalDate): LocalDate = PlanBuilder.earliestRaceDate(today.toKotlinLocalDate()).toJavaLocalDate()
 
 /**
  * Whole weeks from [start] through the race week, clamped to [MIN_PLAN_WEEKS]..[MAX_PLAN_WEEKS]. This is the
  * REQUESTED length: core:science shrinks it to the whole weeks that fit before the race.
  */
-fun planWeeks(start: LocalDate, raceDate: LocalDate): Int =
-    (ChronoUnit.DAYS.between(start, raceDate) / 7 + 1).toInt().coerceIn(MIN_PLAN_WEEKS, MAX_PLAN_WEEKS)
+fun planWeeks(start: LocalDate, raceDate: LocalDate): Int = PlanBuilder.planWeeks(start.toKotlinLocalDate(), raceDate.toKotlinLocalDate())
 
 /** Race distance in metres for a request (core:science's mapping). */
 fun raceDistanceM(distance: RaceDistance): Double = resolveRaceDistanceM(RaceGoal(distance = distance))
@@ -119,46 +129,12 @@ fun generatePlan(
     createdAt: String,
     seed: FitnessSeed? = null,
     runs: List<PlanHistoryRun> = emptyList()
-): PlanResult {
-    requestProblem(request, today)?.let { return PlanResult.Invalid(it) }
-    val start = planStartDate(today)
-    val raceDate = request.raceDate
-    val build = request.kind == PlanKind.BUILD || raceDate == null
-    val inputs = danielsPlanInputs(
-        DanielsPlanInputsParams(profile = profile, runs = runs, asOf = today.toString(), trainingVdot = seed?.vdot)
-    )
-    val (goal, weeks) = if (request.kind == PlanKind.BUILD || raceDate == null) {
-        RaceGoal(distance = request.distance, preferences = request.preferences) to request.weeks
-    } else {
-        RaceGoal(
-            distance = request.distance,
-            date = raceDate.toString(),
-            goalTimeSec = request.goalTimeSec,
-            preferences = request.preferences
-        ) to planWeeks(start, raceDate)
-    }
-    val params = AthletePlanParams(
-        goal = goal,
-        startDate = start.toString(),
-        weeks = weeks,
-        asOf = createdAt,
-        planId = planId,
-        kind = if (build) PlanKind.BUILD else null,
-        athleteContext = AthleteGuardrailContext(
-            seedCtl = ctx.seedCtl,
-            seedAtl = ctx.seedAtl,
-            experienceLevel = ctx.experienceLevel ?: profile.experienceLevel
-        )
-    )
-    val built = try {
-        buildAthletePlan(inputs, params)
-    } catch (e: IllegalArgumentException) {
-        null
-    } catch (e: IllegalStateException) {
-        null
-    } ?: return generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
-    val result = built.result
-    return PlanResult.Created(result.plan, result.repairs, seed, result.guardrailContext)
+): PlanResult = when (
+    val outcome = PlanBuilder.buildDaniels(request.toForm(), profile, today.toKotlinLocalDate(), ctx, planId, createdAt, seed, runs)
+) {
+    is PlanBuildOutcome.Invalid -> PlanResult.Invalid(outcome.message)
+    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context)
+    is PlanBuildOutcome.Failed -> generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
 }
 
 /**
@@ -208,21 +184,5 @@ fun generateLegacyPlan(
 }
 
 /** Why [request] cannot become a plan as of [today], or null when it can. */
-private fun requestProblem(request: PlanRequest, today: LocalDate): String? {
-    val earliest = earliestRaceDate(today)
-    val raceDate = request.raceDate
-    return when {
-        request.kind == PlanKind.BUILD -> if (request.weeks in BUILD_MIN_WEEKS..BUILD_MAX_WEEKS) {
-            null
-        } else {
-            "A fitness build lasts $BUILD_MIN_WEEKS to $BUILD_MAX_WEEKS weeks."
-        }
-
-        raceDate == null || raceDate.isBefore(earliest) ->
-            "Pick a race date on or after $earliest, so the plan has at least one full week."
-
-        request.goalTimeSec != null && request.goalTimeSec <= 0 -> "Goal time must be positive."
-
-        else -> null
-    }
-}
+private fun requestProblem(request: PlanRequest, today: LocalDate): String? =
+    PlanBuilder.requestProblem(request.toForm(), today.toKotlinLocalDate())

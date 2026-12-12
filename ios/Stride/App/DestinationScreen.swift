@@ -11,6 +11,8 @@ struct DestinationScreen: View {
             RunsScreen()
         case .activityDetail(let activityId):
             RunDetailScreen(activityId: activityId)
+        case .plan:
+            PlanScreen()
         default:
             PlaceholderScreen(route: route)
         }
