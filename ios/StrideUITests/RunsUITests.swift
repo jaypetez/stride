@@ -56,9 +56,7 @@ final class RunsUITests: XCTestCase {
         let app = launch()
         _ = openRuns(in: app)
         _ = firstRun(in: app)
-        try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, in: app)
-        }
+        try AuditRules.audit(app)
     }
 
     @MainActor
@@ -68,8 +66,6 @@ final class RunsUITests: XCTestCase {
         firstRun(in: app).tap()
         XCTAssertTrue(app.descendants(matching: .any)["screen.run"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
-        try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, in: app)
-        }
+        try AuditRules.audit(app)
     }
 }
