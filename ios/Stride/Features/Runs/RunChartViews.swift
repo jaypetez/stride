@@ -43,11 +43,16 @@ struct RunChartCard: View {
                 }
             }
             .frame(minHeight: 160)
-            // One element for VoiceOver: the summary, with every point in the audio graph, instead of hundreds of
-            // tiny per-point elements.
-            .accessibilityElement(children: .ignore)
-            .accessibilityChartDescriptor(RunChartDescriptor(series: series))
-            .accessibilityLabel(series.summary)
+            // One element for VoiceOver: the summary, with every point in the audio graph, instead of Swift Charts'
+            // own small per-segment elements.
+            .accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityLabel(series.summary)
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityChartDescriptor(RunChartDescriptor(series: series))
+            }
         }
     }
 
