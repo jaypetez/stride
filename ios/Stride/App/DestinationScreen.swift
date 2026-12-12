@@ -31,6 +31,8 @@ struct DestinationScreen: View {
             MethodsScreen(anchor: anchor)
         case .connectGarmin:
             GarminConnectRoute()
+        case .fitness:
+            FitnessRoute()
         default:
             PlaceholderScreen(route: route)
         }
