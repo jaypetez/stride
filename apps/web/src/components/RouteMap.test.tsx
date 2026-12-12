@@ -1,4 +1,14 @@
-import { routeFromPolyline } from '@stride/core/science';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  danielsPaces,
+  demoActivityRoute,
+  resolveActivityRoute,
+  routeFromPolyline,
+  routeOverlay,
+  routePaceLegend,
+  routeTrackOf,
+} from '@stride/core/science';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -32,8 +42,12 @@ class FakeMap {
   getSource(id: string) {
     return this.sources[id];
   }
-  addSource(id: string, spec: unknown) {
-    this.sources[id] = spec;
+  addSource(id: string, spec: Record<string, any>) {
+    const source: Record<string, any> = { ...spec };
+    source.setData = (data: unknown) => {
+      source.data = data;
+    };
+    this.sources[id] = source;
   }
   addLayer(layer: Record<string, any>) {
     this.layers.push(layer);
@@ -64,6 +78,7 @@ vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?url', () => ({ default: '/worke
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 
 const { RouteMap } = await import('./RouteMap');
+const { ROUTE_BAND_COLOR } = await import('./RouteMapGl');
 
 const ROUTE = routeFromPolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@');
 
@@ -122,10 +137,14 @@ describe('RouteMap', () => {
     // in the theme colour and the SVG gives way to the tiles.
     expect(container.querySelector('figure')).toHaveAttribute('data-map', 'offline');
     act(() => maps[0].fire('load'));
-    expect(maps[0].layers[0].paint['line-color']).toBe('#22D3EE');
-    expect((maps[0].sources['stride-route'] as any).data.geometry.coordinates[0]).toEqual([
-      -120.2, 38.5,
-    ]);
+    // MAP-031: the colour is data-driven, one plain feature in the theme colour here.
+    expect(maps[0].layers[0].paint['line-color']).toEqual(['to-color', ['get', 'color']]);
+    const data = (maps[0].sources['stride-route'] as any).data;
+    expect(data.features).toHaveLength(1);
+    expect(data.features[0].properties.color).toBe('#22D3EE');
+    expect(data.features[0].geometry.coordinates[0]).toEqual([-120.2, 38.5]);
+    // The card's map keeps cooperative gestures (no scroll-jacking in the page).
+    expect(maps[0].options.cooperativeGestures).toBe(true);
     expect(container.querySelector('figure')).toHaveAttribute('data-map', 'tiles');
     expect(screen.queryByTestId('route-svg')).not.toBeInTheDocument();
   });
@@ -136,7 +155,9 @@ describe('RouteMap', () => {
     await flushLazy();
     expect(maps[0].options.style).toBe('https://tiles.openfreemap.org/styles/positron');
     act(() => maps[0].fire('load'));
-    expect(maps[0].layers[0].paint['line-color']).toBe('#0E7490');
+    expect((maps[0].sources['stride-route'] as any).data.features[0].properties.color).toBe(
+      '#0E7490',
+    );
   });
 
   it('falls back to the SVG when the style or tiles fail to load', async () => {
@@ -244,6 +265,170 @@ describe('RouteMap', () => {
         fireEvent.change(selects[0], { target: { value: '200' } });
       });
       expect(selects[1].value).toBe('200');
+    });
+  });
+
+  describe('full screen (MAP-031)', () => {
+    // The demo run's stream route, with its distance/time track.
+    const TRACKED = resolveActivityRoute({
+      trainer: false,
+      manual: false,
+      route: demoActivityRoute(),
+    });
+    if (!TRACKED) throw new Error('demo route');
+    const VDOT = 50;
+    const overlay = (unit: 'km' | 'mi', trimM = 0) =>
+      routeOverlay(routeTrackOf(TRACKED) as NonNullable<ReturnType<typeof routeTrackOf>>, {
+        unit,
+        paces: danielsPaces(VDOT),
+        trimM,
+      });
+    const expand = () => screen.getByRole('button', { name: 'Full screen' });
+
+    it('opens a dialog with focus on Close; Escape returns focus to the expand control', async () => {
+      setOnline(false);
+      render(<RouteMap route={TRACKED} vdot={VDOT} />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      act(() => expand().click());
+      const dialog = screen.getByRole('dialog', { name: 'Route' });
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+      expect(expand()).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(expand()).toHaveFocus();
+    });
+
+    it('the Close button also returns focus to the expand control', () => {
+      setOnline(false);
+      render(<RouteMap route={TRACKED} vdot={VDOT} />);
+      act(() => expand().click());
+      act(() => screen.getByRole('button', { name: 'Close' }).click());
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(expand()).toHaveFocus();
+    });
+
+    it('keeps Tab inside the dialog', () => {
+      setOnline(false);
+      render(<RouteMap route={TRACKED} vdot={VDOT} />);
+      act(() => expand().click());
+      const close = screen.getByRole('button', { name: 'Close' });
+      const first = screen.getByRole('radio', { name: 'Pace colours' });
+      fireEvent.keyDown(close, { key: 'Tab' });
+      expect(first).toHaveFocus();
+      fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+      expect(close).toHaveFocus();
+    });
+
+    it("offline: draws core's pace segments, km markers and the legend on the SVG", () => {
+      setOnline(false);
+      render(<RouteMap route={TRACKED} vdot={VDOT} />);
+      act(() => expand().click());
+      const dialog = screen.getByTestId('route-full');
+      const expected = overlay('km');
+      expect(expected.segments.length).toBeGreaterThan(0);
+      expect(dialog).toHaveAttribute('data-mode', 'pace');
+      const bands = [...dialog.querySelectorAll('.route-line-band')].map((p) =>
+        p.getAttribute('data-band'),
+      );
+      expect(bands).toEqual(expected.segments.map((x) => x.band));
+      const splits = screen.getAllByTestId('route-split-svg');
+      expect(splits.map((g) => g.textContent)).toEqual(expected.markers.map((m) => m.label));
+      expect(screen.getByText('Numbered markers every km.')).toBeInTheDocument();
+      const legend = screen.getByRole('list', { name: 'Pace colours' });
+      for (const e of routePaceLegend(danielsPaces(VDOT))) {
+        expect(legend).toHaveTextContent(`${e.label} ${e.range}`);
+      }
+      expect(
+        screen.getByText('Offline: route shown without map tiles.', {
+          selector: '.route-full-foot span',
+        }),
+      ).toBeInTheDocument();
+
+      // The plain toggle draws one line and hides the legend.
+      act(() => screen.getByRole('radio', { name: 'Plain line' }).click());
+      expect(dialog).toHaveAttribute('data-mode', 'plain');
+      expect(dialog.querySelectorAll('.route-line-band')).toHaveLength(0);
+      expect(dialog.querySelectorAll('.route-line')).toHaveLength(1);
+      expect(screen.queryByRole('list', { name: 'Pace colours' })).not.toBeInTheDocument();
+    });
+
+    it('uses miles for imperial athletes', () => {
+      setOnline(false);
+      render(<RouteMap route={TRACKED} vdot={VDOT} unit="mi" />);
+      act(() => expand().click());
+      expect(screen.getAllByTestId('route-split-svg')).toHaveLength(overlay('mi').markers.length);
+      expect(screen.getByText('Numbered markers every mile.')).toBeInTheDocument();
+    });
+
+    it('applies the privacy trim to the markers and segments', () => {
+      setOnline(false);
+      localStorage.setItem('stride-route-trim', '1000');
+      render(<RouteMap route={TRACKED} vdot={VDOT} />);
+      act(() => expand().click());
+      const trimmed = overlay('km', 1000);
+      expect(trimmed.markers.length).toBeLessThan(overlay('km').markers.length);
+      expect(screen.getAllByTestId('route-split-svg').map((g) => g.textContent)).toEqual(
+        trimmed.markers.map((m) => m.label),
+      );
+    });
+
+    it('without a VDOT or a track there are no pace colours, and the toggle is disabled', () => {
+      setOnline(false);
+      const { unmount } = render(<RouteMap route={TRACKED} />);
+      act(() => expand().click());
+      expect(screen.getByRole('radio', { name: 'Pace colours' })).toBeDisabled();
+      expect(screen.getByTestId('route-full')).toHaveAttribute('data-mode', 'plain');
+      expect(screen.getByText(/Pace colours need a VDOT/)).toBeInTheDocument();
+      unmount();
+
+      // A summary line has no track: no markers and no colours.
+      render(<RouteMap route={ROUTE} vdot={VDOT} />);
+      act(() => expand().click());
+      expect(screen.queryAllByTestId('route-split-svg')).toHaveLength(0);
+      expect(screen.getByText(/No distance markers/)).toBeInTheDocument();
+    });
+
+    it('online: MapLibre gets the split markers and a pace-coloured line; the toggle swaps the data', async () => {
+      render(<RouteMap route={TRACKED} vdot={VDOT} activityId="9" source="strava" />);
+      await flushLazy();
+      expect(maps).toHaveLength(1); // the card's map
+      act(() => expand().click());
+      await flushLazy();
+      expect(maps).toHaveLength(2);
+      const full = maps[1];
+      expect(full.options.cooperativeGestures).toBe(false);
+      const expected = overlay('km');
+      const splitMarkers = markers.filter((m) => m.className === 'route-split');
+      expect(splitMarkers.map((m) => m.lngLat)).toEqual(
+        expected.markers.map((m) => [m.position[1], m.position[0]]),
+      );
+      act(() => full.fire('load'));
+      const source = full.sources['stride-route'] as any;
+      expect(source.data.features.map((f: any) => f.properties.band)).toEqual(
+        expected.segments.map((x) => x.band),
+      );
+      expect(source.data.features[0].properties.color).toBe(
+        ROUTE_BAND_COLOR.dark[expected.segments[0].band],
+      );
+      act(() => screen.getByRole('radio', { name: 'Plain line' }).click());
+      expect(source.data.features).toHaveLength(1);
+      expect(source.data.features[0].properties.color).toBe('#22D3EE');
+      // Strava data in the dialog keeps its attribution link.
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.querySelector('a.strava-link')).toHaveAttribute(
+        'href',
+        'https://www.strava.com/activities/9',
+      );
+    });
+
+    it('band colours match the brand tokens', () => {
+      const tokens = JSON.parse(
+        fs.readFileSync(path.resolve(__dirname, '../../../../assets/brand/tokens.json'), 'utf8'),
+      );
+      expect(ROUTE_BAND_COLOR.dark).toEqual(tokens.chart.dark.routeBands);
+      expect(ROUTE_BAND_COLOR.light).toEqual(tokens.chart.light.routeBands);
     });
   });
 });

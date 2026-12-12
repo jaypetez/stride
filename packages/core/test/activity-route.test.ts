@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { demoActivity } from '../src/fixtures';
 import {
   activityRouteFromStreams,
+  activityRoutePolyline,
   decodePolyline,
   demoActivityRoute,
   isIndoorActivity,
@@ -163,6 +164,39 @@ describe('resolveActivityRoute (MAP-030)', () => {
     expect(resolveActivityRoute({ ...withLines, manual: true })).toBeNull();
     expect(resolveActivityRoute(base)).toBeNull();
     expect(isIndoorActivity({ trainer: false, manual: false })).toBe(false);
+  });
+});
+
+describe('activityRoutePolyline (MAP-031 list thumbnails)', () => {
+  const base = Activity.parse({
+    id: 'a',
+    source: 'strava',
+    sportType: 'run',
+    name: 'Run',
+    startDate: '2026-07-01T06:00:00Z',
+    distance: 1200,
+    movingTime: 300,
+    elapsedTime: 300,
+  });
+  const streamRoute = activityRouteFromStreams(mapStreams(trackStreamsResponse({ laps: 3 })));
+  const stream = streamRoute as NonNullable<typeof streamRoute>;
+
+  it('is the line resolveActivityRoute draws: the stream route, else the summary line', () => {
+    expect(activityRoutePolyline({ ...base, summaryPolyline: SUMMARY, route: stream })).toBe(
+      stream.polyline,
+    );
+    expect(activityRoutePolyline({ ...base, summaryPolyline: SUMMARY })).toBe(SUMMARY);
+    expect(
+      activityRoutePolyline({ ...base, summaryPolyline: SUMMARY, route: { polyline: '!!' } }),
+    ).toBe(SUMMARY);
+  });
+
+  it('is null indoors, for manual runs and without a usable line', () => {
+    const withLines = { ...base, summaryPolyline: SUMMARY, route: stream };
+    expect(activityRoutePolyline({ ...withLines, trainer: true })).toBeNull();
+    expect(activityRoutePolyline({ ...withLines, manual: true })).toBeNull();
+    expect(activityRoutePolyline(base)).toBeNull();
+    expect(activityRoutePolyline({ ...base, summaryPolyline: '??' })).toBeNull();
   });
 });
 

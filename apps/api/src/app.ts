@@ -1,5 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import {
+  activityRoutePolyline,
   analyzeWorkout,
   BUILD_MAX_WEEKS,
   BUILD_MIN_WEEKS,
@@ -85,6 +86,7 @@ import {
   VDOT_HISTORY_MAX_WEEKS,
   weeklyVolume,
   wellnessWindow,
+  withDemoRoutes,
 } from '@stride/core';
 import {
   type Activity,
@@ -489,12 +491,20 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const { demo: demoQ, limit: limitQ } = c.req.valid('query');
       const limit = Number(limitQ ?? '50');
       const demo = demoQ === 'true';
-      const activities = demo ? [...demoHistory(), demoActivity()] : await store.loadActivities();
+      // MAP-004: the demo season's outdoor runs carry their synthetic routes.
+      const activities = demo
+        ? withDemoRoutes([...demoHistory(), demoActivity()])
+        : await store.loadActivities();
       const summaries = activities
         .sort((a, b) => b.startDate.localeCompare(a.startDate))
         .slice(0, Number.isFinite(limit) && limit > 0 ? limit : 50)
         // The list stays light: no streams, no route track (GET /activities/:id has it).
-        .map(({ streams, route, ...rest }) => rest);
+        // MAP-031: `routePolyline` is the encoded line for the list's route thumbnail
+        // (core resolves it: stream route, else summary line, else null).
+        .map(({ streams, route, ...rest }) => ({
+          ...rest,
+          routePolyline: activityRoutePolyline({ ...rest, route }),
+        }));
       return c.json(summaries);
     })
     // MAP-030: one activity with its drawable route, resolved in core: the

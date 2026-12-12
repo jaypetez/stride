@@ -23,6 +23,7 @@ import { RacePredictionsCard } from './components/RacePredictionsCard';
 import { RacesCard } from './components/RacesCard';
 import { RhrSparkline } from './components/RhrSparkline';
 import { RouteMap } from './components/RouteMap';
+import { RouteThumbnail } from './components/RouteThumbnail';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
 import { ShoeList } from './components/ShoeList';
 import { Skeleton } from './components/Skeleton';
@@ -498,6 +499,8 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
     queryKey: ['analyze', demo, note],
     queryFn: () => api.analyze(demo ? 'demo' : 'last', note),
   });
+  // MAP-031: the full-screen map's pace colours and marker unit (shared with the Paces card).
+  const paces = useQuery({ queryKey: ['paces', demo], queryFn: () => api.paces(demo) });
   // A 404 is the genuine empty state (nothing synced yet); anything else is a
   // real failure and shows the API's own message.
   const empty = error && errorStatus(error) === 404;
@@ -532,6 +535,8 @@ function AnalysisCard({ demo, note }: { demo: boolean; note: string }) {
             route={data.route}
             activityId={data.activity?.id}
             source={data.activity?.source}
+            vdot={paces.data?.vdot ?? null}
+            unit={paces.data?.units === 'imperial' ? 'mi' : 'km'}
           />
           <Disclaimer text={data.disclaimer} />
         </div>
@@ -625,6 +630,9 @@ function ActivitiesCard({ demo }: { demo: boolean }) {
           <thead>
             <tr>
               <th>Date</th>
+              <th>
+                <span className="sr-only">Route</span>
+              </th>
               <th>Name</th>
               <th className="num">Distance</th>
               <th className="num">Time</th>
@@ -637,6 +645,10 @@ function ActivitiesCard({ demo }: { demo: boolean }) {
             {data.slice(0, 8).map((a) => (
               <tr key={a.id}>
                 <td className="num date">{(a.startDateLocal ?? a.startDate).slice(0, 10)}</td>
+                <td className="thumb-cell">
+                  {/* MAP-031: offline SVG thumbnail, privacy trim applied; no MapLibre. */}
+                  <RouteThumbnail polyline={a.routePolyline} />
+                </td>
                 <td className="name">{a.name}</td>
                 <td className="num">{formatKm(a.distance)}</td>
                 <td className="num">{formatDuration(a.movingTime)}</td>

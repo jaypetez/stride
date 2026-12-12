@@ -87,6 +87,21 @@ export function resolveActivityRoute(
   return summary ? { ...summary, source: 'summary' } : null;
 }
 
+/**
+ * The encoded line an activity list draws as a thumbnail (MAP-031): the same
+ * line {@link resolveActivityRoute} resolves (the stored stream route, else
+ * the summary line), still encoded so the list stays light, or `null` for an
+ * indoor or manual run or a run without GPS. Clients decode it with
+ * `routeFromPolyline` and apply the privacy trim before drawing.
+ */
+export function activityRoutePolyline(
+  activity: Pick<Activity, 'trainer' | 'manual' | 'summaryPolyline' | 'route'>,
+): string | null {
+  if (isIndoorActivity(activity)) return null;
+  if (activity.route && routeFromPolyline(activity.route.polyline)) return activity.route.polyline;
+  return routeFromPolyline(activity.summaryPolyline) ? (activity.summaryPolyline as string) : null;
+}
+
 /** Demo pace along the demo route, m/s (an easy ~6:04/km, like the demo run). */
 const DEMO_SPEED_MPS = 2.75;
 
