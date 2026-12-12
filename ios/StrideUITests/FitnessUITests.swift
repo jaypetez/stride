@@ -57,7 +57,7 @@ final class FitnessUITests: XCTestCase {
         let app = launchFitness()
         XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
         // Audit each screenful from the top to the zones at the bottom, once the scroll has come to rest.
-        for _ in 0..<6 {
+        for _ in 0..<8 {
             settle()
             try app.performAccessibilityAudit { issue in
                 Self.handle(issue, in: app)
@@ -94,8 +94,12 @@ final class FitnessUITests: XCTestCase {
         return true
     }
 
-    /// How far the bars' scroll-edge effect fades the content next to them, in points.
+    /// How far the bars' scroll-edge effect fades the content next to them, in points. Under the navigation bar the
+    /// iOS 26 soft edge reaches much further on this long scroll view: the audit's screenshots show content blurred
+    /// and tinted down to about 130 pt below the bar, where the audit measured card titles against the fade. Each
+    /// swipe moves the content about 210 pt, so every text still crosses the clear area in some screenful.
     private static let edgeEffect: CGFloat = 32
+    private static let topEdgeEffect: CGFloat = 140
 
     /// True when the frame lies wholly in the clear part of the window: below every navigation bar and above the
     /// tab bar (or the window's bottom), clear of the bars' scroll-edge effect.
@@ -108,7 +112,7 @@ final class FitnessUITests: XCTestCase {
         let top = bars.map(\.frame.maxY).max() ?? window.minY
         let tabBar = app.tabBars.firstMatch
         let bottom = tabBar.exists ? tabBar.frame.minY : window.maxY
-        return frame.minY >= top + edgeEffect && frame.maxY <= bottom - edgeEffect
+        return frame.minY >= top + topEdgeEffect && frame.maxY <= bottom - edgeEffect
     }
 
     @MainActor

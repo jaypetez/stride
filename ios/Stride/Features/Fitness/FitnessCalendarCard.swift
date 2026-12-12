@@ -28,13 +28,19 @@ struct TrainingCalendarCard: View {
         return AnyLayout(HStackLayout(spacing: Spacing.step4))
     }
 
+    /// The grid's own words (its month and weekday labels), so VoiceOver reads what the grid shows.
+    private var gridLabels: String {
+        let months = card.months.map { FitnessDates.month($0.month) }.joined(separator: ", ")
+        let days = [0, 2, 4].map { FitnessDates.weekday(row: $0) }.joined(separator: ", ")
+        return "Columns are weeks, marked \(months). Rows are days, marked \(days)."
+    }
+
     var body: some View {
         StrideCard(title: "Training calendar", subtitle: subtitle) {
             tileLayout { tiles }
             HeatmapGrid(card: card)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(description)
-                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel("\(description) \(gridLabels)")
             HeatmapLegend()
         }
         .accessibilityIdentifier(FitnessID.calendar)
@@ -175,6 +181,7 @@ struct HeatmapLegend: View {
         .font(StrideFont.body(TypeScale.xSmall))
         .foregroundStyle(BrandColors.textMuted.color)
         // One element, so its words are not left outside the accessibility tree.
+        .frame(minHeight: FitnessLayout.minimumHitTarget, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Colour key: lighter cells are less load, darker cells more")
     }
