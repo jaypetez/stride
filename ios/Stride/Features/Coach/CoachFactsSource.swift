@@ -87,7 +87,7 @@ struct StoreCoachFactsSource: CoachFactsSource {
     }
 
     private static func json<T: Encodable>(_ value: T) throws -> String {
-        String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+        String(bytes: try JSONEncoder().encode(value), encoding: .utf8) ?? ""
     }
 }
 
