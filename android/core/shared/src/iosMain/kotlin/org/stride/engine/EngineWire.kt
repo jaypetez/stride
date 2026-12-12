@@ -2,6 +2,8 @@ package org.stride.engine
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.stride.core.model.Activity as AppActivity
+import org.stride.core.model.AthleteProfile as AppProfile
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.DailyLoad
@@ -14,6 +16,9 @@ import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.ReplanGap
 import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.shared.metrics.PlanOverrideRow
+import org.stride.core.shared.metrics.PlanProgressRow
+import org.stride.core.shared.metrics.StoredActivityMetrics
 
 /*
  * The request shapes the Swift facade sends (ADR 0012, IOS-014). Inputs cross the bridge as JSON in the engine's own
@@ -77,4 +82,37 @@ internal data class MatchRequest(
     val asOf: String,
     val profile: AthleteProfile? = null,
     val removedActivityIds: List<String>? = null
+)
+
+/** A metrics pass's inputs (IOS-032): every stored activity, the user's profile and the stored metrics. */
+@Serializable
+internal data class MetricsPassRequest(
+    val activities: List<AppActivity> = emptyList(),
+    val profile: AppProfile = AppProfile(),
+    val stored: List<StoredActivityMetrics> = emptyList(),
+    /** Null = everything changed. */
+    val changedActivityIds: List<Long>? = null,
+    /** Null = rewrite the whole daily series. */
+    val fromDate: String? = null,
+    val today: String,
+    val now: String,
+    /** The phone's zone: dates an activity without one. */
+    val zone: String
+)
+
+/** A plan matcher's inputs: every stored activity (for the profile) and the user's profile. */
+@Serializable
+internal data class PlanMatcherRequest(
+    val activities: List<AppActivity> = emptyList(),
+    val profile: AppProfile = AppProfile(),
+    val today: String,
+    val zone: String
+)
+
+/** The stored progress rows (the matcher's prior) and the reference instant. */
+@Serializable
+internal data class PlanMatchRequest(
+    val entries: List<PlanProgressRow> = emptyList(),
+    val overrides: List<PlanOverrideRow> = emptyList(),
+    val asOf: String
 )

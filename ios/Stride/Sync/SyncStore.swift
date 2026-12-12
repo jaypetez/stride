@@ -1,0 +1,240 @@
+import Foundation
+import GRDB
+import StrideEngine
+
+/// The reads and writes sync needs (Android's `ActivityDao`, `SyncStateDao`, `MetricsDao`, `BestEffortDao`,
+/// `RaceDao` and `PlanProgressDao`). Rows only: every value written here came from the engine (ADR 0012).
+extension StrideStore {
+    /// The single `sync_state` row's id.
+    static let syncStateId: Int64 = 1
+
+    /// Every activity, oldest first.
+    func activitiesChronological() throws -> [ActivityRecord] {
+        try read { db in
+            try ActivityRecord.order(Column("start_epoch_sec"), Column("id")).fetchAll(db)
+        }
+    }
+
+    /// An activity's streams as the engine reads them, or nil when it has none stored.
+    func streams(of activityId: Int64) throws -> ActivityStreams? {
+        try read { db in try StreamRecord.fetchOne(db, key: activityId) }.map(ActivityStreams.init)
+    }
+
+    /// Ids of runs whose FIT file has not been decoded yet, newest first.
+    func idsMissingStreams(sports: [String]) throws -> [Int64] {
+        try read { db in
+            try Int64.fetchAll(
+                db,
+                ActivityRecord.select(Column("id"))
+                    .filter(Column("has_streams") == false && sports.contains(Column("sport")))
+                    .order(Column("start_epoch_sec").desc))
+        }
+    }
+
+    func syncState() throws -> SyncStateRecord? {
+        try read { db in try SyncStateRecord.fetchOne(db, key: Self.syncStateId) }
+    }
+
+    func saveSyncState(_ state: SyncStateRecord) throws {
+        try write { db in try state.save(db) }
+    }
+
+    /// Upserts a window's activities and wellness in one transaction. An activity already stored keeps its
+    /// `has_streams` (its FIT file was decoded). Returns the ids that were new.
+    func upsertWindow(_ activities: [RecordedActivity], wellness: [DailyWellness], fallbackZone: TimeZone) throws
+        -> Set<Int64>
+    {
+        try write { db in
+            var added = Set<Int64>()
+            for activity in activities {
+                var row = ActivityRecord(activity, fallbackZone: fallbackZone)
+                if let existing = try ActivityRecord.fetchOne(db, key: activity.id) {
+                    row.hasStreams = existing.hasStreams
+                } else {
+                    added.insert(activity.id)
+                }
+                try row.save(db)
+            }
+            for day in wellness {
+                try DailyWellnessRecord(day).save(db)
+            }
+            return added
+        }
+    }
+
+    /// Stores a decoded FIT file: its laps (replacing any), its streams and its GPS route, and marks the activity as
+    /// having streams.
+    func saveFit(_ fit: FitActivity, activityId: Int64) throws {
+        try write { db in
+            _ = try LapRecord.filter(Column("activity_id") == activityId).deleteAll(db)
+            for lap in fit.laps {
+                try LapRecord(lap).save(db)
+            }
+            try StreamRecord(fit.streams).save(db)
+            // The GPS route (MAP-020) in the same transaction: a FIT file without GPS also drops a stale route.
+            try Self.saveRoute(of: fit, in: db)
+            try db.execute(sql: "UPDATE activity SET has_streams = 1 WHERE id = ?", arguments: [activityId])
+        }
+    }
+
+    /// The stored metrics a pass needs to decide what is stale.
+    func storedMetricsRefs() throws -> [StoredMetricsRef] {
+        try read { db in try ActivityMetricsRecord.fetchAll(db) }.map {
+            StoredMetricsRef(
+                activityId: $0.activityId, load: $0.load, loadMethod: $0.loadMethod, engineVersion: $0.engineVersion,
+                anchorsHash: $0.anchorsHash)
+        }
+    }
+
+    func raceVerdicts() throws -> [StoredRaceVerdict] {
+        try read { db in try RaceOverrideRecord.fetchAll(db) }.map {
+            StoredRaceVerdict(activityId: $0.activityId, verdict: $0.verdict, setAt: $0.setAt)
+        }
+    }
+
+    /// Stores a metrics pass in one transaction, as Android's ScienceMetricsRecomputer does.
+    func saveMetrics(_ outcome: MetricsOutcome) throws {
+        try write { db in
+            for row in outcome.metrics {
+                try ActivityMetricsRecord(row).save(db)
+            }
+            _ = try DailyLoadRecord.filter(Column("date") >= outcome.dailyLoadsFrom).deleteAll(db)
+            for row in outcome.dailyLoads {
+                try DailyLoadRecord(row).save(db)
+            }
+            _ = try BestEffortRecord.filter(outcome.computedActivityIds.contains(Column("activity_id"))).deleteAll(db)
+            for row in outcome.bestEfforts {
+                try BestEffortRecord(row).save(db)
+            }
+            _ = try RaceResultRecord.deleteAll(db)
+            for row in outcome.races {
+                try RaceResultRecord(row).save(db)
+            }
+        }
+    }
+
+    /// With no activities left, the daily series is cleared (the other derived rows cascade with the activities).
+    func clearDailyLoads() throws {
+        try write { db in _ = try DailyLoadRecord.deleteAll(db) }
+    }
+
+    /// The stored progress of a plan, entries sorted by session key.
+    func planProgress(planId: String) throws -> ProgressRows {
+        try read { db in
+            let planColumn = Column("plan_id")
+            let entries = try PlanProgressRecord.filter(planColumn == planId).order(Column("session_key")).fetchAll(db)
+            let overrides = try PlanProgressOverrideRecord.filter(planColumn == planId).order(Column("session_key"))
+                .fetchAll(db)
+            return ProgressRows(
+                entries: entries.map(ProgressRow.init), overrides: overrides.map(ProgressOverrideRow.init))
+        }
+    }
+
+    /// Replaces a plan's progress rows.
+    func replacePlanProgress(planId: String, with rows: ProgressRows) throws {
+        try write { db in
+            let planColumn = Column("plan_id")
+            _ = try PlanProgressRecord.filter(planColumn == planId).deleteAll(db)
+            _ = try PlanProgressOverrideRecord.filter(planColumn == planId).deleteAll(db)
+            for entry in rows.entries {
+                try PlanProgressRecord(entry).save(db)
+            }
+            for override in rows.overrides {
+                try PlanProgressOverrideRecord(override).save(db)
+            }
+        }
+    }
+}
+
+// MARK: - Rows ⇄ engine values (copied field by field, never computed)
+
+extension RecordedActivity {
+    init(_ row: ActivityRecord) {
+        self.init(
+            id: row.id, name: row.name, sport: row.sport, startEpochSec: row.startEpochSec, timeZone: row.timeZone,
+            durationSec: row.durationSec, movingTimeSec: row.movingTimeSec, distanceM: row.distanceM,
+            elevationGainM: row.elevationGainM, avgHr: row.avgHr, maxHr: row.maxHr, avgSpeedMps: row.avgSpeedMps,
+            maxSpeedMps: row.maxSpeedMps, avgCadenceSpm: row.avgCadenceSpm, calories: row.calories, source: row.source,
+            hasStreams: row.hasStreams, isRaceFlagged: row.isRaceFlagged)
+    }
+}
+
+extension ActivityStreams {
+    /// A stored row's channels, unpacked by ``StreamCodec`` (NaN gaps kept).
+    init(_ row: StreamRecord) {
+        self.init(
+            activityId: row.activityId, timeSec: StreamCodec.decode(row.timeSec),
+            heartRate: row.heartRate.map(StreamCodec.decode), speedMps: row.speedMps.map(StreamCodec.decode),
+            distanceM: row.distanceM.map(StreamCodec.decode), altitudeM: row.altitudeM.map(StreamCodec.decode),
+            cadenceSpm: row.cadenceSpm.map(StreamCodec.decode))
+    }
+}
+
+extension ActivityMetricsRecord {
+    init(_ row: ActivityMetricsRow) {
+        self.init(
+            activityId: row.activityId, load: row.load, loadMethod: row.loadMethod, ngpMps: row.ngpMps,
+            intensityFactor: row.intensityFactor, trimp: row.trimp, hrZoneSeconds: row.hrZoneSeconds,
+            efficiencyFactor: row.efficiencyFactor, decouplingPct: row.decouplingPct, vdot: row.vdot,
+            engineVersion: row.engineVersion, anchorsHash: row.anchorsHash)
+    }
+}
+
+extension DailyLoadRecord {
+    init(_ row: DailyLoadRow) {
+        self.init(
+            date: row.date, load: row.load, ctl: row.ctl, atl: row.atl, tsb: row.tsb, acuteLoad: row.acuteLoad,
+            chronicLoad: row.chronicLoad, acwr: row.acwr)
+    }
+}
+
+extension BestEffortRecord {
+    init(_ row: BestEffortRow) {
+        self.init(
+            activityId: row.activityId, distance: row.distance, meters: row.meters, timeSec: row.timeSec,
+            activityName: row.activityName, date: row.date, startDate: row.startDate,
+            startOffsetSec: row.startOffsetSec)
+    }
+}
+
+extension RaceResultRecord {
+    init(_ row: RaceResultRow) {
+        self.init(
+            activityId: row.activityId, date: row.date, startDate: row.startDate, startEpochSec: row.startEpochSec,
+            name: row.name, sport: row.sport, distanceM: row.distanceM, movingTimeSec: row.movingTimeSec,
+            elapsedTimeSec: row.elapsedTimeSec, vdot: row.vdot, score: row.score, isRace: row.isRace,
+            reasons: row.reasons, detectedAt: row.detectedAt)
+    }
+}
+
+extension PlanProgressRecord {
+    init(_ row: ProgressRow) {
+        self.init(
+            planId: row.planId, sessionKey: row.sessionKey, date: row.date, sessionIndex: row.sessionIndex,
+            status: row.status, activityId: row.activityId, actualDistanceM: row.actualDistanceM,
+            actualDurationSec: row.actualDurationSec, actualPaceSecPerKm: row.actualPaceSecPerKm,
+            matchedAt: row.matchedAt, overridden: row.overridden)
+    }
+}
+
+extension ProgressRow {
+    init(_ record: PlanProgressRecord) {
+        self.init(
+            planId: record.planId, sessionKey: record.sessionKey, date: record.date, sessionIndex: record.sessionIndex,
+            status: record.status, activityId: record.activityId, actualDistanceM: record.actualDistanceM,
+            actualDurationSec: record.actualDurationSec, actualPaceSecPerKm: record.actualPaceSecPerKm,
+            matchedAt: record.matchedAt, overridden: record.overridden)
+    }
+}
+
+extension PlanProgressOverrideRecord {
+    init(_ row: ProgressOverrideRow) {
+        self.init(planId: row.planId, sessionKey: row.sessionKey, action: row.action, setAt: row.setAt)
+    }
+}
+
+extension ProgressOverrideRow {
+    init(_ record: PlanProgressOverrideRecord) {
+        self.init(planId: record.planId, sessionKey: record.sessionKey, action: record.action, setAt: record.setAt)
+    }
+}

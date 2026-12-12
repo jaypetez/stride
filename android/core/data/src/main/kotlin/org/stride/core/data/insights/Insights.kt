@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
@@ -34,14 +36,8 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.FormBand
 import org.stride.core.science.anchors.estimateAnchors
-import org.stride.core.science.anchors.resolveLthr
-import org.stride.core.science.anchors.resolveMaxHr
-import org.stride.core.science.anchors.resolveThresholdSpeed
 import org.stride.core.science.calendar.CalendarHeatmap
-import org.stride.core.science.calendar.CalendarHeatmapOptions
 import org.stride.core.science.calendar.Streaks
-import org.stride.core.science.calendar.calendarHeatmap
-import org.stride.core.science.calendar.streaks
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.Activity as ScienceActivity
 import org.stride.core.science.model.AcwrFlag
@@ -56,16 +52,13 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
-import org.stride.core.science.model.RhrTrend
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.science.model.ZoneDistribution
 import org.stride.core.science.plan.enforceNextWorkoutReadiness
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
-import org.stride.core.science.pmc.rampRatePerWeek
 import org.stride.core.science.pmc.toDailyLoads
 import org.stride.core.science.vdot.PredictionContext
 import org.stride.core.science.vdot.PredictionRace
@@ -82,14 +75,17 @@ import org.stride.core.science.vdot.predictionRangeAt
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.vdot.toTrainingDay
 import org.stride.core.science.vdot.vdotHistory
-import org.stride.core.science.wellness.RHR_BASELINE_DAYS
-import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.science.wellness.readiness
-import org.stride.core.science.wellness.restingHrTrend
-import org.stride.core.science.wellness.wellnessWindow
-import org.stride.core.science.zones.computeHrZones
-import org.stride.core.science.zones.computePaceZones
 import org.stride.core.science.zones.zoneDistribution
+import org.stride.core.shared.fitness.fitnessCalendar
+import org.stride.core.shared.fitness.fitnessHrZones
+import org.stride.core.shared.fitness.fitnessPaceZones
+import org.stride.core.shared.fitness.fitnessRampRate
+import org.stride.core.shared.fitness.fitnessStreaks
+import org.stride.core.shared.fitness.restingHrInsights
+import org.stride.core.shared.fitness.restingHrWindowStart
+import org.stride.core.shared.fitness.weeklyZones
+import org.stride.core.shared.fitness.zoneRunIds
 
 /** Form band from TSB (GOAL.md §7): race-day form +5..+25, productive 0..−30, below −30 back off. */
 fun formBand(tsb: Double): FormBand = when {
@@ -119,13 +115,11 @@ data class TodayInsights(
     val readiness: Readiness? = null
 )
 
-/**
- * The resting-HR trend for the Fitness chart (RACE-024): [days] are the readings inside the 37-day window
- * (30-day baseline + 7 recent days) ending on [trend].asOf, oldest first.
- */
-data class RestingHrInsights(val days: List<WellnessDay>, val trend: RhrTrend)
+/** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */
+typealias RestingHrInsights = org.stride.core.shared.fitness.RestingHrInsights
 
-data class WeeklyZones(val weekStart: String, val distribution: ZoneDistribution)
+/** One week's intensity split, shared with iOS (core:shared, IOS-044). */
+typealias WeeklyZones = org.stride.core.shared.fitness.WeeklyZones
 
 /**
  * One race estimate (PLAN-065): the fused median [timeSec] and its 80% interval [lowSec]..[highSec] from core:science
@@ -294,12 +288,11 @@ class InsightsRepository @Inject constructor(
     /** Garmin resting HR over the 37-day readiness window ending today, with its trend; null without readings. */
     private suspend fun restingHr(db: StrideDatabase, today: LocalDate): RestingHrInsights? {
         val asOf = today.toString()
-        val from = today.minusDays(RHR_RECENT_DAYS + RHR_BASELINE_DAYS - 1L).toString()
+        val from = restingHrWindowStart(today.toKotlinLocalDate()).toString()
         val days = db.wellnessDao().restingHrBetween(from, asOf).mapNotNull { e ->
             e.restingHr?.let { WellnessDay(date = e.date, restingHr = it.toDouble()) }
         }
-        if (days.isEmpty()) return null
-        return RestingHrInsights(days = wellnessWindow(days, asOf), trend = restingHrTrend(days, asOf))
+        return restingHrInsights(days, today.toKotlinLocalDate())
     }
 
     suspend fun fitness(db: StrideDatabase = holder.db): FitnessInsights {
@@ -308,33 +301,27 @@ class InsightsRepository @Inject constructor(
         val activities = db.activityDao().allChronological().map { it.toModel() }
         val metrics = db.metricsDao().allActivityMetrics().associateBy { it.activityId }
         val profile: AthleteProfile = recomputer.resolvedProfile()
-        // The durable daily series (not raw activities): the calendar and streaks outlive any activity pruning.
-        val loads = dailyLoads(db)
-        fun weekOf(a: org.stride.core.model.Activity): LocalDate =
-            LocalDate.parse(a.localDate(clock.zone())).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val firstWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(ZONE_WEEKS - 1L)
-        val runs = activities.filter { it.sport.isRun }
-        val weeklyZones = runs.filter { !weekOf(it).isBefore(firstWeek) }.groupBy(::weekOf).toSortedMap().map { (week, list) ->
-            val sci = list.map { a -> a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone()) }
-            WeeklyZones(week.toString(), zoneDistribution(sci, profile))
-        }
+        // The weekly split, calendar, streaks, zones and ramp are core:shared's, as on iOS (IOS-044). The calendar and
+        // streaks read the durable daily series (not raw activities), which outlives any activity pruning.
+        val kToday = today.toKotlinLocalDate()
+        val kZone = clock.zone().toKotlinTimeZone()
+        val zoneStreams = zoneRunIds(activities, kToday, kZone).associateWith { db.streamDao().get(it)?.toModel() }
+        val weeklyZones = weeklyZones(activities, zoneStreams::get, profile, kToday, kZone)
         val science = activities.map { it.toScience(null, clock.zone()) }
         val estimated = estimateAnchors(science).vdot
         val vdot = vdotInsights(db, science, profile, today.toString())
         val currentVdot = vdot.currentVdot ?: profile.vdot ?: estimated
-        val lthr = resolveLthr(profile)
-        val threshold = resolveThresholdSpeed(profile)
         return FitnessInsights(
             pmc = pmc,
             weeklyZones = weeklyZones,
             currentVdot = currentVdot,
             predictions = vdot.predictions,
-            hrZones = lthr?.let { computeHrZones(it, resolveMaxHr(profile)) }.orEmpty(),
-            paceZones = threshold?.let { computePaceZones(it) }.orEmpty(),
-            rampRatePerWeek = if (pmc.size > 7) rampRatePerWeek(pmc.map { PmcPoint(it.date, it.ctl, it.atl, it.tsb) }) else null,
+            hrZones = fitnessHrZones(profile),
+            paceZones = fitnessPaceZones(profile),
+            rampRatePerWeek = fitnessRampRate(pmc),
             restingHr = restingHr(db, today),
-            calendar = calendarHeatmap(loads, CalendarHeatmapOptions(weeks = CALENDAR_WEEKS.toDouble(), throughDate = today.toString())),
-            streaks = streaks(loads, today.toString()),
+            calendar = fitnessCalendar(pmc, kToday),
+            streaks = fitnessStreaks(pmc, kToday),
             vdotHistory = vdot.history
         )
     }
@@ -406,10 +393,9 @@ class InsightsRepository @Inject constructor(
     companion object {
         private const val RECENT_COUNT = 14
         private const val WEEK_SEC = 7L * 24 * 3600
-        private const val ZONE_WEEKS = 12
 
-        /** Heatmap width on the phone: half a year of Monday-start weeks keeps each day tappable-sized. */
-        const val CALENDAR_WEEKS = 26
+        /** Heatmap width on the phone (core:shared, shared with iOS). */
+        const val CALENDAR_WEEKS = org.stride.core.shared.fitness.CALENDAR_WEEKS
 
         /** How long the database must stay quiet before insights recompute (a sync burst settles first). */
         const val SETTLE_MS = 300L
