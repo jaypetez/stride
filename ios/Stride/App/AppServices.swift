@@ -5,11 +5,28 @@ import Foundation
 @MainActor
 enum AppServices {
     /// True when the app is only the host of the unit tests: it must not sync (or touch Garmin) behind their back.
-    static var isTestHost: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
+    nonisolated static var isTestHost: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
 
-    static func liveSync(options: LaunchOptions = LaunchOptions()) -> SyncController? {
+    /// The launch's clock (`-StrideNow`), so "today" is the same for sync and every screen.
+    nonisolated static let clock = LaunchOptions().clock
+
+    /// The one database the app opens (sync writes it, the screens read it), opened once as the launch asks: with
+    /// `-StrideDemo`, or when the app was left in demo mode, the demo database filled with the shared season
+    /// (`DemoMode`); otherwise the real one. Nil when it cannot be opened, and in the unit-test host, where tests
+    /// build their own stores. Read `current` for each operation: a mode switch replaces it.
+    nonisolated static let holder: StoreHolder? = openHolder(options: LaunchOptions())
+
+    nonisolated private static func openHolder(options: LaunchOptions) -> StoreHolder? {
         guard !isTestHost, let holder = try? StoreHolder(mode: .real) else { return nil }
-        let clock = options.clock
+        let demo = DemoMode(holder: holder, preferences: DemoPreferences(), clock: options.clock)
+        try? demo.start(with: options)
+        return holder
+    }
+
+    static func liveSync() -> SyncController? {
+        guard let holder else { return nil }
         let status = SyncStatus()
         let preferences = SyncPreferences()
         let syncer = GarminSyncer(
