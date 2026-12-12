@@ -66,9 +66,8 @@ struct CoachSnapshotTests {
         } else {
             content = AnyView(NavigationStack { CoachPreview(model: model) })
         }
-        let view = content
-            .environment(\.colorScheme, style == .dark ? .dark : .light)
-            .environment(\.dynamicTypeSize, size)
+        let scheme: ColorScheme = style == .dark ? .dark : .light
+        let view = content.environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, size)
         assertSnapshot(
             of: UIHostingController(rootView: view),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
