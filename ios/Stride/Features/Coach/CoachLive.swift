@@ -1,20 +1,21 @@
 import Foundation
 
-/// The coach's live dependencies: the Keychain, `UserDefaults`, the on-device store and a URLSession to Anthropic.
+/// The coach's live dependencies: the Keychain, `UserDefaults`, the app's database and a URLSession to Anthropic.
 @MainActor
 enum CoachLive {
-    /// The store the facts are read from: the demo database in demo mode, the real one otherwise. Nil when it cannot
-    /// be opened; the coach then has nothing to explain.
-    private static let holder: StoreHolder? = try? StoreHolder(mode: DemoPreferences().isOn ? .demo : .real)
-
     /// One session for the app's life. Ephemeral: nothing about the requests is cached on disk.
     private static let session = URLSession(configuration: .ephemeral)
 
     /// A coach model on the live dependencies. Cheap: SwiftUI may build one per view update and keep the first.
     static func model() -> CoachModel {
         let preferences = CoachPreferences()
-        let source: any CoachFactsSource =
-            holder.map { StoreCoachFactsSource(holder: $0, clock: LaunchOptions().clock) } ?? NoCoachFacts()
+        // The app's one database (demo or real, `AppServices.holder`); none in the unit-test host.
+        let source: any CoachFactsSource
+        if let holder = AppServices.holder {
+            source = StoreCoachFactsSource(holder: holder, clock: AppServices.clock, units: { UnitsSetting().units })
+        } else {
+            source = NoCoachFacts()
+        }
         let client = AnthropicClient(session: session, hasConsent: { preferences.hasAIConsent })
         return CoachModel(preferences: preferences, secrets: KeychainSecretStore(), source: source, llm: client)
     }
