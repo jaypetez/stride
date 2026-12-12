@@ -74,18 +74,18 @@ final class FitnessUITests: XCTestCase {
 
     /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's.
     /// Contrast and Dynamic Type are not judged for text that is not wholly in the clear area (``isInClearArea``):
-    /// under a bar's glass or cut by the window's edge. Sidebar rows are the shell's: their text clipping is skipped
-    /// as in `AppShellUITests`, their contrast still counts. Every other issue fails, naming the element, with a
-    /// screenshot attached.
+    /// under a bar's glass or cut by the window's edge. Sidebar rows are the shell's and are skipped (AppShellUITests
+    /// audits them). Every other issue fails, naming the element, with a screenshot attached.
     @MainActor
     private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard let element = issue.element else { return false }
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
+        // The sidebar is the shell's, audited by AppShellUITests.
+        if isInSidebarRow(frame, in: app) { return true }
         let partlyCovered = issue.auditType == .contrast || issue.auditType == .dynamicType
         if partlyCovered && !isInClearArea(frame, in: app) { return true }
-        if issue.auditType == .textClipped && isInSidebarRow(frame, in: app) { return true }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "audit: \(element.label)"
         shot.lifetime = .keepAlways

@@ -6,7 +6,7 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
-import org.stride.core.science.util.jsNumberString
+import org.stride.core.science.util.formatFixed
 
 /**
  * The number formatting Android's `core:ui` `Format` does for the Fitness screen, in common Kotlin so iOS shows the
@@ -18,18 +18,8 @@ object FitnessFormat {
     private const val STANDING_MPS = 0.05
     private const val SECONDS_PER_MINUTE = 60
 
-    /**
-     * `"%.{decimals}f".format(Locale.ROOT, value)`: Java rounds the double's shortest decimal digits half up (so
-     * 2.675 prints 2.68, as on Android), which this repeats on core:science's shortest digits ([jsNumberString]),
-     * computed in common code so Kotlin/Native prints what the JVM prints.
-     */
-    fun number(value: Double, decimals: Int = 1): String {
-        require(decimals in 0..MAX_DECIMALS) { "decimals must be in 0..$MAX_DECIMALS" }
-        if (value.isNaN()) return "NaN"
-        if (value.isInfinite()) return if (value > 0) "Infinity" else "-Infinity"
-        val rounded = roundHalfUp(decimalDigits(abs(value)), decimals)
-        return if (value < 0 || (value == 0.0 && 1.0 / value < 0)) "-$rounded" else rounded
-    }
+    /** `"%.{decimals}f".format(Locale.ROOT, value)`, as Android prints it (core:science `formatFixed`). */
+    fun number(value: Double, decimals: Int = 1): String = formatFixed(value, decimals)
 
     /** Signed with an explicit "+" and a true minus "−"; zero (as printed) has no sign. Android `Format.signed`. */
     fun signed(value: Double, decimals: Int = 0): String {
@@ -85,52 +75,6 @@ object FitnessFormat {
         var d = 0
         while (d < MAX_DECIMALS && abs(step * 10.0.pow(d) - (step * 10.0.pow(d)).roundToLong()) > EPSILON) d++
         return d
-    }
-
-    /** The plain decimal digits of a non-negative finite [v] from its shortest representation. */
-    private fun decimalDigits(v: Double): String {
-        val s = jsNumberString(v)
-        val e = s.indexOfFirst { it == 'E' || it == 'e' }
-        if (e < 0) return s
-        val mantissa = s.substring(0, e)
-        val exp = s.substring(e + 1).toInt()
-        val dot = mantissa.indexOf('.')
-        val intPart = if (dot < 0) mantissa else mantissa.substring(0, dot)
-        val frac = if (dot < 0) "" else mantissa.substring(dot + 1)
-        val digits = (intPart + frac).trimEnd('0').ifEmpty { "0" }
-        val point = intPart.length + exp
-        return when {
-            point <= 0 -> "0." + "0".repeat(-point) + digits
-            point >= digits.length -> digits + "0".repeat(point - digits.length)
-            else -> digits.substring(0, point) + "." + digits.substring(point)
-        }
-    }
-
-    /** [plain] ("123.4567") rounded half up to [decimals], padded with zeros. */
-    private fun roundHalfUp(plain: String, decimals: Int): String {
-        val dot = plain.indexOf('.')
-        val intPart = if (dot < 0) plain else plain.substring(0, dot)
-        val frac = (if (dot < 0) "" else plain.substring(dot + 1)).padEnd(decimals + 1, '0')
-        val kept = (intPart + frac.substring(0, decimals)).toCharArray()
-        if (frac[decimals] >= '5') {
-            var i = kept.size - 1
-            while (i >= 0) {
-                if (kept[i] == '9') {
-                    kept[i] = '0'
-                    i--
-                } else {
-                    kept[i] = kept[i] + 1
-                    break
-                }
-            }
-            if (i < 0) return format(("1" + kept.concatToString()), intPart.length + 1, decimals)
-        }
-        return format(kept.concatToString(), intPart.length, decimals)
-    }
-
-    private fun format(digits: String, intLength: Int, decimals: Int): String {
-        val whole = digits.substring(0, intLength).trimStart('0').ifEmpty { "0" }
-        return if (decimals == 0) whole else "$whole.${digits.substring(intLength)}"
     }
 
     private const val MAX_DECIMALS = 6
