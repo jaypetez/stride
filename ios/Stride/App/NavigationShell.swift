@@ -42,9 +42,10 @@ struct NavigationShell: View {
                         isSelected: navigation.selected == destination,
                         // The tint on the selected row's grey highlight is under 4.5:1, so the
                         // label and its icon keep the body colour; the fill icon marks the selection.
+                        // The row keeps the system sidebar font, which the row height is sized for:
+                        // a larger brand font failed the audit's clipped-text check.
                         textColor: BrandColors.text.color
                     )
-                    .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 }
                 .accessibilityIdentifier(destination.navigationID)
             }
