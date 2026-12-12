@@ -71,11 +71,13 @@ jobs:
   test:
     # Platform matrix: dev is Windows/Node 24, CI historically Ubuntu/Node 22.
     # The TypeScript 7 native compiler and esbuild are platform-specific binaries,
-    # so exercise every combination to catch drift (AGENTS.md).
+    # so exercise every combination to catch drift (AGENTS.md). macOS runners are
+    # scarce and the iOS workflow needs them, so pull requests run the matrix on
+    # ubuntu and windows only; pushes to main add macOS, which still catches drift.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     steps:
