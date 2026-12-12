@@ -56,6 +56,10 @@ jobs:
       # ADR 0012: iOS Swift is UI only; fail when it re-implements engine maths.
       - name: iOS engine guard
         run: pnpm guard:ios
+      # QA-008: every skipped test is a tracked, time-boxed quarantine
+      # (docs/testing/flaky-tests.md).
+      - name: Flaky-test quarantine check
+        run: pnpm guard:quarantine
       # Plain-Node tests for repo scripts (e.g. the Garmin probe's sanitizer).
       - name: Script tests
         run: pnpm test:scripts
