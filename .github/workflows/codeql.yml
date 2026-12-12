@@ -16,28 +16,95 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analyze:
-    name: Analyze (javascript-typescript)
+  # Which languages to analyze (GOV-003). javascript-typescript always runs.
+  # java-kotlin needs a Gradle compile, so on pull requests it runs only when
+  # android/** or this workflow changes (scripts/ci-changes.mjs `kotlin`, the
+  # same path filter that gates CI's Android jobs); pushes to main and the
+  # weekly schedule always scan both.
+  languages:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Detect changed surfaces
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-changes.mjs
+      - name: Build the language matrix
+        id: matrix
+        env:
+          KOTLIN: ${{ steps.filter.outputs.kotlin }}
+        run: |
+          js='{"language":"javascript-typescript","build-mode":"none"}'
+          kt='{"language":"java-kotlin","build-mode":"manual"}'
+          if [ "$KOTLIN" = "true" ]; then include="[$js,$kt]"; else include="[$js]"; fi
+          echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
+          echo "matrix: $include"
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write
       actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.languages.outputs.matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup JDK 21
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # Same Gradle cache policy as android.yml: PRs read, only main writes.
+      - name: Setup Gradle
+        if: matrix.language == 'java-kotlin'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # init and analyze must stay on the same codeql-action version.
       - name: Initialize CodeQL
         uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
-          languages: javascript-typescript
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
           queries: security-and-quality
           # Scan product code only — test fixtures deliberately create temp
           # files / lookalike inputs that trip heuristics without shipping risk.
+          # (Kotlin ignores paths-ignore; its scope is the compile step below,
+          # which builds main sources only, no test source sets.)
           config: |
             paths-ignore:
               - "**/test/**"
               - "**/*.test.ts"
               - "**/*.test.tsx"
               - "**/e2e/**"
+      # The Kotlin extractor hooks the compiler, so every Kotlin source must
+      # really compile here: no build cache, no configuration cache, and the
+      # compiler in-process (not a Kotlin daemon the tracer may miss). The
+      # cheapest tasks that cover every module: compileDebugKotlin (Android
+      # modules), compileKotlin (JVM libraries), compileKotlinJvm (the KMP
+      # engine; its iOS targets are skipped on Linux).
+      - name: Compile Kotlin
+        if: matrix.build-mode == 'manual'
+        run: >-
+          ./android/gradlew -p android
+          compileDebugKotlin compileKotlin compileKotlinJvm
+          --no-build-cache --no-configuration-cache --no-daemon
+          -Pkotlin.compiler.execution.strategy=in-process
       - name: Analyze
         uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          category: /language:${{ matrix.language }}

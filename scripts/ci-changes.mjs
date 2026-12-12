@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Path filter for CI (GOV-001). Writes `android`, `cloud`, `ios`, `web` and `engine`
-// booleans to $GITHUB_OUTPUT based on the files changed by the pull request. `engine`
+// Path filter for CI (GOV-001). Writes `android`, `cloud`, `ios`, `web`, `engine` and
+// `kotlin` booleans to $GITHUB_OUTPUT based on the files changed by the pull request. `engine`
 // (IOS-012, ADR 0012) runs the shared Kotlin engine's tests on the iOS simulator (macOS)
 // when the engine (android/core/**, including core:shared since IOS-013), its Gradle
 // build or the goldens change. ci.yml reads android, cloud, web and engine; ios.yml
 // reads `ios` (IOS-021), which stays out of the required `build` gate until IOS-073
-// proves the macOS job stable. Non-PR events
-// (push to main, workflow_dispatch) mark every surface as changed.
-// (push to main, workflow_dispatch) mark every surface as changed.
+// proves the macOS job stable. codeql.yml reads `kotlin` (GOV-003) to add its
+// java-kotlin leg. Non-PR events (push to main, workflow_dispatch) mark every
+// surface as changed.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
@@ -38,6 +38,9 @@ export const FILTERS = {
     /^android\/gradle\.properties$/,
     /^\.github\/workflows\/(android|ci)\.yml$/,
   ],
+  // CodeQL's java-kotlin leg (GOV-003): any Kotlin or Gradle change, or the
+  // CodeQL workflow itself. Not contracts/: JSON goldens hold no Kotlin.
+  kotlin: [/^android\//, /^\.github\/workflows\/codeql\.yml$/],
 };
 
 export function classify(files) {
