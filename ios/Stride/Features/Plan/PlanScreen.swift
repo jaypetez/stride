@@ -1,0 +1,188 @@
+import StrideEngine
+import SwiftUI
+
+/// Accessibility identifiers shared with the tests.
+enum PlanID {
+    static let form = "plan.form"
+    static let content = "plan.content"
+    static let create = "plan.create"
+    static let delete = "plan.delete"
+    static let retry = "plan.retry"
+    static let kind = "plan.kind"
+    static let goalTime = "plan.goalTime"
+    static let customDistance = "plan.customDistance"
+    static let raceDate = "plan.raceDate"
+    static let header = "plan.header"
+    static let strip = "plan.strip"
+
+    static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
+    static func runDays(_ days: Int) -> String { "plan.runDays.\(days)" }
+    static func longRunDay(_ day: Int) -> String { "plan.longRunDay.\(day)" }
+    static func week(_ number: Int) -> String { "plan.week.\(number)" }
+}
+
+/// Plan (IOS-046, Android `PlanScreen`): the plan builder form, or the saved plan as lanes and splits.
+struct PlanScreen: View {
+    @Environment(\.planContext) private var context
+    @State private var model: PlanModel?
+
+    var body: some View {
+        Group {
+            if let model {
+                PlanScreenContent(model: model)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(Route.plan.screenID)
+        .task {
+            if model == nil {
+                let created = PlanModel(context: context)
+                model = created
+                await created.load()
+            }
+        }
+    }
+}
+
+/// The plan screen for a model: loading, an error with "Try again", the form, or the plan.
+struct PlanScreenContent: View {
+    @Bindable var model: PlanModel
+    @State private var confirmDelete = false
+
+    var body: some View {
+        content
+            .background(BrandColors.background.color.ignoresSafeArea())
+            .navigationTitle(PlanText.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .confirmationDialog(PlanText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(PlanText.deleteConfirm, role: .destructive) {
+                    Task { await model.delete() }
+                }
+                Button(PlanText.cancel, role: .cancel) {}
+            } message: {
+                Text(PlanText.deleteText)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(Route.plan.screenID)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.phase {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            PlanMessage(title: PlanText.loadErrorTitle, message: PlanText.loadErrorMessage) {
+                Task { await model.load() }
+            }
+        case .loaded(let snapshot):
+            if let saved = snapshot.saved {
+                PlanContentView(
+                    view: saved.view, today: snapshot.today, repairs: model.repairs,
+                    onDelete: { confirmDelete = true })
+            } else {
+                PlanFormView(model: model, snapshot: snapshot)
+            }
+        }
+    }
+}
+
+/// A full-screen error with "Try again".
+struct PlanMessage: View {
+    let title: String
+    let message: String
+    let onRetry: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Spacing.step4) {
+                StrideIcon.calendar.image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Spacing.step10, height: Spacing.step10)
+                    .foregroundStyle(BrandColors.accentText.color)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(StrideFont.display(TypeScale.xxLarge))
+                    .foregroundStyle(BrandColors.text.color)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message)
+                    .font(StrideFont.body(TypeScale.medium))
+                    .foregroundStyle(BrandColors.textMuted.color)
+                    .multilineTextAlignment(.center)
+                Button(PlanText.tryAgain, action: onRetry)
+                    .buttonStyle(.stridePrimary)
+                    .accessibilityIdentifier(PlanID.retry)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(Spacing.step6)
+        }
+    }
+}
+
+/// Body text in the plan's cards.
+struct PlanBodyText: View {
+    let text: String
+    var muted = false
+    var weight: BodyWeight = .regular
+
+    init(_ text: String, muted: Bool = false, weight: BodyWeight = .regular) {
+        self.text = text
+        self.muted = muted
+        self.weight = weight
+    }
+
+    var body: some View {
+        Text(text)
+            .font(StrideFont.body(TypeScale.small, weight: weight))
+            .foregroundStyle(muted ? BrandColors.textMuted.color : BrandColors.text.color)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A section heading in the form.
+struct PlanHeading: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+            .foregroundStyle(BrandColors.text.color)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A selectable chip (Android `FilterChip`): at least 44 pt tall, the selection in its fill and in VoiceOver.
+struct PlanChip: View {
+    let label: String
+    let selected: Bool
+    var accessibilityText: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                .foregroundStyle(selected ? BrandColors.onAccent.color : BrandColors.text.color)
+                .padding(.horizontal, Spacing.step4)
+                .padding(.vertical, Spacing.step3)
+                .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
+                .background(
+                    selected ? BrandColors.accent.color : BrandColors.surfaceRaised.color,
+                    in: RoundedRectangle(cornerRadius: Radius.medium)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.medium)
+                        .strokeBorder(BrandColors.border.color, lineWidth: selected ? 0 : 1)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityText ?? label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}

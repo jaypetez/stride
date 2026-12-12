@@ -107,7 +107,7 @@ Maestro flows; `LaunchOptions`):
 | `-StrideDemo` | Start in demo mode. |
 
 `DemoMode.start(with:)` applies them at launch (enter demo mode, or restore
-it). The app calls it once the first screens open the store.
+it). `AppStore` calls it when the first screen opens the store.
 
 ## Sync
 
@@ -235,7 +235,10 @@ the PR diff before merging.
 project.yml            XcodeGen spec: targets, settings, the Stride scheme
 Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
-                       deep links), NavigationShell, placeholder screens and the live services
+                       deep links), NavigationShell, DestinationScreen (route -> screen),
+                       placeholder screens, AppStore (the database the screens read) and the live services
+  Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
+                       engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
@@ -256,6 +259,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
+  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, Plan snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, accessibility audits
 .swiftlint.yml         SwiftLint rules
