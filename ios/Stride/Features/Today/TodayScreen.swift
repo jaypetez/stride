@@ -26,11 +26,11 @@ struct TodaySyncCard: Equatable {
 }
 
 /// Today in the app (IOS-041): the model over the open database, the sync controller for pull-to-refresh and
-/// "Sync now", and a reload whenever a sync finishes. The check-in entry opens the plan, where the check-in lives
-/// (IOS-047).
+/// "Sync now", and a reload whenever a sync finishes. The check-in entry opens the plan (a `stride://plan` link),
+/// where the check-in lives (IOS-047).
 struct TodayRoute: View {
-    var onCheckIn: () -> Void = {}
     @Environment(SyncController.self) private var sync: SyncController?
+    @Environment(\.openURL) private var openURL
     @State private var model = TodayModel.app()
 
     var body: some View {
@@ -46,7 +46,7 @@ struct TodayRoute: View {
             },
             onRetry: { [model] in Task { await model.retry() } },
             onSyncNow: syncNow,
-            onCheckIn: onCheckIn
+            onCheckIn: openPlan
         )
         .task { await model.load() }
         .onChange(of: sync?.progress) { _, progress in
@@ -54,6 +54,12 @@ struct TodayRoute: View {
             if case .succeeded? = progress {
                 Task { await model.load() }
             }
+        }
+    }
+
+    private func openPlan() {
+        if let url = URL(string: "stride://plan") {
+            openURL(url)
         }
     }
 

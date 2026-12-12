@@ -97,7 +97,8 @@ final class TodayUITests: XCTestCase {
         let frame = element.frame
         let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
         if titles.contains(where: { $0.frame == frame }) { return true }
-        if issue.auditType == .textClipped, isInSidebarRow(frame, in: app) { return true }
+        // The shell's sidebar is AppShellUITests' to audit (iPadOS 26's glass sidebar gives false contrast reports).
+        if isInSidebarRow(frame, in: app) { return true }
         if issue.auditType == .contrast, isUnderBars(frame, in: app) { return true }
         XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
         return true

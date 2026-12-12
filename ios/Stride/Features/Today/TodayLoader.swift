@@ -59,15 +59,16 @@ struct TodayLoader: Sendable {
     let store: StrideStore
     let preferences: SyncPreferences
     let clock: StrideClock
+    /// Miles instead of kilometres (``UnitsSetting``).
+    var imperial = false
     var engine: StrideEngine = .shared
 
-    /// Today's report, in the runner's units. Blocking: call it off the main thread.
+    /// Today's report, in the display units. Blocking: call it off the main thread.
     func load() throws -> TodayReport {
         var inputs = TodayInputs(today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
         inputs.activities = try store.activitiesChronological().map(RecordedActivity.init)
         inputs.loads = try store.activityLoads()
-        let profile = preferences.profile
-        inputs.profile = profile
+        inputs.profile = preferences.profile
         inputs.dailyLoads = try store.todayDailyLoads()
         inputs.wellness = try store.wellnessDays()
         inputs.races = try store.raceResults()
@@ -85,6 +86,6 @@ struct TodayLoader: Sendable {
                 session.addStreams(streams)
             }
         }
-        return try session.report(imperial: profile.unitSystem == "IMPERIAL")
+        return try session.report(imperial: imperial)
     }
 }

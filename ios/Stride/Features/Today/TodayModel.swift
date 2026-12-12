@@ -23,14 +23,18 @@ final class TodayModel {
         self.source = source
     }
 
-    /// The app's Today: the open database (demo or real) through ``TodayLoader``. Without a database (the unit-test
-    /// host) it shows the empty state.
-    static func app(data: AppData = .shared) -> TodayModel {
+    /// The app's Today: the open database (demo or real) through ``TodayLoader``, in the display units. Without a
+    /// database (the unit-test host) it shows the empty state.
+    static func app() -> TodayModel {
         TodayModel {
-            guard let holder = try data.holder() else {
-                return try TodayLoader.empty(clock: data.clock)
+            let clock = AppServices.clock
+            guard let holder = AppServices.holder else {
+                return try TodayLoader.empty(clock: clock)
             }
-            return try TodayLoader(store: holder.current, preferences: SyncPreferences(), clock: data.clock).load()
+            return try TodayLoader(
+                store: holder.current, preferences: SyncPreferences(), clock: clock,
+                imperial: UnitsSetting().units == .imperial
+            ).load()
         }
     }
 

@@ -21,12 +21,10 @@ struct TodayParityTests {
         let metricMismatches = SyncGolden.diff(expectedMetric, TodayFixture.json(metric), "$.metric")
         #expect(metricMismatches.isEmpty, "\(metricMismatches.prefix(20).joined(separator: "\n"))")
 
-        // Miles follow the runner's unit setting.
-        var profile = fixture.preferences.profile
-        profile.unitSystem = "IMPERIAL"
-        fixture.preferences.profile = profile
-        let imperial = try TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: fixture.clock)
-            .load()
+        // Miles follow the display units.
+        let imperial = try TodayLoader(
+            store: fixture.store, preferences: fixture.preferences, clock: fixture.clock, imperial: true
+        ).load()
         let expectedImperial = try #require(golden["imperial"])
         let imperialMismatches = SyncGolden.diff(expectedImperial, TodayFixture.json(imperial), "$.imperial")
         #expect(imperialMismatches.isEmpty, "\(imperialMismatches.prefix(20).joined(separator: "\n"))")
