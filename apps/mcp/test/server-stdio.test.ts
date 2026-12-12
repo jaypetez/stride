@@ -80,7 +80,10 @@ describe('MCP stdio JSON-RPC transport', () => {
         clientInfo: { name: 'stride-stdio-test', version: '1.0.0' },
       },
     });
-    const initRes = await waitForId(1, 20000);
+    // The server starts through tsx, which compiles core on a cold cache: well under
+    // a second warm, but past 20 s on a loaded Windows runner (stderr empty, so not a
+    // hang). Slow is not flaky (docs/testing/flaky-tests.md): give the cold start room.
+    const initRes = await waitForId(1, 60_000);
     expect(initRes, `no initialize response; stderr:\n${stderr.slice(-600)}`).toBeDefined();
     expect(initRes.result.serverInfo.name).toBe('stride');
     // The advertised version is the package version, not a hard-coded string.
@@ -116,5 +119,5 @@ describe('MCP stdio JSON-RPC transport', () => {
     const isError = Boolean(badRes.error) || badRes.result?.isError === true;
     expect(isError).toBe(true);
     expect(JSON.stringify(badRes)).toMatch(/YYYY-MM-DD/);
-  }, 30000);
+  }, 90_000);
 });
