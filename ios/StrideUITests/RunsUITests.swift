@@ -56,9 +56,7 @@ final class RunsUITests: XCTestCase {
         let app = launch()
         _ = openRuns(in: app)
         _ = firstRun(in: app)
-        try app.performAccessibilityAudit { issue in
-            Self.handle(issue, in: app)
-        }
+        try AuditRules.audit(app)
     }
 
     @MainActor
@@ -68,42 +66,6 @@ final class RunsUITests: XCTestCase {
         firstRun(in: app).tap()
         XCTAssertTrue(app.descendants(matching: .any)["screen.run"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
-        try app.performAccessibilityAudit { issue in
-            Self.handle(issue, in: app)
-        }
-    }
-
-    /// The navigation bar's title is drawn by the system over its glass, so its contrast and clipping are Apple's.
-    /// Content under the system's translucent bars is measured through their glass, so its contrast there is the
-    /// system's too: the floating tab bar on iPhone, and the navigation bar with its scroll-edge glass, which reaches
-    /// about a bar's height below it (the iPad's toolbar). The audit reports such text without an element (as
-    /// `SwiftUI.AccessibilityNode`), so a contrast issue that names no element is ignored; the brand colours
-    /// themselves are held to WCAG contrast by `DesignSystemTests`. Every other issue fails, naming the element and
-    /// its frame (or the audit's description when it names no element).
-    @MainActor
-    private static func handle(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard let element = issue.element else {
-            if issue.auditType == .contrast { return true }
-            XCTFail("\(issue.compactDescription) (no element): \(issue.detailedDescription)")
-            return true
-        }
-        let frame = element.frame
-        let titles = app.navigationBars.staticTexts.allElementsBoundByIndex
-        if titles.contains(where: { $0.frame == frame }) { return true }
-        if issue.auditType == .contrast, underSystemGlass(frame, in: app) { return true }
-        XCTFail("\(issue.compactDescription): '\(element.label)' type \(element.elementType.rawValue) at \(frame)")
-        return true
-    }
-
-    /// Whether `frame` lies under the tab bar, or under the navigation bar or its scroll-edge glass.
-    @MainActor
-    private static func underSystemGlass(_ frame: CGRect, in app: XCUIApplication) -> Bool {
-        let tabBar = app.tabBars.firstMatch
-        if tabBar.exists, tabBar.frame.intersects(frame) { return true }
-        let navigationBar = app.navigationBars.firstMatch
-        guard navigationBar.exists else { return false }
-        let bar = navigationBar.frame
-        let glass = CGRect(x: bar.minX, y: bar.minY, width: bar.width, height: bar.maxY + bar.height - bar.minY)
-        return glass.intersects(frame)
+        try AuditRules.audit(app)
     }
 }
