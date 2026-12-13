@@ -5,7 +5,7 @@ import XCTest
 /// accessibility audit on the iPhone and the iPad.
 final class RacesUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
-    private static let maxSwipes = 8
+    private static let maxSwipes = 12
 
     @MainActor
     private func launch() -> XCUIApplication {
@@ -44,10 +44,8 @@ final class RacesUITests: XCTestCase {
         openRaces(in: app)
         let reject = app.buttons["Not a race"].firstMatch
         XCTAssertTrue(reject.waitForExistence(timeout: Self.timeout), "the demo season has a detected race")
-        // The records come first: scroll the first race's button into view.
-        for _ in 0..<Self.maxSwipes where !reject.isHittable {
-            app.swipeUp()
-        }
+        // The records come first: scroll the first race's button clear of the tab bar, which covers it otherwise.
+        scrollIntoClearArea(reject, in: app)
         let identifier = reject.identifier
         reject.tap()
         let undo = app.buttons[identifier].firstMatch
@@ -55,10 +53,26 @@ final class RacesUITests: XCTestCase {
         let undone = NSPredicate(format: "label == %@", "Undo my choice")
         expectation(for: undone, evaluatedWith: undo)
         waitForExpectations(timeout: Self.timeout)
+        scrollIntoClearArea(undo, in: app)
         undo.tap()
         let again = NSPredicate(format: "label == %@", "Not a race")
         expectation(for: again, evaluatedWith: app.buttons[identifier].firstMatch)
         waitForExpectations(timeout: Self.timeout)
+    }
+
+    /// Drags the content up, a third of the window at a time, until `element` lies wholly above the tab bar (or the
+    /// window's bottom edge on iPad): `isHittable` is already true under the tab bar, where a tap selects a tab.
+    @MainActor
+    private func scrollIntoClearArea(_ element: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch.frame
+        let tabBar = app.tabBars.firstMatch
+        let bottom = (tabBar.exists ? tabBar.frame.minY : window.maxY - AuditRules.bottomEdge) - AuditRules.edgeEffect
+        let start = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        let end = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        for _ in 0..<Self.maxSwipes where element.frame.maxY > bottom {
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        XCTAssertLessThanOrEqual(element.frame.maxY, bottom, "\(element.identifier) is still under the tab bar")
     }
 
     @MainActor
