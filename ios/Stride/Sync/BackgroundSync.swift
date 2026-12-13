@@ -5,12 +5,22 @@ import Observation
 /// Submits background task requests; ``SystemBackgroundScheduler`` is `BGTaskScheduler` (fakes in tests).
 protocol BackgroundTaskSubmitting: Sendable {
     func submit(_ request: BGTaskRequest) throws
+    /// Cancels every scheduled request ("Delete all data", IOS-050).
+    func cancelAll()
+}
+
+extension BackgroundTaskSubmitting {
+    func cancelAll() {}
 }
 
 /// The system scheduler.
 struct SystemBackgroundScheduler: BackgroundTaskSubmitting {
     func submit(_ request: BGTaskRequest) throws {
         try BGTaskScheduler.shared.submit(request)
+    }
+
+    func cancelAll() {
+        BGTaskScheduler.shared.cancelAllTaskRequests()
     }
 }
 
