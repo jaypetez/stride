@@ -56,6 +56,8 @@ struct StrideTextButtonStyle: ButtonStyle {
             .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
             .foregroundStyle(BrandColors.accentText.color)
             .frame(minHeight: Spacing.step10)
+            // The whole 48-point row takes the tap, not just the words.
+            .contentShape(Rectangle())
             .opacity(ButtonOpacity.value(isEnabled: isEnabled, isPressed: configuration.isPressed))
     }
 }

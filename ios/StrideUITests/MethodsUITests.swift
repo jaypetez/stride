@@ -112,6 +112,28 @@ final class MethodsUITests: XCTestCase {
     func testMethodsPassesTheAccessibilityAudit() throws {
         let app = launch()
         _ = try openMethods(at: "paces", in: app)
-        try AuditRules.audit(app)
+        auditEachType(app)
+    }
+
+    /// Runs each audit type on its own: the page is long text, and every check at once did not finish in time
+    /// ("Audit failed to complete in time"). One that still cannot finish is named and the others still run.
+    @MainActor
+    private func auditEachType(_ app: XCUIApplication) {
+        let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
+            ("contrast", .contrast),
+            ("element detection", .elementDetection),
+            ("hit region", .hitRegion),
+            ("element description", .sufficientElementDescription),
+            ("Dynamic Type", .dynamicType),
+            ("text clipped", .textClipped),
+            ("trait", .trait),
+        ]
+        for check in types {
+            do {
+                try AuditRules.audit(app, for: check.type)
+            } catch {
+                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            }
+        }
     }
 }
