@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, FONTS, generate, PHOSPHOR, postScriptName } from './brand-ios.mjs';
+import { ART, artName, check, FONTS, generate, PHOSPHOR, postScriptName } from './brand-ios.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = join(ROOT, 'scripts/brand-ios.mjs');
@@ -56,6 +56,21 @@ test('every token, icon and font reaches the generated Swift and asset catalog',
     assert.equal(set.properties['template-rendering-intent'], 'template', name);
     assert.ok(swift.includes(`= "ph-${name}"`), name);
   }
+  for (const name of ART) {
+    const asset = `art-${artName(name)}`;
+    const set = JSON.parse(
+      out.get(`ios/Stride/Assets.xcassets/Art/${asset}.imageset/Contents.json`),
+    );
+    assert.equal(set.properties['template-rendering-intent'], undefined, name);
+    assert.equal(set.properties['preserves-vector-representation'], true, name);
+    const svg = out.get(`ios/Stride/Assets.xcassets/Art/${asset}.imageset/${asset}.svg`);
+    assert.match(svg, /^<svg /, name);
+    assert.doesNotMatch(svg, /<filter|filter="/, name);
+    assert.match(svg, /<path /, name);
+    assert.ok(swift.includes(`= "${asset}"`), name);
+  }
+  assert.ok(swift.includes('case trophy = "art-trophy"'));
+  assert.ok(swift.includes('case sportsMedal = "art-sports-medal"'));
   assert.equal(FONTS.length, 5);
   const plist = out.get('ios/Stride/Info.plist');
   for (const rel of FONTS)

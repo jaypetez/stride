@@ -18,6 +18,8 @@ struct DestinationScreen: View {
         case .settings:
             // The coach's settings until You is built (IOS-051).
             PlaceholderScreen(route: route) { CoachSettingsSection() }
+        case .races:
+            RacesScreen()
         default:
             PlaceholderScreen(route: route)
         }

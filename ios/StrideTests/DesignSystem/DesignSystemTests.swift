@@ -135,6 +135,14 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("Every Fluent Emoji art is a full-colour image in the asset catalog")
+    func artIsInColour() throws {
+        for art in StrideArt.allCases {
+            let image = try #require(UIImage(named: art.rawValue), "\(art.rawValue)")
+            #expect(image.renderingMode != .alwaysTemplate, "\(art.rawValue)")
+        }
+    }
+
     @Test("The launch screen uses the brand background and mark")
     func launchScreen() throws {
         let url = try #require(Bundle.main.url(forResource: "Info", withExtension: "plist"))

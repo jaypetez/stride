@@ -19,6 +19,8 @@
 //   colour with a light (any) and a dark appearance.
 // - ios/Stride/Assets.xcassets/Icons/ph-*.imageset: Phosphor icons as vector
 //   template images.
+// - ios/Stride/Assets.xcassets/Art/art-*.imageset: the full-colour Fluent Emoji
+//   art (MIT) as vector images, the set Android renders to PNG (StrideArt).
 // - ios/Stride/Assets.xcassets/LaunchBackground.colorset, LaunchMark.imageset:
 //   the launch screen (Info.plist UILaunchScreen).
 // - ios/Stride/Assets.xcassets/AppIcon.appiconset: one 1024 px icon with dark
@@ -72,6 +74,18 @@ export const PHOSPHOR = [
   'watch',
   'wave-sine',
 ];
+
+/** Fluent Emoji art shipped to iOS: the same set as Android's StrideArt (scripts/brand-android.mjs). */
+export const ART = [
+  'person_running_color_default',
+  'running_shoe_color',
+  'trophy_color',
+  'fire_color',
+  'sports_medal_color',
+];
+
+/** `trophy_color` -> `trophy`, `person_running_color_default` -> `person-running`: Android's `art_*` names. */
+export const artName = (name) => name.replace(/_color(_default)?$/, '').replaceAll('_', '-');
 
 /** Fonts copied into the app bundle, in the order Info.plist lists them. */
 export const FONTS = [
@@ -196,6 +210,17 @@ function phosphorSvg(brand, name) {
     throw new Error(`${name}.svg: expected one path in a 256x256 viewBox`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="24" height="24"><path fill="#000000" d="${paths[0]}"/></svg>\n`;
+}
+
+/**
+ * A Fluent Emoji SVG without its SVG filters (the soft inner shadows): iOS's CoreSVG renders paths and gradients
+ * but not filter effects, so the art is drawn flat rather than risk an empty image.
+ */
+export function artSvg(brand, name) {
+  const svg = readText(brand, `art/fluent-emoji/${name}.svg`);
+  return svg
+    .replace(/<filter\b[\s\S]*?<\/filter>\s*/g, '')
+    .replace(/\s+filter="url\(#[^"]*\)"/g, '');
 }
 
 function imageSet(images, properties) {
@@ -392,6 +417,14 @@ function swiftTokens(tokens, fontNames) {
   for (const name of PHOSPHOR) L.push(`    case ${caseName(camel(name))} = "ph-${name}"`);
   L.push('}');
   L.push('');
+  L.push(
+    '/// Full-colour Fluent Emoji art in the asset catalog (decorative; drawn in its own colours).',
+  );
+  L.push('enum StrideArt: String, CaseIterable, Sendable {');
+  for (const name of ART)
+    L.push(`    case ${caseName(camel(artName(name)))} = "art-${artName(name)}"`);
+  L.push('}');
+  L.push('');
   return L.join('\n');
 }
 
@@ -481,6 +514,19 @@ export function generate(root) {
     );
   }
 
+  out.set(`${xc}/Art/Contents.json`, json({ info: XCASSETS_INFO }));
+  for (const name of ART) {
+    const asset = `art-${artName(name)}`;
+    const dir = `${xc}/Art/${asset}.imageset`;
+    out.set(`${dir}/${asset}.svg`, artSvg(brand, name));
+    out.set(
+      `${dir}/Contents.json`,
+      imageSet([{ filename: `${asset}.svg`, idiom: 'universal' }], {
+        'preserves-vector-representation': true,
+      }),
+    );
+  }
+
   out.set(
     `${xc}/LaunchBackground.colorset/Contents.json`,
     colorSet(tokens.color.light.bg, tokens.color.dark.bg),
@@ -529,6 +575,7 @@ function readText(brand, rel) {
 
 /** Directories the generator owns outright: any file in them it did not write is stray. */
 export const OWNED_DIRS = [
+  'ios/Stride/Assets.xcassets/Art',
   'ios/Stride/Assets.xcassets/Colors',
   'ios/Stride/Assets.xcassets/Icons',
   'ios/Stride/Assets.xcassets/LaunchBackground.colorset',
