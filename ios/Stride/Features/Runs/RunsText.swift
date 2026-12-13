@@ -135,10 +135,17 @@ enum RunsText {
         return rows
     }
 
-    /// The source line under the detail (Garmin brand guidelines): Garmin data is attributed, demo data says it is
-    /// synthetic.
+    /// The source line under the detail (Garmin brand guidelines): Garmin data is attributed, an imported file says
+    /// so (IOS-034), demo data says it is synthetic.
     static func attribution(source: String) -> String {
-        source == "GARMIN" ? "Data from Garmin Connect" : "Synthetic demo data — not from Garmin"
+        switch source {
+        case "GARMIN":
+            "Data from Garmin Connect"
+        case StrideStore.importSource:
+            "Imported from a FIT file"
+        default:
+            "Synthetic demo data — not from Garmin"
+        }
     }
 
     /// What VoiceOver reads for the route card (MAP-021): the run's distance (the engine's text) and where the start

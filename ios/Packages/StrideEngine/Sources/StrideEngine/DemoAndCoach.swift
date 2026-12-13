@@ -19,7 +19,7 @@ public struct RecordedActivity: Codable, Sendable, Equatable {
     public let maxSpeedMps: Double?
     public let avgCadenceSpm: Double?
     public let calories: Double?
-    /// "GARMIN" or "DEMO".
+    /// "GARMIN", "DEMO" or "FIT_IMPORT" (a FIT file imported by hand, IOS-034).
     public let source: String
     public let hasStreams: Bool
     public let isRaceFlagged: Bool

@@ -156,7 +156,11 @@ actor GarminSyncer {
     ) async throws {
         let activities = try await client.activities(from: start, to: end)
         let wellness = try await client.wellness(from: start, to: end)
-        let added = try store.upsertWindow(activities, wellness: wellness, fallbackZone: clock.zone)
+        // A run imported from a FIT file (IOS-034) gives way to its Garmin copy, so it is never stored twice.
+        let imports = try store.importedActivities().map(RecordedActivity.init)
+        let replaced = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: activities, stored: imports)
+        let added = try store.upsertWindow(
+            activities, wellness: wellness, fallbackZone: clock.zone, replacing: Set(replaced))
         changes.note(
             dates: activities.map {
                 StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: clock.zone)

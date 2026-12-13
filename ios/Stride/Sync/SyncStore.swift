@@ -8,6 +8,9 @@ extension StrideStore {
     /// The single `sync_state` row's id.
     static let syncStateId: Int64 = 1
 
+    /// The `source` of an activity imported from a FIT file (core:model `DataSource.FIT_IMPORT`, IOS-034).
+    static let importSource = "FIT_IMPORT"
+
     /// Every activity, oldest first.
     func activitiesChronological() throws -> [ActivityRecord] {
         try read { db in
@@ -40,11 +43,14 @@ extension StrideStore {
     }
 
     /// Upserts a window's activities and wellness in one transaction. An activity already stored keeps its
-    /// `has_streams` (its FIT file was decoded). Returns the ids that were new.
-    func upsertWindow(_ activities: [RecordedActivity], wellness: [DailyWellness], fallbackZone: TimeZone) throws
-        -> Set<Int64>
-    {
+    /// `has_streams` (its FIT file was decoded). `replacing` are imported runs (IOS-034) the window's Garmin copies
+    /// replace: they are deleted with their laps, streams, route and metrics. Returns the ids that were new.
+    func upsertWindow(
+        _ activities: [RecordedActivity], wellness: [DailyWellness], fallbackZone: TimeZone,
+        replacing imports: Set<Int64> = []
+    ) throws -> Set<Int64> {
         try write { db in
+            _ = try ActivityRecord.deleteAll(db, keys: imports)
             var added = Set<Int64>()
             for activity in activities {
                 var row = ActivityRecord(activity, fallbackZone: fallbackZone)
@@ -65,15 +71,34 @@ extension StrideStore {
     /// Stores a decoded FIT file: its laps (replacing any), its streams and its GPS route, and marks the activity as
     /// having streams.
     func saveFit(_ fit: FitActivity, activityId: Int64) throws {
+        try write { db in try Self.saveFit(fit, activityId: activityId, in: db) }
+    }
+
+    /// ``saveFit(_:activityId:)`` inside a caller's transaction. The activity row must exist.
+    static func saveFit(_ fit: FitActivity, activityId: Int64, in db: Database) throws {
+        _ = try LapRecord.filter(Column("activity_id") == activityId).deleteAll(db)
+        for lap in fit.laps {
+            try LapRecord(lap).save(db)
+        }
+        try StreamRecord(fit.streams).save(db)
+        // The GPS route (MAP-020) in the same transaction: a FIT file without GPS also drops a stale route.
+        try saveRoute(of: fit, in: db)
+        try db.execute(sql: "UPDATE activity SET has_streams = 1 WHERE id = ?", arguments: [activityId])
+    }
+
+    /// Stores a FIT file the runner imported (IOS-034) in one transaction: its activity row, laps, streams and route.
+    func saveImport(_ run: FitImportedRun, fallbackZone: TimeZone) throws {
         try write { db in
-            _ = try LapRecord.filter(Column("activity_id") == activityId).deleteAll(db)
-            for lap in fit.laps {
-                try LapRecord(lap).save(db)
-            }
-            try StreamRecord(fit.streams).save(db)
-            // The GPS route (MAP-020) in the same transaction: a FIT file without GPS also drops a stale route.
-            try Self.saveRoute(of: fit, in: db)
-            try db.execute(sql: "UPDATE activity SET has_streams = 1 WHERE id = ?", arguments: [activityId])
+            try ActivityRecord(run.activity, fallbackZone: fallbackZone).save(db)
+            try Self.saveFit(run.fit, activityId: run.activity.id, in: db)
+        }
+    }
+
+    /// Every activity imported from a FIT file (IOS-034), oldest first.
+    func importedActivities() throws -> [ActivityRecord] {
+        try read { db in
+            try ActivityRecord.filter(Column("source") == StrideStore.importSource)
+                .order(Column("start_epoch_sec"), Column("id")).fetchAll(db)
         }
     }
 

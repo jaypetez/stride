@@ -125,6 +125,20 @@ PLAN-062), then the plan adaptation hook (`PlanAdapting`; PLAN-063's port is
 IOS-047, until then the plan stays as saved). Every write is an upsert, so a
 second identical sync leaves every row hash unchanged.
 
+### FIT import
+
+`Stride/Import` (IOS-034) imports `.fit` files, and ZIP archives of them, from
+the Files app (the import button in Runs) or from the share sheet and "Open in
+Stride" (`onOpenURL` with a file URL). `FitArchive` unpacks a ZIP, `FitReader`
+reads the messages, and the engine (`fitImport`, core:shared's `FitImport`)
+returns the activity to store (source `FIT_IMPORT`, id minus its start time)
+with its laps, streams and route. `fitImportDuplicate` refuses a run that is
+already stored (the same file, or the same run from Garmin: start within two
+minutes, distance within 5 % or 100 m), and a later Garmin sync replaces an
+imported run with its Garmin copy (`fitImportsReplaced`). A new run goes through
+`MetricsRecomputer` and `PlanProgressRefresher` like synced ones. A bad file is
+an alert and changes nothing; demo mode imports nothing.
+
 It runs on launch, on pull-to-refresh, from "Sync now" (`SyncController`), and
 in a `BGAppRefreshTask` (`BackgroundSync`, identifier `org.stride.app.sync`)
 asked for about once a day; iOS decides the exact time and the UI says so. A
@@ -246,6 +260,7 @@ Stride/                the app target
   Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
+  Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -343,6 +358,10 @@ fonts, icons and launch screen, and snapshots `DesignSystemShowcase`.
 - `ITSAppUsesNonExemptEncryption = NO`: the app only uses HTTPS.
 - `BGTaskSchedulerPermittedIdentifiers` (`org.stride.app.sync`) and
   `UIBackgroundModes` `fetch`: the daily background sync (IOS-032).
+- `CFBundleDocumentTypes` (viewer, rank `Alternate`) for `com.garmin.fit`, declared in
+  `UTImportedTypeDeclarations` (`.fit`, `application/vnd.ant.fit`), with
+  `LSSupportsOpeningDocumentsInPlace = NO`: Stride is in the share sheet and "Open in" for
+  FIT files, which arrive as copies in `Documents/Inbox` and are deleted once imported (IOS-034).
 
 `StrideTests/AppConfigurationTests.swift` asserts each of these on the built app.
 

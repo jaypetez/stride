@@ -21,19 +21,40 @@ enum FitArchive {
     private static let stored = 0
     private static let deflated = 8
 
+    /// The most `.fit` entries read from one archive the runner imports (IOS-034).
+    static let maxFitFiles = 500
+
     /// The first `.fit` entry of `data`, or `data` itself when it already is a FIT file (`.FIT` at byte 8).
     static func fitFile(from data: Data, maxBytes: Int = maxFitBytes) -> Result<Data, GarminError> {
+        fitFiles(from: data, maxBytes: maxBytes, maxFiles: 1).map { $0[0] }
+    }
+
+    /// Every `.fit` entry of `data` in archive order (at most `maxFiles`), or `data` itself when it already is a FIT
+    /// file: a ZIP of FIT files exported from a watch or Garmin Connect (IOS-034). Fails as a whole on a corrupt entry.
+    static func fitFiles(from data: Data, maxBytes: Int = maxFitBytes, maxFiles: Int = maxFitFiles)
+        -> Result<[Data], GarminError>
+    {
         let bytes = [UInt8](data)
-        if bytes.count >= 12, bytes[8..<12].elementsEqual(Array(".FIT".utf8)) {
-            return bytes.count > maxBytes ? .failure(tooLarge) : .success(data)
+        if isFit(bytes) {
+            return bytes.count > maxBytes ? .failure(tooLarge) : .success([data])
         }
-        guard let entry = firstFitEntry(bytes) else { return .failure(corrupt) }
-        switch entry {
-        case .failure(let error):
-            return .failure(error)
-        case .success(let fit):
-            return inflate(bytes, fit, maxBytes: maxBytes)
+        guard let entries = fitEntries(bytes, limit: maxFiles) else { return .failure(corrupt) }
+        if entries.isEmpty { return .failure(noFitEntry) }
+        var files: [Data] = []
+        for entry in entries {
+            switch inflate(bytes, entry, maxBytes: maxBytes) {
+            case .failure(let error):
+                return .failure(error)
+            case .success(let fit):
+                files.append(fit)
+            }
         }
+        return .success(files)
+    }
+
+    /// True when `bytes` is a FIT file: the `.FIT` signature at byte 8 of its header.
+    static func isFit(_ bytes: [UInt8]) -> Bool {
+        bytes.count >= 12 && bytes[8..<12].elementsEqual(Array(".FIT".utf8))
     }
 
     private struct Entry {
@@ -44,12 +65,14 @@ enum FitArchive {
         let dataStart: Int
     }
 
-    /// Walks the central directory to the first `.fit` entry. Nil when the archive structure is unreadable.
-    private static func firstFitEntry(_ bytes: [UInt8]) -> Result<Entry, GarminError>? {
+    /// Walks the central directory to its `.fit` entries, at most `limit`. Nil when the archive structure is
+    /// unreadable.
+    private static func fitEntries(_ bytes: [UInt8], limit: Int) -> [Entry]? {
         guard let end = endRecord(bytes) else { return nil }
         guard let count = bytes.u16(end + 10), let offset = bytes.u32(end + 16) else { return nil }
         var cursor = Int(offset)
-        for _ in 0..<count {
+        var entries: [Entry] = []
+        for _ in 0..<count where entries.count < limit {
             guard
                 bytes.u32(cursor) == centralEntry,
                 let method = bytes.u16(cursor + 10),
@@ -74,12 +97,12 @@ enum FitArchive {
                 let localName = bytes.u16(local + 26),
                 let localExtra = bytes.u16(local + 28)
             else { return nil }
-            return .success(
+            entries.append(
                 Entry(
                     method: method, crc: crc, compressedSize: Int(compressedSize), size: Int(size),
                     dataStart: local + 30 + localName + localExtra))
         }
-        return .failure(noFitEntry)
+        return entries
     }
 
     /// The end-of-central-directory record: 22 bytes plus a comment of up to 65,535 bytes at the end of the archive.

@@ -15,12 +15,14 @@ enum SceneStorageKey {
 /// The root of one window (IOS-023): onboarding on its own flow until it is done, then the
 /// navigation shell. It owns the window's navigation, restores it from `NavigationStore` on
 /// launch (keyed by the window ID in the scene's storage), saves every change back as it
-/// happens, and routes `stride://` links into it.
+/// happens, routes `stride://` links into it, and imports the FIT files shared to Stride (IOS-034).
 struct AppRoot: View {
     @AppStorage(PreferenceKey.onboardingComplete) private var onboardingComplete = false
     @SceneStorage(SceneStorageKey.windowID) private var windowID = ""
     @State private var navigation = AppNavigation()
     @State private var hasRestored = false
+    /// FIT files picked in Runs, shared to Stride or opened in it (IOS-034).
+    @State private var imports = ImportCenter()
     private let store = NavigationStore()
 
     var body: some View {
@@ -40,9 +42,15 @@ struct AppRoot: View {
             restoreOnce()
             store.save(state, window: windowID)
         }
+        .modifier(ImportHost(center: imports, navigation: navigation))
         .onOpenURL { url in
             restoreOnce()
-            navigation.open(url: url)
+            // A file shared to Stride or opened in it is imported; anything else is a stride:// link.
+            if url.isFileURL {
+                Task { await imports.importFiles([url], into: navigation) }
+            } else {
+                navigation.open(url: url)
+            }
         }
     }
 

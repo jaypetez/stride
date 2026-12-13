@@ -6,6 +6,7 @@ enum RunsID {
     static let list = "runs.list"
     static let races = "runs.races"
     static let retry = "runs.retry"
+    static let importFit = "runs.import"
 
     static func row(_ activityId: Int64) -> String { "runs.row.\(activityId)" }
 }
@@ -33,6 +34,8 @@ struct RunsScreen: View {
 struct RunsListView: View {
     let load: RunsLoad<RunsListModel>
     var onRetry: () -> Void = {}
+    /// The window's FIT import (IOS-034); absent in previews and snapshots, which then show no import button.
+    @Environment(ImportCenter.self) private var importCenter: ImportCenter?
 
     var body: some View {
         content
@@ -47,6 +50,19 @@ struct RunsListView: View {
                     }
                     .accessibilityLabel("Races and personal records")
                     .accessibilityIdentifier(RunsID.races)
+                }
+                if let importCenter {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            importCenter.isPicking = true
+                        } label: {
+                            Image(systemName: "square.and.arrow.down")
+                                .foregroundStyle(BrandColors.accentText.color)
+                        }
+                        .disabled(importCenter.isImporting)
+                        .accessibilityLabel(ImportText.button)
+                        .accessibilityIdentifier(RunsID.importFit)
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
