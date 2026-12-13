@@ -91,6 +91,12 @@ object RouteMapTiles {
     val available: Boolean by lazy { runCatching { Maplibre.loadNativeLibrary() }.isSuccess }
 }
 
+/**
+ * The inline card's map: still (no pan, zoom or rotate, so the page scrolls over it and a tap opens the
+ * full-screen map), on a TextureView so the card's rounded clip applies and it scrolls with the page.
+ */
+internal val RouteCardUiOptions: MapUiOptions = MapUiOptions(MapUiOptions.None) { renderMode = AndroidRenderMode.Texture }
+
 /*
  * Engine route -> GeoJSON for MapLibre: a change of type only. The points, start, finish and bounds all
  * come from core's Route (decoded, cleaned and bounded in core:science); nothing is computed here.
@@ -229,8 +235,7 @@ private fun RouteTileMap(route: Route, onShow: () -> Unit, onFail: () -> Unit, m
         state = state,
         // A static preview inside a scrolling screen: no pan or zoom to fight the scroll.
         interactions = MapInteractions.None,
-        // TextureView, so the card's rounded clip applies to the map and it scrolls with the page.
-        uiOptions = MapUiOptions(MapUiOptions.None) { renderMode = AndroidRenderMode.Texture },
+        uiOptions = RouteCardUiOptions,
         overlay = {}
     )
 }
