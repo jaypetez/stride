@@ -95,6 +95,10 @@ Not in the facade yet (add them with the screens that need them, as above): zone
 VDOT resolver and history, readiness, the PR table (`buildPersonalRecords`), heat
 adjustment, ICS export. (Loads, ACWR, best efforts and race detection run inside
 `metricsSession`, IOS-032.)
+Not in the facade yet (add them with the screens that need them, as above): the coach's
+activity facts (`buildActivityFacts`), zones, the VDOT resolver and history, readiness,
+heat adjustment, ICS export. (Loads, ACWR,
+best efforts and race detection run inside `metricsSession`, IOS-032.)
 
 The bridge tests read the goldens straight from `contracts/science-golden/` (the
 simulator shares the Mac's file system) and compare as `Golden.kt` does: strings and
