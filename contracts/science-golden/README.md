@@ -19,15 +19,15 @@ shows exactly what behaviour changed, and the Kotlin port has to follow.
 
 ## Kotlin-generated goldens (no TypeScript twin)
 
-Seven files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
-§1, IOS-013, IOS-032, IOS-040, IOS-044, IOS-046, IOS-047). They live in `android/core/shared` (Kotlin Multiplatform), are
-written by its `SharedGoldenTest`, `SyncRecomputeGoldenTest`, `PlanBuilderGoldenTest`, `PlanAdaptGoldenTest`, `ProfileRulesGoldenTest` and `FitnessGoldenTest`, and are compared on every run, on the JVM
+Eight files pin shared Kotlin that has no `packages/core` equivalent (ADR 0012
+§1, IOS-013, IOS-032, IOS-040, IOS-044, IOS-046, IOS-047, IOS-049). They live in `android/core/shared` (Kotlin Multiplatform), are
+written by its `SharedGoldenTest`, `SyncRecomputeGoldenTest`, `PlanBuilderGoldenTest`, `PlanAdaptGoldenTest`, `PlanCalendarGoldenTest`, `ProfileRulesGoldenTest` and `FitnessGoldenTest`, and are compared on every run, on the JVM
 (`pnpm check:android`) and on the iOS simulator (`android.yml`'s
 `ios-simulator` job). `pnpm science:golden --check` skips them
 (`KOTLIN_GOLDENS` in `scripts/science-golden.mts`).
 
 ```sh
-# regenerate after changing the demo season, the coach facts, the number check, the sync recompute pipeline, the plan builder, the profile rules or the fitness screen
+# regenerate after changing the demo season, the coach facts, the number check, the sync recompute pipeline, the plan builder, the calendar export, the profile rules or the fitness screen
 ./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true
 ./android/gradlew -p android :core:shared:jvmTest   # compare (CI)
 ```
@@ -41,6 +41,7 @@ facade's bridge tests (IOS-014) can replay the inputs.
 | `demo-season.json` | `DemoDataGenerator.generate` (MVP-020: the synthetic season both apps load in demo mode, anchored to a pinned day: every activity summary, lap totals, a digest (count, sum, first, last) of each 5-second stream, each outdoor run's synthetic GPS `route` (MAP-004: `{ seq, distanceM, polyline }`, null on rides and indoor runs), and the daily wellness) |
 | `plan-builder.json` | `PlanBuilder.build` (IOS-046: the plan builder form's plan for every kind of plan, 5K, 10K with a goal time, half with 4 run days, 24-week marathon, custom 15 km and an 8-week build, from the demo season's stored rows on a pinned day, plus a refused request) and `PlanViews.build` (the plan screen's data: Android's `planVisuals` with every number as Android prints it). Android's `PlanBuilderParityTest` and `PlanViewParityTest` hold the Android paths to the same plans and numbers; the iOS facade replays both |
 | `plan-adapt.json` | `PlanAdapt.decide`, `replanNow`, `view` + `toCheckInOutcome` and `afterUndo` (IOS-047, PLAN-063/064: the adaptive plan's decisions for a 10K plan built from the demo season, meeting the season a month later with a 10-day break: the automatic re-plan at most once a day, "Re-plan now", the read-only neck-check check-in for each answer, and the state an undo restores). Android's `PlanAdaptation` runs the same `PlanAdapt`; the iOS facade replays every case from the same stored rows |
+| `plan-calendar.json` | `PlanCalendar.ics` and `PlanCalendar.events` (IOS-049, PLAN-067: the plan's `.ics`, core:science's `planToIcs` with the phone's time zone, a pinned clock and the display units, and the same sessions as EventKit events, for three plans `PlanBuilder.build` makes from the demo season). Android's `PlanViewModel` exports through `PlanCalendar.ics` and `PlanBuilderParityTest` checks Android's own plan's export against it; the iOS facade and app replay it byte for byte |
 | `coach-facts.json` | `buildActivityFacts`, `buildTrendFacts`, `buildPlanFacts` (MVP-019, PLAN-066: the FACTS JSON the coach sends; the plan is `buildDanielsPlan(planParams)`, pinned by `daniels-plan.json`), `checkReplyNumbers`, `unverifiedNumbers` (the number check that drops reply sentences whose numbers are not in the facts) |
 | `profile-rules.json` | `ProfileRules.check`, `ProfileRules.digits`, `ProfileRaceDistance` (MVP-013, IOS-040: the profile form's rules Android's form and iOS onboarding share, written by `ProfileRulesGoldenTest`: each check's errors (field, problem and the bounds the message names) in form order, and the profile as Android's `UserPreferences` stores it when there are none; what number fields keep as they are typed; the race-goal distances) |
 | `fitness-screen.json` | `FitnessSession` (IOS-044: the Fitness screen for the demo season after a full sync, read from `sync-recompute.json`'s daily loads and profile anchors: the PMC, ACWR, resting-HR, intensity, calendar and zones cards with their axis ticks and formatted numbers, three months in km and six weeks in miles). Android's `InsightsRepository` uses the same core:shared functions; the iOS facade's `FitnessBridgeTests` must build the same screens |

@@ -25,11 +25,13 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
 }
 
-// SyncRecomputeParityTest compares the Room path with contracts/science-golden/sync-recompute.json (IOS-032), which
-// core:shared writes; this module only reads it.
+// SyncRecomputeParityTest compares the Room path with contracts/science-golden/sync-recompute.json (IOS-032), and
+// PlanBuilderParityTest Android's calendar export with plan-calendar.json (IOS-049); core:shared writes both, this
+// module only reads them.
 val goldenDir = rootProject.file("../contracts/science-golden")
 
 tasks.withType<Test>().configureEach {
     systemProperty("stride.goldenDir", goldenDir.absolutePath)
     inputs.file(File(goldenDir, "sync-recompute.json")).withPropertyName("syncRecomputeGolden")
+    inputs.file(File(goldenDir, "plan-calendar.json")).withPropertyName("planCalendarGolden")
 }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.shared.plan.PlanCalendar
 
 /** The MIME type of an iCalendar file (RFC 5545). */
 internal const val ICS_MIME_TYPE = "text/calendar"
@@ -20,7 +21,7 @@ internal const val ICS_MIME_TYPE = "text/calendar"
 internal const val ICS_CACHE_DIR = "calendar"
 
 /** One file, overwritten on every export, so a re-plan exports the new revision. */
-internal const val ICS_FILE_NAME = "stride-plan.ics"
+internal const val ICS_FILE_NAME = PlanCalendar.FILE_NAME
 
 /** The FileProvider authority declared in this module's manifest. */
 internal fun calendarAuthority(context: Context): String = "${context.packageName}.planfiles"
