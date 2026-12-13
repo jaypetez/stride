@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, diffRange } from './ci-changes.mjs';
+import { classify, DEPENDABOT, diffRange, kotlinCatalogChanged } from './ci-changes.mjs';
 
 test('docs-only changes trigger no surface jobs', () => {
   assert.deepEqual(classify(['README.md', 'docs/adr/0010-solo-garmin-mvp.md']), {
@@ -90,4 +90,67 @@ test('a PR merge commit is diffed against the tip it was merged into, not a stal
 
 test('a non-merge checkout is diffed against the merge base with the base sha', () => {
   assert.deepEqual(diffRange('base', ['parent']), ['base...HEAD']);
+});
+
+// Dependabot keeps off macOS except for Kotlin / KMP toolchain bumps.
+const catalog = 'android/gradle/libs.versions.toml';
+const bump = (from, to) => `--- a/${catalog}\n+++ b/${catalog}\n@@ -5 +5 @@\n-${from}\n+${to}\n`;
+const dependabot = (files, catalogDiff = '') =>
+  classify(files, { author: DEPENDABOT, catalogDiff });
+
+test('Dependabot Kotlin and KMP version bumps still trigger the ios job', () => {
+  assert.equal(dependabot([catalog], bump('kotlin = "2.4.21"', 'kotlin = "2.4.30"')).ios, true);
+  assert.equal(dependabot([catalog], bump('ksp = "2.3.14"', 'ksp = "2.3.15"')).ios, true);
+  assert.equal(
+    dependabot([catalog], bump('coroutines = "1.11.0"', 'coroutines = "1.12.0"')).ios,
+    true,
+  );
+  assert.equal(
+    dependabot(
+      [catalog],
+      bump('kotlinxSerialization = "1.13.0"', 'kotlinxSerialization = "1.14.0"'),
+    ).ios,
+    true,
+  );
+  assert.equal(dependabot([catalog], bump('skie = "0.10.1"', 'skie = "0.10.2"')).ios, true);
+  assert.equal(
+    dependabot(
+      [catalog],
+      bump(
+        'cmp = { id = "org.jetbrains.compose", version = "1.9.0" }',
+        'cmp = { id = "org.jetbrains.compose", version = "1.10.0" }',
+      ),
+    ).ios,
+    true,
+  );
+  assert.equal(dependabot(['android/gradle/wrapper/gradle-wrapper.properties']).ios, true);
+});
+
+test('other Dependabot PRs skip the ios job, even on ios paths', () => {
+  assert.equal(dependabot([catalog], bump('okhttp = "5.5.1"', 'okhttp = "5.6.0"')).ios, false);
+  assert.equal(dependabot([catalog], bump('agp = "9.5.3"', 'agp = "9.6.0"')).ios, false);
+  assert.equal(dependabot([catalog], bump('kover = "0.9.11"', 'kover = "0.9.12"')).ios, false);
+  assert.equal(dependabot(['.github/workflows/ios.yml']).ios, false);
+  assert.equal(dependabot(['package.json', 'pnpm-lock.yaml']).ios, false);
+  // Only `ios` changes for Dependabot; the other surfaces keep their filters.
+  assert.equal(dependabot([catalog], bump('agp = "9.5.3"', 'agp = "9.6.0"')).android, true);
+});
+
+test('non-Dependabot PRs keep the plain ios path filter', () => {
+  assert.equal(classify([catalog], { author: 'someone', catalogDiff: '' }).ios, true);
+  assert.equal(classify(['.github/workflows/ios.yml'], { author: 'someone' }).ios, true);
+  assert.equal(classify(['android/gradle/wrapper/gradle-wrapper.properties']).ios, false);
+});
+
+test('the catalog diff ignores file headers, hunk headers and comments', () => {
+  assert.equal(
+    kotlinCatalogChanged(`--- a/kotlin.toml\n+++ b/kotlin.toml\n@@ -1 +1 @@ kotlin\n`),
+    false,
+  );
+  assert.equal(kotlinCatalogChanged('-# kotlin is pinned\n+# kotlin is pinned here\n'), false);
+  assert.equal(
+    kotlinCatalogChanged(' kotlin = "2.4.21"\n-okhttp = "5.5.1"\n+okhttp = "5.6.0"\n'),
+    false,
+  );
+  assert.equal(kotlinCatalogChanged('-kotlin = "2.4.21"\n+kotlin = "2.4.30"\n'), true);
 });

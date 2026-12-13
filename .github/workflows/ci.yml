@@ -71,13 +71,13 @@ jobs:
   test:
     # Platform matrix: dev is Windows/Node 24, CI historically Ubuntu/Node 22.
     # The TypeScript 7 native compiler and esbuild are platform-specific binaries,
-    # so exercise every combination to catch drift (AGENTS.md). macOS runners are
-    # scarce and the iOS workflow needs them, so pull requests run the matrix on
-    # ubuntu and windows only; pushes to main add macOS, which still catches drift.
+    # so exercise both platforms and Node versions to catch drift (AGENTS.md).
+    # macOS runners are scarce and costly and the iOS workflow needs them, so no
+    # Node tests run on macOS, on pull requests or on pushes to main.
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     steps:
@@ -235,8 +235,10 @@ jobs:
     uses: ./.github/workflows/android.yml
     with:
       # IOS-012: also run the shared engine's tests on the iOS simulator (macOS)
-      # when the engine, its build or the goldens change.
-      ios-engine: ${{ needs.changes.outputs.engine == 'true' }}
+      # when the engine, its build or the goldens change, on pushes to main only.
+      # A PR touching android/core/** already runs ios.yml, which builds the
+      # engine for iOS and runs the Swift bridge tests against the goldens.
+      ios-engine: ${{ github.event_name != 'pull_request' && needs.changes.outputs.engine == 'true' }}
     permissions:
       contents: read
 

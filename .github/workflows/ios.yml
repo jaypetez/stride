@@ -15,6 +15,8 @@ name: iOS
 # assets/brand/**, scripts/ios-privacy-report.mjs, scripts/ios-coverage.mjs or
 # this file) and shows as
 # skipped otherwise, so the check name is stable for when it becomes required.
+# Dependabot PRs skip it too unless they bump the Kotlin / Kotlin Multiplatform
+# toolchain (a Kotlin or KMP line in the version catalog, or the Gradle wrapper).
 #
 # `record-snapshots` (workflow_dispatch on a PR branch) re-records the snapshot
 # baselines on the simulators and a separate job commits them back to that
@@ -82,6 +84,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # The PR's author, not github.actor: a maintainer re-running a
+          # Dependabot PR's checks does not put it back on macOS.
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: node scripts/ci-changes.mjs
 
   ios:

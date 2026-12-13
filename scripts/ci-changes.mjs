@@ -7,7 +7,9 @@
 // reads `ios` (IOS-021), which stays out of the required `build` gate until IOS-073
 // proves the macOS job stable. codeql.yml reads `kotlin` (GOV-003) to add its
 // java-kotlin leg. Non-PR events (push to main, workflow_dispatch) mark every
-// surface as changed.
+// surface as changed. Dependabot PRs (AUTHOR=dependabot[bot]) keep off macOS: their
+// `ios` is true only for a Gradle wrapper bump or a Kotlin / Kotlin Multiplatform
+// version line in the version catalog (see `dependabotIos`).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
@@ -45,11 +47,48 @@ export const FILTERS = {
   kotlin: [/^android\//, /^\.github\/workflows\/codeql\.yml$/],
 };
 
-export function classify(files) {
+export const DEPENDABOT = 'dependabot[bot]';
+export const VERSION_CATALOG = 'android/gradle/libs.versions.toml';
+const GRADLE_WRAPPER = /^android\/gradle\/wrapper\//;
+
+// Version-catalog keys (versions, libraries and plugins) that the Kotlin /
+// Kotlin Multiplatform build of android/core (the engine iOS links) depends on:
+// the Kotlin compiler and its plugins, kotlinx-* (coroutines, datetime,
+// serialization), KSP, and KMP-only tooling (Compose Multiplatform, SKIE,
+// atomicfu) should it be added. A line also counts when it names a Kotlin or KMP
+// Gradle coordinate or plugin id, whatever its key.
+const KMP_KEY = /^(kotlin|ksp|coroutines|skie|compose-?multiplatform|atomicfu)/i;
+const KMP_COORDINATE =
+  /org\.jetbrains\.kotlin|org\.jetbrains\.compose|com\.google\.devtools\.ksp|co\.touchlab\.skie/;
+
+// True when a unified diff of the version catalog adds or removes a line for a
+// Kotlin / KMP entry. Hunk headers and the ---/+++ file lines are ignored.
+export function kotlinCatalogChanged(diff) {
+  return diff.split('\n').some((line) => {
+    if (!/^[+-]/.test(line) || /^(\+\+\+|---)( |$)/.test(line)) return false;
+    const body = line.slice(1).trim();
+    if (body === '' || body.startsWith('#')) return false;
+    const key = body.split('=')[0].trim().replace(/^"|"$/g, '');
+    return KMP_KEY.test(key) || KMP_COORDINATE.test(body);
+  });
+}
+
+// Dependabot PRs skip the macOS iOS job unless they move the Kotlin / KMP
+// toolchain the iOS engine is built with: the Gradle wrapper, or a Kotlin / KMP
+// line in the version catalog (`catalogDiff`, the diff of VERSION_CATALOG).
+export function dependabotIos(files, catalogDiff) {
+  if (files.some((f) => GRADLE_WRAPPER.test(f))) return true;
+  return files.includes(VERSION_CATALOG) && kotlinCatalogChanged(catalogDiff ?? '');
+}
+
+// `options.author` is the PR author; for Dependabot, `options.catalogDiff` is the
+// version catalog's diff. Every other author gets the plain path filters.
+export function classify(files, options = {}) {
   const out = {};
   for (const [name, patterns] of Object.entries(FILTERS)) {
     out[name] = files.some((f) => patterns.some((re) => re.test(f)));
   }
+  if (options.author === DEPENDABOT) out.ios = dependabotIos(files, options.catalogDiff);
   return out;
 }
 
@@ -63,17 +102,29 @@ export function diffRange(baseSha, headParents) {
   return headParents.length === 2 ? [`${headParents[0]}`, 'HEAD'] : [`${baseSha}...HEAD`];
 }
 
-function changedFiles(baseSha) {
+function prRange(baseSha) {
   const parents = execFileSync('git', ['rev-list', '--parents', '-n', '1', 'HEAD'], {
     encoding: 'utf8',
   })
     .trim()
     .split(' ')
     .slice(1);
-  const out = execFileSync('git', ['diff', '--name-only', ...diffRange(baseSha, parents)], {
-    encoding: 'utf8',
-  });
+  return diffRange(baseSha, parents);
+}
+
+function changedFiles(range) {
+  const out = execFileSync('git', ['diff', '--name-only', ...range], { encoding: 'utf8' });
   return out.split('\n').filter(Boolean);
+}
+
+function classifyPr(baseSha, author) {
+  const range = prRange(baseSha);
+  const files = changedFiles(range);
+  const catalogDiff =
+    author === DEPENDABOT && files.includes(VERSION_CATALOG)
+      ? execFileSync('git', ['diff', '-U0', ...range, '--', VERSION_CATALOG], { encoding: 'utf8' })
+      : '';
+  return classify(files, { author, catalogDiff });
 }
 
 function main() {
@@ -81,7 +132,7 @@ function main() {
   const base = process.env.BASE_SHA ?? '';
   const result =
     event === 'pull_request' && base
-      ? classify(changedFiles(base))
+      ? classifyPr(base, process.env.AUTHOR ?? '')
       : Object.fromEntries(Object.keys(FILTERS).map((k) => [k, true]));
   const lines = Object.entries(result).map(([k, v]) => `${k}=${v}`);
   console.log(lines.join('\n'));

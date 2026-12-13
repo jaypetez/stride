@@ -188,8 +188,10 @@ macOS `ios` job runs. It does for changes to `ios/**`, the shared engine
 (the FIT parser's parity contract, IOS-031), `assets/brand/**` (the
 design system is generated from the tokens), `scripts/ios-privacy-report.mjs`,
 `scripts/ios-coverage.mjs` or the workflow itself, and shows
-as *skipped* otherwise. Pushes to `main` on those paths and manual runs always
-run it. The `ios` check is **not** part of the required `build` gate yet
+as *skipped* otherwise. Dependabot PRs skip it unless they bump the Kotlin /
+Kotlin Multiplatform toolchain (a Kotlin or KMP line in
+`android/gradle/libs.versions.toml`, or the Gradle wrapper). Pushes to `main` on
+those paths and manual runs always run it. The `ios` check is **not** part of the required `build` gate yet
 (IOS-073 decides that once the macOS job has proven stable).
 
 **What it does,** in one macOS job (budget: under 25 minutes with warm caches):
