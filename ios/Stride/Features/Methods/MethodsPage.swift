@@ -90,12 +90,19 @@ struct MethodsDocument: Equatable, Sendable {
     }
 }
 
+/// A list item while the parser collects its continuation lines.
+private struct MethodsOpenItem {
+    let marker: String
+    let text: String
+    let depth: Int
+}
+
 /// One pass over the page's lines, one branch per block kind.
 private struct MethodsParser {
     var blocks: [MethodsBlock] = []
     var anchors: [String: Int] = [:]
     private var paragraph = ""
-    private var item: (marker: String, text: String, depth: Int)?
+    private var item: MethodsOpenItem?
     private var table: [[String]]?
 
     mutating func flush() {
@@ -148,7 +155,7 @@ private struct MethodsParser {
     private mutating func append(_ text: String) {
         guard !text.isEmpty else { return }
         if let open = item {
-            item = (open.marker, "\(open.text) \(text)", open.depth)
+            item = MethodsOpenItem(marker: open.marker, text: "\(open.text) \(text)", depth: open.depth)
         } else {
             paragraph = paragraph.isEmpty ? text : "\(paragraph) \(text)"
         }
@@ -177,7 +184,7 @@ private struct MethodsParser {
     }
 
     /// `- text`, `* text` or `1. text`, indented or not.
-    static func listItem(_ line: String) -> (marker: String, text: String, depth: Int)? {
+    static func listItem(_ line: String) -> MethodsOpenItem? {
         let indent = line.prefix { $0 == " " || $0 == "\t" }
         let rest = line.dropFirst(indent.count)
         let marker: Substring
@@ -190,7 +197,7 @@ private struct MethodsParser {
         }
         let text = rest.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return nil }
-        return (String(marker), text, indent.isEmpty ? 0 : 1)
+        return MethodsOpenItem(marker: String(marker), text: text, depth: indent.isEmpty ? 0 : 1)
     }
 
     /// `|---|:---:|` separates a table's header from its body.
