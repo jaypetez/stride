@@ -112,7 +112,8 @@ struct SeasonStripCard: View {
                 }
                 key(PlanText.stripLetters) { EmptyView() }
             }
-            .accessibilityHidden(true)
+            // Visible text must reach VoiceOver (the audit flags hidden text it can see): the key reads as one line.
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -155,7 +156,7 @@ struct PaceLadderCard: View {
                         Spacer()
                         PlanBodyText("\(fast.label) \(ladder.unit)", muted: true)
                     }
-                    .accessibilityHidden(true)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
