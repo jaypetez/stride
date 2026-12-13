@@ -66,7 +66,7 @@ final class TodayUITests: XCTestCase {
     }
 
     /// Audits each screenful from the sync status at the top to wellness at the bottom with the shared feature
-    /// rules (`AuditRules`), which read the bars once per audit so the audit cannot time out.
+    /// rules (`AuditRules`), once each scroll has come to rest.
     @MainActor
     func testTodayPassesTheAccessibilityAudit() throws {
         let app = launchToday()
@@ -74,6 +74,14 @@ final class TodayUITests: XCTestCase {
         for _ in 0..<6 {
             try AuditRules.audit(app)
             app.swipeUp()
+            settle()
         }
+    }
+
+    /// Lets a swipe's scroll come to rest: an audit started while the content still coasts never completes ("Audit
+    /// failed to complete in time").
+    @MainActor
+    private func settle() {
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
     }
 }
