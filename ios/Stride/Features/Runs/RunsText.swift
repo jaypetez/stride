@@ -140,4 +140,10 @@ enum RunsText {
     static func attribution(source: String) -> String {
         source == "GARMIN" ? "Data from Garmin Connect" : "Synthetic demo data — not from Garmin"
     }
+
+    /// What VoiceOver reads for the route card (MAP-021): the run's distance (the engine's text) and where the start
+    /// and finish markers are.
+    static func routeSummary(_ distance: String) -> String {
+        "Route map of this \(distance) run, with the start marked in green and the finish in amber"
+    }
 }

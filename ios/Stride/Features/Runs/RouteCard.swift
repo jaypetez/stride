@@ -1,23 +1,43 @@
 import StrideEngine
 import SwiftUI
 
-/// The run's GPS route (RACE-006, Android's `RouteCard`), drawn offline from the engine's projected points: no
-/// tiles, no network. The stored line is decoded, trimmed by "Hide start and finish" (MAP-003) and projected into
-/// the card by the engine; the view only strokes the points it gets. The tiled MapKit map, the full-screen map and
-/// the runs-list thumbnails are MAP-021 and MAP-022.
+/// The run's GPS route (RACE-006, MAP-021, Android's `RouteCard`). With tiles allowed it is a MapKit map of the
+/// engine's trimmed line, start and finish, fitted to the engine's bounds, still inside the scrolling page. Until
+/// the tiles have rendered, offline, or when they fail, the route is drawn offline instead from the engine's
+/// projected points on a plain background: no network, no error. The detail shows this card only when the run has
+/// a GPS route; no route means no card. The full-screen map is MAP-022.
 struct RouteCard: View {
     let route: RouteModel
+    @Environment(\.routeMapTiles) private var tiles
+    @State private var phase = RouteMapPhase.loading
+
+    /// Whether the MapKit map is on the card (loading or shown): tiles allowed and not failed.
+    private var showMap: Bool { tiles && phase != .failed }
+    /// Whether the map has rendered, so it replaces the offline drawing.
+    private var mapShown: Bool { showMap && phase == .shown }
 
     var body: some View {
-        StrideCard(title: "Route", subtitle: "GPS track · drawn offline") {
-            RouteDrawingView(route: route)
-                .frame(height: 200)
-                .background(BrandColors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Radius.large))
-                .clipShape(RoundedRectangle(cornerRadius: Radius.large))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Route map of this run, with start and finish marked")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier(RunDetailID.route)
+        let subtitle = mapShown ? "GPS track · map by Apple Maps" : "GPS track · drawn offline"
+        StrideCard(title: "Route", subtitle: subtitle) {
+            ZStack {
+                if showMap {
+                    RouteMapView(
+                        geometry: route.map, onShow: { phase = .shown }, onFail: { phase = .failed })
+                }
+                // Over the map until it has rendered, so loading never shows a blank (or world-wide) frame.
+                if !mapShown {
+                    RouteDrawingView(route: route)
+                        .background(BrandColors.surfaceRaised.color)
+                }
+            }
+            .frame(height: 200)
+            .background(BrandColors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Radius.large))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.large))
+            // The map surface is decorative: one element reads the route's summary.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(route.summary)
+            .accessibilityAddTraits(.isImage)
+            .accessibilityIdentifier(RunDetailID.route)
             HStack(spacing: Spacing.step3) {
                 RouteKey(color: RouteColors.start)
                 Text("Start")
@@ -28,6 +48,7 @@ struct RouteCard: View {
             .foregroundStyle(BrandColors.text.color)
             .accessibilityElement(children: .combine)
         }
+        .onChange(of: route) { phase = .loading }
     }
 }
 

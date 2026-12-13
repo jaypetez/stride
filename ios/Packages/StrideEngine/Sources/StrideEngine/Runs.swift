@@ -106,6 +106,29 @@ public struct RouteDrawing: Sendable, Equatable {
     public let ys: [Double]
 }
 
+/// The tiled route map's line (MAP-021, Android's `RouteTileMap`): the stored route with the privacy trim applied, in
+/// decimal degrees, start first, with the bounds the camera fits. The app hands these to MapKit unchanged.
+public struct RouteMapGeometry: Sendable, Equatable {
+    public let points: [RoutePoint]
+    public let south: Double
+    public let west: Double
+    public let north: Double
+    public let east: Double
+
+    public init(points: [RoutePoint], south: Double, west: Double, north: Double, east: Double) {
+        self.points = points
+        self.south = south
+        self.west = west
+        self.north = north
+        self.east = east
+    }
+
+    /// Where the drawn line starts (after the trim).
+    public var start: RoutePoint? { points.first }
+    /// Where the drawn line finishes (after the trim).
+    public var finish: RoutePoint? { points.last }
+}
+
 extension Bridge {
     static var runs: RunsBridge { RunsBridge.shared }
 
@@ -271,6 +294,19 @@ extension StrideEngine {
         }
         return drawing.map { d in
             RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue })
+        }
+    }
+
+    /// The tiled route map's line (MAP-021): the stored line decoded, the privacy trim applied, with its bounds. Nil
+    /// when there is no route or the trim leaves nothing (`RunsView.routeMap`).
+    public func routeMap(polyline: String?, trimMetres: Int) throws -> RouteMapGeometry? {
+        let route = try Bridge.call {
+            try Bridge.runs.routeMap(polyline: polyline, trimMetres: Int32(clamping: trimMetres))
+        }
+        return route.map { r in
+            RouteMapGeometry(
+                points: r.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) }, south: r.bounds.south,
+                west: r.bounds.west, north: r.bounds.north, east: r.bounds.east)
         }
     }
 

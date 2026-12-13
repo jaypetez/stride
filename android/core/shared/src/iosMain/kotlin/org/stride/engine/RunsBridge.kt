@@ -3,6 +3,7 @@ package org.stride.engine
 import kotlinx.serialization.builtins.ListSerializer
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.ProjectedRoute
+import org.stride.core.science.route.Route
 import org.stride.core.shared.runs.RaceFlag
 import org.stride.core.shared.runs.RaceVerdictRow
 import org.stride.core.shared.runs.RunCharts
@@ -102,6 +103,10 @@ object RunsBridge {
     /** Whether a stored route still has something to draw after the trim. */
     @Throws(Throwable::class)
     fun hasRouteDrawing(polyline: String?, trimMetres: Int): Boolean = RunsView.hasRouteDrawing(polyline, trimMetres)
+
+    /** The tiled route map's line, trimmed by [trimMetres], with its bounds; null: nothing to draw (MAP-021). */
+    @Throws(Throwable::class)
+    fun routeMap(polyline: String?, trimMetres: Int): Route? = RunsView.routeMap(polyline, trimMetres)
 
     private fun units(imperial: Boolean) = if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC
 }

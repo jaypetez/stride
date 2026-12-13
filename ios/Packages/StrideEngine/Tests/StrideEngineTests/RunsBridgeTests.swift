@@ -94,4 +94,18 @@ import Testing
         #expect(try engine.routeDrawing(polyline: nil, trimMetres: 0, width: 300, height: 200, padding: 16) == nil)
         #expect(try !engine.hasRouteDrawing(polyline: "", trimMetres: 0))
     }
+
+    @Test func mapsTheTrimmedDemoRouteWithItsBounds() throws {
+        let season = try engine.demoSeason(today: "2026-11-01")
+        let line = try #require(season.activities.compactMap(\.route).first)
+        let full = try #require(try engine.routeMap(polyline: line, trimMetres: 0))
+        #expect(full.points == (try engine.decodeRoute(line)))
+        #expect(full.start == full.points.first)
+        #expect(full.points.allSatisfy { (full.south...full.north).contains($0.lat) })
+        #expect(full.points.allSatisfy { (full.west...full.east).contains($0.lng) })
+        let trimmed = try #require(try engine.routeMap(polyline: line, trimMetres: 500))
+        #expect(trimmed.start != full.start)
+        #expect(try engine.routeMap(polyline: nil, trimMetres: 0) == nil)
+        #expect(try engine.routeMap(polyline: "", trimMetres: 0) == nil)
+    }
 }

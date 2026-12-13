@@ -121,6 +121,21 @@ class RunsViewTest {
     }
 
     @Test
+    fun theRouteMapIsTheTrimmedLineWithItsBounds() {
+        val run = DemoDataGenerator.generate(LocalDate.parse("2026-11-01")).activities.first { it.route != null }
+        val full = assertNotNull(RunsView.routeMap(run.route, 0))
+        assertEquals(Polyline.route(run.route), full)
+        val trimmed = assertNotNull(RunsView.routeMap(run.route, 500))
+        assertTrue(trimmed != full && trimmed.start != full.start)
+        assertEquals(Polyline.bounds(trimmed.points), trimmed.bounds)
+        assertTrue(trimmed.points.all { it.lat in trimmed.bounds.south..trimmed.bounds.north })
+        val short = Polyline.encode(listOf(LatLng(51.5, 0.0), LatLng(51.501, 0.0)))
+        assertNull(RunsView.routeMap(short, 200))
+        assertNull(RunsView.routeMap(null, 0))
+        assertNull(RunsView.routeMap("", 0))
+    }
+
+    @Test
     fun sportsReadTheirLabels() {
         assertTrue(RunsView.isRun("TRAIL_RUN"))
         assertFalse(RunsView.isRun("CYCLE"))

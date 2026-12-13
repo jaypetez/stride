@@ -108,7 +108,9 @@ enum RunsLoader {
             name: activity.name,
             subtitle: "\(when) · \(engine.sportLabel(activity.sport))",
             tiles: RunsText.tiles(activity, units: units, engine: engine),
-            route: try route(rows.route, trimMetres: context.trimMetres(), engine: engine),
+            route: try route(
+                rows.route, distance: engine.distanceWithUnit(activity.distanceM, units: units),
+                trimMetres: context.trimMetres(), engine: engine),
             load: rows.metrics.map { RunsText.load($0, engine: engine) },
             heartRate: charts.flatMap { RunsText.heartRate($0, units: units, engine: engine) },
             pace: charts.flatMap { RunsText.pace($0, units: units, engine: engine) },
@@ -126,12 +128,16 @@ enum RunsLoader {
         let route: RouteRecord?
     }
 
-    /// The route card's line: shown only when the privacy trim leaves something to draw (MAP-003).
-    private static func route(_ record: RouteRecord?, trimMetres: Int, engine: StrideEngine) throws -> RouteModel? {
-        guard let record, try engine.hasRouteDrawing(polyline: record.polyline, trimMetres: trimMetres) else {
+    /// The route card's line: shown only when the activity has a GPS route and the privacy trim (MAP-003) leaves
+    /// something to draw. A treadmill, indoor or manual run has no route, so no card and no empty map frame.
+    private static func route(
+        _ record: RouteRecord?, distance: String, trimMetres: Int, engine: StrideEngine
+    ) throws -> RouteModel? {
+        guard let record, let map = try engine.routeMap(polyline: record.polyline, trimMetres: trimMetres) else {
             return nil
         }
-        return RouteModel(polyline: record.polyline, trimMetres: trimMetres)
+        return RouteModel(
+            polyline: record.polyline, trimMetres: trimMetres, map: map, summary: RunsText.routeSummary(distance))
     }
 
     // MARK: - Dates (presentation: the phone's locale and the activity's zone)

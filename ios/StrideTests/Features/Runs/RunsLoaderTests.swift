@@ -78,7 +78,12 @@ struct RunsLoaderTests {
         #expect(detail.subtitle.hasSuffix(" · \(engine.sportLabel(run.sport))"))
         #expect(detail.tiles.map(\.label).prefix(3) == ["Distance", "Time", "Pace"])
         #expect(detail.tiles[0].value == engine.distance(run.distanceM, units: .metric))
-        #expect(detail.route != nil)
+        let route = try #require(detail.route)
+        let distance = engine.distanceWithUnit(run.distanceM, units: .metric)
+        #expect(
+            route.summary
+                == "Route map of this \(distance) run, with the start marked in green and the finish in amber")
+        #expect(route.map.start != nil)
         let heartRate = try #require(detail.heartRate)
         #expect(heartRate.points.count <= 240)
         #expect(heartRate.summary.hasPrefix("Heart rate over time, from "))
@@ -124,6 +129,11 @@ struct RunsLoaderTests {
         let untrimmed = try RunsLoader.detail(activityId: run.id, context: RunsFixture.context(store))
         #expect(untrimmed?.route != nil)
         #expect(try RunsLoader.detail(activityId: -1, context: RunsFixture.context(store)) == nil)
+        // A run without GPS (treadmill, indoor, manual) has no route: no card, so no empty map frame.
+        try store.write { db in _ = try RouteRecord.deleteOne(db, key: run.id) }
+        let indoor = try RunsLoader.detail(activityId: run.id, context: RunsFixture.context(store))
+        #expect(indoor != nil)
+        #expect(indoor?.route == nil)
         #expect(try RunsLoader.detail(activityId: run.id, context: RunsFixture.context(nil)) == nil)
         #expect(try RunsLoader.list(context: RunsFixture.context(nil)).months.isEmpty)
     }
@@ -149,6 +159,14 @@ struct RunsLoaderTests {
         #expect(setting.units == .imperial)
         defaults.set("furlongs", forKey: UnitsSetting.storageKey)
         #expect(setting.units == .metric)
+    }
+
+    @Test("MapKit tiles never load in the test host or with -StrideNoMapTiles")
+    func mapTilesAreOffInTests() {
+        #expect(!RouteMapTiles.enabled)
+        #expect(RouteMapTiles.allowed(arguments: [], isTestHost: false))
+        #expect(!RouteMapTiles.allowed(arguments: [RouteMapTiles.disableArgument], isTestHost: false))
+        #expect(!RouteMapTiles.allowed(arguments: [], isTestHost: true))
     }
 
     private func row(_ id: Int64, in store: StrideStore) throws -> RunRowModel? {
