@@ -9,32 +9,49 @@ enum YouProfileID {
     static let save = "profile.save"
 
     /// A text field: `profile.name`, `profile.birthYear`, `profile.maxHr`...
-    static func field(_ field: String) -> String { "profile.\(field)" }
-    static func error(_ field: String) -> String { "profile.error.\(field)" }
+    static func field(_ field: ProfileField) -> String { "profile.\(name(field))" }
+    static func error(_ field: ProfileField) -> String { "profile.error.\(name(field))" }
+
+    private static func name(_ field: ProfileField) -> String {
+        switch field {
+        case .name: "name"
+        case .birthYear: "birthYear"
+        case .maxHr: "maxHr"
+        case .restingHr: "restingHr"
+        case .thresholdHr: "thresholdHr"
+        case .raceDate: "raceDate"
+        }
+    }
 }
 
 /// You → Edit profile (IOS-050, Android `ProfileEditViewModel`): the form as typed, checked by the engine's rules
-/// (`ProfileRules`, the same as Android's). Saving stores the profile and the units, then rebuilds every metric in the
-/// background, since the heart-rate anchors feed them all.
+/// (core:shared `ProfileRules`, the same as Android's and onboarding's). Saving stores the profile and the units, then
+/// rebuilds every metric in the background, since the heart-rate anchors feed them all.
 @MainActor
 @Observable
 final class YouProfileModel {
-    var form = ProfileFormFields()
-    private(set) var errors: [ProfileFieldError] = []
+    var form = ProfileEntry()
+    private(set) var errors: [ProfileError] = []
     private(set) var saveFailed = false
     private(set) var loaded = false
     private var base = RunnerProfile()
     let services: YouServices
+    /// The race-goal distances the engine offers, in order.
+    let raceDistances: [ProfileRaceDistance]
+
+    /// The fields that take numbers: they keep only the digits the engine allows.
+    private static let numberFields: [ProfileField] = [.birthYear, .maxHr, .restingHr, .thresholdHr]
 
     init(services: YouServices) {
         self.services = services
+        raceDistances = services.engine.profileRaceDistances
     }
 
     func load() {
         guard !loaded else { return }
         base = services.syncPreferences.profile
-        base.unitSystem = services.units.units == .imperial ? "IMPERIAL" : "METRIC"
-        form = (try? services.engine.profileForm(base)) ?? ProfileFormFields()
+        base.unitSystem = (services.units.units == .imperial ? ProfileUnits.imperial : .metric).rawValue
+        form = (try? services.engine.profileEntry(stored: Self.stored(base))) ?? ProfileEntry()
         loaded = true
     }
 
@@ -57,13 +74,20 @@ final class YouProfileModel {
         }
     }
 
-    /// The error shown under `field`, if any.
-    func error(_ field: String) -> String? {
-        errors.first { $0.field == field }.map(YouProfileText.error)
+    /// The error shown under `field`, if any, in onboarding's words.
+    func error(_ field: ProfileField) -> String? {
+        errors.first { $0.field == field }?.message
     }
 
-    /// Re-checks while errors show, so each clears as soon as it is fixed (Android `onChange`).
+    /// Keeps number fields to the engine's digits, then re-checks while errors show, so each clears as soon as it is
+    /// fixed (Android `onChange`).
     func changed() {
+        for field in Self.numberFields {
+            let kept = services.engine.profileDigits(form[field], field: field)
+            if kept != form[field] {
+                form[field] = kept
+            }
+        }
         guard !errors.isEmpty else { return }
         errors = (try? check().errors) ?? errors
     }
@@ -76,16 +100,28 @@ final class YouProfileModel {
             return false
         }
         errors = result.errors
-        guard let profile = result.profile else { return false }
+        guard result.isValid else { return false }
+        guard
+            let json = result.profileJSON,
+            let profile = try? JSONDecoder().decode(RunnerProfile.self, from: Data(json.utf8))
+        else {
+            saveFailed = true
+            return false
+        }
         services.syncPreferences.profile = profile
-        services.units.units = profile.unitSystem == "IMPERIAL" ? .imperial : .metric
+        services.units.units = profile.unitSystem == ProfileUnits.imperial.rawValue ? .imperial : .metric
         let services = services
         Task.detached(priority: .utility) { YouProfileRecompute.run(services) }
         return true
     }
 
     private func check() throws -> ProfileCheck {
-        try services.engine.checkProfile(form, today: services.clock.today, base: base)
+        try services.engine.checkProfile(form, today: services.clock.today, base: Self.stored(base))
+    }
+
+    /// The profile in the stored format the engine reads (Android's `AthleteProfile` JSON).
+    private static func stored(_ profile: RunnerProfile) throws -> String {
+        String(decoding: try JSONEncoder().encode(profile), as: UTF8.self)
     }
 }
 
@@ -139,19 +175,19 @@ struct YouProfileForm: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.step5) {
                 YouProfileField(
-                    label: YouProfileText.name, text: $model.form.name, error: model.error("name"),
-                    field: "name", numeric: false)
+                    label: YouProfileText.name, text: $model.form.name, error: model.error(.name),
+                    field: .name, numeric: false)
                 YouProfileField(
-                    label: YouProfileText.birthYear, text: $model.form.birthYear, error: model.error("birthYear"),
-                    field: "birthYear", numeric: true)
+                    label: YouProfileText.birthYear, text: $model.form.birthYear, error: model.error(.birthYear),
+                    field: .birthYear, numeric: true)
                 YouChoiceChips(
-                    title: YouProfileText.sex, choices: YouProfileText.sexes, selected: model.form.sex,
-                    label: YouProfileText.sexLabel, identifier: { "profile.sex.\($0)" },
+                    title: YouProfileText.sex, choices: ProfileSex.allCases, selected: model.form.sex,
+                    label: { $0.label }, identifier: { "profile.sex.\($0.rawValue)" },
                     onSelect: { model.form.sex = $0 })
                 YouChoiceChips(
-                    title: YouText.units, choices: ["METRIC", "IMPERIAL"], selected: model.form.unitSystem,
-                    label: { $0 == "IMPERIAL" ? YouText.miles : YouText.kilometres },
-                    identifier: { "profile.units.\($0)" }, onSelect: { model.form.unitSystem = $0 })
+                    title: YouText.units, choices: ProfileUnits.allCases, selected: model.form.unitSystem,
+                    label: { $0.label }, identifier: { "profile.units.\($0.rawValue)" },
+                    onSelect: { model.form.unitSystem = $0 })
                 heartRate
                 YouProfileRaceGoal(model: model)
                 if model.saveFailed {
@@ -180,14 +216,14 @@ struct YouProfileForm: View {
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.textMuted.color)
             YouProfileField(
-                label: YouProfileText.maxHr, text: $model.form.maxHr, error: model.error("maxHr"),
-                field: "maxHr", numeric: true)
+                label: YouProfileText.maxHr, text: $model.form.maxHr, error: model.error(.maxHr),
+                field: .maxHr, numeric: true)
             YouProfileField(
-                label: YouProfileText.restingHr, text: $model.form.restingHr, error: model.error("restingHr"),
-                field: "restingHr", numeric: true)
+                label: YouProfileText.restingHr, text: $model.form.restingHr, error: model.error(.restingHr),
+                field: .restingHr, numeric: true)
             YouProfileField(
-                label: YouProfileText.thresholdHr, text: $model.form.thresholdHr, error: model.error("thresholdHr"),
-                field: "thresholdHr", numeric: true)
+                label: YouProfileText.thresholdHr, text: $model.form.thresholdHr,
+                error: model.error(.thresholdHr), field: .thresholdHr, numeric: true)
         }
     }
 }
@@ -201,7 +237,8 @@ struct YouProfileRaceGoal: View {
             YouSectionHeader(title: YouProfileText.raceGoal)
             YouChoiceChips(
                 title: YouProfileText.raceGoal, choices: choices, selected: model.form.raceDistance,
-                label: YouProfileText.raceLabel, identifier: { "profile.race.\($0 ?? "none")" },
+                label: { $0.map(RaceLabel.text(for:)) ?? YouProfileText.raceNone },
+                identifier: { "profile.race.\($0 ?? "none")" },
                 onSelect: { model.selectRace($0) })
             if model.form.raceDistance != nil {
                 datePicker
@@ -209,8 +246,8 @@ struct YouProfileRaceGoal: View {
                     .foregroundStyle(BrandColors.text.color)
                     .frame(minHeight: Spacing.step10)
                     .accessibilityIdentifier(YouProfileID.raceDate)
-                if let error = model.error("raceDate") {
-                    YouProfileError(text: error, field: "raceDate")
+                if let error = model.error(.raceDate) {
+                    YouProfileError(text: error, field: .raceDate)
                 }
             }
         }
@@ -222,7 +259,7 @@ struct YouProfileRaceGoal: View {
 
     /// No goal, then the engine's race distances.
     private var choices: [String?] {
-        let keys: [String?] = model.services.engine.profileRaceDistances
+        let keys: [String] = model.raceDistances.map(\.key)
         return [nil] + keys
     }
 }
@@ -245,8 +282,7 @@ struct YouProfileField: View {
     let label: String
     @Binding var text: String
     let error: String?
-    /// The engine's field name: `name`, `birthYear`, `maxHr`, `restingHr` or `thresholdHr`.
-    let field: String
+    let field: ProfileField
     let numeric: Bool
 
     var body: some View {
@@ -278,7 +314,7 @@ struct YouProfileField: View {
 /// A field's error, in the danger colour.
 struct YouProfileError: View {
     let text: String
-    let field: String
+    let field: ProfileField
 
     var body: some View {
         Text(text)

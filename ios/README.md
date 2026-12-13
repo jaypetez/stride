@@ -167,11 +167,12 @@ load, so nothing needs a relaunch.
 - **Delete all data** cancels background sync, takes the sync lock, deletes
   both database files (`StoreHolder.wipe`), every Keychain item and every
   preference, which puts the app back on onboarding.
-- **Profile** rules are core:shared `ProfileRules` (Android's form rules);
-  Swift only words the error codes.
+- **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
+  `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
+  the error words are onboarding's `ProfileError.message`.
 - **Licences** list what `THIRD_PARTY_NOTICES.md` says the app ships plus the
   linked Swift packages; `scripts/ios-licences.test.ts` keeps them in step.
-- Its strings are in `Stride/Resources/Localizable.xcstrings`.
+- Its strings are in `Stride/Localizable.xcstrings`, with onboarding's.
 
 ## Commands
 

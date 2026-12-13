@@ -195,7 +195,7 @@ struct YouCards: View {
             Text(YouText.privacyNote)
                 .font(StrideFont.body(TypeScale.medium))
                 .foregroundStyle(BrandColors.text.color)
-            Text(StrideEngine.shared.disclaimer)
+            Text(StrideEngine.shared.healthDisclaimer)
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.textMuted.color)
             Text(YouText.garminAttribution)

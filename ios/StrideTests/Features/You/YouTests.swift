@@ -161,7 +161,7 @@ struct YouTests {
 
     // MARK: - Profile
 
-    @Test("The profile form uses the engine's rules and saves the profile and units")
+    @Test("The profile form uses onboarding's engine rules and saves the profile and units")
     func profileEdit() throws {
         let harness = try YouHarness()
         defer { harness.remove() }
@@ -170,18 +170,18 @@ struct YouTests {
         #expect(model.form.name.isEmpty)
 
         #expect(!model.save())
-        #expect(model.error("name") == "Enter your name")
-        #expect(model.error("birthYear") == "Enter your birth year")
+        #expect(model.error(.name) == "Enter your name")
+        #expect(model.error(.birthYear) == "Enter your birth year")
 
         model.form.name = "Ada"
         model.form.birthYear = "1990"
         model.form.maxHr = "300"
         model.changed()
-        #expect(model.error("name") == nil)
-        #expect(model.error("maxHr") == "Enter 120–230 bpm, or leave blank")
+        #expect(model.error(.name) == nil)
+        #expect(model.error(.maxHr) == "Enter 120–230 bpm, or leave blank")
 
         model.form.maxHr = "190"
-        model.form.unitSystem = "IMPERIAL"
+        model.form.unitSystem = .imperial
         model.form.raceDistance = "10k"
         model.form.raceDate = "2027-03-14"
         #expect(model.save())
