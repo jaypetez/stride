@@ -76,16 +76,9 @@ struct OnboardingView: View {
 
     /// Back (after the first step) and Continue; on the finish step only Back.
     private func bar(continues: Bool) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.step4) {
-                backButton
-                Spacer()
-                if continues { nextButton }
-            }
-            VStack(spacing: Spacing.step3) {
-                if continues { nextButton }
-                backButton
-            }
+        OnboardingWrapLayout(spacing: Spacing.step3, spreads: continues) {
+            backButton
+            if continues { nextButton }
         }
         .padding(.top, Spacing.step3)
     }

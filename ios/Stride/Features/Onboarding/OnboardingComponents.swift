@@ -113,10 +113,8 @@ struct ChoiceRow<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.step3) { content() }
-            VStack(alignment: .leading, spacing: Spacing.step3) { content() }
-        }
+        OnboardingWrapLayout(spacing: Spacing.step3) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
