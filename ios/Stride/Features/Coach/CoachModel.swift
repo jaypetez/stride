@@ -1,0 +1,219 @@
+import Foundation
+import Observation
+import StrideEngine
+
+/// A message the coach screen shows (Android's `UiText` errors). The words are in ``CoachText``.
+enum CoachMessage: Equatable, Sendable {
+    case caveatNotAccepted
+    case keyEmpty
+    case keyMissing
+    case keychain
+    case numbersRejected
+    case llm(CoachLLMError)
+}
+
+/// The coach's state and actions (Android `CoachViewModel`), with the consent App Review 5.1.2(i) asks for.
+///
+/// The coach is off by default. Turning it on needs the Garmin-terms note accepted and the user's own Anthropic key,
+/// which goes straight to the Keychain. Before the first request the user is asked, on the consent screen, to allow
+/// sending the listed facts to Anthropic; "Not now" sends nothing. Withdrawing that permission (here or in You)
+/// cancels a request in flight and drops any answer still on its way: no request is ever sent without it, which the
+/// client checks again right before sending.
+///
+/// The FACTS come from the engine; the model only rephrases them, and its reply passes the engine's number check
+/// before it is shown. The properties are set by the model; tests and previews set them directly.
+@MainActor
+@Observable
+final class CoachModel {
+    var loading = true
+    var isEnabled = false
+    var hasConsent = false
+    var caveatAccepted = false
+    var keyInput = ""
+    var keyVisible = false
+    var activityId: Int64?
+    var subject = CoachSubject.trend
+    var facts: CoachFacts?
+    var noData = false
+    var asking = false
+    var answer: CheckedReply?
+    var message: CoachMessage?
+    /// The consent screen is up.
+    var showsConsent = false
+
+    /// The request in flight, if any (tests await it).
+    private(set) var pending: Task<Void, Never>?
+    private var factsGeneration = 0
+
+    private let preferences: CoachPreferences
+    private let secrets: any SecretStore
+    private let source: any CoachFactsSource
+    private let llm: any CoachLLM
+    private let engine: StrideEngine
+
+    init(
+        preferences: CoachPreferences, secrets: any SecretStore, source: any CoachFactsSource, llm: any CoachLLM,
+        engine: StrideEngine = .shared
+    ) {
+        self.preferences = preferences
+        self.secrets = secrets
+        self.source = source
+        self.llm = llm
+        self.engine = engine
+    }
+
+    /// The disclaimer under the screen (core:science, as on Android).
+    var disclaimer: String { engine.coachDisclaimer }
+
+    /// Reads the switches and loads the facts. With an activity the coach explains it by default.
+    func load(activityId: Int64?) async {
+        refreshSettings()
+        self.activityId = activityId
+        subject = activityId == nil ? .trend : .activity
+        loading = false
+        await loadFacts()
+    }
+
+    /// Re-reads the switches (consent may have been withdrawn in You).
+    func refreshSettings() {
+        let hasKey = (try? secrets.secret(for: .anthropicAPIKey)) != nil
+        isEnabled = preferences.isEnabled && hasKey
+        hasConsent = preferences.hasAIConsent
+    }
+
+    func choose(_ subject: CoachSubject) async {
+        guard subject != self.subject else { return }
+        self.subject = subject
+        answer = nil
+        message = nil
+        await loadFacts()
+    }
+
+    /// Turns the coach on with the pasted key (Android `enable()`).
+    func enable() {
+        guard caveatAccepted else {
+            message = .caveatNotAccepted
+            return
+        }
+        guard let key = Secret(keyInput) else {
+            message = .keyEmpty
+            return
+        }
+        do {
+            try secrets.setSecret(key, for: .anthropicAPIKey)
+        } catch {
+            message = .keychain
+            return
+        }
+        preferences.isEnabled = true
+        isEnabled = true
+        keyInput = ""
+        keyVisible = false
+        message = nil
+    }
+
+    /// Turns the coach off, withdraws consent and deletes the key. The coach is off first, so it stays off even if
+    /// deleting the key fails (Android `Disable`).
+    func disable() {
+        preferences.isEnabled = false
+        withdrawConsent()
+        try? secrets.removeSecret(for: .anthropicAPIKey)
+        isEnabled = false
+        caveatAccepted = false
+    }
+
+    /// "Explain…": asks for consent first if it was never given.
+    func ask() {
+        guard isEnabled, facts != nil, !asking else { return }
+        hasConsent = preferences.hasAIConsent
+        guard hasConsent else {
+            showsConsent = true
+            return
+        }
+        send()
+    }
+
+    /// "Allow" on the consent screen: stores the permission and sends the request it was asked for.
+    func allowAI() {
+        preferences.hasAIConsent = true
+        hasConsent = true
+        showsConsent = false
+        send()
+    }
+
+    /// "Not now" on the consent screen: nothing is sent.
+    func declineAI() {
+        showsConsent = false
+    }
+
+    /// Withdraws the permission: stops a request in flight and drops its answer.
+    func withdrawConsent() {
+        preferences.hasAIConsent = false
+        hasConsent = false
+        pending?.cancel()
+        pending = nil
+        asking = false
+        answer = nil
+        showsConsent = false
+    }
+
+    private func send() {
+        guard isEnabled, preferences.hasAIConsent, let facts, !asking else { return }
+        let key: Secret
+        do {
+            guard let stored = try secrets.secret(for: .anthropicAPIKey) else {
+                message = .keyMissing
+                return
+            }
+            key = stored
+        } catch {
+            message = .keychain
+            return
+        }
+        let system = engine.coachSystemPrompt
+        let user: String
+        do {
+            user = try engine.coachUserPrompt(factsJson: facts.json)
+        } catch {
+            message = .llm(.failed("unreadable facts"))
+            return
+        }
+        asking = true
+        message = nil
+        answer = nil
+        let llm = llm
+        pending = Task { [weak self] in
+            let result = await llm.complete(apiKey: key, system: system, user: user)
+            self?.finish(result, facts: facts)
+        }
+    }
+
+    private func finish(_ result: Result<String, CoachLLMError>, facts: CoachFacts) {
+        // A withdrawn consent or a newer subject drops the answer.
+        guard !Task.isCancelled, preferences.hasAIConsent, facts == self.facts else {
+            asking = false
+            return
+        }
+        asking = false
+        switch result {
+        case .success(let text):
+            guard let checked = try? engine.checkReplyNumbers(text, factsJson: facts.json), !checked.rejected else {
+                message = .numbersRejected
+                return
+            }
+            answer = checked
+        case .failure(let error):
+            message = .llm(error)
+        }
+    }
+
+    /// Facts for the latest subject only: an older load that finishes late is dropped.
+    private func loadFacts() async {
+        factsGeneration += 1
+        let generation = factsGeneration
+        let loaded = try? await source.facts(for: subject, activityId: activityId)
+        guard generation == factsGeneration else { return }
+        facts = loaded
+        noData = facts == nil
+    }
+}
