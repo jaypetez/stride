@@ -18,6 +18,8 @@ struct StrideApp: App {
     var body: some Scene {
         WindowGroup {
             AppRoot()
+                // Today's sync status, pull-to-refresh and "Sync now" (IOS-041).
+                .environment(sync)
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.
                 .task { _ = await sync?.syncOnLaunch() }
         }

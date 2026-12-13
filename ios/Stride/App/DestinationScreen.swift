@@ -7,6 +7,13 @@ struct DestinationScreen: View {
 
     var body: some View {
         switch route {
+        case .today:
+            // Until Today is built (IOS-041), the Garmin key-expiry banner (IOS-033) sits above its placeholder.
+            PlaceholderScreen(route: route)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    GarminKeyExpiryCheck()
+                        .padding(.horizontal, Spacing.step5)
+                }
         case .activities:
             RunsScreen()
         case .activityDetail(let activityId):
@@ -22,6 +29,8 @@ struct DestinationScreen: View {
             RacesScreen()
         case .methods(let anchor):
             MethodsScreen(anchor: anchor)
+        case .connectGarmin:
+            GarminConnectRoute()
         default:
             PlaceholderScreen(route: route)
         }

@@ -18,6 +18,7 @@ final class SyncPreferences: @unchecked Sendable {
         static let lastSync = "lastSyncEpochSec"
         static let lastFailure = "lastSyncFailure"
         static let keyRejected = "garminKeyRejected"
+        static let keySaved = "garminKeySaved"
         static let profile = "runnerProfile"
     }
 
@@ -51,6 +52,13 @@ final class SyncPreferences: @unchecked Sendable {
     var garminKeyRejected: Bool {
         get { defaults.bool(forKey: Key.keyRejected) }
         set { defaults.set(newValue, forKey: Key.keyRejected) }
+    }
+
+    /// A Garmin key was saved on this device (IOS-033). With no key in the Keychain, the key was lost (the app's data
+    /// was restored to another device, where `ThisDeviceOnly` Keychain items do not follow) and Connect asks again.
+    var garminKeySaved: Bool {
+        get { defaults.bool(forKey: Key.keySaved) }
+        set { defaults.set(newValue, forKey: Key.keySaved) }
     }
 
     /// The runner's profile; an unreadable one reads as empty.
