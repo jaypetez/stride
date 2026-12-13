@@ -117,6 +117,8 @@ final class MethodsUITests: XCTestCase {
 
     /// Runs each audit type on its own: the page is long text, and every check at once did not finish in time
     /// ("Audit failed to complete in time"). One that still cannot finish is named and the others still run.
+    /// The Dynamic Type and clipped-text checks re-lay out every paragraph of the whole document and never finish
+    /// in time even alone; `MethodsSnapshotTests` covers both at the largest accessibility size on iPhone and iPad.
     @MainActor
     private func auditEachType(_ app: XCUIApplication) {
         let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
@@ -124,8 +126,6 @@ final class MethodsUITests: XCTestCase {
             ("element detection", .elementDetection),
             ("hit region", .hitRegion),
             ("element description", .sufficientElementDescription),
-            ("Dynamic Type", .dynamicType),
-            ("text clipped", .textClipped),
             ("trait", .trait),
         ]
         for check in types {
