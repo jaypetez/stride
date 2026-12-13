@@ -14,6 +14,8 @@ final class RunsUITests: XCTestCase {
             "-navigation", "<data></data>",
             "-StrideDemo",
             "-StrideNow", "2026-12-10T12:00:00Z",
+            // The route card draws offline: no MapKit tile requests from tests (MAP-021).
+            "-StrideNoMapTiles",
         ]
         app.launch()
         return app

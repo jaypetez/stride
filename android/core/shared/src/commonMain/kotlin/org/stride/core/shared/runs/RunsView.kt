@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.model.SportType
 import org.stride.core.science.route.Polyline
 import org.stride.core.science.route.ProjectedRoute
+import org.stride.core.science.route.Route
 
 /*
  * What the Runs screens show besides formatted numbers (IOS-042): the month groups of the list, the race
@@ -179,15 +180,20 @@ object RunsView {
      * finish" trim ([trimMetres], MAP-003) applied, projected into a [width] x [height] box with [padding]. Null
      * when there is no route or the trim leaves nothing to draw.
      */
-    fun routeDrawing(polyline: String?, trimMetres: Int, width: Float, height: Float, padding: Float): ProjectedRoute? {
-        val route = Polyline.route(polyline) ?: return null
-        val trimmed = Polyline.trimmedRoute(route, Polyline.routeTrimSetting(trimMetres).toDouble()) ?: return null
-        return Polyline.project(trimmed, width, height, padding)
-    }
+    fun routeDrawing(polyline: String?, trimMetres: Int, width: Float, height: Float, padding: Float): ProjectedRoute? =
+        routeMap(polyline, trimMetres)?.let { Polyline.project(it, width, height, padding) }
 
     /** Whether a stored route still has something to draw after the trim (the card is hidden otherwise). */
-    fun hasRouteDrawing(polyline: String?, trimMetres: Int): Boolean {
-        val route = Polyline.route(polyline) ?: return false
-        return Polyline.trimmedRoute(route, Polyline.routeTrimSetting(trimMetres).toDouble()) != null
+    fun hasRouteDrawing(polyline: String?, trimMetres: Int): Boolean = routeMap(polyline, trimMetres) != null
+
+    /**
+     * The tiled route map (MAP-021, Android's `RouteTileMap`): the stored line decoded and the "Hide start and
+     * finish" trim ([trimMetres], MAP-003) applied, with the bounds of what is left. The map strokes its points,
+     * marks its start and finish and fits the camera to its bounds. Null when there is no route or the trim
+     * leaves nothing to draw.
+     */
+    fun routeMap(polyline: String?, trimMetres: Int): Route? {
+        val route = Polyline.route(polyline) ?: return null
+        return Polyline.trimmedRoute(route, Polyline.routeTrimSetting(trimMetres).toDouble())
     }
 }

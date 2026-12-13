@@ -6,9 +6,10 @@ import UIKit
 
 @testable import Stride
 
-/// Snapshots of Runs (IOS-042): the month-grouped list, the activity detail and the offline route, on iPhone and
-/// iPad, light and dark, and at the largest accessibility Dynamic Type size. The data is the shared demo season on
-/// a pinned day, with one run's metrics and race verdict stored as the recompute would.
+/// Snapshots of Runs (IOS-042): the month-grouped list, the activity detail and the offline route (the map card's
+/// fallback, MAP-021), on iPhone and iPad, light and dark, and at the largest accessibility Dynamic Type size. The
+/// data is the shared demo season on a pinned day, with one run's metrics and race verdict stored as the recompute
+/// would.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
@@ -101,6 +102,7 @@ struct RunsSnapshotTests {
         let view = RunDetailContent(model: model)
             .frame(width: width)
             .background(BrandColors.background.color)
+            .environment(\.routeMapTiles, false)
             .environment(\.horizontalSizeClass, device.sizeClass)
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
@@ -112,13 +114,15 @@ struct RunsSnapshotTests {
             testName: testName)
     }
 
-    /// The route card on its own.
+    /// The route card on its own, as drawn offline: MapKit tiles never load in tests (MAP-021), so this is the
+    /// fallback the card shows offline, while loading and when the tiles fail.
     private static func assertRoute(
         on device: Device, style: UIUserInterfaceStyle, testName: String = #function
     ) throws {
         guard runsHere(device) else { return }
         let route = try #require(try data().detail.route)
         let view = RouteCard(route: route)
+            .environment(\.routeMapTiles, false)
             .padding(Spacing.step5)
             .frame(width: device.config.size?.width ?? 0)
             .background(BrandColors.background.color)

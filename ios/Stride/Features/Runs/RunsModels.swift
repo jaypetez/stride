@@ -88,10 +88,14 @@ struct RunTile: Sendable, Equatable, Identifiable {
     var id: String { label }
 }
 
-/// The route the card draws offline: the stored line and the trim it is drawn with.
+/// The route card's data: the stored line and the trim it is drawn with offline, the engine's trimmed line and
+/// bounds for the MapKit map (MAP-021), and what VoiceOver reads for the card.
 struct RouteModel: Sendable, Equatable {
     let polyline: String
     let trimMetres: Int
+    let map: RouteMapGeometry
+    /// "Route map of this 10.23 km run, with the start marked in green and the finish in amber".
+    let summary: String
 }
 
 /// The training-load card.
