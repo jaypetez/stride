@@ -1,0 +1,445 @@
+{
+  "meta": {
+    "generator": "android/core/shared ProfileRulesGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The profile form's rules (MVP-013, IOS-040) Android's form and iOS onboarding share: each check's errors in form order and the stored profile JSON (Android's UserPreferences format) when there are none; what number fields keep as they are typed; the race-goal distances."
+  },
+  "cases": [
+    {
+      "name": "a minimal profile",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": ""
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":1990,\"sex\":\"FEMALE\",\"unitSystem\":\"IMPERIAL\"}"
+      }
+    },
+    {
+      "name": "an empty form",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": "",
+          "birthYear": "",
+          "sex": "UNSPECIFIED",
+          "unitSystem": "METRIC",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": ""
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "NAME",
+            "problem": "NAME_EMPTY"
+          },
+          {
+            "field": "BIRTH_YEAR",
+            "problem": "BIRTH_YEAR_EMPTY"
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "a name over 40 characters",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": ""
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "NAME",
+            "problem": "NAME_TOO_LONG",
+            "max": 40
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "too young",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "2014",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": ""
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "BIRTH_YEAR",
+            "problem": "BIRTH_YEAR_RANGE",
+            "min": 1926,
+            "max": 2013
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "the youngest age",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "2013",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": ""
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":2013,\"sex\":\"FEMALE\",\"unitSystem\":\"IMPERIAL\"}"
+      }
+    },
+    {
+      "name": "too old",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1925",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": ""
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "BIRTH_YEAR",
+            "problem": "BIRTH_YEAR_RANGE",
+            "min": 1926,
+            "max": 2013
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "heart rates out of range",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "300",
+          "restingHr": "5",
+          "thresholdHr": "99"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "MAX_HR",
+            "problem": "BPM_RANGE",
+            "min": 120,
+            "max": 230
+          },
+          {
+            "field": "RESTING_HR",
+            "problem": "BPM_RANGE",
+            "min": 30,
+            "max": 110
+          },
+          {
+            "field": "THRESHOLD_HR",
+            "problem": "BPM_RANGE",
+            "min": 100,
+            "max": 220
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "threshold and resting not below max",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "180",
+          "restingHr": "180",
+          "thresholdHr": "185"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "RESTING_HR",
+            "problem": "BPM_RANGE",
+            "min": 30,
+            "max": 110
+          },
+          {
+            "field": "THRESHOLD_HR",
+            "problem": "THRESHOLD_NOT_BELOW_MAX"
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "every heart rate",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "190",
+          "restingHr": "48",
+          "thresholdHr": "172"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":1990,\"sex\":\"FEMALE\",\"unitSystem\":\"IMPERIAL\",\"maxHr\":190,\"restingHr\":48,\"thresholdHr\":172}"
+      }
+    },
+    {
+      "name": "a race goal without a date",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": "",
+          "raceDistance": "10k"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "RACE_DATE",
+            "problem": "RACE_DATE_MISSING"
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "a race goal in the past",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": "",
+          "raceDistance": "10k",
+          "raceDate": "2026-10-31"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [
+          {
+            "field": "RACE_DATE",
+            "problem": "RACE_DATE_PAST"
+          }
+        ],
+        "profile": null
+      }
+    },
+    {
+      "name": "a race goal today",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": "",
+          "raceDistance": "10k",
+          "raceDate": "2026-11-01"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":1990,\"sex\":\"FEMALE\",\"unitSystem\":\"IMPERIAL\",\"raceGoal\":{\"distanceM\":10000.0,\"date\":\"2026-11-01\"}}"
+      }
+    },
+    {
+      "name": "a half marathon goal",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": " Ada ",
+          "birthYear": "1990",
+          "sex": "FEMALE",
+          "unitSystem": "IMPERIAL",
+          "maxHr": "",
+          "restingHr": "",
+          "thresholdHr": "",
+          "raceDistance": "half",
+          "raceDate": "2027-01-10"
+        },
+        "today": "2026-11-01",
+        "base": null
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":1990,\"sex\":\"FEMALE\",\"unitSystem\":\"IMPERIAL\",\"raceGoal\":{\"distanceM\":21097.5,\"date\":\"2027-01-10\"}}"
+      }
+    },
+    {
+      "name": "editing keeps what the form does not show",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": "Ada",
+          "birthYear": "1990",
+          "sex": "UNSPECIFIED",
+          "unitSystem": "METRIC",
+          "maxHr": "190",
+          "restingHr": "",
+          "thresholdHr": "",
+          "raceDistance": "10k",
+          "raceDate": "2026-12-01"
+        },
+        "today": "2026-11-01",
+        "base": "{\"name\":\"Ada\",\"birthYear\":1990,\"maxHr\":190,\"thresholdPaceSecPerKm\":255.0,\"raceGoal\":{\"distanceM\":10000.0,\"date\":\"2026-12-01\",\"targetTimeSec\":2700.0}}"
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":1990,\"maxHr\":190,\"thresholdPaceSecPerKm\":255.0,\"raceGoal\":{\"distanceM\":10000.0,\"date\":\"2026-12-01\",\"targetTimeSec\":2700.0}}"
+      }
+    },
+    {
+      "name": "a new distance drops the old target time",
+      "fn": "ProfileRules.check",
+      "input": {
+        "entry": {
+          "name": "Ada",
+          "birthYear": "1990",
+          "sex": "UNSPECIFIED",
+          "unitSystem": "METRIC",
+          "maxHr": "190",
+          "restingHr": "",
+          "thresholdHr": "",
+          "raceDistance": "marathon",
+          "raceDate": "2026-12-01"
+        },
+        "today": "2026-11-01",
+        "base": "{\"name\":\"Ada\",\"birthYear\":1990,\"maxHr\":190,\"thresholdPaceSecPerKm\":255.0,\"raceGoal\":{\"distanceM\":10000.0,\"date\":\"2026-12-01\",\"targetTimeSec\":2700.0}}"
+      },
+      "output": {
+        "errors": [],
+        "profile": "{\"name\":\"Ada\",\"birthYear\":1990,\"maxHr\":190,\"thresholdPaceSecPerKm\":255.0,\"raceGoal\":{\"distanceM\":42195.0,\"date\":\"2026-12-01\"}}"
+      }
+    },
+    {
+      "name": "BIRTH_YEAR keeps the digits of \" 19a90 7\"",
+      "fn": "ProfileRules.digits",
+      "input": {
+        "text": " 19a90 7",
+        "field": "BIRTH_YEAR"
+      },
+      "output": "1990"
+    },
+    {
+      "name": "MAX_HR keeps the digits of \"1857\"",
+      "fn": "ProfileRules.digits",
+      "input": {
+        "text": "1857",
+        "field": "MAX_HR"
+      },
+      "output": "185"
+    },
+    {
+      "name": "the offered race distances",
+      "fn": "ProfileRaceDistance",
+      "input": {},
+      "output": [
+        {
+          "key": "5k",
+          "metres": 5000.0
+        },
+        {
+          "key": "10k",
+          "metres": 10000.0
+        },
+        {
+          "key": "half",
+          "metres": 21097.5
+        },
+        {
+          "key": "marathon",
+          "metres": 42195.0
+        }
+      ]
+    }
+  ]
+}

@@ -83,6 +83,8 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `buildFormPlan(_: PlanFormRequest, context: PlanBuildContext)` → `FormPlanBuild` | `PlanBuilder.build`: stored rows to the fitness seed and history runs, then `danielsPlanInputs` + `buildAthletePlan` | every `buildFormPlan` case of `plan-builder.json` (Kotlin-generated; Android's `PlanBuilderParityTest` builds the same plans) |
 | `planView(_:today:units:progress:)` → `PlanView` | core:shared `PlanViews.build` (Android's `planVisuals` plus every number as core:ui `Format` prints it; `PlanViewParityTest` in feature:plan) | every `planView` case of `plan-builder.json` |
 | `workoutGlyph(stepsJSON:optionsJSON:)`, `seasonStrip(_:progress:asOf:)`, `weekIntensityVsCaps(_:)`, `paceLadder(vdot:units:)`, `planA11ySummary(_:progress:asOf:units:)` | core:science `PlanVisuals.kt` | every case of `plan-visuals.json` |
+| `checkProfile(_: ProfileEntry, today:base:)` → `ProfileCheck`, `profileEntry(stored:)` → `ProfileEntry`, `profileDigits(_:field:)`, `profileRaceDistances` | `ProfileRules.check` / `entry` / `digits`, `ProfileRaceDistance` (core:shared, also behind Android's `ProfileFormState.validate`) | every case of `profile-rules.json`; a stored profile reads back into the form; errors carry their bounds; a broken profile throws (IOS-040) |
+| `parqQuestions`, `healthDisclaimer`, `screenReadiness(_:)` → `ReadinessScreening` | `PARQ_QUESTIONS`, `DISCLAIMER`, `screenReadiness` | the `PARQ_QUESTIONS`, `DISCLAIMER` and `screenReadiness` cases of `safety.json` (IOS-040) |
 
 Not in the facade yet (add them with the screens that need them, as above): the coach's
 activity facts (`buildActivityFacts`), zones, the VDOT resolver and history, readiness,
