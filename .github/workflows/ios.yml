@@ -87,9 +87,10 @@ jobs:
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    # One macOS job (runners can queue). Budget: under 25 minutes with warm caches.
+    # One macOS job (runners can queue). With every feature screen's UI tests on iPhone and iPad it takes 45 to
+    # 55 minutes; the limit leaves room for the screens still to come.
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 90
     outputs:
       recorded: ${{ steps.collect.outputs.recorded }}
     env:
