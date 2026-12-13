@@ -72,12 +72,31 @@ final class TodayUITests: XCTestCase {
         let app = launchToday()
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         for _ in 0..<6 {
-            // Dynamic Type on its own: Today's cards re-lay out at every size it tries, and in one audit with the
-            // other checks that runs past the audit's time limit ("Audit failed to complete in time").
-            try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.dynamicType))
-            try AuditRules.audit(app, for: .dynamicType)
+            auditEachType(app)
             app.swipeUp()
             settle()
+        }
+    }
+
+    /// Runs each audit type on its own, so one that cannot finish in time ("Audit failed to complete in time", as
+    /// the screenful below Today's first did with every check at once) is named and the others still run.
+    @MainActor
+    private func auditEachType(_ app: XCUIApplication) {
+        let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
+            ("contrast", .contrast),
+            ("element detection", .elementDetection),
+            ("hit region", .hitRegion),
+            ("element description", .sufficientElementDescription),
+            ("Dynamic Type", .dynamicType),
+            ("text clipped", .textClipped),
+            ("trait", .trait),
+        ]
+        for check in types {
+            do {
+                try AuditRules.audit(app, for: check.type)
+            } catch {
+                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            }
         }
     }
 
