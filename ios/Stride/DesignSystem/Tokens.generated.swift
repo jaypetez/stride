@@ -216,3 +216,12 @@ enum StrideIcon: String, CaseIterable, Sendable {
     case watch = "ph-watch"
     case waveSine = "ph-wave-sine"
 }
+
+/// Full-colour Fluent Emoji art in the asset catalog (decorative; drawn in its own colours).
+enum StrideArt: String, CaseIterable, Sendable {
+    case personRunning = "art-person-running"
+    case runningShoe = "art-running-shoe"
+    case trophy = "art-trophy"
+    case fire = "art-fire"
+    case sportsMedal = "art-sports-medal"
+}

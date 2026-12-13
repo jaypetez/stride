@@ -42,22 +42,28 @@ final class DemoPreferences: @unchecked Sendable {
 /// ``StrideEngine/demoSeason(today:seed:)``, so iOS stores exactly the rows
 /// Android stores for the same day. Swift only copies them into the database.
 /// The derived tables (metrics, daily load, best efforts, races) are filled by
-/// the recompute pipeline over these rows, as for real data (IOS-032).
+/// the recompute pipeline over these rows, as for real data (IOS-032) and as
+/// Android's `DemoMode.load` does, so Races & records (IOS-043) has the
+/// season's races and personal records.
 final class DemoMode: Sendable {
     private let holder: StoreHolder
     private let preferences: DemoPreferences
     private let clock: StrideClock
     private let engine: StrideEngine
+    /// The runner's profile the recompute reads; demo data never rewrites it.
+    private let syncPreferences: SyncPreferences
     /// Enter, exit and restore run one at a time.
     private let busy = Mutex(())
 
     init(
-        holder: StoreHolder, preferences: DemoPreferences, clock: StrideClock, engine: StrideEngine = .shared
+        holder: StoreHolder, preferences: DemoPreferences, clock: StrideClock, engine: StrideEngine = .shared,
+        syncPreferences: SyncPreferences = SyncPreferences()
     ) {
         self.holder = holder
         self.preferences = preferences
         self.clock = clock
         self.engine = engine
+        self.syncPreferences = syncPreferences
     }
 
     /// Whether the app is in demo mode.
@@ -109,7 +115,11 @@ final class DemoMode: Sendable {
         let today = clock.today
         try holder.discardDemo()
         try holder.switchTo(.demo)
-        try Self.load(into: holder.current, today: today, fallbackZone: clock.zone, engine: engine)
+        let store = holder.current
+        try Self.load(into: store, today: today, fallbackZone: clock.zone, engine: engine)
+        // Best effort, as after a sync: without the derived rows the screens still show the season's runs.
+        try? MetricsRecomputer(store: store, preferences: syncPreferences, clock: clock, engine: engine)
+            .recompute(changed: nil, from: nil)
         preferences.seasonDay = today
     }
 

@@ -25,6 +25,17 @@ extension StrideIcon {
     }
 }
 
+extension StrideArt {
+    /// The art in its own colours, hidden from VoiceOver: the text beside it says the same (Android `StrideArtImage`).
+    var image: some View {
+        Image(rawValue)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
+    }
+}
+
 /// Weights of Inter, the body face.
 enum BodyWeight: Sendable {
     case regular
