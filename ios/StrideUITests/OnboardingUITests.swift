@@ -60,7 +60,9 @@ final class OnboardingUITests: XCTestCase {
         // The iPhone keyboard has no such key: there the step scrolls Continue above it, so the keyboard can stay.
         guard hide.exists else { return }
         hide.tap()
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Self.timeout), "the keyboard stayed up")
+        // iPadOS can leave its shortcuts bar up after hiding, which still counts as a keyboard: give the keyboard a
+        // moment to go, and let the next step's own check fail if Continue really stays covered.
+        _ = keyboard.waitForNonExistence(timeout: 5)
     }
 
     @MainActor
