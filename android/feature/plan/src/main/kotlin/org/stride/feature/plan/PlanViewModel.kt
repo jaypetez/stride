@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlin.math.abs
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,12 +50,13 @@ import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanToIcsOptions
 import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.planToIcs
+import org.stride.core.shared.plan.PlanBuilder
 import org.stride.core.ui.UiText
 import org.stride.core.ui.checkin.CheckInState
 
 /** Run days per week the form offers (the Daniels week template keeps at least one rest day). */
-internal const val MIN_RUN_DAYS = 3
-internal const val MAX_RUN_DAYS = 7
+internal const val MIN_RUN_DAYS = PlanBuilder.MIN_RUN_DAYS
+internal const val MAX_RUN_DAYS = PlanBuilder.MAX_RUN_DAYS
 
 /**
  * The "create a plan" form. [kind] picks a race plan (distance, date, goal time) or a no-race fitness build
@@ -357,29 +357,10 @@ internal fun ReplanErrorCode?.messageRes(): Int = when (this) {
     ReplanErrorCode.GUARDRAIL_FAILED, null -> R.string.plan_replan_guardrails
 }
 
-/** "1:45:00" / "45:30" / "45" (minutes) → seconds; null when unparseable or not positive. */
-internal fun parseGoalTime(text: String): Double? {
-    val parts = text.trim().split(':')
-    if (parts.isEmpty() || parts.size > 3) return null
-    val numbers = parts.map { it.trim().toIntOrNull() ?: return null }
-    if (numbers.any { it < 0 } || numbers.drop(1).any { it >= 60 }) return null
-    val seconds = when (numbers.size) {
-        1 -> numbers[0] * 60
-        2 -> numbers[0] * 60 + numbers[1]
-        else -> numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
-    }
-    return seconds.toDouble().takeIf { it > 0 }
-}
+/** "1:45:00" / "45:30" / "45" (minutes) → seconds; null when unparseable or not positive (shared with iOS). */
+internal fun parseGoalTime(text: String): Double? = PlanBuilder.parseGoalTime(text)
 
-internal fun formatGoalTime(seconds: Double): String {
-    val total = seconds.toLong()
-    return "%d:%02d:%02d".format(java.util.Locale.ROOT, total / 3600, (total % 3600) / 60, total % 60)
-}
+internal fun formatGoalTime(seconds: Double): String = PlanBuilder.formatGoalTime(seconds)
 
 /** The standard race closest to [metres] (within 2 %), if any. */
-internal fun raceDistanceFor(metres: Double): RaceDistance? = listOf(
-    RaceDistance.FIVE_K to 5_000.0,
-    RaceDistance.TEN_K to 10_000.0,
-    RaceDistance.HALF to 21_097.5,
-    RaceDistance.MARATHON to 42_195.0
-).firstOrNull { (_, m) -> abs(m - metres) / m < 0.02 }?.first
+internal fun raceDistanceFor(metres: Double): RaceDistance? = PlanBuilder.raceDistanceFor(metres)

@@ -238,6 +238,8 @@ Stride/                the app target
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
   Features/Runs/       Runs (IOS-042): the month-grouped list, activity detail, charts, offline route
+  Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
+                       engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
@@ -259,6 +261,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
   Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
+  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, Plan snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, accessibility audits
 .swiftlint.yml         SwiftLint rules

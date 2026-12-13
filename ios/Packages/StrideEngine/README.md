@@ -79,10 +79,14 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `isRun(sport:)`, `sportLabel(_:)`, `runMonths(_:fallbackZone:)` → `[RunsMonth]`, `raceActivityIds(results:overrides:)` → `Set<Int64>` | `RunsView.isRun` / `sportLabel` / `months` / `raceActivityIds` | month groups in the activity's zone, an override always wins (IOS-042) |
 | `runCharts(timeSec:heartRate:speedMps:)` → `RunCharts?`, `zoneBars(storedZoneSeconds:)` → `[ZoneBar]` | `RunsView.charts` / `zoneBars` (Android's `streamCharts`, `ChartMath.downsample`, `zoneShares`) | the demo season's streams; stored zone seconds (IOS-042) |
 | `routeDrawing(polyline:trimMetres:width:height:padding:)` → `RouteDrawing?`, `hasRouteDrawing(polyline:trimMetres:)` | `RunsView.routeDrawing` (`Polyline.route` + `trimmedRoute` + `project`, Android's `RouteCard`) | a demo route inside its box, trimmed away, no line (IOS-042) |
+| `planFormDefaults(today:)` → `PlanFormDefaults`, `parseGoalTime(_:)`, `formatGoalTime(_:)`, `parseCustomDistance(_:units:)`, `formatCustomDistance(_:units:)`, `raceDistance(forMetres:)`, `newPlanIdentity(epochSec:)`, `fitnessSeed(_:today:)` → `PlanSeed?` | core:shared `PlanBuilder` (Android's `PlanGeneration` and `PlanViewModel` delegate to it), through `PlanBridge` | form dates and limits, goal-time and custom-distance text, the demo season's seed (IOS-046) |
+| `buildFormPlan(_: PlanFormRequest, context: PlanBuildContext)` → `FormPlanBuild` | `PlanBuilder.build`: stored rows to the fitness seed and history runs, then `danielsPlanInputs` + `buildAthletePlan` | every `buildFormPlan` case of `plan-builder.json` (Kotlin-generated; Android's `PlanBuilderParityTest` builds the same plans) |
+| `planView(_:today:units:progress:)` → `PlanView` | core:shared `PlanViews.build` (Android's `planVisuals` plus every number as core:ui `Format` prints it; `PlanViewParityTest` in feature:plan) | every `planView` case of `plan-builder.json` |
+| `workoutGlyph(stepsJSON:optionsJSON:)`, `seasonStrip(_:progress:asOf:)`, `weekIntensityVsCaps(_:)`, `paceLadder(vdot:units:)`, `planA11ySummary(_:progress:asOf:units:)` | core:science `PlanVisuals.kt` | every case of `plan-visuals.json` |
 
 Not in the facade yet (add them with the screens that need them, as above): the coach's
 activity facts (`buildActivityFacts`), zones, the VDOT resolver and history, readiness,
-the PR table (`buildPersonalRecords`), heat adjustment, step text, ICS export. (Loads, ACWR,
+the PR table (`buildPersonalRecords`), heat adjustment, ICS export. (Loads, ACWR,
 best efforts and race detection run inside `metricsSession`, IOS-032.)
 
 The bridge tests read the goldens straight from `contracts/science-golden/` (the
