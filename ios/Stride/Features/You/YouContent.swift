@@ -159,6 +159,7 @@ struct YouCards: View {
             }
             .buttonStyle(.stridePrimary)
             .accessibilityIdentifier(YouID.askCoach)
+            CoachConsentStatus()
             if state.coachOn {
                 Button(YouText.turnOffCoach, action: actions.turnOffCoach)
                     .buttonStyle(.strideOutlined)
