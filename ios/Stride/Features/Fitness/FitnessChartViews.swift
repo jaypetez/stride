@@ -39,6 +39,16 @@ struct ChartThreshold: Sendable {
     let color: ColorToken
 }
 
+/// The words a chart's axes show (its date labels and tick labels), for its accessibility label: VoiceOver reads
+/// the chart as one element, so the visible axis text is folded into it.
+enum ChartAxisWords {
+    static func describe(dates: [String], ticks: [ChartTick]) -> String {
+        let shown = dates.map(FitnessDates.shortDate).joined(separator: ", ")
+        let values = ticks.map(\.label).joined(separator: ", ")
+        return "Axis dates: \(shown). Axis values: \(values)."
+    }
+}
+
 /// Chart styling tokens (opacity and stroke, not training numbers).
 enum FitnessChartStyle {
     static let bandOpacity = 0.18

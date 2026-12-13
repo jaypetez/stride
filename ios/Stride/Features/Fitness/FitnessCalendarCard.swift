@@ -38,18 +38,21 @@ struct TrainingCalendarCard: View {
     var body: some View {
         StrideCard(title: "Training calendar", subtitle: subtitle) {
             tileLayout { tiles }
-            HeatmapGrid(card: card)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(description) \(gridLabels)")
-            HeatmapLegend()
+            // The grid and its colour key are one element: VoiceOver reads its description, months and key.
+            VStack(alignment: .leading, spacing: Spacing.step3) {
+                HeatmapGrid(card: card)
+                HeatmapLegend()
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(description) \(gridLabels) \(HeatmapLegend.key)")
         }
         .accessibilityIdentifier(FitnessID.calendar)
     }
 
     @ViewBuilder private var tiles: some View {
-        StatTile(
+        StreakTile(
             label: "Day streak", value: "\(card.currentDays)", caption: "Longest \(card.longestDays)", icon: .fire)
-        StatTile(
+        StreakTile(
             label: "Week streak", value: "\(card.currentWeeks)", caption: "Longest \(card.longestWeeks)",
             icon: .calendar)
     }
@@ -166,7 +169,7 @@ struct HeatmapLayout: Layout {
     }
 }
 
-/// "Less ▢▢▢▢▢ More", read as one sentence by VoiceOver.
+/// "Less ▢▢▢▢▢ More": part of the heatmap's accessibility element, which reads ``key``.
 struct HeatmapLegend: View {
     var body: some View {
         HStack(spacing: Spacing.step2) {
@@ -180,9 +183,47 @@ struct HeatmapLegend: View {
         }
         .font(StrideFont.body(TypeScale.xSmall))
         .foregroundStyle(BrandColors.textMuted.color)
-        // One element, so its words are not left outside the accessibility tree.
-        .frame(minHeight: FitnessLayout.minimumHitTarget, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Colour key: lighter cells are less load, darker cells more")
+    }
+
+    /// What the key says, for the heatmap's accessibility label.
+    static let key = "Colour key: from less load (lighter cells) to more load (darker cells)."
+}
+
+/// A streak count with its label and longest run (Android's `StatTile` in `CalendarCard`). The label is in the body
+/// text colour: the shared `StatTile`'s muted small caps fall under 4.5:1 in the audit on this card.
+struct StreakTile: View {
+    let label: String
+    let value: String
+    let caption: String
+    let icon: StrideIcon
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.step1) {
+            HStack(spacing: Spacing.step2) {
+                icon.image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Spacing.step5, height: Spacing.step5)
+                    .foregroundStyle(BrandColors.accentText.color)
+                    .accessibilityHidden(true)
+                Text(label)
+                    .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                    .foregroundStyle(BrandColors.text.color)
+            }
+            Text(value)
+                .font(StrideFont.display(TypeScale.xxxLarge))
+                .foregroundStyle(BrandColors.text.color)
+            Text(caption)
+                .font(StrideFont.body(TypeScale.small))
+                .foregroundStyle(BrandColors.text.color)
+        }
+        .padding(Spacing.step4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BrandColors.surface.color, in: RoundedRectangle(cornerRadius: Radius.medium))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.medium)
+                .strokeBorder(BrandColors.border.color, lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

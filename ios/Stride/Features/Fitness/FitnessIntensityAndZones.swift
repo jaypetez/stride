@@ -14,6 +14,12 @@ enum IntensitySegments {
 struct IntensityCard: View {
     let card: IntensityCardModel
 
+    /// The week and share labels the chart's axes show.
+    private var axisWords: String {
+        let weeks = stride(from: 0, to: card.weeks.count, by: max(card.labelEvery, 1)).map { card.weeks[$0].weekStart }
+        return ChartAxisWords.describe(dates: weeks, ticks: card.yTicks)
+    }
+
     private var summary: String {
         let weeks = card.weeks.count == 1 ? "1 week" : "\(card.weeks.count) weeks"
         return "Weekly easy, moderate and hard running time over \(weeks). This week \(card.latestEasy) percent "
@@ -27,7 +33,7 @@ struct IntensityCard: View {
         ) {
             IntensityLegend(card: card)
             IntensityChart(card: card)
-                .accessibilityLabel(summary)
+                .accessibilityLabel("\(summary) \(axisWords)")
                 .accessibilityChartDescriptor(IntensityAudioGraph(card: card, summary: summary))
         }
         .accessibilityIdentifier(FitnessID.intensity)
