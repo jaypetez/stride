@@ -1,0 +1,119 @@
+import Foundation
+import Observation
+import SwiftUI
+
+/// One window's FIT import (IOS-034): the file picker, the import running off the main thread, and what is shown
+/// after it. Runs asks for the picker; a file shared to Stride or opened in it arrives through `onOpenURL`.
+@MainActor
+@Observable
+final class ImportCenter {
+    /// The file picker is up.
+    var isPicking = false
+    /// An import is running.
+    private(set) var isImporting = false
+    /// The alert after an import, if it has one.
+    var alert: ImportAlert?
+
+    private let importer: FitImporter?
+
+    /// `importer` is nil when the database could not be opened (and in the unit-test host): an import then fails
+    /// with ``ImportFailure/storage``.
+    init(importer: FitImporter? = AppServices.fitImporter()) {
+        self.importer = importer
+    }
+
+    /// Imports the picked or opened files, then shows the result: the new run, Runs, or an alert.
+    func importFiles(_ urls: [URL], into navigation: AppNavigation) async {
+        guard !urls.isEmpty, !isImporting else { return }
+        isImporting = true
+        defer { isImporting = false }
+        let importer = importer
+        let result = await Task.detached { () -> Result<ImportReport, ImportFailure> in
+            guard let importer else { return .failure(.storage) }
+            let results = urls.map { url in
+                defer { ImportInbox.discard(url) }
+                return importer.importFile(at: url)
+            }
+            return ImportReport.merged(results)
+        }.value
+        let presentation = ImportText.presentation(result)
+        if let target = presentation.open {
+            navigation.open(target)
+        }
+        alert = presentation.alert
+    }
+}
+
+extension ImportReport {
+    /// Several files' results as one: the first failure when every file failed, else the reports added together
+    /// with each failed file counted as skipped.
+    static func merged(_ results: [Result<ImportReport, ImportFailure>]) -> Result<ImportReport, ImportFailure> {
+        var merged = ImportReport()
+        var firstFailure: ImportFailure?
+        var succeeded = false
+        for result in results {
+            switch result {
+            case .success(let report):
+                succeeded = true
+                merged.added += report.added
+                merged.duplicates += report.duplicates
+                merged.unreadable += report.unreadable
+            case .failure(let failure):
+                firstFailure = firstFailure ?? failure
+                merged.unreadable += 1
+            }
+        }
+        if !succeeded, let firstFailure { return .failure(firstFailure) }
+        return .success(merged)
+    }
+}
+
+/// Files shared to Stride or opened in it are copied into the app's `Documents/Inbox`
+/// (`LSSupportsOpeningDocumentsInPlace` is off); once imported, the copy is deleted. Picked files are never touched.
+enum ImportInbox {
+    static func discard(_ url: URL) {
+        guard
+            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+            url.standardizedFileURL.path.hasPrefix(documents.appending(component: "Inbox").standardizedFileURL.path)
+        else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
+/// Hosts a window's import: the file picker, a progress overlay and the alert. Applied once, at the window's root.
+struct ImportHost: ViewModifier {
+    @Bindable var center: ImportCenter
+    let navigation: AppNavigation
+
+    func body(content: Content) -> some View {
+        content
+            .environment(center)
+            .fileImporter(
+                isPresented: $center.isPicking, allowedContentTypes: ImportTypes.picker, allowsMultipleSelection: true
+            ) { result in
+                // A cancelled or failed picker imports nothing.
+                guard case .success(let urls) = result else { return }
+                Task { await center.importFiles(urls, into: navigation) }
+            }
+            .overlay {
+                if center.isImporting {
+                    ProgressView(ImportText.importing)
+                        .padding(Spacing.step6)
+                        .background(BrandColors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Radius.large))
+                        .foregroundStyle(BrandColors.text.color)
+                }
+            }
+            .alert(
+                center.alert?.title ?? "", isPresented: alertShown, presenting: center.alert,
+                actions: { _ in Button("OK", role: .cancel) {} },
+                message: { alert in Text(alert.message) })
+    }
+
+    private var alertShown: Binding<Bool> {
+        Binding(
+            get: { center.alert != nil },
+            set: { shown in
+                if !shown { center.alert = nil }
+            })
+    }
+}

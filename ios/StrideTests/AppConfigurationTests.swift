@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Stride
 
@@ -85,5 +86,22 @@ struct AppConfigurationTests {
         let types = try #require(info["CFBundleURLTypes"] as? [[String: Any]])
         let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
         #expect(schemes == [DeepLink.scheme])
+    }
+
+    @Test("Stride opens .fit files, so it is in the share sheet and \"Open in\" for them (IOS-034)")
+    func fitDocumentType() throws {
+        let info = try Self.loadInfo()
+        let documents = try #require(info["CFBundleDocumentTypes"] as? [[String: Any]])
+        let fit = try #require(
+            documents.first { ($0["LSItemContentTypes"] as? [String])?.contains("com.garmin.fit") == true })
+        #expect(fit["CFBundleTypeRole"] as? String == "Viewer")
+        // Shared files are copied into the app's Inbox, imported and deleted.
+        #expect(info["LSSupportsOpeningDocumentsInPlace"] as? Bool == false)
+        let declared = try #require(info["UTImportedTypeDeclarations"] as? [[String: Any]])
+        let declaration = try #require(declared.first { $0["UTTypeIdentifier"] as? String == "com.garmin.fit" })
+        let tags = try #require(declaration["UTTypeTagSpecification"] as? [String: Any])
+        #expect(tags["public.filename-extension"] as? [String] == ["fit"])
+        #expect(ImportTypes.fit.identifier == "com.garmin.fit")
+        #expect(ImportTypes.fit.preferredFilenameExtension == "fit")
     }
 }

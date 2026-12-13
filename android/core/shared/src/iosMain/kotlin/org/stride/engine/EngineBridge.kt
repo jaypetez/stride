@@ -66,6 +66,7 @@ import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.demo.DemoDataset
 import org.stride.core.shared.fit.FitActivity
 import org.stride.core.shared.fit.FitActivityMapper
+import org.stride.core.shared.fit.FitImport
 import org.stride.core.shared.fit.FitMessages
 import org.stride.core.shared.fit.FitRoutes
 import org.stride.core.shared.garmin.GarminActivityPage
@@ -338,6 +339,29 @@ object EngineBridge {
      */
     @Throws(Throwable::class)
     fun fitRoute(activity: FitActivity): ActivityRoute? = FitRoutes.from(activity)
+
+    // ---- FIT import (IOS-034) ----------------------------------------------------------------------------------
+
+    /**
+     * The activity an imported FIT file is stored as ([FitImport.read]): its id, start, sport and summary, source
+     * FIT_IMPORT. Its laps and streams are [fitActivity] with that id and [FitImport.FALLBACK_IS_RUN]. Null when no
+     * record has a usable timestamp.
+     */
+    @Throws(Throwable::class)
+    fun fitImportSummary(messagesJson: String): Activity? = FitImport.read(decode(FitMessages.serializer(), messagesJson))?.activity
+
+    /** The id of the stored activity an import of [candidateJson] would duplicate ([FitImport.duplicateOf]), or null. */
+    @Throws(Throwable::class)
+    fun fitImportDuplicate(candidateJson: String, storedJson: String): Long? =
+        FitImport.duplicateOf(decode(Activity.serializer(), candidateJson), decode(ListSerializer(Activity.serializer()), storedJson))?.id
+
+    /** Ids of stored imports that synced activities replace ([FitImport.importsReplacedBy]). */
+    @Throws(Throwable::class)
+    fun fitImportsReplaced(incomingJson: String, storedJson: String): List<Long> =
+        FitImport.importsReplacedBy(
+            decode(ListSerializer(Activity.serializer()), incomingJson),
+            decode(ListSerializer(Activity.serializer()), storedJson)
+        )
 
     // ---- Sync recompute (IOS-032) ---------------------------------------------------------------------------------
 

@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class DataSource {
     GARMIN,
-    DEMO
+    DEMO,
+
+    /** A FIT file the runner imported by hand (IOS-034). */
+    FIT_IMPORT
 }
 
 /** Activity types Stride distinguishes. Only runs feed run-specific metrics (VDOT, pace zones). */

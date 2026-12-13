@@ -89,6 +89,7 @@ struct RunsLoaderTests {
         #expect(detail.zones == nil)
         #expect(RunsText.attribution(source: detail.source) == "Synthetic demo data — not from Garmin")
         #expect(RunsText.attribution(source: "GARMIN") == "Data from Garmin Connect")
+        #expect(RunsText.attribution(source: "FIT_IMPORT") == "Imported from a FIT file")
     }
 
     @Test("Stored metrics fill the load, zones and efficiency cards")

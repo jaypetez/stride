@@ -148,3 +148,54 @@ extension StrideEngine {
         }
     }
 }
+
+/// A FIT file imported by hand (IOS-034): the activity summary to store, and the file's laps, streams and route.
+public struct FitImportedRun: Sendable, Equatable {
+    /// Source "FIT_IMPORT", with a negative id from the start time, the same for every import of one file.
+    public let activity: RecordedActivity
+    public let fit: FitActivity
+}
+
+extension StrideEngine {
+    /// What a FIT file the runner imports is stored as (`FitImport.read`): the summary from its laps and streams, and
+    /// its laps, streams and route under the import's id. Nil when no record has a usable timestamp.
+    public func fitImport(_ file: FitDecodedFile) throws -> FitImportedRun? {
+        let json = try Bridge.json(file)
+        let imported = try Bridge.call { try Bridge.kotlin.fitImportSummary(messagesJson: json) }
+        guard let summary = imported else { return nil }
+        let activity = RecordedActivity(
+            id: summary.id, name: summary.name, sport: summary.sport.name, startEpochSec: summary.startEpochSec,
+            timeZone: summary.timeZone, durationSec: summary.durationSec, movingTimeSec: summary.movingTimeSec.double,
+            distanceM: summary.distanceM, elevationGainM: summary.elevationGainM.double, avgHr: summary.avgHr.double,
+            maxHr: summary.maxHr.double, avgSpeedMps: summary.avgSpeedMps.double,
+            maxSpeedMps: summary.maxSpeedMps.double, avgCadenceSpm: summary.avgCadenceSpm.double,
+            calories: summary.calories.double, source: summary.source.name, hasStreams: summary.hasStreams,
+            isRaceFlagged: summary.isRaceFlagged)
+        // The same mapping, under the import's id (`FitImport.FALLBACK_IS_RUN`: a file without a session is a run).
+        guard let fit = try fitActivity(file, activityId: activity.id, fallbackIsRun: true) else { return nil }
+        return FitImportedRun(activity: activity, fit: fit)
+    }
+
+    /// The id of the stored activity an import of `candidate` would duplicate (`FitImport.duplicateOf`): the same file
+    /// imported before, or the same run from Garmin (start within two minutes, distance within 5 % or 100 m). Nil when
+    /// the run is new.
+    public func fitImportDuplicate(of candidate: RecordedActivity, among stored: [RecordedActivity]) throws -> Int64? {
+        let candidateJson = try Bridge.json(candidate)
+        let storedJson = try Bridge.json(stored)
+        let id = try Bridge.call {
+            try Bridge.kotlin.fitImportDuplicate(candidateJson: candidateJson, storedJson: storedJson)
+        }
+        return id?.int64Value
+    }
+
+    /// Ids of `stored` imports that the synced `incoming` activities replace (`FitImport.importsReplacedBy`): the
+    /// Garmin copy of a run wins over its imported file.
+    public func fitImportsReplaced(by incoming: [RecordedActivity], stored: [RecordedActivity]) throws -> [Int64] {
+        let incomingJson = try Bridge.json(incoming)
+        let storedJson = try Bridge.json(stored)
+        let ids = try Bridge.call {
+            try Bridge.kotlin.fitImportsReplaced(incomingJson: incomingJson, storedJson: storedJson)
+        }
+        return ids.map(\.int64Value)
+    }
+}

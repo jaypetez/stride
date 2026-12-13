@@ -25,6 +25,11 @@ enum AppServices {
         return holder
     }
 
+    /// The FIT file importer (IOS-034) on the app's database; nil when it cannot be opened.
+    nonisolated static func fitImporter() -> FitImporter? {
+        holder.map { FitImporter(holder: $0, preferences: SyncPreferences(), clock: clock) }
+    }
+
     static func liveSync() -> SyncController? {
         guard let holder else { return nil }
         let status = SyncStatus()

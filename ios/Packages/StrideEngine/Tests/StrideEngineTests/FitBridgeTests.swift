@@ -101,4 +101,49 @@ import Testing
         #expect(
             try engine.fitActivity(FitDecodedFile(records: [FitDecodedRecord(heartRate: 140)]), activityId: 1) == nil)
     }
+
+    // MARK: - FIT import (IOS-034)
+
+    private func importedRun(distance: Double = 2_000) throws -> FitImportedRun {
+        let records = (0...100).map { index in
+            FitDecodedRecord(
+                timestamp: t0 + Int64(index), heartRate: 150, enhancedSpeed: 3,
+                distance: distance * Double(index) / 100, cadence: 85)
+        }
+        return try #require(try engine.fitImport(FitDecodedFile(records: records, sport: 1)))
+    }
+
+    private func garminRun(id: Int64, start: Int64, distance: Double) -> RecordedActivity {
+        RecordedActivity(
+            id: id, name: "Morning run", sport: "RUN", startEpochSec: start, timeZone: "Europe/Berlin",
+            durationSec: 600, movingTimeSec: 600, distanceM: distance, elevationGainM: nil, avgHr: nil, maxHr: nil,
+            avgSpeedMps: nil, maxSpeedMps: nil, avgCadenceSpm: nil, calories: nil, source: "GARMIN", hasStreams: false,
+            isRaceFlagged: false)
+    }
+
+    @Test func anImportedFileIsARunUnderAnIdFromItsStart() throws {
+        let run = try importedRun()
+        #expect(run.activity.id == -1_793_516_400)
+        #expect(run.activity.startEpochSec == 1_793_516_400)
+        #expect(run.activity.source == "FIT_IMPORT" && run.activity.sport == "RUN")
+        #expect(run.activity.name == "Imported run")
+        #expect(run.activity.durationSec == 100 && run.activity.distanceM == 2_000)
+        #expect(run.activity.maxHr == 150 && run.activity.avgCadenceSpm == 170)
+        #expect(run.fit.streams.activityId == run.activity.id)
+        #expect(try engine.fitImport(FitDecodedFile(records: [FitDecodedRecord(heartRate: 1)])) == nil)
+    }
+
+    @Test func dedupeFindsTheSameRunAndSyncedCopiesReplaceImports() throws {
+        let run = try importedRun().activity
+        let start = run.startEpochSec
+        #expect(try engine.fitImportDuplicate(of: run, among: []) == nil)
+        #expect(try engine.fitImportDuplicate(of: run, among: [run]) == run.id)
+        let garmin = garminRun(id: 77, start: start + 60, distance: 2_050)
+        #expect(try engine.fitImportDuplicate(of: run, among: [garmin]) == 77)
+        let later = garminRun(id: 78, start: start + 600, distance: 2_000)
+        #expect(try engine.fitImportDuplicate(of: run, among: [later]) == nil)
+        let stored = [run, garminRun(id: 5, start: start, distance: 2_000)]
+        #expect(try engine.fitImportsReplaced(by: [garmin], stored: stored) == [run.id])
+        #expect(try engine.fitImportsReplaced(by: [], stored: [run]).isEmpty)
+    }
 }
