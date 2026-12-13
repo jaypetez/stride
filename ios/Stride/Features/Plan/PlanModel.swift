@@ -40,8 +40,17 @@ final class PlanModel {
     /// The fixes the guardrails made to the plan just created.
     private(set) var repairs: [String] = []
 
-    private let context: PlanContext
-    private let engine: StrideEngine
+    // The adaptive plan (IOS-047); its actions are in PlanModel+Adapt.swift.
+
+    /// A "Re-plan now" or an undo is running.
+    var replanning = false
+    /// The outcome of the last re-plan, undo or mark, in words.
+    var adaptMessage: String?
+    /// The illness check-in sheet.
+    var checkIn = PlanCheckInState()
+
+    let context: PlanContext
+    let engine: StrideEngine
     private var formStarted = false
 
     init(context: PlanContext, engine: StrideEngine = .shared) {
@@ -67,11 +76,18 @@ final class PlanModel {
         return nil
     }
 
-    /// Reads the store again.
+    /// Reads the store again. The first open of a new day runs the adaptation loop first (as Android's app start
+    /// does), so the plan shown is today's.
     func load() async {
         let context = context
         let engine = engine
-        let result = await Task.detached { try? PlanLoader.load(context: context, engine: engine) }.value
+        let result = await Task.detached {
+            if let store = context.store() {
+                _ = try? PlanAdaptLoader.adaptIfNewDay(
+                    store, preferences: context.preferences, clock: context.clock, engine: engine)
+            }
+            return try? PlanLoader.load(context: context, engine: engine)
+        }.value
         guard let result else {
             phase = .failed
             return

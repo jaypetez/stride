@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.AthleteProfile as AppProfile
+import org.stride.core.model.SportType
 import org.stride.core.science.Science
 import org.stride.core.science.anchors.applyEstimatedAnchors
 import org.stride.core.science.anchors.estimateAnchors
@@ -19,6 +20,7 @@ import org.stride.core.science.efficiency.aerobicDecoupling
 import org.stride.core.science.efficiency.efficiencyFactor
 import org.stride.core.science.load.banisterTrimp
 import org.stride.core.science.load.computeActivityLoad
+import org.stride.core.science.model.ActivitySource
 import org.stride.core.science.model.AthleteProfile as SciProfile
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
@@ -102,6 +104,7 @@ data class DailyLoadValues(
 )
 
 /** One `race_result` row; [reasons] are joined with `\n` as Room stores them. */
+@Serializable
 data class RaceResultValues(
     val activityId: Long,
     val date: String,
@@ -378,6 +381,24 @@ private fun RaceResult.toValues(startEpochSec: Long, sport: String) = RaceResult
     score = score,
     isRace = isRace,
     reasons = reasons.joinToString(REASON_SEPARATOR),
+    detectedAt = detectedAt
+)
+
+/** A stored `race_result` row as core:science reads it (Android core:data `RaceResultEntity.toScience`). */
+fun RaceResultValues.toScience() = RaceResult(
+    activityId = activityId.toString(),
+    date = date,
+    startDate = startDate,
+    name = name,
+    source = ActivitySource.UPLOAD,
+    sportType = (SportType.entries.firstOrNull { it.name == sport } ?: SportType.OTHER).toScience(),
+    distance = distanceM,
+    movingTime = movingTimeSec,
+    elapsedTime = elapsedTimeSec,
+    vdot = vdot,
+    score = score,
+    isRace = isRace,
+    reasons = if (reasons.isEmpty()) emptyList() else reasons.split(REASON_SEPARATOR),
     detectedAt = detectedAt
 )
 

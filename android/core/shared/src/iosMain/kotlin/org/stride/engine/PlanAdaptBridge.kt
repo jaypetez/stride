@@ -1,0 +1,195 @@
+package org.stride.engine
+
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.jsonPrimitive
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.shared.metrics.PlanOverrideRow
+import org.stride.core.shared.metrics.PlanProgressRow
+import org.stride.core.shared.metrics.toModel
+import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.plan.AdaptInputs
+import org.stride.core.shared.plan.AdaptPlan
+import org.stride.core.shared.plan.AdaptRows
+import org.stride.core.shared.plan.AdaptState
+import org.stride.core.shared.plan.AdaptationKind
+import org.stride.core.shared.plan.AdaptationLog
+import org.stride.core.shared.plan.AppliedAdaptation
+import org.stride.core.shared.plan.ManualReplan
+import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.afterUndo
+import org.stride.core.shared.plan.checkInNote
+import org.stride.core.shared.plan.sources
+import org.stride.core.shared.plan.toCheckInOutcome
+
+/** One call of the adaptation loop: the stored state of the plan revision, the stored rows and the clock. */
+@Serializable
+internal data class AdaptRequest(
+    /** The [AdaptState] stored with the plan (null for a plan saved before IOS-047). */
+    val stateJson: String? = null,
+    val rows: AdaptRows = AdaptRows(),
+    val today: String,
+    val now: String,
+    val zone: String
+)
+
+/** A plan's stored progress rows (`plan_progress` and `plan_progress_override`). */
+@Serializable
+internal data class ProgressRowsRequest(
+    val entries: List<PlanProgressRow> = emptyList(),
+    val overrides: List<PlanOverrideRow> = emptyList()
+)
+
+/** One day the adaptation changed: the session before and after, and why. */
+class EngineDayChange(val date: String, val before: String, val after: String, val reason: String)
+
+/**
+ * A change saved into the plan (`AppliedAdaptation`): [kind] is "checkpoint_raise", "gap" or "manual"; [revision] the
+ * plan's revision after it.
+ */
+class EnginePlanChange(
+    val key: String,
+    val kind: String,
+    val date: String,
+    val revision: Int,
+    val reasons: List<String>,
+    val changes: List<EngineDayChange>
+)
+
+/** The check-in's view of today (`CheckInOutcome`): halted shows only the safety reasons, with no changes. */
+class EngineCheckIn(val halted: Boolean, val reasons: List<String>, val changes: List<EngineDayChange>, val today: List<String>)
+
+/**
+ * What one run of the loop decided ([PlanAdaptBridge.decide]). With [plan] set, store it as a new revision with
+ * [stateJson] (the saved one becomes the previous revision) and re-match progress; else, when [logChanged], store
+ * [stateJson] with the plan unchanged.
+ */
+class EngineAdaptDecision(
+    val plan: TrainingPlan?,
+    val stateJson: String,
+    val logChanged: Boolean,
+    val applied: EnginePlanChange?,
+    val pending: List<String>,
+    val halted: Boolean
+)
+
+/** What "Re-plan now" decided: [outcome] is "replanned" (store [plan] with [stateJson]), "refused" ([code]) or "legacy". */
+class EngineManualReplan(
+    val outcome: String,
+    val plan: TrainingPlan?,
+    val stateJson: String?,
+    val change: EnginePlanChange?,
+    val code: String?
+)
+
+/**
+ * What the plan-changes banner shows: the change behind this revision (if any) and what waits for a later day; and the
+ * last day the loop ran ([checkedOn]: the first app open of a new day runs it again).
+ */
+class EngineAdaptBanner(val lastChange: EnginePlanChange?, val pending: List<String>, val checkedOn: String?)
+
+/**
+ * The adaptive plan for the iOS app (IOS-047), next to [EngineBridge] and under the same rules: it only forwards to
+ * core:shared's [PlanAdapt] (the loop Android's `PlanAdaptation` runs) and maps types.
+ */
+@Suppress("TooManyFunctions") // one entry point per engine call, by design
+object PlanAdaptBridge {
+    /** The stored progress rows of plan [planId] as the engine's [PlanProgress] (the plan view's status marks). */
+    @Throws(Throwable::class)
+    fun progressFromRows(planId: String, rowsJson: String): PlanProgress {
+        val r = wireJson.decodeFromString(ProgressRowsRequest.serializer(), rowsJson)
+        return PlanProgress(
+            planId = planId,
+            updatedAt = "",
+            entries = r.entries.filter { it.planId == planId }.map { it.toModel() },
+            overrides = r.overrides.filter { it.planId == planId }.map { it.toModel() }
+        )
+    }
+
+    /** Runs the loop as of the request's day (VDOT checkpoint, breaks; at most one automatic re-plan a day). */
+    @Throws(Throwable::class)
+    fun decide(plan: TrainingPlan, requestJson: String): EngineAdaptDecision {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val d = PlanAdapt.decide(stored, inputs, null, r.today)
+        val next = d.next
+        return EngineAdaptDecision(
+            plan = next?.plan,
+            stateJson = encodeState(next?.context ?: stored.context, d.log),
+            logChanged = d.logChanged,
+            applied = d.applied?.let(::change),
+            pending = d.pending,
+            halted = d.halted
+        )
+    }
+
+    /** "Re-plan now" ([reason] optional): rebuilds the rest of the plan as of the request's day. */
+    @Throws(Throwable::class)
+    fun replanNow(plan: TrainingPlan, requestJson: String, reason: String?): EngineManualReplan {
+        val (r, stored, inputs) = read(plan, requestJson)
+        return when (val m = PlanAdapt.replanNow(stored, inputs, reason, r.today)) {
+            ManualReplan.Legacy -> EngineManualReplan("legacy", null, null, null, null)
+
+            is ManualReplan.Refused -> EngineManualReplan("refused", null, null, null, m.code?.let(EngineBridge::wire))
+
+            is ManualReplan.Replanned ->
+                EngineManualReplan("replanned", m.next.plan, encodeState(m.next.context, m.next.log), change(m.change), null)
+        }
+    }
+
+    /**
+     * The illness check-in (PLAN-064): today's adapted session for [symptom] ("NONE", "ABOVE_NECK", "SYSTEMIC" or
+     * "CARDIAC"), read-only. A cardiac red flag halts with the safety message and no plan. Nothing is saved.
+     */
+    @Throws(Throwable::class)
+    fun checkIn(plan: TrainingPlan, requestJson: String, symptom: String): EngineCheckIn {
+        val (r, stored, inputs) = read(plan, requestJson)
+        val s = CheckInSymptom.valueOf(symptom)
+        val o = PlanAdapt.view(stored, inputs, checkInNote(s), r.today, r.now).toCheckInOutcome(s)
+        val changes = o.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
+        return EngineCheckIn(o.halted, o.reasons, changes, o.today)
+    }
+
+    /**
+     * The state to store with the previous revision when it is restored by an undo: its own guardrail context, and the
+     * current log with the undone change dismissed (it is never applied again).
+     */
+    @Throws(Throwable::class)
+    fun undoState(currentStateJson: String?, previousStateJson: String?): String {
+        val current = decodeState(currentStateJson)
+        val previous = decodeState(previousStateJson)
+        return wireJson.encodeToString(AdaptState.serializer(), AdaptState(previous.context, current.adaptation?.afterUndo()))
+    }
+
+    /** The banner's facts from a stored state. */
+    @Throws(Throwable::class)
+    fun banner(stateJson: String?): EngineAdaptBanner {
+        val log = decodeState(stateJson).adaptation
+        return EngineAdaptBanner(log?.lastChange?.let(::change), log?.pending.orEmpty(), log?.checkedOn)
+    }
+
+    private fun change(c: AppliedAdaptation) = EnginePlanChange(
+        key = c.key,
+        kind = wireJson.encodeToJsonElement(AdaptationKind.serializer(), c.kind).jsonPrimitive.content,
+        date = c.date,
+        revision = c.revision,
+        reasons = c.reasons,
+        changes = c.changes.map { EngineDayChange(it.date, it.before, it.after, it.reason) }
+    )
+
+    private fun read(plan: TrainingPlan, requestJson: String): Triple<AdaptRequest, AdaptPlan, AdaptInputs> {
+        val r = wireJson.decodeFromString(AdaptRequest.serializer(), requestJson)
+        val state = decodeState(r.stateJson)
+        val stored = AdaptPlan(plan, state.context ?: PlanGuardrailContext(), state.adaptation)
+        val sources = r.rows.sources(plan, r.today, zoneOrNull(r.zone) ?: TimeZone.UTC)
+        return Triple(r, stored, PlanAdapt.inputs(plan, sources, r.today, r.now))
+    }
+
+    private fun decodeState(json: String?): AdaptState =
+        json?.takeIf { it.isNotBlank() }?.let { wireJson.decodeFromString(AdaptState.serializer(), it) } ?: AdaptState()
+
+    private fun encodeState(context: PlanGuardrailContext, log: AdaptationLog?): String =
+        wireJson.encodeToString(AdaptState.serializer(), AdaptState(context, log))
+}

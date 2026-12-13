@@ -62,7 +62,8 @@ enum StoreSamples {
     static let planProgressOverride = PlanProgressOverrideRecord(
         planId: "plan-a", sessionKey: "2026-12-02#0", action: "done", setAt: "2026-12-02T10:00:00Z")
 
-    static let savedPlan = SavedPlanRecord(slot: .current, planId: "plan-a", planJson: #"{"id":"plan-a"}"#)
+    static let savedPlan = SavedPlanRecord(
+        slot: .current, planId: "plan-a", planJson: #"{"id":"plan-a"}"#, stateJson: #"{"context":{}}"#)
 
     /// Every table's sample, parents before children (foreign keys).
     static let all: [any StoreRecord] = [

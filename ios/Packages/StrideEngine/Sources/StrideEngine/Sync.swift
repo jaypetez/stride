@@ -154,7 +154,7 @@ public struct DailyLoadRow: Sendable, Equatable {
 }
 
 /// One `race_result` row.
-public struct RaceResultRow: Sendable, Equatable {
+public struct RaceResultRow: Codable, Sendable, Equatable {
     public let activityId: Int64
     public let date: String
     public let startDate: String
@@ -169,6 +169,27 @@ public struct RaceResultRow: Sendable, Equatable {
     public let isRace: Bool
     public let reasons: String
     public let detectedAt: String
+
+    public init(
+        activityId: Int64, date: String, startDate: String, startEpochSec: Int64, name: String, sport: String,
+        distanceM: Double, movingTimeSec: Double, elapsedTimeSec: Double, vdot: Double, score: Double, isRace: Bool,
+        reasons: String, detectedAt: String
+    ) {
+        self.activityId = activityId
+        self.date = date
+        self.startDate = startDate
+        self.startEpochSec = startEpochSec
+        self.name = name
+        self.sport = sport
+        self.distanceM = distanceM
+        self.movingTimeSec = movingTimeSec
+        self.elapsedTimeSec = elapsedTimeSec
+        self.vdot = vdot
+        self.score = score
+        self.isRace = isRace
+        self.reasons = reasons
+        self.detectedAt = detectedAt
+    }
 }
 
 /// A recalibrated VDOT anchor to store in the profile.
@@ -329,7 +350,8 @@ public struct ProgressRows: Sendable, Equatable {
     }
 }
 
-/// Re-matches a saved plan: add the streams of ``candidateIdsWithStreams``, then ``match(entries:overrides:asOf:)``.
+/// Re-matches a saved plan: add the streams of ``candidateIdsWithStreams``, then
+/// ``match(entries:overrides:asOf:extra:)``.
 public struct PlanMatchSession: Sendable {
     let ref: KotlinRef<StrideEngineKt.PlanMatcher>
     /// The candidate runs (within the match window of a session) that have streams to add.
@@ -346,14 +368,18 @@ public struct PlanMatchSession: Sendable {
         Bridge.kotlin.addMatcherStreams(matcher: ref.value, activityId: s.activityId, streams: k)
     }
 
-    /// Matches with the stored rows as the prior; `asOf` is the current instant (ISO-8601).
-    public func match(entries: [ProgressRow], overrides: [ProgressOverrideRow], asOf: String) throws -> ProgressRows {
+    /// Matches with the stored rows as the prior; `asOf` is the current instant (ISO-8601). `extra` is the user's
+    /// new mark (done, skipped or unlink), which replaces any stored one for its session and beats the matcher.
+    public func match(
+        entries: [ProgressRow], overrides: [ProgressOverrideRow], asOf: String, extra: ProgressOverrideRow? = nil
+    ) throws -> ProgressRows {
         struct Request: Encodable {
             let entries: [ProgressRow]
             let overrides: [ProgressOverrideRow]
             let asOf: String
+            let extra: ProgressOverrideRow?
         }
-        let json = try Bridge.json(Request(entries: entries, overrides: overrides, asOf: asOf))
+        let json = try Bridge.json(Request(entries: entries, overrides: overrides, asOf: asOf, extra: extra))
         let k = try Bridge.call { try Bridge.kotlin.matchPlanRows(matcher: ref.value, requestJson: json) }
         return ProgressRows(
             entries: k.entries.map { e in

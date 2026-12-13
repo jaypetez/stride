@@ -3,11 +3,14 @@ import SwiftUI
 
 /// The saved plan as lanes and splits (Android `PlanContent`, PLAN-050): the header plate, the season strip, the
 /// caps of this week (else the first), the pace ladder, then every week's days with their sessions. It opens at
-/// this week.
+/// this week. The plan-changes banner (IOS-047) opens this week, under its header, or follows the plan header when
+/// no week is current; each session shows its status and, with `onMark`, its marks.
 struct PlanContentView: View {
     let view: PlanView
     let today: String
     var repairs: [String] = []
+    var adapt: PlanAdaptBannerContent?
+    var onMark: ((String, PlanMarkAction) -> Void)?
     var onDelete: () -> Void = {}
 
     var body: some View {
@@ -17,6 +20,9 @@ struct PlanContentView: View {
                     // The overview cards lay out together; only the weeks below load lazily.
                     VStack(alignment: .leading, spacing: Spacing.step4) {
                         PlanHeaderCard(view: view, repairs: repairs)
+                        if let adapt, view.currentWeekIndex == nil {
+                            PlanAdaptBannerCard(content: adapt)
+                        }
                         SeasonStripCard(view: view)
                         if let caps = view.caps {
                             CapsCard(caps: caps)
@@ -26,8 +32,10 @@ struct PlanContentView: View {
                         }
                     }
                     ForEach(view.weeks, id: \.weekNumber) { week in
-                        PlanWeekSection(week: week, view: view)
-                            .id(week.weekNumber)
+                        PlanWeekSection(
+                            week: week, view: view, adapt: week.isCurrent ? adapt : nil, onMark: onMark
+                        )
+                        .id(week.weekNumber)
                     }
                     Button(action: onDelete) {
                         Text(PlanText.delete)

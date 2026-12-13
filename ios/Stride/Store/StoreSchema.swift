@@ -19,6 +19,13 @@ enum StoreSchema {
     /// Append, never edit or reorder.
     static let migrationIdentifiers = ["v1", "v2", "v3", "v4", "v5"]
 
+    /// iOS-only migrations, run after the Room ones: they change only the
+    /// iOS-only tables. Append, never edit or reorder.
+    static let iosMigrationIdentifiers = ["ios1"]
+
+    /// Every migration identifier, in the order they run.
+    static var allMigrationIdentifiers: [String] { migrationIdentifiers + iosMigrationIdentifiers }
+
     /// Tables only iOS has. Android keeps the saved plan in a DataStore
     /// (`PlanRepository`); iOS keeps it in the same protected database.
     static let iosOnlyTables: Set<String> = ["saved_plan"]
@@ -31,6 +38,7 @@ enum StoreSchema {
         migrator.registerMigration("v3") { db in try execute(version3, in: db) }
         migrator.registerMigration("v4") { db in try execute(version4, in: db) }
         migrator.registerMigration("v5") { db in try execute(version5, in: db) }
+        migrator.registerMigration("ios1") { db in try execute(ios1, in: db) }
         return migrator
     }
 
@@ -115,4 +123,8 @@ enum StoreSchema {
         CREATE TABLE IF NOT EXISTS `activity_route` (`activity_id` INTEGER NOT NULL, `polyline` TEXT NOT NULL, `point_count` INTEGER NOT NULL, `time_sec` BLOB, `distance_m` BLOB, PRIMARY KEY(`activity_id`), FOREIGN KEY(`activity_id`) REFERENCES `activity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
         """
     ]
+
+    /// iOS 1 (IOS-047): the state the adaptation loop keeps with each saved plan revision (the guardrail context it
+    /// passed and the loop's log), as the engine's JSON. Android keeps the same in its `StoredPlan`.
+    static let ios1 = ["ALTER TABLE saved_plan ADD COLUMN state_json TEXT"]
 }

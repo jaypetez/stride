@@ -135,6 +135,28 @@
         }
       }
     },
+    "Actions for %@ on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@ on %@"
+          }
+        }
+      }
+    },
+    "Adapted after a break · revision %lld, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapted after a break · revision %lld, %@"
+          }
+        }
+      }
+    },
     "Adjusted to stay safe: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -197,6 +219,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Check in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check in"
+          }
+        }
+      }
+    },
+    "Chest pain, dizziness, fainting or a racing heart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest pain, dizziness, fainting or a racing heart"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
           }
         }
       }
@@ -300,6 +355,17 @@
         }
       }
     },
+    "Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
     "Enter a race distance between 1 and 100 km.": {
       "extractionState": "manual",
       "localizations": {
@@ -318,6 +384,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter the goal time as h:mm:ss or mm:ss."
+          }
+        }
+      }
+    },
+    "Fever, chest cold, body aches, or vomiting or diarrhoea": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fever, chest cold, body aches, or vomiting or diarrhoea"
           }
         }
       }
@@ -373,6 +450,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Half"
+          }
+        }
+      }
+    },
+    "Head cold: runny or stuffy nose, sneezing or a sore throat, no fever": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head cold: runny or stuffy nose, sneezing or a sore throat, no fever"
+          }
+        }
+      }
+    },
+    "How do you feel today?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you feel today?"
+          }
+        }
+      }
+    },
+    "How do you feel?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you feel?"
+          }
+        }
+      }
+    },
+    "I feel fine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I feel fine"
           }
         }
       }
@@ -465,6 +586,39 @@
         }
       }
     },
+    "Mark done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark done"
+          }
+        }
+      }
+    },
+    "Mark skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark skipped"
+          }
+        }
+      }
+    },
+    "Missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missed"
+          }
+        }
+      }
+    },
     "More weeks": {
       "extractionState": "manual",
       "localizations": {
@@ -472,6 +626,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "More weeks"
+          }
+        }
+      }
+    },
+    "No change: the plan stands.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change: the plan stands."
+          }
+        }
+      }
+    },
+    "No changes. Re-plan after a break or an illness, or check in when you feel unwell.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No changes. Re-plan after a break or an illness, or check in when you feel unwell."
           }
         }
       }
@@ -531,6 +707,17 @@
         }
       }
     },
+    "Partly done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partly done"
+          }
+        }
+      }
+    },
     "Peak": {
       "extractionState": "manual",
       "localizations": {
@@ -542,6 +729,17 @@
         }
       }
     },
+    "Pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending"
+          }
+        }
+      }
+    },
     "Phase %@": {
       "extractionState": "manual",
       "localizations": {
@@ -549,6 +747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phase %@"
+          }
+        }
+      }
+    },
+    "Plan changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan changes"
           }
         }
       }
@@ -571,6 +780,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan not saved"
+          }
+        }
+      }
+    },
+    "Plan re-planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan re-planned"
+          }
+        }
+      }
+    },
+    "Plan re-planned from %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan re-planned from %@"
           }
         }
       }
@@ -604,6 +835,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plans end on race day and run up to 24 weeks. Earliest race: %@."
+          }
+        }
+      }
+    },
+    "Previous plan restored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous plan restored"
           }
         }
       }
@@ -648,6 +890,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Race week"
+          }
+        }
+      }
+    },
+    "Re-plan now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-plan now"
           }
         }
       }
@@ -718,6 +971,28 @@
         }
       }
     },
+    "Skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        }
+      }
+    },
+    "Stop and see a clinician": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop and see a clinician"
+          }
+        }
+      }
+    },
     "Stride couldn't read your data. It is still on this device; try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -740,6 +1015,28 @@
         }
       }
     },
+    "The check-in could not be worked out. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check-in could not be worked out. Try again."
+          }
+        }
+      }
+    },
+    "The neck check: a head cold allows easy running; a fever or anything below the neck means rest.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The neck check: a head cold allows easy running; a fever or anything below the neck means rest."
+          }
+        }
+      }
+    },
     "The plan could not be created. Try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -747,6 +1044,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "The plan could not be created. Try again."
+          }
+        }
+      }
+    },
+    "The plan could not be re-planned. Nothing changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan could not be re-planned. Nothing changed."
+          }
+        }
+      }
+    },
+    "The plan is over: there are no weeks left to re-plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan is over: there are no weeks left to re-plan."
+          }
+        }
+      }
+    },
+    "The re-planned weeks broke the safety guardrails, so nothing changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The re-planned weeks broke the safety guardrails, so nothing changed."
+          }
+        }
+      }
+    },
+    "The session could not be updated.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session could not be updated."
           }
         }
       }
@@ -773,6 +1114,17 @@
         }
       }
     },
+    "This plan was made before Daniels plans; create a new plan to re-plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This plan was made before Daniels plans; create a new plan to re-plan."
+          }
+        }
+      }
+    },
     "Today": {
       "extractionState": "manual",
       "localizations": {
@@ -780,6 +1132,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
+          }
+        }
+      }
+    },
+    "Today: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today: %@"
           }
         }
       }
@@ -828,6 +1191,28 @@
         }
       }
     },
+    "Undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "Unlink the run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink the run"
+          }
+        }
+      }
+    },
     "VDOT %@ · E M T I R, slow to fast": {
       "extractionState": "manual",
       "localizations": {
@@ -850,6 +1235,39 @@
         }
       }
     },
+    "VDOT raised · revision %lld, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT raised · revision %lld, %@"
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting"
+          }
+        }
+      }
+    },
+    "Was %@, now %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was %@, now %@"
+          }
+        }
+      }
+    },
     "Week %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -868,6 +1286,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Week %lld · this week"
+          }
+        }
+      }
+    },
+    "What changed and why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What changed and why"
+          }
+        }
+      }
+    },
+    "You re-planned · revision %lld, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You re-planned · revision %lld, %@"
+          }
+        }
+      }
+    },
+    "Your answer is not saved. Check in again when your symptoms change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer is not saved. Check in again when your symptoms change."
           }
         }
       }
@@ -927,6 +1378,17 @@
         }
       }
     },
+    "rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rest"
+          }
+        }
+      }
+    },
     "within cap": {
       "extractionState": "manual",
       "localizations": {
@@ -934,6 +1396,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "within cap"
+          }
+        }
+      }
+    },
+    "• %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• %@"
           }
         }
       }

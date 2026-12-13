@@ -121,8 +121,10 @@ streams, and recomputes with the shared engine in Android's order:
 races and the PLAN-004 anchor recalibration, through the facade's
 `metricsSession`, which is core:shared's `MetricsPass`, the pass Android's
 `ScienceMetricsRecomputer` runs), then `PlanProgressRefresher` (`planMatchSession`,
-PLAN-062), then the plan adaptation hook (`PlanAdapting`; PLAN-063's port is
-IOS-047, until then the plan stays as saved). Every write is an upsert, so a
+PLAN-062), then the plan adaptation loop (`PlanAdaptationRunner`, IOS-047:
+core:shared's `PlanAdapt`, the loop Android's `PlanAdaptation` runs, through the
+facade's `adaptPlan`; at most one automatic re-plan a day, never in demo data).
+Every write is an upsert, so a
 second identical sync leaves every row hash unchanged.
 
 ### FIT import
@@ -262,6 +264,8 @@ Stride/                the app target
                        resources build phase (project.yml), drawn with native Markdown behind every "why?" link
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost
                        keys, Today's expiry banner; its words in Connect.xcstrings
+    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
+                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
@@ -291,6 +295,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, Plan snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
+  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
+                       (marks, re-plan, undo, the daily loop, the check-in), Plan and adaptive plan snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules

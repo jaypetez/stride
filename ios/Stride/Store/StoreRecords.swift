@@ -225,6 +225,8 @@ struct SavedPlanRecord: StoreRecord {
     var slot: Slot
     var planId: String
     var planJson: String
+    /// The adaptation state stored with this revision (IOS-047), the engine's JSON; nil for a plan saved before it.
+    var stateJson: String?
 
     /// The current revision, or the one kept for a single undo.
     enum Slot: String, Codable, Sendable, DatabaseValueConvertible {

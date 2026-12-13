@@ -3,12 +3,14 @@ import GRDB
 import StrideEngine
 import SwiftUI
 
-/// Where the plan screen reads from and writes to (IOS-046): the open database, the clock and the display units.
-/// Previews and tests pass their own; the app reads ``AppServices`` and `UserDefaults`.
+/// Where the plan screen reads from and writes to (IOS-046): the open database, the clock and the display units, and
+/// the runner's profile the adaptive plan reads (IOS-047). Previews and tests pass their own; the app reads
+/// ``AppServices`` and `UserDefaults`.
 struct PlanContext: Sendable {
     var store: @Sendable () -> StrideStore?
     var clock: StrideClock
     var units: @Sendable () -> Units
+    var preferences = SyncPreferences()
 
     static let live = PlanContext(
         store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units })
@@ -33,10 +35,12 @@ struct PlanSnapshot: Sendable, Equatable {
     let saved: SavedPlan?
 }
 
-/// The saved plan and its view as of today.
+/// The saved plan and its view as of today, with each session's status from the stored progress, and the adaptive
+/// plan's banner (IOS-047).
 struct SavedPlan: Sendable, Equatable {
     let planId: String
     let view: PlanView
+    let adapt: PlanAdaptSnapshot
 }
 
 /// What "Create plan" did (Android `PlanResult`).
@@ -65,7 +69,11 @@ enum PlanLoader {
         var saved: SavedPlan?
         if let record = try store.savedPlan() {
             let plan = try TrainingPlan(json: record.planJson)
-            saved = SavedPlan(planId: record.planId, view: try engine.planView(plan, today: today, units: units))
+            let progress = try engine.planProgress(planId: record.planId, rows: try store.planProgress(planId: plan.id))
+            saved = SavedPlan(
+                planId: record.planId,
+                view: try engine.planView(plan, today: today, units: units, progress: progress),
+                adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine))
         }
         return PlanSnapshot(today: today, units: units, defaults: defaults, seed: seed, saved: saved)
     }
@@ -84,11 +92,11 @@ enum PlanLoader {
             build.guardrail = try guardrailSeed(store, today: today)
         }
         switch try engine.buildFormPlan(request, context: build) {
-        case .built(let plan, _, let repairs):
+        case .built(let plan, _, let repairs, let state):
             guard let store else {
                 return .notSaved(message: PlanText.nowhereToSave)
             }
-            try store.savePlan(id: plan.id, json: plan.json, keepingPrevious: false)
+            try store.savePlan(id: plan.id, json: plan.json, state: state, keepingPrevious: false)
             return .created(repairs: repairs.map(\.message))
         case .invalid(let message):
             return .invalid(message: message)

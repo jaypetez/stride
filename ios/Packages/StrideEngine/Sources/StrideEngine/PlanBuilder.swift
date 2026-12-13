@@ -139,8 +139,9 @@ public struct PlanSeed: Sendable, Equatable {
 
 /// What ``StrideEngine/buildFormPlan(_:context:)`` made of a request.
 public enum FormPlanBuild: Sendable {
-    /// Passed the guardrails, possibly after the `repairs`.
-    case built(plan: TrainingPlan, validation: PlanValidation, repairs: [GuardrailViolation])
+    /// Passed the guardrails, possibly after the `repairs`. `adaptState` is the state to store with the plan (the
+    /// guardrail context it passed), which the adaptation loop reads (IOS-047).
+    case built(plan: TrainingPlan, validation: PlanValidation, repairs: [GuardrailViolation], adaptState: String?)
     /// The request is unusable (the race is too soon, a build is too long...).
     case invalid(message: String)
     /// No plan passed the guardrails.
@@ -216,7 +217,7 @@ extension StrideEngine {
             }
             return .built(
                 plan: TrainingPlan(plan), validation: PlanValidation(validation),
-                repairs: k.repairs.map(GuardrailViolation.init))
+                repairs: k.repairs.map(GuardrailViolation.init), adaptState: k.stateJson)
         case "invalid":
             return .invalid(message: k.message ?? "")
         default:
