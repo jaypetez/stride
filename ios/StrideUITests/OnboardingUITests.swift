@@ -40,25 +40,27 @@ final class OnboardingUITests: XCTestCase {
         }
     }
 
-    /// Every issue fails, naming the element, so a CI log says which control to fix.
+    /// Audits the screen with the shared rules (`AuditRules`) once a scroll has come to rest: the contrast check
+    /// samples the screen.
     @MainActor
-    private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
-        // Let a scroll come to rest first: the contrast check samples the screen.
+    private func audit(_ app: XCUIApplication) throws {
         Thread.sleep(forTimeInterval: 1)
-        let sidebarRows = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'")).allElementsBoundByIndex.map(\.frame)
-        try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            // The shell's sidebar is audited by AppShellUITests only (iPadOS 26's glass sidebar).
-            if let frame = element?.frame, sidebarRows.contains(where: { $0.contains(frame) }) {
-                return true
-            }
-            XCTFail(
-                "\(issue.compactDescription): '\(element?.label ?? "?")' id '\(element?.identifier ?? "?")' "
-                    + "type \(element?.elementType.rawValue ?? 0) at \(element?.frame ?? .zero)",
-                file: file, line: line)
-            return true
-        }
+        try AuditRules.audit(app)
+    }
+
+    /// Puts the iPad keyboard away: it covers the bottom of the step, where Continue is, and a tap there lands on the
+    /// keyboard instead.
+    @MainActor
+    private func hideKeyboard(in app: XCUIApplication) {
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.exists else { return }
+        let hide = keyboard.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] 'hide keyboard' OR identifier CONTAINS[c] 'hide keyboard'")
+        ).firstMatch
+        // The iPhone keyboard has no such key: there the step scrolls Continue above it, so the keyboard can stay.
+        guard hide.exists else { return }
+        hide.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: Self.timeout), "the keyboard stayed up")
     }
 
     @MainActor
@@ -67,6 +69,7 @@ final class OnboardingUITests: XCTestCase {
         element("onboarding.profile.name", in: app).typeText("Ada")
         tap("onboarding.profile.birthYear", in: app)
         element("onboarding.profile.birthYear", in: app).typeText("1990")
+        hideKeyboard(in: app)
     }
 
     @MainActor
