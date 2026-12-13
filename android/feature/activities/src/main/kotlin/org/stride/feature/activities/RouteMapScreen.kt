@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.maplibre.compose.camera.CameraFit
@@ -63,10 +69,12 @@ import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.map.AndroidRenderMode
+import org.maplibre.compose.map.CameraConstraints
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.overlay.DisappearingCompassButton
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
@@ -80,6 +88,8 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideArt
+import org.stride.core.designsystem.icon.StrideIcon
+import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StrideColors
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
@@ -94,6 +104,35 @@ import org.stride.core.ui.R as CoreUiR
 const val ROUTE_MAP_CANVAS_TAG = "route-map-canvas"
 const val ROUTE_MAP_PACE_TAG = "route-map-pace"
 const val ROUTE_MAP_PLAIN_TAG = "route-map-plain"
+const val ROUTE_MAP_RECENTRE_TAG = "route-map-recentre"
+
+/**
+ * The full-screen map's gestures (MAP-013): pan, pinch and double-tap zoom, and two-finger rotate; tilt is
+ * off (no pitch gesture, and [RouteMapCameraConstraints] pins the pitch at 0). The inline card stays still
+ * ([RouteCardUiOptions]). A TextureView, like the card, so the controls and the offline drawing layer over it.
+ */
+internal val RouteMapUiOptions: MapUiOptions = MapUiOptions(MapUiOptions.Standard) {
+    renderMode = AndroidRenderMode.Texture
+    bindings {
+        drag { enabled = true }
+        transform {
+            pan { enabled = true }
+            zoom { enabled = true }
+            rotate { enabled = true }
+            pitch { enabled = false }
+        }
+        doubleTap { enabled = true }
+    }
+}
+
+/** Whatever the input (a mouse drag, keys), the full-screen map never tilts. */
+internal val RouteMapCameraConstraints: CameraConstraints = CameraConstraints(CameraConstraints.Standard) {
+    minPitch = 0.0
+    maxPitch = 0.0
+}
+
+/** The route framed with a margin: the first view and what re-centre returns to. */
+private val RouteMapFit = CameraFit(fitPadding = DpPadding(32.dp, 32.dp, 32.dp, 32.dp))
 
 @Composable
 fun RouteMapFlow(activityId: Long, modifier: Modifier = Modifier) {
@@ -113,10 +152,12 @@ fun RouteMapFlow(activityId: Long, modifier: Modifier = Modifier) {
 }
 
 /**
- * The full-screen route map (MAP-012): the trimmed line on an OpenFreeMap map (pan and zoom) with km or mile
- * markers, the pace-coloured line with a legend of its bands, and a toggle to the plain line. Offline, before the
- * style loads or without MapLibre the same layers are drawn on a plain background. Every position, band and
- * projection comes from core:science ([RouteMapLayers], [Polyline.project]); this file only draws them.
+ * The full-screen route map (MAP-012): the trimmed line on an OpenFreeMap map with km or mile markers, the
+ * pace-coloured line with a legend of its bands, and a toggle to the plain line. The map pans, zooms and rotates
+ * (MAP-013): the line, colours, ends and markers are MapLibre layers, so they move with it; a button re-centres
+ * on the route and a compass shows once rotated. Offline, before the style loads or without MapLibre the same
+ * layers are drawn, still, on a plain background. Every position, band and projection comes from core:science
+ * ([RouteMapLayers], [Polyline.project]); this file only draws them.
  */
 @Composable
 fun RouteMapScreen(
@@ -182,6 +223,7 @@ private fun RouteMapView(layers: RouteMapLayers, pace: Boolean, tiles: Boolean, 
             RouteMapTileLayers(
                 layers = layers,
                 pace = pace,
+                shown = mapShown,
                 onShow = { mapShown = true },
                 onFail = {
                     tilesFailed = true
@@ -209,6 +251,7 @@ private fun RouteMapLayers.markerFeatures() = FeatureCollection(
 private fun RouteMapTileLayers(
     layers: RouteMapLayers,
     pace: Boolean,
+    shown: Boolean,
     onShow: () -> Unit,
     onFail: () -> Unit,
     modifier: Modifier = Modifier
@@ -287,7 +330,7 @@ private fun RouteMapTileLayers(
     val fail by rememberUpdatedState(onFail)
     var fitted by remember(state, route) { mutableStateOf(false) }
     LaunchedEffect(state, route) {
-        state.fitCameraToBounds(route.bounds.boundingBox(), CameraFit(fitPadding = DpPadding(32.dp, 32.dp, 32.dp, 32.dp)))
+        state.fitCameraToBounds(route.bounds.boundingBox(), RouteMapFit)
         fitted = true
     }
     val load = state.style.loadState
@@ -297,12 +340,35 @@ private fun RouteMapTileLayers(
             load == StyleLoadState.Ready && fitted -> show()
         }
     }
+    val scope = rememberCoroutineScope()
+    val recentre = stringResource(R.string.route_map_recentre)
+    val north = stringResource(R.string.route_map_north)
     MaplibreMap(
-        // The map area's description speaks for it; the map surface itself is decorative.
-        modifier = modifier.clearAndSetSemantics {},
+        // The map area's description speaks for the route. Once shown, the map keeps its own semantics so its
+        // controls (re-centre, compass) reach TalkBack; until then the surface is decorative.
+        modifier = if (shown) modifier else modifier.clearAndSetSemantics {},
         state = state,
-        uiOptions = MapUiOptions(MapUiOptions.None) { renderMode = AndroidRenderMode.Texture },
-        overlay = {}
+        cameraConstraints = RouteMapCameraConstraints,
+        // Still while the offline drawing covers it, so no gesture moves a map nobody can see yet.
+        uiOptions = if (shown) RouteMapUiOptions else RouteCardUiOptions,
+        overlay = {
+            if (shown) {
+                Column(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = { scope.launch { state.animateCameraToBounds(route.bounds.boundingBox(), RouteMapFit) } },
+                        modifier = Modifier.semantics { contentDescription = recentre }.testTag(ROUTE_MAP_RECENTRE_TAG)
+                    ) {
+                        Icon(imageVector = StrideIcon.Target.vector, contentDescription = null)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    // Shows once the map is rotated; a tap turns it back to north.
+                    DisappearingCompassButton(contentDescription = north)
+                }
+            }
+        }
     )
 }
 
