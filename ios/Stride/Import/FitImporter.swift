@@ -46,13 +46,6 @@ struct FitImporter: Sendable {
 
     private static var log: Logger { Logger(subsystem: "org.stride.app", category: "import") }
 
-    init(holder: StoreHolder, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared) {
-        self.holder = holder
-        self.preferences = preferences
-        self.clock = clock
-        self.engine = engine
-    }
-
     /// Imports the file at `url` (a security-scoped URL from the file picker, or a copy in the app's Inbox).
     func importFile(at url: URL) -> Result<ImportReport, ImportFailure> {
         let scoped = url.startAccessingSecurityScopedResource()
