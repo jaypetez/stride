@@ -72,7 +72,10 @@ final class TodayUITests: XCTestCase {
         let app = launchToday()
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         for _ in 0..<6 {
-            try AuditRules.audit(app)
+            // Dynamic Type on its own: Today's cards re-lay out at every size it tries, and in one audit with the
+            // other checks that runs past the audit's time limit ("Audit failed to complete in time").
+            try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.dynamicType))
+            try AuditRules.audit(app, for: .dynamicType)
             app.swipeUp()
             settle()
         }
