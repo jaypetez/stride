@@ -261,6 +261,30 @@ Both return plain data (positions, labels, band ids). Colours are mapped from th
       files: ['android/feature/activities/**'],
       dependsOn: ['MAP-011', 'MAP-002', 'MAP-003'],
     },
+    {
+      key: 'MAP-013',
+      epic: 'MAP-E2',
+      title: 'Let the Android full-screen route map pan, zoom and rotate',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Reported from the APK: tapping the route opens the full-screen map, but it cannot be moved or zoomed. \`RouteMapScreen\` passes \`MapUiOptions(MapUiOptions.None)\` (copied from the inline card, which must stay still inside a scrolling page), so every gesture is off; the pace-coloured line and the km/mile markers are a \`Canvas\` drawn over the map in the route's fixed frame, so they could not follow a moving camera anyway.
+
+**What.** On the full-screen map only: enable pan, pinch-zoom, double-tap zoom and rotate (tilt off), keep the inline card still. Draw the pace segments (one line layer per MAP-002 band, or a data-driven colour), the plain line, start/finish and the markers as MapLibre layers/sources so they move with the camera; keep the \`Canvas\` drawing only as the offline fallback (no tiles), which stays still. Add a "re-centre" button that fits the route bounds again, and show the compass once rotated. Back still returns to activity detail.`,
+      acceptance: [
+        'With tiles: the full-screen map pans, pinch-zooms, double-tap zooms and rotates; the route line, pace colours, start/finish and markers stay on the route while moving.',
+        'A re-centre control fits the route again; the compass appears when rotated and resets north on tap.',
+        'The inline route card on activity detail still takes no gestures (the page scrolls over it) and a tap still opens the full-screen map.',
+        'Offline (tiles fail): the static drawing shows as today, with no broken gestures.',
+        NO_VIEW_MATHS,
+        'A Compose UI test drives a swipe/pinch on the full-screen map (or asserts the gesture options), plus Roborazzi baselines re-recorded on Linux CI.',
+      ],
+      testPlan: ['`pnpm check:android` on Ubuntu CI; manual check on a device with the debug APK.'],
+      files: ['android/feature/activities/**'],
+      dependsOn: ['MAP-012'],
+    },
 
     // ── MAP-E3 iPhone & iPad maps ──────────────────────────────────────────────────────────
     {
@@ -318,6 +342,7 @@ Both return plain data (positions, labels, band ids). Colours are mapped from th
       context: `**What.** Parity with MAP-012: a full-screen map with km/mile markers, the pace-coloured line (one \`MapPolyline\` per pace segment from the engine), a legend and a plain/pace toggle. On iPad in regular width the map sits beside the stats instead of covering them. Runs-list thumbnails are drawn offline with \`Path\` from the engine's projection. The privacy trim (MAP-003) applies.`,
       acceptance: [
         'Full-screen map with markers, pace colours, legend and toggle on iPhone; side-by-side map and stats on iPad regular width.',
+        'The full-screen map pans, zooms and rotates, with the line and markers drawn as MapKit overlays so they move with it (the Android bug fixed by MAP-013).',
         'Runs-list thumbnails are drawn offline.',
         NO_VIEW_MATHS,
         'Snapshot tests on iPhone and iPad, light and dark, recorded on CI.',
