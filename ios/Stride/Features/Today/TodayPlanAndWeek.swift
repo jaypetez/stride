@@ -138,7 +138,7 @@ struct TodayWeekCardView: View {
     }
 }
 
-/// The newest wellness day's tiles, two to a row (Android `WellnessSection`).
+/// The newest wellness day's tiles, two to a row and one at the accessibility text sizes (Android `WellnessSection`).
 struct TodayWellnessView: View {
     let wellness: TodayWellnessSummary
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -149,7 +149,7 @@ struct TodayWellnessView: View {
                 .font(StrideFont.body(TypeScale.large, weight: .semiBold))
                 .foregroundStyle(BrandColors.text.color)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.step4) {
+            TodayTileGrid(columns: dynamicTypeSize.isAccessibilitySize ? 1 : 2, spacing: Spacing.step4) {
                 ForEach(wellness.items, id: \.kind) { item in
                     tile(item)
                 }
@@ -157,12 +157,6 @@ struct TodayWellnessView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(TodayID.wellness)
-    }
-
-    /// Two tiles to a row; one at the accessibility text sizes.
-    private var columns: [GridItem] {
-        let item = GridItem(.flexible(), spacing: Spacing.step4, alignment: .top)
-        return dynamicTypeSize.isAccessibilitySize ? [item] : [item, item]
     }
 
     private func tile(_ item: TodayWellnessItem) -> StatTile {
