@@ -33,6 +33,7 @@ struct IntensityCard: View {
         ) {
             IntensityLegend(card: card)
             IntensityChart(card: card)
+                .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(summary) \(axisWords)")
                 .accessibilityChartDescriptor(IntensityAudioGraph(card: card, summary: summary))
         }

@@ -59,9 +59,23 @@ final class FitnessUITests: XCTestCase {
         // Audit each screenful from the top to the zones at the bottom, once the scroll has come to rest.
         for _ in 0..<8 {
             settle()
-            try AuditRules.audit(app)
+            try auditScreenful(app)
             app.swipeUp()
         }
+    }
+
+    /// Audits one screenful, with the Dynamic Type check on its own and last.
+    ///
+    /// That check grows the text and shrinks it back, and at the end of this long page the scroll view comes back
+    /// short of its end (about 170 pt: the zones' last rows stay below the window in every later screenshot, swipe
+    /// as the test may). The shared rules read each issue's frame after the audit, so in one combined audit text the
+    /// contrast check measured under the navigation bar's glass at the end (the calendar card's title and subtitle,
+    /// dark on white) was judged at its moved, clear position and failed. Running the other checks first keeps the
+    /// frames where they were measured.
+    @MainActor
+    private func auditScreenful(_ app: XCUIApplication) throws {
+        try AuditRules.audit(app, for: XCUIAccessibilityAuditType.all.subtracting(.dynamicType))
+        try AuditRules.audit(app, for: .dynamicType)
     }
 
     /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.

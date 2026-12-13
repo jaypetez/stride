@@ -40,7 +40,10 @@ struct ChartThreshold: Sendable {
 }
 
 /// The words a chart's axes show (its date labels and tick labels), for its accessibility label: VoiceOver reads
-/// the chart as one element, so the visible axis text is folded into it.
+/// the chart as one element, so the visible axis text is folded into it. Each card makes the chart that one element
+/// with `.accessibilityElement(children: .combine)` before labelling it: on its own, a Swift Charts chart exposes its
+/// marks as children whose frames leave the axis labels outside any element, which the audit flags as text without
+/// one ("Potentially inaccessible text").
 enum ChartAxisWords {
     static func describe(dates: [String], ticks: [ChartTick]) -> String {
         let shown = dates.map(FitnessDates.shortDate).joined(separator: ", ")

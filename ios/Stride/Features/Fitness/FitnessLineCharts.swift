@@ -36,6 +36,7 @@ struct PmcCard: View {
                 series: series, xLabels: card.xLabels, yTicks: card.yTicks, height: FitnessLayout.chartHeight,
                 zeroLine: true
             )
+            .accessibilityElement(children: .combine)
             .accessibilityLabel("\(summary) \(ChartAxisWords.describe(dates: card.xLabels, ticks: card.yTicks))")
             .accessibilityChartDescriptor(
                 LineAudioGraph(
@@ -76,6 +77,7 @@ struct AcwrCard: View {
                 band: ChartBand(low: card.sweetSpotMin, high: card.sweetSpotMax, color: ChartColors.formBandOptimal),
                 threshold: ChartThreshold(value: card.spike, color: ChartColors.formBandOverreaching)
             )
+            .accessibilityElement(children: .combine)
             .accessibilityLabel("\(summary) \(ChartAxisWords.describe(dates: card.xLabels, ticks: card.yTicks))")
             .accessibilityChartDescriptor(
                 LineAudioGraph(title: "Acute:chronic workload", summary: summary, series: series, ticks: card.yTicks))
@@ -127,6 +129,7 @@ struct RestingHrCard: View {
                 series: series, xLabels: card.xLabels, yTicks: card.yTicks, height: FitnessLayout.smallChartHeight,
                 band: band, threshold: baseline, showsPoints: true
             )
+            .accessibilityElement(children: .combine)
             .accessibilityLabel("\(summary) \(ChartAxisWords.describe(dates: card.xLabels, ticks: card.yTicks))")
             .accessibilityChartDescriptor(
                 LineAudioGraph(title: "Resting heart rate", summary: summary, series: series, ticks: card.yTicks))
