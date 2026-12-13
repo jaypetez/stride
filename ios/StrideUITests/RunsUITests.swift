@@ -110,4 +110,3 @@ final class RunsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
     }
 }
-

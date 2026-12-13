@@ -145,8 +145,8 @@ import Testing
             try engine.routeLayers(
                 polyline: line, distanceM: nil, timeSec: nil, trimMetres: 0, units: .metric, vdot: 50))
         #expect(untimed.markers.isEmpty && untimed.segments.isEmpty && untimed.bands.isEmpty)
-        #expect(try engine.routeLayers(
-            polyline: nil, distanceM: nil, timeSec: nil, trimMetres: 0, units: .metric, vdot: nil) == nil)
+        #expect(
+            try engine.routeLayers(
+                polyline: nil, distanceM: nil, timeSec: nil, trimMetres: 0, units: .metric, vdot: nil) == nil)
     }
 }
-
