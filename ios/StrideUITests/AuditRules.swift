@@ -22,12 +22,13 @@ enum AuditRules {
     /// The sidebar panel's margin past its rows' trailing edge, in points.
     static let sidebarMargin: CGFloat = 24
 
-    /// Audits what is on screen now with the shared rules, failing once per issue they do not skip.
+    /// Audits what is on screen now with the shared rules, failing once per issue they do not skip. `types` lets a
+    /// long screen run the slow Dynamic Type check on its own, each within the audit's time limit.
     @MainActor
-    static func audit(_ app: XCUIApplication) throws {
+    static func audit(_ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all) throws {
         let layout = Layout(app)
         var failures: [String] = []
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAudit(for: types) { issue in
             if let failure = layout.failure(for: issue) { failures.append(failure) }
             return true
         }

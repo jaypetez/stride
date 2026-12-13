@@ -64,7 +64,7 @@ describe('docs/science/daniels.md anchors', () => {
     expect(anchors.has(id)).toBe(true);
   });
 
-  it('has every anchor the web, CLI, API and Android code links to', () => {
+  it('has every anchor the web, CLI, API, Android and iOS code links to', () => {
     const sources = [
       ...[
         'apps/web/src',
@@ -74,6 +74,7 @@ describe('docs/science/daniels.md anchors', () => {
         'packages/core/src',
       ].flatMap((d) => walk(path.join(ROOT, d), (n) => /\.(ts|tsx)$/.test(n))),
       ...walk(path.join(ROOT, 'android'), (n) => /\.(kt|xml)$/.test(n)),
+      ...walk(path.join(ROOT, 'ios'), (n) => n.endsWith('.swift')),
     ];
     const missing: string[] = [];
     for (const file of sources) {
@@ -143,6 +144,34 @@ describe('the Android "why this pace?" links', () => {
     expect(gradle).toContain('assets.srcDir(rootDir.resolve("../docs/science"))');
     // The whole folder is bundled, so it must hold only the methods page.
     expect(fs.readdirSync(PAGE_DIR)).toEqual(['daniels.md']);
+  });
+});
+
+// ---------------------------------------------------------------- iOS (IOS-048)
+
+describe('the iOS "why this pace?" links', () => {
+  const methodsSwift = path.join(ROOT, 'ios/Stride/Features/Methods/MethodsPage.swift');
+  const hasIos = fs.existsSync(methodsSwift);
+
+  /** The `MethodsAnchor` cases: `case paces = "daniels.md#paces"` -> `paces`. */
+  const iosIds = hasIos
+    ? [
+        ...fs
+          .readFileSync(methodsSwift, 'utf8')
+          .matchAll(/^\s+case\s+\w+\s*=\s*"daniels\.md#([a-z0-9-]+)"/gm),
+      ].map((m) => m[1])
+    : [];
+
+  it.skipIf(!hasIos)('uses only anchors the page has, the same ids as Android', () => {
+    expect(iosIds).toEqual(['paces', 'vdot', 'caps', 'season']);
+    for (const id of iosIds) {
+      expect(anchors.has(id), `#${id} on the page`).toBe(true);
+    }
+  });
+
+  it.skipIf(!hasIos)('bundles this page as an app resource', () => {
+    const project = fs.readFileSync(path.join(ROOT, 'ios/project.yml'), 'utf8');
+    expect(project).toMatch(/- path: \.\.\/docs\/science\/daniels\.md\s+buildPhase: resources/);
   });
 });
 

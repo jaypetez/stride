@@ -30,8 +30,8 @@ struct NavigationTarget: Equatable, Sendable {
 enum DeepLink {
     static let scheme = "stride"
 
-    /// The anchors of the methods page (Android's `MethodsRoute`).
-    static let methodsAnchors: Set<String> = ["paces", "vdot", "caps", "season"]
+    /// The anchors of the methods page the app links to (Android's `MethodsRoute`, IOS-048's `MethodsAnchor`).
+    static let methodsAnchors: Set<String> = Set(MethodsAnchor.allCases.map(\.id))
 
     static func target(for url: URL) -> NavigationTarget {
         guard
