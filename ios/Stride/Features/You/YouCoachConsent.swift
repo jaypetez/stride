@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Whether the user allowed Stride to send the coach's facts to Anthropic (App Review 5.1.2(i)), and "Withdraw
 /// permission", shown in You's AI coach card. Withdrawing here also stops the coach screen (``CoachScreen``).
-struct CoachConsentStatus: View {
+struct YouCoachConsent: View {
     @AppStorage(CoachPreferences.Key.aiConsent) private var consent = false
 
     var body: some View {
