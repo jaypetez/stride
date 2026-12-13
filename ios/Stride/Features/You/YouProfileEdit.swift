@@ -121,7 +121,10 @@ final class YouProfileModel {
 
     /// The profile in the stored format the engine reads (Android's `AthleteProfile` JSON).
     private static func stored(_ profile: RunnerProfile) throws -> String {
-        String(decoding: try JSONEncoder().encode(profile), as: UTF8.self)
+        guard let json = String(bytes: try JSONEncoder().encode(profile), encoding: .utf8) else {
+            throw CocoaError(.coderInvalidValue)
+        }
+        return json
     }
 }
 
