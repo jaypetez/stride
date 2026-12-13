@@ -62,6 +62,11 @@ targets:
     platform: iOS
     sources:
       - path: Stride
+      # The methods page behind every "why this pace?" link (IOS-048): the resources
+      # build phase copies docs/science/daniels.md into the app on every build, so
+      # the bundled page is the repo's page (MethodsPageTests compares the hashes).
+      - path: ../docs/science/daniels.md
+        buildPhase: resources
     dependencies:
       # The on-device database (IOS-024, ios/Stride/Store).
       - package: GRDB

@@ -1,0 +1,83 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Couldn't open the methods page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the methods page"
+          }
+        }
+      }
+    },
+    "How Stride sets your paces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How Stride sets your paces"
+          }
+        }
+      }
+    },
+    "How the caps work": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the caps work"
+          }
+        }
+      }
+    },
+    "How the season is built": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the season is built"
+          }
+        }
+      }
+    },
+    "The page ships inside the app but could not be read. Reinstalling Stride restores it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page ships inside the app but could not be read. Reinstalling Stride restores it."
+          }
+        }
+      }
+    },
+    "Where does my VDOT come from?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where does my VDOT come from?"
+          }
+        }
+      }
+    },
+    "Why this pace?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why this pace?"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

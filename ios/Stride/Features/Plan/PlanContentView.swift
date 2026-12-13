@@ -114,6 +114,7 @@ struct SeasonStripCard: View {
             }
             // Visible text must reach VoiceOver (the audit flags hidden text it can see): the key reads as one line.
             .accessibilityElement(children: .combine)
+            MethodsLink(.season)
         }
     }
 
@@ -136,6 +137,7 @@ struct CapsCard: View {
                     CapsBarRow(row: row)
                 }
             }
+            MethodsLink(.caps)
         }
     }
 }
@@ -158,6 +160,10 @@ struct PaceLadderCard: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+            }
+            PlanFlow(spacing: Spacing.step4) {
+                MethodsLink(.paces)
+                MethodsLink(.vdot)
             }
         }
     }

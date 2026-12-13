@@ -256,6 +256,8 @@ Stride/                the app target
                        MapKit map with the offline drawing as fallback (MAP-021)
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
+  Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the
+                       resources build phase (project.yml), drawn with native Markdown behind every "why?" link
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
@@ -283,6 +285,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Onboarding/ OnboardingModelTests and onboarding snapshots in __Snapshots__/
   Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, Plan snapshots
+  Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules

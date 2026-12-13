@@ -20,6 +20,8 @@ struct DestinationScreen: View {
             PlaceholderScreen(route: route) { CoachSettingsSection() }
         case .races:
             RacesScreen()
+        case .methods(let anchor):
+            MethodsScreen(anchor: anchor)
         default:
             PlaceholderScreen(route: route)
         }
