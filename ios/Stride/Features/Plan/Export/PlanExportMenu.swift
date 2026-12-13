@@ -61,7 +61,7 @@ struct PlanExportMenu: View {
                 }
                 Button(PlanExportText.cancel, role: .cancel) { model.dismiss() }
             } else {
-                Button(PlanExportText.ok, role: .cancel) { model.dismiss() }
+                Button(PlanExportText.okay, role: .cancel) { model.dismiss() }
             }
         } message: {
             Text(alertMessage)

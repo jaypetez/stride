@@ -32,5 +32,5 @@ enum PlanExportText {
     }
     static var failedTitle: String { text("Couldn't add the plan") }
     static var failedMessage: String { text("Couldn't export the plan to your calendar.") }
-    static var ok: String { text("OK") }
+    static var okay: String { text("OK") }
 }

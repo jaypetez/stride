@@ -22,7 +22,7 @@ import Testing
                     return [
                         "fileName": engine.planCalendarFileName, "ics": ics, "events": try Golden.tree(events),
                     ] as [String: Any]
-                },
+                }
             ])
     }
 
