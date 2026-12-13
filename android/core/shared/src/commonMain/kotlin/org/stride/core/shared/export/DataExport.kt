@@ -1,0 +1,149 @@
+package org.stride.core.shared.export
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.stride.core.model.Activity
+import org.stride.core.model.ActivityMetrics
+import org.stride.core.model.AthleteProfile
+import org.stride.core.model.DailyLoadPoint
+import org.stride.core.model.DailyWellness
+import org.stride.core.model.Lap
+import org.stride.core.model.LoadMethod
+
+/**
+ * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
+ * the profile and what is in the active database. It never contains the Garmin key, the access token or the
+ * Anthropic key: those live in the secret store, which no exporter can reach.
+ */
+@Serializable
+data class StrideExport(
+    val format: String = FORMAT,
+    val version: Int = VERSION,
+    val exportedAt: String,
+    val demo: Boolean,
+    val profile: AthleteProfile,
+    val activities: List<ExportedActivity>,
+    val wellness: List<DailyWellness>,
+    val dailyLoads: List<DailyLoadPoint>,
+    /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
+    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+) {
+    companion object {
+        const val FORMAT = "stride-export"
+        const val VERSION = 1
+    }
+}
+
+/** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
+@Serializable
+data class ExportedRaceOverride(val activityId: Long, val verdict: String, val setAt: String)
+
+@Serializable
+data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)
+
+/** An `activity_metrics` row as stored: the load method's wire name and the zone seconds comma separated. */
+@Serializable
+data class StoredMetricsColumns(
+    val activityId: Long,
+    val load: Double,
+    val loadMethod: String,
+    val ngpMps: Double? = null,
+    val intensityFactor: Double? = null,
+    val trimp: Double? = null,
+    val hrZoneSeconds: String? = null,
+    val efficiencyFactor: Double? = null,
+    val decouplingPct: Double? = null,
+    val vdot: Double? = null
+) {
+    /** The model, as Android's `ActivityMetricsEntity.toModel()` reads the same columns. */
+    fun toModel(): ActivityMetrics = ActivityMetrics(
+        activityId = activityId,
+        load = load,
+        loadMethod = when (loadMethod) {
+            "rtss" -> LoadMethod.RTSS
+            "trimp" -> LoadMethod.TRIMP
+            else -> LoadMethod.DURATION
+        },
+        ngpMps = ngpMps,
+        intensityFactor = intensityFactor,
+        trimp = trimp,
+        hrZoneSeconds = hrZoneSeconds?.split(',')?.mapNotNull { it.toDoubleOrNull() },
+        efficiencyFactor = efficiencyFactor,
+        decouplingPct = decouplingPct,
+        vdot = vdot
+    )
+}
+
+/** What an app reads from its database for an export (the iOS app sends it through the engine bridge). */
+@Serializable
+data class DataExportRequest(
+    val exportedAt: String,
+    val demo: Boolean,
+    val profile: AthleteProfile = AthleteProfile(),
+    /** Oldest first, as the export lists them. */
+    val activities: List<Activity> = emptyList(),
+    val metrics: List<StoredMetricsColumns> = emptyList(),
+    val laps: List<Lap> = emptyList(),
+    val wellness: List<DailyWellness> = emptyList(),
+    val dailyLoads: List<DailyLoadPoint> = emptyList(),
+    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+)
+
+/** What a written export holds, for a check that it reads back. */
+data class ExportSummary(
+    val format: String,
+    val version: Int,
+    val demo: Boolean,
+    val activityCount: Int,
+    val lapCount: Int,
+    val wellnessCount: Int,
+    val dailyLoadCount: Int,
+    val raceOverrideCount: Int
+)
+
+object DataExport {
+    /** The export's JSON: pretty-printed, every default written (Android's `DataExporter.EXPORT_JSON`). */
+    val JSON = Json {
+        prettyPrint = true
+        encodeDefaults = true
+    }
+
+    /** The export of [request]: each activity with its metrics and its laps in lap order. */
+    fun build(request: DataExportRequest): StrideExport {
+        val metrics = request.metrics.associateBy { it.activityId }
+        val laps = request.laps.groupBy { it.activityId }
+        return StrideExport(
+            exportedAt = request.exportedAt,
+            demo = request.demo,
+            profile = request.profile,
+            activities = request.activities.map { activity ->
+                ExportedActivity(
+                    activity = activity,
+                    metrics = metrics[activity.id]?.toModel(),
+                    laps = laps[activity.id].orEmpty().sortedBy { it.index }
+                )
+            },
+            wellness = request.wellness,
+            dailyLoads = request.dailyLoads,
+            raceOverrides = request.raceOverrides
+        )
+    }
+
+    fun encode(export: StrideExport): String = JSON.encodeToString(StrideExport.serializer(), export)
+
+    /** Reads an export back with the strict schema: an unknown or missing field throws. */
+    fun summarize(json: String): ExportSummary {
+        val export = Json.decodeFromString(StrideExport.serializer(), json)
+        require(export.format == StrideExport.FORMAT) { "not a Stride export: ${export.format}" }
+        return ExportSummary(
+            format = export.format,
+            version = export.version,
+            demo = export.demo,
+            activityCount = export.activities.size,
+            lapCount = export.activities.sumOf { it.laps.size },
+            wellnessCount = export.wellness.size,
+            dailyLoadCount = export.dailyLoads.size,
+            raceOverrideCount = export.raceOverrides.size
+        )
+    }
+}

@@ -23,6 +23,8 @@ public struct RunnerProfile: Codable, Sendable, Equatable {
     public var vdot: Double?
     /// When the anchors were last recalibrated (ISO-8601).
     public var anchorsUpdatedAt: String?
+    /// The race the runner is training for, set in the profile form (You → Edit profile).
+    public var raceGoal: ProfileRaceGoal?
 
     public init() {}
 
@@ -38,6 +40,7 @@ public struct RunnerProfile: Codable, Sendable, Equatable {
         thresholdPaceSecPerKm = try c.decodeIfPresent(Double.self, forKey: .thresholdPaceSecPerKm)
         vdot = try c.decodeIfPresent(Double.self, forKey: .vdot)
         anchorsUpdatedAt = try c.decodeIfPresent(String.self, forKey: .anchorsUpdatedAt)
+        raceGoal = try c.decodeIfPresent(ProfileRaceGoal.self, forKey: .raceGoal)
     }
 
     /// The profile with a recalibrated anchor stored (as Android's ScienceMetricsRecomputer does).
