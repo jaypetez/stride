@@ -135,6 +135,51 @@ struct RunsSnapshotTests {
             testName: testName)
     }
 
+    /// The routed run with timing on its route and a VDOT of 50, so the full-screen map has markers and pace colours.
+    private static func mapModel() throws -> RunDetailModel {
+        let store = try RunsFixture.store()
+        let run = try RunsFixture.routedRun(in: store)
+        try RunsFixture.addDerivedRows(for: run.id, in: store)
+        try RunsFixture.addRouteTiming(for: run.id, in: store)
+        let detail = try #require(try RunsLoader.detail(activityId: run.id, context: RunsFixture.context(store)))
+        let plain = try #require(detail.route)
+        let record = try #require(try store.read { db in try RouteRecord.fetchOne(db, key: run.id) })
+        let layers = try #require(
+            try StrideEngine.shared.routeLayers(
+                polyline: record.polyline, distanceM: record.distanceM.map(StreamCodec.decode),
+                timeSec: record.timeSec.map(StreamCodec.decode), trimMetres: 0, units: .metric, vdot: 50))
+        let route = RouteModel(
+            polyline: plain.polyline, trimMetres: plain.trimMetres, map: plain.map, summary: plain.summary,
+            layers: layers, units: plain.units)
+        return RunDetailModel(
+            id: detail.id, name: detail.name, subtitle: detail.subtitle, tiles: detail.tiles, route: route,
+            load: detail.load, heartRate: detail.heartRate, pace: detail.pace, zones: detail.zones,
+            splits: detail.splits, efficiency: detail.efficiency, source: detail.source)
+    }
+
+    /// The full-screen map as drawn offline (MapKit tiles never load in tests): on iPhone the cover with the pace
+    /// colours, legend and markers; on iPad in regular width the map beside the stats.
+    private static func assertMap(
+        on device: Device, style: UIUserInterfaceStyle, testName: String = #function
+    ) throws {
+        guard runsHere(device) else { return }
+        let model = try mapModel()
+        let route = try #require(model.route)
+        let cover = AnyView(RouteMapCover(title: model.name, route: route) {})
+        let split = AnyView(NavigationStack { RunDetailView(load: .loaded(model), mapOpen: true) })
+        let screen = device == .iPad ? split : cover
+        let view = screen
+            .environment(\.routeMapTiles, false)
+            .environment(\.horizontalSizeClass, device.sizeClass)
+            .environment(\.colorScheme, style == .dark ? .dark : .light)
+        assertSnapshot(
+            of: UIHostingController(rootView: view),
+            as: .image(
+                on: device.config, precision: 0.99, perceptualPrecision: 0.98,
+                traits: traits(device, style: style, size: .large)),
+            testName: testName)
+    }
+
     // MARK: - List
 
     @Test("List, iPhone, light")
@@ -219,6 +264,35 @@ struct RunsSnapshotTests {
     @Test("Route, iPad, dark")
     func routeIPadDark() throws {
         try Self.assertRoute(on: .iPad, style: .dark)
+    }
+
+    // MARK: - Full-screen map
+
+    @Test("Full-screen map, iPhone, light")
+    func mapIPhoneLight() throws {
+        try Self.assertMap(on: .iPhone, style: .light)
+    }
+
+    @Test("Full-screen map, iPhone, dark")
+    func mapIPhoneDark() throws {
+        try Self.assertMap(on: .iPhone, style: .dark)
+    }
+
+    @Test("Map beside the stats, iPad, light")
+    func mapIPadLight() throws {
+        try Self.assertMap(on: .iPad, style: .light)
+    }
+
+    @Test("Map beside the stats, iPad, dark")
+    func mapIPadDark() throws {
+        try Self.assertMap(on: .iPad, style: .dark)
+    }
+
+    @Test("The timed route has markers and more than one pace band")
+    func mapModelHasLayers() throws {
+        let layers = try #require(try Self.mapModel().route?.layers)
+        #expect(!layers.markers.isEmpty)
+        #expect(layers.bands.count >= 2)
     }
 
     // MARK: - States

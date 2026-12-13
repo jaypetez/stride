@@ -79,6 +79,16 @@ final class RouteMapSurface: MKMapView {
         fittedSize = bounds.size
         setVisibleMapRect(fitRect, edgePadding: Self.edgePadding, animated: false)
     }
+
+    /// Back to the route, north up (the full-screen map's re-centre button, MAP-022).
+    func recentre() {
+        guard let fitRect else { return }
+        let north = MKMapCamera(
+            lookingAtCenter: camera.centerCoordinate, fromDistance: camera.centerCoordinateDistance, pitch: 0,
+            heading: 0)
+        setCamera(north, animated: false)
+        setVisibleMapRect(fitRect, edgePadding: Self.edgePadding, animated: true)
+    }
 }
 
 /// The map's delegate: draws the line and the start/finish dots in the brand colours and reports the tile state.

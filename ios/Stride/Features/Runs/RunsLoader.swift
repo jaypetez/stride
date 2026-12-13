@@ -18,6 +18,7 @@ enum RunsLoader {
                 results: try RaceResultRecord.fetchAll(db),
                 overrides: try RaceOverrideRecord.fetchAll(db))
         }
+        let lines = try store.routePolylines()
         let races = try engine.raceActivityIds(
             results: rows.results.map { RaceFlag(activityId: $0.activityId, isRace: $0.isRace) },
             overrides: rows.overrides.map { RaceVerdict(activityId: $0.activityId, verdict: $0.verdict) })
@@ -33,13 +34,18 @@ enum RunsLoader {
             RunStart(id: $0.id, startEpochSec: $0.startEpochSec, timeZone: $0.timeZone)
         }
         let units = context.units()
+        let trimMetres = context.trimMetres()
         var sections: [RunsMonthSection] = []
         for month in try engine.runMonths(starts, fallbackZone: context.zone.identifier) {
             var monthRows: [RunRowModel] = []
             for id in month.activityIds {
                 guard let activity = byId[id] else { continue }
                 let item = RunItem(activity: activity, load: loads[id], isRace: races.contains(id))
-                monthRows.append(row(item, units: units, context: context, engine: engine))
+                var model = row(item, units: units, context: context, engine: engine)
+                model.thumbnail = try? engine.routeThumbnail(
+                    polyline: lines[id], trimMetres: trimMetres, width: RunThumbnailBox.size, height: RunThumbnailBox.size,
+                    padding: RunThumbnailBox.padding)
+                monthRows.append(model)
             }
             let title = monthTitle(year: month.year, month: month.month, locale: context.locale)
             sections.append(RunsMonthSection(id: month.key, title: title, rows: monthRows))
@@ -91,7 +97,8 @@ enum RunsLoader {
                 metrics: try ActivityMetricsRecord.fetchOne(db, key: activityId),
                 laps: try laps.fetchAll(db),
                 streams: try StreamRecord.fetchOne(db, key: activityId),
-                route: try RouteRecord.fetchOne(db, key: activityId))
+                route: try RouteRecord.fetchOne(db, key: activityId),
+                plan: try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current))
         }
         guard let rows = found else { return nil }
         let units = context.units()
@@ -109,8 +116,11 @@ enum RunsLoader {
             subtitle: "\(when) · \(engine.sportLabel(activity.sport))",
             tiles: RunsText.tiles(activity, units: units, engine: engine),
             route: try route(
-                rows.route, distance: engine.distanceWithUnit(activity.distanceM, units: units),
-                trimMetres: context.trimMetres(), engine: engine),
+                rows.route,
+                RouteOptions(
+                    distance: engine.distanceWithUnit(activity.distanceM, units: units), units: units,
+                    trimMetres: context.trimMetres(), vdot: planVdot(rows.plan, engine: engine)),
+                engine: engine),
             load: rows.metrics.map { RunsText.load($0, engine: engine) },
             heartRate: charts.flatMap { RunsText.heartRate($0, units: units, engine: engine) },
             pace: charts.flatMap { RunsText.pace($0, units: units, engine: engine) },
@@ -126,18 +136,42 @@ enum RunsLoader {
         let laps: [LapRecord]
         let streams: StreamRecord?
         let route: RouteRecord?
+        let plan: SavedPlanRecord?
+    }
+
+    /// What the route card and the full-screen map are drawn with besides the stored route.
+    private struct RouteOptions {
+        let distance: String
+        let units: Units
+        let trimMetres: Int
+        let vdot: Double?
+    }
+
+    /// The pace the full-screen map colours the line against (MAP-022): the saved Daniels plan's training VDOT, the
+    /// pace ladder the plan screen shows. Android uses Fitness's resolved VDOT; iOS has no resolver yet, so without a
+    /// plan (or with an unreadable one) the line stays plain.
+    private static func planVdot(_ record: SavedPlanRecord?, engine: StrideEngine) -> Double? {
+        guard let record, let plan = try? TrainingPlan(json: record.planJson) else { return nil }
+        return engine.planVdot(plan)
     }
 
     /// The route card's line: shown only when the activity has a GPS route and the privacy trim (MAP-003) leaves
     /// something to draw. A treadmill, indoor or manual run has no route, so no card and no empty map frame.
     private static func route(
-        _ record: RouteRecord?, distance: String, trimMetres: Int, engine: StrideEngine
+        _ record: RouteRecord?, _ options: RouteOptions, engine: StrideEngine
     ) throws -> RouteModel? {
+        let trimMetres = options.trimMetres
         guard let record, let map = try engine.routeMap(polyline: record.polyline, trimMetres: trimMetres) else {
             return nil
         }
+        let layers = try engine.routeLayers(
+            polyline: record.polyline, distanceM: record.distanceM.map(StreamCodec.decode),
+            timeSec: record.timeSec.map(StreamCodec.decode), trimMetres: trimMetres, units: options.units,
+            vdot: options.vdot)
+        guard let layers else { return nil }
         return RouteModel(
-            polyline: record.polyline, trimMetres: trimMetres, map: map, summary: RunsText.routeSummary(distance))
+            polyline: record.polyline, trimMetres: trimMetres, map: map,
+            summary: RunsText.routeSummary(options.distance), layers: layers, units: options.units)
     }
 
     // MARK: - Dates (presentation: the phone's locale and the activity's zone)

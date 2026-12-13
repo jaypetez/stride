@@ -153,4 +153,38 @@ enum RunsText {
     static func routeSummary(_ distance: String) -> String {
         "Route map of this \(distance) run, with the start marked in green and the finish in amber"
     }
+
+    // MARK: - Full-screen route map (MAP-022, Android's `route_map_*` strings)
+
+    /// What VoiceOver reads for the full-screen map; `markers` is the engine's marker count.
+    static func fullMapSummary(markers: Int) -> String {
+        switch markers {
+        case 0: "Full-screen route map of this run, with start and finish marked"
+        case 1: "Full-screen route map of this run, with start, finish and 1 distance marker"
+        default: "Full-screen route map of this run, with start, finish and \(markers) distance markers"
+        }
+    }
+
+    /// What the markers mark.
+    static func markersKey(_ units: Units) -> String {
+        units == .imperial ? "Markers every mile" : "Markers every kilometre"
+    }
+
+    /// A pace band's legend label, by the engine's band id.
+    static func bandLabel(_ band: String) -> String {
+        switch band {
+        case "slow": "Slower than easy"
+        case "E": "E · Easy"
+        case "M": "M · Marathon"
+        case "T": "T · Threshold"
+        case "I": "I · Interval"
+        case "R": "R · Repetition"
+        default: band
+        }
+    }
+
+    /// What VoiceOver reads for the legend: "Pace bands: E · Easy, T · Threshold".
+    static func legendSummary(_ bands: [String]) -> String {
+        "Pace bands: " + bands.map(bandLabel).joined(separator: ", ")
+    }
 }
