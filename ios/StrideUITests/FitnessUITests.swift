@@ -1,8 +1,8 @@
 import XCTest
 
 /// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
-/// every card appears, the range chips switch the charts, and the accessibility audit passes on each part of the
-/// screen (iPhone and iPad runs).
+/// every card appears, the range chips switch the charts, and the accessibility audit passes on the top screenful
+/// (iPhone and iPad runs). The audit of the screenfuls below it is quarantined (#838).
 final class FitnessUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
@@ -52,17 +52,33 @@ final class FitnessUITests: XCTestCase {
         }
     }
 
+    /// The top screenful, before any scroll: every check, Dynamic Type included (see `restingChecks`).
     @MainActor
-    func testFitnessPassesTheAccessibilityAudit() throws {
+    func testFitnessTopScreenfulPassesTheAccessibilityAudit() throws {
+        let app = launchFitness()
+        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        try auditScreenful(app)
+        try AuditRules.audit(app, for: .dynamicType)
+    }
+
+    /// Each screenful below the first, down to the zones at the bottom.
+    @MainActor
+    func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/838 until 2026-12-28
+        // Fails on iPad at the end of the page (run 49224859276): the audit re-lays out and scrolls the page and
+        // reports contrast against frames that have moved. To restore: call `auditScrolledScreenfuls()` instead.
+        throw XCTSkip("Quarantined (#838): the scrolled Fitness audit reports issues against moved frames.")
+    }
+
+    /// Audits each screenful below the first, once the scroll has come to rest. A swipe that no longer moves the top
+    /// card means the page is at its end, which has already been audited.
+    @MainActor
+    private func auditScrolledScreenfuls() throws {
         let app = launchFitness()
         let top = element("fitness.pmc", in: app)
         XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
         settle()
-        try auditScreenful(app)
-        // The Dynamic Type check on the top screenful only (see `restingChecks`).
-        try AuditRules.audit(app, for: .dynamicType)
-        // Then each screenful down to the zones at the bottom, once the scroll has come to rest. A swipe that no
-        // longer moves the top card means the page is at its end, which has already been audited.
         var position = top.frame.minY
         for _ in 0..<Self.maxSwipes {
             app.swipeUp()
