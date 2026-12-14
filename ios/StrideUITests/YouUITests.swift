@@ -63,14 +63,10 @@ final class YouUITests: XCTestCase {
         delete.tap()
         let confirm = app.buttons["you.deleteConfirm"]
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
-        // Cancel: nothing is deleted. Where the dialog has no Cancel button (an iOS 26 popover), a tap outside it is
-        // the cancel.
-        let cancel = app.buttons["you.deleteCancel"].firstMatch
-        if cancel.exists {
-            cancel.tap()
-        } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        }
+        // Cancel: nothing is deleted.
+        let cancel = app.buttons["you.deleteCancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: Self.timeout))
+        cancel.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: Self.timeout), "the dialog closes")
         XCTAssertTrue(app.descendants(matching: .any)["you.content"].firstMatch.exists)
     }

@@ -60,7 +60,9 @@ struct YouScreen: View {
         let file = YouDataExporter.fileName(day: services.clock.today)
         let document = model.exportDocument
         return YouContent(state: state, actions: actions, busy: model.busy, message: model.message, sync: info)
-            .confirmationDialog(YouText.deleteTitle, isPresented: confirm, titleVisibility: .visible) {
+            // An alert, not a confirmation dialog: on iOS 26 that is a popover with no Cancel button, so the only
+            // way out is a tap outside it. The alert always shows its Cancel.
+            .alert(YouText.deleteTitle, isPresented: confirm) {
                 Button(YouText.deleteConfirm, role: .destructive) {
                     Task { await model.deleteEverything() }
                 }
