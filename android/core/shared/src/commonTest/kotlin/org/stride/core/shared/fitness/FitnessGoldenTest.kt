@@ -19,6 +19,16 @@ class FitnessGoldenTest {
         assertTrue(assertNotNull(screen.intensity).weeks.size in 1..ZONE_WEEKS)
         assertEquals(CALENDAR_WEEKS, assertNotNull(screen.calendar).weeks.size)
         assertTrue(assertNotNull(screen.zones).hr.isNotEmpty())
+        // The VDOT card (IOS-045): the history, the plan's half-marathon goal with its band, and four estimates.
+        val vdot = assertNotNull(screen.vdot)
+        assertNotNull(vdot.currentVdotText)
+        val progression = assertNotNull(vdot.progression)
+        assertTrue(progression.steps.isNotEmpty())
+        assertEquals("half", assertNotNull(progression.goal).race)
+        assertNotNull(progression.prediction)
+        assertTrue(progression.band.isNotEmpty())
+        assertNotNull(assertNotNull(progression.chart).goalVdot)
+        assertEquals(listOf("5k", "10k", "half", "marathon"), vdot.predictions.map { it.race })
         checkKotlinGolden(FitnessGolden.FILE, FitnessGolden.document(session))
     }
 }

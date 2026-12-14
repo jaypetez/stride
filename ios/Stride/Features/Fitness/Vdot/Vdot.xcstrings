@@ -1,0 +1,457 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ (not used)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (not used)"
+          }
+        }
+      }
+    },
+    "%@ km": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ km"
+          }
+        }
+      }
+    },
+    "%@–%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@–%@"
+          }
+        }
+      }
+    },
+    "%lld-day break (× %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day break (× %@)"
+          }
+        }
+      }
+    },
+    "10K": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10K"
+          }
+        }
+      }
+    },
+    "5K": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5K"
+          }
+        }
+      }
+    },
+    "80% estimate to race day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "80% estimate to race day"
+          }
+        }
+      }
+    },
+    "80%% %@–%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "80%% %@–%@"
+          }
+        }
+      }
+    },
+    "80%% range %@–%@ · estimate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "80%% range %@–%@ · estimate"
+          }
+        }
+      }
+    },
+    "Axis dates: %@. Axis values: %@. Goal-race times: %@. Today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axis dates: %@. Axis values: %@. Goal-race times: %@. Today."
+          }
+        }
+      }
+    },
+    "Axis dates: %@. Axis values: %@. Today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axis dates: %@. Axis values: %@. Today."
+          }
+        }
+      }
+    },
+    "Current VDOT %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current VDOT %@"
+          }
+        }
+      }
+    },
+    "Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        }
+      }
+    },
+    "Evidence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidence"
+          }
+        }
+      }
+    },
+    "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filled dot: evidence that set your VDOT. Hollow dot: evidence that did not change it. Square: a training break. The end-side labels are the goal-race time at each VDOT."
+          }
+        }
+      }
+    },
+    "Fused estimates (Daniels VDOT and Riegel; Vickers and Tanda for the marathon) with an 80% range. Real results depend on training for the distance, course, weather and pacing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fused estimates (Daniels VDOT and Riegel; Vickers and Tanda for the marathon) with an 80% range. Real results depend on training for the distance, course, weather and pacing."
+          }
+        }
+      }
+    },
+    "Goal %@ needs VDOT %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal %@ needs VDOT %@."
+          }
+        }
+      }
+    },
+    "Goal VDOT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal VDOT"
+          }
+        }
+      }
+    },
+    "Goal time, 80% range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal time, 80% range"
+          }
+        }
+      }
+    },
+    "Half marathon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half marathon"
+          }
+        }
+      }
+    },
+    "Hide table": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide table"
+          }
+        }
+      }
+    },
+    "Marathon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marathon"
+          }
+        }
+      }
+    },
+    "Predicted %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predicted %@"
+          }
+        }
+      }
+    },
+    "Predicted %@ %@ (80%% range %@–%@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predicted %@ %@ (80%% range %@–%@)."
+          }
+        }
+      }
+    },
+    "Race predictions — estimates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Race predictions — estimates"
+          }
+        }
+      }
+    },
+    "Show as table": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show as table"
+          }
+        }
+      }
+    },
+    "The estimate band to race day %@ widens to %@–%@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The estimate band to race day %@ widens to %@–%@."
+          }
+        }
+      }
+    },
+    "Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "VDOT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT"
+          }
+        }
+      }
+    },
+    "VDOT %@, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT %@, %@"
+          }
+        }
+      }
+    },
+    "VDOT (changes only on evidence)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT (changes only on evidence)"
+          }
+        }
+      }
+    },
+    "VDOT from %@ to %@: %lld steps, changing only on evidence; now %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT from %@ to %@: %lld steps, changing only on evidence; now %@."
+          }
+        }
+      }
+    },
+    "VDOT from %@ to %@: 1 step, changing only on evidence; now %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT from %@ to %@: 1 step, changing only on evidence; now %@."
+          }
+        }
+      }
+    },
+    "VDOT progression": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT progression"
+          }
+        }
+      }
+    },
+    "VDOT progression & race estimates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VDOT progression & race estimates"
+          }
+        }
+      }
+    },
+    "carried in at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carried in at %@"
+          }
+        }
+      }
+    },
+    "plan checkpoint, VDOT %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plan checkpoint, VDOT %@"
+          }
+        }
+      }
+    },
+    "race %@ km in %@, VDOT %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "race %@ km in %@, VDOT %@"
+          }
+        }
+      }
+    },
+    "race, VDOT %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "race, VDOT %@"
+          }
+        }
+      }
+    },
+    "time trial %@ km in %@, VDOT %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time trial %@ km in %@, VDOT %@"
+          }
+        }
+      }
+    },
+    "time trial, VDOT %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time trial, VDOT %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

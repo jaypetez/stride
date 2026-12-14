@@ -1,0 +1,118 @@
+package org.stride.core.shared.fitness
+
+import org.stride.core.model.RaceGoal as ProfileRaceGoal
+import org.stride.core.science.anchors.estimateAnchors
+import org.stride.core.science.model.Activity
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.pmc.toDailyLoads
+import org.stride.core.science.race.ResolvedRaceResult
+import org.stride.core.science.vdot.PredictionContext
+import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.VdotCheckpoint
+import org.stride.core.science.vdot.VdotHistory
+import org.stride.core.science.vdot.VdotHistoryGoalInput
+import org.stride.core.science.vdot.VdotHistoryInput
+import org.stride.core.science.vdot.VdotProfileInput
+import org.stride.core.science.vdot.VdotRaceInput
+import org.stride.core.science.vdot.goalDistanceM
+import org.stride.core.science.vdot.predictRaces
+import org.stride.core.science.vdot.predictionRangeAt
+import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.science.vdot.toTrainingDay
+import org.stride.core.science.vdot.vdotHistory
+
+/*
+ * The VDOT card's numbers (PLAN-065 on Android, IOS-045 on iOS): the resolver's current VDOT, the fused race
+ * predictions and the VDOT history, from the same inputs the TS surfaces gather (`loadVdotInputs`,
+ * `loadRacePredictionsView`, `loadVdotHistoryView`). Android's InsightsRepository and the iOS Fitness screen both call
+ * these, so the two apps show the same card for the same stored rows.
+ */
+
+/**
+ * One race estimate (PLAN-065): the fused median [timeSec] and its 80% interval [lowSec]..[highSec] from core:science
+ * `predictRaces` (PLAN-005), whole seconds. The interval is null only when the fusion had nothing to fuse.
+ */
+data class FitnessRacePrediction(
+    val label: String,
+    val distanceM: Double,
+    val timeSec: Double,
+    val lowSec: Double? = null,
+    val highSec: Double? = null
+)
+
+/** The VDOT card's inputs, computed: [currentVdot] is null with nothing to go on. */
+data class FitnessVdot(
+    /** The resolver's current VDOT (PLAN-004), else the profile or training estimate. */
+    val currentVdot: Double?,
+    /** 5k, 10k, half and marathon with their fused ranges (PLAN-005); empty without a race or an anchor. */
+    val predictions: List<FitnessRacePrediction>,
+    /** The VDOT step history with its evidence, the band to race day and the shared axis. */
+    val history: VdotHistory
+)
+
+/** The goal race: the saved race plan's goal, else the profile's race goal; null without one. */
+fun fitnessVdotGoal(plan: TrainingPlan?, profileGoal: ProfileRaceGoal?): VdotHistoryGoalInput? {
+    val planGoal = plan?.goal?.takeIf { plan.kind != PlanKind.BUILD && !it.date.isNullOrEmpty() }
+    if (planGoal != null) {
+        val m = goalDistanceM(planGoal)
+        if (m > 0) return VdotHistoryGoalInput(m, planGoal.date, planGoal.goalTimeSec, planGoal.name)
+    }
+    val goal = profileGoal ?: return null
+    return VdotHistoryGoalInput(goal.distanceM, goal.date, goal.targetTimeSec)
+}
+
+/**
+ * The VDOT card's numbers as of [asOf] (YYYY-MM-DD) from every stored activity (as core:science activities), the
+ * resolved profile, the resolved race results (the user's verdicts win), the saved plan (goal and checkpoints) and the
+ * profile's race goal. No time trials are recorded in the apps yet.
+ */
+@Suppress("LongParameterList") // the stored rows the card reads, one argument each
+fun fitnessVdot(
+    activities: List<Activity>,
+    profile: AthleteProfile,
+    races: List<ResolvedRaceResult>,
+    plan: TrainingPlan?,
+    profileGoal: ProfileRaceGoal?,
+    asOf: String
+): FitnessVdot {
+    val dailyLoads = toDailyLoads(activities, profile)
+    val inputs = ResolveVdotInput(
+        asOf = asOf,
+        races = races.map { VdotRaceInput(it.activityId, it.date, it.distance, it.movingTime, it.vdot, it.isRace) },
+        profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
+        trainingVdot = fitnessSeed(activities, asOf)?.vdot,
+        dailyLoads = dailyLoads.map { it.toTrainingDay() }
+    )
+    val predictions = predictRaces(
+        PredictionContext(
+            profile = profile,
+            raceResults = races.map {
+                PredictionRace(it.activityId, it.date, it.name, it.distance, it.movingTime, it.vdot, it.isRace, it.decidedBy)
+            },
+            asOfDate = asOf,
+            dailyLoads = dailyLoads
+        )
+    )
+    val goal = fitnessVdotGoal(plan, profileGoal)
+    val history = vdotHistory(
+        VdotHistoryInput(
+            asOf = inputs.asOf,
+            races = inputs.races,
+            profile = inputs.profile,
+            trainingVdot = inputs.trainingVdot,
+            dailyLoads = inputs.dailyLoads,
+            checkpoints = plan?.checkpoints.orEmpty().map { VdotCheckpoint(it.date, it.from, it.to, it.reason) },
+            goal = goal,
+            prediction = goal?.let { predictionRangeAt(predictions, it.distanceM) }
+        )
+    )
+    val rows = predictions.predictions.map { p ->
+        FitnessRacePrediction(p.label, p.meters, p.range?.medianSec ?: p.vdotTimeSec, p.range?.lowSec, p.range?.highSec)
+    }
+    val current = resolveCurrentVdot(inputs).vdot ?: profile.vdot ?: estimateAnchors(activities).vdot
+    return FitnessVdot(current, rows, history)
+}
