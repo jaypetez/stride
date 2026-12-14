@@ -135,7 +135,9 @@ object PlanBridge {
                 null,
                 wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context))
             )
+
             is PlanBuildOutcome.Invalid -> EngineFormPlanBuild("invalid", null, null, emptyList(), o.message)
+
             is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.message)
         }
 
