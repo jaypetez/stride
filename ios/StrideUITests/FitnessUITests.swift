@@ -76,8 +76,12 @@ final class FitnessUITests: XCTestCase {
     /// contrast on the calendar's title and subtitle, the streak tiles' labels and counts and the zones'
     /// 'Threshold', and "Potentially inaccessible text (no element)" for the heatmap's month, weekday and Less/More
     /// words, eleven per audit. Those audits measured the page at another scroll position than the one they reported.
-    /// So the check runs once, on the top screenful before any scroll, where it passes; `FitnessSnapshotTests`
-    /// covers every card at the largest accessibility size on iPhone and iPad.
+    /// The run's screen recording shows why: each audit started at the end of the page, with the calendar's title
+    /// under the navigation bar's glass, then scrolled the page itself and left it about 170 pt higher, where the
+    /// element frames and the screenshot are read. `AuditRules` now also judges each issue by the frames it snapshots
+    /// before the audit (`Layout.framesBefore`). The Dynamic Type check still runs once, on the top screenful before
+    /// any scroll, where it passes; `FitnessSnapshotTests` covers every card at the largest accessibility size on
+    /// iPhone and iPad.
     private static let pageChecks = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
 
     /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.
