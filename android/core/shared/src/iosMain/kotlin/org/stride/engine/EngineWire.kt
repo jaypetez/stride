@@ -109,10 +109,12 @@ internal data class PlanMatcherRequest(
     val zone: String
 )
 
-/** The stored progress rows (the matcher's prior) and the reference instant. */
+/** The stored progress rows (the matcher's prior), the reference instant and an optional new mark. */
 @Serializable
 internal data class PlanMatchRequest(
     val entries: List<PlanProgressRow> = emptyList(),
     val overrides: List<PlanOverrideRow> = emptyList(),
-    val asOf: String
+    val asOf: String,
+    /** The user's new mark (done, skipped or unlink), which replaces any stored one for its session (IOS-047). */
+    val extra: PlanOverrideRow? = null
 )

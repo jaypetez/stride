@@ -1,16 +1,23 @@
 import StrideEngine
 import SwiftUI
 
-/// One week of the agenda (Android `WeekHeader` and `DayLane`): its number, phase and distance, then each day.
+/// One week of the agenda (Android `WeekHeader` and `DayLane`): its number, phase and distance, the plan-changes
+/// banner when it is this week (IOS-047), then each day.
 struct PlanWeekSection: View {
     let week: PlanWeekView
     let view: PlanView
+    var adapt: PlanAdaptBannerContent?
+    var onMark: ((String, PlanMarkAction) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.step2) {
             header
+            if let adapt {
+                PlanAdaptBannerCard(content: adapt)
+                    .padding(.bottom, Spacing.step3)
+            }
             ForEach(week.days, id: \.day) { day in
-                PlanDayLane(day: day, paceUnit: view.paceUnit)
+                PlanDayLane(day: day, paceUnit: view.paceUnit, onMark: onMark)
             }
         }
     }
@@ -51,10 +58,12 @@ struct PlanWeekSection: View {
     }
 }
 
-/// One day: the weekday and date (with the today marker), then each session's lane, or "Rest".
+/// One day: the weekday and date (with the today marker), then each session's lane, or "Rest". The date reads as one
+/// element and each session as another, so a session's marks stay their own button.
 struct PlanDayLane: View {
     let day: PlanDayView
     let paceUnit: String
+    var onMark: ((String, PlanMarkAction) -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.step3) {
@@ -70,13 +79,14 @@ struct PlanDayLane: View {
                 }
             }
             .frame(minWidth: Spacing.step11, alignment: .leading)
+            .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: Spacing.step3) {
                 let runs = day.sessions.filter { !$0.rest }
                 if runs.isEmpty {
                     PlanBodyText(PlanText.rest, muted: true)
                 }
                 ForEach(runs, id: \.index) { session in
-                    PlanSessionLane(session: session, paceUnit: paceUnit)
+                    PlanSessionLane(session: session, paceUnit: paceUnit, date: day.date, onMark: onMark)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,16 +101,43 @@ struct PlanDayLane: View {
             RoundedRectangle(cornerRadius: Radius.medium)
                 .strokeBorder(day.isToday ? BrandColors.accentText.color : BrandColors.border.color, lineWidth: 1)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 
-/// A session's lane: its glyph and quality letter, title, totals, the Daniels steps and the pace per zone.
+/// A session's lane: its glyph and quality letter, title, status (IOS-047), totals, the Daniels steps and the pace
+/// per zone. With `onMark` and a dated session, its marks open from the actions button or a long press.
 struct PlanSessionLane: View {
     let session: PlanSessionView
     let paceUnit: String
+    var date: String?
+    var onMark: ((String, PlanMarkAction) -> Void)?
+
+    private var status: PlanSessionStatus { PlanSessionStatus(wire: session.status) }
 
     var body: some View {
+        HStack(alignment: .top, spacing: Spacing.step2) {
+            details
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .contextMenu {
+                    if let mark = markAction {
+                        PlanSessionMarks(status: status, onMark: mark)
+                    }
+                }
+            if let mark = markAction, let date, let key = session.progressKey {
+                PlanSessionMenu(title: session.title, date: date, key: key, status: status, onMark: mark)
+            }
+        }
+    }
+
+    /// The marks for this session, when it can be marked.
+    private var markAction: ((PlanMarkAction) -> Void)? {
+        guard let onMark, let key = session.progressKey, date != nil else { return nil }
+        return { action in onMark(key, action) }
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.step2) {
             HStack(spacing: Spacing.step3) {
                 if let glyph = session.glyph {
@@ -114,6 +151,7 @@ struct PlanSessionLane: View {
                     .foregroundStyle(BrandColors.text.color)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            PlanStatusMark(status: status)
             if let details = session.detailsText {
                 PlanBodyText(details, muted: true)
             }

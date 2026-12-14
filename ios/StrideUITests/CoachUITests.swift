@@ -23,6 +23,18 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(screen.waitForExistence(timeout: Self.timeout))
     }
 
+    /// Turns `toggle` on and checks that it is on. It taps once, after the switch can take the tap, and fails here
+    /// if the switch stays off, rather than four steps later when "Turn on coach" only asks to accept the note.
+    @MainActor
+    private func switchOn(_ toggle: XCUIElement) {
+        let hittable = NSPredicate(format: "isHittable == true")
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hittable, object: toggle)], timeout: Self.timeout)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let isOn = NSPredicate(format: "value == '1'")
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isOn, object: toggle)], timeout: Self.timeout)
+        XCTAssertEqual(toggle.value as? String, "1", "The switch did not turn on")
+    }
+
     @MainActor
     func testCoachIsOffByDefaultAndPassesTheAccessibilityAudit() throws {
         let app = launch(["-coachEnabled", "NO"])
@@ -40,7 +52,7 @@ final class CoachUITests: XCTestCase {
         if turnOn.waitForExistence(timeout: Self.timeout) {
             let caveat = app.switches["coach.caveat"]
             XCTAssertTrue(caveat.exists)
-            caveat.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            switchOn(caveat)
             let key = app.secureTextFields["coach.key"]
             key.tap()
             key.typeText("sk-ant-ui-test-key")

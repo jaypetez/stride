@@ -60,9 +60,10 @@ struct PlanProgressRefresher: Sendable {
     let clock: StrideClock
     var engine: StrideEngine = .shared
 
-    /// The stored progress after matching; nil without a saved plan.
+    /// The stored progress after matching; nil without a saved plan. `extra` is the user's new mark on a session
+    /// (done, skipped or unlink, PLAN-064): it replaces any stored one and beats the matcher at every later sync.
     @discardableResult
-    func refresh() throws -> ProgressRows? {
+    func refresh(extra: ProgressOverrideRow? = nil) throws -> ProgressRows? {
         guard let saved = try store.savedPlan() else { return nil }
         let plan = try TrainingPlan(json: saved.planJson)
         let activities = try store.activitiesChronological().map(RecordedActivity.init)
@@ -76,7 +77,8 @@ struct PlanProgressRefresher: Sendable {
             }
         }
         let stored = try store.planProgress(planId: saved.planId)
-        let matched = try matcher.match(entries: stored.entries, overrides: stored.overrides, asOf: clock.nowISO)
+        let matched = try matcher.match(
+            entries: stored.entries, overrides: stored.overrides, asOf: clock.nowISO, extra: extra)
         let next = ProgressRows(
             entries: matched.entries, overrides: matched.overrides.sorted { $0.sessionKey < $1.sessionKey })
         if next != stored {
@@ -86,9 +88,8 @@ struct PlanProgressRefresher: Sendable {
     }
 }
 
-/// The plan adaptation loop that runs after plan progress (PLAN-063: VDOT checkpoint, breaks, readiness).
-/// Its iOS port is IOS-047's (the adaptive plan): until then sync runs ``NoPlanAdaptation`` and the plan stays as
-/// saved.
+/// The plan adaptation loop that runs after plan progress (PLAN-063: VDOT checkpoint, breaks, readiness). The app's
+/// sync runs ``PlanAdaptationRunner`` (IOS-047); tests may run ``NoPlanAdaptation``.
 protocol PlanAdapting: Sendable {
     func afterSync(store: StrideStore) throws
 }

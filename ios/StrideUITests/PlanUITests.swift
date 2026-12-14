@@ -109,6 +109,31 @@ final class PlanUITests: XCTestCase {
         try AuditRules.audit(app)
     }
 
+    /// The adaptive plan (IOS-047): the plan-changes banner opens the illness check-in, whose answer and result pass
+    /// the audit; nothing is saved, and Close returns to the plan.
+    @MainActor
+    func testTheCheckInPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        showForm(in: app)
+        createPlan(in: app)
+        let open = element("plan.checkIn", in: app)
+        scrollTo(open, in: app)
+        settle()
+        open.tap()
+        let headCold = element("plan.checkIn.ABOVE_NECK", in: app)
+        XCTAssertTrue(headCold.waitForExistence(timeout: Self.timeout))
+        headCold.tap()
+        element("plan.checkIn.submit", in: app).tap()
+        XCTAssertTrue(app.staticTexts["What changed and why"].firstMatch.waitForExistence(timeout: Self.timeout))
+        settle()
+        try AuditRules.audit(app)
+        let close = element("plan.checkIn.close", in: app)
+        scrollTo(close, in: app)
+        settle()
+        close.tap()
+        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
     @MainActor
     func testThePlanPassesTheAccessibilityAudit() throws {
         let app = launch()

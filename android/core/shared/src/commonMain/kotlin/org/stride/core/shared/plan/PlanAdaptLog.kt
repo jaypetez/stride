@@ -1,0 +1,134 @@
+package org.stride.core.shared.plan
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import org.stride.core.model.CheckInChange
+import org.stride.core.model.CheckInOutcome
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.CheckpointEvaluation
+import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.gapBand
+import org.stride.core.science.util.DateKeys
+
+/** What an automatic adaptation was. */
+@Serializable
+enum class AdaptationKind {
+    /** A VDOT checkpoint raised the plan's training VDOT (PLAN-032). */
+    @SerialName("checkpoint_raise")
+    CHECKPOINT_RAISE,
+
+    /** A break was adapted for (PLAN-033). */
+    @SerialName("gap")
+    GAP,
+
+    /** The athlete re-planned the rest of the plan by hand (PLAN-064, "Re-plan now"). */
+    @SerialName("manual")
+    MANUAL
+}
+
+/** One automatic change saved into the plan: the reasons are what the banner shows. */
+@Serializable
+data class AppliedAdaptation(
+    /** Identifies the change, so it is applied once and stays undone once undone. */
+    val key: String,
+    val kind: AdaptationKind,
+    /** The day it was applied (YYYY-MM-DD). */
+    val date: String,
+    /** The plan's revision after it. */
+    val revision: Int,
+    /** Why, most important first. */
+    val reasons: List<String>,
+    /** The per-day changes (a gap adaptation; a raise re-paces every session from today and lists none). */
+    val changes: List<DisruptionChange> = emptyList()
+)
+
+/**
+ * What the adaptation loop has done to the saved plan (PLAN-063), stored with it. Every field is optional, so plans
+ * stored before PLAN-063 load unchanged.
+ */
+@Serializable
+data class AdaptationLog(
+    /** The last day the loop ran (the app-open run skips a day that was already checked). */
+    val checkedOn: String? = null,
+    /** The last day an automatic re-plan was saved: at most one per day. */
+    val lastAppliedOn: String? = null,
+    /** Keys of the breaks already settled: adapted, or found to need no change. */
+    val applied: List<String> = emptyList(),
+    /** Keys of the automatic changes the athlete undid: never applied again. */
+    val dismissed: List<String> = emptyList(),
+    /** The change that made the current revision; null once undone. */
+    val lastChange: AppliedAdaptation? = null,
+    /** Changes that wait for a later day (one re-plan per day) or could not be applied, as plain sentences. */
+    val pending: List<String> = emptyList()
+)
+
+/**
+ * The saved plan as the adaptation loop reads and writes it (IOS-047): the plan, the guardrail context it passed and
+ * the loop's log. Android keeps the same three in `StoredPlan`; iOS stores [AdaptState] next to the plan's JSON.
+ */
+data class AdaptPlan(val plan: TrainingPlan, val context: PlanGuardrailContext, val log: AdaptationLog? = null)
+
+/** What the iOS store keeps next to a plan revision's JSON: its guardrail context and the loop's log. */
+@Serializable
+data class AdaptState(val context: PlanGuardrailContext? = null, val adaptation: AdaptationLog? = null)
+
+/**
+ * The log after an undo (Android `PlanRepository.undo`): it stays with the restored plan, the undone automatic change
+ * is marked dismissed (so the next sync does not apply it again) and there is no last change any more.
+ */
+fun AdaptationLog.afterUndo(): AdaptationLog {
+    val undone = lastChange ?: return copy(lastChange = null)
+    return copy(lastChange = null, dismissed = (dismissed + undone.key).distinct())
+}
+
+/**
+ * The note the check-in passes to the safety layer for [symptom] (PLAN-064): one phrase `classifyIllness` sorts into
+ * the same kind (a STOP red flag for [CheckInSymptom.CARDIAC]). Never shown to the athlete.
+ */
+fun checkInNote(symptom: CheckInSymptom): String? = when (symptom) {
+    CheckInSymptom.NONE -> null
+    CheckInSymptom.ABOVE_NECK -> "head cold"
+    CheckInSymptom.SYSTEMIC -> "fever"
+    CheckInSymptom.CARDIAC -> "chest pain"
+}
+
+/** The check-in's view of today: halted shows only the safety reasons, with no plan and no changes. */
+fun TodayAdaptation.toCheckInOutcome(symptom: CheckInSymptom) = CheckInOutcome(
+    symptom = symptom,
+    halted = halted,
+    reasons = reasons,
+    changes = if (halted) emptyList() else changes.map { CheckInChange(it.date, it.before, it.after, it.reason) },
+    today = if (halted) emptyList() else today.orEmpty().filter { it.type != WorkoutType.REST }.map { it.title }
+)
+
+/** The idempotency key of a raise: its source and target VDOT (a raise undone once stays undone). */
+fun checkpointKey(cp: CheckpointEvaluation): String =
+    "checkpoint:${cp.source?.name?.lowercase() ?: "none"}:${cp.sourceRef ?: "-"}:${cp.from}:${cp.to}"
+
+/** The idempotency key of a break: its first and last day (a break the athlete is back from never changes). */
+fun gapKey(gap: TrainingGap): String = "$GAP_KEY_PREFIX${gap.firstDay}:${gap.lastDay}"
+
+/** The break behind a [gapKey], for `settledGaps`; null for any other key. */
+fun gapOfKey(key: String): TrainingGap? {
+    if (!key.startsWith(GAP_KEY_PREFIX)) return null
+    val parts = key.removePrefix(GAP_KEY_PREFIX).split(":")
+    if (parts.size != 2) return null
+    val days = DateKeys.daysBetween(parts[0], parts[1]) + 1
+    return TrainingGap(days, gapBand(days), parts[0], parts[1], ongoing = false, missedKeys = emptyList())
+}
+
+private const val GAP_KEY_PREFIX = "gap:"
+
+/** True when [asOf] falls in a taper week of [plan]. */
+fun inTaper(plan: TrainingPlan, asOf: String): Boolean {
+    val idx = DateKeys.daysBetween(DateKeys.toDateKey(plan.startDate), asOf).floorDiv(DAYS_PER_WEEK)
+    return plan.weeks.sortedBy { it.weekNumber }.getOrNull(idx)?.phase == PlanPhase.TAPER
+}
+
+private const val DAYS_PER_WEEK = 7

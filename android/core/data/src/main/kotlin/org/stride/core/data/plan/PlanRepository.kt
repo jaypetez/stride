@@ -30,6 +30,7 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.shared.plan.afterUndo
 
 /**
  * A saved plan plus the guardrail context it was validated against. Plans stored before the Daniels cutover
@@ -155,13 +156,7 @@ class PlanRepository @Inject constructor(
         if (!validatePlan(prev.plan, prev.context).valid) return@withContext UndoResult.NothingToUndo
         val log = now.adaptation
         val undone = log?.lastChange
-        val kept = log?.let { l ->
-            l.copy(
-                lastChange = null,
-                dismissed = if (undone == null) l.dismissed else (l.dismissed + undone.key).distinct()
-            )
-        }
-        save(StoredPlan(prev.plan, prev.context, previous = null, adaptation = kept))
+        save(StoredPlan(prev.plan, prev.context, previous = null, adaptation = log?.afterUndo()))
         UndoResult.Restored(prev.plan, undone)
     }
 

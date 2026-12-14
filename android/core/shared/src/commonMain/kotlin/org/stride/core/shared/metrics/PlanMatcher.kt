@@ -125,7 +125,7 @@ private fun PlanProgressEntry.toRow(planId: String) = PlanProgressRow(
     overridden = source == PlanProgressSource.USER
 )
 
-private fun PlanProgressRow.toModel() = PlanProgressEntry(
+internal fun PlanProgressRow.toModel() = PlanProgressEntry(
     key = sessionKey,
     date = date,
     index = sessionIndex,
@@ -141,5 +141,5 @@ private fun PlanProgressRow.toModel() = PlanProgressEntry(
 private fun PlanProgressOverride.toRow(planId: String) =
     PlanOverrideRow(planId = planId, sessionKey = key, action = action.name.lowercase(), setAt = setAt)
 
-private fun PlanOverrideRow.toModel() =
+internal fun PlanOverrideRow.toModel() =
     PlanProgressOverride(key = sessionKey, action = PlanProgressAction.valueOf(action.uppercase()), setAt = setAt)

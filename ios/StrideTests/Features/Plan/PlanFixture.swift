@@ -1,5 +1,6 @@
 import Foundation
 import StrideEngine
+import Testing
 
 @testable import Stride
 
@@ -27,6 +28,25 @@ enum PlanFixture {
     static let tenK = PlanFormRequest(
         kind: .race, distance: .tenK, raceDate: "2027-03-07", goalTimeSec: 2_700,
         preferences: PlanPreferences(runDaysPerWeek: 5, longRunDay: 7))
+
+    /// Wednesday 13 January 2027, 12:00 UTC: week 5 of a plan made on `now` (the adaptive plan's day, IOS-047).
+    static let adaptDay = Date(timeIntervalSince1970: 1_799_841_600)
+    static let adaptToday = "2027-01-13"
+
+    /// The demo season running up to `adaptToday`, the 10K plan made on `now`, and its progress as a sync matched
+    /// it; the context reads it on `adaptDay` with its own preferences suite (`name`).
+    static func adaptStore(_ name: String) throws -> (StrideStore, PlanContext) {
+        let store = try StrideStore.inMemory()
+        try DemoMode.load(into: store, today: adaptToday, fallbackZone: .gmt)
+        let preferences = SyncPreferences(defaults: try #require(UserDefaults(suiteName: "plan-adapt-\(name)")))
+        var made = context(store)
+        made.preferences = preferences
+        _ = try PlanLoader.create(tenK, context: made)
+        var adapt = context(store, at: adaptDay)
+        adapt.preferences = preferences
+        try PlanProgressRefresher(store: store, preferences: preferences, clock: adapt.clock).refresh()
+        return (store, adapt)
+    }
 
     /// A store with the demo season and a saved 10K plan made on `now`.
     static func storeWithPlan() throws -> StrideStore {

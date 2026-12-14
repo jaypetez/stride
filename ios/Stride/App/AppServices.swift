@@ -36,7 +36,8 @@ enum AppServices {
         let preferences = SyncPreferences()
         let syncer = GarminSyncer(
             client: URLSessionGarminClient(secrets: KeychainSecretStore()), holder: holder, preferences: preferences,
-            demo: DemoPreferences(), clock: clock, status: status, lock: SyncLock())
+            demo: DemoPreferences(), clock: clock, status: status, lock: SyncLock(),
+            adapter: PlanAdaptationRunner(preferences: preferences, clock: clock))
         let background = BackgroundSync(syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock)
         return SyncController(status: status, syncer: syncer, background: background, preferences: preferences)
     }

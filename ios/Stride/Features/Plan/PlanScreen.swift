@@ -13,7 +13,15 @@ enum PlanID {
     static let customDistance = "plan.customDistance"
     static let raceDate = "plan.raceDate"
 
+    static let replanNow = "plan.replanNow"
+    static let undo = "plan.undo"
+    static let checkInOpen = "plan.checkIn"
+    static let checkInSubmit = "plan.checkIn.submit"
+    static let checkInClose = "plan.checkIn.close"
+
     static func distance(_ distance: RaceDistance) -> String { "plan.distance.\(distance.rawValue)" }
+    static func sessionActions(_ key: String) -> String { "plan.session.\(key)" }
+    static func symptom(_ symptom: CheckInSymptom) -> String { "plan.checkIn.\(symptom.rawValue)" }
     static func runDays(_ days: Int) -> String { "plan.runDays.\(days)" }
     static func longRunDay(_ day: Int) -> String { "plan.longRunDay.\(day)" }
 }
@@ -64,6 +72,14 @@ struct PlanScreenContent: View {
                     }
                 }
             }
+            // A full-screen cover, not a sheet: an iPad form sheet is shorter than the check-in's result, so it cut
+            // Close off at its bottom edge and left the plan's text half covered around it, out of VoiceOver's reach.
+            .fullScreenCover(isPresented: checkInOpen) {
+                PlanCheckInSheet(
+                    state: model.checkIn,
+                    onCheckIn: { symptom in Task { await model.runCheckIn(symptom) } },
+                    onClose: { model.setCheckInOpen(false) })
+            }
             .confirmationDialog(PlanText.deleteTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(PlanText.deleteConfirm, role: .destructive) {
                     Task { await model.delete() }
@@ -74,6 +90,11 @@ struct PlanScreenContent: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.plan.screenID)
+    }
+
+    /// The check-in cover is open; dismissing it forgets the last answer.
+    private var checkInOpen: Binding<Bool> {
+        Binding(get: { model.checkIn.open }, set: { open in if !open { model.setCheckInOpen(false) } })
     }
 
     @ViewBuilder private var content: some View {
@@ -89,6 +110,8 @@ struct PlanScreenContent: View {
             if let saved = snapshot.saved {
                 PlanContentView(
                     view: saved.view, today: snapshot.today, repairs: model.repairs,
+                    adapt: model.bannerContent(saved.adapt),
+                    onMark: { key, action in Task { await model.mark(key, action: action) } },
                     onDelete: { confirmDelete = true })
             } else {
                 PlanFormView(model: model, snapshot: snapshot)

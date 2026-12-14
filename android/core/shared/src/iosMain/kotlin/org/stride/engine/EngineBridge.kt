@@ -85,6 +85,7 @@ import org.stride.core.shared.metrics.MetricsResult
 import org.stride.core.shared.metrics.PlanMatcher
 import org.stride.core.shared.metrics.PlanProgressRows
 import org.stride.core.shared.metrics.StoredRaceOverride
+import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.zoneOrNull
 import org.stride.core.shared.profile.ProfileEntry
 import org.stride.core.shared.profile.ProfileError
@@ -437,11 +438,11 @@ object EngineBridge {
     fun addMatcherStreams(matcher: PlanMatcher, activityId: Long, streams: ActivityStreams) =
         matcher.addStreams(activityId, streams)
 
-    /** The plan progress rows to store; [requestJson] is a [PlanMatchRequest] (the stored rows and the instant). */
+    /** The plan progress rows to store; [requestJson] is a [PlanMatchRequest] (the stored rows, the instant, a mark). */
     @Throws(Throwable::class)
     fun matchPlanRows(matcher: PlanMatcher, requestJson: String): PlanProgressRows {
         val r = decode(PlanMatchRequest.serializer(), requestJson)
-        return matcher.match(r.entries, r.overrides, r.asOf)
+        return matcher.match(r.entries, r.overrides, r.asOf, r.extra?.toModel())
     }
 
     /** A metrics row's load (read through here: `load` is an NSObject class method name). */

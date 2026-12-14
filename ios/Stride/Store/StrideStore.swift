@@ -67,11 +67,12 @@ extension StrideStore {
         try read { db in try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) }
     }
 
-    /// Saves a plan as the current revision. With `keepingPrevious` the plan it
-    /// replaces becomes the previous revision (a re-plan); otherwise any
-    /// previous revision is dropped (a new plan). Progress and overrides of
-    /// other plans are deleted, as Android's `clearExcept` does.
-    func savePlan(id planId: String, json: String, keepingPrevious: Bool) throws {
+    /// Saves a plan as the current revision, with the adaptation `state` the
+    /// engine gave for it. With `keepingPrevious` the plan it replaces becomes
+    /// the previous revision (a re-plan); otherwise any previous revision is
+    /// dropped (a new plan). Progress and overrides of other plans are deleted,
+    /// as Android's `clearExcept` does.
+    func savePlan(id planId: String, json: String, state: String? = nil, keepingPrevious: Bool) throws {
         try write { db in
             let replaced = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
@@ -79,21 +80,38 @@ extension StrideStore {
                 replaced.slot = .previous
                 try replaced.insert(db)
             }
-            try SavedPlanRecord(slot: .current, planId: planId, planJson: json).save(db)
+            try SavedPlanRecord(slot: .current, planId: planId, planJson: json, stateJson: state).save(db)
             try Self.clearProgress(db, except: planId)
         }
     }
 
+    /// Stores a new adaptation state with the current revision (the plan
+    /// itself unchanged).
+    func savePlanState(_ state: String) throws {
+        try write { db in
+            guard var current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current) else { return }
+            current.stateJson = state
+            try current.update(db)
+        }
+    }
+
     /// Makes the previous revision current again (one level: it has no previous
-    /// of its own). Returns it, or nil when there is nothing to restore.
+    /// of its own). `state` gives the restored revision's adaptation state from
+    /// the current and the previous one (the engine's `undoState`; nil keeps
+    /// the previous revision's own). Returns it, or nil when there is nothing
+    /// to restore.
     @discardableResult
-    func restorePreviousPlan() throws -> SavedPlanRecord? {
+    func restorePreviousPlan(
+        state: (_ current: String?, _ previous: String?) throws -> String? = { _, previous in previous }
+    ) throws -> SavedPlanRecord? {
         try write { db in
             guard var previous = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.previous) else {
                 return nil
             }
+            let current = try SavedPlanRecord.fetchOne(db, key: SavedPlanRecord.Slot.current)
             try SavedPlanRecord.deleteOne(db, key: SavedPlanRecord.Slot.previous)
             previous.slot = .current
+            previous.stateJson = try state(current?.stateJson, previous.stateJson)
             try previous.save(db)
             try Self.clearProgress(db, except: previous.planId)
             return previous

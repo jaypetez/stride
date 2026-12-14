@@ -1,0 +1,456 @@
+package org.stride.core.shared.plan
+
+import kotlin.math.floor
+import kotlinx.serialization.Serializable
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.classifyIllness
+import org.stride.core.science.model.Activity
+import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.DailyLoad
+import org.stride.core.science.model.LoadMethod
+import org.stride.core.science.model.PlanMethodology
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.Readiness
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.plan.AthleteGuardrailContext
+import org.stride.core.science.plan.CHECKPOINT_FLAG_WINDOW_DAYS
+import org.stride.core.science.plan.CheckpointAction
+import org.stride.core.science.plan.CheckpointEvaluation
+import org.stride.core.science.plan.CheckpointFlag
+import org.stride.core.science.plan.DayReadiness
+import org.stride.core.science.plan.DisruptionOptions
+import org.stride.core.science.plan.GapBand
+import org.stride.core.science.plan.GapCurrentVdot
+import org.stride.core.science.plan.GapOptions
+import org.stride.core.science.plan.GivenVdot
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.plan.PlanHistoryRun
+import org.stride.core.science.plan.RecentRun
+import org.stride.core.science.plan.ReplanErrorCode
+import org.stride.core.science.plan.ReplanException
+import org.stride.core.science.plan.ReplanOptions
+import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.science.plan.TodayAdaptationInput
+import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.adaptForGap
+import org.stride.core.science.plan.adaptPlanForToday
+import org.stride.core.science.plan.applyCheckpoint
+import org.stride.core.science.plan.checkpointVdot
+import org.stride.core.science.plan.detectGap
+import org.stride.core.science.plan.evaluateCheckpoint
+import org.stride.core.science.plan.fitnessSeed
+import org.stride.core.science.plan.illnessFlags
+import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.readinessFlags
+import org.stride.core.science.plan.replan
+import org.stride.core.science.plan.replanWeekStart
+import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.pmc.AcwrOptions
+import org.stride.core.science.pmc.buildAcwrSeries
+import org.stride.core.science.race.ResolvedRaceResult
+import org.stride.core.science.util.DateKeys
+import org.stride.core.science.vdot.ResolveVdotInput
+import org.stride.core.science.vdot.TrainingDay
+import org.stride.core.science.vdot.VdotProfileInput
+import org.stride.core.science.vdot.VdotRaceInput
+import org.stride.core.science.vdot.VdotResolution
+import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.science.wellness.readiness
+import org.stride.core.science.wellness.restingHrTrend
+
+/** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
+@Serializable
+data class AdaptLoadRow(val date: String, val load: Double, val ctl: Double, val atl: Double, val tsb: Double)
+
+/**
+ * What the loop reads from the store (IOS-047): the resolved profile, every activity oldest first, the stored plan
+ * progress, the resolved race results, resting HR for the last [PlanAdapt.WELLNESS_LOOKBACK_DAYS] days and the
+ * daily-load series sorted by date.
+ */
+class AdaptSources(
+    val profile: AthleteProfile,
+    val activities: List<Activity>,
+    val progress: PlanProgress?,
+    val races: List<ResolvedRaceResult>,
+    val wellness: List<WellnessDay>,
+    val dailyLoads: List<AdaptLoadRow>
+)
+
+/** Everything the loop reads, derived once as of today ([PlanAdapt.inputs]). */
+class AdaptInputs internal constructor(
+    val profile: AthleteProfile,
+    val runs: List<PlanHistoryRun>,
+    val progress: PlanProgress?,
+    val training: List<TrainingDay>,
+    val resolved: VdotResolution,
+    val wellness: List<WellnessDay>,
+    val flags: List<CheckpointFlag>,
+    val readiness: Map<String, DayReadiness?>,
+    val dailyLoads: List<AdaptLoadRow>
+)
+
+/**
+ * What one run of the loop decided. The caller saves [next] as a new revision (keeping the saved one for one undo)
+ * and re-matches progress; else, when [logChanged], it saves [log] with the plan unchanged. Demo data saves nothing.
+ */
+class AdaptDecision(
+    /** The new revision with [log], or null when the plan is unchanged. */
+    val next: AdaptPlan?,
+    val log: AdaptationLog,
+    val logChanged: Boolean,
+    val applied: AppliedAdaptation?,
+    val pending: List<String>,
+    /** The VDOT checkpoint (null for a legacy plan or when halted). */
+    val checkpoint: CheckpointEvaluation?,
+    /** The break detected as of today. */
+    val gap: TrainingGap,
+    /** True when the safety layer halted coaching: nothing was changed and the athlete is pointed to a clinician. */
+    val halted: Boolean
+)
+
+/** What "Re-plan now" decided ([PlanAdapt.replanNow]). */
+sealed interface ManualReplan {
+    /** Save [next] (it carries the log with [change]) as a new revision; the previous one is kept for one undo. */
+    data class Replanned(val next: AdaptPlan, val change: AppliedAdaptation) : ManualReplan
+
+    /** Nothing to save: [code] says why (null: the rebuilt plan failed the guardrails). */
+    data class Refused(val code: ReplanErrorCode?) : ManualReplan
+
+    /** The plan predates the Daniels builder (no `methodology`): it cannot be re-planned. */
+    data object Legacy : ManualReplan
+}
+
+/**
+ * The plan adaptation loop's decisions (PLAN-063/064), shared by Android's `PlanAdaptation` and the iOS adaptive plan
+ * (IOS-047). It reads and writes nothing: each platform loads [AdaptSources], asks [decide], [replanNow] or [view],
+ * and stores what comes back.
+ *
+ * 1. **VDOT checkpoint:** a raise is applied through `replan`, the previous revision kept for one undo. A deload is
+ *    never saved; today's view turns the rest of the week into one, as on web.
+ * 2. **Breaks:** a break the athlete is back from (not ongoing) is adapted with `adaptForGap`, once.
+ * 3. **Readiness and illness** are never saved: [view] derives the adapted session read-only, as web's `planToday`.
+ *
+ * At most one automatic re-plan per day; the rest wait as [AdaptationLog.pending] reasons ("Tomorrow: ..."). Nothing is
+ * changed inside the taper except for a break. A cardiac red flag in the note halts. Legacy plans are never changed.
+ */
+object PlanAdapt {
+    /** Days of wellness read for the checkpoint's readiness flags: the unproven window plus slack (as web's sync). */
+    const val CHECKPOINT_FLAG_LOOKBACK_DAYS = 56
+
+    /** Resting HR the platforms read: the flag lookback plus the 30-day trend baseline before it. */
+    const val WELLNESS_LOOKBACK_DAYS = 90
+
+    private val RUN_SPORTS = setOf("run", "trail_run", "treadmill_run")
+    private const val READINESS_DAYS = 7
+
+    /** The loop's inputs for [plan] as of [today] ([nowIso] the instant). Progress of another plan is ignored. */
+    fun inputs(plan: TrainingPlan, sources: AdaptSources, today: String, nowIso: String): AdaptInputs {
+        val activities = sources.activities
+        val training = trainingDays(activities)
+        val wellness = sources.wellness
+        val races = sources.races.map { VdotRaceInput(it.activityId, it.date, it.distance, it.movingTime, it.vdot, it.isRace) }
+        val profile = sources.profile
+        val resolved = resolveCurrentVdot(
+            ResolveVdotInput(
+                asOf = nowIso,
+                races = races,
+                profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
+                trainingVdot = fitnessSeed(activities, today)?.vdot,
+                dailyLoads = training
+            )
+        )
+        return AdaptInputs(
+            profile = profile,
+            runs = planHistoryRuns(activities),
+            progress = sources.progress?.takeIf { it.planId == plan.id },
+            training = training,
+            resolved = resolved,
+            wellness = wellness,
+            flags = readinessFlags(wellness, DateKeys.addDays(today, -CHECKPOINT_FLAG_LOOKBACK_DAYS), today),
+            readiness = readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
+            dailyLoads = sources.dailyLoads
+        )
+    }
+
+    /** What the loop does as of [today]; [note] is the athlete's check-in note (illness and the safety layer). */
+    fun decide(stored: AdaptPlan, inputs: AdaptInputs, note: String?, today: String): AdaptDecision {
+        val illness = classifyIllness(note)
+        val before = stored.log ?: AdaptationLog()
+        val d = Decision(before)
+        val gap = detectGap(inputs.progress, inputs.training, today)
+        val halted = illness == IllnessKind.CARDIAC
+        var checkpoint: CheckpointEvaluation? = null
+        if (!halted && stored.plan.methodology == PlanMethodology.DANIELS) {
+            // 1. The VDOT checkpoint (PLAN-032): only a raise is saved.
+            val cp = evaluateCheckpoint(stored.plan, inputs.progress, inputs.resolved, today, inputs.flags + illnessFlags(illness, today))
+            checkpoint = cp
+            if (cp.action == CheckpointAction.RAISE) checkpointStep(stored, inputs, cp, illness, today, d)
+            // 2. A break the athlete is back from (PLAN-033): adapted and saved once.
+            if (gap.band != GapBand.NONE && !gap.ongoing) gapStep(stored, inputs, gap, cp, today, d)
+        }
+        var log = before.copy(
+            checkedOn = today,
+            applied = (before.applied + d.settled).distinct(),
+            pending = d.pending.toList()
+        )
+        val applied = d.applied
+        if (applied != null) log = log.copy(lastAppliedOn = today, lastChange = applied)
+        return AdaptDecision(
+            next = d.next?.copy(log = log),
+            log = log,
+            logChanged = log != before,
+            applied = applied,
+            pending = d.pending.toList(),
+            checkpoint = checkpoint,
+            gap = gap,
+            halted = halted
+        )
+    }
+
+    /**
+     * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of [today], as web's `POST /plan/replan` does
+     * (PLAN-031): past days and runs already done are kept, the rest is rebuilt at the plan's own training VDOT unless
+     * a VDOT checkpoint raises it (one the athlete undid stays undone). The athlete asked for it, so it does not count
+     * against the one automatic re-plan per day.
+     */
+    @Suppress("ReturnCount") // one early return per refusal
+    fun replanNow(stored: AdaptPlan, inputs: AdaptInputs, reason: String?, today: String): ManualReplan {
+        if (stored.plan.methodology != PlanMethodology.DANIELS) return ManualReplan.Legacy
+        val log = stored.log ?: AdaptationLog()
+        val evaluated = evaluateCheckpoint(stored.plan, inputs.progress, inputs.resolved, today, inputs.flags)
+        // A raise the athlete undid stays undone: rebuild at the plan's own VDOT instead.
+        val cp = if (evaluated.action == CheckpointAction.RAISE && checkpointKey(evaluated) in log.dismissed) {
+            evaluated.copy(action = CheckpointAction.NONE, to = null, source = null, sourceRef = null)
+        } else {
+            evaluated
+        }
+        val opts = ReplanOptions(
+            asOf = today,
+            profile = inputs.profile,
+            runs = inputs.runs,
+            reason = reason?.takeIf { it.isNotBlank() },
+            athleteContext = athleteContext(stored.plan, inputs, today)
+        )
+        val result = try {
+            if (cp.action == CheckpointAction.RAISE) {
+                applyCheckpoint(stored.plan, inputs.progress, cp, opts).result
+            } else {
+                val v = checkpointVdot(cp, inputs.resolved)
+                replan(stored.plan, inputs.progress, opts.copy(currentVdot = GivenVdot(v.vdot, v.source)))
+            }
+        } catch (e: ReplanException) {
+            return ManualReplan.Refused(e.code)
+        }
+        if (!result.validation.valid) return ManualReplan.Refused(null)
+        val next = revision(stored, result.plan, inputs, today) ?: return ManualReplan.Refused(null)
+        val revision = next.plan.revision ?: 1
+        val reasons = listOfNotNull(opts.reason, cp.reason.takeIf { cp.action == CheckpointAction.RAISE })
+        val change = AppliedAdaptation("manual:$today:$revision", AdaptationKind.MANUAL, today, revision, reasons)
+        return ManualReplan.Replanned(next.copy(log = log.copy(lastChange = change)), change)
+    }
+
+    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). Nothing is saved. */
+    fun view(stored: AdaptPlan, inputs: AdaptInputs, note: String?, today: String, nowIso: String): TodayAdaptation {
+        val log = stored.log
+        val settled = ((log?.applied ?: emptyList()) + (log?.dismissed ?: emptyList())).mapNotNull(::gapOfKey)
+        return adaptPlanForToday(
+            TodayAdaptationInput(
+                plan = stored.plan,
+                progress = inputs.progress,
+                gap = GapOptions(
+                    base = DisruptionOptions(nowIso, inputs.runs, inputs.profile.experienceLevel),
+                    profile = inputs.profile,
+                    currentVdot = GapCurrentVdot(inputs.resolved.vdot, inputs.resolved.source, inputs.resolved.adjustments)
+                ),
+                dailyLoads = inputs.training,
+                note = note,
+                readiness = inputs.readiness,
+                resolved = inputs.resolved,
+                flags = readinessFlags(inputs.wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
+                settledGaps = settled
+            )
+        )
+    }
+
+    /** Logged training per local day (any sport), the durable series detectGap and the resolver read. */
+    fun trainingDays(activities: List<Activity>): List<TrainingDay> = activities
+        .groupBy { DateKeys.toDateKey(it.startDateLocal ?: it.startDate) }
+        .map { (date, day) -> TrainingDay(date, day.sumOf { it.movingTime }) }
+        .sortedBy { it.date }
+
+    /**
+     * Readiness for each of the 7 days ending [asOf] from the resting-HR trend alone; [today] (form and workload
+     * included) replaces the reading for asOf. Mirrors plan-disruption-view.ts#readinessByDate.
+     */
+    fun readinessByDate(wellness: List<WellnessDay>, asOf: String, today: Readiness?): Map<String, DayReadiness?> {
+        val end = DateKeys.toDateKey(asOf)
+        val out = LinkedHashMap<String, DayReadiness?>()
+        for (k in READINESS_DAYS - 1 downTo 0) {
+            val d = DateKeys.addDays(end, -k)
+            if (wellness.none { DateKeys.toDateKey(it.date) == d }) continue
+            val r = readiness(restingHrTrend(wellness, d))
+            out[d] = DayReadiness(r.level, r.score)
+        }
+        if (today != null) out[end] = DayReadiness(today.level, today.score)
+        return out
+    }
+
+    /** Today's full readiness (resting HR, form and workload), as the Today screen computes it. */
+    private fun todayReadiness(series: List<AdaptLoadRow>, wellness: List<WellnessDay>, today: String): Readiness? {
+        if (wellness.isEmpty()) return null
+        val latest = series.lastOrNull { it.date <= today }
+        val loads = series.filter { it.load > 0 }
+            .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
+        val acwr = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today)).lastOrNull()
+        return readiness(restingHrTrend(wellness, today), tsb = latest?.tsb, acwrFlag = acwr?.flag)
+    }
+
+    /** Fitness the day before the rebuilt week, as web seeds a re-plan. */
+    private fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
+        val seedDay = DateKeys.addDays(replanWeekStart(plan, today), -1)
+        val seed = inputs.dailyLoads.lastOrNull { it.date <= seedDay }
+        return AthleteGuardrailContext(seed?.ctl, seed?.atl, inputs.profile.experienceLevel)
+    }
+
+    /** What one run of the loop decided. */
+    private class Decision(val log: AdaptationLog) {
+        var next: AdaptPlan? = null
+        var applied: AppliedAdaptation? = null
+        val pending = mutableListOf<String>()
+        val settled = mutableListOf<String>()
+
+        fun take(step: Step, settles: String? = null) {
+            when (step) {
+                is Step.Saved -> {
+                    next = step.stored
+                    applied = step.change
+                    settles?.let { settled += it }
+                }
+
+                is Step.Refused -> pending += step.reason
+
+                Step.Unchanged -> settles?.let { settled += it }
+            }
+        }
+    }
+
+    private sealed interface Step {
+        data class Saved(val stored: AdaptPlan, val change: AppliedAdaptation) : Step
+
+        data class Refused(val reason: String) : Step
+
+        data object Unchanged : Step
+    }
+
+    @Suppress("LongParameterList") // the loop's state, passed explicitly
+    private fun checkpointStep(
+        stored: AdaptPlan,
+        inputs: AdaptInputs,
+        cp: CheckpointEvaluation,
+        illness: IllnessKind,
+        today: String,
+        d: Decision
+    ) {
+        val key = checkpointKey(cp)
+        when {
+            key in d.log.dismissed -> Unit
+            illness != IllnessKind.NONE -> d.pending += "VDOT waits until you are well. ${cp.reason}"
+            inTaper(stored.plan, today) -> d.pending += "VDOT is not changed during the taper. ${cp.reason}"
+            d.log.lastAppliedOn == today -> d.pending += "Tomorrow: ${cp.reason}"
+            else -> d.take(raise(stored, inputs, cp, today, key))
+        }
+    }
+
+    @Suppress("LongParameterList") // the loop's state, passed explicitly
+    private fun gapStep(stored: AdaptPlan, inputs: AdaptInputs, gap: TrainingGap, cp: CheckpointEvaluation, today: String, d: Decision) {
+        val key = gapKey(gap)
+        when {
+            key in d.log.applied || key in d.log.dismissed -> Unit
+
+            d.applied != null || d.log.lastAppliedOn == today ->
+                d.pending +=
+                    "Tomorrow: the plan adapts to ${gap.days} day${if (gap.days == 1) "" else "s"} without running " +
+                    "(${gap.firstDay} to ${gap.lastDay})."
+
+            else -> d.take(adaptGap(stored, inputs, gap, cp, today, key), settles = key)
+        }
+    }
+
+    /** Applies a raise through `replan` (PLAN-032), seeded with fitness the day before the rebuilt week, as web does. */
+    private fun raise(stored: AdaptPlan, inputs: AdaptInputs, cp: CheckpointEvaluation, today: String, key: String): Step {
+        val plan = stored.plan
+        val applied = try {
+            applyCheckpoint(
+                plan,
+                inputs.progress,
+                cp,
+                ReplanOptions(
+                    asOf = today,
+                    profile = inputs.profile,
+                    runs = inputs.runs,
+                    athleteContext = athleteContext(plan, inputs, today)
+                )
+            )
+        } catch (e: ReplanException) {
+            return Step.Refused("The VDOT raise could not be applied (${e.code.name.lowercase()}). ${cp.reason}")
+        }
+        if (!applied.result.validation.valid) return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
+        val next = revision(stored, applied.result.plan, inputs, today)
+            ?: return Step.Refused("The VDOT raise broke the plan's guardrails. ${cp.reason}")
+        return Step.Saved(
+            next,
+            AppliedAdaptation(key, AdaptationKind.CHECKPOINT_RAISE, today, next.plan.revision ?: 1, listOf(cp.reason))
+        )
+    }
+
+    /** Adapts for a break (PLAN-033) at the checkpoint's VDOT, as `adaptPlanForToday` does. */
+    @Suppress("LongParameterList") // the loop's state, passed explicitly
+    private fun adaptGap(
+        stored: AdaptPlan,
+        inputs: AdaptInputs,
+        gap: TrainingGap,
+        cp: CheckpointEvaluation,
+        today: String,
+        key: String
+    ): Step {
+        val v = checkpointVdot(cp, inputs.resolved)
+        val g = adaptForGap(
+            stored.plan,
+            inputs.progress,
+            gap,
+            GapOptions(
+                base = DisruptionOptions(today, inputs.runs, inputs.profile.experienceLevel),
+                profile = inputs.profile,
+                currentVdot = GapCurrentVdot(v.vdot, v.source, inputs.resolved.adjustments)
+            )
+        )
+        val adapted = g.result.plan
+        if (!g.result.changed || adapted == null || adapted == stored.plan) return Step.Unchanged
+        if (g.result.validation?.valid == false) return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
+        val next = revision(stored, adapted, inputs, today)
+            ?: return Step.Refused("${g.result.reasons.first()} The adapted plan broke the guardrails.")
+        return Step.Saved(
+            next,
+            AppliedAdaptation(key, AdaptationKind.GAP, today, next.plan.revision ?: 1, g.result.reasons, g.result.changes)
+        )
+    }
+
+    /**
+     * The new revision with a guardrail context it passes: the saved one (it keeps the plan's CTL seed), else the
+     * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
+     * store never holds a plan it would hide on read. The log is the caller's to set.
+     */
+    private fun revision(stored: AdaptPlan, plan: TrainingPlan, inputs: AdaptInputs, today: String): AdaptPlan? {
+        val real = inputs.runs
+            .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < today }
+            // Rounded half up, as Android's Math.round.
+            .map { RecentRun(DateKeys.toDateKey(it.date), floor(it.distanceM + HALF)) }
+            .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
+        val candidates = listOf(stored.context, PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
+        val ctx = candidates.firstOrNull { validatePlan(plan, it).valid } ?: return null
+        return AdaptPlan(plan, ctx)
+    }
+
+    private const val HALF = 0.5
+}

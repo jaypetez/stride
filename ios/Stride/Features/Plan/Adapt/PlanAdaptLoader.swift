@@ -1,0 +1,177 @@
+import Foundation
+import GRDB
+import StrideEngine
+
+/// The adaptive plan's state for the screen (Android `PlanAdaptationState`): what the loop changed and why, what
+/// waits, whether undo and "Re-plan now" are possible.
+struct PlanAdaptSnapshot: Sendable, Equatable {
+    let banner: PlanAdaptBanner
+    /// A previous revision is kept: undo can restore it.
+    let canUndo: Bool
+    /// The plan is a Daniels plan: "Re-plan now" can rebuild it.
+    let canReplan: Bool
+}
+
+/// What "Re-plan now" did (Android `ManualReplanResult`).
+enum PlanReplanResult: Sendable, Equatable {
+    /// A new revision was saved; `from` is the day it was re-planned from.
+    case replanned(from: String?)
+    /// Nothing changed; the message says why.
+    case refused(message: String)
+}
+
+/// The adaptive plan's reads and writes (IOS-047; Android `PlanAdaptation` and `PlanProgressRepository.mark`). Every
+/// decision is the engine's (core:shared `PlanAdapt`, through ``StrideEngine/adaptPlan(_:request:)`` and its
+/// siblings): Swift loads the rows, passes them in, and stores the plan and the state it gets back (ADR 0012).
+///
+/// - The loop runs after every sync and on the first open of a new day: a VDOT raise or a break the runner is back
+///   from re-plans the rest of the plan, at most once a day; demo data is never changed by it.
+/// - "Re-plan now" and undo are the runner's own: they are saved in demo mode too, as a new plan is.
+/// - A mark (done, skipped, unlink) is stored as an override that beats the matcher at every later sync.
+/// - The check-in is read-only: nothing is saved.
+enum PlanAdaptLoader {
+    /// The loop's request for the saved plan as of the clock: every row it reads.
+    static func request(
+        _ store: StrideStore, record: SavedPlanRecord, preferences: SyncPreferences, clock: StrideClock
+    ) throws -> PlanAdaptRequest {
+        var rows = PlanAdaptRows()
+        rows.activities = try store.activitiesChronological().map(RecordedActivity.init)
+        rows.profile = preferences.profile
+        let progress = try store.planProgress(planId: record.planId)
+        rows.entries = progress.entries
+        rows.overrides = progress.overrides
+        rows.raceOverrides = try store.raceVerdicts()
+        rows.races = try store.read { db in try RaceResultRecord.fetchAll(db) }.map { RaceResultRow($0) }
+        rows.wellness = try store.read { db in try DailyWellnessRecord.order(Column("date")).fetchAll(db) }
+            .compactMap { day in day.restingHr.map { AdaptWellnessRow(date: day.date, restingHr: $0) } }
+        rows.dailyLoads = try store.read { db in try DailyLoadRecord.order(Column("date")).fetchAll(db) }
+            .map { day in AdaptLoadRow(date: day.date, load: day.load, ctl: day.ctl, atl: day.atl, tsb: day.tsb) }
+        return PlanAdaptRequest(
+            stateJson: record.stateJson, rows: rows, today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
+    }
+
+    /// The banner's facts for the saved plan.
+    static func snapshot(
+        _ store: StrideStore, record: SavedPlanRecord, plan: TrainingPlan, engine: StrideEngine = .shared
+    ) throws -> PlanAdaptSnapshot {
+        PlanAdaptSnapshot(
+            banner: try engine.adaptBanner(stateJson: record.stateJson), canUndo: try store.previousPlan() != nil,
+            canReplan: plan.methodology == "daniels")
+    }
+
+    /// Runs the loop as of the clock and saves what it decided (never in demo data). Nil without a plan.
+    @discardableResult
+    static func adapt(
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> PlanAdaptDecision? {
+        guard let record = try store.savedPlan() else { return nil }
+        let plan = try TrainingPlan(json: record.planJson)
+        let request = try request(store, record: record, preferences: preferences, clock: clock)
+        let decision = try engine.adaptPlan(plan, request: request)
+        guard store.mode == .real else { return decision }
+        if let next = decision.plan {
+            try store.savePlan(id: next.id, json: next.json, state: decision.stateJson, keepingPrevious: true)
+            try refreshProgress(store, preferences: preferences, clock: clock)
+        } else if decision.logChanged {
+            try store.savePlanState(decision.stateJson)
+        }
+        return decision
+    }
+
+    /// Runs the loop when it has not run yet today (the first open of a new day). Nil when it did not run.
+    @discardableResult
+    static func adaptIfNewDay(
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> PlanAdaptDecision? {
+        guard store.mode == .real, let record = try store.savedPlan() else { return nil }
+        guard try engine.adaptBanner(stateJson: record.stateJson).checkedOn != clock.today else { return nil }
+        return try adapt(store, preferences: preferences, clock: clock, engine: engine)
+    }
+
+    /// "Re-plan now": rebuilds the rest of the plan as of today and saves it, keeping the previous revision for
+    /// one undo.
+    static func replanNow(
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> PlanReplanResult {
+        guard let record = try store.savedPlan() else { return .refused(message: PlanAdaptText.replanFailed) }
+        let plan = try TrainingPlan(json: record.planJson)
+        let request = try request(store, record: record, preferences: preferences, clock: clock)
+        switch try engine.replanNow(plan, request: request, reason: nil) {
+        case .replanned(let next, let state, _):
+            try store.savePlan(id: next.id, json: next.json, state: state, keepingPrevious: true)
+            try refreshProgress(store, preferences: preferences, clock: clock)
+            return .replanned(from: next.replannedFrom)
+        case .refused(let code):
+            return .refused(message: PlanAdaptText.replanRefused(code))
+        case .legacy:
+            return .refused(message: PlanAdaptText.replanLegacy)
+        }
+    }
+
+    /// Restores the previous revision (one level) and re-matches progress. False when there is nothing to undo.
+    static func undo(
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, engine: StrideEngine = .shared
+    ) throws -> Bool {
+        let restored = try store.restorePreviousPlan { current, previous in
+            try engine.undoState(current: current, previous: previous)
+        }
+        guard restored != nil else { return false }
+        try refreshProgress(store, preferences: preferences, clock: clock)
+        return true
+    }
+
+    /// Marks session `key` done, skipped or unlinked; the override beats the matcher at every later sync.
+    static func mark(
+        _ key: String, action: PlanMarkAction, store: StrideStore, preferences: SyncPreferences, clock: StrideClock
+    ) throws {
+        guard let record = try store.savedPlan() else { return }
+        let extra = ProgressOverrideRow(
+            planId: record.planId, sessionKey: key, action: action.rawValue, setAt: clock.nowISO)
+        try refreshProgress(store, preferences: preferences, clock: clock, extra: extra)
+    }
+
+    /// The illness check-in: today's plan for `symptom`, read-only. Nil without a plan.
+    static func checkIn(
+        _ symptom: CheckInSymptom, store: StrideStore, preferences: SyncPreferences, clock: StrideClock,
+        engine: StrideEngine = .shared
+    ) throws -> CheckInResult? {
+        guard let record = try store.savedPlan() else { return nil }
+        let plan = try TrainingPlan(json: record.planJson)
+        let request = try request(store, record: record, preferences: preferences, clock: clock)
+        return try engine.checkIn(plan, request: request, symptom: symptom)
+    }
+
+    private static func refreshProgress(
+        _ store: StrideStore, preferences: SyncPreferences, clock: StrideClock, extra: ProgressOverrideRow? = nil
+    ) throws {
+        try PlanProgressRefresher(store: store, preferences: preferences, clock: clock).refresh(extra: extra)
+    }
+}
+
+/// A runner's mark on a session (Android `PlanProgressAction`): stored as the override's action.
+enum PlanMarkAction: String, CaseIterable, Sendable {
+    case done
+    case skipped
+    case unlink
+}
+
+/// The loop sync runs after plan progress (PLAN-063): ``PlanAdaptLoader/adapt(_:preferences:clock:engine:)``.
+struct PlanAdaptationRunner: PlanAdapting {
+    let preferences: SyncPreferences
+    let clock: StrideClock
+
+    func afterSync(store: StrideStore) throws {
+        try PlanAdaptLoader.adapt(store, preferences: preferences, clock: clock)
+    }
+}
+
+extension RaceResultRow {
+    /// A stored row, copied field by field.
+    init(_ record: RaceResultRecord) {
+        self.init(
+            activityId: record.activityId, date: record.date, startDate: record.startDate,
+            startEpochSec: record.startEpochSec, name: record.name, sport: record.sport, distanceM: record.distanceM,
+            movingTimeSec: record.movingTimeSec, elapsedTimeSec: record.elapsedTimeSec, vdot: record.vdot,
+            score: record.score, isRace: record.isRace, reasons: record.reasons, detectedAt: record.detectedAt)
+    }
+}

@@ -27,12 +27,13 @@ struct StrideStoreTests {
         }
     }
 
-    @Test("The migrations are v1 to v5, one per Room version")
+    @Test("The migrations are v1 to v5, one per Room version, then the iOS-only ones")
     func migrationIdentifiers() throws {
         let store = try StrideStore.inMemory()
         let applied = try store.read { db in try StoreSchema.migrator().completedMigrations(db) }
-        #expect(applied == StoreSchema.migrationIdentifiers)
-        #expect(applied.count == StoreSchema.roomVersion)
+        #expect(applied == StoreSchema.allMigrationIdentifiers)
+        #expect(StoreSchema.migrationIdentifiers.count == StoreSchema.roomVersion)
+        #expect(applied.count == StoreSchema.roomVersion + StoreSchema.iosMigrationIdentifiers.count)
     }
 
     @Test("Every table has a record type whose columns are exactly the table's")
@@ -100,7 +101,7 @@ struct StrideStoreTests {
 
         let room = try RoomSchema.load(version: StoreSchema.roomVersion)
         try queue.read { db in
-            #expect(try migrator.completedMigrations(db) == StoreSchema.migrationIdentifiers)
+            #expect(try migrator.completedMigrations(db) == StoreSchema.allMigrationIdentifiers)
             for (table, expected) in room.tables {
                 #expect(try LiveSchema.shape(of: table, in: db) == expected, "table \(table)")
             }
@@ -226,6 +227,21 @@ struct StrideStoreTests {
         try store.deletePlan()
         #expect(try store.savedPlan() == nil)
         #expect(try store.read { db in try PlanProgressRecord.fetchCount(db) } == 0)
+    }
+
+    @Test("Each revision keeps its adaptation state, and undo stores the state the engine gives")
+    func savedPlanStates() throws {
+        let store = try StrideStore.inMemory()
+        try store.savePlan(id: "plan-a", json: #"{"id":"plan-a"}"#, state: "first", keepingPrevious: false)
+        try store.savePlanState("first, checked")
+        #expect(try store.savedPlan()?.stateJson == "first, checked")
+
+        try store.savePlan(id: "plan-a", json: #"{"id":"plan-a","rev":2}"#, state: "second", keepingPrevious: true)
+        #expect(try store.previousPlan()?.stateJson == "first, checked")
+
+        let restored = try store.restorePreviousPlan { current, previous in "\(previous ?? "") + \(current ?? "")" }
+        #expect(restored?.stateJson == "first, checked + second")
+        #expect(try store.savedPlan()?.stateJson == "first, checked + second")
     }
 
     private static func progress(planId: String) -> PlanProgressRecord {

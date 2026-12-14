@@ -64,7 +64,7 @@ import Testing
             [
                 "buildFormPlan": { c in
                     switch try build(c) {
-                    case .built(let plan, let validation, let repairs):
+                    case .built(let plan, let validation, let repairs, _):
                         return [
                             "outcome": "built", "valid": validation.valid, "repairs": try Golden.tree(repairs),
                             "plan": try Golden.parse(plan.json),
@@ -76,7 +76,7 @@ import Testing
                     }
                 },
                 "planView": { c in
-                    guard case .built(let plan, _, _) = try build(c) else {
+                    guard case .built(let plan, _, _, _) = try build(c) else {
                         throw NotBuilt(name: c.name)
                     }
                     let imperial = (c.input["imperial"] as? Bool) ?? false

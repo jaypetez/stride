@@ -26,6 +26,7 @@ import org.stride.core.science.plan.VisualZone
 import org.stride.core.science.plan.WeekIntensityVsCaps
 import org.stride.core.science.plan.WorkoutGlyph
 import org.stride.core.science.plan.ZoneVsCap
+import org.stride.core.shared.plan.AdaptState
 import org.stride.core.shared.plan.PlanActivityRow
 import org.stride.core.shared.plan.PlanBuildContext
 import org.stride.core.shared.plan.PlanBuildOutcome
@@ -55,7 +56,9 @@ class EngineFormPlanBuild(
     val plan: TrainingPlan?,
     val validation: PlanValidation?,
     val repairs: List<GuardrailViolation>,
-    val message: String?
+    val message: String?,
+    /** The [AdaptState] to store with a built plan: the guardrail context it passed (IOS-047). */
+    val stateJson: String? = null
 )
 
 /** The build form's summary of recent running: weekly hours ("3.5") and the longest run in minutes ("95"). */
@@ -124,8 +127,17 @@ object PlanBridge {
                 decode(PlanBuildContext.serializer(), contextJson)
             )
         ) {
-            is PlanBuildOutcome.Built -> EngineFormPlanBuild("built", o.plan, o.validation, o.repairs, null)
+            is PlanBuildOutcome.Built -> EngineFormPlanBuild(
+                "built",
+                o.plan,
+                o.validation,
+                o.repairs,
+                null,
+                wireJson.encodeToString(AdaptState.serializer(), AdaptState(context = o.context))
+            )
+
             is PlanBuildOutcome.Invalid -> EngineFormPlanBuild("invalid", null, null, emptyList(), o.message)
+
             is PlanBuildOutcome.Failed -> EngineFormPlanBuild("failed", null, null, emptyList(), o.message)
         }
 

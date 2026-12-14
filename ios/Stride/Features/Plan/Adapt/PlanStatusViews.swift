@@ -1,0 +1,110 @@
+import StrideEngine
+import SwiftUI
+
+/// A session's status (Android `StatusMark`): its glyph and its word. The word carries the status, so the glyph is
+/// decorative; inside the session's element VoiceOver reads the word with the session.
+struct PlanStatusMark: View {
+    let status: PlanSessionStatus
+
+    var body: some View {
+        HStack(spacing: Spacing.step2) {
+            PlanStatusGlyph(status: status)
+                .frame(width: Spacing.step5, height: Spacing.step5)
+                .accessibilityHidden(true)
+            Text(PlanAdaptText.status(status))
+                .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+                .foregroundStyle(BrandColors.text.color)
+        }
+    }
+}
+
+/// The status glyph (Android `StatusGlyph`): completed a lime check, partial a half-filled lane, missed a slate
+/// strike through a ring, skipped a ring with a bar, pending an empty ring. Mirrored right to left.
+struct PlanStatusGlyph: View {
+    let status: PlanSessionStatus
+    @Environment(\.layoutDirection) private var direction
+
+    private var ink: Color {
+        switch status {
+        case .completed, .partial: ChartColors.form.color
+        case .missed, .skipped, .pending: ChartColors.axis.color
+        }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let stroke: CGFloat = 2
+            let width = size.width
+            let height = size.height
+            let rtl = direction == .rightToLeft
+            let ring = Path(ellipseIn: CGRect(origin: .zero, size: size).insetBy(dx: stroke / 2, dy: stroke / 2))
+            switch status {
+            case .completed:
+                var check = Path()
+                check.move(to: CGPoint(x: width * 0.1, y: height * 0.55))
+                check.addLine(to: CGPoint(x: width * 0.4, y: height * 0.85))
+                check.addLine(to: CGPoint(x: width * 0.9, y: height * 0.15))
+                context.stroke(
+                    check, with: .color(ink),
+                    style: StrokeStyle(lineWidth: stroke * 1.25, lineCap: .round, lineJoin: .round))
+            case .partial:
+                let lane = CGRect(x: stroke / 2, y: height * 0.25, width: width - stroke, height: height * 0.5)
+                context.stroke(Path(lane), with: .color(ink), lineWidth: stroke)
+                let half = CGRect(x: rtl ? width / 2 : 0, y: height * 0.25, width: width / 2, height: height * 0.5)
+                context.fill(Path(half), with: .color(ink))
+            case .missed:
+                context.stroke(ring, with: .color(ink), lineWidth: stroke)
+                var strike = Path()
+                strike.move(to: CGPoint(x: width * (rtl ? 0.2 : 0.8), y: height * 0.2))
+                strike.addLine(to: CGPoint(x: width * (rtl ? 0.8 : 0.2), y: height * 0.8))
+                context.stroke(strike, with: .color(ink), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+            case .skipped:
+                context.stroke(ring, with: .color(ink), lineWidth: stroke)
+                var bar = Path()
+                bar.move(to: CGPoint(x: width * 0.3, y: height / 2))
+                bar.addLine(to: CGPoint(x: width * 0.7, y: height / 2))
+                context.stroke(bar, with: .color(ink), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+            case .pending:
+                context.stroke(ring, with: .color(ink), lineWidth: stroke)
+            }
+        }
+    }
+}
+
+/// A session's marks (Android `SessionActions`): mark it done or skipped, or unlink the run matched to it.
+struct PlanSessionMarks: View {
+    let status: PlanSessionStatus
+    let onMark: (PlanMarkAction) -> Void
+
+    var body: some View {
+        Button(PlanAdaptText.markDone) { onMark(.done) }
+        Button(PlanAdaptText.markSkipped) { onMark(.skipped) }
+        if status != .pending {
+            Button(PlanAdaptText.markUnlink) { onMark(.unlink) }
+        }
+    }
+}
+
+/// The session's actions button: 44 pt, named with the session and its day. The same marks open on a long press
+/// of the session (its context menu).
+struct PlanSessionMenu: View {
+    let title: String
+    let date: String
+    let key: String
+    let status: PlanSessionStatus
+    let onMark: (PlanMarkAction) -> Void
+
+    var body: some View {
+        Menu {
+            PlanSessionMarks(status: status, onMark: onMark)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(BrandColors.accentText.color)
+                .frame(width: Spacing.step10, height: Spacing.step10)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(PlanAdaptText.sessionActions(title, day: PlanDates.day(date)))
+        .accessibilityIdentifier(PlanID.sessionActions(key))
+    }
+}
