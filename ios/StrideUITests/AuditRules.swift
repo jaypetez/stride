@@ -12,7 +12,9 @@ import XCTest
 /// Every other issue fails, naming the element, its id and frame, with one screenshot attached per audit.
 ///
 /// The screen's bars and sidebar are read once, before the audit: querying the app inside the issue handler makes
-/// the audit itself time out ("Audit failed to complete in time").
+/// the audit itself time out ("Audit failed to complete in time"). So is every element's frame, in one snapshot:
+/// the audit scrolls a scroll view itself and can leave it elsewhere, so an issue's element may report a frame in
+/// the clear area for text the audit measured under a bar (see ``Layout/framesBefore``).
 enum AuditRules {
     /// How far the bars' scroll-edge effect fades the content next to them, in points.
     static let edgeEffect: CGFloat = 32
@@ -50,6 +52,13 @@ enum AuditRules {
         /// The tab bar's top edge, when there is a tab bar.
         let tabBarTop: CGFloat?
         let sidebarRows: [CGRect]
+        /// Every element's frame when the audit began, by ``key(_:_:_:)``. The Dynamic Type and clipped-text checks
+        /// grow the text and shrink it back, and the page can scroll as they do: on Fitness (iPhone) an audit that
+        /// started at the end of the page, with the calendar's title under the navigation bar's glass, left the page
+        /// about 170 pt higher, with it in the clear area. The issue's element and the screenshot are read after the
+        /// audit, so only these frames show where it measured. A long screen runs those two checks apart from the
+        /// others (see `FitnessUITests`).
+        let framesBefore: [String: [CGRect]]
 
         @MainActor
         init(_ app: XCUIApplication) {
@@ -60,6 +69,24 @@ enum AuditRules {
             tabBarTop = tabBar.exists ? tabBar.frame.minY : nil
             let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'nav.'"))
             sidebarRows = rows.allElementsBoundByIndex.map(\.frame).filter { $0.width > 0 && $0.minX >= 0 }
+            var frames: [String: [CGRect]] = [:]
+            if let root = try? app.snapshot() {
+                Self.collect(root, into: &frames)
+            }
+            framesBefore = frames
+        }
+
+        /// Identifies an element across the audit by its type, id and label.
+        static func key(_ type: XCUIElement.ElementType, _ identifier: String, _ label: String) -> String {
+            "\(type.rawValue)|\(identifier)|\(label)"
+        }
+
+        @MainActor
+        private static func collect(_ snapshot: any XCUIElementSnapshot, into frames: inout [String: [CGRect]]) {
+            frames[key(snapshot.elementType, snapshot.identifier, snapshot.label), default: []].append(snapshot.frame)
+            for child in snapshot.children {
+                collect(child, into: &frames)
+            }
         }
 
         /// The failure message for an issue, or nil when the rules skip it.
@@ -71,11 +98,16 @@ enum AuditRules {
             }
             let frame = element.frame
             if titles.contains(frame) { return nil }
+            let type = element.elementType
+            let identifier = element.identifier
+            let label = element.label
             let measuredAgainstGlass = issue.auditType == .contrast || issue.auditType == .dynamicType
-            if measuredAgainstGlass, !isInClearArea(frame) { return nil }
+            // Clear both where the element was when the audit began and where it is now.
+            let frames = [frame] + (framesBefore[Self.key(type, identifier, label)] ?? [])
+            if measuredAgainstGlass, !frames.allSatisfy(isInClearArea) { return nil }
             if sidebarRows.contains(where: { $0.contains(frame) }) { return nil }
-            let kind = "type \(element.elementType.rawValue), id '\(element.identifier)'"
-            return "\(issue.compactDescription): '\(element.label)' \(kind) at \(frame)"
+            let kind = "type \(type.rawValue), id '\(identifier)'"
+            return "\(issue.compactDescription): '\(label)' \(kind) at \(frame)"
         }
 
         /// True when the frame lies wholly below every navigation bar above it and above the tab bar (or the

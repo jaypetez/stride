@@ -1,0 +1,124 @@
+import XCTest
+
+/// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
+/// every card appears, the range chips switch the charts, and the accessibility audit passes on the top screenful
+/// (iPhone and iPad runs). The audit of the screenfuls below it is quarantined (#838).
+final class FitnessUITests: XCTestCase {
+    /// The first launch builds the demo season and recomputes it.
+    private static let timeout: TimeInterval = 90
+
+    @MainActor
+    private func launchFitness() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-onboardingComplete", "YES",
+            // Empty data hides the navigation an earlier test saved (`NavigationStore.key`).
+            "-navigation", "<data></data>",
+            "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
+        ]
+        app.launch()
+        let tab = app.tabBars.buttons["Fitness"]
+        if tab.exists {
+            tab.tap()
+        } else {
+            let row = app.descendants(matching: .any)["nav.fitness"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Fitness")
+            row.tap()
+        }
+        return app
+    }
+
+    @MainActor
+    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    @MainActor
+    func testDemoSeasonShowsEveryCard() {
+        let app = launchFitness()
+        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        let sixWeeks = element("fitness.range.SIX_WEEKS", in: app)
+        XCTAssertTrue(sixWeeks.exists)
+        sixWeeks.tap()
+        XCTAssertTrue(sixWeeks.isSelected)
+        for id in ["fitness.acwr", "fitness.restingHr", "fitness.intensity", "fitness.calendar", "fitness.zones"] {
+            let card = element(id, in: app)
+            var swipes = 0
+            while !card.exists && swipes < 12 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(card.exists, id)
+        }
+    }
+
+    /// The top screenful, before any scroll: every check, Dynamic Type included (see `restingChecks`).
+    @MainActor
+    func testFitnessTopScreenfulPassesTheAccessibilityAudit() throws {
+        let app = launchFitness()
+        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        try auditScreenful(app)
+        try AuditRules.audit(app, for: .dynamicType)
+    }
+
+    /// Each screenful below the first, down to the zones at the bottom.
+    @MainActor
+    func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/838 until 2026-12-28
+        // Fails on iPad at the end of the page (run 49224859276): the audit re-lays out and scrolls the page and
+        // reports contrast against frames that have moved. To restore: call `auditScrolledScreenfuls()` instead.
+        throw XCTSkip("Quarantined (#838): the scrolled Fitness audit reports issues against moved frames.")
+    }
+
+    /// Audits each screenful below the first, once the scroll has come to rest. A swipe that no longer moves the top
+    /// card means the page is at its end, which has already been audited.
+    @MainActor
+    private func auditScrolledScreenfuls() throws {
+        let app = launchFitness()
+        let top = element("fitness.pmc", in: app)
+        XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
+        settle()
+        var position = top.frame.minY
+        for _ in 0..<Self.maxSwipes {
+            app.swipeUp()
+            settle()
+            let next = top.frame.minY
+            guard next < position - 1 else { break }
+            position = next
+            try auditScreenful(app)
+        }
+    }
+
+    /// Audits the screenful at rest: first every check that leaves the page where it is, then the clipped-text check,
+    /// which grows the page's text and shrinks it back, and so can leave the page scrolled elsewhere.
+    @MainActor
+    private func auditScreenful(_ app: XCUIApplication) throws {
+        try AuditRules.audit(app, for: Self.restingChecks)
+        try AuditRules.audit(app, for: .textClipped)
+    }
+
+    /// More swipes than the page has screenfuls, so the loop ends on a swipe that no longer moves the page.
+    private static let maxSwipes = 12
+
+    /// Every check but the two that grow the text: Dynamic Type and clipped text.
+    ///
+    /// Both grow the text and shrink it back, re-laying out the whole page as they go, and the page scrolls with it.
+    /// Run 49211456892's screen recording shows it: in a mix of every check but Dynamic Type, the text grew to
+    /// accessibility sizes mid-audit; higher up the page it came back to where it started, but at the end of the
+    /// page it came back about 170 pt short of the end. The other checks in the same audit then measured a page that
+    /// was moving or had moved, and failed on text that the screenshot shows dark on white: contrast on the
+    /// calendar's title, its streak counts and the zones' 'Threshold', and "Potentially inaccessible text (no
+    /// element)" for the heatmap's month, weekday and Less/More words, which the same checks passed at rest higher up
+    /// the page. So those checks run first, on their own, on a page at rest, and the clipped-text check runs after
+    /// them; the end of the page is audited once, as the next swipe would land there again. The Dynamic Type check
+    /// runs once, on the top screenful before any scroll, where it passes; `FitnessSnapshotTests` covers every card
+    /// at the largest accessibility size on iPhone and iPad.
+    private static let restingChecks = XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped])
+
+    /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.
+    @MainActor
+    private func settle() {
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 2)
+    }
+}

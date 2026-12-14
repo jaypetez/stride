@@ -91,13 +91,14 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `checkProfile(_: ProfileEntry, today:base:)` → `ProfileCheck`, `profileEntry(stored:)` → `ProfileEntry`, `profileDigits(_:field:)`, `profileRaceDistances` | `ProfileRules.check` / `entry` / `digits`, `ProfileRaceDistance` (core:shared, also behind Android's `ProfileFormState.validate`) | every case of `profile-rules.json`; a stored profile reads back into the form; errors carry their bounds; a broken profile throws (IOS-040) |
 | `parqQuestions`, `healthDisclaimer`, `screenReadiness(_:)` → `ReadinessScreening` | `PARQ_QUESTIONS`, `DISCLAIMER`, `screenReadiness` | the `PARQ_QUESTIONS`, `DISCLAIMER` and `screenReadiness` cases of `safety.json` (IOS-040) |
 | `races(results:overrides:)` → `[ScoredRace]`, `personalRecords(efforts:results:overrides:asOf:)` → `PersonalRecordTable`, `effortTime(_:)` → `String` | `RacesView.races` / `personalRecords` (`resolveRaceResults` + `raceEfforts` + `buildPersonalRecords`, Android's `RaceRepository`) / `effortTime` (`formatEffortTime`) | a verdict always wins, newest first, a confirmed race sets the PR and a rejected one loses only its race time (IOS-043) |
+| `fitnessSession(_: FitnessRequest)` → `FitnessSession` (`zoneRunIds`, `hasActivities`, `addStreams(_:)`, `screen(range:imperial:)` → `FitnessScreenModel`); `formatNumber(_:decimals:)` → `String` | core:shared `FitnessSession` (IOS-044: the Fitness cards' values, axis ticks and Android's number formatting; Android's `InsightsRepository` uses the same functions), `FitnessFormat.number`. The screen crosses as JSON (`FitnessScreenModel` is `Codable`): it is display data, every number already formatted | both cases of `fitness-screen.json` from the synced demo season, an empty database, `formatNumber` against Android's `%.Nf` (`FitnessBridgeTests`) |
 
 Not in the facade yet (add them with the screens that need them, as above): zones, the
 VDOT resolver and history, readiness, the PR table (`buildPersonalRecords`), heat
 adjustment, ICS export. (Loads, ACWR, best efforts and race detection run inside
 `metricsSession`, IOS-032.)
 Not in the facade yet (add them with the screens that need them, as above): the coach's
-activity facts (`buildActivityFacts`), zones, the VDOT resolver and history, readiness,
+activity facts (`buildActivityFacts`), the VDOT resolver and history, readiness,
 heat adjustment, ICS export. (Loads, ACWR,
 best efforts and race detection run inside `metricsSession`, IOS-032.)
 
