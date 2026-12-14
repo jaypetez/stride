@@ -72,7 +72,9 @@ struct PlanScreenContent: View {
                     }
                 }
             }
-            .sheet(isPresented: checkInOpen) {
+            // A full-screen cover, not a sheet: an iPad form sheet is shorter than the check-in's result, so it cut
+            // Close off at its bottom edge and left the plan's text half covered around it, out of VoiceOver's reach.
+            .fullScreenCover(isPresented: checkInOpen) {
                 PlanCheckInSheet(
                     state: model.checkIn,
                     onCheckIn: { symptom in Task { await model.runCheckIn(symptom) } },
@@ -90,7 +92,7 @@ struct PlanScreenContent: View {
             .accessibilityIdentifier(Route.plan.screenID)
     }
 
-    /// The check-in sheet is open; dismissing it forgets the last answer.
+    /// The check-in cover is open; dismissing it forgets the last answer.
     private var checkInOpen: Binding<Bool> {
         Binding(get: { model.checkIn.open }, set: { open in if !open { model.setCheckInOpen(false) } })
     }
