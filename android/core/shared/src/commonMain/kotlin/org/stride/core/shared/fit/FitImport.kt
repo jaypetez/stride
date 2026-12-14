@@ -1,10 +1,10 @@
 package org.stride.core.shared.fit
 
+import kotlin.math.abs
+import kotlin.math.max
 import org.stride.core.model.Activity
 import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
-import kotlin.math.abs
-import kotlin.math.max
 
 /** A FIT file imported by hand (IOS-034): the summary to store as an activity, with the file's laps and streams. */
 class ImportedFit(val activity: Activity, val fit: FitActivity)
