@@ -1,0 +1,688 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "1 year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 year"
+          }
+        }
+      }
+    },
+    "180 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "180 days"
+          }
+        }
+      }
+    },
+    "30 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        }
+      }
+    },
+    "90 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 days"
+          }
+        }
+      }
+    },
+    "Activity and health data provided by Garmin Connect. Garmin and Garmin Connect are trademarks of Garmin Ltd. or its subsidiaries.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity and health data provided by Garmin Connect. Garmin and Garmin Connect are trademarks of Garmin Ltd. or its subsidiaries."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "Change the expiry date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the expiry date"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        }
+      }
+    },
+    "Connect Garmin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect Garmin"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
+    "Connecting to Garmin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to Garmin"
+          }
+        }
+      }
+    },
+    "Copy the key straight away. Garmin shows it only once.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the key straight away. Garmin shows it only once."
+          }
+        }
+      }
+    },
+    "Couldn't load this screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load this screen"
+          }
+        }
+      }
+    },
+    "Couldn't reach Garmin. Check your internet connection and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach Garmin. Check your internet connection and try again."
+          }
+        }
+      }
+    },
+    "Create a key and choose how long it lasts: 30, 90 or 180 days, or 1 year.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a key and choose how long it lasts: 30, 90 or 180 days, or 1 year."
+          }
+        }
+      }
+    },
+    "Create a new key in Garmin Connect before it expires and paste it below to keep syncing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new key in Garmin Connect before it expires and paste it below to keep syncing."
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect"
+          }
+        }
+      }
+    },
+    "Disconnect Garmin?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect Garmin?"
+          }
+        }
+      }
+    },
+    "Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired"
+          }
+        }
+      }
+    },
+    "Expires %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expires %@"
+          }
+        }
+      }
+    },
+    "Expiring soon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiring soon"
+          }
+        }
+      }
+    },
+    "Garmin Connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin Connect"
+          }
+        }
+      }
+    },
+    "Garmin didn't accept this key. Check that you copied all of it, or create a new key and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin didn't accept this key. Check that you copied all of it, or create a new key and try again."
+          }
+        }
+      }
+    },
+    "Garmin had a problem (HTTP %lld). Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin had a problem (HTTP %lld). Try again later."
+          }
+        }
+      }
+    },
+    "Garmin is busy right now. Wait a minute and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin is busy right now. Wait a minute and try again."
+          }
+        }
+      }
+    },
+    "Garmin rejected your key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin rejected your key"
+          }
+        }
+      }
+    },
+    "Garmin returned an unexpected error (HTTP %lld). Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin returned an unexpected error (HTTP %lld). Try again later."
+          }
+        }
+      }
+    },
+    "Garmin sent a reply Stride couldn't read. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garmin sent a reply Stride couldn't read. Try again later."
+          }
+        }
+      }
+    },
+    "Get your Garmin Personal API key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get your Garmin Personal API key"
+          }
+        }
+      }
+    },
+    "Go to Settings, then Personal API.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Settings, then Personal API."
+          }
+        }
+      }
+    },
+    "Hide key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide key"
+          }
+        }
+      }
+    },
+    "It expired on %@ and sync has stopped. Create a new key in Garmin Connect and paste it in Stride.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It expired on %@ and sync has stopped. Create a new key in Garmin Connect and paste it in Stride."
+          }
+        }
+      }
+    },
+    "It expires on %@. Create a new key in Garmin Connect and paste it in Stride to keep syncing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It expires on %@. Create a new key in Garmin Connect and paste it in Stride to keep syncing."
+          }
+        }
+      }
+    },
+    "Key expires on %@ (in %lld days).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key expires on %@ (in %lld days)."
+          }
+        }
+      }
+    },
+    "Key expires on %@ (in 1 day).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key expires on %@ (in 1 day)."
+          }
+        }
+      }
+    },
+    "Key expiry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key expiry"
+          }
+        }
+      }
+    },
+    "Key expiry not set.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key expiry not set."
+          }
+        }
+      }
+    },
+    "Key lifetime you chose in Garmin Connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key lifetime you chose in Garmin Connect"
+          }
+        }
+      }
+    },
+    "Open Garmin Connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Garmin Connect"
+          }
+        }
+      }
+    },
+    "Open Garmin Connect in your browser and sign in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Garmin Connect in your browser and sign in."
+          }
+        }
+      }
+    },
+    "Paste a new key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a new key"
+          }
+        }
+      }
+    },
+    "Paste it below, check the expiry date and tap Connect.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste it below, check the expiry date and tap Connect."
+          }
+        }
+      }
+    },
+    "Paste your Garmin Personal API key first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste your Garmin Personal API key first."
+          }
+        }
+      }
+    },
+    "Paste your key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste your key"
+          }
+        }
+      }
+    },
+    "Personal API key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal API key"
+          }
+        }
+      }
+    },
+    "Re-enter your Garmin key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-enter your Garmin key"
+          }
+        }
+      }
+    },
+    "Show key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show key"
+          }
+        }
+      }
+    },
+    "Something went wrong on this device. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong on this device. Please try again."
+          }
+        }
+      }
+    },
+    "Stride could not find your saved key on this device, so it was removed. Paste your Garmin key again to resume sync.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride could not find your saved key on this device, so it was removed. Paste your Garmin key again to resume sync."
+          }
+        }
+      }
+    },
+    "Stride couldn't read your Garmin connection. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride couldn't read your Garmin connection. Try again."
+          }
+        }
+      }
+    },
+    "Stride removes your key from this device and stops syncing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride removes your key from this device and stops syncing."
+          }
+        }
+      }
+    },
+    "Sync has stopped. The key may have expired or been deleted. Create a new key in Garmin Connect and paste it below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync has stopped. The key may have expired or been deleted. Create a new key in Garmin Connect and paste it below."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "Your Garmin key expires in %lld days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Garmin key expires in %lld days"
+          }
+        }
+      }
+    },
+    "Your Garmin key expires today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Garmin key expires today"
+          }
+        }
+      }
+    },
+    "Your Garmin key expires tomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Garmin key expires tomorrow"
+          }
+        }
+      }
+    },
+    "Your Garmin key has expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Garmin key has expired"
+          }
+        }
+      }
+    },
+    "Your key expired on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your key expired on %@."
+          }
+        }
+      }
+    },
+    "Your key expires today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your key expires today."
+          }
+        }
+      }
+    },
+    "Your key is stored in the Keychain on this device and is only ever sent to Garmin.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your key is stored in the Keychain on this device and is only ever sent to Garmin."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
