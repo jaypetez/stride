@@ -1,13 +1,13 @@
 package org.stride.core.shared.fit
 
-import org.stride.core.model.Activity
-import org.stride.core.model.DataSource
-import org.stride.core.model.SportType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.stride.core.model.Activity
+import org.stride.core.model.DataSource
+import org.stride.core.model.SportType
 
 /** Importing FIT files by hand (IOS-034): the stored summary, its id, and dedupe against synced and earlier runs. */
 class FitImportTest {
