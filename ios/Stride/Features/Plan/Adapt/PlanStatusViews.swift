@@ -103,6 +103,7 @@ struct PlanSessionMenu: View {
                 .foregroundStyle(BrandColors.accentText.color)
                 .frame(width: Spacing.step10, height: Spacing.step10)
                 .contentShape(Rectangle())
+                .hoverEffect(.highlight)
         }
         .accessibilityLabel(PlanAdaptText.sessionActions(title, day: PlanDates.day(date)))
         .accessibilityIdentifier(PlanID.sessionActions(key))

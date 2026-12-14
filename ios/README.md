@@ -335,6 +335,16 @@ until its own issue builds it (Runs: IOS-042).
   shell snapshots at compact and regular width) and `StrideUITests/AppShellUITests`
   (every destination, a deep link, an unknown link, restoration after relaunch,
   onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
+- **iPad layouts (IOS-060).** On regular width with room for two panes (`WideLayout`),
+  Runs is a list-detail split (`RunsLayout`), Plan shows the week agenda beside the
+  selected day's steps and paces (`PlanSplitView`), and Fitness lays its cards out in two
+  or three columns under a full-width PMC. Compact windows (iPhone, Slide Over, small
+  Stage Manager windows) keep the iPhone layouts. The Runs list and the Plan agenda are
+  selectable lists, so the arrow keys move through them; chips and row menus have
+  pointer hover effects. `StrideCommands` adds ⌘1 to ⌘5 (the destinations, in the
+  focused window) and ⌘R (sync now), listed in the ⌘-hold overlay.
+  `WideLayoutSnapshotTests` draws all three screens at full screen, half Split View and
+  a small Stage Manager window, light and dark.
 
 ## Design system (Night track)
 

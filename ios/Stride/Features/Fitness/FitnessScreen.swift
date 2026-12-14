@@ -70,13 +70,25 @@ struct FitnessScreen: View {
     }
 }
 
-/// The cards, in Android's order.
+/// The cards, in Android's order. On compact width they are one readable column; on regular width (IOS-060) the PMC
+/// takes the full width (its chart grows wider, not taller) and the other cards follow in two or three columns.
 struct FitnessCards: View {
     let screen: FitnessScreenModel
     let importingHistory: Bool
     let onSelectRange: (String) -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        if sizeClass == .regular {
+            GeometryReader { geometry in
+                cards(columns: WideLayout.columns(sizeClass, width: geometry.size.width))
+            }
+        } else {
+            cards(columns: 1)
+        }
+    }
+
+    private func cards(columns: Int) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.step4) {
                 if importingHistory {
@@ -89,27 +101,43 @@ struct FitnessCards: View {
                 if let pmc = screen.pmc {
                     PmcCard(card: pmc)
                 }
-                if let acwr = screen.acwr {
-                    AcwrCard(card: acwr)
-                }
-                if let restingHr = screen.restingHr {
-                    RestingHrCard(card: restingHr)
-                }
-                if let intensity = screen.intensity {
-                    IntensityCard(card: intensity)
-                }
-                if let calendar = screen.calendar {
-                    TrainingCalendarCard(card: calendar)
-                }
-                if let zones = screen.zones {
-                    FitnessZonesCard(card: zones)
+                if columns > 1 {
+                    LazyVGrid(columns: Self.grid(columns), alignment: .leading, spacing: Spacing.step4) {
+                        otherCards
+                    }
+                } else {
+                    otherCards
                 }
             }
             .padding(.horizontal, Spacing.step5)
             .padding(.vertical, Spacing.step3)
-            // A readable column on a wide iPad window.
-            .frame(maxWidth: FitnessLayout.maxContentWidth)
+            // A readable column on a narrow window; the wide layout grows to the window, up to a limit.
+            .frame(maxWidth: columns > 1 ? WideLayout.maxContentWidth : FitnessLayout.maxContentWidth)
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// Equal columns, each card at its row's top.
+    private static func grid(_ count: Int) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.step4, alignment: .top), count: count)
+    }
+
+    /// Every card after the PMC.
+    @ViewBuilder private var otherCards: some View {
+        if let acwr = screen.acwr {
+            AcwrCard(card: acwr)
+        }
+        if let restingHr = screen.restingHr {
+            RestingHrCard(card: restingHr)
+        }
+        if let intensity = screen.intensity {
+            IntensityCard(card: intensity)
+        }
+        if let calendar = screen.calendar {
+            TrainingCalendarCard(card: calendar)
+        }
+        if let zones = screen.zones {
+            FitnessZonesCard(card: zones)
         }
     }
 }
@@ -147,6 +175,8 @@ struct FitnessRangeChips: View {
                                 Capsule().strokeBorder(BrandColors.border.color, lineWidth: 1)
                             }
                             .contentShape(Capsule())
+                            // A pointer over the chip lifts it (IOS-060).
+                            .hoverEffect(.highlight)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])

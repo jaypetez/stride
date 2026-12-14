@@ -23,6 +23,8 @@ struct StrideApp: App {
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.
                 .task { _ = await sync?.syncOnLaunch() }
         }
+        // ⌘1 to ⌘5 and ⌘R on a hardware keyboard (IOS-060).
+        .commands { StrideCommands(sync: sync) }
         .backgroundTask(.appRefresh(BackgroundSync.taskIdentifier)) { [sync] in
             _ = await sync?.handleAppRefresh()
         }

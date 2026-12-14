@@ -210,6 +210,8 @@ struct PlanChip: View {
                         .strokeBorder(BrandColors.border.color, lineWidth: selected ? 0 : 1)
                 }
                 .contentShape(Rectangle())
+                // A pointer over the chip lifts it (IOS-060).
+                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText ?? label)
