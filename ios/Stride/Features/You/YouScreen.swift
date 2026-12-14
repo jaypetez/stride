@@ -15,6 +15,7 @@ enum YouID {
     static let export = "you.export"
     static let delete = "you.delete"
     static let deleteConfirm = "you.deleteConfirm"
+    static let deleteCancel = "you.deleteCancel"
     static let licences = "you.licences"
 
     static func units(_ units: Units) -> String { "you.units.\(units.rawValue)" }
@@ -27,7 +28,7 @@ enum YouID {
 /// equivalent and is left out.
 struct YouScreen: View {
     @Environment(\.youServices) private var services
-    @Environment(\.syncController) private var sync
+    @Environment(SyncController.self) private var sync: SyncController?
     @State private var model: YouModel?
 
     var body: some View {
@@ -65,6 +66,7 @@ struct YouScreen: View {
                 }
                 .accessibilityIdentifier(YouID.deleteConfirm)
                 Button(YouText.cancel, role: .cancel) {}
+                    .accessibilityIdentifier(YouID.deleteCancel)
             } message: {
                 Text(YouText.deleteText)
             }

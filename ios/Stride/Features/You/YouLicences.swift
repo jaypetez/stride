@@ -7,6 +7,8 @@ struct YouLicence: Identifiable, Equatable {
     let url: String
 
     var id: String { name }
+    /// What VoiceOver reads: the name without a dotted identifier's dots ("kotlinx serialization"), then the licence.
+    var spokenLabel: String { "\(name.replacingOccurrences(of: ".", with: " ")), \(licence)" }
 }
 
 /// You → Open-source licences (IOS-050, Android `LICENCES`): everything `THIRD_PARTY_NOTICES.md` says the iOS app
@@ -41,22 +43,8 @@ enum YouLicences {
 struct YouLicencesScreen: View {
     var body: some View {
         List(YouLicences.all) { item in
-            VStack(alignment: .leading, spacing: Spacing.step1) {
-                Text(item.name)
-                    .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
-                    .foregroundStyle(BrandColors.text.color)
-                Text(item.licence)
-                    .font(StrideFont.body(TypeScale.small))
-                    .foregroundStyle(BrandColors.textMuted.color)
-                if let url = URL(string: item.url) {
-                    Link(item.url, destination: url)
-                        .font(StrideFont.body(TypeScale.small))
-                        .foregroundStyle(BrandColors.accentText.color)
-                        .frame(minHeight: Spacing.step10, alignment: .leading)
-                }
-            }
-            .padding(.vertical, Spacing.step2)
-            .listRowBackground(BrandColors.background.color)
+            YouLicenceRow(item: item)
+                .listRowBackground(BrandColors.background.color)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -65,5 +53,44 @@ struct YouLicencesScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Route.licences.screenID)
+    }
+}
+
+/// One licence: the whole row opens the project's website, so its tap target is the row, and VoiceOver reads the
+/// name and the licence rather than the raw address.
+struct YouLicenceRow: View {
+    let item: YouLicence
+
+    var body: some View {
+        if let url = URL(string: item.url) {
+            Link(destination: url) { text(showsURL: true) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(item.spokenLabel)
+                .accessibilityHint(YouText.licenceLinkHint)
+                .accessibilityAddTraits(.isLink)
+        } else {
+            text(showsURL: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(item.spokenLabel)
+        }
+    }
+
+    private func text(showsURL: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.step1) {
+            Text(item.name)
+                .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+                .foregroundStyle(BrandColors.text.color)
+            Text(item.licence)
+                .font(StrideFont.body(TypeScale.small))
+                .foregroundStyle(BrandColors.textMuted.color)
+            if showsURL {
+                Text(item.url)
+                    .font(StrideFont.body(TypeScale.small))
+                    .foregroundStyle(BrandColors.accentText.color)
+            }
+        }
+        .padding(.vertical, Spacing.step2)
+        .frame(maxWidth: .infinity, minHeight: Spacing.step10, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }

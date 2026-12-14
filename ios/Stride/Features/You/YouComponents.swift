@@ -28,10 +28,10 @@ struct YouChoiceChips<Value: Hashable>: View {
             Text(title)
                 .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
                 .foregroundStyle(BrandColors.text.color)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.step3) { chips }
-                VStack(alignment: .leading, spacing: Spacing.step3) { chips }
-            }
+            // Onboarding's wrap layout: a row while the chips fit at their ideal width, else a column. A
+            // `ViewThatFits` row "fits" by squeezing the chips, which truncates their text at large sizes.
+            OnboardingWrapLayout(spacing: Spacing.step3) { chips }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -57,6 +57,7 @@ struct YouChip: View {
                         .accessibilityHidden(true)
                 }
                 Text(text)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(StrideFont.body(TypeScale.small, weight: .semiBold))

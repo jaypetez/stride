@@ -13,9 +13,11 @@ struct YouContent: View {
         ScrollView {
             YouCards(state: state, actions: actions, busy: busy, message: message, sync: sync)
                 .padding(Spacing.step5)
+                // On the cards, as Races does: a scroll view's own identifier does not reach the UI tests.
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(YouID.content)
         }
         .background(BrandColors.background.color.ignoresSafeArea())
-        .accessibilityIdentifier(YouID.content)
     }
 }
 

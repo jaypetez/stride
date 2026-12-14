@@ -62,6 +62,7 @@ enum YouText {
     static let failed = String(localized: "Something went wrong. Please try again.")
     static let about = String(localized: "About")
     static let licences = String(localized: "Open-source licences")
+    static let licenceLinkHint = String(localized: "Opens its website")
     static let privacyNote = String(
         localized: """
             Your data never leaves this device except to Garmin, and to Anthropic only if you \

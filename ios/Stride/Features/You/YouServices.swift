@@ -70,8 +70,6 @@ struct YouState: Equatable, Sendable {
 extension EnvironmentValues {
     /// You's services; tests and previews replace them.
     @Entry var youServices: YouServices = .live
-    /// The app's sync (IOS-032), for "Sync now"; nil in tests and previews.
-    @Entry var syncController: SyncController? = .none
 }
 
 /// Why an action in You did not run.
