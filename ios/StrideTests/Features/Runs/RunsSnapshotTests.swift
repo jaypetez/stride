@@ -168,16 +168,19 @@ struct RunsSnapshotTests {
         let cover = AnyView(RouteMapCover(title: model.name, route: route) {})
         let split = AnyView(NavigationStack { RunDetailView(load: .loaded(model), mapOpen: true) })
         let screen = device == .iPad ? split : cover
-        let view = screen
-            .environment(\.routeMapTiles, false)
-            .environment(\.horizontalSizeClass, device.sizeClass)
-            .environment(\.colorScheme, style == .dark ? .dark : .light)
         assertSnapshot(
-            of: UIHostingController(rootView: view),
+            of: UIHostingController(rootView: offlineMap(screen, device, style: style)),
             as: .image(
                 on: device.config, precision: 0.99, perceptualPrecision: 0.98,
                 traits: traits(device, style: style, size: .large)),
             testName: testName)
+    }
+
+    private static func offlineMap(_ view: AnyView, _ device: Device, style: UIUserInterfaceStyle) -> some View {
+        view
+            .environment(\.routeMapTiles, false)
+            .environment(\.horizontalSizeClass, device.sizeClass)
+            .environment(\.colorScheme, style == .dark ? .dark : .light)
     }
 
     // MARK: - List

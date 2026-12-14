@@ -43,8 +43,8 @@ enum RunsLoader {
                 let item = RunItem(activity: activity, load: loads[id], isRace: races.contains(id))
                 var model = row(item, units: units, context: context, engine: engine)
                 model.thumbnail = try? engine.routeThumbnail(
-                    polyline: lines[id], trimMetres: trimMetres, width: RunThumbnailBox.size, height: RunThumbnailBox.size,
-                    padding: RunThumbnailBox.padding)
+                    polyline: lines[id], trimMetres: trimMetres, width: RunThumbnailBox.size,
+                    height: RunThumbnailBox.size, padding: RunThumbnailBox.padding)
                 monthRows.append(model)
             }
             let title = monthTitle(year: month.year, month: month.month, locale: context.locale)
