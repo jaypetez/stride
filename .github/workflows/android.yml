@@ -140,8 +140,10 @@ jobs:
   # science tests) runs here on the iOS simulator against the same
   # contracts/science-golden/*.json the `check` job reads on the JVM. Kotlin/Native
   # iOS targets build only on macOS (Windows and Ubuntu skip them), so this job is
-  # the proof. ci.yml passes `ios-engine` only when the engine, its Gradle build or
-  # the goldens change (scripts/ci-changes.mjs `engine`).
+  # the proof. ci.yml passes `ios-engine` only on pushes to main and only when the
+  # engine, its Gradle build or the goldens change (scripts/ci-changes.mjs `engine`):
+  # on a PR, ios.yml already builds the engine for iOS and runs its bridge tests.
+  # A manual run (workflow_dispatch) runs it by default.
   ios-simulator:
     if: ${{ inputs.ios-engine && !inputs.record-screenshots }}
     runs-on: macos-26

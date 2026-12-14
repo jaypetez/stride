@@ -53,15 +53,15 @@ check becomes required, with no change to the ruleset.
 |---|---|
 | `changes` | Path filter (`scripts/ci-changes.mjs`): which surfaces changed. |
 | `lint` | Biome, the iOS engine guard, the flaky-test quarantine check, script tests, science goldens up to date. |
-| `test` | The platform matrix: ubuntu and windows × Node 22 and 24 on pull requests, plus macOS on pushes to `main` (macOS runners are kept for the iOS workflow), each running typecheck, test, build and `pnpm verify`. |
+| `test` | The platform matrix: ubuntu and windows × Node 22 and 24 (no macOS: its runners are kept for the iOS workflow), each running typecheck, test, build and `pnpm verify`. |
 | `coverage` | Vitest coverage floors (`docs/testing/coverage.md`). |
 | `e2e` | Playwright web end-to-end tests with axe scans. |
 | `audit` | osv-scanner over `pnpm-lock.yaml`, failing on High/Critical (`scripts/osv-gate.mjs`). |
-| `android` | The reusable `android.yml` (Gradle `check`, plus the shared engine on the iOS simulator when the engine changed). Runs only when `android/` or `contracts/` change. |
+| `android` | The reusable `android.yml` (Gradle `check`, plus the shared engine on the iOS simulator when the engine changed, on pushes to `main` only). Runs only when `android/` or `contracts/` change. |
 | `gitleaks` | Secret scan over the PR's commits. |
 
 Because `build` waits for the whole `test` matrix, it reports last, usually
-after the slowest runner (often Windows or macOS). A Windows crash with exit
+after the slowest runner (often Windows). A Windows crash with exit
 `-1073741502` or a hang is a known runner flake: re-run the job.
 
 ### Checks that run on every PR but are not required
@@ -76,7 +76,7 @@ maintainer must look at them before merging.
 | [`policy.yml`](../../.github/workflows/policy.yml) | `Conventional Commits` | commitlint over the PR's commits (`commitlint.config.js`). The Husky `commit-msg` hook runs the same check locally. |
 | [`codeql.yml`](../../.github/workflows/codeql.yml) | `Analyze (<language>)` | CodeQL code scanning. |
 | [`dependency-review.yml`](../../.github/workflows/dependency-review.yml) | `Dependency review` | Blocks new dependencies with High+ advisories. |
-| [`ios.yml`](../../.github/workflows/ios.yml) | `ios-changes`, `ios` | The macOS iOS build, lint and tests; runs only when `ios/**`, the shared engine, the goldens or the brand kit change. **Kept out of `build` until IOS-073** proves the macOS job stable. |
+| [`ios.yml`](../../.github/workflows/ios.yml) | `ios-changes`, `ios` | The macOS iOS build, lint and tests; runs only when `ios/**`, the shared engine, the goldens or the brand kit change, and on Dependabot PRs only for a Kotlin / KMP or Gradle wrapper bump. **Kept out of `build` until IOS-073** proves the macOS job stable. |
 | [`android-e2e.yml`](../../.github/workflows/android-e2e.yml) | `maestro` | Emulator end-to-end tests; on a PR only when it has the `e2e` label (also nightly). |
 | [`release-android.yml`](../../.github/workflows/release-android.yml) | `dry-run` | Only when the Android release build files change. |
 
