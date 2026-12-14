@@ -52,10 +52,12 @@ enum AuditRules {
         /// The tab bar's top edge, when there is a tab bar.
         let tabBarTop: CGFloat?
         let sidebarRows: [CGRect]
-        /// Every element's frame when the audit began, by ``key(_:_:_:)``. The audit scrolls the page as it works:
-        /// on Fitness (iPhone) it started at the end of the page, with the calendar's title and subtitle under the
-        /// navigation bar's glass, and left the page about 170 pt higher, with them in the clear area. The issue's
-        /// element and the screenshot are read after the audit, so only these frames show where it measured.
+        /// Every element's frame when the audit began, by ``key(_:_:_:)``. The Dynamic Type and clipped-text checks
+        /// grow the text and shrink it back, and the page can scroll as they do: on Fitness (iPhone) an audit that
+        /// started at the end of the page, with the calendar's title under the navigation bar's glass, left the page
+        /// about 170 pt higher, with it in the clear area. The issue's element and the screenshot are read after the
+        /// audit, so only these frames show where it measured. A long screen runs those two checks apart from the
+        /// others (see `FitnessUITests`).
         let framesBefore: [String: [CGRect]]
 
         @MainActor

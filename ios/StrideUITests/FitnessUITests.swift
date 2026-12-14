@@ -55,34 +55,50 @@ final class FitnessUITests: XCTestCase {
     @MainActor
     func testFitnessPassesTheAccessibilityAudit() throws {
         let app = launchFitness()
-        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        let top = element("fitness.pmc", in: app)
+        XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
         settle()
-        // The top screenful, the one place the Dynamic Type check runs (see `pageChecks`).
-        try AuditRules.audit(app, for: Self.pageChecks)
+        try auditScreenful(app)
+        // The Dynamic Type check on the top screenful only (see `restingChecks`).
         try AuditRules.audit(app, for: .dynamicType)
-        // Then each screenful down to the zones at the bottom, once the scroll has come to rest.
-        for _ in 0..<7 {
+        // Then each screenful down to the zones at the bottom, once the scroll has come to rest. A swipe that no
+        // longer moves the top card means the page is at its end, which has already been audited.
+        var position = top.frame.minY
+        for _ in 0..<Self.maxSwipes {
             app.swipeUp()
             settle()
-            try AuditRules.audit(app, for: Self.pageChecks)
+            let next = top.frame.minY
+            guard next < position - 1 else { break }
+            position = next
+            try auditScreenful(app)
         }
     }
 
-    /// Every check but Dynamic Type, for the screenfuls below the top.
+    /// Audits the screenful at rest: first every check that leaves the page where it is, then the clipped-text check,
+    /// which grows the page's text and shrinks it back, and so can leave the page scrolled elsewhere.
+    @MainActor
+    private func auditScreenful(_ app: XCUIApplication) throws {
+        try AuditRules.audit(app, for: Self.restingChecks)
+        try AuditRules.audit(app, for: .textClipped)
+    }
+
+    /// More swipes than the page has screenfuls, so the loop ends on a swipe that no longer moves the page.
+    private static let maxSwipes = 12
+
+    /// Every check but the two that grow the text: Dynamic Type and clipped text.
     ///
-    /// The Dynamic Type check grows the text and shrinks it back. Run near the end of this long page, it leaves the
-    /// scroll view about 170 pt short of its end, and every audit at the end after it failed on text that the
-    /// screenshot shows dark on white at the reported frames, which the same audit passed higher up the page:
-    /// contrast on the calendar's title and subtitle, the streak tiles' labels and counts and the zones'
-    /// 'Threshold', and "Potentially inaccessible text (no element)" for the heatmap's month, weekday and Less/More
-    /// words, eleven per audit. Those audits measured the page at another scroll position than the one they reported.
-    /// The run's screen recording shows why: each audit started at the end of the page, with the calendar's title
-    /// under the navigation bar's glass, then scrolled the page itself and left it about 170 pt higher, where the
-    /// element frames and the screenshot are read. `AuditRules` now also judges each issue by the frames it snapshots
-    /// before the audit (`Layout.framesBefore`). The Dynamic Type check still runs once, on the top screenful before
-    /// any scroll, where it passes; `FitnessSnapshotTests` covers every card at the largest accessibility size on
-    /// iPhone and iPad.
-    private static let pageChecks = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
+    /// Both grow the text and shrink it back, re-laying out the whole page as they go, and the page scrolls with it.
+    /// Run 49211456892's screen recording shows it: in a mix of every check but Dynamic Type, the text grew to
+    /// accessibility sizes mid-audit; higher up the page it came back to where it started, but at the end of the
+    /// page it came back about 170 pt short of the end. The other checks in the same audit then measured a page that
+    /// was moving or had moved, and failed on text that the screenshot shows dark on white: contrast on the
+    /// calendar's title, its streak counts and the zones' 'Threshold', and "Potentially inaccessible text (no
+    /// element)" for the heatmap's month, weekday and Less/More words, which the same checks passed at rest higher up
+    /// the page. So those checks run first, on their own, on a page at rest, and the clipped-text check runs after
+    /// them; the end of the page is audited once, as the next swipe would land there again. The Dynamic Type check
+    /// runs once, on the top screenful before any scroll, where it passes; `FitnessSnapshotTests` covers every card
+    /// at the largest accessibility size on iPhone and iPad.
+    private static let restingChecks = XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped])
 
     /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.
     @MainActor
