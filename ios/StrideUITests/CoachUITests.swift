@@ -23,6 +23,19 @@ final class CoachUITests: XCTestCase {
         XCTAssertTrue(screen.waitForExistence(timeout: Self.timeout))
     }
 
+    /// Turns `toggle` on and checks that it is on. A slow simulator can drop the tap (the switch stays off and
+    /// "Turn on coach" then only asks to accept the note), so the tap is repeated, at most three times, while the
+    /// switch still reads off.
+    @MainActor
+    private func switchOn(_ toggle: XCUIElement) {
+        let isOn = NSPredicate(format: "value == '1'")
+        for _ in 0..<3 where toggle.value as? String != "1" {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isOn, object: toggle)], timeout: 5)
+        }
+        XCTAssertEqual(toggle.value as? String, "1", "The switch did not turn on")
+    }
+
     @MainActor
     func testCoachIsOffByDefaultAndPassesTheAccessibilityAudit() throws {
         let app = launch(["-coachEnabled", "NO"])
@@ -40,7 +53,7 @@ final class CoachUITests: XCTestCase {
         if turnOn.waitForExistence(timeout: Self.timeout) {
             let caveat = app.switches["coach.caveat"]
             XCTAssertTrue(caveat.exists)
-            caveat.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            switchOn(caveat)
             let key = app.secureTextFields["coach.key"]
             key.tap()
             key.typeText("sk-ant-ui-test-key")
