@@ -292,7 +292,6 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
   Features/Onboarding/ OnboardingModelTests and onboarding snapshots in __Snapshots__/
   Features/Runs/       RunsLoaderTests (the demo season through the engine), Runs snapshots
-  Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, Plan snapshots
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
