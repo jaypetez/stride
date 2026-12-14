@@ -49,10 +49,7 @@ export const PLAN_RACE_CHOICES = RaceDistance.options;
 
 /** Why a plan goal request was refused (surfaces map it to their own flag names). */
 export type PlanGoalErrorCode =
-  | 'build-has-no-race'
-  | 'distance-needs-custom'
-  | 'custom-needs-distance'
-  | 'invalid-preferences';
+  'build-has-no-race' | 'distance-needs-custom' | 'custom-needs-distance' | 'invalid-preferences';
 
 /** The fewest run days a week a plan needs (`PlanPreferences.runDaysPerWeek` minimum). */
 export const MIN_PLAN_RUN_DAYS = 3;

@@ -111,7 +111,7 @@ export const backlog: WorkstreamBacklog = {
 
 Both return plain data (positions, labels, band ids). Colours are mapped from the band id by the design system on each platform, from \`assets/brand/tokens.json\`.`,
       acceptance: [
-        TWO_ENGINES + ' (`contracts/science-golden/route-splits.json`).',
+        `${TWO_ENGINES} (\`contracts/science-golden/route-splits.json\`).`,
         'Markers fall on the line within 1 m of the true km point (interpolated between fixes), in km and in miles.',
         'Pace bands match the Daniels zones the pace ladder shows for the same VDOT; pauses (no movement) do not create bands.',
         'The band-to-colour mapping is a design token added to `assets/brand/tokens.json`, consumed by web, Android and iOS.',

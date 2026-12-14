@@ -159,12 +159,7 @@ export interface DisruptionResult {
 
 /** A break's band (PLAN-033). */
 export type GapBand =
-  | 'none'
-  | 'carry_on'
-  | 'resume'
-  | 'return_short'
-  | 'return_long'
-  | 'regenerate';
+  'none' | 'carry_on' | 'resume' | 'return_short' | 'return_long' | 'regenerate';
 
 /** The break the athlete is returning from. */
 export interface TrainingGap {

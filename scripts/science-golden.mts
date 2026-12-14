@@ -7062,13 +7062,7 @@ function replanHistory(weeklyKm: number): PlanHistoryRun[] {
 }
 
 type ReplanPast =
-  | 'done'
-  | 'third-missed'
-  | 'last10-missed'
-  | 'longer'
-  | 'partial'
-  | 'nothing'
-  | 'marked';
+  'done' | 'third-missed' | 'last10-missed' | 'longer' | 'partial' | 'nothing' | 'marked';
 
 /** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
 function replanOutcome(
