@@ -1,0 +1,18 @@
+# Shared subflow (IOS-070): a fresh install that starts in demo mode with
+# onboarding done, from launch arguments (the same ones StrideUITests uses), for
+# the flows that test a screen rather than onboarding. The arguments live only in
+# this launch: a relaunch without them is back at onboarding, so the flows that
+# relaunch (wipe, rotation) onboard through the UI instead (onboard-demo.yaml).
+appId: org.stride.app
+---
+- launchApp:
+    clearState: true
+    arguments:
+      "-onboardingComplete": "YES"
+      "-StrideDemo": "YES"
+      "-StrideNow": "2026-12-10T12:00:00Z"
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: "screen.today"
+    timeout: 60000

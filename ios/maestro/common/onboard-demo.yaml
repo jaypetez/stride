@@ -1,0 +1,135 @@
+# Shared subflow (IOS-070): fresh install → onboarding → "Try demo" → Today, the
+# iOS twin of android/maestro/common/onboard-demo.yaml. Used by the flows in
+# ios/maestro/ through runFlow; it is in a subfolder so `maestro test ios/maestro/`
+# does not run it on its own. Every selector is an accessibility identifier
+# (OnboardingID in ios/Stride/Features/Onboarding), never copy.
+#
+# The clock is pinned (`-StrideNow`, LaunchOptions) so the demo season is the same
+# on every run. `clearState` reinstalls the app on iOS: preferences, the databases
+# and the saved navigation start empty.
+appId: org.stride.app
+---
+- launchApp:
+    clearState: true
+    arguments:
+      "-StrideNow": "2026-12-10T12:00:00Z"
+# A previous flow may have left the simulator rotated; every flow starts in portrait.
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.getStarted"
+    timeout: 30000
+- tapOn:
+    id: "onboarding.getStarted"
+
+# Profile: the birth year first (a number pad, which has no Return key), then the
+# name, whose Return key puts the keyboard away. On an iPad the keyboard would
+# otherwise cover Continue.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.profile.birthYear"
+    timeout: 10000
+- tapOn:
+    id: "onboarding.profile.birthYear"
+- inputText: "1990"
+- tapOn:
+    id: "onboarding.profile.name"
+- inputText: "Maestro"
+- pressKey: Enter
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "onboarding.continue"
+    centerElement: true
+- tapOn:
+    id: "onboarding.continue"
+
+# PAR-Q: answer "No" to all seven questions; Continue waits for every answer.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.parq.no.0"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.0"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.0"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.1"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.1"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.2"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.2"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.3"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.3"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.4"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.4"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.5"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.5"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.parq.no.6"
+    centerElement: true
+- tapOn:
+    id: "onboarding.parq.no.6"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.continue"
+    centerElement: true
+- tapOn:
+    id: "onboarding.continue"
+
+# Disclaimer: the switch sits at the trailing end of its row, and a tap on the
+# row's label does not toggle it (as in OnboardingUITests), so tap near the end.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.disclaimer"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.disclaimer"
+    centerElement: true
+- tapOn:
+    id: "onboarding.disclaimer"
+    point: "95%,50%"
+- scrollUntilVisible:
+    element:
+      id: "onboarding.continue"
+    centerElement: true
+- tapOn:
+    id: "onboarding.continue"
+
+# Finish: try the demo. The demo season goes through the real pipeline.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.tryDemo"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.tryDemo"
+    centerElement: true
+- tapOn:
+    id: "onboarding.tryDemo"
+- extendedWaitUntil:
+    visible:
+      id: "screen.today"
+    timeout: 60000

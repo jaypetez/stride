@@ -1,0 +1,158 @@
+name: iOS E2E
+
+# Nightly Maestro suite on iOS simulators (IOS-070), the twin of android-e2e.yml.
+# Also runs on PRs labelled `e2e`, and by hand. Builds the StrideEngine
+# XCFramework and the app for the simulator, then runs every journey in
+# ios/maestro/ offline in demo mode (no secrets, no Garmin): on an iPhone the
+# demo smoke, plan, plan-adapt, wipe and rotation flows, then the dark flow with
+# the simulator in dark appearance; on an iPad the demo smoke and plan flows
+# (tag `ipad`). The PR gate runs only the smoke flow (ios.yml's maestro-smoke).
+#
+# The toolchain pins mirror ios.yml (ADR 0012 §7): change them together.
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  IPHONE_SIMULATOR: iPhone 17 Pro
+  IPAD_SIMULATOR: iPad Pro 13-inch (M5)
+  XCODEGEN_VERSION: "2.49.1"
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+  MAESTRO_VERSION: "2.12.1"
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+
+jobs:
+  maestro:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the pinned Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          {
+            echo "DERIVED_DATA=$RUNNER_TEMP/DerivedData"
+            echo "SOURCE_PACKAGES=$RUNNER_TEMP/SourcePackages"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/SourcePackages"
+      - name: Read the Kotlin version
+        id: engine
+        run: |
+          kotlin=$(sed -n 's/^kotlin = "\(.*\)"$/\1/p' android/gradle/libs.versions.toml)
+          echo "kotlin=$kotlin" >> "$GITHUB_OUTPUT"
+      # JDK 21 builds the engine and runs Maestro.
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # Caches are read, never written: ios.yml writes them on main.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+      - name: Restore the Kotlin/Native toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-kotlin-${{ steps.engine.outputs.kotlin }}
+      - name: Build the StrideEngine XCFramework
+        working-directory: ios
+        run: Packages/StrideEngine/build-xcframework.sh
+      - name: Restore Swift packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/Stride.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/Packages/**/Package.swift') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Install XcodeGen (pinned, checksummed)
+        run: |
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl -fsSL -o "$tools/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $tools/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$tools/xcodegen.zip" -d "$tools"
+          echo "$tools/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      # The app only (no test bundles), for the simulator; the app is universal, so
+      # the same build installs on the iPhone and the iPad.
+      - name: Build the app for the simulator
+        working-directory: ios
+        run: |
+          xcodebuild build \
+            -project Stride.xcodeproj -scheme Stride \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -clonedSourcePackagesDirPath "$SOURCE_PACKAGES"
+          echo "APP=$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app" >> "$GITHUB_ENV"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" -o install-maestro.sh
+          MAESTRO_VERSION="$MAESTRO_VERSION" bash install-maestro.sh
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # Every journey on the iPhone, light then dark; each run carries on after a
+      # failure so one red flow does not hide the others' results.
+      - name: Maestro on the iPhone simulator
+        id: iphone
+        continue-on-error: true
+        run: |
+          bash ios/maestro/run.sh "$IPHONE_SIMULATOR" "$APP" ios/maestro/ \
+            --exclude-tags=dark \
+            --format junit --output maestro-report-iphone.xml --test-output-dir maestro-output-iphone
+      - name: Maestro on the iPhone simulator (dark)
+        id: dark
+        continue-on-error: true
+        run: |
+          APPEARANCE=dark bash ios/maestro/run.sh "$IPHONE_SIMULATOR" "$APP" ios/maestro/ \
+            --include-tags=dark \
+            --format junit --output maestro-report-dark.xml --test-output-dir maestro-output-dark
+      - name: Shut the iPhone simulator down
+        run: xcrun simctl shutdown all || true
+      - name: Maestro on the iPad simulator
+        id: ipad
+        continue-on-error: true
+        run: |
+          bash ios/maestro/run.sh "$IPAD_SIMULATOR" "$APP" ios/maestro/ \
+            --include-tags=ipad \
+            --format junit --output maestro-report-ipad.xml --test-output-dir maestro-output-ipad
+      - name: Upload screenshots and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-maestro-results
+          path: |
+            maestro-report*.xml
+            maestro-output*/
+            ~/.maestro/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Fail if a journey failed
+        if: steps.iphone.outcome != 'success' || steps.dark.outcome != 'success' || steps.ipad.outcome != 'success'
+        env:
+          IPHONE: ${{ steps.iphone.outcome }}
+          DARK: ${{ steps.dark.outcome }}
+          IPAD: ${{ steps.ipad.outcome }}
+        run: |
+          echo "::error::Maestro journeys failed: iPhone ${IPHONE}, iPhone dark ${DARK}, iPad ${IPAD}"
+          exit 1
