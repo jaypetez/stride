@@ -74,11 +74,15 @@ final class MethodsUITests: XCTestCase {
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout))
     }
 
+    /// Swipes up until `target` can be tapped. On iPad's split (IOS-060) the window's centre is over the week agenda,
+    /// so the swipes go to the detail pane, which holds the pace ladder.
     @MainActor
     private func scrollTo(_ target: XCUIElement, in app: XCUIApplication) {
+        let detail = element("plan.detail", in: app)
+        let page = detail.exists ? detail : app
         var swipes = 0
         while !(target.exists && target.isHittable) && swipes < 12 {
-            app.swipeUp()
+            page.swipeUp()
             swipes += 1
         }
         settle()

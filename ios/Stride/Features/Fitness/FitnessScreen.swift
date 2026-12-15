@@ -102,7 +102,7 @@ struct FitnessCards: View {
                     PmcCard(card: pmc)
                 }
                 if columns > 1 {
-                    LazyVGrid(columns: Self.grid(columns), alignment: .leading, spacing: Spacing.step4) {
+                    FitnessCardGrid(columns: columns, spacing: Spacing.step4) {
                         otherCards
                     }
                 } else {
@@ -115,11 +115,6 @@ struct FitnessCards: View {
             .frame(maxWidth: columns > 1 ? WideLayout.maxContentWidth : FitnessLayout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
-    }
-
-    /// Equal columns, each card at its row's top.
-    private static func grid(_ count: Int) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Spacing.step4, alignment: .top), count: count)
     }
 
     /// Every card after the PMC.

@@ -84,6 +84,8 @@ struct PlanSplitView: View {
             .frame(maxWidth: WideLayout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(PlanID.detail)
     }
 
     @ViewBuilder private var capsAndLadder: some View {

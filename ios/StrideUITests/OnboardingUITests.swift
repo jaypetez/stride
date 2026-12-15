@@ -83,6 +83,13 @@ final class OnboardingUITests: XCTestCase {
         }
     }
 
+    /// Waits (up to the timeout) for `element` to match `predicate`; the caller asserts what it needs afterwards.
+    @MainActor
+    private func wait(for element: XCUIElement, toMatch predicate: String) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: predicate), object: element)
+        _ = XCTWaiter.wait(for: [expectation], timeout: Self.timeout)
+    }
+
     /// Waits until a step's title is on screen and hittable: the step has appeared and stopped moving.
     @MainActor
     private func arrive(at title: String, in app: XCUIApplication) {
@@ -122,9 +129,16 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(element("onboarding.continue", in: app).isEnabled)
         let accept = app.switches["onboarding.disclaimer"]
         XCTAssertTrue(accept.waitForExistence(timeout: Self.timeout))
+        wait(for: accept, toMatch: "isHittable == true")
         // The switch itself, at the row's trailing end: tapping the label does not toggle it.
         accept.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        tap("onboarding.continue", in: app)
+        // Continue only enables once the switch is on: tapping it before then does nothing.
+        wait(for: accept, toMatch: "value == '1'")
+        XCTAssertEqual(accept.value as? String, "1", "The disclaimer switch did not turn on")
+        let next = element("onboarding.continue", in: app)
+        wait(for: next, toMatch: "isEnabled == true")
+        XCTAssertTrue(next.isEnabled, "Continue stayed disabled after accepting the disclaimer")
+        next.tap()
 
         arrive(at: "You're all set, Ada", in: app)
         try audit(app)

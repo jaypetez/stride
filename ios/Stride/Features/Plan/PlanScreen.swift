@@ -6,6 +6,8 @@ enum PlanID {
     static let create = "plan.create"
     static let delete = "plan.delete"
     static let deleteBottom = "plan.deleteBottom"
+    /// The detail pane beside the week agenda on regular width (IOS-060).
+    static let detail = "plan.detail"
     static let summary = "plan.summary"
     static let retry = "plan.retry"
     static let kind = "plan.kind"
@@ -58,6 +60,7 @@ struct PlanScreen: View {
 struct PlanScreenContent: View {
     @Bindable var model: PlanModel
     @State private var confirmDelete = false
+    @Environment(\.planContext) private var context
 
     var body: some View {
         ZStack { content }
@@ -65,7 +68,10 @@ struct PlanScreenContent: View {
             .navigationTitle(PlanText.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if model.snapshot?.saved != nil {
+                if let saved = model.snapshot?.saved {
+                    ToolbarItem(placement: .primaryAction) {
+                        PlanExportMenu(planId: saved.planId, context: context)
+                    }
                     ToolbarItem(placement: .primaryAction) {
                         Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }
                             .accessibilityIdentifier(PlanID.delete)

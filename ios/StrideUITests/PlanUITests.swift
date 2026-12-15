@@ -134,6 +134,20 @@ final class PlanUITests: XCTestCase {
         XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
     }
 
+    /// IOS-049: the saved plan offers its `.ics` through the share sheet and "Add to a calendar". Neither is opened:
+    /// the share sheet and the calendar prompt are the system's.
+    @MainActor
+    func testThePlanOffersTheCalendarExport() {
+        let app = launch()
+        showForm(in: app)
+        createPlan(in: app)
+        let menu = app.buttons["plan.export"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout))
+        menu.tap()
+        XCTAssertTrue(app.buttons["Share calendar file"].firstMatch.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["Add to a calendar…"].firstMatch.exists)
+    }
+
     @MainActor
     func testThePlanPassesTheAccessibilityAudit() throws {
         let app = launch()

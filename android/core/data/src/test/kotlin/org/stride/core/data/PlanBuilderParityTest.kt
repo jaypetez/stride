@@ -1,10 +1,15 @@
 package org.stride.core.data
 
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanRequest
@@ -22,6 +27,7 @@ import org.stride.core.shared.plan.PlanActivityRow
 import org.stride.core.shared.plan.PlanBuildContext
 import org.stride.core.shared.plan.PlanBuildOutcome
 import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanCalendar
 
 /**
  * IOS-046: Android's plan creation (Room activities through core:data's science mapping, then [generatePlan]) and the
@@ -83,6 +89,31 @@ class PlanBuilderParityTest {
             assertEquals(created.context, built.context, "$request")
             if (request.kind == PlanKind.BUILD) assertEquals(PlanKind.BUILD, built.plan.kind)
         }
+    }
+
+    /**
+     * IOS-049: the `.ics` Android exports for the plan it makes (PlanViewModel exports through [PlanCalendar.ics]) is
+     * byte for byte the one in `plan-calendar.json`, which the iOS facade replays.
+     */
+    @Test
+    fun androidExportsTheCalendarTheIosAppExports() {
+        val dir = System.getProperty("stride.goldenDir") ?: error("stride.goldenDir is not set")
+        val cases = Json.parseToJsonElement(File(dir, "plan-calendar.json").readText()).jsonObject["cases"]!!.jsonArray
+        val golden = cases.map { it.jsonObject }.first { it["name"]!!.jsonPrimitive.content == "10K plan, km, London" }
+        val input = golden["input"]!!.jsonObject
+        val android = generatePlan(
+            request = requests[1],
+            profile = AthleteProfile(),
+            today = today,
+            ctx = PlanGuardrailContext(),
+            planId = planId,
+            createdAt = createdAt,
+            seed = fitnessSeed(demo.map { it.toScience(null, zone) }, today.toString()),
+            runs = planHistoryRuns(demo.map { it.toScience(null, zone) })
+        )
+        val plan = assertIs<PlanResult.Created>(android).plan
+        val ics = PlanCalendar.ics(plan, zone.id, input["now"]!!.jsonPrimitive.content, imperial = false)
+        assertEquals(golden["output"]!!.jsonObject["ics"]!!.jsonPrimitive.content, ics)
     }
 
     @Test
