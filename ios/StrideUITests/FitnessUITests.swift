@@ -121,7 +121,29 @@ final class FitnessUITests: XCTestCase {
         let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
         XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
         settle()
-        try auditScreenful(app)
+        auditEachType(app)
+    }
+
+    /// Runs each check on its own: with the table open the page is long, and every resting check at once did not finish
+    /// in time ("Audit failed to complete in time", run 49488649793). One that still cannot finish is named and the
+    /// others still run. Clipped text goes last, as it re-lays out the page (see `restingChecks`).
+    @MainActor
+    private func auditEachType(_ app: XCUIApplication) {
+        let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
+            ("contrast", .contrast),
+            ("element detection", .elementDetection),
+            ("hit region", .hitRegion),
+            ("element description", .sufficientElementDescription),
+            ("trait", .trait),
+            ("text clipped", .textClipped),
+        ]
+        for check in types {
+            do {
+                try AuditRules.audit(app, for: check.type)
+            } catch {
+                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            }
+        }
     }
 
     /// Swipes until `target` sits wholly between the navigation bar and the tab bar (an element behind the floating
