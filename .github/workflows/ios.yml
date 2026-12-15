@@ -393,6 +393,8 @@ jobs:
     env:
       MAESTRO_VERSION: "2.12.1"
       MAESTRO_CLI_NO_ANALYTICS: "1"
+      # Milliseconds. On a cold simulator the driver came up 8 s after the default two minutes.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

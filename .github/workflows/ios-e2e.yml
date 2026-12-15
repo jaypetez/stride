@@ -32,6 +32,8 @@ env:
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   MAESTRO_VERSION: "2.12.1"
   MAESTRO_CLI_NO_ANALYTICS: "1"
+  # Milliseconds. On a cold simulator the driver came up 8 s after the default two minutes.
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
 
 jobs:
   maestro:
