@@ -20,9 +20,10 @@ struct RunsScreen: View {
     @State private var selection: Int64?
 
     var body: some View {
-        RunsLayout(load: load, selection: $selection, onRetry: { Task { await reload() } }) { activityId in
-            RunDetailScreen(activityId: activityId, embedded: true)
-        }
+        RunsLayout(
+            load: load, selection: $selection,
+            onRetry: { Task { await reload() } },
+            detail: { activityId in RunDetailScreen(activityId: activityId, embedded: true) })
         .task { await reload() }
     }
 
