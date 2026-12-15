@@ -240,7 +240,9 @@ offline, in demo mode, on a pinned clock (`-StrideNow`), and selects by
 accessibility identifier (`screen.<name>`, `onboarding.*`, `runs.row.<id>`,
 `plan.*`, `you.*`), never by copy, so a wording change does not break a flow.
 Screens are opened by deep link, which works the same with the iPhone's tab
-bar and the iPad's sidebar. Flows that relaunch the app (rotation, wipe)
+bar and the iPad's sidebar; demo-smoke, which every PR runs, taps the tab or
+the sidebar row instead (`common/tab.yaml`), because a busy simulator can take
+longer to deliver a link than the 10 s iOS allows. Flows that relaunch the app (rotation, wipe)
 onboard through the UI; the others start with `-onboardingComplete YES
 -StrideDemo`. wipe and dark need the You screen (IOS-050).
 
