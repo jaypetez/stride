@@ -66,36 +66,44 @@ final class TodayUITests: XCTestCase {
     }
 
     /// Audits each screenful from the sync status at the top to wellness at the bottom with the shared feature
-    /// rules (`AuditRules`), once each scroll has come to rest.
+    /// rules (`AuditRules`), once each scroll has come to rest: every check that leaves the page where it is.
     @MainActor
-    func testTodayPassesTheAccessibilityAudit() throws {
+    func testTodayPassesTheAccessibilityAudit() {
         let app = launchToday()
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
-        // Dynamic Type and text clipping are audited on the first screenful only: those audits resize the text and
-        // move the scroll position, so the next audit lower down started on a page still relaying out and timed out
-        // ("Audit failed to complete in time"). TodaySnapshotTests cover the accessibility5 size on iPhone and iPad.
-        for index in 0..<6 {
-            auditEachType(app, withTextSize: index == 0)
+        for _ in 0..<6 {
+            auditEach(Self.restingChecks, in: app)
             app.swipeUp()
             settle()
         }
     }
 
+    /// Dynamic Type and text clipping, on the first screenful in a launch of their own. Both resize the page's text
+    /// and shrink it back: run before the scrolling audit, they left the page still relaying out, and the contrast
+    /// check on the next screenful timed out ("Audit failed to complete in time", run 49441984170).
+    /// `TodaySnapshotTests` cover the accessibility5 size of every card on iPhone and iPad.
+    @MainActor
+    func testTodayTextSizesPassTheAccessibilityAudit() {
+        let app = launchToday()
+        XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
+        settle()
+        auditEach([("Dynamic Type", .dynamicType), ("text clipped", .textClipped)], in: app)
+    }
+
+    /// Every check but the two that resize the text.
+    private static let restingChecks: [(name: String, type: XCUIAccessibilityAuditType)] = [
+        ("contrast", .contrast),
+        ("element detection", .elementDetection),
+        ("hit region", .hitRegion),
+        ("element description", .sufficientElementDescription),
+        ("trait", .trait),
+    ]
+
     /// Runs each audit type on its own, so one that cannot finish in time ("Audit failed to complete in time", as
     /// the screenful below Today's first did with every check at once) is named and the others still run.
     @MainActor
-    private func auditEachType(_ app: XCUIApplication, withTextSize: Bool) {
-        var types: [(name: String, type: XCUIAccessibilityAuditType)] = [
-            ("contrast", .contrast),
-            ("element detection", .elementDetection),
-            ("hit region", .hitRegion),
-            ("element description", .sufficientElementDescription),
-            ("trait", .trait),
-        ]
-        if withTextSize {
-            types += [("Dynamic Type", .dynamicType), ("text clipped", .textClipped)]
-        }
-        for check in types {
+    private func auditEach(_ checks: [(name: String, type: XCUIAccessibilityAuditType)], in app: XCUIApplication) {
+        for check in checks {
             do {
                 try AuditRules.audit(app, for: check.type)
             } catch {
