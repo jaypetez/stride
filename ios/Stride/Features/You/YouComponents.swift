@@ -43,7 +43,9 @@ struct YouChoiceChips<Value: Hashable>: View {
     }
 }
 
-/// One choice: outlined, or filled when selected, at least 44 pt tall.
+/// One choice: a filled pill, in the accent when selected, at least 48 pt each way, like onboarding's `ChoiceChip`.
+/// No outline: around a label as short as "5K" it outweighs the text, and the accessibility audit measures the pale
+/// outline's contrast instead of the text's.
 struct YouChip: View {
     let text: String
     let isSelected: Bool
@@ -63,11 +65,8 @@ struct YouChip: View {
             .font(StrideFont.body(TypeScale.small, weight: .semiBold))
             .foregroundStyle(isSelected ? BrandColors.onAccent.color : BrandColors.text.color)
             .padding(.horizontal, Spacing.step4)
-            .frame(minHeight: Spacing.step10)
-            .background(isSelected ? BrandColors.accent.color : Color.clear, in: Capsule())
-            .overlay {
-                Capsule().strokeBorder(isSelected ? Color.clear : BrandColors.border.color, lineWidth: 1)
-            }
+            .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
+            .background((isSelected ? BrandColors.accent : BrandColors.surfaceRaised).color, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
