@@ -61,10 +61,11 @@ final class YouUITests: XCTestCase {
             app.swipeUp()
         }
         delete.tap()
-        let confirm = app.buttons["you.deleteConfirm"]
+        // iOS exposes an alert's button as a button inside a button, both with its identifier: take the first.
+        let confirm = app.buttons["you.deleteConfirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: Self.timeout))
         // Cancel: nothing is deleted.
-        let cancel = app.buttons["you.deleteCancel"]
+        let cancel = app.buttons["you.deleteCancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: Self.timeout))
         cancel.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: Self.timeout), "the dialog closes")
