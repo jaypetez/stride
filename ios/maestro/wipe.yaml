@@ -1,0 +1,65 @@
+# Delete all data (IOS-070, the iOS twin of android/maestro/wipe.yaml): demo → You
+# → "Delete all data" → cancel once, then confirm → the app is back at onboarding,
+# and stays there after a relaunch. Needs the You screen (IOS-050). Nightly on an
+# iPhone (ios-e2e.yml).
+# Run: maestro test ios/maestro/wipe.yaml   (simulator build installed, offline)
+appId: org.stride.app
+name: Delete all data
+tags:
+  - offline
+---
+# Onboarding through the UI: the onboarding launch argument would outlive the wipe.
+- runFlow: common/onboard-demo.yaml
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: you
+      SCREEN: screen.you
+- scrollUntilVisible:
+    element:
+      id: "you.delete"
+    centerElement: true
+    timeout: 30000
+
+# Cancel keeps everything.
+- tapOn:
+    id: "you.delete"
+- extendedWaitUntil:
+    visible:
+      id: "you.deleteCancel"
+    timeout: 10000
+- tapOn:
+    id: "you.deleteCancel"
+- extendedWaitUntil:
+    notVisible:
+      id: "you.deleteConfirm"
+    timeout: 10000
+- assertVisible:
+    id: "you.delete"
+
+# Confirm wipes the databases, the preferences and the Keychain.
+- tapOn:
+    id: "you.delete"
+- extendedWaitUntil:
+    visible:
+      id: "you.deleteConfirm"
+    timeout: 10000
+- tapOn:
+    id: "you.deleteConfirm"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.getStarted"
+    timeout: 30000
+- takeScreenshot: wiped
+
+# Nothing comes back after the app restarts.
+- stopApp
+- launchApp:
+    arguments:
+      "-StrideNow": "2026-12-10T12:00:00Z"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.getStarted"
+    timeout: 30000
+- assertNotVisible:
+    id: "screen.today"

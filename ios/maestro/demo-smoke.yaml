@@ -1,0 +1,60 @@
+# Demo-mode smoke flow (IOS-070, the iOS twin of android/maestro/demo-smoke.yaml):
+# install → onboard → demo → Today → Runs → a run's detail → back → Fitness → You,
+# the way a friend would use the app. Runs on every iOS PR (ios.yml) on an iPhone
+# simulator, and nightly on an iPhone and an iPad (ios-e2e.yml).
+# Run: maestro test ios/maestro/demo-smoke.yaml   (simulator build installed, offline)
+appId: org.stride.app
+name: Demo smoke
+tags:
+  - smoke
+  - ipad
+---
+- runFlow: common/onboard-demo.yaml
+- takeScreenshot: today
+
+# Runs → the newest run's detail, read to its last card (the data's source).
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: runs
+      SCREEN: screen.runs
+- extendedWaitUntil:
+    visible:
+      id: "runs\\.row\\..*"
+    timeout: 30000
+- takeScreenshot: runs
+- tapOn:
+    id: "runs\\.row\\..*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "screen.run"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "run.attribution"
+    timeout: 30000
+- takeScreenshot: activity-detail
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "runs\\.row\\..*"
+    timeout: 10000
+- assertNotVisible:
+    id: "screen.run"
+
+# Fitness
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: fitness
+      SCREEN: screen.fitness
+- takeScreenshot: fitness
+
+# You
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: you
+      SCREEN: screen.you
+- takeScreenshot: you
