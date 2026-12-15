@@ -262,17 +262,21 @@ Stride/                the app target
                        cover on iPhone, beside the stats on iPad in regular width (MAP-022)
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
+    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
+                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
+    Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
+                       to a calendar the user picks with EventKit (calendar access asked only then)
   Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the
                        resources build phase (project.yml), drawn with native Markdown behind every "why?" link
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost
                        keys, Today's expiry banner; its words in Connect.xcstrings
-    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
+  Features/Fitness/    Fitness (IOS-044): PMC, ACWR, resting HR, intensity split, calendar heatmap, zones; Swift
+                       Charts with audio graphs over the engine's FitnessScreenModel
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -289,6 +293,7 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
+  Fitness/             FitnessModelTests (fitness-screen.json parity, every state), snapshots in __Snapshots__/
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/
@@ -297,7 +302,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
-                       (marks, re-plan, undo, the daily loop, the check-in), Plan and adaptive plan snapshots
+                       (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
+                       plan-calendar.json's bytes; EventKit asks only on use), Plan and adaptive plan snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules

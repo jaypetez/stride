@@ -94,7 +94,10 @@ final class DemoMode: Sendable {
         try busy.withLock { _ in
             guard preferences.isOn else { return }
             try holder.switchTo(.demo)
-            let empty = try holder.current.read { db in try ActivityRecord.fetchCount(db) } == 0
+            // No daily series means the last rebuild stopped before its recompute finished.
+            let empty = try holder.current.read { db in
+                try ActivityRecord.fetchCount(db) == 0 || DailyLoadRecord.fetchCount(db) == 0
+            }
             if empty || preferences.seasonDay != clock.today {
                 try rebuild()
             }

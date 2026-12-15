@@ -339,14 +339,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest and ProfileRulesGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, ProfileRulesGoldenTest and FitnessGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'coach-facts.json',
   'demo-season.json',
+  'fitness-screen.json',
   'plan-adapt.json',
   'plan-builder.json',
+  'plan-calendar.json',
   'profile-rules.json',
   'sync-recompute.json',
 ]);
@@ -7061,13 +7063,7 @@ function replanHistory(weeklyKm: number): PlanHistoryRun[] {
 }
 
 type ReplanPast =
-  | 'done'
-  | 'third-missed'
-  | 'last10-missed'
-  | 'longer'
-  | 'partial'
-  | 'nothing'
-  | 'marked';
+  'done' | 'third-missed' | 'last10-missed' | 'longer' | 'partial' | 'nothing' | 'marked';
 
 /** How much of the n-th past session was run (0 = missed), and whether it was only marked done. */
 function replanOutcome(

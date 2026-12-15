@@ -91,19 +91,17 @@ Every engine call the app may make. Each has at least one Swift bridge test in
 | `buildFormPlan(_: PlanFormRequest, context: PlanBuildContext)` → `FormPlanBuild` | `PlanBuilder.build`: stored rows to the fitness seed and history runs, then `danielsPlanInputs` + `buildAthletePlan` | every `buildFormPlan` case of `plan-builder.json` (Kotlin-generated; Android's `PlanBuilderParityTest` builds the same plans) |
 | `planView(_:today:units:progress:)` → `PlanView` | core:shared `PlanViews.build` (Android's `planVisuals` plus every number as core:ui `Format` prints it; `PlanViewParityTest` in feature:plan) | every `planView` case of `plan-builder.json` |
 | `adaptPlan(_:request:)` → `PlanAdaptDecision`, `replanNow(_:request:reason:)` → `ManualReplanOutcome`, `checkIn(_:request:symptom:)` → `CheckInResult`, `undoState(current:previous:)`, `adaptBanner(stateJson:)` → `PlanAdaptBanner`, `planProgress(planId:rows:)` → `PlanProgress`; `match(entries:overrides:asOf:extra:)` takes a runner's mark | core:shared `PlanAdapt` (the loop Android's `PlanAdaptation` runs: VDOT raise, breaks, one automatic re-plan a day, "Re-plan now", the neck check, undo) over stored rows (`AdaptRows`), through `PlanAdaptBridge` | every case of `plan-adapt.json` (IOS-047) |
+| `planCalendarIcs(_:timeZone:now:units:)`, `planCalendarIcs(_:timeZone:epochSec:units:)`, `planCalendarFileName`, `planCalendarEvents(_:units:)` → `[PlanCalendarEvent]` | core:shared `PlanCalendar` (Android's `PlanViewModel.calendarIcs` delegates to it), through `PlanCalendarBridge` | every case of `plan-calendar.json`, byte for byte (IOS-049) |
 | `workoutGlyph(stepsJSON:optionsJSON:)`, `seasonStrip(_:progress:asOf:)`, `weekIntensityVsCaps(_:)`, `paceLadder(vdot:units:)`, `planA11ySummary(_:progress:asOf:units:)` | core:science `PlanVisuals.kt` | every case of `plan-visuals.json` |
 | `checkProfile(_: ProfileEntry, today:base:)` → `ProfileCheck`, `profileEntry(stored:)` → `ProfileEntry`, `profileDigits(_:field:)`, `profileRaceDistances` | `ProfileRules.check` / `entry` / `digits`, `ProfileRaceDistance` (core:shared, also behind Android's `ProfileFormState.validate`) | every case of `profile-rules.json`; a stored profile reads back into the form; errors carry their bounds; a broken profile throws (IOS-040) |
 | `parqQuestions`, `healthDisclaimer`, `screenReadiness(_:)` → `ReadinessScreening` | `PARQ_QUESTIONS`, `DISCLAIMER`, `screenReadiness` | the `PARQ_QUESTIONS`, `DISCLAIMER` and `screenReadiness` cases of `safety.json` (IOS-040) |
 | `races(results:overrides:)` → `[ScoredRace]`, `personalRecords(efforts:results:overrides:asOf:)` → `PersonalRecordTable`, `effortTime(_:)` → `String` | `RacesView.races` / `personalRecords` (`resolveRaceResults` + `raceEfforts` + `buildPersonalRecords`, Android's `RaceRepository`) / `effortTime` (`formatEffortTime`) | a verdict always wins, newest first, a confirmed race sets the PR and a rejected one loses only its race time (IOS-043) |
+| `fitnessSession(_: FitnessRequest)` → `FitnessSession` (`zoneRunIds`, `hasActivities`, `addStreams(_:)`, `screen(range:imperial:)` → `FitnessScreenModel`); `formatNumber(_:decimals:)` → `String` | core:shared `FitnessSession` (IOS-044: the Fitness cards' values, axis ticks and Android's number formatting; Android's `InsightsRepository` uses the same functions), `FitnessFormat.number`. The screen crosses as JSON (`FitnessScreenModel` is `Codable`): it is display data, every number already formatted | both cases of `fitness-screen.json` from the synced demo season, an empty database, `formatNumber` against Android's `%.Nf` (`FitnessBridgeTests`) |
 
-Not in the facade yet (add them with the screens that need them, as above): zones, the
-VDOT resolver and history, readiness, the PR table (`buildPersonalRecords`), heat
-adjustment, ICS export. (Loads, ACWR, best efforts and race detection run inside
-`metricsSession`, IOS-032.)
-Not in the facade yet (add them with the screens that need them, as above): the coach's
-activity facts (`buildActivityFacts`), zones, the VDOT resolver and history, readiness,
-heat adjustment, ICS export. (Loads, ACWR,
-best efforts and race detection run inside `metricsSession`, IOS-032.)
+Not in the facade yet (add them with the screens that need them, as above): zones, the coach's
+activity facts (`buildActivityFacts`), the VDOT resolver and history, readiness and heat
+adjustment. (Loads, ACWR, best efforts and race detection run inside `metricsSession`,
+IOS-032.)
 
 The bridge tests read the goldens straight from `contracts/science-golden/` (the
 simulator shares the Mac's file system) and compare as `Golden.kt` does: strings and
