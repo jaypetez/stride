@@ -25,7 +25,8 @@ struct RunsScreen: View {
             onRetry: { Task { await reload() } },
             detail: { activityId in
                 RunDetailScreen(activityId: activityId, embedded: true)
-            })
+            }
+        )
         .task { await reload() }
     }
 
