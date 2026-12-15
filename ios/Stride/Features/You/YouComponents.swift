@@ -44,8 +44,8 @@ struct YouChoiceChips<Value: Hashable>: View {
 }
 
 /// One choice: a filled pill, in the accent when selected, at least 48 pt each way, like onboarding's `ChoiceChip`.
-/// No outline: around a label as short as "5K" it outweighs the text, and the accessibility audit measures the pale
-/// outline's contrast instead of the text's.
+/// The text is `medium`, also like onboarding's: at `small`, the accessibility audit fails the contrast of a label as
+/// short as "5K" on iPad although it is about 16:1. More padding or a wider chip does not change that.
 struct YouChip: View {
     let text: String
     let isSelected: Bool
@@ -62,7 +62,7 @@ struct YouChip: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+            .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
             .foregroundStyle(isSelected ? BrandColors.onAccent.color : BrandColors.text.color)
             .padding(.horizontal, Spacing.step4)
             .frame(minWidth: Spacing.step10, minHeight: Spacing.step10)
