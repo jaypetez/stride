@@ -105,7 +105,7 @@ Maestro flows; `LaunchOptions`):
 | `-StrideNow 2026-12-10T12:00:00Z` | Pins the clock (ISO 8601, fractional seconds allowed). |
 | `-StrideTimeZone Europe/London` | The pinned clock's zone (IANA id or offset); UTC if omitted. |
 | `-StrideDemo` | Start in demo mode. |
-| `-StrideNoMapTiles` | Route cards draw the route offline and never load MapKit tiles (`RouteMapTiles`, MAP-021); the unit-test host never loads them either. |
+| `-StrideNoMapTiles` | Route cards and the full-screen map draw the route offline and never load MapKit tiles (`RouteMapTiles`, MAP-021); the unit-test host never loads them either. |
 
 `DemoMode.start(with:)` applies them at launch (enter demo mode, or restore
 it). `AppServices` calls it when it opens the database at launch.
@@ -302,8 +302,10 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
-  Features/Runs/       Runs (IOS-042): the month-grouped list, activity detail, charts, the route on a still
-                       MapKit map with the offline drawing as fallback (MAP-021)
+  Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
+                       charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
+                       and the full-screen map that pans, zooms and rotates with markers and pace colours: a
+                       cover on iPhone, beside the stats on iPad in regular width (MAP-022)
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with

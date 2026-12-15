@@ -6,9 +6,16 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import org.stride.core.model.SportType
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.route.Polyline
 import org.stride.core.science.route.ProjectedRoute
 import org.stride.core.science.route.Route
+import org.stride.core.science.route.RoutePaceBand
+import org.stride.core.science.route.RoutePaceSegment
+import org.stride.core.science.route.RouteSplitMarker
+import org.stride.core.science.route.RouteSplitUnit
+import org.stride.core.science.route.RouteTracks
+import org.stride.core.science.vdot.danielsPaces
 
 /*
  * What the Runs screens show besides formatted numbers (IOS-042): the month groups of the list, the race
@@ -54,6 +61,36 @@ data class RunCharts(
     val ticks: List<AxisTick>,
     val heartRateRange: ChartRange?,
     val paceRange: ChartRange?
+)
+
+/**
+ * What the full-screen route map draws (MAP-022, Android's feature:activities `RouteMapLayers`): the line with the
+ * privacy trim applied, its pace-band segments and its whole km (or mile) markers on the same trimmed part.
+ */
+data class RunRouteLayers(
+    /** The trimmed line; its bounds frame the map. */
+    val route: Route,
+    /** The trimmed line cut into pace bands; empty without timing, distance or a VDOT. */
+    val segments: List<RoutePaceSegment>,
+    /** Whole-unit markers on the trimmed line; empty without timing and distance. */
+    val markers: List<RouteSplitMarker>
+) {
+    /** The bands the line uses, slow to fast: the legend. */
+    val bands: List<RoutePaceBand> get() = RoutePaceBand.entries.filter { band -> segments.any { it.band == band } }
+}
+
+/** One pace segment projected into a box: its band and its points in view coordinates. */
+data class ProjectedSegment(val band: RoutePaceBand, val drawing: ProjectedRoute)
+
+/**
+ * The full-screen map's offline drawing in a box (MAP-022): the whole line, each pace segment and the markers,
+ * all projected into the frame of the trimmed line's bounds, so they line up.
+ */
+data class RunRouteLayersDrawing(
+    val line: ProjectedRoute,
+    val segments: List<ProjectedSegment>,
+    /** The markers' centres, in [RunRouteLayers.markers] order; null without markers. */
+    val markers: ProjectedRoute?
 )
 
 /** One heart-rate zone bar: its share of the zone time (0..1), its length against the widest bar, its seconds. */
@@ -196,4 +233,63 @@ object RunsView {
         val route = Polyline.route(polyline) ?: return null
         return Polyline.trimmedRoute(route, Polyline.routeTrimSetting(trimMetres).toDouble())
     }
+
+    /** At most this many points per runs-list thumbnail (Android's `THUMBNAIL_MAX_POINTS`). */
+    const val THUMBNAIL_MAX_POINTS = 64
+
+    /**
+     * The runs-list thumbnail (MAP-022, Android's `RouteThumbnail`): the stored line with the trim applied,
+     * simplified to [THUMBNAIL_MAX_POINTS] and projected into a [width] x [height] box with [padding]. Null when
+     * there is nothing to draw.
+     */
+    fun routeThumbnail(polyline: String?, trimMetres: Int, width: Float, height: Float, padding: Float): ProjectedRoute? =
+        routeMap(polyline, trimMetres)
+            ?.let { Polyline.routeFromPoints(it.points, maxPoints = THUMBNAIL_MAX_POINTS) }
+            ?.let { Polyline.project(it, width, height, padding) }
+
+    /**
+     * The full-screen map's layers for a stored route (MAP-022, Android's `routeMapLayers`): decode, trim, then
+     * markers in [imperial] or metric units and pace segments on the trimmed track. Markers need the stored
+     * [distanceM] and [timeSec] (one value per decoded point); pace colours also need a [vdot]. Null when there is
+     * no route or the trim leaves nothing.
+     */
+    fun routeLayers(
+        polyline: String?,
+        distanceM: List<Double>?,
+        timeSec: List<Double>?,
+        trimMetres: Int,
+        imperial: Boolean,
+        vdot: Double?
+    ): RunRouteLayers? {
+        val full = Polyline.route(polyline) ?: return null
+        val metres = Polyline.routeTrimSetting(trimMetres).toDouble()
+        val route = Polyline.trimmedRoute(full, metres) ?: return null
+        val track = RouteTracks.routeTrackOf(full.points, distanceM, timeSec)
+            ?: return RunRouteLayers(route, emptyList(), emptyList())
+        val unit = if (imperial) RouteSplitUnit.MI else RouteSplitUnit.KM
+        val segments = vdot?.let { v ->
+            RouteTracks.trimRouteTrack(track, metres)?.let { RouteTracks.routePaceSegments(it, danielsPaces(v)) }
+        }.orEmpty()
+        return RunRouteLayers(route, segments, RouteTracks.trimmedRouteSplitMarkers(track, unit, metres))
+    }
+
+    /** [layers] projected into a [width] x [height] box with [padding], every part in the line's frame. */
+    fun routeLayersDrawing(layers: RunRouteLayers, width: Float, height: Float, padding: Float): RunRouteLayersDrawing {
+        val bounds = layers.route.bounds
+        return RunRouteLayersDrawing(
+            line = Polyline.project(layers.route, width, height, padding),
+            segments = layers.segments.map { s ->
+                ProjectedSegment(s.band, Polyline.project(Route(s.points, bounds), width, height, padding))
+            },
+            markers = layers.markers.takeIf { it.isNotEmpty() }
+                ?.let { m -> Polyline.project(Route(m.map { it.position }, bounds), width, height, padding) }
+        )
+    }
+
+    /**
+     * The VDOT a saved plan paces its sessions at (the plan screen's pace ladder, `PlanViews`): the first session
+     * that carries one; null on a legacy plan.
+     */
+    fun planVdot(plan: TrainingPlan): Double? =
+        plan.weeks.asSequence().flatMap { it.days }.flatMap { it.sessions }.firstNotNullOfOrNull { it.vdot }
 }

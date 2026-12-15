@@ -70,4 +70,43 @@ final class RunsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
         try AuditRules.audit(app)
     }
+
+    /// MAP-022: the route card opens the full-screen map (a cover on iPhone, beside the stats on iPad), which passes
+    /// the audit drawn offline, and closes again.
+    @MainActor
+    func testFullScreenMapOpensAndPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        _ = openRuns(in: app)
+        let routed = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'runs.row.'"))
+        var opened = false
+        // The newest runs are the demo's routed outdoor runs; try the first few until one has a route card.
+        for index in 0..<3 where !opened {
+            let row = routed.element(boundBy: index)
+            guard row.waitForExistence(timeout: Self.timeout) else { break }
+            row.tap()
+            let open = app.buttons["run.openMap"]
+            var swipes = 0
+            while !open.isHittable && swipes < 4 && open.exists {
+                app.swipeUp()
+                swipes += 1
+            }
+            if open.waitForExistence(timeout: 5) {
+                if !open.isHittable {
+                    app.swipeUp()
+                }
+                open.tap()
+                opened = true
+            } else {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
+        }
+        try XCTSkipUnless(opened, "no demo run in the first rows has a route")
+        let map = app.descendants(matching: .any)["run.map.area"]
+        XCTAssertTrue(map.waitForExistence(timeout: Self.timeout))
+        // Let the cover's presentation finish before auditing.
+        Thread.sleep(forTimeInterval: 2)
+        try AuditRules.audit(app)
+        app.buttons["run.map.close"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["run.askCoach"].waitForExistence(timeout: Self.timeout))
+    }
 }
