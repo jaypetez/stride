@@ -1,0 +1,107 @@
+import SwiftUI
+import UIKit
+
+/// Accessibility identifiers of the calendar export, shared with the tests.
+enum PlanExportID {
+    static let menu = "plan.export"
+    static let share = "plan.export.share"
+    static let add = "plan.export.add"
+}
+
+/// "Add to calendar" (IOS-049, Android's calendar action on the plan screen): share the engine's `.ics` with
+/// `ShareLink`, or add the sessions straight to a calendar the user picks (EventKit, which asks for access only
+/// here).
+struct PlanExportMenu: View {
+    /// The saved plan's id: a new plan writes the file again.
+    let planId: String
+    @State private var model: PlanExportModel
+    @Environment(\.openURL) private var openURL
+
+    init(planId: String, context: PlanContext, access: any PlanCalendarAccess = EventKitPlanCalendarAccess()) {
+        self.planId = planId
+        _model = State(wrappedValue: PlanExportModel(context: context, access: access))
+    }
+
+    var body: some View {
+        Menu {
+            if let file = model.file {
+                ShareLink(item: file, preview: SharePreview(PlanExportText.preview)) {
+                    Label(PlanExportText.share, systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier(PlanExportID.share)
+            }
+            Button(PlanExportText.addToCalendar, systemImage: "calendar.badge.plus") {
+                Task { await model.startAdding() }
+            }
+            .accessibilityIdentifier(PlanExportID.add)
+        } label: {
+            Label(PlanExportText.menu, systemImage: "calendar")
+        }
+        .accessibilityIdentifier(PlanExportID.menu)
+        .task(id: planId) { await model.prepare() }
+        .confirmationDialog(
+            PlanExportText.chooseTitle, isPresented: choosing, titleVisibility: .visible, presenting: calendars
+        ) { calendars in
+            ForEach(calendars) { calendar in
+                Button(calendar.title) {
+                    Task { await model.add(to: calendar) }
+                }
+            }
+            Button(PlanExportText.cancel, role: .cancel) { model.dismiss() }
+        } message: { _ in
+            Text(PlanExportText.chooseMessage)
+        }
+        .alert(alertTitle, isPresented: alerting) {
+            if model.step == .denied {
+                Button(PlanExportText.openSettings) {
+                    model.dismiss()
+                    if let settings = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(settings)
+                    }
+                }
+                Button(PlanExportText.cancel, role: .cancel) { model.dismiss() }
+            } else {
+                Button(PlanExportText.okay, role: .cancel) { model.dismiss() }
+            }
+        } message: {
+            Text(alertMessage)
+        }
+    }
+
+    private var calendars: [PlanCalendarChoice]? {
+        if case .choosing(let calendars) = model.step { return calendars }
+        return nil
+    }
+
+    private var choosing: Binding<Bool> {
+        Binding(get: { calendars != nil }, set: { shown in if !shown, calendars != nil { model.dismiss() } })
+    }
+
+    private var alerting: Binding<Bool> {
+        Binding(
+            get: {
+                switch model.step {
+                case .denied, .added, .failed: true
+                case .idle, .working, .choosing: false
+                }
+            },
+            set: { shown in if !shown { model.dismiss() } })
+    }
+
+    private var alertTitle: String {
+        switch model.step {
+        case .denied: PlanExportText.deniedTitle
+        case .added: PlanExportText.addedTitle
+        default: PlanExportText.failedTitle
+        }
+    }
+
+    private var alertMessage: String {
+        switch model.step {
+        case .denied: PlanExportText.deniedMessage
+        case .added(let count, let calendar): PlanExportText.added(count, calendar: calendar)
+        case .failed(let message): message
+        default: ""
+        }
+    }
+}
