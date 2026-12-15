@@ -8,7 +8,7 @@ time.
 ## Command
 
 ```bash
-pnpm --filter @stride/cli dev -- doctor
+pnpm --filter @stride/cli dev doctor
 ```
 
 ## Output
@@ -25,6 +25,10 @@ Credentials
   Strava app:      not set (connect/sync unavailable)
   Strava tokens:   not connected (run `stride connect`)
   Anthropic key:   not set (deterministic fallback)
+
+Local API
+  Bind address:    127.0.0.1:8720 (loopback only; STRIDE_API_HOST)
+  Bearer token:    not set (STRIDE_API_TOKEN)
 
 Runs offline — no credentials needed
   stride analyze --demo   ·   stride next --demo   ·   stride plan --demo

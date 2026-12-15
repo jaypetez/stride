@@ -124,9 +124,8 @@ few more workout fields (`type`, `label`, `description`, `targetDistanceM`, …)
 }
 ```
 
-Handled errors (bad input, missing resources on known routes) return
-`{ error, requestId }` with a matching `x-request-id` header; unknown routes fall
-through to Hono's plain-text 404. Other
+Every error (bad input, missing resources, unknown routes) returns
+`{ error, requestId }` with a matching `x-request-id` header. Other
 demo endpoints include `GET /pmc?demo=true`, `GET /activities?demo=true`, and
 `GET /analyze/demo`. The web dashboard consumes these through Hono's typed `hc`
 RPC client, so request/response types never drift.
