@@ -7,6 +7,10 @@
 # The clock is pinned (`-StrideNow`, LaunchOptions) so the demo season is the same
 # on every run. `clearState` reinstalls the app on iOS: preferences, the databases
 # and the saved navigation start empty.
+#
+# No `centerElement` here: Continue and "Try demo" end their pages, so they can never
+# reach the middle of the screen, and Maestro would swipe until its timeout. Onboarding
+# has no tab bar to hide a fully visible button.
 appId: org.stride.app
 ---
 - launchApp:
@@ -40,7 +44,6 @@ appId: org.stride.app
 - scrollUntilVisible:
     element:
       id: "onboarding.continue"
-    centerElement: true
 - tapOn:
     id: "onboarding.continue"
 
@@ -52,49 +55,41 @@ appId: org.stride.app
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.0"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.0"
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.1"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.1"
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.2"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.2"
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.3"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.3"
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.4"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.4"
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.5"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.5"
 - scrollUntilVisible:
     element:
       id: "onboarding.parq.no.6"
-    centerElement: true
 - tapOn:
     id: "onboarding.parq.no.6"
 - scrollUntilVisible:
     element:
       id: "onboarding.continue"
-    centerElement: true
 - tapOn:
     id: "onboarding.continue"
 
@@ -107,14 +102,12 @@ appId: org.stride.app
 - scrollUntilVisible:
     element:
       id: "onboarding.disclaimer"
-    centerElement: true
 - tapOn:
     id: "onboarding.disclaimer"
     point: "95%,50%"
 - scrollUntilVisible:
     element:
       id: "onboarding.continue"
-    centerElement: true
 - tapOn:
     id: "onboarding.continue"
 
@@ -126,7 +119,6 @@ appId: org.stride.app
 - scrollUntilVisible:
     element:
       id: "onboarding.tryDemo"
-    centerElement: true
 - tapOn:
     id: "onboarding.tryDemo"
 - extendedWaitUntil:
