@@ -129,6 +129,52 @@ public struct RouteMapGeometry: Sendable, Equatable {
     public var finish: RoutePoint? { points.last }
 }
 
+/// A pace-coloured stretch of the full-screen map (MAP-022): its band's id ("slow", "E", "M", "T", "I", "R") and its
+/// points in decimal degrees.
+public struct RoutePaceLine: Sendable, Equatable {
+    public let band: String
+    public let points: [RoutePoint]
+}
+
+/// A whole km (or mile) marker of the full-screen map (MAP-022): its label ("1", "2"...) and where it sits.
+public struct RouteMarker: Sendable, Equatable {
+    public let label: String
+    public let point: RoutePoint
+}
+
+/// What the full-screen route map draws (MAP-022, Android's `RouteMapLayers`): the trimmed line with its bounds, its
+/// pace-band stretches, its markers and the bands the legend lists (slow to fast). All from the engine.
+public struct RouteLayers: Sendable, Equatable {
+    public let geometry: RouteMapGeometry
+    /// Empty without timing, distance or a VDOT.
+    public let segments: [RoutePaceLine]
+    /// Empty without timing and distance.
+    public let markers: [RouteMarker]
+    public let bands: [String]
+
+    let ref: KotlinRef<StrideEngineKt.EngineRouteLayers>
+
+    /// Equal when every drawn value matches.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.geometry == rhs.geometry && lhs.segments == rhs.segments && lhs.markers == rhs.markers
+            && lhs.bands == rhs.bands
+    }
+}
+
+/// One pace stretch in view coordinates: its band's id and its drawing.
+public struct RoutePaceDrawing: Sendable, Equatable {
+    public let band: String
+    public let drawing: RouteDrawing
+}
+
+/// The full-screen map's offline drawing in a box (MAP-022): the line, each pace stretch and the markers' centres
+/// (in ``RouteLayers/markers`` order), all in the line's frame.
+public struct RouteLayersDrawing: Sendable, Equatable {
+    public let line: RouteDrawing
+    public let segments: [RoutePaceDrawing]
+    public let markers: RouteDrawing?
+}
+
 extension Bridge {
     static var runs: RunsBridge { RunsBridge.shared }
 
@@ -313,5 +359,71 @@ extension StrideEngine {
     /// Whether a stored route still has something to draw after the privacy trim (the route card is hidden when not).
     public func hasRouteDrawing(polyline: String?, trimMetres: Int) throws -> Bool {
         try Bridge.call { try Bridge.runs.hasRouteDrawing(polyline: polyline, trimMetres: Int32(clamping: trimMetres)) }
+    }
+
+    /// The runs-list thumbnail (MAP-022, Android's `RouteThumbnail`): the stored line trimmed, simplified to at most
+    /// 64 points and projected into a `width` x `height` box with `padding`. Nil when there is nothing to draw.
+    public func routeThumbnail(
+        polyline: String?, trimMetres: Int, width: Double, height: Double, padding: Double
+    ) throws -> RouteDrawing? {
+        let drawing = try Bridge.call {
+            try Bridge.runs.routeThumbnail(
+                polyline: polyline, trimMetres: Int32(clamping: trimMetres), width: width, height: height,
+                padding: padding)
+        }
+        return drawing.map { d in RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue }) }
+    }
+
+    /// The full-screen map's layers (MAP-022): the stored line trimmed, with km or mile markers (needs the stored
+    /// `distanceM` and `timeSec` channels) and pace-band stretches (also needs a `vdot`). Nil when there is no route
+    /// or the trim leaves nothing.
+    public func routeLayers(
+        polyline: String?, distanceM: [Double]?, timeSec: [Double]?, trimMetres: Int, units: Units, vdot: Double?
+    ) throws -> RouteLayers? {
+        let layers = try Bridge.call {
+            try Bridge.runs.routeLayers(
+                polyline: polyline, distanceM: distanceM.map(Bridge.kotlinArray),
+                timeSec: timeSec.map(Bridge.kotlinArray),
+                trimMetres: Int32(clamping: trimMetres), imperial: units == .imperial,
+                vdot: vdot.map { KotlinDouble(value: $0) })
+        }
+        guard let layers else { return nil }
+        let route = layers.route
+        return RouteLayers(
+            geometry: RouteMapGeometry(
+                points: route.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) }, south: route.bounds.south,
+                west: route.bounds.west, north: route.bounds.north, east: route.bounds.east),
+            segments: layers.segments.map { s in
+                RoutePaceLine(band: s.band, points: s.points.map { RoutePoint(lat: $0.lat, lng: $0.lng) })
+            },
+            markers: layers.markers.map { m in
+                RouteMarker(label: m.label, point: RoutePoint(lat: m.position.lat, lng: m.position.lng))
+            },
+            bands: layers.bands, ref: KotlinRef(layers))
+    }
+
+    /// `layers` projected into a `width` x `height` box with `padding`: the full-screen map's offline drawing.
+    public func routeLayersDrawing(
+        _ layers: RouteLayers, width: Double, height: Double, padding: Double
+    ) throws -> RouteLayersDrawing {
+        let drawing = try Bridge.call {
+            try Bridge.runs.routeLayersDrawing(layers: layers.ref.value, width: width, height: height, padding: padding)
+        }
+        let segments = zip(drawing.segmentBands, drawing.segments).map { band, d in
+            RoutePaceDrawing(
+                band: band, drawing: RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue }))
+        }
+        let line = drawing.line
+        return RouteLayersDrawing(
+            line: RouteDrawing(xs: line.xs.map { $0.doubleValue }, ys: line.ys.map { $0.doubleValue }),
+            segments: segments,
+            markers: drawing.markers.map { d in
+                RouteDrawing(xs: d.xs.map { $0.doubleValue }, ys: d.ys.map { $0.doubleValue })
+            })
+    }
+
+    /// The VDOT a saved plan paces its sessions at (the plan screen's pace ladder); nil on a legacy plan.
+    public func planVdot(_ plan: TrainingPlan) -> Double? {
+        Bridge.runs.planVdot(plan: plan.ref.value)?.doubleValue
     }
 }

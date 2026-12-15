@@ -45,6 +45,18 @@ final class AppShellUITests: XCTestCase {
         }
     }
 
+    /// Selects a destination and waits for its screen, before the test goes on to what it checks. On a slow
+    /// simulator the first tap after launch can be lost (run 49368864734: the sidebar was still on Today after it),
+    /// so this setup step taps once more if the screen has not opened.
+    @MainActor
+    private func open(_ label: String, id: String, in app: XCUIApplication) {
+        select(label, id: id, in: app)
+        if !screen(id, in: app).waitForExistence(timeout: 10) {
+            select(label, id: id, in: app)
+        }
+        XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), "\(label) did not open")
+    }
+
     @MainActor
     func testFiveDestinationsOpenTheirScreens() {
         let app = launch()
@@ -65,7 +77,7 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     func testShellSurvivesRotation() {
         let app = launch()
-        select("Fitness", id: "fitness", in: app)
+        open("Fitness", id: "fitness", in: app)
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
         XCUIDevice.shared.orientation = .portrait

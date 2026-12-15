@@ -55,6 +55,8 @@ struct RunRowModel: Sendable, Equatable, Identifiable {
     let metrics: [String]
     /// A race after the user's verdicts (RACE-016): the row shows the medal.
     let isRace: Bool
+    /// The route thumbnail (MAP-022), drawn offline in a ``RunThumbnailBox/size`` box; nil without a route.
+    var thumbnail: RouteDrawing?
 }
 
 // MARK: - Activity detail
@@ -96,6 +98,10 @@ struct RouteModel: Sendable, Equatable {
     let map: RouteMapGeometry
     /// "Route map of this 10.23 km run, with the start marked in green and the finish in amber".
     let summary: String
+    /// What the full-screen map draws (MAP-022): the same trimmed line with its markers and pace stretches.
+    let layers: RouteLayers
+    /// The markers' unit, for the map's key.
+    let units: Units
 }
 
 /// The training-load card.

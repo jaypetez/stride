@@ -10,6 +10,7 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.golden.kotlinGoldenJson
 import org.stride.core.shared.metrics.SyncRecomputeGolden
+import org.stride.core.shared.races.StoredRaceResult
 
 /**
  * The Fitness screen golden (IOS-044): the demo season after a full sync (the rows sync-recompute.json pins) read by
@@ -43,8 +44,27 @@ object FitnessGolden {
                 dailyLoads = tables.dailyLoads.map { DailyLoadPoint(it.date, it.load, it.ctl, it.atl, it.tsb, it.acwr) },
                 wellness = data.wellness.map { RestingHrReading(it.date, it.restingHr) },
                 today = SyncRecomputeGolden.TODAY,
-                zone = SyncRecomputeGolden.ZONE
-            )
+                zone = SyncRecomputeGolden.ZONE,
+                raceResults = tables.races.map {
+                    StoredRaceResult(
+                        it.activityId,
+                        it.date,
+                        it.startDate,
+                        it.startEpochSec,
+                        it.name,
+                        it.sport,
+                        it.distanceM,
+                        it.movingTimeSec,
+                        it.elapsedTimeSec,
+                        it.vdot,
+                        it.score,
+                        it.isRace,
+                        it.reasons,
+                        it.detectedAt
+                    )
+                }
+            ),
+            SyncRecomputeGolden.plan
         )
         val streams = data.activities.mapNotNull { it.streams }.associateBy { it.activityId }
         session.zoneRunIds.forEach { id -> streams[id]?.let { session.addStreams(SyncRecomputeGolden.float32(it)) } }
@@ -61,9 +81,10 @@ object FitnessGolden {
                 put(
                     "description",
                     "The Fitness screen (IOS-044) for the demo season after a full sync: the PMC, ACWR, resting HR, " +
-                        "intensity split, calendar and zones cards as FitnessScreenModel. Input: the demo season, the " +
-                        "daily loads and profile anchors of sync-recompute.json, streams as float32. The iOS bridge " +
-                        "test (FitnessBridgeTests) must build the same screens."
+                        "intensity split, VDOT (IOS-045), calendar and zones cards as FitnessScreenModel. Input: the " +
+                        "demo season, the daily loads, race results and profile anchors of sync-recompute.json, its " +
+                        "saved plan (the VDOT card's goal), streams as float32. The iOS bridge test " +
+                        "(FitnessBridgeTests) must build the same screens."
                 )
             }
         )
@@ -84,6 +105,8 @@ object FitnessGolden {
                                 put("imperial", imperial)
                                 put("dailyLoads", "sync-recompute.json output.dailyLoads")
                                 put("profile", "sync-recompute.json output.profileAnchors")
+                                put("raceResults", "sync-recompute.json output.raceResults")
+                                put("plan", "sync-recompute.json input.plan")
                             }
                         )
                         val screen = session.screen(range.name, imperial)

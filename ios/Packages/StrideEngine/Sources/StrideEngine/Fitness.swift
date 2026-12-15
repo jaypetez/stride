@@ -2,8 +2,9 @@ import Foundation
 internal import StrideEngineKt
 
 // The Fitness screen (IOS-044): core:shared `FitnessSession`, the same functions Android's InsightsRepository uses
-// for the PMC, ACWR, resting-HR, intensity, calendar and zones cards. The app loads rows from its database and the
-// engine returns every chart value, axis tick and formatted number; SwiftUI only lays them out.
+// for the PMC, ACWR, resting-HR, intensity, VDOT (IOS-045, FitnessVdot.swift), calendar and zones cards. The app
+// loads rows from its database and the engine returns every chart value, axis tick and formatted number; SwiftUI
+// only lays them out.
 // contracts/science-golden's fitness-screen.json pins the screen for the demo season.
 
 /// One stored `daily_load` row, as the Fitness screen reads it.
@@ -48,10 +49,15 @@ public struct FitnessRequest: Encodable, Sendable {
     public var today: String
     /// The phone's zone (IANA or offset).
     public var zone: String
+    /// The stored `race_result` rows (the VDOT card, IOS-045).
+    public var raceResults: [StoredRaceResult]
+    /// The user's race verdicts.
+    public var raceOverrides: [RaceVerdict]
 
     public init(
         activities: [RecordedActivity], profile: RunnerProfile, dailyLoads: [StoredDailyLoad],
-        wellness: [RestingHrReading], today: String, zone: String
+        wellness: [RestingHrReading], today: String, zone: String, raceResults: [StoredRaceResult] = [],
+        raceOverrides: [RaceVerdict] = []
     ) {
         self.activities = activities
         self.profile = profile
@@ -59,6 +65,8 @@ public struct FitnessRequest: Encodable, Sendable {
         self.wellness = wellness
         self.today = today
         self.zone = zone
+        self.raceResults = raceResults
+        self.raceOverrides = raceOverrides
     }
 }
 
@@ -227,6 +235,8 @@ public struct FitnessScreenModel: Codable, Sendable, Equatable {
     public let intensity: IntensityCardModel?
     public let calendar: CalendarCardModel?
     public let zones: ZonesCardModel?
+    /// VDOT progression and race estimates (IOS-045); nil with no history step and no estimate.
+    public let vdot: VdotCardModel?
 }
 
 /// The Fitness numbers for one set of stored rows: add the streams of ``zoneRunIds``, then ask for any range.
@@ -263,10 +273,11 @@ public struct FitnessSession: Sendable {
 }
 
 extension StrideEngine {
-    /// A Fitness session over the stored rows (core:shared `FitnessSession`).
-    public func fitnessSession(_ request: FitnessRequest) throws -> FitnessSession {
+    /// A Fitness session over the stored rows (core:shared `FitnessSession`); `plan` is the saved plan, whose goal and
+    /// checkpoints feed the VDOT card.
+    public func fitnessSession(_ request: FitnessRequest, plan: TrainingPlan? = nil) throws -> FitnessSession {
         let json = try Bridge.json(request)
-        let k = try Bridge.call { try Bridge.kotlin.fitnessSession(requestJson: json) }
+        let k = try Bridge.call { try Bridge.kotlin.fitnessSession(requestJson: json, plan: plan?.ref.value) }
         return FitnessSession(
             ref: KotlinRef(k), zoneRunIds: k.zoneRunIds.map(\.int64Value), hasActivities: k.hasActivities)
     }

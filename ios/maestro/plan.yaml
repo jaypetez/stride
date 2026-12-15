@@ -1,0 +1,39 @@
+# Plan creation (IOS-070, the iOS twin of android/maestro/plan.yaml): demo → Plan
+# → create the default plan → it passes the guardrails and shows its weeks → it
+# survives leaving the tab → delete it → the form is back. Nightly on an iPhone and
+# an iPad (ios-e2e.yml).
+# Run: maestro test ios/maestro/plan.yaml   (simulator build installed, offline)
+appId: org.stride.app
+name: Plan create and delete
+tags:
+  - offline
+  - ipad
+---
+- runFlow: common/launch-demo.yaml
+- runFlow: common/create-plan.yaml
+- assertVisible:
+    id: "plan.summary"
+- takeScreenshot: plan
+
+# The plan survives leaving the screen.
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: today
+      SCREEN: screen.today
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: plan
+      SCREEN: screen.plan
+- extendedWaitUntil:
+    visible:
+      id: "plan.delete"
+    timeout: 15000
+- assertNotVisible:
+    id: "plan.create"
+
+# Delete it from the toolbar: the form is back.
+- runFlow: common/delete-plan.yaml
+- assertVisible:
+    id: "plan.kind"

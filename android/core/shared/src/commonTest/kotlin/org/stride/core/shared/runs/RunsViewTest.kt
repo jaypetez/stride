@@ -3,6 +3,7 @@ package org.stride.core.shared.runs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -10,7 +11,12 @@ import kotlinx.datetime.LocalDate
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.LatLng
 import org.stride.core.science.route.Polyline
+import org.stride.core.science.route.RoutePaceBand
+import org.stride.core.science.route.RouteSplitUnit
 import org.stride.core.shared.demo.DemoDataGenerator
+import org.stride.core.shared.plan.PlanBuildOutcome
+import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanFixtures
 
 /** IOS-042: the Runs screens' numbers and text, the same on every target (Android's FormatTest values). */
 class RunsViewTest {
@@ -141,5 +147,77 @@ class RunsViewTest {
         assertFalse(RunsView.isRun("CYCLE"))
         assertEquals("Ride", RunsView.sportLabel("CYCLE"))
         assertEquals("Other", RunsView.sportLabel("PADDLE"))
+    }
+
+    /** A 5 km straight line north with a fix every 50 m: 4 min/km, then 6 min/km, then 4 min/km again. */
+    private object TimedLine {
+        private const val FIXES = 101
+        private const val STEP_M = 50.0
+        val points = List(FIXES) { i -> LatLng(51.5 + i * STEP_M / 111_195.0, 0.0) }
+        val polyline = Polyline.encode(points)
+        val distanceM = List(FIXES) { i -> i * STEP_M }
+        val timeSec = List(FIXES) { i -> (0 until i).sumOf { j -> if (j in 35 until 65) 18.0 else 12.0 } }
+    }
+
+    @Test
+    fun theRouteLayersCarryMarkersAndPaceBandsOnTheTrimmedLine() {
+        val layers = assertNotNull(
+            RunsView.routeLayers(TimedLine.polyline, TimedLine.distanceM, TimedLine.timeSec, 0, false, 50.0)
+        )
+        assertEquals(Polyline.route(TimedLine.polyline), layers.route)
+        assertEquals(listOf("1", "2", "3", "4", "5"), layers.markers.map { it.label })
+        assertTrue(layers.markers.all { it.unit == RouteSplitUnit.KM })
+        assertTrue(layers.segments.size >= 2, "a slow middle between two fast ends")
+        assertEquals(RoutePaceBand.entries.filter { b -> layers.segments.any { it.band == b } }, layers.bands)
+        // Miles, and the trim keeps only the markers on what is left.
+        val miles = assertNotNull(
+            RunsView.routeLayers(TimedLine.polyline, TimedLine.distanceM, TimedLine.timeSec, 1000, true, 50.0)
+        )
+        assertEquals(listOf("1", "2"), miles.markers.map { it.label })
+        assertTrue(miles.route.points.size < layers.route.points.size)
+        // No VDOT: markers but no pace colours. No timing: the line only.
+        val plain = assertNotNull(
+            RunsView.routeLayers(TimedLine.polyline, TimedLine.distanceM, TimedLine.timeSec, 0, false, null)
+        )
+        assertTrue(plain.segments.isEmpty() && plain.bands.isEmpty() && plain.markers.size == 5)
+        val untimed = assertNotNull(RunsView.routeLayers(TimedLine.polyline, null, null, 0, false, 50.0))
+        assertTrue(untimed.segments.isEmpty() && untimed.markers.isEmpty())
+        assertNull(RunsView.routeLayers(null, null, null, 0, false, null))
+    }
+
+    @Test
+    fun theLayersDrawingSharesTheLinesFrame() {
+        val layers = assertNotNull(
+            RunsView.routeLayers(TimedLine.polyline, TimedLine.distanceM, TimedLine.timeSec, 0, false, 50.0)
+        )
+        val drawing = RunsView.routeLayersDrawing(layers, 300f, 400f, 16f)
+        assertEquals(Polyline.project(layers.route, 300f, 400f, 16f), drawing.line)
+        assertEquals(layers.segments.map { it.band }, drawing.segments.map { it.band })
+        val first = drawing.segments.first().drawing
+        assertEquals(drawing.line.xs.first(), first.xs.first())
+        assertEquals(drawing.line.ys.first(), first.ys.first())
+        assertEquals(layers.markers.size, assertNotNull(drawing.markers).xs.size)
+        val untimed = assertNotNull(RunsView.routeLayers(TimedLine.polyline, null, null, 0, false, null))
+        assertNull(RunsView.routeLayersDrawing(untimed, 300f, 400f, 16f).markers)
+    }
+
+    @Test
+    fun theThumbnailIsTheTrimmedLineSimplified() {
+        val run = DemoDataGenerator.generate(LocalDate.parse("2026-11-01")).activities.first { it.route != null }
+        val thumb = assertNotNull(RunsView.routeThumbnail(run.route, 0, 48f, 48f, 6f))
+        assertTrue(thumb.xs.size in 2..RunsView.THUMBNAIL_MAX_POINTS)
+        assertTrue(thumb.xs.all { it in 0f..48f } && thumb.ys.all { it in 0f..48f })
+        val short = Polyline.encode(listOf(LatLng(51.5, 0.0), LatLng(51.501, 0.0)))
+        assertNull(RunsView.routeThumbnail(short, 200, 48f, 48f, 6f))
+        assertNull(RunsView.routeThumbnail(null, 0, 48f, 48f, 6f))
+    }
+
+    @Test
+    fun aDanielsPlanGivesItsVdot() {
+        val (_, request) = PlanFixtures.requests.first()
+        val plan = assertIs<PlanBuildOutcome.Built>(PlanBuilder.build(request, PlanFixtures.context())).plan
+        val vdot = assertNotNull(RunsView.planVdot(plan))
+        assertTrue(vdot in 30.0..85.0)
+        assertNull(RunsView.planVdot(plan.copy(weeks = emptyList())))
     }
 }

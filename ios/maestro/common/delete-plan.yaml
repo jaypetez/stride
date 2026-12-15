@@ -1,0 +1,18 @@
+# Shared subflow (IOS-070): delete the saved plan from the toolbar and confirm;
+# the plan builder form comes back.
+appId: org.stride.app
+---
+- tapOn:
+    id: "plan.delete"
+- extendedWaitUntil:
+    visible:
+      id: "plan.deleteConfirm"
+    timeout: 10000
+- tapOn:
+    id: "plan.deleteConfirm"
+- extendedWaitUntil:
+    visible:
+      id: "plan.kind"
+    timeout: 30000
+- assertNotVisible:
+    id: "plan.delete"

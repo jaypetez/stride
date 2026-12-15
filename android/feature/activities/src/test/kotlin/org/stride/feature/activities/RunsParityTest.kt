@@ -16,6 +16,7 @@ import org.stride.core.data.insights.zoneShares
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.route.Polyline
 import org.stride.core.shared.runs.RaceFlag
 import org.stride.core.shared.runs.RaceVerdictRow
 import org.stride.core.shared.runs.RunStart
@@ -138,5 +139,34 @@ class RunsParityTest {
             for (d in 0..2) assertEquals(Format.number(v / 10, d), RunsFormat.number(v / 10, d))
             assertEquals(Format.percent(v / 1000), RunsFormat.percent(v / 1000))
         }
+    }
+
+    /** MAP-022: the iOS full-screen map's layers and the runs-list thumbnails are the ones this app draws. */
+    @Test
+    fun theRouteMapLayersAndThumbnailsMatch() {
+        val stored = RouteMapTest.timedRoute(1L)
+        for (units in UnitSystem.entries) {
+            for (trim in Polyline.ROUTE_TRIM_OPTIONS.map { it.metres }) {
+                for (vdot in listOf(null, 50.0)) {
+                    val android = routeMapLayers(stored, trim, units, vdot)
+                    val shared = RunsView.routeLayers(
+                        stored.polyline,
+                        stored.distanceM?.toList(),
+                        stored.timeSec?.toList(),
+                        trim,
+                        units == UnitSystem.IMPERIAL,
+                        vdot
+                    )
+                    assertEquals(android?.route, shared?.route)
+                    assertEquals(android?.segments, shared?.segments)
+                    assertEquals(android?.markers, shared?.markers)
+                    assertEquals(android?.bands, shared?.bands)
+                }
+                val thumbnail = thumbnailRoute(stored.polyline, trim)?.let { Polyline.project(it, 48f, 48f, 6f) }
+                assertEquals(thumbnail, RunsView.routeThumbnail(stored.polyline, trim, 48f, 48f, 6f))
+            }
+        }
+        val layers = assertNotNull(routeMapLayers(stored, 0, UnitSystem.METRIC, 50.0))
+        assertTrue(layers.segments.isNotEmpty() && layers.markers.isNotEmpty())
     }
 }

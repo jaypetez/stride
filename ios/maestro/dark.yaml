@@ -1,0 +1,67 @@
+# Dark mode (IOS-070, the iOS twin of android/maestro/dark.yaml): the demo journey
+# with the simulator in dark appearance. Maestro cannot switch it itself, so the
+# runner does it around this flow (ios-e2e.yml):
+#   xcrun simctl ui <device> appearance dark
+#   maestro test --include-tags=dark ios/maestro/
+#   xcrun simctl ui <device> appearance light
+# The other flows run with --exclude-tags=dark. Screenshots land in the test output.
+# Needs the You screen (IOS-050) for the delete dialog.
+appId: org.stride.app
+name: Dark mode
+tags:
+  - dark
+---
+- runFlow: common/launch-demo.yaml
+- takeScreenshot: dark-today
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: runs
+      SCREEN: screen.runs
+- extendedWaitUntil:
+    visible:
+      id: "runs\\.row\\..*"
+    timeout: 30000
+- takeScreenshot: dark-runs
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: fitness
+      SCREEN: screen.fitness
+- takeScreenshot: dark-fitness
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: plan
+      SCREEN: screen.plan
+- extendedWaitUntil:
+    visible:
+      id: "plan\\.(kind|delete)"
+    timeout: 30000
+- takeScreenshot: dark-plan
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: you
+      SCREEN: screen.you
+- scrollUntilVisible:
+    element:
+      id: "you.delete"
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: dark-you
+
+# Alerts use the dark appearance too.
+- tapOn:
+    id: "you.delete"
+- extendedWaitUntil:
+    visible:
+      id: "you.deleteCancel"
+    timeout: 10000
+- takeScreenshot: dark-delete-dialog
+- tapOn:
+    id: "you.deleteCancel"

@@ -5,9 +5,10 @@ import SwiftUI
 /// engine's trimmed line, start and finish, fitted to the engine's bounds, still inside the scrolling page. Until
 /// the tiles have rendered, offline, or when they fail, the route is drawn offline instead from the engine's
 /// projected points on a plain background: no network, no error. The detail shows this card only when the run has
-/// a GPS route; no route means no card. The full-screen map is MAP-022.
+/// a GPS route; no route means no card. "Full-screen map" opens the full-screen map (MAP-022) when `onOpenMap` is set.
 struct RouteCard: View {
     let route: RouteModel
+    var onOpenMap: (() -> Void)?
     @Environment(\.routeMapTiles) private var tiles
     @State private var phase = RouteMapPhase.loading
 
@@ -47,6 +48,19 @@ struct RouteCard: View {
             .font(StrideFont.body(TypeScale.small))
             .foregroundStyle(BrandColors.text.color)
             .accessibilityElement(children: .combine)
+            if let onOpenMap {
+                Button(action: onOpenMap) {
+                    Label {
+                        Text("Full-screen map")
+                    } icon: {
+                        StrideIcon.path.image
+                    }
+                    .frame(maxWidth: .infinity, minHeight: Spacing.step10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.strideOutlined)
+                .accessibilityIdentifier(RunDetailID.openMap)
+            }
         }
         .onChange(of: route) { phase = .loading }
     }
