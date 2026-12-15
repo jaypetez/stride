@@ -23,7 +23,9 @@ struct RunsScreen: View {
         RunsLayout(
             load: load, selection: $selection,
             onRetry: { Task { await reload() } },
-            detail: { activityId in RunDetailScreen(activityId: activityId, embedded: true) })
+            detail: { activityId in
+                RunDetailScreen(activityId: activityId, embedded: true)
+            })
         .task { await reload() }
     }
 
