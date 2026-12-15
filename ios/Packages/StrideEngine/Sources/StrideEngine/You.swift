@@ -52,25 +52,6 @@ public struct StoredActivityMetrics: Codable, Sendable, Equatable {
     }
 }
 
-/// A `daily_load` row as stored, for the export (Android's `DailyLoadPoint`).
-public struct StoredDailyLoad: Codable, Sendable, Equatable {
-    public var date: String
-    public var load: Double
-    public var ctl: Double
-    public var atl: Double
-    public var tsb: Double
-    public var acwr: Double?
-
-    public init(date: String, load: Double, ctl: Double, atl: Double, tsb: Double, acwr: Double?) {
-        self.date = date
-        self.load = load
-        self.ctl = ctl
-        self.atl = atl
-        self.tsb = tsb
-        self.acwr = acwr
-    }
-}
-
 /// Everything an export holds, read from the open database and the preferences. Secrets are never part of it.
 public struct DataExportRequest: Encodable, Sendable {
     /// ISO-8601.
