@@ -260,12 +260,14 @@ Stride/                the app target
                        MapKit map with the offline drawing as fallback (MAP-021)
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
+    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
+                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
+    Export/            the calendar export (IOS-049): the engine's .ics through ShareLink, or the sessions added
+                       to a calendar the user picks with EventKit (calendar access asked only then)
   Features/Methods/    the methods page (IOS-048): docs/science/daniels.md, copied into the bundle by the
                        resources build phase (project.yml), drawn with native Markdown behind every "why?" link
   Features/Connect/    Connect Garmin (IOS-033): paste the key, its lifetime and expiry, rejected/expired/lost
                        keys, Today's expiry banner; its words in Connect.xcstrings
-    Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
-                       "Re-plan now" and Undo, the neck-check check-in; core:shared's PlanAdapt decides
   Navigation/          Route, TopLevelDestination, DeepLink, AppNavigation, NavigationStore
   Features/Onboarding/ Welcome → Profile → PAR-Q → Disclaimer → Finish (IOS-040); the profile rules, PAR-Q and
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
@@ -300,7 +302,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Features/Methods/    MethodsPageTests (bundled page = repo page by hash, anchors, parser), Methods snapshots
   Features/Connect/    Connect Garmin model tests (stubbed token exchange) and snapshots
   Features/Plan/       PlanLoaderTests (the app makes plan-builder.json's plans), PlanModelTests, PlanAdaptTests
-                       (marks, re-plan, undo, the daily loop, the check-in), Plan and adaptive plan snapshots
+                       (marks, re-plan, undo, the daily loop, the check-in), PlanExportTests (the .ics is
+                       plan-calendar.json's bytes; EventKit asks only on use), Plan and adaptive plan snapshots
   DesignSystem/        design-system tests; snapshot baselines in __Snapshots__/
 StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, onboarding, accessibility audits
 .swiftlint.yml         SwiftLint rules

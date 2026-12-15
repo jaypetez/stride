@@ -43,14 +43,12 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.model.Units
 import org.stride.core.science.plan.BUILD_MAX_WEEKS
 import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.FitnessSeed
-import org.stride.core.science.plan.PlanToIcsOptions
 import org.stride.core.science.plan.ReplanErrorCode
-import org.stride.core.science.plan.planToIcs
 import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.ui.UiText
 import org.stride.core.ui.checkin.CheckInState
 
@@ -278,14 +276,8 @@ class PlanViewModel @Inject constructor(
     }
 
     /** The plan as iCalendar text in [units], stamped with the injected clock. */
-    internal fun calendarIcs(plan: TrainingPlan, units: UnitSystem): String = planToIcs(
-        plan,
-        PlanToIcsOptions(
-            tz = clock.zone().id,
-            now = clock.now().toString(),
-            units = if (units == UnitSystem.IMPERIAL) Units.IMPERIAL else Units.METRIC
-        )
-    )
+    internal fun calendarIcs(plan: TrainingPlan, units: UnitSystem): String =
+        PlanCalendar.ics(plan, clock.zone().id, clock.now().toString(), imperial = units == UnitSystem.IMPERIAL)
 
     /** PLAN-064: marks session [key] (`<date>.<index>`) done, skipped or unlinked; the override beats every later sync. */
     fun mark(key: String, action: PlanProgressAction) {
