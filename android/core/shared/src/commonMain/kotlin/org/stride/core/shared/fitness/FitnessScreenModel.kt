@@ -173,7 +173,9 @@ data class FitnessScreenModel(
     val restingHr: RestingHrCardModel?,
     val intensity: IntensityCardModel?,
     val calendar: CalendarCardModel?,
-    val zones: ZonesCardModel?
+    val zones: ZonesCardModel?,
+    /** VDOT progression and race estimates (IOS-045), between the intensity split and the calendar. */
+    val vdot: VdotCardModel? = null
 )
 
 /** Builds the screen from [data] for [range], with paces in miles when [imperial]. */
@@ -188,7 +190,8 @@ fun fitnessScreen(data: FitnessData, range: FitnessRange, imperial: Boolean): Fi
         restingHr = data.restingHr?.let(::restingHrCard),
         intensity = intensityCard(data.weeklyZones),
         calendar = calendarCard(data),
-        zones = zonesCard(data, imperial)
+        zones = zonesCard(data, imperial),
+        vdot = vdotCard(data.vdot)
     )
 }
 

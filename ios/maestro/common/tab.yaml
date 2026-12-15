@@ -1,0 +1,31 @@
+# Shared subflow (IOS-070): open a top-level screen the way a user does, from the
+# iPad's sidebar (its rows have `nav.<name>` identifiers) or the iPhone's tab bar.
+# The smoke flow uses it instead of open.yaml's deep link: iOS gives a link 10 s to
+# reach the app, and on a busy CI simulator it took 12 s, which fails the flow and
+# which Maestro's `retry` and `optional` do not catch. Deep links are covered by
+# AppShellUITests and DeepLinkTests. Env: NAME (e.g. `runs`) and LABEL (the tab's
+# label, e.g. `Runs`).
+#
+# A tab has no identifier, so it is the one place selected by its label: the last
+# match from the top of the screen is the tab, not a title with the same word.
+appId: org.stride.app
+---
+- runFlow:
+    when:
+      visible:
+        id: "nav\\.${NAME}"
+    commands:
+      - tapOn:
+          id: "nav\\.${NAME}"
+- runFlow:
+    when:
+      notVisible:
+        id: "nav\\.${NAME}"
+    commands:
+      - tapOn:
+          text: "${LABEL}"
+          index: -1
+- extendedWaitUntil:
+    visible:
+      id: "screen\\.${NAME}"
+    timeout: 60000

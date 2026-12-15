@@ -14,10 +14,10 @@ tags:
 
 # Runs → the newest run's detail, read to its last card (the data's source).
 - runFlow:
-    file: common/open.yaml
+    file: common/tab.yaml
     env:
-      LINK: runs
-      SCREEN: screen.runs
+      NAME: runs
+      LABEL: Runs
 - extendedWaitUntil:
     visible:
       id: "runs\\.row\\..*"
@@ -45,16 +45,16 @@ tags:
 
 # Fitness
 - runFlow:
-    file: common/open.yaml
+    file: common/tab.yaml
     env:
-      LINK: fitness
-      SCREEN: screen.fitness
+      NAME: fitness
+      LABEL: Fitness
 - takeScreenshot: fitness
 
 # You
 - runFlow:
-    file: common/open.yaml
+    file: common/tab.yaml
     env:
-      LINK: you
-      SCREEN: screen.you
+      NAME: you
+      LABEL: You
 - takeScreenshot: you

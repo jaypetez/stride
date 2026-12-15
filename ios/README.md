@@ -240,7 +240,9 @@ offline, in demo mode, on a pinned clock (`-StrideNow`), and selects by
 accessibility identifier (`screen.<name>`, `onboarding.*`, `runs.row.<id>`,
 `plan.*`, `you.*`), never by copy, so a wording change does not break a flow.
 Screens are opened by deep link, which works the same with the iPhone's tab
-bar and the iPad's sidebar. Flows that relaunch the app (rotation, wipe)
+bar and the iPad's sidebar; demo-smoke, which every PR runs, taps the tab or
+the sidebar row instead (`common/tab.yaml`), because a busy simulator can take
+longer to deliver a link than the 10 s iOS allows. Flows that relaunch the app (rotation, wipe)
 onboard through the UI; the others start with `-onboardingComplete YES
 -StrideDemo`. wipe and dark need the You screen (IOS-050).
 
@@ -322,7 +324,8 @@ Stride/                the app target
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
   Features/Fitness/    Fitness (IOS-044): PMC, ACWR, resting HR, intensity split, calendar heatmap, zones; Swift
-                       Charts with audio graphs over the engine's FitnessScreenModel
+                       Charts with audio graphs over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT
+                       progression chart, its table and the race estimates; its words in Vdot.xcstrings
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -340,7 +343,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
-  Fitness/             FitnessModelTests (fitness-screen.json parity, every state), snapshots in __Snapshots__/
+  Fitness/             FitnessModelTests (fitness-screen.json parity, every state), VdotCardTests, snapshots in
+                       __Snapshots__/
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/

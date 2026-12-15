@@ -35,7 +35,6 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.FormBand
-import org.stride.core.science.anchors.estimateAnchors
 import org.stride.core.science.calendar.CalendarHeatmap
 import org.stride.core.science.calendar.Streaks
 import org.stride.core.science.coach.proposeNextWorkout
@@ -48,40 +47,24 @@ import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PaceZone
-import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
-import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.plan.enforceNextWorkoutReadiness
-import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
-import org.stride.core.science.pmc.toDailyLoads
-import org.stride.core.science.vdot.PredictionContext
-import org.stride.core.science.vdot.PredictionRace
-import org.stride.core.science.vdot.ResolveVdotInput
-import org.stride.core.science.vdot.VdotCheckpoint
 import org.stride.core.science.vdot.VdotHistory
-import org.stride.core.science.vdot.VdotHistoryGoalInput
-import org.stride.core.science.vdot.VdotHistoryInput
-import org.stride.core.science.vdot.VdotProfileInput
-import org.stride.core.science.vdot.VdotRaceInput
-import org.stride.core.science.vdot.goalDistanceM
-import org.stride.core.science.vdot.predictRaces
-import org.stride.core.science.vdot.predictionRangeAt
-import org.stride.core.science.vdot.resolveCurrentVdot
-import org.stride.core.science.vdot.toTrainingDay
-import org.stride.core.science.vdot.vdotHistory
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.zones.zoneDistribution
+import org.stride.core.shared.fitness.FitnessVdot
 import org.stride.core.shared.fitness.fitnessCalendar
 import org.stride.core.shared.fitness.fitnessHrZones
 import org.stride.core.shared.fitness.fitnessPaceZones
 import org.stride.core.shared.fitness.fitnessRampRate
 import org.stride.core.shared.fitness.fitnessStreaks
+import org.stride.core.shared.fitness.fitnessVdot
 import org.stride.core.shared.fitness.restingHrInsights
 import org.stride.core.shared.fitness.restingHrWindowStart
 import org.stride.core.shared.fitness.weeklyZones
@@ -116,17 +99,8 @@ typealias RestingHrInsights = org.stride.core.shared.fitness.RestingHrInsights
 /** One week's intensity split, shared with iOS (core:shared, IOS-044). */
 typealias WeeklyZones = org.stride.core.shared.fitness.WeeklyZones
 
-/**
- * One race estimate (PLAN-065): the fused median [timeSec] and its 80% interval [lowSec]..[highSec] from core:science
- * `predictRaces` (PLAN-005), whole seconds. The interval is null only when the fusion had nothing to fuse.
- */
-data class RacePrediction(
-    val label: String,
-    val distanceM: Double,
-    val timeSec: Double,
-    val lowSec: Double? = null,
-    val highSec: Double? = null
-)
+/** One race estimate (PLAN-065), shared with iOS (core:shared, IOS-045). */
+typealias RacePrediction = org.stride.core.shared.fitness.FitnessRacePrediction
 
 data class FitnessInsights(
     val pmc: List<DailyLoadPoint>,
@@ -303,13 +277,11 @@ class InsightsRepository @Inject constructor(
         val zoneStreams = zoneRunIds(activities, kToday, kZone).associateWith { db.streamDao().get(it)?.toModel() }
         val weeklyZones = weeklyZones(activities, zoneStreams::get, profile, kToday, kZone)
         val science = activities.map { it.toScience(null, clock.zone()) }
-        val estimated = estimateAnchors(science).vdot
         val vdot = vdotInsights(db, science, profile, today.toString())
-        val currentVdot = vdot.currentVdot ?: profile.vdot ?: estimated
         return FitnessInsights(
             pmc = pmc,
             weeklyZones = weeklyZones,
-            currentVdot = currentVdot,
+            currentVdot = vdot.currentVdot,
             predictions = vdot.predictions,
             hrZones = fitnessHrZones(profile),
             paceZones = fitnessPaceZones(profile),
@@ -321,69 +293,24 @@ class InsightsRepository @Inject constructor(
         )
     }
 
-    private class VdotInsights(val currentVdot: Double?, val predictions: List<RacePrediction>, val history: VdotHistory)
-
     /**
-     * PLAN-065: the resolver's current VDOT, the fused race predictions and the VDOT history, from the same inputs the
-     * TS surfaces gather (`loadVdotInputs`, `loadRacePredictionsView`, `loadVdotHistoryView`): the resolved race results
-     * (the user's verdicts win), the profile VDOT, the training estimate, the daily distance and time, and the plan's goal
-     * and checkpoints. No time trials are recorded on Android yet.
+     * PLAN-065: the resolver's current VDOT, the fused race predictions and the VDOT history, from the resolved race
+     * results (the user's verdicts win), the profile, the training estimate and the plan's goal and checkpoints. The
+     * numbers are core:shared's `fitnessVdot`, which the iOS Fitness screen calls too (IOS-045).
      */
     private suspend fun vdotInsights(
         db: StrideDatabase,
         activities: List<ScienceActivity>,
         profile: AthleteProfile,
         asOf: String
-    ): VdotInsights {
-        val races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides())
-        val dailyLoads = toDailyLoads(activities, profile)
-        val inputs = ResolveVdotInput(
-            asOf = asOf,
-            races = races.map { VdotRaceInput(it.activityId, it.date, it.distance, it.movingTime, it.vdot, it.isRace) },
-            profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
-            trainingVdot = fitnessSeed(activities, asOf)?.vdot,
-            dailyLoads = dailyLoads.map { it.toTrainingDay() }
-        )
-        val predictions = predictRaces(
-            PredictionContext(
-                profile = profile,
-                raceResults = races.map {
-                    PredictionRace(it.activityId, it.date, it.name, it.distance, it.movingTime, it.vdot, it.isRace, it.decidedBy)
-                },
-                asOfDate = asOf,
-                dailyLoads = dailyLoads
-            )
-        )
-        val plan = plans.plan.first()
-        val goal = goalInput(plan)
-        val history = vdotHistory(
-            VdotHistoryInput(
-                asOf = inputs.asOf,
-                races = inputs.races,
-                profile = inputs.profile,
-                trainingVdot = inputs.trainingVdot,
-                dailyLoads = inputs.dailyLoads,
-                checkpoints = plan?.checkpoints.orEmpty().map { VdotCheckpoint(it.date, it.from, it.to, it.reason) },
-                goal = goal,
-                prediction = goal?.let { predictionRangeAt(predictions, it.distanceM) }
-            )
-        )
-        val rows = predictions.predictions.map { p ->
-            RacePrediction(p.label, p.meters, p.range?.medianSec ?: p.vdotTimeSec, p.range?.lowSec, p.range?.highSec)
-        }
-        return VdotInsights(resolveCurrentVdot(inputs).vdot, rows, history)
-    }
-
-    /** The goal race: the saved race plan's goal, else the profile's race goal; null without one. */
-    private suspend fun goalInput(plan: TrainingPlan?): VdotHistoryGoalInput? {
-        val planGoal = plan?.goal?.takeIf { plan.kind != PlanKind.BUILD && !it.date.isNullOrEmpty() }
-        if (planGoal != null) {
-            val m = goalDistanceM(planGoal)
-            if (m > 0) return VdotHistoryGoalInput(m, planGoal.date, planGoal.goalTimeSec, planGoal.name)
-        }
-        val profileGoal = prefs.current().profile.raceGoal ?: return null
-        return VdotHistoryGoalInput(profileGoal.distanceM, profileGoal.date, profileGoal.targetTimeSec)
-    }
+    ): FitnessVdot = fitnessVdot(
+        activities = activities,
+        profile = profile,
+        races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
+        plan = plans.plan.first(),
+        profileGoal = prefs.current().profile.raceGoal,
+        asOf = asOf
+    )
 
     companion object {
         private const val RECENT_COUNT = 14

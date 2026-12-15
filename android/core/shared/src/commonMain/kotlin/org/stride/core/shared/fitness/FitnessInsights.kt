@@ -173,7 +173,9 @@ data class FitnessData(
     val rampRatePerWeek: Double?,
     val restingHr: RestingHrInsights?,
     val calendar: CalendarHeatmap,
-    val streaks: Streaks
+    val streaks: Streaks,
+    /** The VDOT card's numbers (IOS-045); null when the session was given none. */
+    val vdot: FitnessVdot? = null
 )
 
 /** [FitnessData] for [today]; [streams] gives a run's streams for the weekly split. */

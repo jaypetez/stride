@@ -41,7 +41,11 @@ final class FitnessUITests: XCTestCase {
         XCTAssertTrue(sixWeeks.exists)
         sixWeeks.tap()
         XCTAssertTrue(sixWeeks.isSelected)
-        for id in ["fitness.acwr", "fitness.restingHr", "fitness.intensity", "fitness.calendar", "fitness.zones"] {
+        let cards = [
+            "fitness.acwr", "fitness.restingHr", "fitness.intensity", "fitness.vdot", "fitness.calendar",
+            "fitness.zones",
+        ]
+        for id in cards {
             let card = element(id, in: app)
             var swipes = 0
             while !card.exists && swipes < 12 {
@@ -100,6 +104,65 @@ final class FitnessUITests: XCTestCase {
 
     /// More swipes than the page has screenfuls, so the loop ends on a swipe that no longer moves the page.
     private static let maxSwipes = 12
+
+    /// The VDOT card's table (IOS-045), the chart's text alternative: "Show as table" opens it, its rows are
+    /// accessibility elements VoiceOver reaches, and the audit passes on it.
+    @MainActor
+    func testVdotTableOpensAndPassesTheAudit() throws {
+        let app = launchFitness()
+        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        let toggle = app.buttons["fitness.vdot.table"]
+        scrollIntoView(toggle, in: app)
+        XCTAssertEqual(toggle.label, "Show as table")
+        toggle.tap()
+        let rows = element("fitness.vdot.tableRows", in: app)
+        XCTAssertTrue(rows.waitForExistence(timeout: 10))
+        XCTAssertEqual(toggle.label, "Hide table")
+        let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
+        XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
+        settle()
+        auditEachType(app)
+    }
+
+    /// Runs each check on its own: with the table open the page is long, and every resting check at once did not finish
+    /// in time ("Audit failed to complete in time", run 49488649793). One that still cannot finish is named and the
+    /// others still run. Clipped text goes last, as it re-lays out the page (see `restingChecks`).
+    @MainActor
+    private func auditEachType(_ app: XCUIApplication) {
+        let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
+            ("contrast", .contrast),
+            ("element detection", .elementDetection),
+            ("hit region", .hitRegion),
+            ("element description", .sufficientElementDescription),
+            ("trait", .trait),
+            ("text clipped", .textClipped),
+        ]
+        for check in types {
+            do {
+                try AuditRules.audit(app, for: check.type)
+            } catch {
+                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Swipes until `target` sits wholly between the navigation bar and the tab bar (an element behind the floating
+    /// tab bar still reports hittable), then lets the scroll settle.
+    @MainActor
+    private func scrollIntoView(_ target: XCUIElement, in app: XCUIApplication) {
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let tabBar = app.tabBars.firstMatch
+        let bottom = (tabBar.exists ? tabBar.frame.minY : app.frame.maxY) - 32
+        var swipes = 0
+        while swipes < 16 {
+            if target.exists && target.frame.minY > top && target.frame.minY < bottom - 44 {
+                break
+            }
+            app.swipeUp(velocity: .slow)
+            swipes += 1
+        }
+        settle()
+    }
 
     /// Every check but the two that grow the text: Dynamic Type and clipped text.
     ///
