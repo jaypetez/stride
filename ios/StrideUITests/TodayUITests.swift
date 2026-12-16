@@ -98,6 +98,7 @@ final class TodayUITests: XCTestCase {
         return Self.hasText(in: root, across: tabBar.frame.minY)
     }
 
+    @MainActor
     private static func hasText(in node: any XCUIElementSnapshot, across edge: CGFloat) -> Bool {
         if node.elementType == .staticText, node.frame.minY < edge, node.frame.maxY > edge { return true }
         return node.children.contains { hasText(in: $0, across: edge) }
