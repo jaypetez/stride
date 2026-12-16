@@ -231,6 +231,7 @@ class InsightsRepository @Inject constructor(
                 .map { a -> a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone()) }
             val context = CoachContext(
                 generatedAt = clock.now().toString(),
+                today = today.toString(),
                 profile = profile,
                 fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
                 acwr = acwr,

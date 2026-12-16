@@ -20,7 +20,10 @@ import org.stride.core.science.model.WorkoutHeat
 import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.GAP_CARRY_ON_MAX_DAYS
+import org.stride.core.science.plan.GAP_RESUME_EASY_DAYS
 import org.stride.core.science.plan.withSteps
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.jsString
 import org.stride.core.science.util.mpsToSecPerKm
@@ -336,11 +339,27 @@ private fun impliedIntensity(tss: Double, durationSec: Double): Double {
     return sqrt(tss / (hours * 100))
 }
 
+/** A hard run blocks quality on its own day and the next: ~48 h, as the plan guardrail spaces hard days. */
+const val HARD_RUN_SPACING_DAYS = 2
+
+/**
+ * Days off before the comeback [today] belongs to, by the plan's break rule (PLAN-033): more than
+ * [GAP_CARRY_ON_MAX_DAYS] days without training, then [GAP_RESUME_EASY_DAYS] easy-only days. 0 when today is not one of
+ * those days. [dates] are local days, newest first. Mirrors planner.ts#comebackAfterDaysOff.
+ */
+private fun comebackAfterDaysOff(dates: List<String>, today: String): Int =
+    (0 until GAP_RESUME_EASY_DAYS).firstNotNullOfOrNull { back ->
+        val day = DateKeys.addDays(today, -back)
+        val before = if (back > 0 && day !in dates) null else dates.firstOrNull { it < day }
+        before?.let { DateKeys.daysBetween(it, day) - 1 }?.takeIf { it > GAP_CARRY_ON_MAX_DAYS }
+    } ?: 0
+
 /**
  * Next session from the coach context, first match wins:
  * 1. ACWR very high or TSB < -25 -> recovery 30 min (back off);
  * 1b. low readiness (RACE-023) -> recovery 30 min below [LOW_READINESS_RECOVERY_BELOW], else easy 40 min;
- * 2. last activity (recentActivities[0]) implied IF > 0.82 -> easy 45 min (~48 h between quality days);
+ * 2. last activity (recentActivities[0]) today or yesterday with implied IF > 0.82 -> easy 45 min (~48 h between quality days);
+ * 2b. first days back after a break (PLAN-033's rule) -> easy 45 min;
  * 3. hard share < 18% and TSB > -12 -> threshold 50 min (interval in the peak phase);
  * 4. no run >= 14 km in recentActivities and TSB > -10 -> long 80 min;
  * 5. otherwise easy 50 min.
@@ -354,7 +373,11 @@ fun proposeNextWorkout(context: CoachContext, profile: AthleteProfile): WorkoutS
     val acwrFlag = context.acwr?.flag ?: AcwrFlag.OK
     val hardPct = context.weeklyDistribution?.hardPct ?: 0.0
     val last = context.recentActivities.firstOrNull()
-    val lastHard = last != null && impliedIntensity(last.tss, last.durationSec) > 0.82
+    // Local days on both sides: a UTC "today" can be a day ahead and hide yesterday's hard run.
+    val today = DateKeys.toDateKey(context.today ?: context.generatedAt)
+    val lastHard = last != null &&
+        DateKeys.daysBetween(last.date, today) < HARD_RUN_SPACING_DAYS &&
+        impliedIntensity(last.tss, last.durationSec) > 0.82
     val hasRecentLong = context.recentActivities.any { it.distanceKm >= 14 }
 
     if (acwrFlag == AcwrFlag.VERY_HIGH || tsb < -25) {
@@ -375,6 +398,16 @@ fun proposeNextWorkout(context: CoachContext, profile: AthleteProfile): WorkoutS
             threshold,
             rationale = "Your last session was hard, so keep ~48h between quality days: " +
                 "an easy run aids recovery and preserves the 80/20 balance."
+        )
+    }
+    val daysOff = comebackAfterDaysOff(context.recentActivities.map { it.date }, today)
+    if (daysOff > 0) {
+        return makeSession(
+            WorkoutType.EASY,
+            45.0,
+            threshold,
+            rationale = "You are coming back after $daysOff days off: keep the first $GAP_RESUME_EASY_DAYS days easy " +
+                "before any quality or long run."
         )
     }
     if (hardPct < 18 && tsb > -12) {

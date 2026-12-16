@@ -27,6 +27,7 @@ import {
   thresholdSpeedFromVdot,
   toDateKey,
 } from '../science/index';
+import { GAP_CARRY_ON_MAX_DAYS, GAP_RESUME_EASY_DAYS } from './disruptions';
 import { withSteps } from './steps';
 
 const DEFAULT_THRESHOLD_MPS = 3.0; // ~5:33/km, a conservative default
@@ -265,6 +266,25 @@ function defaultRationale(type: WorkoutType): string {
 /** With low readiness, a score below this gets a recovery run instead of an easy one. */
 export const LOW_READINESS_RECOVERY_BELOW = 40;
 
+/** A hard run blocks quality on its own day and the next: ~48 h, as the plan guardrail spaces hard days. */
+export const HARD_RUN_SPACING_DAYS = 2;
+
+/**
+ * Days off before the comeback `today` belongs to, by the plan's break rule (PLAN-033): more than
+ * {@link GAP_CARRY_ON_MAX_DAYS} days without training, then {@link GAP_RESUME_EASY_DAYS} easy-only days.
+ * 0 when today is not one of those days. `dates` are local days, newest first.
+ */
+function comebackAfterDaysOff(dates: readonly string[], today: string): number {
+  for (let back = 0; back < GAP_RESUME_EASY_DAYS; back++) {
+    const day = addDays(today, -back);
+    if (back > 0 && !dates.includes(day)) continue;
+    const before = dates.find((d) => d < day);
+    const off = before ? daysBetween(before, day) - 1 : 0;
+    if (off > GAP_CARRY_ON_MAX_DAYS) return off;
+  }
+  return 0;
+}
+
 export function proposeNextWorkout(
   context: CoachContext,
   profile: AthleteProfile,
@@ -276,7 +296,12 @@ export function proposeNextWorkout(
   const phase = context.planPhase;
 
   const last = context.recentActivities[0];
-  const lastHard = last ? impliedIntensity(last.tss, last.durationSec) > 0.82 : false;
+  // Local days on both sides: a UTC "today" can be a day ahead and hide yesterday's hard run.
+  const today = context.today ?? context.generatedAt;
+  const lastHard =
+    last !== undefined &&
+    daysBetween(last.date, today) < HARD_RUN_SPACING_DAYS &&
+    impliedIntensity(last.tss, last.durationSec) > 0.82;
   const hasRecentLong = context.recentActivities.some((a) => a.distanceKm >= 14);
 
   if (acwrFlag === 'very_high' || tsb < -25) {
@@ -297,6 +322,15 @@ export function proposeNextWorkout(
     return makeSession('easy', 45, threshold, {
       rationale:
         'Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.',
+    });
+  }
+  const daysOff = comebackAfterDaysOff(
+    context.recentActivities.map((a) => a.date),
+    toDateKey(today),
+  );
+  if (daysOff > 0) {
+    return makeSession('easy', 45, threshold, {
+      rationale: `You are coming back after ${daysOff} days off: keep the first ${GAP_RESUME_EASY_DAYS} days easy before any quality or long run.`,
     });
   }
   if (hardPct < 18 && tsb > -12) {
@@ -820,9 +854,15 @@ export function buildPlanSkeleton(params: PlanSkeletonParams): TrainingPlan {
     goal,
     startDate: start,
     endDate: addDays(start, weeks * 7 - 1),
-    summary: `A ${weeks}-week ${goal.name ?? goal.distance} plan: base → build → peak → taper, with a recovery week every 4th week.`,
+    summary: `${aWeeks(weeks)} ${goal.name ?? goal.distance} plan: base → build → peak → taper, with a recovery week every 4th week.`,
     weeks: planWeeks,
   };
+}
+
+/** "A 12-week", "An 8-week": the article follows how the number is said (eight, eleven, eighteen, eighty-). */
+export function aWeeks(weeks: number): string {
+  const an = weeks === 8 || weeks === 11 || weeks === 18 || (weeks >= 80 && weeks < 90);
+  return `${an ? 'An' : 'A'} ${weeks}-week`;
 }
 
 /** The deterministic summary of a build plan (MVP-026). */
@@ -926,7 +966,7 @@ export function materializeProposal(
     goal,
     startDate: start,
     endDate: addDays(start, weeks * 7 - 1),
-    summary: `A ${weeks}-week ${goal.name ?? goal.distance} plan proposed by the coach and materialized from your anchors.`,
+    summary: `${aWeeks(weeks)} ${goal.name ?? goal.distance} plan proposed by the coach and materialized from your anchors.`,
     weeks: planWeeks,
   };
 }
