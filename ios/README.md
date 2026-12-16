@@ -270,7 +270,9 @@ named simulator, boots it, installs the app and runs `maestro test` on it
 (`APPEARANCE=dark` switches the simulator's appearance around the run). Before
 installing, it waits (at most 8 minutes) for a freshly booted simulator to
 settle: the startup load stalls screenshots on CI's small Macs, and Maestro's
-driver quits when one times out. On a
+driver quits when one times out. That wait is
+[`settle-simulator.sh`](settle-simulator.sh), which `ios.yml` also runs before
+its iPhone and iPad tests, where a touch could get lost. On a
 Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
 
 ```sh
