@@ -76,7 +76,10 @@ describe('rateLimitsFromEnv', () => {
     });
   });
 
-  it('an override actually raises the coach limit past the default 30', async () => {
+  // 41 full demo analyses: about 1 s alone, over Vitest's 5 s default when every package tests at once.
+  it('an override actually raises the coach limit past the default 30', {
+    timeout: 30_000,
+  }, async () => {
     const dir = path.join(os.tmpdir(), `stride-api-ratelimit-${process.pid}-${Date.now()}`);
     const app = buildApp(
       { config: loadConfig({}), store: new LocalStore(dir), llm: null },
