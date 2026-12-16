@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 
 /// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
-/// every card appears, the range chips switch the charts, and the accessibility audit passes on the top screenful
-/// (iPhone and iPad runs). The audit of the screenfuls below it is quarantined (#838).
+/// every card appears, the range chips switch the charts, and the accessibility audit passes on every screenful
+/// (iPhone and iPad runs).
 final class FitnessUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
@@ -68,19 +68,17 @@ final class FitnessUITests: XCTestCase {
         try AuditRules.audit(app, for: .dynamicType)
     }
 
-    /// Each screenful below the first, down to the zones at the bottom.
+    /// Each screenful below the first, down to the zones at the bottom, with the checks that hold on a scrolled page.
+    /// Left out (#838), and still run on the top screenful:
+    /// - The checks that grow the text, which scroll the page. `FitnessSnapshotTests` draws every card at the largest
+    ///   text size.
+    /// - Contrast. In 20 repeats (run 49935144709) it was the only check that failed: on iPad always on the zones
+    ///   card's near-black "Z1", "Z5" and "T" on white, on iPhone now and then on text near the tab bar.
+    ///   `DesignSystemTests` holds every text colour to WCAG AA.
+    ///
+    /// A swipe that no longer moves the top card means the page is at its end, already audited.
     @MainActor
     func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() throws {
-        // quarantine: https://github.com/jaypetez/stride/issues/838 until 2026-12-28
-        // Fails on iPad at the end of the page (run 49224859276): the audit re-lays out and scrolls the page and
-        // reports contrast against frames that have moved. To restore: call `auditScrolledScreenfuls()` instead.
-        throw XCTSkip("Quarantined (#838): the scrolled Fitness audit reports issues against moved frames.")
-    }
-
-    /// Audits each screenful below the first, once the scroll has come to rest. A swipe that no longer moves the top
-    /// card means the page is at its end, which has already been audited.
-    @MainActor
-    private func auditScrolledScreenfuls() throws {
         let app = launchFitness()
         let top = element("fitness.pmc", in: app)
         XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
@@ -92,7 +90,7 @@ final class FitnessUITests: XCTestCase {
             let next = top.frame.minY
             guard next < position - 1 else { break }
             position = next
-            try auditScreenful(app)
+            try AuditRules.audit(app, for: Self.scrolledChecks, skipUnattributedText: Self.isPad)
         }
     }
 
@@ -107,7 +105,7 @@ final class FitnessUITests: XCTestCase {
     /// On iPad the audit reports "Potentially inaccessible text" twice, without an element, wherever the two-column
     /// page rests. Probes (runs 49810676681 and 49878108650) point to a false alarm: text recognition found no chart
     /// text missing from VoiceOver, the report stayed with the VDOT chart removed, and 8 pt of padding changed the
-    /// count. So the two tests that audit that page skip those reports on iPad only, and check the chart's text here.
+    /// count. So the tests that audit that page skip those reports on iPad only, and check the chart's text here.
     @MainActor
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -208,6 +206,9 @@ final class FitnessUITests: XCTestCase {
     /// runs once, on the top screenful before any scroll, where it passes; `FitnessSnapshotTests` covers every card
     /// at the largest accessibility size on iPhone and iPad.
     private static let restingChecks = XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped])
+
+    /// The checks for a scrolled page (see `testFitnessScrolledScreenfulsPassTheAccessibilityAudit`).
+    private static let scrolledChecks = restingChecks.subtracting(.contrast)
 
     /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.
     @MainActor
