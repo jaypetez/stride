@@ -108,10 +108,9 @@ final class AppShellUITests: XCTestCase {
         let app = launch()
         select("Plan", id: "plan", in: app)
         XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
-        // The selection is written to `NavigationStore` as it changes, so the relaunch does not
-        // depend on the system saving the scene's state before the app is killed.
-        XCUIDevice.shared.press(.home)
-        _ = app.wait(for: .runningBackgroundSuspended, timeout: Self.timeout)
+        // The selection is written to `NavigationStore` as it changes, so the app can be killed on screen. Sending it
+        // to the background first only added a wait for "suspended", which it never reached, and once the simulator
+        // then failed to terminate it (run 49737791602).
         app.terminate()
         // Relaunch without the empty-navigation argument, so the app reads what it saved.
         app.launchArguments = Self.arguments(onboardingComplete: true)
