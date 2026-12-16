@@ -52,12 +52,12 @@ enum Probe {
 
 final class IPadAuditProbe: XCTestCase {
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(_ switches: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboardingComplete", "YES", "-navigation", "<data></data>",
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
-        ]
+        ] + switches.map { "-p-" + $0 }
         app.launch()
         let row = app.descendants(matching: .any)["nav.fitness"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30))
@@ -76,29 +76,32 @@ final class IPadAuditProbe: XCTestCase {
     }
 
     @MainActor
-    func testA_Sweep() {
-        let app = launch()
-        print("PROBE window \(app.windows.firstMatch.frame)")
-        for step in 0...28 {
-            let edge = Probe.edgeText(in: app)
-            shoot(app, "sweep-\(step)")
-            let detection = Probe.audit(app, .elementDetection)
-            print("PROBE sweep \(step) cut=\(edge.cut) low=\(edge.low) detection=\(detection)")
-            Probe.nudge(app)
+    func testA_Variants() {
+        let variants: [[String]] = [
+            [], ["fixToday"], ["fixWeek"], ["fixToday", "fixWeek"], ["noTodayLabel"], ["noVdot"], ["noIntensity"],
+            ["noVChart"], ["noVX"], ["noVY"], ["noVX", "noVY"], ["noVLegend"], ["noNote"], ["noVTitle"], [],
+        ]
+        for (index, variant) in variants.enumerated() {
+            let app = launch(variant)
+            shoot(app, "variant-\(index)-\(variant.joined(separator: "+"))")
+            print("PROBE variant \(index) \(variant) -> \(Probe.audit(app, .elementDetection))")
         }
     }
 
+    /// Which drags scroll the page on iPad.
     @MainActor
-    func testB_Fix() {
-        for round in 1...5 {
-            let app = launch()
-            let before = Probe.audit(app, .elementDetection)
-            var nudges = 0
-            while !Probe.edgeText(in: app).cut.isEmpty && nudges < 10 {
-                Probe.nudge(app)
-                nudges += 1
-            }
-            print("PROBE fix \(round) untouched=\(before) nudges=\(nudges) after=\(Probe.audit(app, .elementDetection))")
+    func testB_Nudge() {
+        let app = launch()
+        let top = app.descendants(matching: .any)["fitness.pmc"].firstMatch
+        let width = app.windows.firstMatch.frame.width
+        for (across, down) in [(width - 10, -18), (width - 10, -40), (width * 0.7, -18), (width * 0.7, -40)] {
+            let before = top.frame.minY
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: across, dy: 600))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: down)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            Probe.rest(1)
+            print("PROBE nudge x=\(across) dy=\(down) moved=\(top.frame.minY - before)")
         }
     }
 }

@@ -91,7 +91,8 @@ struct VdotProgressionChart: View {
             .foregroundStyle(BrandColors.text.color)
             .lineStyle(StrokeStyle(lineWidth: VdotChartStyle.todayWidth))
             .annotation(position: .overlay, alignment: .top) {
-                Text(VdotText.today)
+                Text(probeOn("noTodayLabel") ? "" : VdotText.today)
+                    .fixedSize(horizontal: probeOn("fixToday"), vertical: probeOn("fixToday"))
                     .font(StrideFont.body(TypeScale.xSmall))
                     .foregroundStyle(BrandColors.text.color)
                     .padding(.horizontal, Spacing.step1)
@@ -103,7 +104,7 @@ struct VdotProgressionChart: View {
         AxisMarks(values: chart.xTicks.map { Double($0.day) }) { mark in
             AxisTick().foregroundStyle(ChartColors.axis.color)
             AxisValueLabel {
-                Text(xLabel(mark.as(Double.self)))
+                Text(probeOn("noVX") ? "" : xLabel(mark.as(Double.self)))
                     .font(StrideFont.body(TypeScale.xSmall))
                     .foregroundStyle(ChartColors.axis.color)
             }
@@ -114,7 +115,7 @@ struct VdotProgressionChart: View {
         AxisMarks(position: .leading, values: chart.yTicks.map(\.vdot)) { mark in
             AxisGridLine().foregroundStyle(ChartColors.grid.color)
             AxisValueLabel {
-                Text(tick(mark.as(Double.self))?.label ?? "")
+                Text(probeOn("noVY") ? "" : tick(mark.as(Double.self))?.label ?? "")
                     .font(StrideFont.body(TypeScale.xSmall))
                     .foregroundStyle(ChartColors.axis.color)
             }

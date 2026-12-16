@@ -129,10 +129,10 @@ struct FitnessCards: View {
         if let restingHr = screen.restingHr {
             RestingHrCard(card: restingHr)
         }
-        if let intensity = screen.intensity {
+        if !probeOn("noIntensity"), let intensity = screen.intensity {
             IntensityCard(card: intensity)
         }
-        if let vdot = screen.vdot {
+        if !probeOn("noVdot"), let vdot = screen.vdot {
             VdotCard(card: vdot)
         }
         if let calendar = screen.calendar {
@@ -246,3 +246,6 @@ struct FitnessMessage: View {
         }
     }
 }
+
+/// Temporary probe switch, never merged.
+nonisolated func probeOn(_ name: String) -> Bool { ProcessInfo.processInfo.arguments.contains("-p-" + name) }

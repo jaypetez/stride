@@ -305,7 +305,6 @@ jobs:
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -only-testing:StrideUITests/IPadAuditProbe \
-            -only-testing:StrideUITests/PlanUITests/testZProbePlan \
             -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
       - name: Export screenshots

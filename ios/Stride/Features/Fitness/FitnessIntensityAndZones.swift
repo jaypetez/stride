@@ -76,6 +76,7 @@ struct IntensityChart: View {
         AxisMarks(values: labelled) { mark in
             AxisValueLabel {
                 Text(mark.as(String.self).map(FitnessDates.shortDate) ?? "")
+                    .fixedSize(horizontal: probeOn("fixWeek"), vertical: probeOn("fixWeek"))
                     .font(StrideFont.body(TypeScale.xSmall))
                     .foregroundStyle(ChartColors.axis.color)
             }

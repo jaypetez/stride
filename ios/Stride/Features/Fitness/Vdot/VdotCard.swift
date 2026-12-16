@@ -15,7 +15,7 @@ struct VdotCard: View {
     }
 
     var body: some View {
-        StrideCard(title: VdotText.title, subtitle: card.currentVdotText.map(VdotText.current)) {
+        StrideCard(title: probeOn("noVTitle") ? "VDOT" : VdotText.title, subtitle: card.currentVdotText.map(VdotText.current)) {
             if let progression = card.progression {
                 VdotProgression(progression: progression, tableOpen: $tableOpen)
             }
@@ -40,13 +40,15 @@ struct VdotProgression: View {
         }
         if let chart = progression.chart {
             let summary = VdotText.summary(progression)
+            if !probeOn("noVChart") {
             VdotProgressionChart(chart: chart)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(summary) \(VdotChartWords.describe(chart))")
                 .accessibilityChartDescriptor(VdotAudioGraph(chart: chart, progression: progression, summary: summary))
                 .accessibilityIdentifier(FitnessID.vdotChart)
-            VdotLegend(chart: chart)
-            FitnessNote(text: VdotText.key)
+            }
+            if !probeOn("noVLegend") { VdotLegend(chart: chart) }
+            if !probeOn("noNote") { FitnessNote(text: VdotText.key) }
             if let bandReason = progression.bandReason {
                 FitnessNote(text: bandReason)
             }
