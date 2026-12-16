@@ -109,8 +109,8 @@ final class TodayUITests: XCTestCase {
     @MainActor
     private func nudge(_ app: XCUIApplication) {
         let onPhone = app.tabBars.firstMatch.exists
-        let x = onPhone ? 6 : app.windows.firstMatch.frame.width * 0.7
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: 500))
+        let startX = onPhone ? 6 : app.windows.firstMatch.frame.width * 0.7
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: startX, dy: 500))
         let end = start.withOffset(CGVector(dx: 0, dy: onPhone ? -18 : -40))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         settle()
