@@ -156,4 +156,23 @@ final class PlanUITests: XCTestCase {
         settle()
         try AuditRules.audit(app)
     }
+
+    @MainActor
+    func testZProbePlan() {
+        for round in 1...4 {
+            let app = launch()
+            showForm(in: app)
+            createPlan(in: app)
+            settle()
+            print("PROBE plan \(round) edge=\(Probe.edgeText(in: app)) all=\(Probe.audit(app, .all))")
+            let types: [(String, XCUIAccessibilityAuditType)] = [
+                ("contrast", .contrast), ("detection", .elementDetection), ("hit", .hitRegion),
+                ("description", .sufficientElementDescription), ("trait", .trait), ("dynamic", .dynamicType),
+                ("clipped", .textClipped),
+            ]
+            for (name, type) in types {
+                print("PROBE plan \(round) \(name)=\(Probe.audit(app, type))")
+            }
+        }
+    }
 }

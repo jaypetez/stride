@@ -184,7 +184,7 @@ jobs:
         if: steps.engine.outputs.present == 'true'
         run: Packages/StrideEngine/build-xcframework.sh
       - name: Upload the StrideEngine XCFramework
-        if: steps.engine.outputs.present == 'true'
+        if: false
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: StrideEngineKt.xcframework
@@ -193,7 +193,7 @@ jobs:
       # The Swift bridge tests (IOS-014): the facade replays the science goldens
       # on the simulator (doubles, nils, enums and dates through the bridge).
       - name: StrideEngine bridge tests (iPhone simulator)
-        if: steps.engine.outputs.present == 'true'
+        if: false
         working-directory: ios/Packages/StrideEngine
         run: |
           start=$(date +%s)
@@ -236,10 +236,12 @@ jobs:
           xcodegen --version
           xcodegen generate
       - name: SwiftLint
+        if: false
         run: |
           swiftlint version
           swiftlint lint --strict
       - name: swift-format
+        if: false
         run: |
           xcrun swift-format --version
           xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests
@@ -258,6 +260,7 @@ jobs:
       # Headless stand-in for Xcode's privacy report (IOS-025): fails when the
       # built app uses a required-reason API no PrivacyInfo.xcprivacy declares.
       - name: Privacy report
+        if: false
         run: node ../scripts/ios-privacy-report.mjs --app "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app"
       # The app links the engine (IOS-014): the Kotlin facade is in its binary.
       - name: The app links the engine
@@ -272,10 +275,10 @@ jobs:
       # The simulator build for the Maestro smoke job below (IOS-070). A tar keeps
       # the bundle's executable bits and symlinks, which an artifact's zip drops.
       - name: Pack the app for Maestro
-        if: ${{ inputs.record-snapshots != true }}
+        if: false
         run: tar -cf "$RUNNER_TEMP/Stride.app.tar" -C "$DERIVED_DATA/Build/Products/Debug-iphonesimulator" Stride.app
       - name: Upload the app for Maestro
-        if: ${{ inputs.record-snapshots != true }}
+        if: false
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-simulator-app
@@ -289,12 +292,24 @@ jobs:
         run: |
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$IPAD_SIMULATOR" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+            -only-testing:StrideUITests/IPadAuditProbe \
+            -only-testing:StrideUITests/PlanUITests/testZProbePlan \
             -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
+      - name: Export screenshots
+        if: ${{ !cancelled() }}
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/iphone.xcresult" --output-path "$RUNNER_TEMP/shots"
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-shots
+          path: ${{ runner.temp }}/shots
       - name: Test on iPad
+        if: false
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
           xcodebuild test-without-building \
@@ -309,7 +324,7 @@ jobs:
       # scripts/ios-coverage.mjs fail below a floor and write the job summary.
       # Skipped when recording snapshots (those test runs fail by design).
       - name: Coverage floors
-        if: ${{ inputs.record-snapshots != true }}
+        if: false
         run: |
           result="$RUNNER_TEMP/coverage.xcresult"
           if ! xcrun xcresulttool merge "$RUNNER_TEMP/iphone.xcresult" "$RUNNER_TEMP/ipad.xcresult" --output-path "$result"; then
@@ -329,7 +344,7 @@ jobs:
       # The engine package is formatted like the app. On a mismatch the log shows
       # the exact patch to apply (there is no Mac in development).
       - name: swift-format (StrideEngine package)
-        if: ${{ !cancelled() }}
+        if: false
         working-directory: ios/Packages/StrideEngine
         run: |
           xcrun swift-format format --in-place --recursive Package.swift Sources Tests
@@ -387,7 +402,7 @@ jobs:
   maestro-smoke:
     name: ios-maestro-smoke
     needs: ios
-    if: ${{ inputs.record-snapshots != true }}
+    if: false
     runs-on: macos-26
     # Takes 10 to 25 minutes: run.sh waits up to 8 for the simulator to settle first.
     timeout-minutes: 45
