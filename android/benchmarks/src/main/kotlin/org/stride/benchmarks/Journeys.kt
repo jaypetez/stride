@@ -7,6 +7,7 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 
 /** The release (and `benchmarkRelease`) application id: no `.debug` suffix. */
 const val TARGET_PACKAGE = "org.stride.app"
@@ -17,6 +18,8 @@ private const val DEMO_TIMEOUT_MS = 60_000L
 private const val MAX_SCROLLS = 12
 private const val PARQ_QUESTIONS = 7
 private const val FEED_FLINGS = 4
+private val EDIT_TEXT: BySelector = By.clazz("android.widget.EditText")
+private val ANY_TEXT: Pattern = Pattern.compile(".+", Pattern.DOTALL)
 
 /**
  * The user journeys the Baseline Profile and the Macrobenchmarks share. They mirror
@@ -27,22 +30,21 @@ fun MacrobenchmarkScope.onboardIntoDemoIfNeeded() {
     if (device.wait(Until.hasObject(By.text("Welcome to Stride")), LAUNCH_TIMEOUT_MS) != true) return
     device.clickOn(By.text("Get started"))
 
-    device.waitFor(By.text("About you"))
-    val fields = device.findObjects(By.clazz("android.widget.EditText"))
-    fields.getOrNull(0)?.text = "Benchmark"
-    fields.getOrNull(1)?.text = "1990"
-    device.pressBack()
-    device.scrollToAndClick(By.text("Continue"))
+    device.requireOnScreen(By.text("About you"))
+    device.fillField(0, "Benchmark")
+    device.fillField(1, "1990")
+    // Setting the text opens no keyboard, so there is none to close: Back would return to Welcome.
+    device.clickContinue()
 
-    device.waitFor(By.text("Health check"))
+    device.requireOnScreen(By.text("Health check"))
     repeat(PARQ_QUESTIONS) { device.scrollToAndClick(By.res("parq_no_$it")) }
-    device.scrollToAndClick(By.text("Continue"))
+    device.clickContinue()
 
-    device.waitFor(By.text("Before you start"))
+    device.requireOnScreen(By.text("Before you start"))
     device.scrollToAndClick(By.text("I have read and accept this"))
-    device.scrollToAndClick(By.text("Continue"))
+    device.clickContinue()
 
-    device.waitFor(By.text("Try demo"))
+    device.requireOnScreen(By.text("Try demo"))
     device.clickOn(By.text("Try demo"))
     waitForToday()
 }
@@ -71,11 +73,27 @@ fun MacrobenchmarkScope.scrollRuns() {
 
 private fun UiDevice.waitFor(selector: BySelector): UiObject2? = wait(Until.findObject(selector), STEP_TIMEOUT_MS)
 
-private fun UiDevice.clickOn(selector: BySelector) {
-    val target = waitFor(selector) ?: error("not on screen: $selector")
-    target.click()
+private fun UiDevice.requireOnScreen(selector: BySelector): UiObject2 = waitFor(selector)
+    ?: error("not on screen: $selector; showing: ${findObjects(By.text(ANY_TEXT)).mapNotNull { it.text }}")
+
+/**
+ * Sets the [index]th text field and waits until the screen shows it. Each field's change is applied to the form as
+ * last drawn, so setting the next one sooner can undo this one.
+ */
+private fun UiDevice.fillField(index: Int, value: String) {
+    requireOnScreen(EDIT_TEXT)
+    findObjects(EDIT_TEXT)[index].text = value
+    requireOnScreen(By.copy(EDIT_TEXT).text(value))
     waitForIdle()
 }
+
+private fun UiDevice.clickOn(selector: BySelector) {
+    requireOnScreen(selector).click()
+    waitForIdle()
+}
+
+/** Continue sits below the scrolling step; on some steps it is enabled only once the step is answered. */
+private fun UiDevice.clickContinue() = clickOn(By.clickable(true).enabled(true).hasDescendant(By.text("Continue")))
 
 private fun UiDevice.scrollToAndClick(selector: BySelector) {
     repeat(MAX_SCROLLS) {
