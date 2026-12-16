@@ -17,13 +17,14 @@ struct FitnessSnapshotTests {
     private static let displayScale: CGFloat = 2
 
     private static let phone = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 390, height: 3_400), traits: UITraitCollection(userInterfaceIdiom: .phone))
+        safeArea: .zero, size: CGSize(width: 390, height: 4_400), traits: UITraitCollection(userInterfaceIdiom: .phone))
     private static let phoneTall = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 390, height: 9_000), traits: UITraitCollection(userInterfaceIdiom: .phone))
+        safeArea: .zero, size: CGSize(width: 390, height: 12_000),
+        traits: UITraitCollection(userInterfaceIdiom: .phone))
     private static let pad = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 1_024, height: 3_000), traits: UITraitCollection(userInterfaceIdiom: .pad))
+        safeArea: .zero, size: CGSize(width: 1_024, height: 3_900), traits: UITraitCollection(userInterfaceIdiom: .pad))
     private static let padTall = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 1_024, height: 7_000), traits: UITraitCollection(userInterfaceIdiom: .pad))
+        safeArea: .zero, size: CGSize(width: 1_024, height: 9_500), traits: UITraitCollection(userInterfaceIdiom: .pad))
 
     private static func assertFitness(
         _ model: FitnessModel,

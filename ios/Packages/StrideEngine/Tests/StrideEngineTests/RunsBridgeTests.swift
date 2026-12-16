@@ -108,4 +108,45 @@ import Testing
         #expect(try engine.routeMap(polyline: nil, trimMetres: 0) == nil)
         #expect(try engine.routeMap(polyline: "", trimMetres: 0) == nil)
     }
+
+    @Test func thumbnailsTheTrimmedDemoRoute() throws {
+        let season = try engine.demoSeason(today: "2026-11-01")
+        let line = try #require(season.activities.compactMap(\.route).first)
+        let thumbnail = try #require(
+            try engine.routeThumbnail(polyline: line, trimMetres: 0, width: 48, height: 48, padding: 6))
+        #expect(thumbnail.xs.count >= 2 && thumbnail.xs.count <= 64)
+        #expect(thumbnail.xs.allSatisfy { (0...48).contains($0) })
+        #expect(try engine.routeThumbnail(polyline: nil, trimMetres: 0, width: 48, height: 48, padding: 6) == nil)
+    }
+
+    @Test func layersTheTimedRouteWithMarkersAndBands() throws {
+        // The demo line with a channel every fix: 100 m apart, 36 s each, 24 s through the middle third.
+        let season = try engine.demoSeason(today: "2026-11-01")
+        let line = try #require(season.activities.compactMap(\.route).first)
+        let points = try engine.decodeRoute(line)
+        let metres = points.indices.map { Double($0) * 100 }
+        var seconds: [Double] = [0]
+        for index in 1..<points.count {
+            let middle = (points.count / 3..<points.count * 2 / 3).contains(index)
+            seconds.append(seconds[index - 1] + (middle ? 24 : 36))
+        }
+        let layers = try #require(
+            try engine.routeLayers(
+                polyline: line, distanceM: metres, timeSec: seconds, trimMetres: 0, units: .metric, vdot: 50))
+        #expect(layers.geometry.points.count == points.count)
+        #expect(layers.markers.first?.label == "1")
+        #expect(layers.segments.count >= 2)
+        #expect(Set(layers.segments.map(\.band)) == Set(layers.bands))
+        let drawing = try engine.routeLayersDrawing(layers, width: 300, height: 400, padding: 16)
+        #expect(drawing.segments.map(\.band) == layers.segments.map(\.band))
+        #expect(drawing.markers?.xs.count == layers.markers.count)
+        #expect(drawing.line.xs.allSatisfy { (0...300).contains($0) })
+        let untimed = try #require(
+            try engine.routeLayers(
+                polyline: line, distanceM: nil, timeSec: nil, trimMetres: 0, units: .metric, vdot: 50))
+        #expect(untimed.markers.isEmpty && untimed.segments.isEmpty && untimed.bands.isEmpty)
+        #expect(
+            try engine.routeLayers(
+                polyline: nil, distanceM: nil, timeSec: nil, trimMetres: 0, units: .metric, vdot: nil) == nil)
+    }
 }

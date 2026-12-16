@@ -170,6 +170,47 @@ struct RunsLoaderTests {
         #expect(!RouteMapTiles.allowed(arguments: [], isTestHost: true))
     }
 
+    @Test("A routed run's row carries the engine's thumbnail; a run without GPS has none")
+    func rowsCarryThumbnails() throws {
+        let store = try RunsFixture.store()
+        let run = try RunsFixture.routedRun(in: store)
+        let thumbnail = try #require(try row(run.id, in: store)?.thumbnail)
+        #expect(thumbnail.xs.count >= 2 && thumbnail.xs.count <= 64)
+        #expect(thumbnail.xs.allSatisfy { (0...RunThumbnailBox.size).contains($0) })
+        let routed = try store.read { db in Set(try RouteRecord.fetchAll(db).map(\.activityId)) }
+        let rows = try RunsLoader.list(context: RunsFixture.context(store)).months.flatMap(\.rows)
+        for listed in rows {
+            #expect((listed.thumbnail != nil) == routed.contains(listed.id))
+        }
+    }
+
+    @Test("The full-screen map's layers: the line only for the demo, markers once the route has timing")
+    func detailCarriesMapLayers() throws {
+        let store = try RunsFixture.store()
+        let run = try RunsFixture.routedRun(in: store)
+        let context = RunsFixture.context(store)
+        let plain = try #require(try RunsLoader.detail(activityId: run.id, context: context)?.route)
+        #expect(plain.layers.geometry == plain.map)
+        #expect(plain.layers.markers.isEmpty && plain.layers.segments.isEmpty)
+        try RunsFixture.addRouteTiming(for: run.id, in: store)
+        let timed = try #require(try RunsLoader.detail(activityId: run.id, context: context)?.route)
+        #expect(!timed.layers.markers.isEmpty)
+        #expect(timed.layers.markers.first?.label == "1")
+        // No saved plan, so no training pace: the line stays plain.
+        #expect(timed.layers.segments.isEmpty)
+        #expect(timed.units == .metric)
+    }
+
+    @Test("The full-screen map's wording")
+    func fullMapText() {
+        #expect(RunsText.fullMapSummary(markers: 0).hasSuffix("start and finish marked"))
+        #expect(RunsText.fullMapSummary(markers: 1).hasSuffix("1 distance marker"))
+        #expect(RunsText.fullMapSummary(markers: 7).hasSuffix("7 distance markers"))
+        #expect(RunsText.markersKey(.imperial) == "Markers every mile")
+        #expect(RunsText.legendSummary(["E", "T"]) == "Pace bands: E · Easy, T · Threshold")
+        #expect(RouteBandColors.color("T") == ChartColors.routeBandT)
+    }
+
     private func row(_ id: Int64, in store: StrideStore) throws -> RunRowModel? {
         try RunsLoader.list(context: RunsFixture.context(store)).months.flatMap(\.rows).first { $0.id == id }
     }
