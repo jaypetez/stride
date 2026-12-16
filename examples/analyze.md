@@ -6,7 +6,7 @@ The demo activity is a synthetic 45-minute rolling-hills run.
 ## Command
 
 ```bash
-pnpm --filter @stride/cli dev -- analyze --demo --now 2026-07-14T12:00:00Z
+pnpm --filter @stride/cli dev analyze --demo --now 2026-07-14T12:00:00Z
 ```
 
 ## Output
@@ -35,7 +35,7 @@ Coach
 ## Machine-readable (`--json`)
 
 ```bash
-pnpm --filter @stride/cli dev -- analyze --demo --json --now 2026-07-14T12:00:00Z
+pnpm --filter @stride/cli dev analyze --demo --json --now 2026-07-14T12:00:00Z
 ```
 
 ```json
@@ -62,8 +62,20 @@ pnpm --filter @stride/cli dev -- analyze --demo --json --now 2026-07-14T12:00:00
     },
     "averagePaceSecPerKm": 365.3,
     "gradeAdjustedPaceSecPerKm": 351.1,
-    "hrZoneSeconds": { "1": 1101, "2": 1600, "3": 0, "4": 0, "5": 0 },
-    "paceZoneSeconds": { "1": 1701, "2": 0, "3": 992, "4": 0, "5": 8 }
+    "hrZoneSeconds": {
+      "1": 1101,
+      "2": 1600,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "paceZoneSeconds": {
+      "1": 1701,
+      "2": 0,
+      "3": 992,
+      "4": 0,
+      "5": 8
+    }
   },
   "analysis": {
     "headline": "Demo Rolling-Hills Run · 7.4 km · 54.9 TSS · IF 0.855",
@@ -84,7 +96,7 @@ Pass `--note` to describe how you feel; it is screened for red flags before any
 model call. A STOP keyword short-circuits the analysis:
 
 ```bash
-pnpm --filter @stride/cli dev -- analyze --demo --note "chest pain on the hills"
+pnpm --filter @stride/cli dev analyze --demo --note "chest pain on the hills"
 ```
 
 surfaces a "stop exercising and seek medical advice" flag and disclaimer instead

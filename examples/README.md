@@ -18,7 +18,7 @@ Each command was run with the reference clock pinned to
 `2026-07-14T12:00:00Z` and color disabled, e.g.:
 
 ```bash
-pnpm --filter @stride/cli dev -- analyze --demo --now 2026-07-14T12:00:00Z
+pnpm --filter @stride/cli dev analyze --demo --now 2026-07-14T12:00:00Z
 ```
 
 The captured text is the program's **stdout** with `NO_COLOR=1` (a real terminal
@@ -39,6 +39,5 @@ script banner goes to stderr and is not part of the captured output.
   / plan `summary` prose is rewritten by Claude and will differ. To reproduce
   these files exactly, run without `ANTHROPIC_API_KEY`.
 
-> Note on shells: if you invoke via `pnpm ... dev -- <args>` in Git Bash on
-> Windows, the `--` separator may be forwarded literally; use PowerShell / a
-> POSIX shell, or `pnpm --filter @stride/cli exec tsx src/index.ts <args>`.
+> Pass the arguments straight after `dev`, without a `--` separator: pnpm 10 forwards
+> the `--` to the script in every shell, and the CLI then reads the flags as operands.
