@@ -90,9 +90,13 @@ struct VdotProgressionChart: View {
         RuleMark(x: .value("Today", Double(chart.todayDay)))
             .foregroundStyle(BrandColors.text.color)
             .lineStyle(StrokeStyle(lineWidth: VdotChartStyle.todayWidth))
-            .annotation(position: .overlay, alignment: .top) {
+            .annotation(
+                position: .overlay, alignment: .top,
+                // Without a goal race today is the chart's last day: keep the word inside the chart.
+                overflowResolution: .init(x: .fit(to: .chart), y: .disabled)
+            ) {
                 Text(probeOn("noTodayLabel") ? "" : VdotText.today)
-                    .fixedSize(horizontal: probeOn("fixToday"), vertical: probeOn("fixToday"))
+                    .fixedSize()
                     .font(StrideFont.body(TypeScale.xSmall))
                     .foregroundStyle(BrandColors.text.color)
                     .padding(.horizontal, Spacing.step1)

@@ -42,7 +42,7 @@ struct VdotProgression: View {
             let summary = VdotText.summary(progression)
             if !probeOn("noVChart") {
             VdotProgressionChart(chart: chart)
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: probeOn("ignore") ? .ignore : .combine)
                 .accessibilityLabel("\(summary) \(VdotChartWords.describe(chart))")
                 .accessibilityChartDescriptor(VdotAudioGraph(chart: chart, progression: progression, summary: summary))
                 .accessibilityIdentifier(FitnessID.vdotChart)

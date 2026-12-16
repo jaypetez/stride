@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 
 /// Temporary probe, never merged: what does the iPad audit report on Fitness's multi-column layout?
@@ -75,33 +76,48 @@ final class IPadAuditProbe: XCTestCase {
         add(shot)
     }
 
+    /// Text recognised on screen that no accessibility element around it has in its label or value.
     @MainActor
-    func testA_Variants() {
-        let variants: [[String]] = [
-            [], ["fixToday"], ["fixWeek"], ["fixToday", "fixWeek"], ["noTodayLabel"], ["noVdot"], ["noIntensity"],
-            ["noVChart"], ["noVX"], ["noVY"], ["noVX", "noVY"], ["noVLegend"], ["noNote"], ["noVTitle"], [],
-        ]
-        for (index, variant) in variants.enumerated() {
-            let app = launch(variant)
-            shoot(app, "variant-\(index)-\(variant.joined(separator: "+"))")
-            print("PROBE variant \(index) \(variant) -> \(Probe.audit(app, .elementDetection))")
+    private func unmatched(_ app: XCUIApplication) -> [String] {
+        guard let image = app.screenshot().image.cgImage, let root = try? app.snapshot() else { return ["no image"] }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        do { try VNImageRequestHandler(cgImage: image).perform([request]) } catch { return ["vision: \(error)"] }
+        var nodes: [(frame: CGRect, text: String)] = []
+        func walk(_ node: any XCUIElementSnapshot) {
+            nodes.append((node.frame, "\(node.label) \(node.value as? String ?? "")"))
+            node.children.forEach(walk)
+        }
+        walk(root)
+        func plain(_ text: String) -> String { text.lowercased().filter { $0.isLetter || $0.isNumber } }
+        let size = app.windows.firstMatch.frame.size
+        return (request.results ?? []).compactMap { result -> String? in
+            guard let text = result.topCandidates(1).first?.string else { return nil }
+            let box = result.boundingBox
+            let frame = CGRect(
+                x: box.minX * size.width, y: (1 - box.maxY) * size.height, width: box.width * size.width,
+                height: box.height * size.height)
+            let around = nodes.filter { $0.frame.insetBy(dx: -4, dy: -4).intersects(frame) }
+            if around.contains(where: { plain($0.text).contains(plain(text)) }) { return nil }
+            return "'\(text)'@\(Int(frame.minX)),\(Int(frame.minY))-\(Int(frame.maxX)),\(Int(frame.maxY))"
         }
     }
 
-    /// Which drags scroll the page on iPad.
     @MainActor
-    func testB_Nudge() {
-        let app = launch()
-        let top = app.descendants(matching: .any)["fitness.pmc"].firstMatch
-        let width = app.windows.firstMatch.frame.width
-        for (across, down) in [(width - 10, -18), (width - 10, -40), (width * 0.7, -18), (width * 0.7, -40)] {
-            let before = top.frame.minY
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: across, dy: 600))
-            start.press(
-                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: down)), withVelocity: .slow,
-                thenHoldForDuration: 0.3)
-            Probe.rest(1)
-            print("PROBE nudge x=\(across) dy=\(down) moved=\(top.frame.minY - before)")
+    func testA_Sweep() {
+        for variant in [[], ["ignore"]] {
+            let app = launch(variant)
+            for step in 0...13 {
+                shoot(app, "sweep-\(variant.joined())-\(step)")
+                let result = Probe.audit(app, .elementDetection)
+                print("PROBE \(variant) \(step) -> \(result)\nPROBE   unmatched=\(unmatched(app))")
+                let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 720, dy: 600))
+                start.press(
+                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -40)), withVelocity: .slow,
+                    thenHoldForDuration: 0.3)
+                Probe.rest(1)
+            }
         }
     }
 }
