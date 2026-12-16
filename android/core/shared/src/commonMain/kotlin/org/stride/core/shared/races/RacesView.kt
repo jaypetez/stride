@@ -167,7 +167,8 @@ object RacesView {
     /** A race or PR time, "20:35" or "1:36:05" (Android's `formatEffortTime`). */
     fun effortTime(seconds: Double): String = formatEffortTime(seconds)
 
-    private fun resolve(results: List<StoredRaceResult>, overrides: List<RaceVerdictRow>): List<ResolvedRaceResult> =
+    /** The stored results with the user's verdicts applied (core:science `resolveRaceResults`), in stored order. */
+    fun resolve(results: List<StoredRaceResult>, overrides: List<RaceVerdictRow>): List<ResolvedRaceResult> =
         resolveRaceResults(results.map { it.toScience() }, overrides.mapNotNull { it.toScience() })
 
     private fun StoredRaceResult.toScience() = RaceResult(

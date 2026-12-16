@@ -8,8 +8,8 @@ struct DestinationScreen: View {
     var body: some View {
         switch route {
         case .today:
-            // Until Today is built (IOS-041), the Garmin key-expiry banner (IOS-033) sits above its placeholder.
-            PlaceholderScreen(route: route)
+            // The Garmin key-expiry banner (IOS-033) sits above Today.
+            TodayRoute()
                 .safeAreaInset(edge: .top, spacing: 0) {
                     GarminKeyExpiryCheck()
                         .padding(.horizontal, Spacing.step5)

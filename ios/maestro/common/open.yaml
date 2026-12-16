@@ -1,0 +1,21 @@
+# Shared subflow (IOS-070): open a screen with its stride:// deep link (DeepLink,
+# ios/Stride/Navigation) and wait for its `screen.<name>` identifier. A link works
+# the same with the iPhone's tab bar and the iPad's sidebar, so no flow depends on
+# either. Env: LINK (the link without the scheme, e.g. `runs`) and SCREEN (the
+# screen's identifier, e.g. `screen.runs`).
+appId: org.stride.app
+---
+- openLink: "stride://${LINK}"
+# The simulator may ask before it hands a custom-scheme link to the app. "Open" is
+# the system's button, not the app's copy.
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "${SCREEN}"
+    timeout: 20000

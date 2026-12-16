@@ -1,0 +1,6 @@
+# Shared subflow (IOS-070): the navigation bar's back button. Maestro's `back` is
+# Android only; UIKit gives the system back button the identifier "BackButton".
+appId: org.stride.app
+---
+- tapOn:
+    id: "BackButton"

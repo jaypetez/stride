@@ -5,7 +5,8 @@ import Testing
 @testable import Stride
 
 /// The demo season in an in-memory database after a full sync recompute, as sync-recompute.json pins it (the
-/// profile keeps the recalibrated anchors). Built once: the recompute reads every stream.
+/// profile keeps the recalibrated anchors), with its saved half-marathon plan (the VDOT card's goal, IOS-045). Built
+/// once: the recompute reads every stream.
 struct SyncedSeason: Sendable {
     let store: StrideStore
     let profile: RunnerProfile
@@ -31,6 +32,8 @@ enum FitnessFixture {
         let store = try StrideStore.inMemory(.real)
         try DemoMode.load(into: store, today: today, fallbackZone: clock.zone)
         try MetricsRecomputer(store: store, preferences: preferences, clock: clock).recompute(changed: nil, from: nil)
+        let plan = try TrainingPlan(json: SyncGolden.planJSON())
+        try store.savePlan(id: plan.id, json: plan.json, keepingPrevious: false)
         return SyncedSeason(store: store, profile: preferences.profile)
     }
 

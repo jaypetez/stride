@@ -509,9 +509,13 @@ object EngineBridge {
 
     // ---- Fitness (IOS-044) ------------------------------------------------------------------------------------------
 
-    /** The Fitness screen's session over the stored rows; [requestJson] is a [FitnessRequest]. */
+    /**
+     * The Fitness screen's session over the stored rows; [requestJson] is a [FitnessRequest], [plan] the saved plan
+     * (its goal and checkpoints feed the VDOT card, IOS-045), null without one.
+     */
     @Throws(Throwable::class)
-    fun fitnessSession(requestJson: String): FitnessSession = FitnessSession(decode(FitnessRequest.serializer(), requestJson))
+    fun fitnessSession(requestJson: String, plan: TrainingPlan?): FitnessSession =
+        FitnessSession(decode(FitnessRequest.serializer(), requestJson), plan)
 
     /** Adds a run's streams (from [activityStreams]) for the weekly intensity split. */
     fun addFitnessStreams(session: FitnessSession, streams: ActivityStreams) = session.addStreams(streams)

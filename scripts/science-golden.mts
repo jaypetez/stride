@@ -339,7 +339,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, ProfileRulesGoldenTest and FitnessGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, ProfileRulesGoldenTest and FitnessGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
@@ -351,6 +351,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-calendar.json',
   'profile-rules.json',
   'sync-recompute.json',
+  'today-screen.json',
 ]);
 /** Reference clock used when STRIDE_NOW is unset (matches scripts/smoke.mjs). */
 export const DEFAULT_NOW = '2026-07-09T00:00:00Z';
