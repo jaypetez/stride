@@ -287,6 +287,15 @@ jobs:
           retention-days: 3
       # In record mode the snapshot assertions record and then fail by design,
       # so the test steps may fail; the next normal run verifies the baselines.
+      - name: Boot and settle the iPad simulator
+        run: |
+          xcrun simctl boot "$IPAD_SIMULATOR" || true
+          xcrun simctl bootstatus "$IPAD_SIMULATOR" -b
+          for i in $(seq 1 20); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $load"
+            [ "$load" -lt 40 ] && break
+            sleep 20
+          done
       - name: Test on iPhone
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
