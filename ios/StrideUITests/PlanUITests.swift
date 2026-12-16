@@ -154,6 +154,15 @@ final class PlanUITests: XCTestCase {
         showForm(in: app)
         createPlan(in: app)
         settle()
-        try AuditRules.audit(app)
+        // Every check, each on its own: all at once take 15 to 20 seconds on iPad, where the week agenda and the
+        // day's steps show together, and the audit gives up at about that point (run 49773792250). The two that
+        // grow the text go last, as they re-lay out the page.
+        let checks: [XCUIAccessibilityAuditType] = [
+            .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait, .textClipped,
+            .dynamicType,
+        ]
+        for check in checks {
+            try AuditRules.audit(app, for: check)
+        }
     }
 }

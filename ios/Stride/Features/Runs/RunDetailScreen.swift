@@ -255,13 +255,9 @@ struct RunDetailContent: View {
         .padding(.vertical, Spacing.step3)
     }
 
-    /// Three stats a row, one a row at the accessibility text sizes.
+    /// Three stats a row where they fit, one a row at the accessibility text sizes.
     private var tiles: some View {
-        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 3
-        return LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.step3, alignment: .top), count: columns),
-            alignment: .leading, spacing: Spacing.step3
-        ) {
+        StatTileGrid(maxColumns: dynamicTypeSize.isAccessibilitySize ? 1 : 3, spacing: Spacing.step3) {
             ForEach(model.tiles) { tile in
                 StatTile(label: tile.label, value: tile.value, unit: tile.unit, icon: tile.icon)
             }

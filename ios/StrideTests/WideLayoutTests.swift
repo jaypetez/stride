@@ -26,6 +26,18 @@ struct WideLayoutTests {
         #expect(WideLayout.columns(.regular, width: 1_366) == 3)
     }
 
+    @Test("Stat tiles take three columns only where the widest tile fits its cell")
+    func statTileColumns() {
+        func columns(_ width: CGFloat) -> Int {
+            StatTileGrid.columns(widest: 110, width: width, maxColumns: 3, spacing: 8)
+        }
+        #expect(columns(358) == 3)
+        #expect(columns(326) == 2)
+        #expect(columns(200) == 1)
+        #expect(columns(50) == 1)
+        #expect(StatTileGrid.columns(widest: 110, width: 1_000, maxColumns: 1, spacing: 8) == 1)
+    }
+
     @Test("⌘1 to ⌘5 open the destinations in the sidebar's order")
     func shortcuts() {
         let keys = TopLevelDestination.allCases.map(\.shortcutKey)

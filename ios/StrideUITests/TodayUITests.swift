@@ -104,13 +104,14 @@ final class TodayUITests: XCTestCase {
         return node.children.contains { hasText(in: $0, across: edge) }
     }
 
-    /// A short, slow drag in the page's margin that ends at rest, so the page does not coast. On the iPad the sidebar
-    /// covers the leading margin.
+    /// A short, slow drag that ends at rest, so the page does not coast. On the iPad it starts well inside the page:
+    /// the sidebar covers the leading margin, and a drag in the trailing one does not scroll (run 49795454217).
     @MainActor
     private func nudge(_ app: XCUIApplication) {
-        let margin = app.tabBars.firstMatch.exists ? 6 : app.windows.firstMatch.frame.width - 10
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: margin, dy: 500))
-        let end = start.withOffset(CGVector(dx: 0, dy: -18))
+        let onPhone = app.tabBars.firstMatch.exists
+        let x = onPhone ? 6 : app.windows.firstMatch.frame.width * 0.7
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: 500))
+        let end = start.withOffset(CGVector(dx: 0, dy: onPhone ? -18 : -40))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         settle()
     }
