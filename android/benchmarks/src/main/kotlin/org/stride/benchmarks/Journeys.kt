@@ -27,22 +27,22 @@ fun MacrobenchmarkScope.onboardIntoDemoIfNeeded() {
     if (device.wait(Until.hasObject(By.text("Welcome to Stride")), LAUNCH_TIMEOUT_MS) != true) return
     device.clickOn(By.text("Get started"))
 
-    device.waitFor(By.text("About you"))
+    device.requireOnScreen(By.text("About you"))
     val fields = device.findObjects(By.clazz("android.widget.EditText"))
     fields.getOrNull(0)?.text = "Benchmark"
     fields.getOrNull(1)?.text = "1990"
     // Setting the text opens no keyboard, so there is none to close: Back would return to Welcome.
-    device.scrollToAndClick(By.text("Continue"))
+    device.clickContinue()
 
-    device.waitFor(By.text("Health check"))
+    device.requireOnScreen(By.text("Health check"))
     repeat(PARQ_QUESTIONS) { device.scrollToAndClick(By.res("parq_no_$it")) }
-    device.scrollToAndClick(By.text("Continue"))
+    device.clickContinue()
 
-    device.waitFor(By.text("Before you start"))
+    device.requireOnScreen(By.text("Before you start"))
     device.scrollToAndClick(By.text("I have read and accept this"))
-    device.scrollToAndClick(By.text("Continue"))
+    device.clickContinue()
 
-    device.waitFor(By.text("Try demo"))
+    device.requireOnScreen(By.text("Try demo"))
     device.clickOn(By.text("Try demo"))
     waitForToday()
 }
@@ -71,11 +71,15 @@ fun MacrobenchmarkScope.scrollRuns() {
 
 private fun UiDevice.waitFor(selector: BySelector): UiObject2? = wait(Until.findObject(selector), STEP_TIMEOUT_MS)
 
+private fun UiDevice.requireOnScreen(selector: BySelector): UiObject2 = waitFor(selector) ?: error("not on screen: $selector")
+
 private fun UiDevice.clickOn(selector: BySelector) {
-    val target = waitFor(selector) ?: error("not on screen: $selector")
-    target.click()
+    requireOnScreen(selector).click()
     waitForIdle()
 }
+
+/** Continue sits below the scrolling step and is enabled only once the step is valid, a moment after the last answer. */
+private fun UiDevice.clickContinue() = clickOn(By.clickable(true).enabled(true).hasDescendant(By.text("Continue")))
 
 private fun UiDevice.scrollToAndClick(selector: BySelector) {
     repeat(MAX_SCROLLS) {
