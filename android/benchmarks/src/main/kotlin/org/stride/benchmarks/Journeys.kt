@@ -19,6 +19,7 @@ private const val MAX_SCROLLS = 12
 private const val PARQ_QUESTIONS = 7
 private const val FEED_FLINGS = 4
 private val EDIT_TEXT: BySelector = By.clazz("android.widget.EditText")
+private val TODAY_CONTENT: BySelector = By.text("Next workout")
 private val ANY_TEXT: Pattern = Pattern.compile(".+", Pattern.DOTALL)
 
 /**
@@ -51,18 +52,23 @@ fun MacrobenchmarkScope.onboardIntoDemoIfNeeded() {
 
 /** Today has drawn its first real content (the demo data went through the pipeline). */
 fun MacrobenchmarkScope.waitForToday() {
-    device.wait(Until.hasObject(By.text("Next workout")), DEMO_TIMEOUT_MS)
+    device.wait(Until.hasObject(TODAY_CONTENT), DEMO_TIMEOUT_MS)
 }
 
-/** Opens the Runs tab: the app's activity feed. */
+/**
+ * Opens the Runs tab: the app's activity feed. Today's list scrolls too and is still there while the screens change,
+ * so this waits for Runs to be up and Today to be gone before anything looks for a list to scroll.
+ */
 fun MacrobenchmarkScope.openRuns() {
     device.clickOn(By.desc("Runs tab"))
-    device.wait(Until.hasObject(By.scrollable(true)), STEP_TIMEOUT_MS)
+    device.requireOnScreen(By.desc("Races and personal records"))
+    check(device.wait(Until.gone(TODAY_CONTENT), STEP_TIMEOUT_MS) == true) { "Today is still on screen" }
+    device.requireOnScreen(By.scrollable(true))
 }
 
 /** Flings the activity feed down and back up, the way a user browses their runs. */
 fun MacrobenchmarkScope.scrollRuns() {
-    val feed = device.findObject(By.scrollable(true)) ?: return
+    val feed = device.requireOnScreen(By.scrollable(true))
     // Keep the gestures off the system navigation bar.
     feed.setGestureMargin(device.displayWidth / 5)
     repeat(FEED_FLINGS) { feed.fling(Direction.DOWN) }

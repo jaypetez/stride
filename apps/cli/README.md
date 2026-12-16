@@ -10,10 +10,10 @@ No credentials needed — `analyze`, `next`, and `plan` all take `--demo` (bundl
 synthetic data):
 
 ```bash
-pnpm --filter @stride/cli dev -- analyze --demo
-pnpm --filter @stride/cli dev -- next --demo
-pnpm --filter @stride/cli dev -- plan --demo --race 10k --weeks 8
-pnpm --filter @stride/cli dev -- doctor
+pnpm --filter @stride/cli dev analyze --demo
+pnpm --filter @stride/cli dev next --demo
+pnpm --filter @stride/cli dev plan --demo --race 10k --weeks 8
+pnpm --filter @stride/cli dev doctor
 ```
 
 See [`examples/`](../../examples/) for real captured output. For byte-identical
@@ -57,9 +57,9 @@ log level to `debug`.
 
 ```bash
 cp ../../.env.example ../../.env   # add STRAVA_CLIENT_ID/SECRET, optional ANTHROPIC_API_KEY
-pnpm --filter @stride/cli dev -- connect
-pnpm --filter @stride/cli dev -- sync
-pnpm --filter @stride/cli dev -- next
+pnpm --filter @stride/cli dev connect
+pnpm --filter @stride/cli dev sync
+pnpm --filter @stride/cli dev next
 ```
 
 The local store defaults to `./.stride` (**cwd-relative**) — run from the repo
