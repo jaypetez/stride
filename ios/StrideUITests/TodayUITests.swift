@@ -72,10 +72,46 @@ final class TodayUITests: XCTestCase {
         let app = launchToday()
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         for _ in 0..<6 {
-            auditEach(Self.restingChecks, in: app)
+            moveTextOffTheTabBarEdge(in: app)
+            auditEach(Self.restingChecks, in: app, positions: 3)
             app.swipeUp()
             settle()
         }
+    }
+
+    /// Scrolls on a little until the tab bar's top edge cuts no line of text. A swipe ends at a slightly different
+    /// place each time, and with the week table's header cut in half the audit reported "Potentially inaccessible
+    /// text (no element)", though VoiceOver reaches every text on the page (run 49726655324).
+    @MainActor
+    private func moveTextOffTheTabBarEdge(in app: XCUIApplication) {
+        var nudges = 0
+        while tabBarEdgeCutsText(in: app) && nudges < 10 {
+            nudge(app)
+            nudges += 1
+        }
+    }
+
+    @MainActor
+    private func tabBarEdgeCutsText(in app: XCUIApplication) -> Bool {
+        let tabBar = app.tabBars.firstMatch
+        guard tabBar.exists, let root = try? app.snapshot() else { return false }
+        return Self.hasText(in: root, across: tabBar.frame.minY)
+    }
+
+    private static func hasText(in node: any XCUIElementSnapshot, across edge: CGFloat) -> Bool {
+        if node.elementType == .staticText, node.frame.minY < edge, node.frame.maxY > edge { return true }
+        return node.children.contains { hasText(in: $0, across: edge) }
+    }
+
+    /// A short, slow drag in the page's margin that ends at rest, so the page does not coast. On the iPad the sidebar
+    /// covers the leading margin.
+    @MainActor
+    private func nudge(_ app: XCUIApplication) {
+        let margin = app.tabBars.firstMatch.exists ? 6 : app.windows.firstMatch.frame.width - 10
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: margin, dy: 500))
+        let end = start.withOffset(CGVector(dx: 0, dy: -18))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        settle()
     }
 
     /// Dynamic Type and text clipping, on the first screenful in a launch of their own. Both resize the page's text
@@ -101,13 +137,26 @@ final class TodayUITests: XCTestCase {
 
     /// Runs each audit type on its own, so one that cannot finish in time ("Audit failed to complete in time", as
     /// the screenful below Today's first did with every check at once) is named and the others still run.
+    ///
+    /// At a few exact scroll positions an audit never finishes, however often it runs there, and a few points further
+    /// on it does (runs 49726655324 and 49732001771). It then has no result, so it runs again after a nudge, at up to
+    /// `positions` places. Whatever an audit does report fails the test the first time.
     @MainActor
-    private func auditEach(_ checks: [(name: String, type: XCUIAccessibilityAuditType)], in app: XCUIApplication) {
+    private func auditEach(
+        _ checks: [(name: String, type: XCUIAccessibilityAuditType)], in app: XCUIApplication, positions: Int = 1
+    ) {
         for check in checks {
-            do {
-                try AuditRules.audit(app, for: check.type)
-            } catch {
-                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            for position in 1...positions {
+                do {
+                    try AuditRules.audit(app, for: check.type)
+                    break
+                } catch {
+                    if position == positions {
+                        XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+                    } else {
+                        nudge(app)
+                    }
+                }
             }
         }
     }
