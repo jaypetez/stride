@@ -31,7 +31,7 @@ fun MacrobenchmarkScope.onboardIntoDemoIfNeeded() {
     val fields = device.findObjects(By.clazz("android.widget.EditText"))
     fields.getOrNull(0)?.text = "Benchmark"
     fields.getOrNull(1)?.text = "1990"
-    device.pressBack()
+    // Setting the text opens no keyboard, so there is none to close: Back would return to Welcome.
     device.scrollToAndClick(By.text("Continue"))
 
     device.waitFor(By.text("Health check"))
