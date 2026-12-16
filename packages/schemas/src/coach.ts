@@ -93,6 +93,8 @@ export const CoachContext = z.object({
       loadMethod: LoadMethod,
       avgHr: z.number().optional(),
       avgPaceSecPerKm: z.number().optional(),
+      /** Seconds in the hard zone, by heart rate, else by pace (`activityZoneSeconds`, as `weeklyDistribution`). */
+      hardSec: z.number().optional(),
     }),
   ),
   goal: RaceGoal.optional(),

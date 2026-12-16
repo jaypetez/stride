@@ -269,6 +269,18 @@ export const LOW_READINESS_RECOVERY_BELOW = 40;
 /** A hard run blocks quality on its own day and the next: ~48 h, as the plan guardrail spaces hard days. */
 export const HARD_RUN_SPACING_DAYS = 2;
 
+/** A run with at least this long in the hard zone was hard. Low on purpose: heart rate lags short intervals. */
+export const HARD_RUN_MIN_SEC = 300;
+
+/** Below this TSB the readiness reasons say "accumulated fatigue", so the rationale does not say "fresh". */
+const FRESH_WORDS_MIN_TSB = -10;
+
+/** Hard by its time in the hard zone (heart rate, else pace); by its average load when that is not known. */
+function wasHard(run: CoachContext['recentActivities'][number]): boolean {
+  if (run.hardSec !== undefined) return run.hardSec >= HARD_RUN_MIN_SEC;
+  return impliedIntensity(run.tss, run.durationSec) > 0.82;
+}
+
 /**
  * Days off before the comeback `today` belongs to, by the plan's break rule (PLAN-033): more than
  * {@link GAP_CARRY_ON_MAX_DAYS} days without training, then {@link GAP_RESUME_EASY_DAYS} easy-only days.
@@ -295,13 +307,12 @@ export function proposeNextWorkout(
   const hardPct = context.weeklyDistribution?.hardPct ?? 0;
   const phase = context.planPhase;
 
-  const last = context.recentActivities[0];
   // Local days on both sides: a UTC "today" can be a day ahead and hide yesterday's hard run.
   const today = context.today ?? context.generatedAt;
-  const lastHard =
-    last !== undefined &&
-    daysBetween(last.date, today) < HARD_RUN_SPACING_DAYS &&
-    impliedIntensity(last.tss, last.durationSec) > 0.82;
+  // Any run in the window, not only the last: an easy jog after the intervals does not undo them.
+  const lastHard = context.recentActivities.findIndex(
+    (a) => daysBetween(a.date, today) < HARD_RUN_SPACING_DAYS && wasHard(a),
+  );
   const hasRecentLong = context.recentActivities.some((a) => a.distanceKm >= 14);
 
   if (acwrFlag === 'very_high' || tsb < -25) {
@@ -318,10 +329,10 @@ export function proposeNextWorkout(
       rationale: `Your readiness is low (${ready.score}/100): ${ready.reasons[0] ?? 'recovery signals are poor.'} Keep today ${veryLow ? 'very easy' : 'easy'} and save intensity for when your body has caught up.`,
     });
   }
-  if (lastHard) {
+  if (lastHard >= 0) {
+    const why = lastHard === 0 ? 'Your last session was hard' : 'You ran hard in the last two days';
     return makeSession('easy', 45, threshold, {
-      rationale:
-        'Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.',
+      rationale: `${why}, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.`,
     });
   }
   const daysOff = comebackAfterDaysOff(
@@ -335,8 +346,12 @@ export function proposeNextWorkout(
   }
   if (hardPct < 18 && tsb > -12) {
     const type: WorkoutType = phase === 'peak' ? 'interval' : 'threshold';
+    const form =
+      tsb >= FRESH_WORDS_MIN_TSB
+        ? `You're reasonably fresh (TSB ${round(tsb)})`
+        : `You carry some fatigue (TSB ${round(tsb)}), not enough to rule out quality,`;
     return makeSession(type, 50, threshold, {
-      rationale: `You're reasonably fresh (TSB ${round(tsb)}) and only ${round(hardPct)}% of this week has been hard — a ${type} session nudges you toward the ~20% quality target.`,
+      rationale: `${form} and only ${round(hardPct)}% of this week has been hard — a ${type} session nudges you toward the ~20% quality target.`,
     });
   }
   if (!hasRecentLong && tsb > -10) {

@@ -8,6 +8,7 @@ import type {
   WellnessDay,
 } from '@stride/schemas';
 import {
+  activityZoneSeconds,
   addDays,
   buildAcwrSeries,
   buildPmcSeries,
@@ -121,6 +122,7 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
           a.averageSpeed && a.averageSpeed > 0
             ? Math.round(mpsToSecPerKm(a.averageSpeed))
             : undefined,
+        hardSec: Math.round(activityZoneSeconds(a, profile).hard),
       };
       return summary;
     });

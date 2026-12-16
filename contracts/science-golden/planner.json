@@ -262,6 +262,156 @@
       "fn": "proposeNextWorkout",
       "input": {
         "context": {
+          "fitness": {"atl": 51.7, "ctl": 40, "date": "2026-07-08", "tsb": -11.7},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 40.9,
+            "weightKg": 70
+          },
+          "recentActivities": [
+            {
+              "date": "2026-07-08",
+              "distanceKm": 12,
+              "durationSec": 3600,
+              "hardSec": 0,
+              "loadMethod": "rtss",
+              "name": "Run",
+              "sportType": "run",
+              "tss": 90
+            }
+          ]
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 40.9,
+          "weightKg": 70
+        }
+      },
+      "name": "quick pace but no time in the hard zone, some fatigue -> threshold",
+      "output": {
+        "description": "Warm up, then threshold intervals (e.g. 3-4 × 8 min at T pace, 90s jog), then cool down (~50 min total).",
+        "label": "T",
+        "rationale": "You carry some fatigue (TSB -12), not enough to rule out quality, and only 0% of this week has been hard — a threshold session nudges you toward the ~20% quality target.",
+        "targetDistanceM": 9690,
+        "targetDurationSec": 3000,
+        "targetHrZone": 4,
+        "targetPaceSecPerKm": 310,
+        "targetTss": 65,
+        "title": "Threshold session (50 min)",
+        "type": "threshold"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
+          "fitness": {"atl": 40, "ctl": 40, "date": "2026-07-08", "tsb": 0},
+          "generatedAt": "2026-07-09T00:00:00Z",
+          "profile": {
+            "age": 35,
+            "experienceLevel": "intermediate",
+            "goals": "Run a strong 10k",
+            "healthFlags": [],
+            "id": "demo",
+            "injuryHistory": [],
+            "lthr": 165,
+            "maxHr": 188,
+            "medicalClearance": true,
+            "name": "Demo Runner",
+            "restingHr": 50,
+            "sex": "unspecified",
+            "thresholdSpeedMps": 3.33,
+            "units": "metric",
+            "vdot": 40.9,
+            "weightKg": 70
+          },
+          "recentActivities": [
+            {
+              "date": "2026-07-08",
+              "distanceKm": 5,
+              "durationSec": 1800,
+              "hardSec": 0,
+              "loadMethod": "rtss",
+              "name": "Run",
+              "sportType": "run",
+              "tss": 20
+            },
+            {
+              "date": "2026-07-08",
+              "distanceKm": 12,
+              "durationSec": 3600,
+              "hardSec": 900,
+              "loadMethod": "rtss",
+              "name": "Run",
+              "sportType": "run",
+              "tss": 70
+            }
+          ]
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 40.9,
+          "weightKg": 70
+        }
+      },
+      "name": "easy jog after a hard session the same day -> easy 45",
+      "output": {
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "You ran hard in the last two days, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.",
+        "targetDistanceM": 6743,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
+        "targetPaceSecPerKm": 400,
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
+        "type": "easy"
+      }
+    },
+    {
+      "fn": "proposeNextWorkout",
+      "input": {
+        "context": {
           "fitness": {"atl": 32, "ctl": 40, "date": "2026-07-08", "tsb": 8},
           "generatedAt": "2026-07-09T00:00:00Z",
           "profile": {
@@ -40150,7 +40300,7 @@
     }
   ],
   "meta": {
-    "caseCount": 65,
+    "caseCount": 67,
     "description": "Deterministic next-workout suggestion, periodized plan skeleton, session maker.",
     "formatVersion": 1,
     "functions": {

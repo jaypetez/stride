@@ -1713,6 +1713,26 @@ function plannerFile(now: string): GoldenFile {
       ),
     ],
     [
+      'quick pace but no time in the hard zone, some fatigue -> threshold',
+      coachContext(
+        { fitness: pmcAt(-11.7), recentActivities: [{ ...recent(90, 3600, 12), hardSec: 0 }] },
+        P,
+      ),
+    ],
+    [
+      'easy jog after a hard session the same day -> easy 45',
+      coachContext(
+        {
+          fitness: pmcAt(0),
+          recentActivities: [
+            { ...recent(20, 1800, 5), hardSec: 0 },
+            { ...recent(70, 3600, 12), hardSec: 900 },
+          ],
+        },
+        P,
+      ),
+    ],
+    [
       'five days off -> easy 45',
       coachContext(
         { today: '2026-07-14', fitness: pmcAt(8), recentActivities: [recent(90, 3600, 12)] },
