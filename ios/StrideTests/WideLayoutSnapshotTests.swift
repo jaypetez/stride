@@ -44,9 +44,9 @@ struct WideLayoutSnapshotTests {
         /// Tall enough for every Fitness card.
         var fitnessHeight: CGFloat {
             switch self {
-            case .fullScreen: 2_200
-            case .halfSplitView: 3_200
-            case .smallStageManager: 3_600
+            case .fullScreen: 3_000
+            case .halfSplitView: 4_000
+            case .smallStageManager: 4_600
             }
         }
 
@@ -89,7 +89,7 @@ struct WideLayoutSnapshotTests {
 
     // MARK: - Screens
 
-    private static func runs() throws -> some View {
+    private static func runs(mapOpen: Bool = false) throws -> some View {
         let store = try RunsFixture.store()
         let run = try RunsFixture.routedRun(in: store)
         try RunsFixture.addDerivedRows(for: run.id, in: store)
@@ -99,7 +99,7 @@ struct WideLayoutSnapshotTests {
         let selection: Binding<Int64?> = .constant(run.id)
         return RunsLayout(
             load: .loaded(list), selection: selection,
-            detail: { _ in RunDetailView(load: .loaded(detail), embedded: true) })
+            detail: { _ in RunDetailView(load: .loaded(detail), embedded: true, mapOpen: mapOpen) })
     }
 
     /// The 10K plan in week 6, today selected.
@@ -128,6 +128,12 @@ struct WideLayoutSnapshotTests {
     @Test("Runs, small Stage Manager window")
     func runsSmallStageManager() throws {
         Self.assertWindow(try Self.runs(), .smallStageManager)
+    }
+
+    /// The detail's pane is wide enough for the stats and the open map (MAP-022) beside the list.
+    @Test("Runs with the map open, full screen")
+    func runsMapFullScreen() throws {
+        Self.assertWindow(try Self.runs(mapOpen: true), .fullScreen)
     }
 
     // MARK: - Plan

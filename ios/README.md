@@ -105,7 +105,7 @@ Maestro flows; `LaunchOptions`):
 | `-StrideNow 2026-12-10T12:00:00Z` | Pins the clock (ISO 8601, fractional seconds allowed). |
 | `-StrideTimeZone Europe/London` | The pinned clock's zone (IANA id or offset); UTC if omitted. |
 | `-StrideDemo` | Start in demo mode. |
-| `-StrideNoMapTiles` | Route cards draw the route offline and never load MapKit tiles (`RouteMapTiles`, MAP-021); the unit-test host never loads them either. |
+| `-StrideNoMapTiles` | Route cards and the full-screen map draw the route offline and never load MapKit tiles (`RouteMapTiles`, MAP-021); the unit-test host never loads them either. |
 
 `DemoMode.start(with:)` applies them at launch (enter demo mode, or restore
 it). `AppServices` calls it when it opens the database at launch.
@@ -152,6 +152,20 @@ and shown on the status card (`SyncStatusBanner`) until a sync succeeds.
 the stored rows against `contracts/science-golden/sync-recompute.json`, which
 core:shared writes and Android's Room path (`SyncRecomputeParityTest`)
 reproduces.
+
+## Today
+
+`Stride/Features/Today` is Android's `TodayScreen` (IOS-041): form (TSB) and
+its band, readiness from resting HR, the next workout, today's planned session
+after the adaptation rules (moved or eased, with the reasons) with the
+"How do you feel?" check-in entry, the last run, the week against last week
+and wellness, under the sync status card, with pull-to-refresh. `TodayLoader`
+reads the rows and hands them to the engine's `TodaySession` (core:shared,
+which Android's numbers are held to as well); the view lays out its text.
+`TodayParityTests` check the demo season against
+`contracts/science-golden/today-screen.json`, which Android's Room path
+(core:data `TodayParityTest`) shows too; `TodaySnapshotTests` and
+`TodayUITests` (accessibility audit) cover the screen.
 
 ## Commands
 
@@ -217,8 +231,59 @@ those paths and manual runs always run it. The `ios` check is **not** part of th
 6. On failure, upload the `.xcresult` bundles (`ios-xcresult`) and the
    snapshot diff images (`ios-snapshot-diffs`).
 
+7. Pack the simulator build of the app (`ios-simulator-app`, a tar, kept 3
+   days) for the **`ios-maestro-smoke`** job, which runs after the `ios` job on
+   its own macOS runner: it boots the iPhone simulator, installs that app (no
+   second build) and runs the Maestro demo-smoke journey (see
+   [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
+   are uploaded as `ios-maestro-smoke-results`. It is skipped with the `ios` job,
+   and when recording snapshots.
+
 Open a downloaded `.xcresult` with `xcrun xcresulttool` on any Mac, or read
 the failing assertion in the step log.
+
+## Maestro journeys
+
+[`maestro/`](maestro) holds the end-to-end journeys (IOS-070), the iOS twins of
+[`android/maestro`](../android/maestro): **demo-smoke**, **plan**,
+**plan-adapt**, **wipe**, **rotation** and **dark**, with shared subflows in
+`maestro/common/` (onboarding into the demo, launching straight into demo mode,
+opening a screen by its `stride://` link, the back button, creating and deleting
+a plan). Maestro drives iOS simulators only, never a device. Every flow is
+offline, in demo mode, on a pinned clock (`-StrideNow`), and selects by
+accessibility identifier (`screen.<name>`, `onboarding.*`, `runs.row.<id>`,
+`plan.*`, `you.*`), never by copy, so a wording change does not break a flow.
+Screens are opened by deep link, which works the same with the iPhone's tab
+bar and the iPad's sidebar; demo-smoke, which every PR runs, taps the tab or
+the sidebar row instead (`common/tab.yaml`), because a busy simulator can take
+longer to deliver a link than the 10 s iOS allows. Flows that relaunch the app (rotation, wipe)
+onboard through the UI; the others start with `-onboardingComplete YES
+-StrideDemo`. wipe and dark need the You screen (IOS-050).
+
+| When | Where | What |
+|---|---|---|
+| Every PR that runs the `ios` job | `ios.yml`, job `ios-maestro-smoke` | `demo-smoke` on the iPhone simulator, with the app the `ios` job built |
+| Nightly (03:41 UTC), by hand, and on PRs labelled `e2e` | `ios-e2e.yml` | every journey on the iPhone (`dark` with the simulator in dark appearance), and `demo-smoke` and `plan` (tag `ipad`) on the iPad |
+
+[`maestro/run.sh`](maestro/run.sh) does what both workflows do: it finds the
+named simulator, boots it, installs the app and runs `maestro test` on it
+(`APPEARANCE=dark` switches the simulator's appearance around the run). Before
+installing, it waits (at most 8 minutes) for a freshly booted simulator to
+settle: the startup load stalls screenshots on CI's small Macs, and Maestro's
+driver quits when one times out. On a
+Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
+
+```sh
+xcodebuild build -project ios/Stride.xcodeproj -scheme Stride -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath /tmp/stride-dd
+app=/tmp/stride-dd/Build/Products/Debug-iphonesimulator/Stride.app
+ios/maestro/run.sh "iPhone 17 Pro" "$app" ios/maestro/demo-smoke.yaml
+ios/maestro/run.sh "iPhone 17 Pro" "$app" ios/maestro/ --exclude-tags=dark
+APPEARANCE=dark ios/maestro/run.sh "iPhone 17 Pro" "$app" ios/maestro/ --include-tags=dark
+ios/maestro/run.sh "iPad Pro 13-inch (M5)" "$app" ios/maestro/ --include-tags=ipad
+```
+
+Without a Mac, label the PR `e2e` to run the whole suite on it.
 
 ## Snapshot baselines
 
@@ -256,8 +321,10 @@ Stride/                the app target
   App/                 @main StrideApp, AppRoot (onboarding gate, scene restoration,
                        deep links), NavigationShell, DestinationScreen (route -> screen),
                        placeholder screens, AppServices (the one database, sync)
-  Features/Runs/       Runs (IOS-042): the month-grouped list, activity detail, charts, the route on a still
-                       MapKit map with the offline drawing as fallback (MAP-021)
+  Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
+                       charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
+                       and the full-screen map that pans, zooms and rotates with markers and pace colours: a
+                       cover on iPhone, beside the stats on iPad where both fit (MAP-022)
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
@@ -274,7 +341,9 @@ Stride/                the app target
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
   Features/Fitness/    Fitness (IOS-044): PMC, ACWR, resting HR, intensity split, calendar heatmap, zones; Swift
-                       Charts with audio graphs over the engine's FitnessScreenModel
+                       Charts with audio graphs over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT
+                       progression chart, its table and the race estimates; its words in Vdot.xcstrings
+  Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
   Secrets/             SecretStore: the Keychain store and an in-memory double
@@ -287,11 +356,14 @@ Stride/                the app target
   Info.plist           launch screen, orientations, scene manifest, export compliance
   PrivacyInfo.xcprivacy  the app's privacy manifest
 Packages/StrideEngine/ the engine facade package (IOS-014): see its README
+maestro/               Maestro journeys on the simulators (IOS-070), shared subflows in common/, run.sh
 StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
-  Fitness/             FitnessModelTests (fitness-screen.json parity, every state), snapshots in __Snapshots__/
+  Fitness/             FitnessModelTests (fitness-screen.json parity, every state), VdotCardTests, snapshots in
+                       __Snapshots__/
+  Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/

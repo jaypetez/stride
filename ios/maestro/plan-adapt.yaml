@@ -1,0 +1,109 @@
+# Adaptive plan (IOS-070, the iOS twin of android/maestro/plan-adapt.yaml): demo →
+# Plan → create the default plan → "Re-plan now" and Undo → the illness check-in,
+# where a cardiac red flag shows only the safety message → mark a session done →
+# delete the plan. Nightly on an iPhone (ios-e2e.yml).
+# Run: maestro test ios/maestro/plan-adapt.yaml   (simulator build installed, offline)
+appId: org.stride.app
+name: Plan adapt, mark and check in
+tags:
+  - offline
+---
+- runFlow: common/launch-demo.yaml
+- runFlow: common/create-plan.yaml
+
+# Re-plan now saves a new revision, which Undo (one level) restores; then there is
+# nothing left to undo.
+- scrollUntilVisible:
+    element:
+      id: "plan.replanNow"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: "plan.replanNow"
+- extendedWaitUntil:
+    visible:
+      id: "plan.undo"
+    timeout: 30000
+- tapOn:
+    id: "plan.undo"
+- extendedWaitUntil:
+    notVisible:
+      id: "plan.undo"
+    timeout: 30000
+
+# The illness check-in: a cardiac red flag replaces the questions (and Check in)
+# with the safety message; only Close is left.
+- scrollUntilVisible:
+    element:
+      id: "plan.checkIn"
+    centerElement: true
+- tapOn:
+    id: "plan.checkIn"
+- extendedWaitUntil:
+    visible:
+      id: "plan.checkIn.CARDIAC"
+    timeout: 10000
+- tapOn:
+    id: "plan.checkIn.CARDIAC"
+- scrollUntilVisible:
+    element:
+      id: "plan.checkIn.submit"
+    centerElement: true
+- tapOn:
+    id: "plan.checkIn.submit"
+- extendedWaitUntil:
+    notVisible:
+      id: "plan.checkIn.submit"
+    timeout: 15000
+- assertNotVisible:
+    id: "plan.checkIn.CARDIAC"
+- scrollUntilVisible:
+    element:
+      id: "plan.checkIn.close"
+    centerElement: true
+- takeScreenshot: plan-checkin-stop
+- tapOn:
+    id: "plan.checkIn.close"
+- extendedWaitUntil:
+    visible:
+      id: "plan.delete"
+    timeout: 10000
+
+# Mark the first session done from its actions menu. "Unlink the run" is offered
+# only for a session that is no longer pending, so it proves the mark was saved.
+- scrollUntilVisible:
+    element:
+      id: "plan\\.session\\..*"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: "plan\\.session\\..*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "plan.mark.done"
+    timeout: 10000
+- tapOn:
+    id: "plan.mark.done"
+- extendedWaitUntil:
+    notVisible:
+      id: "plan.mark.done"
+    timeout: 10000
+- tapOn:
+    id: "plan\\.session\\..*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "plan.mark.unlink"
+    timeout: 15000
+- takeScreenshot: plan-adapt
+# Close the menu with the same mark (it changes nothing).
+- tapOn:
+    id: "plan.mark.done"
+- extendedWaitUntil:
+    notVisible:
+      id: "plan.mark.done"
+    timeout: 10000
+
+# Clean up: delete the plan from the toolbar.
+- runFlow: common/delete-plan.yaml

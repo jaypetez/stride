@@ -164,6 +164,21 @@ struct RunRow: View {
     }
 
     var body: some View {
+        HStack(alignment: .top, spacing: Spacing.step4) {
+            if let thumbnail = row.thumbnail {
+                RunThumbnail(drawing: thumbnail)
+                    .padding(.top, Spacing.step3)
+            }
+            text
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityHint("Opens the run")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var text: some View {
         VStack(alignment: .leading, spacing: Spacing.step2) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.step3) {
                 if row.isRace {
@@ -183,17 +198,37 @@ struct RunRow: View {
         }
         .padding(.vertical, Spacing.step3)
         .frame(minHeight: Spacing.step10)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityHint("Opens the run")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var accessibilityText: String {
         let race = row.isRace ? ["Race"] : []
         return (race + [row.name, row.when] + row.metrics).joined(separator: ", ")
     }
+}
+
+/// A run's route in the list (MAP-022, Android's `RouteThumbnail`): the engine's simplified, trimmed line, already
+/// projected into this box, stroked offline. No tiles, no network. Decorative: the row's text describes the run.
+struct RunThumbnail: View {
+    let drawing: RouteDrawing
+
+    var body: some View {
+        Canvas { [drawing] context, _ in
+            var line = Path()
+            line.addLines(drawing.points)
+            context.stroke(
+                line, with: .color(RouteColors.line.color),
+                style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: RunThumbnailBox.size, height: RunThumbnailBox.size)
+        .background(BrandColors.surfaceRaised.color, in: RoundedRectangle(cornerRadius: Radius.medium))
+        .accessibilityHidden(true)
+    }
+}
+
+/// The box the engine projects a thumbnail into, in points (Android's 48 dp with 6 dp padding).
+enum RunThumbnailBox {
+    static let size: Double = 48
+    static let padding: Double = 6
 }
 
 /// The medal on a run that was a race (RACE-016); VoiceOver reads "Race".

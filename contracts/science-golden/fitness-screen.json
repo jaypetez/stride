@@ -2,7 +2,7 @@
   "meta": {
     "generator": "android/core/shared FitnessGoldenTest (Kotlin; no TypeScript twin)",
     "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
-    "description": "The Fitness screen (IOS-044) for the demo season after a full sync: the PMC, ACWR, resting HR, intensity split, calendar and zones cards as FitnessScreenModel. Input: the demo season, the daily loads and profile anchors of sync-recompute.json, streams as float32. The iOS bridge test (FitnessBridgeTests) must build the same screens."
+    "description": "The Fitness screen (IOS-044) for the demo season after a full sync: the PMC, ACWR, resting HR, intensity split, VDOT (IOS-045), calendar and zones cards as FitnessScreenModel. Input: the demo season, the daily loads, race results and profile anchors of sync-recompute.json, its saved plan (the VDOT card's goal), streams as float32. The iOS bridge test (FitnessBridgeTests) must build the same screens."
   },
   "cases": [
     {
@@ -15,7 +15,9 @@
         "range": "THREE_MONTHS",
         "imperial": false,
         "dailyLoads": "sync-recompute.json output.dailyLoads",
-        "profile": "sync-recompute.json output.profileAnchors"
+        "profile": "sync-recompute.json output.profileAnchors",
+        "raceResults": "sync-recompute.json output.raceResults",
+        "plan": "sync-recompute.json input.plan"
       },
       "output": {
         "range": "THREE_MONTHS",
@@ -3000,6 +3002,340 @@
               "openEnded": false
             }
           ]
+        },
+        "vdot": {
+          "currentVdotText": "39.4",
+          "progression": {
+            "from": "2026-09-17",
+            "asOf": "2026-12-10",
+            "prediction": {
+              "medianText": "2:00:28",
+              "lowText": "1:56:00",
+              "highText": "2:05:07"
+            },
+            "goal": {
+              "race": "half",
+              "distanceKmText": "21.1",
+              "goalTimeText": "1:45:00",
+              "goalVdotText": "42.6"
+            },
+            "chart": {
+              "fromDay": 20713,
+              "todayDay": 20797,
+              "endDay": 20849,
+              "yMin": 32.0,
+              "yMax": 44.0,
+              "points": [
+                {
+                  "day": 20713,
+                  "vdot": 41.9
+                },
+                {
+                  "day": 20734,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20772,
+                  "vdot": 39.4
+                }
+              ],
+              "stepLine": [
+                {
+                  "day": 20713,
+                  "vdot": 41.9
+                },
+                {
+                  "day": 20734,
+                  "vdot": 41.9
+                },
+                {
+                  "day": 20734,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20772,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20772,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20797,
+                  "vdot": 39.4
+                }
+              ],
+              "marks": [
+                {
+                  "day": 20734,
+                  "vdot": 39.4,
+                  "mark": "used"
+                },
+                {
+                  "day": 20772,
+                  "vdot": 36.4,
+                  "mark": "unused"
+                }
+              ],
+              "band": [
+                {
+                  "day": 20797,
+                  "low": 34.7,
+                  "median": 36.3,
+                  "high": 37.9
+                },
+                {
+                  "day": 20804,
+                  "low": 34.6,
+                  "median": 36.3,
+                  "high": 38.0
+                },
+                {
+                  "day": 20811,
+                  "low": 34.6,
+                  "median": 36.3,
+                  "high": 38.1
+                },
+                {
+                  "day": 20818,
+                  "low": 34.5,
+                  "median": 36.3,
+                  "high": 38.1
+                },
+                {
+                  "day": 20825,
+                  "low": 34.5,
+                  "median": 36.3,
+                  "high": 38.2
+                },
+                {
+                  "day": 20832,
+                  "low": 34.4,
+                  "median": 36.3,
+                  "high": 38.3
+                },
+                {
+                  "day": 20839,
+                  "low": 34.3,
+                  "median": 36.3,
+                  "high": 38.3
+                },
+                {
+                  "day": 20846,
+                  "low": 34.3,
+                  "median": 36.3,
+                  "high": 38.4
+                },
+                {
+                  "day": 20849,
+                  "low": 34.3,
+                  "median": 36.3,
+                  "high": 38.4
+                }
+              ],
+              "goalVdot": 42.6,
+              "yTicks": [
+                {
+                  "vdot": 32.0,
+                  "label": "32",
+                  "endLabel": "2:13:55"
+                },
+                {
+                  "vdot": 34.0,
+                  "label": "34",
+                  "endLabel": "2:07:17"
+                },
+                {
+                  "vdot": 36.0,
+                  "label": "36",
+                  "endLabel": "2:01:18"
+                },
+                {
+                  "vdot": 38.0,
+                  "label": "38",
+                  "endLabel": "1:55:51"
+                },
+                {
+                  "vdot": 40.0,
+                  "label": "40",
+                  "endLabel": "1:50:54"
+                },
+                {
+                  "vdot": 42.0,
+                  "label": "42",
+                  "endLabel": "1:46:22"
+                },
+                {
+                  "vdot": 44.0,
+                  "label": "44",
+                  "endLabel": "1:42:12"
+                }
+              ],
+              "xTicks": [
+                {
+                  "day": 20713,
+                  "date": "2026-09-17"
+                },
+                {
+                  "day": 20741,
+                  "date": "2026-10-15"
+                },
+                {
+                  "day": 20769,
+                  "date": "2026-11-12"
+                },
+                {
+                  "day": 20797,
+                  "date": "2026-12-10"
+                },
+                {
+                  "day": 20825,
+                  "date": "2027-01-07"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "date": "2026-09-17",
+                "vdotText": "41.9",
+                "evidence": [
+                  {
+                    "kind": "start",
+                    "used": true,
+                    "vdotText": "41.9",
+                    "gapDays": 0,
+                    "factorText": "1.000"
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-08",
+                "vdotText": "39.4",
+                "evidence": [
+                  {
+                    "kind": "race",
+                    "used": true,
+                    "vdotText": "39.4",
+                    "distanceKmText": "8.6",
+                    "timeText": "43:00",
+                    "gapDays": 0,
+                    "factorText": "1.000"
+                  }
+                ]
+              },
+              {
+                "date": "2026-11-15",
+                "vdotText": "39.4",
+                "evidence": [
+                  {
+                    "kind": "race",
+                    "used": false,
+                    "vdotText": "36.4",
+                    "distanceKmText": "19.2",
+                    "timeText": "1:49:00",
+                    "gapDays": 0,
+                    "factorText": "1.000"
+                  }
+                ]
+              }
+            ],
+            "bandRaceDate": "2027-01-31",
+            "band": [
+              {
+                "date": "2026-12-10",
+                "lowVdotText": "34.7",
+                "highVdotText": "37.9",
+                "lowTimeText": "1:56:00",
+                "highTimeText": "2:05:07"
+              },
+              {
+                "date": "2026-12-17",
+                "lowVdotText": "34.6",
+                "highVdotText": "38.0",
+                "lowTimeText": "1:55:49",
+                "highTimeText": "2:05:18"
+              },
+              {
+                "date": "2026-12-24",
+                "lowVdotText": "34.6",
+                "highVdotText": "38.1",
+                "lowTimeText": "1:55:39",
+                "highTimeText": "2:05:29"
+              },
+              {
+                "date": "2026-12-31",
+                "lowVdotText": "34.5",
+                "highVdotText": "38.1",
+                "lowTimeText": "1:55:29",
+                "highTimeText": "2:05:40"
+              },
+              {
+                "date": "2027-01-07",
+                "lowVdotText": "34.5",
+                "highVdotText": "38.2",
+                "lowTimeText": "1:55:19",
+                "highTimeText": "2:05:51"
+              },
+              {
+                "date": "2027-01-14",
+                "lowVdotText": "34.4",
+                "highVdotText": "38.3",
+                "lowTimeText": "1:55:09",
+                "highTimeText": "2:06:02"
+              },
+              {
+                "date": "2027-01-21",
+                "lowVdotText": "34.3",
+                "highVdotText": "38.3",
+                "lowTimeText": "1:54:58",
+                "highTimeText": "2:06:13"
+              },
+              {
+                "date": "2027-01-28",
+                "lowVdotText": "34.3",
+                "highVdotText": "38.4",
+                "lowTimeText": "1:54:48",
+                "highTimeText": "2:06:24"
+              },
+              {
+                "date": "2027-01-31",
+                "lowVdotText": "34.3",
+                "highVdotText": "38.4",
+                "lowTimeText": "1:54:44",
+                "highTimeText": "2:06:29"
+              }
+            ]
+          },
+          "predictions": [
+            {
+              "race": "5k",
+              "distanceKmText": "5.0",
+              "timeText": "25:09",
+              "lowText": "23:26",
+              "highText": "27:01"
+            },
+            {
+              "race": "10k",
+              "distanceKmText": "10.0",
+              "timeText": "53:22",
+              "lowText": "51:23",
+              "highText": "55:25"
+            },
+            {
+              "race": "half",
+              "distanceKmText": "21.1",
+              "timeText": "2:00:28",
+              "lowText": "1:56:00",
+              "highText": "2:05:07"
+            },
+            {
+              "race": "marathon",
+              "distanceKmText": "42.2",
+              "timeText": "3:38:22",
+              "lowText": "3:23:24",
+              "highText": "3:54:26"
+            }
+          ]
         }
       }
     },
@@ -3013,7 +3349,9 @@
         "range": "SIX_WEEKS",
         "imperial": true,
         "dailyLoads": "sync-recompute.json output.dailyLoads",
-        "profile": "sync-recompute.json output.profileAnchors"
+        "profile": "sync-recompute.json output.profileAnchors",
+        "raceResults": "sync-recompute.json output.raceResults",
+        "plan": "sync-recompute.json input.plan"
       },
       "output": {
         "range": "SIX_WEEKS",
@@ -5261,6 +5599,340 @@
               "name": "Repetition",
               "range": "7:03–3:57",
               "openEnded": false
+            }
+          ]
+        },
+        "vdot": {
+          "currentVdotText": "39.4",
+          "progression": {
+            "from": "2026-09-17",
+            "asOf": "2026-12-10",
+            "prediction": {
+              "medianText": "2:00:28",
+              "lowText": "1:56:00",
+              "highText": "2:05:07"
+            },
+            "goal": {
+              "race": "half",
+              "distanceKmText": "21.1",
+              "goalTimeText": "1:45:00",
+              "goalVdotText": "42.6"
+            },
+            "chart": {
+              "fromDay": 20713,
+              "todayDay": 20797,
+              "endDay": 20849,
+              "yMin": 32.0,
+              "yMax": 44.0,
+              "points": [
+                {
+                  "day": 20713,
+                  "vdot": 41.9
+                },
+                {
+                  "day": 20734,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20772,
+                  "vdot": 39.4
+                }
+              ],
+              "stepLine": [
+                {
+                  "day": 20713,
+                  "vdot": 41.9
+                },
+                {
+                  "day": 20734,
+                  "vdot": 41.9
+                },
+                {
+                  "day": 20734,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20772,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20772,
+                  "vdot": 39.4
+                },
+                {
+                  "day": 20797,
+                  "vdot": 39.4
+                }
+              ],
+              "marks": [
+                {
+                  "day": 20734,
+                  "vdot": 39.4,
+                  "mark": "used"
+                },
+                {
+                  "day": 20772,
+                  "vdot": 36.4,
+                  "mark": "unused"
+                }
+              ],
+              "band": [
+                {
+                  "day": 20797,
+                  "low": 34.7,
+                  "median": 36.3,
+                  "high": 37.9
+                },
+                {
+                  "day": 20804,
+                  "low": 34.6,
+                  "median": 36.3,
+                  "high": 38.0
+                },
+                {
+                  "day": 20811,
+                  "low": 34.6,
+                  "median": 36.3,
+                  "high": 38.1
+                },
+                {
+                  "day": 20818,
+                  "low": 34.5,
+                  "median": 36.3,
+                  "high": 38.1
+                },
+                {
+                  "day": 20825,
+                  "low": 34.5,
+                  "median": 36.3,
+                  "high": 38.2
+                },
+                {
+                  "day": 20832,
+                  "low": 34.4,
+                  "median": 36.3,
+                  "high": 38.3
+                },
+                {
+                  "day": 20839,
+                  "low": 34.3,
+                  "median": 36.3,
+                  "high": 38.3
+                },
+                {
+                  "day": 20846,
+                  "low": 34.3,
+                  "median": 36.3,
+                  "high": 38.4
+                },
+                {
+                  "day": 20849,
+                  "low": 34.3,
+                  "median": 36.3,
+                  "high": 38.4
+                }
+              ],
+              "goalVdot": 42.6,
+              "yTicks": [
+                {
+                  "vdot": 32.0,
+                  "label": "32",
+                  "endLabel": "2:13:55"
+                },
+                {
+                  "vdot": 34.0,
+                  "label": "34",
+                  "endLabel": "2:07:17"
+                },
+                {
+                  "vdot": 36.0,
+                  "label": "36",
+                  "endLabel": "2:01:18"
+                },
+                {
+                  "vdot": 38.0,
+                  "label": "38",
+                  "endLabel": "1:55:51"
+                },
+                {
+                  "vdot": 40.0,
+                  "label": "40",
+                  "endLabel": "1:50:54"
+                },
+                {
+                  "vdot": 42.0,
+                  "label": "42",
+                  "endLabel": "1:46:22"
+                },
+                {
+                  "vdot": 44.0,
+                  "label": "44",
+                  "endLabel": "1:42:12"
+                }
+              ],
+              "xTicks": [
+                {
+                  "day": 20713,
+                  "date": "2026-09-17"
+                },
+                {
+                  "day": 20741,
+                  "date": "2026-10-15"
+                },
+                {
+                  "day": 20769,
+                  "date": "2026-11-12"
+                },
+                {
+                  "day": 20797,
+                  "date": "2026-12-10"
+                },
+                {
+                  "day": 20825,
+                  "date": "2027-01-07"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "date": "2026-09-17",
+                "vdotText": "41.9",
+                "evidence": [
+                  {
+                    "kind": "start",
+                    "used": true,
+                    "vdotText": "41.9",
+                    "gapDays": 0,
+                    "factorText": "1.000"
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-08",
+                "vdotText": "39.4",
+                "evidence": [
+                  {
+                    "kind": "race",
+                    "used": true,
+                    "vdotText": "39.4",
+                    "distanceKmText": "8.6",
+                    "timeText": "43:00",
+                    "gapDays": 0,
+                    "factorText": "1.000"
+                  }
+                ]
+              },
+              {
+                "date": "2026-11-15",
+                "vdotText": "39.4",
+                "evidence": [
+                  {
+                    "kind": "race",
+                    "used": false,
+                    "vdotText": "36.4",
+                    "distanceKmText": "19.2",
+                    "timeText": "1:49:00",
+                    "gapDays": 0,
+                    "factorText": "1.000"
+                  }
+                ]
+              }
+            ],
+            "bandRaceDate": "2027-01-31",
+            "band": [
+              {
+                "date": "2026-12-10",
+                "lowVdotText": "34.7",
+                "highVdotText": "37.9",
+                "lowTimeText": "1:56:00",
+                "highTimeText": "2:05:07"
+              },
+              {
+                "date": "2026-12-17",
+                "lowVdotText": "34.6",
+                "highVdotText": "38.0",
+                "lowTimeText": "1:55:49",
+                "highTimeText": "2:05:18"
+              },
+              {
+                "date": "2026-12-24",
+                "lowVdotText": "34.6",
+                "highVdotText": "38.1",
+                "lowTimeText": "1:55:39",
+                "highTimeText": "2:05:29"
+              },
+              {
+                "date": "2026-12-31",
+                "lowVdotText": "34.5",
+                "highVdotText": "38.1",
+                "lowTimeText": "1:55:29",
+                "highTimeText": "2:05:40"
+              },
+              {
+                "date": "2027-01-07",
+                "lowVdotText": "34.5",
+                "highVdotText": "38.2",
+                "lowTimeText": "1:55:19",
+                "highTimeText": "2:05:51"
+              },
+              {
+                "date": "2027-01-14",
+                "lowVdotText": "34.4",
+                "highVdotText": "38.3",
+                "lowTimeText": "1:55:09",
+                "highTimeText": "2:06:02"
+              },
+              {
+                "date": "2027-01-21",
+                "lowVdotText": "34.3",
+                "highVdotText": "38.3",
+                "lowTimeText": "1:54:58",
+                "highTimeText": "2:06:13"
+              },
+              {
+                "date": "2027-01-28",
+                "lowVdotText": "34.3",
+                "highVdotText": "38.4",
+                "lowTimeText": "1:54:48",
+                "highTimeText": "2:06:24"
+              },
+              {
+                "date": "2027-01-31",
+                "lowVdotText": "34.3",
+                "highVdotText": "38.4",
+                "lowTimeText": "1:54:44",
+                "highTimeText": "2:06:29"
+              }
+            ]
+          },
+          "predictions": [
+            {
+              "race": "5k",
+              "distanceKmText": "5.0",
+              "timeText": "25:09",
+              "lowText": "23:26",
+              "highText": "27:01"
+            },
+            {
+              "race": "10k",
+              "distanceKmText": "10.0",
+              "timeText": "53:22",
+              "lowText": "51:23",
+              "highText": "55:25"
+            },
+            {
+              "race": "half",
+              "distanceKmText": "21.1",
+              "timeText": "2:00:28",
+              "lowText": "1:56:00",
+              "highText": "2:05:07"
+            },
+            {
+              "race": "marathon",
+              "distanceKmText": "42.2",
+              "timeText": "3:38:22",
+              "lowText": "3:23:24",
+              "highText": "3:54:26"
             }
           ]
         }

@@ -7,6 +7,10 @@ enum FitnessID {
     static let acwr = "fitness.acwr"
     static let restingHr = "fitness.restingHr"
     static let intensity = "fitness.intensity"
+    static let vdot = "fitness.vdot"
+    static let vdotChart = "fitness.vdot.chart"
+    static let vdotTable = "fitness.vdot.table"
+    static let vdotTableRows = "fitness.vdot.tableRows"
     static let calendar = "fitness.calendar"
     static let zones = "fitness.zones"
     static let empty = "fitness.empty"
@@ -27,8 +31,8 @@ struct FitnessRoute: View {
 }
 
 /// Fitness (IOS-044; Android `FitnessScreen`, MVP-016, RACE-020, RACE-024): the PMC with its ranges, ACWR, resting
-/// HR, the weekly intensity split, the training calendar and the zones. Every value, tick and number comes from the
-/// engine's ``FitnessScreenModel``; this view only lays it out.
+/// HR, the weekly intensity split, VDOT progression and race estimates (IOS-045), the training calendar and the
+/// zones. Every value, tick and number comes from the engine's ``FitnessScreenModel``; this view only lays it out.
 struct FitnessScreen: View {
     let model: FitnessModel
 
@@ -127,6 +131,9 @@ struct FitnessCards: View {
         }
         if let intensity = screen.intensity {
             IntensityCard(card: intensity)
+        }
+        if let vdot = screen.vdot {
+            VdotCard(card: vdot)
         }
         if let calendar = screen.calendar {
             TrainingCalendarCard(card: calendar)

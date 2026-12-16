@@ -7,8 +7,8 @@ import Testing
 @Suite struct FitnessBridgeTests {
     let engine = StrideEngine.shared
 
-    /// The request fitness-screen.json was built from: the demo season, plus sync-recompute.json's daily loads and
-    /// recalibrated profile anchors.
+    /// The request fitness-screen.json was built from: the demo season, plus sync-recompute.json's daily loads, race
+    /// results, recalibrated profile anchors and saved plan.
     func syncedSession(today: String, zone: String) throws -> FitnessSession {
         let sync = try #require(try Golden.cases("sync-recompute.json").first)
         let output = try #require(sync.output as? [String: Any])
@@ -25,12 +25,16 @@ import Testing
             profile.thresholdPaceSecPerKm = anchors["thresholdPaceSecPerKm"] as? Double
             profile.anchorsUpdatedAt = anchors["anchorsUpdatedAt"] as? String
         }
+        let raceRows = try #require(output["raceResults"] as? [[String: Any]])
+        let races = try JSONDecoder().decode([StoredRaceResult].self, from: Data(try Golden.text(raceRows).utf8))
+        let plan = try TrainingPlan(json: try sync.json("plan"))
         let season = try engine.demoSeason(today: today)
         let session = try engine.fitnessSession(
             FitnessRequest(
                 activities: season.activities.map(\.activity), profile: profile, dailyLoads: dailyLoads,
                 wellness: season.wellness.map { RestingHrReading(date: $0.date, restingHr: $0.restingHr) },
-                today: today, zone: zone))
+                today: today, zone: zone, raceResults: races),
+            plan: plan)
         let streams = Dictionary(
             season.activities.compactMap(\.streams).map { ($0.activityId, $0) },
             uniquingKeysWith: { first, _ in first })
@@ -56,6 +60,26 @@ import Testing
         #expect(checked == 2)
     }
 
+    /// The VDOT card (IOS-045) for the demo season: the step history, the plan's half-marathon goal with its band to
+    /// race day, and the four fused estimates, as Android's VdotCard shows them.
+    @Test func theVdotCardHasTheHistoryTheGoalAndTheEstimates() throws {
+        let first = try #require(try Golden.cases("fitness-screen.json").first)
+        let session = try syncedSession(
+            today: try #require(first.string("today")), zone: try #require(first.string("zone")))
+        let card = try #require(try session.screen(range: nil, imperial: false).vdot)
+        #expect(card.currentVdotText != nil)
+        let progression = try #require(card.progression)
+        let chart = try #require(progression.chart)
+        #expect(!progression.steps.isEmpty)
+        #expect(progression.goal?.race == "half")
+        #expect(progression.prediction != nil)
+        #expect(!progression.band.isEmpty && chart.band.count == progression.band.count)
+        #expect(chart.goalVdot != nil)
+        #expect(chart.stepLine.last?.day == chart.todayDay)
+        #expect(chart.marks.contains { $0.mark == "used" })
+        #expect(card.predictions.map(\.race) == ["5k", "10k", "half", "marathon"])
+    }
+
     @Test func anEmptyDatabaseHasNoCards() throws {
         let session = try engine.fitnessSession(
             FitnessRequest(
@@ -66,6 +90,7 @@ import Testing
         #expect(screen.noPmc)
         #expect(screen.range == "THREE_MONTHS")
         #expect(screen.pmc == nil && screen.acwr == nil && screen.intensity == nil && screen.zones == nil)
+        #expect(screen.vdot == nil)
         #expect(screen.ranges.map(\.days) == [42, 91, 182, 365])
     }
 

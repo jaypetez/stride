@@ -18,6 +18,11 @@ name: iOS
 # Dependabot PRs skip it too unless they bump the Kotlin / Kotlin Multiplatform
 # toolchain (a Kotlin or KMP line in the version catalog, or the Gradle wrapper).
 #
+# The `maestro-smoke` job (IOS-070) then runs the Maestro demo-smoke journey
+# (ios/maestro/demo-smoke.yaml) on an iPhone simulator with the app the `ios` job
+# built (passed on as an artifact, so it does not rebuild). The full journey suite
+# runs nightly, and on PRs labelled `e2e`, in ios-e2e.yml.
+#
 # `record-snapshots` (workflow_dispatch on a PR branch) re-records the snapshot
 # baselines on the simulators and a separate job commits them back to that
 # branch with a signed-off commit. Only that job can write to the repository;
@@ -92,10 +97,10 @@ jobs:
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    # One macOS job (runners can queue). With every feature screen's UI tests on iPhone and iPad it takes 45 to
-    # 55 minutes; the limit leaves room for the screens still to come.
+    # One macOS job (runners can queue). With every feature screen's UI tests on iPhone and iPad it takes 55 to
+    # 90 minutes, depending on the runner; the limit leaves room for the screens still to come.
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     outputs:
       recorded: ${{ steps.collect.outputs.recorded }}
     env:
@@ -264,6 +269,19 @@ jobs:
           echo "$n EngineBridge symbols in $(basename "$bin")"
           du -sh "$app" "$app"/Frameworks/* 2>/dev/null || true
           test "$n" -gt 0 || { echo "::error::Stride.app does not link the StrideEngine engine"; exit 1; }
+      # The simulator build for the Maestro smoke job below (IOS-070). A tar keeps
+      # the bundle's executable bits and symlinks, which an artifact's zip drops.
+      - name: Pack the app for Maestro
+        if: ${{ inputs.record-snapshots != true }}
+        run: tar -cf "$RUNNER_TEMP/Stride.app.tar" -C "$DERIVED_DATA/Build/Products/Debug-iphonesimulator" Stride.app
+      - name: Upload the app for Maestro
+        if: ${{ inputs.record-snapshots != true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator-app
+          path: ${{ runner.temp }}/Stride.app.tar
+          if-no-files-found: error
+          retention-days: 3
       # In record mode the snapshot assertions record and then fail by design,
       # so the test steps may fail; the next normal run verifies the baselines.
       - name: Test on iPhone
@@ -359,6 +377,69 @@ jobs:
           name: ios-snapshots-recorded
           path: ${{ runner.temp }}/ios-snapshots.tar
           retention-days: 7
+
+  # The Maestro demo-smoke journey (IOS-070) on the iPhone simulator, offline and in
+  # demo mode, with the app the `ios` job built: no second build, so it adds only
+  # its own few minutes after that job. Its own job, so a red smoke can be re-run
+  # alone and the `ios` job keeps its time budget. Skipped when recording
+  # snapshots. The full suite (every journey, iPhone and iPad, light and dark) runs
+  # in ios-e2e.yml.
+  maestro-smoke:
+    name: ios-maestro-smoke
+    needs: ios
+    if: ${{ inputs.record-snapshots != true }}
+    runs-on: macos-26
+    # Takes 10 to 25 minutes: run.sh waits up to 8 for the simulator to settle first.
+    timeout-minutes: 45
+    env:
+      MAESTRO_VERSION: "2.12.1"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      # Milliseconds. On a cold simulator the driver came up 8 s after the default two minutes.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the pinned Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+      # Maestro runs on the JVM.
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download the app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-simulator-app
+          path: ${{ runner.temp }}/app
+      - name: Unpack the app
+        run: tar -xf "$RUNNER_TEMP/app/Stride.app.tar" -C "$RUNNER_TEMP/app"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" -o install-maestro.sh
+          MAESTRO_VERSION="$MAESTRO_VERSION" bash install-maestro.sh
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Maestro demo smoke on the iPhone simulator
+        run: |
+          bash ios/maestro/run.sh "$IPHONE_SIMULATOR" "$RUNNER_TEMP/app/Stride.app" \
+            ios/maestro/demo-smoke.yaml \
+            --format junit --output maestro-report.xml --test-output-dir maestro-output
+      - name: Upload screenshots and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-maestro-smoke-results
+          path: |
+            maestro-report.xml
+            maestro-output/
+            ~/Library/Logs/maestro/
+            ~/.maestro/tests/
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Commits the baselines recorded above to the dispatching PR branch. The only
   # job with write access; it never builds or runs repository code.

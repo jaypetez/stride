@@ -5,6 +5,7 @@ import SwiftUI
 enum RunDetailID {
     static let askCoach = "run.askCoach"
     static let route = "run.route"
+    static let openMap = "run.openMap"
     static let attribution = "run.attribution"
 }
 
@@ -37,11 +38,24 @@ struct RunDetailScreen: View {
     }
 }
 
-/// The detail for a loaded (or loading, missing or failed) activity.
+/// The detail for a loaded (or loading, missing or failed) activity. "Full-screen map" (MAP-022) covers the screen on
+/// iPhone; on iPad it opens beside the stats where there is room for both (`WideLayout`).
 struct RunDetailView: View {
     let load: RunsLoad<RunDetailModel?>
-    var embedded = false
-    var onRetry: () -> Void = {}
+    let embedded: Bool
+    let onRetry: () -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var mapOpen: Bool
+
+    init(
+        load: RunsLoad<RunDetailModel?>, embedded: Bool = false, mapOpen: Bool = false,
+        onRetry: @escaping () -> Void = {}
+    ) {
+        self.load = load
+        self.embedded = embedded
+        self.onRetry = onRetry
+        _mapOpen = State(initialValue: mapOpen)
+    }
 
     var body: some View {
         if embedded {
@@ -86,19 +100,105 @@ struct RunDetailView: View {
         }
     }
 
+    @ViewBuilder
     private func details(_ model: RunDetailModel) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if embedded {
-                    Text(model.name)
-                        .font(StrideFont.display(TypeScale.xLarge))
-                        .foregroundStyle(BrandColors.text.color)
-                        .accessibilityAddTraits(.isHeader)
-                        .padding(.horizontal, Spacing.step5)
-                        .padding(.top, Spacing.step4)
-                }
-                RunDetailContent(model: model)
+        if sizeClass == .regular {
+            GeometryReader { geometry in
+                details(model, sideBySide: WideLayout.splits(sizeClass, width: geometry.size.width))
             }
+        } else {
+            details(model, sideBySide: false)
+        }
+    }
+
+    /// The stats, with the open map beside them (`sideBySide`) or covering the screen.
+    @ViewBuilder
+    private func details(_ model: RunDetailModel, sideBySide: Bool) -> some View {
+        if sideBySide, mapOpen, let route = model.route {
+            RunDetailSplit(model: model, route: route, embedded: embedded) { mapOpen = false }
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if embedded {
+                        RunDetailHeading(name: model.name)
+                    }
+                    RunDetailContent(model: model, onOpenMap: model.route == nil ? nil : { mapOpen = true })
+                }
+            }
+            .fullScreenCover(isPresented: Binding(get: { mapOpen && !sideBySide }, set: { mapOpen = $0 })) {
+                if let route = model.route {
+                    RouteMapCover(title: model.name, route: route) { mapOpen = false }
+                }
+            }
+        }
+    }
+}
+
+/// The run's name at the top of the detail beside the Runs list, whose title keeps the navigation bar.
+struct RunDetailHeading: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .font(StrideFont.display(TypeScale.xLarge))
+            .foregroundStyle(BrandColors.text.color)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, Spacing.step5)
+            .padding(.top, Spacing.step4)
+    }
+}
+
+/// iPad with the map open and room for two panes: the stats scroll on the leading side, the full map fills the rest.
+struct RunDetailSplit: View {
+    let model: RunDetailModel
+    let route: RouteModel
+    var embedded = false
+    var onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if embedded {
+                        RunDetailHeading(name: model.name)
+                    }
+                    RunDetailContent(model: model, showsRoute: false)
+                }
+            }
+            .frame(maxWidth: 440)
+            Divider()
+            // A map of its own for each run: picking another in the Runs list starts on that run's route.
+            RouteFullMap(route: route)
+                .id(model.id)
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Close map", action: onClose)
+                    .accessibilityIdentifier(RouteFullMapID.close)
+            }
+        }
+    }
+}
+
+/// The full-screen map on iPhone: the run's name and "Done" over the map and its controls.
+struct RouteMapCover: View {
+    let title: String
+    let route: RouteModel
+    var onClose: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            RouteFullMap(route: route)
+                .ignoresSafeArea(.container, edges: .horizontal)
+                .background(BrandColors.background.color.ignoresSafeArea())
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", action: onClose)
+                            .accessibilityIdentifier(RouteFullMapID.close)
+                    }
+                }
         }
     }
 }
@@ -106,6 +206,10 @@ struct RunDetailView: View {
 /// The detail's cards, top to bottom, as Android orders them.
 struct RunDetailContent: View {
     let model: RunDetailModel
+    /// Opens the full-screen map from the route card; nil: no button.
+    var onOpenMap: (() -> Void)?
+    /// False beside the open map on iPad, which already shows the route.
+    var showsRoute = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -114,8 +218,8 @@ struct RunDetailContent: View {
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.textMuted.color)
             tiles
-            if let route = model.route {
-                RouteCard(route: route)
+            if showsRoute, let route = model.route {
+                RouteCard(route: route, onOpenMap: onOpenMap)
             }
             if let load = model.load {
                 LoadCard(load: load)

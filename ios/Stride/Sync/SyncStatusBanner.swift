@@ -87,7 +87,9 @@ struct SyncStatusBanner: View {
                     .font(StrideFont.body(TypeScale.small))
                     .foregroundStyle(text.tone == .problem ? tint : BrandColors.textMuted.color)
                 if let lastSync {
-                    Text("Last synced \(lastSync, style: .relative) ago")
+                    // Formatted once, not `Text(_:style: .relative)`: a live relative date redraws every second, and
+                    // a screen that never settles makes the accessibility audit time out.
+                    Text("Last synced \(lastSync.formatted(.relative(presentation: .named)))")
                         .font(StrideFont.body(TypeScale.small))
                         .foregroundStyle(BrandColors.textMuted.color)
                 }

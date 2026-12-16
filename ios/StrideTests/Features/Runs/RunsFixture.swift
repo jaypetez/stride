@@ -55,6 +55,27 @@ enum RunsFixture {
         }
     }
 
+    /// Gives `activityId`'s stored route a distance and time channel, as a FIT route has (the demo stores the line
+    /// only): 100 m between fixes, 36 s each, 24 s through the middle third, so the full-screen map has markers and,
+    /// with a VDOT, more than one pace band.
+    static func addRouteTiming(for activityId: Int64, in store: StrideStore) throws {
+        try store.write { db in
+            guard var route = try RouteRecord.fetchOne(db, key: activityId) else { throw FixtureError.noRoutedRun }
+            let count = route.pointCount
+            var metres: [Double] = []
+            var seconds: [Double] = []
+            var elapsed = 0.0
+            for index in 0..<count {
+                metres.append(Double(index) * 100)
+                seconds.append(elapsed)
+                elapsed += (count / 3..<count * 2 / 3).contains(index) ? 24 : 36
+            }
+            route.distanceM = StreamCodec.encode(metres)
+            route.timeSec = StreamCodec.encode(seconds)
+            try route.update(db)
+        }
+    }
+
     enum FixtureError: Error {
         case noRoutedRun
     }

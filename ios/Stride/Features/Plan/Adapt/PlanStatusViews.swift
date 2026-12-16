@@ -78,9 +78,12 @@ struct PlanSessionMarks: View {
 
     var body: some View {
         Button(PlanAdaptText.markDone) { onMark(.done) }
+            .accessibilityIdentifier(PlanID.mark(.done))
         Button(PlanAdaptText.markSkipped) { onMark(.skipped) }
+            .accessibilityIdentifier(PlanID.mark(.skipped))
         if status != .pending {
             Button(PlanAdaptText.markUnlink) { onMark(.unlink) }
+                .accessibilityIdentifier(PlanID.mark(.unlink))
         }
     }
 }
