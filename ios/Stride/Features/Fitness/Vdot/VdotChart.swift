@@ -31,8 +31,8 @@ struct VdotProgressionChart: View {
             bandMarks
             goalMark
             stepMarks
-            evidenceMarks
-            todayMark
+            if !probeOn("noSymbols") { evidenceMarks }
+            if !probeOn("noRule") { todayMark }
         }
         .chartXScale(domain: xDomain)
         .chartYScale(domain: yDomain)
@@ -106,7 +106,7 @@ struct VdotProgressionChart: View {
 
     @AxisContentBuilder private var xAxis: some AxisContent {
         AxisMarks(values: chart.xTicks.map { Double($0.day) }) { mark in
-            AxisTick().foregroundStyle(ChartColors.axis.color)
+            if !probeOn("noTick") { AxisTick().foregroundStyle(ChartColors.axis.color) }
             AxisValueLabel {
                 Text(probeOn("noVX") ? "" : xLabel(mark.as(Double.self)))
                     .font(StrideFont.body(TypeScale.xSmall))

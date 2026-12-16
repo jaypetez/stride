@@ -41,11 +41,44 @@ struct VdotProgression: View {
         if let chart = progression.chart {
             let summary = VdotText.summary(progression)
             if !probeOn("noVChart") {
-            VdotProgressionChart(chart: chart)
-                .accessibilityElement(children: probeOn("ignore") ? .ignore : .combine)
-                .accessibilityLabel("\(summary) \(VdotChartWords.describe(chart))")
-                .accessibilityChartDescriptor(VdotAudioGraph(chart: chart, progression: progression, summary: summary))
-                .accessibilityIdentifier(FitnessID.vdotChart)
+            let words = "\(summary) \(VdotChartWords.describe(chart))"
+            let graph = VdotAudioGraph(chart: chart, progression: progression, summary: summary)
+            if probeOn("overlay") {
+                VdotProgressionChart(chart: chart)
+                    .accessibilityHidden(true)
+                    .overlay {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .accessibilityElement()
+                            .accessibilityLabel(words)
+                            .accessibilityChartDescriptor(graph)
+                            .accessibilityIdentifier(FitnessID.vdotChart)
+                    }
+            } else if probeOn("shape") {
+                VdotProgressionChart(chart: chart)
+                    .contentShape(.accessibility, Rectangle())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(words)
+                    .accessibilityChartDescriptor(graph)
+                    .accessibilityIdentifier(FitnessID.vdotChart)
+            } else if probeOn("noGraph") {
+                VdotProgressionChart(chart: chart)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(words)
+                    .accessibilityIdentifier(FitnessID.vdotChart)
+            } else if probeOn("short") {
+                VdotProgressionChart(chart: chart)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(VdotChartWords.describe(chart))
+                    .accessibilityIdentifier(FitnessID.vdotChart)
+            } else {
+                VdotProgressionChart(chart: chart)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(words)
+                    .accessibilityChartDescriptor(graph)
+                    .accessibilityIdentifier(FitnessID.vdotChart)
+                    .padding(.top, probeOn("pad8") ? 8 : probeOn("pad16") ? 16 : 0)
+            }
             }
             if !probeOn("noVLegend") { VdotLegend(chart: chart) }
             if !probeOn("noNote") { FitnessNote(text: VdotText.key) }

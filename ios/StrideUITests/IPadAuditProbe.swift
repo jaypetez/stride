@@ -105,19 +105,42 @@ final class IPadAuditProbe: XCTestCase {
     }
 
     @MainActor
-    func testA_Sweep() {
-        for variant in [[], ["ignore"]] {
+    func testB_Variants() {
+        let variants: [[String]] = [
+            [], ["overlay"], ["shape"], ["noGraph"], ["short"], ["noSymbols"], ["noTick"], ["noRule"], ["pad8"], ["pad16"],
+            ["noVTitle"], ["noVY"], ["noVChart"], ["noTodayLabel"], ["noIntensity", "noTodayLabel"], ["overlay", "noTodayLabel"],
+        ]
+        for variant in variants {
             let app = launch(variant)
-            for step in 0...13 {
-                shoot(app, "sweep-\(variant.joined())-\(step)")
-                let result = Probe.audit(app, .elementDetection)
-                print("PROBE \(variant) \(step) -> \(result)\nPROBE   unmatched=\(unmatched(app))")
+            shoot(app, "variant-\(variant.joined())")
+            print("PROBE \(variant) frames \(around(app))")
+            for step in 0...2 {
+                print("PROBE \(variant) \(step) -> \(Probe.audit(app, .elementDetection))")
                 let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 720, dy: 600))
                 start.press(
-                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -40)), withVelocity: .slow,
+                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow,
                     thenHoldForDuration: 0.3)
                 Probe.rest(1)
             }
         }
+    }
+
+    /// The VDOT card's elements with their frames.
+    @MainActor
+    private func around(_ app: XCUIApplication) -> [String] {
+        guard let root = try? app.snapshot() else { return ["no snapshot"] }
+        var found: [String] = []
+        func walk(_ node: any XCUIElementSnapshot, _ inside: Bool) {
+            let here = inside || node.identifier == "fitness.vdot"
+            if here {
+                let box = node.frame
+                found.append(
+                    "\(node.elementType.rawValue) \(node.identifier) '\(node.label.prefix(24))...\(node.label.suffix(40))' "
+                        + "\(Int(box.minX)),\(Int(box.minY))-\(Int(box.maxX)),\(Int(box.maxY))")
+            }
+            node.children.forEach { walk($0, here) }
+        }
+        walk(root, false)
+        return found
     }
 }
