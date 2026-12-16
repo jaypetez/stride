@@ -389,7 +389,8 @@ jobs:
     needs: ios
     if: ${{ inputs.record-snapshots != true }}
     runs-on: macos-26
-    timeout-minutes: 30
+    # Takes 10 to 25 minutes: run.sh waits up to 8 for the simulator to settle first.
+    timeout-minutes: 45
     env:
       MAESTRO_VERSION: "2.12.1"
       MAESTRO_CLI_NO_ANALYTICS: "1"

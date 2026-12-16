@@ -268,7 +268,9 @@ onboard through the UI; the others start with `-onboardingComplete YES
 [`maestro/run.sh`](maestro/run.sh) does what both workflows do: it finds the
 named simulator, boots it, installs the app and runs `maestro test` on it
 (`APPEARANCE=dark` switches the simulator's appearance around the run). On a
-Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
+Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root: It first waits (at most
+8 minutes) for a freshly booted simulator to settle: its startup load stalls
+screenshots on CI's small Macs, and Maestro's driver quits when one times out.
 
 ```sh
 xcodebuild build -project ios/Stride.xcodeproj -scheme Stride -sdk iphonesimulator \
