@@ -26,11 +26,16 @@ enum AuditRules {
 
     /// Audits what is on screen now with the shared rules, failing once per issue they do not skip. `types` lets a
     /// long screen run the slow Dynamic Type check on its own, each within the audit's time limit.
+    /// `skipUnattributedText` drops "Potentially inaccessible text" that names no element: only for a screen where
+    /// those reports are known to be false, whose test then checks the text itself (see `FitnessUITests`).
     @MainActor
-    static func audit(_ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all) throws {
+    static func audit(
+        _ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all, skipUnattributedText: Bool = false
+    ) throws {
         let layout = Layout(app)
         var failures: [String] = []
         try app.performAccessibilityAudit(for: types) { issue in
+            if skipUnattributedText, isUnattributedText(issue) { return true }
             if let failure = layout.failure(for: issue) { failures.append(failure) }
             return true
         }
@@ -42,6 +47,13 @@ enum AuditRules {
         for failure in failures {
             XCTFail(failure)
         }
+    }
+
+    /// "Potentially inaccessible text" that the audit cannot place on any element.
+    @MainActor
+    private static func isUnattributedText(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        issue.auditType == .elementDetection && issue.element == nil
+            && issue.compactDescription == "Potentially inaccessible text"
     }
 
     /// Where the system's bars and the shell's sidebar are, read once before an audit.

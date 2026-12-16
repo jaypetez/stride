@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
@@ -62,7 +63,8 @@ final class FitnessUITests: XCTestCase {
         let app = launchFitness()
         XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
         settle()
-        try auditScreenful(app)
+        if Self.isPad { assertVdotChartSpeaksItsText(app) }
+        try auditScreenful(app, skipUnattributedText: Self.isPad)
         try AuditRules.audit(app, for: .dynamicType)
     }
 
@@ -97,10 +99,37 @@ final class FitnessUITests: XCTestCase {
     /// Audits the screenful at rest: first every check that leaves the page where it is, then the clipped-text check,
     /// which grows the page's text and shrinks it back, and so can leave the page scrolled elsewhere.
     @MainActor
-    private func auditScreenful(_ app: XCUIApplication) throws {
-        try AuditRules.audit(app, for: Self.restingChecks)
+    private func auditScreenful(_ app: XCUIApplication, skipUnattributedText: Bool = false) throws {
+        try AuditRules.audit(app, for: Self.restingChecks, skipUnattributedText: skipUnattributedText)
         try AuditRules.audit(app, for: .textClipped)
     }
+
+    /// On iPad the audit reports "Potentially inaccessible text" twice, without an element, wherever the two-column
+    /// page rests. Probes (runs 49810676681 and 49878108650) point to a false alarm: text recognition found no chart
+    /// text missing from VoiceOver, the report stayed with the VDOT chart removed, and 8 pt of padding changed the
+    /// count. So the two tests that audit that page skip those reports on iPad only, and check the chart's text here.
+    @MainActor
+    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// VoiceOver reads everything the VDOT chart draws as text: both axes' numbers, the dates and "Today".
+    @MainActor
+    private func assertVdotChartSpeaksItsText(_ app: XCUIApplication) {
+        let chart = element("fitness.vdot.chart", in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout))
+        let spoken = chart.label
+        for text in Self.vdotChartText {
+            XCTAssertTrue(spoken.contains(text), "VoiceOver does not read '\(text)' on the VDOT chart: \(spoken)")
+        }
+    }
+
+    /// The chart's axis text on the goldens' day (`fitness-screen.json`), with dates as the US English simulator
+    /// writes them.
+    private static let vdotChartText = [
+        "32, 34, 36, 38, 40, 42, 44",
+        "2:13:55, 2:07:17, 2:01:18, 1:55:51, 1:50:54, 1:46:22, 1:42:12",
+        "Sep 17, Oct 15, Nov 12, Dec 10, Jan 7",
+        "Today",
+    ]
 
     /// More swipes than the page has screenfuls, so the loop ends on a swipe that no longer moves the page.
     private static let maxSwipes = 12
@@ -121,14 +150,15 @@ final class FitnessUITests: XCTestCase {
         let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
         XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
         settle()
-        auditEachType(app)
+        if Self.isPad { assertVdotChartSpeaksItsText(app) }
+        auditEachType(app, skipUnattributedText: Self.isPad)
     }
 
     /// Runs each check on its own: with the table open the page is long, and every resting check at once did not finish
     /// in time ("Audit failed to complete in time", run 49488649793). One that still cannot finish is named and the
     /// others still run. Clipped text goes last, as it re-lays out the page (see `restingChecks`).
     @MainActor
-    private func auditEachType(_ app: XCUIApplication) {
+    private func auditEachType(_ app: XCUIApplication, skipUnattributedText: Bool) {
         let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
             ("contrast", .contrast),
             ("element detection", .elementDetection),
@@ -139,7 +169,7 @@ final class FitnessUITests: XCTestCase {
         ]
         for check in types {
             do {
-                try AuditRules.audit(app, for: check.type)
+                try AuditRules.audit(app, for: check.type, skipUnattributedText: skipUnattributedText)
             } catch {
                 XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
             }
