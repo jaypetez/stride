@@ -30,13 +30,16 @@ enum AppServices {
         holder.map { FitImporter(holder: $0, preferences: SyncPreferences(), clock: clock) }
     }
 
+    /// The one lock for everything that writes synced data: sync, and "Delete all data" in You (IOS-050).
+    nonisolated static let syncLock = SyncLock()
+
     static func liveSync() -> SyncController? {
         guard let holder else { return nil }
         let status = SyncStatus()
         let preferences = SyncPreferences()
         let syncer = GarminSyncer(
             client: URLSessionGarminClient(secrets: KeychainSecretStore()), holder: holder, preferences: preferences,
-            demo: DemoPreferences(), clock: clock, status: status, lock: SyncLock(),
+            demo: DemoPreferences(), clock: clock, status: status, lock: syncLock,
             adapter: PlanAdaptationRunner(preferences: preferences, clock: clock))
         let background = BackgroundSync(syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock)
         return SyncController(status: status, syncer: syncer, background: background, preferences: preferences)

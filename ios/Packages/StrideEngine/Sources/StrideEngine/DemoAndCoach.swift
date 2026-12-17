@@ -64,6 +64,23 @@ public struct Lap: Codable, Sendable, Equatable {
     public let avgSpeedMps: Double?
     public let elevationGainM: Double?
     public let avgCadenceSpm: Double?
+
+    /// A lap as stored (the database row's columns).
+    public init(
+        activityId: Int64, index: Int, startOffsetSec: Double, durationSec: Double, distanceM: Double, avgHr: Double?,
+        maxHr: Double?, avgSpeedMps: Double?, elevationGainM: Double?, avgCadenceSpm: Double?
+    ) {
+        self.activityId = activityId
+        self.index = index
+        self.startOffsetSec = startOffsetSec
+        self.durationSec = durationSec
+        self.distanceM = distanceM
+        self.avgHr = avgHr
+        self.maxHr = maxHr
+        self.avgSpeedMps = avgSpeedMps
+        self.elevationGainM = elevationGainM
+        self.avgCadenceSpm = avgCadenceSpm
+    }
 }
 
 /// Per-sample streams aligned with `timeSec`; a missing channel is nil, a missing sample NaN.
@@ -108,6 +125,27 @@ public struct DailyWellness: Codable, Sendable, Equatable {
     public let weightKg: Double?
     /// "GARMIN" or "DEMO".
     public let source: String
+
+    /// A day as stored (the database row's columns).
+    public init(
+        date: String, restingHr: Int?, hrvLastNightMs: Double?, hrvWeeklyAvgMs: Double?, hrvStatus: String?,
+        sleepSec: Int?, sleepScore: Int?, stressAvg: Int?, bodyBatteryHigh: Int?, bodyBatteryLow: Int?, steps: Int?,
+        weightKg: Double?, source: String
+    ) {
+        self.date = date
+        self.restingHr = restingHr
+        self.hrvLastNightMs = hrvLastNightMs
+        self.hrvWeeklyAvgMs = hrvWeeklyAvgMs
+        self.hrvStatus = hrvStatus
+        self.sleepSec = sleepSec
+        self.sleepScore = sleepScore
+        self.stressAvg = stressAvg
+        self.bodyBatteryHigh = bodyBatteryHigh
+        self.bodyBatteryLow = bodyBatteryLow
+        self.steps = steps
+        self.weightKg = weightKg
+        self.source = source
+    }
 }
 
 /// One demo activity with its laps and streams, and (MAP-004) its synthetic GPS route as an encoded polyline: set on
