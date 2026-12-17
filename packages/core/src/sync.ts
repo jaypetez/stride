@@ -5,7 +5,7 @@ import {
   type PrDistance,
   SyncState,
 } from '@stride/schemas';
-import { assertStravaConfigured, type StrideConfig } from './config';
+import { assertStravaConfigured, localWallClockIso, type StrideConfig } from './config';
 import { createLogger } from './log';
 import { refreshPlanProgress } from './plan-progress-view';
 import { checkpointStoredPlan, type PlanCheckpointRun } from './plan-replan-view';
@@ -404,8 +404,11 @@ async function runSync(
   // and store each match durably BEFORE its raw activity expires (same
   // ordering argument as above). Matches of already-pruned activities are
   // kept; reconciled deletions are dropped; user overrides always win.
+  // The plan's today is the athlete's local day, as its sessions' and the
+  // activities' dates are (#864); `fetchedAt` stays the true UTC timestamp.
+  const planNowIso = params.fetchedAt ?? localWallClockIso(nowMs);
   const planProgress = await refreshPlanProgress(store, {
-    nowIso: fetchedAt,
+    nowIso: planNowIso,
     activities: retained,
     profile: currentProfile,
     removedActivityIds: deletedIds,
@@ -417,7 +420,7 @@ async function runSync(
   let planCheckpoint: PlanCheckpointRun | null = null;
   if (planProgress) {
     try {
-      planCheckpoint = await checkpointStoredPlan(store, fetchedAt);
+      planCheckpoint = await checkpointStoredPlan(store, planNowIso);
     } catch (err) {
       log.warn('VDOT checkpoint failed; the plan is unchanged', {
         error: err instanceof Error ? err.message : String(err),
