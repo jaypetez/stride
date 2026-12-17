@@ -181,6 +181,35 @@ import {
   demoWellness,
 } from '../packages/core/src/fixtures.ts';
 import {
+  FITNESS_RAMP_WEEKS,
+  FITNESS_STEADY_PER_WEEK,
+  HRV_NORMAL_BAND_SD,
+  HRV_SD_FLOOR_MS,
+  METRIC_CATALOGUE,
+  METRIC_CHANGE_LONG_DAYS,
+  METRIC_CHANGE_SHORT_DAYS,
+  METRIC_EMPTY_REASONS,
+  METRIC_EMPTY_TEXT,
+  METRIC_EXPLANATIONS,
+  METRIC_GROUPS,
+  METRIC_IDS,
+  METRIC_RANGE_DAYS,
+  METRIC_RANGES,
+  METRIC_SPARKLINE_DAILY_POINTS,
+  METRIC_SPARKLINE_WEEKLY_POINTS,
+  METRIC_STATUS_TONES,
+  METRIC_STATUS_WORDS,
+  METRIC_TONES,
+  METRIC_WEEK_DAYS,
+  SLEEP_TARGET_HOURS,
+} from '../packages/core/src/metrics/catalogue.ts';
+import {
+  demoMetricInput,
+  METRIC_DEFAULT_PREDICTION_M,
+  type MetricInput,
+} from '../packages/core/src/metrics/input.ts';
+import { metricDetail, metricTiles } from '../packages/core/src/metrics/tiles.ts';
+import {
   activitySegmentEfforts,
   bestEfforts,
   buildPersonalRecords,
@@ -2581,7 +2610,13 @@ function readinessFile(now: string): GoldenFile {
       [...w([...steady, [0, 70]]), { date: asOf, restingHr: 51 }],
       asOf,
     ],
-    ['demo wellness at the reference clock', demoWellness(now), now],
+    // NAV-001 added HRV and sleep to the demo check-ins; the trend reads only
+    // resting HR, so the case keeps its resting-HR-only input byte for byte.
+    [
+      'demo wellness at the reference clock',
+      demoWellness(now).map(({ date, restingHr }) => ({ date, restingHr })),
+      now,
+    ],
   ];
   for (const [name, days, at] of trends) {
     run(cases, name, 'restingHrTrend', { days, asOf: at }, (i) => restingHrTrend(i.days, i.asOf));
@@ -8044,6 +8079,131 @@ function routeTrimFile(): GoldenFile {
   };
 }
 
+/** NAV-001: the Progress hub's metric catalogue, tiles and detail pages for the demo season. */
+function metricTilesFile(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  run(cases, 'the catalogue, status words and templates', 'METRIC_CATALOGUE', {}, () => ({
+    groups: METRIC_GROUPS,
+    ids: METRIC_IDS,
+    ranges: METRIC_RANGES,
+    rangeDays: METRIC_RANGE_DAYS,
+    emptyReasons: METRIC_EMPTY_REASONS,
+    catalogue: METRIC_CATALOGUE,
+    statusWords: METRIC_STATUS_WORDS,
+    tones: METRIC_TONES,
+    statusTones: METRIC_STATUS_TONES,
+    emptyText: METRIC_EMPTY_TEXT,
+    explanations: METRIC_EXPLANATIONS,
+    constants: {
+      METRIC_CHANGE_SHORT_DAYS,
+      METRIC_CHANGE_LONG_DAYS,
+      METRIC_SPARKLINE_DAILY_POINTS,
+      METRIC_SPARKLINE_WEEKLY_POINTS,
+      METRIC_WEEK_DAYS,
+      FITNESS_STEADY_PER_WEEK,
+      FITNESS_RAMP_WEEKS,
+      HRV_NORMAL_BAND_SD,
+      HRV_SD_FLOOR_MS,
+      SLEEP_TARGET_HOURS,
+      METRIC_DEFAULT_PREDICTION_M,
+    },
+  }));
+
+  const demo = demoMetricInput(now);
+  run(cases, 'demo season at the reference clock', 'metricTiles', { input: demo, asOf: now }, (i) =>
+    metricTiles(i.input as MetricInput, i.asOf),
+  );
+  run(
+    cases,
+    'demo season: every metric over every range',
+    'metricDetail',
+    { input: demo, asOf: now, ids: METRIC_IDS, ranges: METRIC_RANGES },
+    (i) =>
+      i.ids.flatMap((id) =>
+        i.ranges.map((range) => metricDetail(id, range, i.input as MetricInput, i.asOf)),
+      ),
+  );
+
+  const empty: MetricInput = {
+    dailyLoads: [],
+    wellness: [],
+    intensity: [],
+    experienceLevel: 'intermediate',
+    vdotSteps: [],
+    vdotNow: null,
+    prediction: null,
+  };
+  run(cases, 'no data: every tile empty', 'metricTiles', { input: empty, asOf: now }, (i) =>
+    metricTiles(i.input as MetricInput, i.asOf),
+  );
+
+  // Ten days of resting HR only (no HRV baseline), a stale profile VDOT, a lone
+  // load 3 weeks ago: insufficient data, old readings, rest week, broken streak.
+  const asOf = '2026-07-09';
+  const sparse: MetricInput = {
+    dailyLoads: [
+      {
+        date: addDays(asOf, -20),
+        tss: 60,
+        durationSec: 3600,
+        distanceM: 10_000,
+        method: 'hrtss',
+        activityIds: [],
+      },
+    ],
+    wellness: [
+      ...Array.from({ length: 6 }, (_, k) => ({
+        date: addDays(asOf, -14 + k),
+        restingHr: 52,
+        hrv: 55,
+      })),
+      { date: addDays(asOf, -8), restingHr: 53, sleepHours: 6.2 },
+    ],
+    intensity: [{ date: addDays(asOf, -20), easySec: 1800, moderateSec: 1200, hardSec: 600 }],
+    experienceLevel: 'beginner',
+    vdotSteps: [{ date: addDays(asOf, -200), vdot: 38.2 }],
+    vdotNow: { source: 'profile', ageDays: 200, freshness: 'expired' },
+    prediction: null,
+  };
+  run(cases, 'sparse data', 'metricTiles', { input: sparse, asOf }, (i) =>
+    metricTiles(i.input as MetricInput, i.asOf),
+  );
+  run(
+    cases,
+    'sparse data: details over 4w',
+    'metricDetail',
+    { input: sparse, asOf, ids: METRIC_IDS, range: '4w' },
+    (i) => i.ids.map((id) => metricDetail(id, '4w', i.input as MetricInput, i.asOf)),
+  );
+
+  return {
+    file: 'metric-tiles.json',
+    description:
+      'The Progress hub (NAV-001): the fixed metric catalogue, metricTiles and metricDetail for the demo season at the pinned reference clock, plus empty and sparse inputs. Kotlin (NAV-002) replays every case from its input.',
+    functions: {
+      METRIC_CATALOGUE: 'packages/core/src/metrics/catalogue.ts',
+      metricTiles: 'packages/core/src/metrics/tiles.ts',
+      metricDetail: 'packages/core/src/metrics/tiles.ts',
+    },
+    notes: [
+      'asOf is truncated to YYYY-MM-DD; daily loads, wellness, intensity days and VDOT steps after it are ignored. Wellness is deduped by date (restingHrTrend rule).',
+      'Every value, series point and change is rounded with toFixed(catalogue decimals). change.delta = round(to - from); direction from its sign. change is null when asOf - changeDays is before the metric start or either side is null.',
+      'Sparkline: 28 daily points (asOf-27..asOf) or 8 weekly points (asOf-49, asOf-42, .., asOf); a point before the metric start is null. Weekly points are the 7 days ending on that day (rolling), not calendar weeks.',
+      'Metric start: first load (form, fitness, fatigue, loadRatio, weeklyVolume, streak); first reading of the field (restingHr, hrv, sleep); first intensity day (intensity); the later of the first VDOT step and the first load (vdot, racePrediction, trainingPaces).',
+      'form/fitness/fatigue: buildPmcSeries(loads <= asOf, throughDate asOf) tsb/ctl/atl. form status = classifyForm(tsb).key. fitness status: ramp = rampRatePerWeek(series, 2), cap = ctlRampCap(experienceLevel); ramp > cap rampTooFast, >= 0.5 building, <= -0.5 declining, else steady. fatigue: atl > ctl aboveFitness else belowFitness.',
+      'loadRatio: buildAcwrSeries(..., throughDate asOf) acwr; status = the point flag.',
+      'restingHr/hrv/sleep: series = the reading that day; value = latest reading in asOf-6..asOf (empty: noReadings without any reading, noRecentReadings without one in the window). restingHr status = restingHrTrend flag. hrv: recent asOf-6..asOf, baseline asOf-36..asOf-7; fewer than 5 baseline readings insufficient_data; else margin = 1 * max(population sd, 2), low below baseline - margin, high above baseline + margin, else balanced (7-day mean compared unrounded). sleep: 7-day mean >= 7 enough else short.',
+      'vdot: the last step on or before the day; status = vdotNow.freshness (null without vdotNow). trainingPaces: danielsPaces(vdot).threshold.secPerKm; status = vdotNow.source. racePrediction: value = prediction.medianSec; series and change = predictRaceTimeSec(vdot at the day, prediction.distanceM); status = prediction.confidence.',
+      'weeklyVolume: km in the 7 days ending on the day. Status: 0 km and 0 TSS rest; prior 7 days TSS > 0 and TSS > prior * MAX_WEEKLY_RAMP (1.35) rampTooFast; else normal.',
+      'intensity: easy share of easy+moderate+hard seconds in the 7 days ending on the day, toFixed(1); null without time. Status: easyPct >= EASY_TARGET_PCT (80) onTarget else tooHard.',
+      'streak: streaks(loads, day).currentWeeks. Status: 0 none; the streak includes the week of asOf active; else atRisk.',
+      'tone = METRIC_STATUS_TONES[id.statusKey], neutral without a status or when empty. methodsAnchor is a docs/science/daniels.md anchor, or null where the Methods page has no section yet.',
+      'metricDetail: from = max(asOf - rangeDays + 1, metric start) (all: the metric start); daily points every day to asOf, weekly points every 7 days back from asOf while >= from. explanationKey = id.statusKey (null when empty or without status).',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -8086,6 +8246,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     routeSimplifyFile(),
     routeSplitsFile(),
     routeTrimFile(),
+    metricTilesFile(now),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

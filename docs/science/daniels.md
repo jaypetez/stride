@@ -769,3 +769,5 @@ that its value matches the code.
 | `READINESS_WINDOW_DAYS` | 7 days | disruptions.ts | The window the low days are counted over |
 | `READINESS_DELOAD_FACTOR` | 70% | disruptions.ts | Share of each remaining session in a readiness deload |
 | `READINESS_EASY_MAX_MIN` | 40 min | disruptions.ts | The easy run that replaces a deferred Q |
+| `FITNESS_STEADY_PER_WEEK` | 0.5 CTL/week | metrics/catalogue.ts | Fitness tile: a ramp smaller than this either way is steady |
+| `HRV_SD_FLOOR_MS` | 2 ms | metrics/catalogue.ts | Smallest baseline SD the HRV tile's normal band uses |
