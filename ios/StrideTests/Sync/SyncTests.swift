@@ -198,6 +198,25 @@ struct SyncTests {
         #expect(Array(ranges) == ["activities 2026-12-04 2026-12-10", "activities 2026-10-16 2026-11-12"])
     }
 
+    @Test("A sync after more than a week fetches every day since the last sync (#869)")
+    func gapSinceLastSync() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        _ = await harness.syncer.sync()
+        // The last success was twelve days before today (2026-12-10), so the last 7 days alone would skip runs.
+        var state = try #require(try harness.store.syncState())
+        let lastSuccess = try #require(ISO8601DateFormatter().date(from: "2026-11-28T09:00:00Z"))
+        state.lastSuccessEpochSec = Int64(lastSuccess.timeIntervalSince1970)
+        try harness.store.saveSyncState(state)
+
+        guard case .success = await harness.syncer.sync() else {
+            Issue.record("the sync after the gap should succeed")
+            return
+        }
+        let ranges = await harness.client.calls.filter { $0.hasPrefix("activities") }
+        #expect(ranges.last == "activities 2026-11-27 2026-12-10")
+    }
+
     @Test("A cancelled sync settles the status and keeps what it imported")
     func cancellation() async throws {
         let harness = try SyncHarness()
