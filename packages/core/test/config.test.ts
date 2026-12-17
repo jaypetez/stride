@@ -1,7 +1,15 @@
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { expandHome, isLoopbackHost, loadConfig } from '../src/config';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  expandHome,
+  isLoopbackHost,
+  loadConfig,
+  localTodayKey,
+  localWallClockIso,
+  resolveLocalNowIso,
+  resolveNowIso,
+} from '../src/config';
 
 const HOME = os.homedir();
 
@@ -98,5 +106,44 @@ describe('isLoopbackHost', () => {
       '127.0.0.1.evil.example',
     ])
       expect(isLoopbackHost(h), h).toBe(false);
+  });
+});
+
+describe('local today (#864)', () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    vi.useRealTimers();
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  function at(tz: string, utcIso: string) {
+    process.env.TZ = tz;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(utcIso));
+  }
+
+  it('west of UTC in the evening: today is the local day, not the UTC one', () => {
+    at('America/Los_Angeles', '2026-07-07T03:00:00Z'); // 20:00 PDT on 6 July
+    const config = loadConfig({});
+    expect(localWallClockIso()).toBe('2026-07-06T20:00:00.000Z');
+    expect(resolveLocalNowIso(config)).toBe('2026-07-06T20:00:00.000Z');
+    expect(localTodayKey(config)).toBe('2026-07-06');
+    // Timestamps stay true UTC.
+    expect(resolveNowIso(config)).toBe('2026-07-07T03:00:00.000Z');
+  });
+
+  it('east of UTC in the morning: today is the local day', () => {
+    at('Pacific/Auckland', '2026-07-08T20:00:00Z'); // 08:00 NZST on 9 July
+    const config = loadConfig({});
+    expect(resolveLocalNowIso(config)).toBe('2026-07-09T08:00:00.000Z');
+    expect(localTodayKey(config)).toBe('2026-07-09');
+  });
+
+  it('a pinned STRIDE_NOW is used unchanged (deterministic)', () => {
+    at('Pacific/Auckland', '2026-07-08T20:00:00Z');
+    const config = loadConfig({ STRIDE_NOW: '2026-07-01T23:30:00Z' });
+    expect(resolveLocalNowIso(config)).toBe('2026-07-01T23:30:00Z');
+    expect(localTodayKey(config)).toBe('2026-07-01');
   });
 });

@@ -173,6 +173,22 @@ describe('sync: plan progress', () => {
     ]);
   });
 
+  it("matches as of the athlete's local day, not the UTC one (#864)", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    try {
+      const store = await seededStore();
+      // 20:00 PDT on Thursday 9 July is already 03:00 on Friday 10 July in UTC:
+      // Thursday's session is still today's, so pending, not missed.
+      const r = await sync(store, [TUE], Date.parse('2026-07-10T03:00:00Z'));
+      expect(r.planProgress).toMatchObject({ asOf: '2026-07-09', completed: 1, missed: 0 });
+      expect(r.planProgress?.pending).toBe(2);
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
+  });
+
   it('evaluates the VDOT checkpoint (PLAN-032); a plan without a VDOT is left as it is', async () => {
     const store = await seededStore();
     const r = await sync(store, [TUE, THU], T0);
