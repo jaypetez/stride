@@ -258,6 +258,9 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: false
+          # The default, 2.5 GB, ran out: Android was killing processes when the emulator dropped off adb as the
+          # app launched (run 49855587665, attempt 2).
+          ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             ./android/gradlew -p android :core:datastore:connectedDebugAndroidTest

@@ -40,7 +40,7 @@ pnpm format       # auto-fix formatting
 A Husky pre-commit hook runs the gate automatically. Run the CLI in dev without a build:
 
 ```bash
-pnpm --filter @stride/cli dev -- analyze --demo
+pnpm --filter @stride/cli dev analyze --demo
 ```
 
 > AI coding agents: [AGENTS.md](AGENTS.md) is the machine-readable command
