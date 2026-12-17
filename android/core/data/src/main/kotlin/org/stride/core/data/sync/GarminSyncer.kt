@@ -1,6 +1,7 @@
 package org.stride.core.data.sync
 
 import androidx.room.withTransaction
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -127,10 +128,14 @@ class GarminSyncer @Inject constructor(
 
         val changes = ChangeTracker()
 
-        // 1. Incremental: the recent week (cheap; catches edits and late uploads).
+        // 1. Incremental: the recent week (cheap; catches edits and late uploads), reaching back to the day before the
+        // last successful sync after a longer gap, so no run between the two syncs is skipped (#869).
         status.update(SyncProgress.Running(SyncPhase.CHECKING, 0, 1))
-        val recentStart = maxOf(target, today.minusDays(INCREMENTAL_DAYS - 1L))
-        fetchWindow(recentStart, today, changes)
+        val lastSuccessDay = state.lastSuccessEpochSec
+            ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
+        val sinceLastSync = lastSuccessDay?.minusDays(1) ?: today
+        val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
+        dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).
         recomputeCheckpoint(changes)
 
