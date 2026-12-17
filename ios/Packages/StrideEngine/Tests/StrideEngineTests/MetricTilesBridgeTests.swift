@@ -1,0 +1,107 @@
+import Foundation
+import StrideEngine
+import Testing
+
+/// The Progress hub (NAV-002): the synced demo season through `metricTilesSession` reproduces
+/// metric-tiles-screen.json, the hub core:shared builds from the same rows, and the catalogue is the one
+/// metric-tiles.json pins for packages/core.
+@Suite struct MetricTilesBridgeTests {
+    let engine = StrideEngine.shared
+
+    /// The request metric-tiles-screen.json was built from: the demo season (activities, streams, wellness with HRV
+    /// and sleep), plus sync-recompute.json's daily loads, race results, recalibrated profile anchors and saved plan.
+    func syncedSession(today: String, zone: String) throws -> MetricTilesSession {
+        let sync = try #require(try Golden.cases("sync-recompute.json").first)
+        let output = try #require(sync.output as? [String: Any])
+        let loads = try #require(output["dailyLoads"] as? [[String: Any]])
+        let dailyLoads = try loads.map { row in
+            StoredDailyLoad(
+                date: try #require(row["date"] as? String), load: try #require(row["load"] as? Double),
+                ctl: try #require(row["ctl"] as? Double), atl: try #require(row["atl"] as? Double),
+                tsb: try #require(row["tsb"] as? Double), acwr: row["acwr"] as? Double)
+        }
+        var profile = RunnerProfile()
+        if let anchors = output["profileAnchors"] as? [String: Any] {
+            profile.vdot = anchors["vdot"] as? Double
+            profile.thresholdPaceSecPerKm = anchors["thresholdPaceSecPerKm"] as? Double
+            profile.anchorsUpdatedAt = anchors["anchorsUpdatedAt"] as? String
+        }
+        let raceRows = try #require(output["raceResults"] as? [[String: Any]])
+        let races = try JSONDecoder().decode([StoredRaceResult].self, from: Data(try Golden.text(raceRows).utf8))
+        let plan = try TrainingPlan(json: try sync.json("plan"))
+        let season = try engine.demoSeason(today: today)
+        let session = try engine.metricTilesSession(
+            MetricTilesRequest(
+                activities: season.activities.map(\.activity), profile: profile, dailyLoads: dailyLoads,
+                wellness: season.wellness, today: today, zone: zone, raceResults: races),
+            plan: plan)
+        let streams = Dictionary(
+            season.activities.compactMap(\.streams).map { ($0.activityId, $0) },
+            uniquingKeysWith: { first, _ in first })
+        for id in session.streamIds {
+            if let s = streams[id] { session.addStreams(SyncBridgeTests.float32(s)) }
+        }
+        return session
+    }
+
+    @Test func metricTilesScreenGoldenMatches() throws {
+        let first = try #require(try Golden.cases("metric-tiles-screen.json").first)
+        let session = try syncedSession(
+            today: try #require(first.string("today")), zone: try #require(first.string("zone")))
+        let checked = try Golden.replay(
+            "metric-tiles-screen.json",
+            [
+                "metricTiles": { _ in try Golden.tree(try session.tiles()) },
+                "metricDetail": { c in
+                    let range = try #require(MetricRange(rawValue: try #require(c.string("range"))))
+                    return try Golden.tree(try MetricId.allCases.map { try session.detail($0, range: range) })
+                },
+            ])
+        #expect(checked == 2)
+    }
+
+    @Test func theDemoTilesAreFilledWithWordsAndExplanations() throws {
+        let first = try #require(try Golden.cases("metric-tiles-screen.json").first)
+        let session = try syncedSession(
+            today: try #require(first.string("today")), zone: try #require(first.string("zone")))
+        let tiles = try session.tiles()
+        #expect(tiles.tiles.map(\.id) == MetricId.allCases)
+        for tile in tiles.tiles {
+            #expect(tile.emptyReason == nil && tile.value != nil, "\(tile.id) is empty")
+            #expect(engine.statusWord(of: tile) != nil, "\(tile.id) has no status word")
+            #expect(engine.emptyText(of: tile) == nil)
+        }
+        let hrv = try session.detail(.hrv, range: .fourWeeks)
+        #expect(hrv.series.count == 28)
+        let text = try #require(try session.explanation(of: hrv))
+        #expect(text.contains("HRV 7-day mean"))
+        #expect(!text.contains("{"))
+    }
+
+    @Test func theCatalogueMatchesTheTypeScript() throws {
+        let cases = try Golden.cases("metric-tiles.json")
+        let catalogueCase = try #require(cases.first(where: { $0.fn == "METRIC_CATALOGUE" }))
+        let expected = try #require((catalogueCase.output as? [String: Any])?["catalogue"])
+        let catalogue = try engine.metricCatalogue()
+        #expect(catalogue.map(\.id) == MetricId.allCases)
+        let actual = try Golden.tree(catalogue)
+        let mismatches = Golden.diff(expected, actual)
+        #expect(mismatches.isEmpty, "\(mismatches.prefix(10))")
+    }
+
+    @Test func anEmptyDatabaseHasEmptyTiles() throws {
+        let session = try engine.metricTilesSession(
+            MetricTilesRequest(
+                activities: [], profile: RunnerProfile(), dailyLoads: [], wellness: [], today: "2026-12-10",
+                zone: "UTC"))
+        let tiles = try session.tiles()
+        #expect(tiles.asOf == "2026-12-10")
+        for tile in tiles.tiles {
+            #expect(tile.value == nil && tile.tone == .neutral && tile.emptyReason != nil)
+            #expect(engine.emptyText(of: tile) != nil)
+        }
+        let form = try session.detail(.form, range: .all)
+        #expect(form.from == nil && form.series.isEmpty)
+        #expect(try session.explanation(of: form) == nil)
+    }
+}
