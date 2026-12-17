@@ -60,3 +60,10 @@ data class MethodsRoute(val anchor: String? = null) : NavKey
 /** Settings → Edit profile (MVP-021). */
 @Serializable
 data object ProfileEditRoute : NavKey
+
+/**
+ * Fitness → one Progress metric's page (NAV-020): [metricId] is the engine's metric id (`form`, `loadRatio`, …,
+ * core:shared `MetricId.wire`), so the key stays a plain string across process death.
+ */
+@Serializable
+data class MetricDetailRoute(val metricId: String) : NavKey

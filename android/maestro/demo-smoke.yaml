@@ -126,13 +126,13 @@ name: Demo smoke
 - takeScreenshot: activity-detail
 - back
 
-# Fitness
+# Fitness: the Progress hub of metric tiles (NAV-020)
 - tapOn: "Fitness tab"
 - extendedWaitUntil:
-    visible: "Fitness, fatigue & form"
+    visible: "Form and load"
     timeout: 20000
 - scrollUntilVisible:
-    element: "Race predictions — estimates"
+    element: "History"
 - takeScreenshot: fitness
 
 # Settings

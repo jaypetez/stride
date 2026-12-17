@@ -14,7 +14,7 @@ tags:
 
 - tapOn: "Fitness tab"
 - extendedWaitUntil:
-    visible: "Fitness, fatigue & form"
+    visible: "Form and load"
     timeout: 20000
 - takeScreenshot: dark-fitness
 

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.Dispatcher
@@ -70,6 +71,11 @@ import org.stride.core.shared.fitness.restingHrInsights
 import org.stride.core.shared.fitness.restingHrWindowStart
 import org.stride.core.shared.fitness.weeklyZones
 import org.stride.core.shared.fitness.zoneRunIds
+import org.stride.core.shared.metrics.MetricDetail
+import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.metrics.MetricTilesRequest
+import org.stride.core.shared.metrics.MetricTilesSession
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -172,6 +178,48 @@ class InsightsRepository @Inject constructor(
         ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { fitness(db) }
     }.flowOn(dispatcher)
+
+    /**
+     * The Progress hub (NAV-020): the metric tiles over the stored rows, recomputed like [observeFitness] (daily
+     * loads, wellness incl. HRV and sleep, settings, race verdicts, the plan) and when the local date changes, and
+     * against the demo database when demo mode is on ([DatabaseHolder.current]).
+     */
+    fun observeMetrics(): Flow<ProgressMetrics> = holder.current.flatMapLatest { db ->
+        val rows = combine(
+            db.metricsDao().observeLatestDailyLoad(),
+            db.wellnessDao().observeLatest(),
+            prefs.settings,
+            db.raceDao().observeOverrides(),
+            plans.plan
+        ) { _, _, _, _, _ -> }
+        val triggers = combine(rows, clock.dates()) { _, _ -> }
+        settledRecompute(triggers, SETTLE_MS) { metrics(db) }
+    }.flowOn(dispatcher)
+
+    /**
+     * The metric tiles for [db]'s rows as of today: core:shared's [MetricTilesSession] (as on iOS), each activity's
+     * streams added one at a time for the intensity split.
+     */
+    suspend fun metrics(db: StrideDatabase = holder.db): ProgressMetrics = withContext(dispatcher) {
+        val loads = db.metricsDao().allDailyLoads().map { it.toModel() }
+        val request = MetricTilesRequest(
+            activities = db.activityDao().allChronological().map { it.toModel() },
+            profile = prefs.current().profile,
+            dailyLoads = loads,
+            wellness = db.wellnessDao().all().map { it.toModel() },
+            today = clock.today().toString(),
+            zone = clock.zone().id,
+            raceResults = db.raceDao().allResults().map { it.toStored() },
+            raceOverrides = db.raceDao().allOverrides().map { it.toVerdictRow() }
+        )
+        val session = MetricTilesSession(request, plans.plan.first())
+        session.streamIds.forEach { id -> db.streamDao().get(id)?.toModel()?.let(session::addStreams) }
+        ProgressMetrics(session, session.tiles(), hasDailyLoads = loads.isNotEmpty())
+    }
+
+    /** One metric's page over [range], computed off the main thread. */
+    suspend fun metricDetail(metrics: ProgressMetrics, id: MetricId, range: MetricRange): MetricDetail =
+        withContext(dispatcher) { metrics.detail(id, range) }
 
     /** Whether runs exist and the backfill is incomplete. No sync state (demo, never synced) is not importing. */
     fun observeImportProgress(): Flow<ImportProgress> = holder.current.flatMapLatest { db ->
