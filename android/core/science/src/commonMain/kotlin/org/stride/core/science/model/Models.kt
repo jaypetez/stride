@@ -191,6 +191,8 @@ data class RecentActivity(
 @Serializable
 data class CoachContext(
     val generatedAt: String,
+    /** The athlete's local day (YYYY-MM-DD); null: the day of [generatedAt], which can be UTC. */
+    val today: String? = null,
     val profile: AthleteProfile,
     val fitness: PmcPoint? = null,
     val acwr: AcwrPoint? = null,

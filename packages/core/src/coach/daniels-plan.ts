@@ -109,6 +109,7 @@ import {
 } from './marathon-plan';
 import {
   alignToRace,
+  aWeeks,
   clampBuildWeeks,
   makeSession,
   resolveRaceDistanceM,
@@ -1184,7 +1185,7 @@ function marathonSummary(
   }
   const base = baseWeeks > 0 ? `${baseWeeks} weeks of easy base, then ` : '';
   return (
-    `A ${weeks}-week Daniels 2Q ${name} plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme ` +
+    `${aWeeks(weeks)} Daniels 2Q ${name} plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme ` +
     `(Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT ${vdots.join(' → ')}, then a progressive taper to race day. ` +
     `After the race: ${easyDaysAfterRace(distanceM)} days of easy running.`
   );
@@ -1546,10 +1547,10 @@ export function buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
 
   const phaseList = (['I', 'II', 'III', 'IV'] as const).filter((p) => phases.includes(p));
   const summary = build
-    ? `A ${weeks}-week Daniels fitness build: phases ${phaseList.join(' → ')}${phases.includes('III') ? ' (III-lite)' : ''}. No race.`
+    ? `${aWeeks(weeks)} Daniels fitness build: phases ${phaseList.join(' → ')}${phases.includes('III') ? ' (III-lite)' : ''}. No race.`
     : marathon
       ? marathonSummary(weeks, baseWeeks, goal.name ?? goal.distance, weekAnchors, distanceM)
-      : `A ${weeks}-week Daniels ${goal.name ?? goal.distance} plan: phases ${phaseList.join(' → ')}, then a progressive taper to race day.`;
+      : `${aWeeks(weeks)} Daniels ${goal.name ?? goal.distance} plan: phases ${phaseList.join(' → ')}, then a progressive taper to race day.`;
   // Sessions the taper and repairs add are stamped with the race-week anchors.
   const stamp = weekAnchors(weeks - 1);
 

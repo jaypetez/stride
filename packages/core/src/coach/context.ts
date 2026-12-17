@@ -44,6 +44,8 @@ export interface BuildContextParams {
    * analyzing an activity, and the pinned clock (`resolveNowIso`) otherwise.
    */
   asOfDate?: string;
+  /** The athlete's local day (`localTodayKey`), when `asOfDate` is a live UTC clock. */
+  today?: string;
   /**
    * The durable daily-load series (GOAL.md §7 source of truth). Live callers
    * pass `store.loadDailyLoads()` so the PMC/ACWR outlive the 7-day raw cache;
@@ -139,6 +141,7 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
 
   return {
     generatedAt: params.asOfDate ?? new Date().toISOString(),
+    ...(params.today ? { today: params.today } : {}),
     profile,
     fitness,
     acwr,

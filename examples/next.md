@@ -32,7 +32,7 @@ Next: Easy run (45 min)
 
   45 min at a conversational, aerobic pace.
 
-  Why: Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.
+  Why: You are coming back after 5 days off: keep the first 2 days easy before any quality or long run.
 
 Today's plan
   Planned: Easy run (49 min), 8.6 km
@@ -106,7 +106,7 @@ pnpm --filter @stride/cli dev next --demo --json --now 2026-07-14T12:00:00Z
     "targetPaceSecPerKm": 400,
     "targetHrZone": 2,
     "targetTss": 35,
-    "rationale": "Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.",
+    "rationale": "You are coming back after 5 days off: keep the first 2 days easy before any quality or long run.",
     "disclaimer": "Stride is for informational and educational purposes only and is not a substitute for professional medical advice. Consult a qualified healthcare provider before beginning any fitness program, especially if you have any pre-existing conditions.",
     "flags": []
   },

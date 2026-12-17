@@ -201,6 +201,14 @@ export function resolveNowIso(config: StrideConfig): string {
   return config.now ?? new Date().toISOString();
 }
 
+/** Today's date key on this machine's calendar, as activities' local dates are; a pinned clock's own date when set. */
+export function localTodayKey(config: StrideConfig): string {
+  if (config.now) return config.now.slice(0, 10);
+  const d = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 export function assertStravaConfigured(config: StrideConfig): void {
   if (!config.strava.clientId || !config.strava.clientSecret) {
     throw new Error(

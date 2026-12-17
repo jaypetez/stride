@@ -260,6 +260,7 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
             .map { a -> a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
         val context = CoachContext(
             generatedAt = request.now,
+            today = request.today,
             profile = profile,
             fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
             acwr = acwr,
