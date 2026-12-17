@@ -2152,7 +2152,7 @@ Local Windows Android checks are unreliable for Room \`MigrationTest\`; trust Ub
     {
       key: 'PLAN-070',
       epic: 'PLAN-E2',
-      title: 'Spike: a Connect IQ watch app that gets today\'s session from the Stride phone app',
+      title: "Spike: a Connect IQ watch app that gets today's session from the Stride phone app",
       phase: 'Later',
       priority: 'low',
       size: 'M',
