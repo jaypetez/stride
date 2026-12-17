@@ -167,6 +167,27 @@ which Android's numbers are held to as well); the view lays out its text.
 (core:data `TodayParityTest`) shows too; `TodaySnapshotTests` and
 `TodayUITests` (accessibility audit) cover the screen.
 
+## You (settings)
+
+You (`Stride/Features/You`, IOS-050) mirrors Android's `feature/settings`:
+units, the route privacy trim, the sync window and "Sync now", demo mode, the
+AI coach, export, delete everything, the profile form and the licences. Every
+setting is a `UserDefaults` preference the other screens read on their next
+load, so nothing needs a relaunch.
+
+- **Export** is the engine's document (core:shared `DataExport`, the
+  `StrideExport` Android's `DataExporter` writes), saved with `fileExporter`.
+  It never reads a secret.
+- **Delete all data** cancels background sync, takes the sync lock, deletes
+  both database files (`StoreHolder.wipe`), every Keychain item and every
+  preference, which puts the app back on onboarding.
+- **Profile** rules are onboarding's (core:shared `ProfileRules`, through the
+  `checkProfile` / `profileEntry(stored:)` / `profileDigits` facade entries);
+  the error words are onboarding's `ProfileError.message`.
+- **Licences** list what `THIRD_PARTY_NOTICES.md` says the app ships plus the
+  linked Swift packages; `scripts/ios-licences.test.ts` keeps them in step.
+- Its strings are in `Stride/Localizable.xcstrings`, with onboarding's.
+
 ## Commands
 
 Run them from `ios/` on a Mac with the pinned Xcode selected
@@ -270,7 +291,9 @@ named simulator, boots it, installs the app and runs `maestro test` on it
 (`APPEARANCE=dark` switches the simulator's appearance around the run). Before
 installing, it waits (at most 8 minutes) for a freshly booted simulator to
 settle: the startup load stalls screenshots on CI's small Macs, and Maestro's
-driver quits when one times out. On a
+driver quits when one times out. That wait is
+[`settle-simulator.sh`](settle-simulator.sh), which `ios.yml` also runs before
+its iPhone and iPad tests, where a touch could get lost. On a
 Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
 
 ```sh

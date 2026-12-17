@@ -287,6 +287,8 @@ jobs:
       - name: Test on iPhone
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
+          # A simulator still busy starting up can lose a touch (the coach's switch, run 49773449433).
+          ./settle-simulator.sh "$IPHONE_SIMULATOR"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
             -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
@@ -297,6 +299,7 @@ jobs:
       - name: Test on iPad
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
+          ./settle-simulator.sh "$IPAD_SIMULATOR"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
             -destination "platform=iOS Simulator,name=$IPAD_SIMULATOR" \

@@ -22,9 +22,6 @@ struct DestinationScreen: View {
             PlanScreen()
         case .coach(let activityId):
             CoachScreen(activityId: activityId)
-        case .settings:
-            // The coach's settings until You is built (IOS-051).
-            PlaceholderScreen(route: route) { CoachSettingsSection() }
         case .races:
             RacesScreen()
         case .methods(let anchor):
@@ -33,6 +30,12 @@ struct DestinationScreen: View {
             GarminConnectRoute()
         case .fitness:
             FitnessRoute()
+        case .settings:
+            YouScreen()
+        case .profileEdit:
+            YouProfileEditScreen()
+        case .licences:
+            YouLicencesScreen()
         default:
             PlaceholderScreen(route: route)
         }
