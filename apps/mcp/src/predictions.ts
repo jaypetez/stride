@@ -3,7 +3,7 @@ import {
   demoRacePredictionsView,
   formatRaceTime,
   loadRacePredictionsView,
-  resolveNowIso,
+  resolveLocalNowIso,
 } from '@stride/core';
 import type { McpState } from './state';
 import type { ToolResult } from './tools';
@@ -16,7 +16,7 @@ import type { ToolResult } from './tools';
 export async function toolRacePredictions(state: McpState, demo: boolean): Promise<ToolResult> {
   const view = demo
     ? demoRacePredictionsView(demoNowIso(state.config.now))
-    : await loadRacePredictionsView(state.store, resolveNowIso(state.config));
+    : await loadRacePredictionsView(state.store, resolveLocalNowIso(state.config));
   if (!view.source) {
     // predictRaces always sets `reason` when there is no source.
     return { text: `${view.reason}`, data: view };
