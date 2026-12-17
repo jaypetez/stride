@@ -2067,5 +2067,112 @@ Local Windows Android checks are unreliable for Room \`MigrationTest\`; trust Ub
       ],
       dependsOn: ['PLAN-046', 'PLAN-049'],
     },
+    {
+      key: 'PLAN-068',
+      epic: 'PLAN-E2',
+      title: 'Export plan sessions as Garmin FIT workout files (core, CLI, API)',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Every planned session already carries structured steps (PLAN-010: warm-up, reps with pace ranges, recoveries, cool-down), but the runner has to read them off a screen. A Garmin watch runs a structured workout with pace alerts and lap prompts if it gets a **FIT workout file**. The Garmin Personal API Stride uses is read-only and has no workout push (\`docs/garmin/personal-api.md\`, Known gaps; ADR 0010), and the Connect Developer Program's Training API is for businesses. A FIT file copied to the watch over USB (\`GARMIN/NewFiles\`) needs neither: the watch moves it to Training → Workouts.
+
+**Build:**
+- \`packages/core/src/coach/fit-workout.ts\`: \`sessionToFitWorkout(session, opts): Uint8Array\`, a pure, deterministic encoder (no clock, no randomness): \`file_id\` (type \`workout\`, a fixed manufacturer/product and a \`time_created\` taken from the session date), \`workout\` (sport running, name ≤ 15 chars from the session, \`num_valid_steps\`), one \`workout_step\` per leaf step and a \`repeat_until_steps_cmplt\` step per \`RepeatStep\`. Duration: \`distance\` (cm) or \`time\` (ms) from the step; target: \`speed\` with \`custom_target_speed_low/high\` (mm/s) from \`paceRange\`, else \`open\`; \`intensity\` warmup/active/rest/recovery/cooldown from the step. Header and file CRC per the FIT protocol. Use \`@garmin/fitsdk\`'s \`Encoder\` if it encodes workouts byte-stably; otherwise a small hand encoder, with \`@garmin/fitsdk\`'s \`Decoder\` as a dev-only test oracle.
+- Sessions without steps (rest, cross-training) produce no file; a race session produces a single open "race" step at race pace.
+- Every number (speeds, distances, times) comes from the plan's own steps: nothing is recomputed in the encoder.
+- **CLI:** \`stride plan --fit-workouts <dir> [--week n] [--demo]\` writes \`YYYY-MM-DD-<slug>.fit\` per session with steps and prints the copy-to-watch instructions (\`GARMIN/NewFiles\`; MTP on newer watches). Read-only unless a path is given.
+- **API:** \`GET /plan/workouts/:date.fit[?demo=true]\` (\`application/vnd.ant.fit\`, 404 when that day has no steps); read-only.
+- **Golden:** \`contracts/science-golden/fit-workout.json\`: for a set of sessions (easy, threshold cruise intervals, I-pace repeats, long run with M-pace finish, race), the decoded messages and the file as base64. PLAN-069 and the iOS app reproduce it.
+- Docs: a "Run your plan on a Garmin watch" section in \`docs/\` and the CLI help.`,
+      acceptance: [
+        '`@garmin/fitsdk` `Decoder` reads every generated file with no errors and `checkIntegrity()` true; decoded steps, repeats, durations and speed targets equal the session steps (test)',
+        'Repeat blocks encode as `repeat_until_steps_cmplt` pointing at the first step of the block with the repeat count (test)',
+        'The same session gives byte-identical bytes across runs (no clock); demo CLI output is byte-identical with `STRIDE_NOW` pinned',
+        '`stride plan --demo --fit-workouts <dir> --week 1` writes one file per session with steps and none for rest days (test)',
+        '`GET /plan/workouts/:date.fit?demo=true` returns the file with `application/vnd.ant.fit`; a rest day is 404; nothing is written (test)',
+        GOLDEN,
+        'A maintainer copies one threshold and one interval workout to a real Garmin watch and confirms it runs with the pace alerts (recorded in the PR)',
+        GATE,
+      ],
+      testPlan: [
+        '`packages/core/test/fit-workout.test.ts` (decode round-trip, repeats, CRC, determinism)',
+        '`apps/cli/test` and `apps/api/test` route tests for the export',
+        '`pnpm science:golden --check`',
+        GATE,
+      ],
+      files: [
+        'packages/core/src/coach/fit-workout.ts',
+        'packages/core/test/fit-workout.test.ts',
+        'apps/cli/src/commands/plan.ts',
+        'apps/api/src/app.ts',
+        'scripts/science-golden.mts',
+        'contracts/science-golden/fit-workout.json',
+        'docs/**',
+      ],
+      dependsOn: ['PLAN-010', 'PLAN-026'],
+    },
+    {
+      key: 'PLAN-069',
+      epic: 'PLAN-E6',
+      title: 'Android: send a session to a Garmin watch as a FIT workout',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** PLAN-068 makes FIT workout files on web, CLI and API. On the phone the runner wants it from the session itself.
+
+**Build:**
+- Port \`sessionToFitWorkout\` to Kotlin in \`core:shared\` (common code, so iOS gets it through the \`StrideEngine\` facade), writing the same messages; \`GoldenParityTest\` reads \`fit-workout.json\` and compares the decoded messages (and the bytes, if the encoders match byte for byte).
+- In \`core:garmin\`'s tests, decode the Kotlin output with the FIT Java SDK already in the build (\`com.garmin:fit\`) as the oracle.
+- A **Send to watch** action on a session with steps (Today and the plan's day sheet): writes the file to the cache dir and shares it through \`FileProvider\` (\`application/vnd.ant.fit\`), with a short sheet explaining the USB copy to \`GARMIN/NewFiles\`. No new permissions.
+- iOS follows with a facade entry and a share sheet (separate IOS issue).`,
+      acceptance: [
+        '`GoldenParityTest.kt` reproduces `fit-workout.json`; the FIT Java SDK decodes every file with a valid CRC (test)',
+        'Share intent with `application/vnd.ant.fit` via `FileProvider`; no new manifest permissions (Robolectric test)',
+        'Sessions without steps show no Send to watch action (test)',
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`core:shared` `commonTest` golden parity; `core:garmin` decode test',
+        'Robolectric intent test in the plan and Today screens',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/plan/FitWorkout.kt',
+        'android/core/garmin/src/test/**',
+        'android/feature/plan/**',
+        'android/feature/today/**',
+        'android/app/src/main/AndroidManifest.xml',
+      ],
+      dependsOn: ['PLAN-068', 'PLAN-049'],
+    },
+    {
+      key: 'PLAN-070',
+      epic: 'PLAN-E2',
+      title: 'Spike: a Connect IQ watch app that gets today\'s session from the Stride phone app',
+      phase: 'Later',
+      priority: 'low',
+      size: 'M',
+      type: 'spike',
+      agent: false,
+      context: `**Why.** PLAN-068/069 need a USB copy. A Connect IQ app on the watch can get the session over Bluetooth with no cable and no Garmin business approval: the Stride phone app talks to it through the Connect IQ Mobile SDK (Android \`ConnectIQ\` / iOS \`ConnectIQ.framework\`), relayed by the Garmin Connect Mobile app the runner already has.
+
+**Answer, timeboxed (≤ 2 days):**
+- Can a Connect IQ **watch app** (Monkey C) take steps sent from the phone (\`Communications.registerForPhoneAppMessages\`) and run them with pace alerts, or does it have to use \`Toybox.ActivityRecording\` plus its own step logic? Can a **workout step data field** (CIQ 3.2+ \`Activity.getCurrentWorkoutStep\`) only read native workouts?
+- Which watches and CIQ API levels it covers; the background/phone-not-nearby story (cache the week on the watch).
+- Store review, signing keys and how the app is distributed (Connect IQ Store, sideload for development).
+- Whether recorded runs still sync to Garmin Connect and come back into Stride through the existing Personal API sync (they should: the watch saves a normal activity).
+- Record the outcome as an ADR (go / no-go, scope of a first version) and, if go, backlog items.`,
+      acceptance: [
+        'An ADR in `docs/adr/` records the decision, the device and API-level coverage and the distribution path',
+        'A throwaway prototype (not merged) shows a phone-to-watch message reaching the simulator, or the ADR says why not',
+      ],
+      testPlan: ['Connect IQ simulator run recorded in the ADR'],
+      files: ['docs/adr/**'],
+      dependsOn: ['PLAN-068'],
+    },
   ],
 };
