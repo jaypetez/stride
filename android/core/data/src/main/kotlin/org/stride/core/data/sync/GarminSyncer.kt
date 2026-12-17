@@ -17,6 +17,7 @@ import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
+import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -75,6 +76,9 @@ class GarminSyncer @Inject constructor(
 ) {
     private class Abort(val error: GarminError) : Exception()
 
+    /** Demo mode was entered partway (#882): stop before anything of the real sync reaches the demo database. */
+    private class DemoEntered : Exception()
+
     /** Runs one sync. Concurrent calls queue on [SyncLock] and run one after another. */
     @Suppress("TooGenericExceptionCaught") // any failure must settle the status; cancellation is rethrown
     suspend fun sync(): SyncOutcome = lock.withLock {
@@ -83,6 +87,10 @@ class GarminSyncer @Inject constructor(
                 runSync()
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (entered: DemoEntered) {
+                // Not a failure: the next sync out of demo mode resumes the backfill from the real cursor.
+                StrideLog.w(TAG, "sync stopped: demo mode was entered", entered)
+                SyncOutcome.Success(0)
             } catch (abort: Abort) {
                 StrideLog.w(TAG, "sync stopped: ${abort.error}")
                 recomputeWhatWasImported()
@@ -135,7 +143,7 @@ class GarminSyncer @Inject constructor(
             ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
         val sinceLastSync = lastSuccessDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
-        dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(w.start, w.end, changes) }
+        dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(db, w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).
         recomputeCheckpoint(changes)
 
@@ -145,7 +153,7 @@ class GarminSyncer @Inject constructor(
             val windows = dateWindows(target, cursor.minusDays(1), WINDOW_DAYS)
             windows.forEachIndexed { i, w ->
                 status.update(SyncProgress.Running(SyncPhase.IMPORTING, i, windows.size))
-                fetchWindow(w.start, w.end, changes)
+                fetchWindow(db, w.start, w.end, changes)
                 db.syncStateDao().upsert(state.copy(backfillCursorDate = w.start.toString(), backfillComplete = w.start <= target))
                 // At most one recompute per window, so fitness fills in as older runs arrive.
                 recomputeCheckpoint(changes)
@@ -166,6 +174,7 @@ class GarminSyncer @Inject constructor(
                     // Only runs are fetched, so a FIT file without a session message still gets run cadence.
                     when (val parsed = FitParser.parse(fit.value, id, fallbackIsRun = true)) {
                         is StrideResult.Ok -> {
+                            ensureStillOn(db)
                             val route = FitRoutes.from(parsed.value)
                             db.withTransaction {
                                 db.lapDao().replace(id, parsed.value.laps.map { it.toEntity() })
@@ -185,6 +194,7 @@ class GarminSyncer @Inject constructor(
         }
 
         // Final pass: FIT streams refine the summary-level metrics computed above.
+        ensureStillOn(db)
         status.update(SyncProgress.Running(SyncPhase.COMPUTING, 0, 1))
         val (ids, from) = changes.drain()
         // Without a checkpoint recompute, a null date keeps the old full rebuild; otherwise only what FIT changed.
@@ -203,8 +213,14 @@ class GarminSyncer @Inject constructor(
         return SyncOutcome.Success(newIds.size)
     }
 
-    private suspend fun fetchWindow(start: LocalDate, end: LocalDate, changes: ChangeTracker) {
-        val db = holder.db
+    /** Throws [DemoEntered] once the holder no longer serves [db], the real database this sync started on. */
+    private fun ensureStillOn(db: StrideDatabase) {
+        if (holder.db !== db) throw DemoEntered()
+    }
+
+    /** Fetches one window into [db], the database the sync started on, never whichever one the holder serves now. */
+    private suspend fun fetchWindow(db: StrideDatabase, start: LocalDate, end: LocalDate, changes: ChangeTracker) {
+        ensureStillOn(db)
         val activities = when (val r = client.activities(start, end)) {
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
@@ -213,6 +229,7 @@ class GarminSyncer @Inject constructor(
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
         }
+        ensureStillOn(db)
         val existing = db.activityDao().existingIds(activities.map { it.id }).toSet()
         // Keep hasStreams for activities we already decoded.
         val withStreamFlag = activities.map { a ->
@@ -231,6 +248,7 @@ class GarminSyncer @Inject constructor(
      * downloads finish. Skipped when nothing changed, so the work stays bounded by the window count.
      */
     private suspend fun recomputeCheckpoint(changes: ChangeTracker) {
+        if (holder.isDemo) throw DemoEntered()
         if (!changes.dirty) return
         val (ids, from) = changes.drain()
         recomputer.recompute(changedActivityIds = ids, fromDate = from?.toString())

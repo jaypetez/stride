@@ -26,6 +26,9 @@ class FakeGarminClient(
     /** Thrown from `activities` (an unexpected failure, not a typed error). */
     var throwOnActivities: Throwable? = null
 
+    /** Called with the call's number (from 1) as each `activities` call starts, e.g. to enter demo mode mid-sync. */
+    var onActivitiesCall: ((Int) -> Unit)? = null
+
     /** When set, every `activities` call suspends until it completes. */
     var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
 
@@ -40,6 +43,7 @@ class FakeGarminClient(
 
     override suspend fun activities(start: LocalDate, end: LocalDate): GarminResult<List<Activity>> {
         activityCalls += start to end
+        onActivitiesCall?.invoke(activityCalls.size)
         throwOnActivities?.let { throw it }
         gate?.let {
             inFlight++
