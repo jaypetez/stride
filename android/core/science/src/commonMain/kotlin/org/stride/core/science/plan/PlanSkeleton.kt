@@ -56,6 +56,12 @@ const val BUILD_BASE_SHARE = 0.4
 /** Clamps a requested build-plan length to 4..16 weeks. Mirrors planner.ts#clampBuildWeeks. */
 fun clampBuildWeeks(weeks: Int): Int = weeks.coerceIn(BUILD_MIN_WEEKS, BUILD_MAX_WEEKS)
 
+/** "A 12-week", "An 8-week": the article follows how the number is said. Mirrors planner.ts#aWeeks. */
+internal fun aWeeks(weeks: Int): String = "${if (weeks in AN_WEEKS || weeks in AN_EIGHTIES) "An" else "A"} $weeks-week"
+
+private val AN_WEEKS = setOf(8, 11, 18)
+private val AN_EIGHTIES = 80..89
+
 /** The deterministic summary of a build plan. Mirrors planner.ts#buildPlanSummary. */
 fun buildPlanSummary(weeks: Int): String =
     "Fitness build, $weeks weeks: base → build, with a recovery week every 4th week. No race, no peak, no taper."
@@ -366,7 +372,7 @@ fun buildPlanSkeleton(params: PlanSkeletonParams): TrainingPlan {
         summary = if (isBuild) {
             buildPlanSummary(weeks)
         } else {
-            "A $weeks-week $goalName plan: base → build → peak → taper, with a recovery week every 4th week."
+            "${aWeeks(weeks)} $goalName plan: base → build → peak → taper, with a recovery week every 4th week."
         },
         weeks = planWeeks
     )

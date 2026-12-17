@@ -52,6 +52,7 @@ import {
   loadRaceList,
   loadRacePredictionsView,
   loadVdotHistoryView,
+  localTodayKey,
   MAX_NOTE_LENGTH,
   markDemoPlanSession,
   markPlanSession,
@@ -628,6 +629,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         profile,
         goal,
         asOfDate,
+        ...(demo ? {} : { today: localTodayKey(config) }),
         dailyLoads,
         wellness,
         ...(temp !== undefined && dewpoint !== undefined

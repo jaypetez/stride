@@ -1706,6 +1706,43 @@ function plannerFile(now: string): GoldenFile {
       coachContext({ fitness: pmcAt(0), recentActivities: [recent(90, 3600, 12)] }, P),
     ],
     [
+      'hard session two days ago -> threshold',
+      coachContext(
+        { today: '2026-07-10', fitness: pmcAt(0), recentActivities: [recent(90, 3600, 12)] },
+        P,
+      ),
+    ],
+    [
+      'five days off -> easy 45',
+      coachContext(
+        { today: '2026-07-14', fitness: pmcAt(8), recentActivities: [recent(90, 3600, 12)] },
+        P,
+      ),
+    ],
+    [
+      'second day back after a break -> easy 45',
+      coachContext(
+        {
+          today: '2026-07-15',
+          fitness: pmcAt(8),
+          recentActivities: [{ ...recent(40, 3000, 9), date: '2026-07-14' }, recent(40, 3000, 9)],
+        },
+        P,
+      ),
+    ],
+    [
+      'hard session yesterday, UTC clock a day ahead -> easy 45',
+      coachContext(
+        {
+          generatedAt: '2026-07-10T01:30:00Z',
+          today: '2026-07-09',
+          fitness: pmcAt(0),
+          recentActivities: [recent(90, 3600, 12)],
+        },
+        P,
+      ),
+    ],
+    [
       'fresh with little intensity -> threshold',
       coachContext({ fitness: pmcAt(-5), weeklyDistribution: dist(10) }, P),
     ],

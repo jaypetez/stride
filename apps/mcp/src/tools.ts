@@ -22,6 +22,7 @@ import {
   loadPlanGoalAssessment,
   loadRaceList,
   loadVdotInputs,
+  localTodayKey,
   type PlanPreferencesRequest,
   resolveNowIso,
   resolvePlanGoal,
@@ -101,6 +102,7 @@ export async function buildProvider(state: McpState, demo: boolean): Promise<Coa
     profile,
     goal,
     asOfDate: refNowIso(state, demo),
+    ...(demo ? {} : { today: localTodayKey(state.config) }),
     dailyLoads,
     wellness,
   });
@@ -167,6 +169,7 @@ export async function toolNext(state: McpState, demo: boolean, note?: string): P
     profile,
     goal,
     asOfDate: refNowIso(state, demo),
+    ...(demo ? {} : { today: localTodayKey(state.config) }),
     dailyLoads,
     wellness,
   });

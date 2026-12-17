@@ -20,7 +20,7 @@
         "methodology": "daniels",
         "repairs": [],
         "startDate": "2027-01-04",
-        "summary": "A 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.",
+        "summary": "An 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.",
         "warnings": ["load.deload_cadence@4", "load.z1_share@8"],
         "weeks": [
           {
@@ -427,7 +427,7 @@
         "methodology": "daniels",
         "repairs": [],
         "startDate": "2027-01-04",
-        "summary": "A 18-week Daniels 2Q Spring Marathon plan (DRF4 ch. 16): the last 18 weeks of the 2Q programme (Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT 48 → 49 → 50, then a progressive taper to race day. After the race: 14 days of easy running.",
+        "summary": "An 18-week Daniels 2Q Spring Marathon plan (DRF4 ch. 16): the last 18 weeks of the 2Q programme (Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT 48 → 49 → 50, then a progressive taper to race day. After the race: 14 days of easy running.",
         "warnings": ["load.z1_share@18"],
         "weeks": [
           {

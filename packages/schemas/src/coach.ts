@@ -70,6 +70,8 @@ export type WorkoutHeat = z.infer<typeof WorkoutHeat>;
  */
 export const CoachContext = z.object({
   generatedAt: z.string(),
+  /** The athlete's local day (YYYY-MM-DD). Absent: the day of `generatedAt`, which can be UTC. */
+  today: z.string().optional(),
   profile: AthleteProfile,
   /** Latest fitness/fatigue/form. */
   fitness: PmcPoint.optional(),
