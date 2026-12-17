@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,21 +33,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
-import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideArtImage
-import org.stride.core.designsystem.icon.StrideIcon
-import org.stride.core.designsystem.icon.vector
 import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
-import org.stride.core.navigation.RacesRoute
+import org.stride.core.navigation.ProgressView
 import org.stride.core.science.route.Route
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.listContentPadding
+import org.stride.core.ui.progress.ProgressTopBar
 
 @Composable
 fun ActivitiesRoute(modifier: Modifier = Modifier, viewModel: ActivitiesViewModel = hiltViewModel()) {
@@ -59,12 +55,12 @@ fun ActivitiesRoute(modifier: Modifier = Modifier, viewModel: ActivitiesViewMode
         state = state,
         onOpenActivity = { navigator.navigate(ActivityDetailRoute(it)) },
         onRetry = viewModel::retry,
-        onOpenRaces = { navigator.navigate(RacesRoute) },
+        onSelectView = { navigator.navigate(it.route) },
         modifier = modifier
     )
 }
 
-/** Runs (MVP-015): every synced activity, newest first, grouped by month. */
+/** Progress → Runs (MVP-015, NAV-021): every synced activity, newest first, grouped by month. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ActivitiesScreen(
@@ -72,21 +68,12 @@ fun ActivitiesScreen(
     onOpenActivity: (Long) -> Unit,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
-    onOpenRaces: () -> Unit = {}
+    onSelectView: (ProgressView) -> Unit = {}
 ) {
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
             modifier = modifier,
-            topBar = {
-                StrideTopAppBar(
-                    title = stringResource(R.string.runs_title),
-                    actions = {
-                        IconButton(onClick = onOpenRaces) {
-                            Icon(imageVector = StrideIcon.Trophy.vector, contentDescription = stringResource(R.string.runs_open_races))
-                        }
-                    }
-                )
-            }
+            topBar = { ProgressTopBar(selected = ProgressView.Runs, onSelect = onSelectView) }
         ) { padding ->
             when {
                 state.loadFailed -> ErrorState(

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fitness_title">Fitness</string>
+    <string name="fitness_title">Progress</string>
     <string name="fitness_calculating">Calculating fitness…</string>
     <string name="fitness_importing_history">Still importing your history — fitness will fill in as older runs arrive.</string>
 

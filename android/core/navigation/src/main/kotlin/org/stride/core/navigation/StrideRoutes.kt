@@ -10,13 +10,19 @@ import kotlinx.serialization.Serializable
  * Keys are @Serializable so back stacks survive process death.
  */
 
-/** Top-level destinations shown in the navigation bar / rail. */
+/**
+ * Top-level destinations shown in the navigation bar / rail: Today, Plan, Progress, You (NAV-021). Progress has three
+ * views, each a root key of the Progress tab's stack: [FitnessRoute] (Overview), [ActivitiesRoute] (Runs) and
+ * [RacesRoute] (Records); see [ProgressView]. The keys keep their old names so saved back stacks still decode.
+ */
 @Serializable
 data object TodayRoute : NavKey
 
+/** Progress → Runs: every synced run, newest first. */
 @Serializable
 data object ActivitiesRoute : NavKey
 
+/** Progress → Overview: the hub of metric tiles (NAV-020). */
 @Serializable
 data object FitnessRoute : NavKey
 
@@ -46,7 +52,7 @@ data class CoachRoute(val activityId: Long? = null) : NavKey
 @Serializable
 data object LicencesRoute : NavKey
 
-/** Runs → Races & records (RACE-016): races with confirm/reject, and personal records. */
+/** Progress → Records (RACE-016, NAV-021): races with confirm/reject, and personal records. */
 @Serializable
 data object RacesRoute : NavKey
 
@@ -62,8 +68,25 @@ data class MethodsRoute(val anchor: String? = null) : NavKey
 data object ProfileEditRoute : NavKey
 
 /**
- * Fitness → one Progress metric's page (NAV-020): [metricId] is the engine's metric id (`form`, `loadRatio`, …,
+ * Progress → one metric's page (NAV-020): [metricId] is the engine's metric id (`form`, `loadRatio`, …,
  * core:shared `MetricId.wire`), so the key stays a plain string across process death.
  */
 @Serializable
 data class MetricDetailRoute(val metricId: String) : NavKey
+
+/**
+ * The views of the Progress tab (NAV-021, docs/design/progress.md §4): the segmented switch at the top of the tab picks
+ * one, and the chosen view is the root of the Progress tab's back stack, so it is saved and restored with the stack.
+ * [wire] is the view's path segment in `stride://progress/<wire>` and its test tag `progress.segment.<wire>`.
+ */
+enum class ProgressView(val wire: String, val route: NavKey) {
+    Overview("overview", FitnessRoute),
+    Runs("runs", ActivitiesRoute),
+    Records("records", RacesRoute)
+    ;
+
+    companion object {
+        /** The view whose root is [key], or null when [key] is not a Progress view root. */
+        fun of(key: NavKey): ProgressView? = entries.firstOrNull { it.route == key }
+    }
+}

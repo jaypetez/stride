@@ -1,5 +1,6 @@
-# Demo-mode smoke flow (MVP-022): install → onboard → demo → Today → activity
-# detail → Fitness → Settings, the way a friend would use the app.
+# Demo-mode smoke flow (MVP-022): install → onboard → demo → Today → Progress
+# (Runs → activity detail, Records, Overview) → You, the way a friend would use
+# the app. The bar is Today, Plan, Progress, You (NAV-021).
 # Run: maestro test android/maestro/demo-smoke.yaml   (debug build installed)
 appId: org.stride.app.debug
 name: Demo smoke
@@ -110,8 +111,10 @@ name: Demo smoke
 - assertVisible: "Exit demo"
 - takeScreenshot: today
 
-# Runs → first activity detail
-- tapOn: "Runs tab"
+# Progress → Runs → first activity detail
+- tapOn: "Progress tab"
+- tapOn:
+    id: "progress.segment.runs"
 - extendedWaitUntil:
     visible: ".*run.*"
     timeout: 10000
@@ -126,14 +129,23 @@ name: Demo smoke
 - takeScreenshot: activity-detail
 - back
 
-# Fitness: the Progress hub of metric tiles (NAV-020)
-- tapOn: "Fitness tab"
+# Progress → Records: personal records and races
+- tapOn:
+    id: "progress.segment.records"
+- extendedWaitUntil:
+    visible: "Personal records"
+    timeout: 15000
+- takeScreenshot: records
+
+# Progress → Overview: the hub of metric tiles (NAV-020)
+- tapOn:
+    id: "progress.segment.overview"
 - extendedWaitUntil:
     visible: "Form and load"
     timeout: 20000
 - scrollUntilVisible:
     element: "History"
-- takeScreenshot: fitness
+- takeScreenshot: progress
 
 # Settings
 - tapOn: "You tab"

@@ -95,4 +95,9 @@
     <string name="checkin_no_change">No change: the plan stands.</string>
     <string name="checkin_reason">• %1$s</string>
     <string name="checkin_change">Was %1$s, now %2$s</string>
+    <!-- The Progress tab and its view switch (NAV-021, docs/design/progress.md §4). -->
+    <string name="progress_title">Progress</string>
+    <string name="progress_view_overview">Overview</string>
+    <string name="progress_view_runs">Runs</string>
+    <string name="progress_view_records">Records</string>
 </resources>

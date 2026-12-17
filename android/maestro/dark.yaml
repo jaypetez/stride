@@ -12,11 +12,12 @@ tags:
 - runFlow: common/onboard-demo.yaml
 - takeScreenshot: dark-today
 
-- tapOn: "Fitness tab"
+# Progress opens on its Overview, the hub of metric tiles (NAV-021).
+- tapOn: "Progress tab"
 - extendedWaitUntil:
     visible: "Form and load"
     timeout: 20000
-- takeScreenshot: dark-fitness
+- takeScreenshot: dark-progress
 
 - tapOn: "Plan tab"
 - extendedWaitUntil:

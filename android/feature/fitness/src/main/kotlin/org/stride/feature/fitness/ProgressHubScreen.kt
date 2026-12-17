@@ -26,12 +26,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
-import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MetricDetailRoute
+import org.stride.core.navigation.ProgressView
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.progress.ProgressTopBar
 
 /** Page side padding: 16 dp on phones, 24 dp from 600 dp up (docs/design/progress.md, Columns). */
 internal val PHONE_PADDING = 16.dp
@@ -46,23 +47,28 @@ fun FitnessRoute(modifier: Modifier = Modifier, viewModel: ProgressHubViewModel 
         state = state,
         onOpenMetric = { navigator.navigate(MetricDetailRoute(it.id.wire)) },
         onRetry = viewModel::retry,
+        onSelectView = { navigator.navigate(it.route) },
         modifier = modifier
     )
 }
 
 /**
- * The Fitness tab as the Progress hub (NAV-020, docs/design/progress.md §2): the engine's metric tiles in four groups
- * in a fixed order, each tile opening its metric's page. The tab keeps its name until NAV-021.
+ * Progress → Overview, the Progress hub (NAV-020, NAV-021, docs/design/progress.md §2): the engine's metric tiles in
+ * four groups in a fixed order, each tile opening its metric's page, under the tab's view switch.
  */
 @Composable
 fun ProgressHubScreen(
     state: ProgressHubUiState,
     onOpenMetric: (MetricTile) -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onSelectView: (ProgressView) -> Unit = {}
 ) {
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
-        Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = stringResource(R.string.fitness_title)) }) { padding ->
+        Scaffold(
+            modifier = modifier,
+            topBar = { ProgressTopBar(selected = ProgressView.Overview, onSelect = onSelectView) }
+        ) { padding ->
             when {
                 state.loadFailed -> ErrorState(
                     title = stringResource(CoreUiR.string.load_error_title),
