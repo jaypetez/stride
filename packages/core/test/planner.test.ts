@@ -647,6 +647,52 @@ describe('proposeNextWorkout — branch table', () => {
     expect(on('2026-01-09', '2026-01-07', '2026-01-03').type).toBe('threshold');
   });
 
+  it('judges hard by time in the hard zone, whatever the pace says (#32)', () => {
+    const on = (...runs: Array<{ tss: number; hardSec?: number }>) =>
+      proposeNextWorkout(
+        ctx({ recentActivities: runs.map((r) => ({ ...recent(r.tss, 3600, 12), ...r })) }),
+        profile,
+      );
+    expect(on({ tss: 90, hardSec: 0 }).type).toBe('threshold'); // quick for the pace rule, easy by heart rate
+    expect(on({ tss: 40, hardSec: 299 }).type).toBe('threshold');
+    expect(on({ tss: 40, hardSec: 300 })).toMatchObject({
+      type: 'easy',
+      rationale: expect.stringContaining('Your last session was hard'),
+    });
+    // Intervals in the morning, an easy jog after them.
+    expect(on({ tss: 40, hardSec: 0 }, { tss: 70, hardSec: 900 })).toMatchObject({
+      type: 'easy',
+      rationale: expect.stringContaining('You ran hard in the last two days'),
+    });
+  });
+
+  it('keeps quality off the day of a long run and the day after, however easy it was (#32)', () => {
+    const after = (today: string, run: { distanceKm: number; sportType?: 'run' | 'other' }) =>
+      proposeNextWorkout(
+        ctx({ today, recentActivities: [{ ...recent(70, 6900), hardSec: 0, ...run }] }),
+        profile,
+      );
+    for (const day of ['2026-01-03', '2026-01-04']) {
+      expect(after(day, { distanceKm: 20.5 })).toMatchObject({
+        type: 'easy',
+        rationale: expect.stringContaining('You ran long in the last two days'),
+      });
+    }
+    expect(after('2026-01-05', { distanceKm: 20.5 }).type).toBe('threshold');
+    expect(after('2026-01-03', { distanceKm: 13.9 }).type).toBe('threshold');
+    expect(after('2026-01-03', { distanceKm: 40, sportType: 'other' }).type).toBe('threshold');
+  });
+
+  it('does not call a tired runner fresh (#32)', () => {
+    const at = (tsb: number) =>
+      proposeNextWorkout(ctx({ fitness: { date: 'd', ctl: 40, atl: 40 - tsb, tsb } }), profile);
+    expect(at(-10).rationale).toContain('reasonably fresh (TSB -10)');
+    expect(at(-11.7)).toMatchObject({
+      type: 'threshold',
+      rationale: expect.stringContaining('You carry some fatigue (TSB -12)'),
+    });
+  });
+
   it('trusts the local day over a UTC clock that is already on the next day (#32)', () => {
     // 17:30 on Jan 4 in Los Angeles, the day after the hard run.
     const c = ctx({ generatedAt: '2026-01-05T01:30:00Z', recentActivities: [recent(90, 3600)] });
