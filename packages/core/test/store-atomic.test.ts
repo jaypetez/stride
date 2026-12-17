@@ -72,6 +72,29 @@ describe('atomic writeJson', () => {
   });
 });
 
+describe('race overrides (#866)', () => {
+  it('keeps both verdicts when two are saved at once', async () => {
+    const store = tmpStore();
+    await Promise.all([
+      store.setRaceOverride('a1', 'confirmed', '2026-12-01T00:00:00Z'),
+      store.setRaceOverride('a2', 'rejected', '2026-12-01T00:00:00Z'),
+      store.setRaceOverride('a3', 'confirmed', '2026-12-01T00:00:00Z'),
+    ]);
+    expect((await store.loadRaceOverrides()).map((o) => o.activityId)).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('clears one verdict while another is being saved', async () => {
+    const store = tmpStore();
+    await store.setRaceOverride('a1', 'confirmed', '2026-12-01T00:00:00Z');
+    const [, cleared] = await Promise.all([
+      store.setRaceOverride('a2', 'confirmed', '2026-12-01T00:00:00Z'),
+      store.clearRaceOverride('a1'),
+    ]);
+    expect(cleared).toBe(true);
+    expect((await store.loadRaceOverrides()).map((o) => o.activityId)).toEqual(['a2']);
+  });
+});
+
 describe('cross-process sync lock', () => {
   it('rejects a second concurrent acquire', async () => {
     const store = tmpStore();
