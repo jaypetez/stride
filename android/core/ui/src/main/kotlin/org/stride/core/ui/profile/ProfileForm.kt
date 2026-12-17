@@ -18,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -52,18 +54,23 @@ fun ProfileForm(
     errors: Map<ProfileField, UiText> = emptyMap()
 ) {
     var pickingDate by rememberSaveable { mutableStateOf(false) }
+    // Edits build on the last form sent, not on [state]: two edits before the parent redraws (autofill, or a test
+    // that sets fields directly) would otherwise each start from the same old form, and the second would undo the first.
+    val sent = remember { SentForm(state) }
+    SideEffect { sent.form = state }
+    val edit = { change: (ProfileFormState) -> ProfileFormState -> onChange(sent.next(change)) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FormField(
             label = stringResource(R.string.profile_name),
             value = state.name,
-            onValueChange = { onChange(state.copy(name = it)) },
+            onValueChange = { edit { form -> form.copy(name = it) } },
             error = errors[ProfileField.NAME],
             keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
         )
         FormField(
             label = stringResource(R.string.profile_birth_year),
             value = state.birthYear,
-            onValueChange = { onChange(state.copy(birthYear = ProfileField.BIRTH_YEAR.digits(it))) },
+            onValueChange = { edit { form -> form.copy(birthYear = ProfileField.BIRTH_YEAR.digits(it)) } },
             error = errors[ProfileField.BIRTH_YEAR],
             keyboard = NUMBER
         )
@@ -72,7 +79,7 @@ fun ProfileForm(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SEX_OPTIONS.forEach { (sex, label) ->
                 FilterChip(selected = state.sex == sex, onClick = {
-                    onChange(state.copy(sex = sex))
+                    edit { form -> form.copy(sex = sex) }
                 }, label = { Text(stringResource(label)) })
             }
         }
@@ -82,7 +89,7 @@ fun ProfileForm(
             UnitSystem.entries.forEach { units ->
                 FilterChip(
                     selected = state.units == units,
-                    onClick = { onChange(state.copy(units = units)) },
+                    onClick = { edit { form -> form.copy(units = units) } },
                     label = { Text(stringResource(if (units == UnitSystem.METRIC) R.string.units_kilometres else R.string.units_miles)) }
                 )
             }
@@ -95,19 +102,19 @@ fun ProfileForm(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         FormField(stringResource(R.string.profile_max_hr), state.maxHr, {
-            onChange(state.copy(maxHr = ProfileField.MAX_HR.digits(it)))
+            edit { form -> form.copy(maxHr = ProfileField.MAX_HR.digits(it)) }
         }, errors[ProfileField.MAX_HR], NUMBER)
         FormField(
             stringResource(R.string.profile_resting_hr),
             state.restingHr,
-            { onChange(state.copy(restingHr = ProfileField.RESTING_HR.digits(it))) },
+            { edit { form -> form.copy(restingHr = ProfileField.RESTING_HR.digits(it)) } },
             errors[ProfileField.RESTING_HR],
             NUMBER
         )
         FormField(
             stringResource(R.string.profile_threshold_hr),
             state.thresholdHr,
-            { onChange(state.copy(thresholdHr = ProfileField.THRESHOLD_HR.digits(it))) },
+            { edit { form -> form.copy(thresholdHr = ProfileField.THRESHOLD_HR.digits(it)) } },
             errors[ProfileField.THRESHOLD_HR],
             NUMBER
         )
@@ -116,13 +123,13 @@ fun ProfileForm(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = state.raceDistance == null,
-                onClick = { onChange(state.copy(raceDistance = null, raceDate = null)) },
+                onClick = { edit { form -> form.copy(raceDistance = null, raceDate = null) } },
                 label = { Text(stringResource(R.string.profile_race_none)) }
             )
             RaceDistance.entries.forEach { distance ->
                 FilterChip(
                     selected = state.raceDistance == distance,
-                    onClick = { onChange(state.copy(raceDistance = distance)) },
+                    onClick = { edit { form -> form.copy(raceDistance = distance) } },
                     label = { Text(stringResource(distance.labelRes)) }
                 )
             }
@@ -139,7 +146,7 @@ fun ProfileForm(
             RaceDatePicker(
                 initial = state.raceDate,
                 onPicked = {
-                    onChange(state.copy(raceDate = it))
+                    edit { form -> form.copy(raceDate = it) }
                     pickingDate = false
                 },
                 onDismiss = { pickingDate = false }
@@ -163,6 +170,11 @@ private fun RaceDatePicker(initial: LocalDate?, onPicked: (LocalDate) -> Unit, o
     ) {
         DatePicker(state = pickerState)
     }
+}
+
+/** The form [ProfileForm] last sent, reset to the parent's state after each redraw. */
+internal class SentForm(var form: ProfileFormState) {
+    fun next(change: (ProfileFormState) -> ProfileFormState): ProfileFormState = change(form).also { form = it }
 }
 
 @Composable
