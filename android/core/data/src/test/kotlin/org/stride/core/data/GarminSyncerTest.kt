@@ -119,8 +119,9 @@ class GarminSyncerTest {
     @Test
     fun enteringDemoMidSyncKeepsRealRunsOutOfTheDemoDatabase() = runTest(UnconfinedTestDispatcher()) {
         // #882: fetchWindow read holder.db for every window, so after "Try demo" the backfill wrote real runs
-        // into the demo database while the real cursor moved past them.
-        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        // into the demo database while the real cursor moved past them. The real database stays open for the
+        // switch's grace period, as in the app.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root, holderCloseScope = backgroundScope)
         val client = FakeGarminClient(history, wellness).apply {
             onActivitiesCall = { call -> if (call == 3) env.holder.switchTo(true) }
         }
