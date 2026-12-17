@@ -31,6 +31,13 @@ export const backlog: WorkstreamBacklog = {
       summary:
         'Read exercise sessions from Android Health Connect (Garmin Connect and Strava both write there) and import .FIT/.GPX files, the durable, compliance-safe sources.',
     },
+    {
+      key: 'INTEG-E4',
+      title: 'More sources for the phone apps',
+      phase: 'Later',
+      summary:
+        'The solo Android and iOS apps read Garmin with a personal key and FIT files. Add Health Connect as an on-device source on Android (Apple Health is IOS-090) and Strava as an optional source on both phones, deduplicated against Garmin.',
+    },
   ],
   issues: [
     {
@@ -339,6 +346,64 @@ export const backlog: WorkstreamBacklog = {
       ],
       files: ['apps/cloud/src/activities/dedupe.ts'],
       dependsOn: ['INTEG-001'],
+    },
+    {
+      key: 'INTEG-015',
+      epic: 'INTEG-E4',
+      title: 'Read runs and wellness from Health Connect in the solo Android app',
+      phase: 'Later',
+      priority: 'medium',
+      size: 'L',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** INTEG-010 reads Health Connect to upload to the group cloud. The solo app (ADR 0010) can read it on the device instead: no key, works with any watch whose app writes there (Garmin Connect, Coros, Samsung, Pixel Watch), and brings resting HR, HRV and sleep for readiness. Apple Health on iOS is IOS-090.
+
+**Build:** a Health Connect source in \`android/core/data\` that reuses INTEG-010's reader (\`ExerciseSessionRecord\` running types, HR, distance, speed, plus \`RestingHeartRateRecord\`, \`HeartRateVariabilityRmssdRecord\`, \`SleepSessionRecord\`), writes Room rows like the Garmin sync and runs the same recompute. Runs from both Garmin and Health Connect are deduplicated by start time and distance (Garmin wins: it has the FIT file). Choose sources in You → Connections.`,
+      acceptance: [
+        'Only the record types used are requested; a denied permission disables that part with a message (test)',
+        'A run present in Garmin and Health Connect is stored once (test)',
+        'Incremental reads use a changes token; a re-sync adds no duplicates (test)',
+        'Android CI green (`pnpm check:android`)',
+      ],
+      testPlan: ['Robolectric tests with a fake `HealthConnectClient`', '`pnpm check:android`'],
+      files: [
+        'android/core/data/**',
+        'android/feature/settings/**',
+        'android/app/src/main/AndroidManifest.xml',
+      ],
+      dependsOn: ['INTEG-010'],
+    },
+    {
+      key: 'INTEG-016',
+      epic: 'INTEG-E4',
+      title: 'Add Strava as an optional source in the Android and iOS apps',
+      phase: 'Later',
+      priority: 'low',
+      size: 'L',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** Runners without Garmin (Coros, Polar, Apple Watch, phone-only) often have everything in Strava. The web, CLI and API already sync it (\`packages/core/src/strava\`).
+
+**Constraints** (${ADR6}; re-check the live terms first):
+- Strava's token exchange needs the app's client secret, and Stride runs no server for the solo apps: like the Garmin key, each runner registers their own Strava API app and pastes the client id and secret, stored in the Keychain / Keystore.
+- Read-only scopes; the user's data shown to that user only; raw Strava data kept at most 7 days (the durable daily loads stay, ADR 0002); "View on Strava" and "Powered by Strava" on every Strava-sourced screen.
+- Policy §5.3 bars Strava data from AI applications: Strava-sourced activities never enter the coach's context (the same rule as \`STRAVA_AI=off\`), with a test.
+- Deduplicate against Garmin and Health Connect by start time and distance.
+
+**Build** the OAuth flow (custom-scheme redirect), the sync (summary + streams) through the shared Kotlin engine for both apps, and the connect screen.`,
+      acceptance: [
+        "OAuth with the runner's own client id and secret; tokens refresh; disconnect revokes and deletes Strava data (test)",
+        'Raw Strava activities older than 7 days are removed on every sync; daily loads stay (test)',
+        'Strava-sourced data never reaches the coach (test)',
+        'Attribution on every screen that shows Strava data (test)',
+        'Android CI green and the iOS workflow green',
+      ],
+      testPlan: [
+        'Shared Kotlin tests for mapping and the 7-day sweep',
+        'Robolectric and XCTest coverage of the connect flow with a fake Strava server',
+      ],
+      files: ['android/core/**', 'android/feature/settings/**', 'ios/Stride/**'],
+      dependsOn: ['INTEG-015'],
     },
   ],
 };
