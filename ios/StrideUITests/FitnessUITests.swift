@@ -69,12 +69,12 @@ final class FitnessUITests: XCTestCase {
     }
 
     /// Each screenful below the first, down to the zones at the bottom, with the checks that hold on a scrolled page.
-    /// Left out (#838), and still run on the top screenful:
-    /// - The checks that grow the text, which scroll the page. `FitnessSnapshotTests` draws every card at the largest
-    ///   text size.
-    /// - Contrast. In 20 repeats (run 49935144709) it was the only check that failed: on iPad always on the zones
-    ///   card's near-black "Z1", "Z5" and "T" on white, on iPhone now and then on text near the tab bar.
-    ///   `DesignSystemTests` holds every text colour to WCAG AA.
+    /// Left out (#838), and still run on the top screenful: the checks that grow the text, which scroll the page.
+    /// `FitnessSnapshotTests` draws every card at the largest text size.
+    ///
+    /// Contrast reports are measured on the screen's pixels. In 20 repeats (run 49935144709) contrast was the only
+    /// check that failed: on iPad always on the zones card's near-black "Z1", "Z5" and "T" on white, on iPhone now and
+    /// then on text near the tab bar.
     ///
     /// A swipe that no longer moves the top card means the page is at its end, already audited.
     @MainActor
@@ -90,7 +90,8 @@ final class FitnessUITests: XCTestCase {
             let next = top.frame.minY
             guard next < position - 1 else { break }
             position = next
-            try AuditRules.audit(app, for: Self.scrolledChecks, skipUnattributedText: Self.isPad)
+            try AuditRules.audit(
+                app, for: Self.restingChecks, skipUnattributedText: Self.isPad, measuresContrast: true)
         }
     }
 
@@ -205,9 +206,6 @@ final class FitnessUITests: XCTestCase {
     /// runs once, on the top screenful before any scroll, where it passes; `FitnessSnapshotTests` covers every card
     /// at the largest accessibility size on iPhone and iPad.
     private static let restingChecks = XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped])
-
-    /// The checks for a scrolled page (see `testFitnessScrolledScreenfulsPassTheAccessibilityAudit`).
-    private static let scrolledChecks = restingChecks.subtracting(.contrast)
 
     /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.
     @MainActor

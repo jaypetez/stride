@@ -142,7 +142,8 @@ final class TodayUITests: XCTestCase {
     ///
     /// At a few exact scroll positions an audit never finishes, however often it runs there, and a few points further
     /// on it does (runs 49726655324 and 49732001771). It then has no result, so it runs again after a nudge, at up to
-    /// `positions` places. Whatever an audit does report fails the test the first time.
+    /// `positions` places. Whatever an audit does report fails the test the first time, except low contrast that the
+    /// screen's pixels disprove (`AuditRules`).
     @MainActor
     private func auditEach(
         _ checks: [(name: String, type: XCUIAccessibilityAuditType)], in app: XCUIApplication, positions: Int = 1
@@ -150,7 +151,7 @@ final class TodayUITests: XCTestCase {
         for check in checks {
             for position in 1...positions {
                 do {
-                    try AuditRules.audit(app, for: check.type)
+                    try AuditRules.audit(app, for: check.type, measuresContrast: true)
                     break
                 } catch {
                     if position == positions {
