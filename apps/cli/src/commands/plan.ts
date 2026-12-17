@@ -33,7 +33,7 @@ import {
   type RaceGoal as RaceGoalType,
   type Units,
 } from '@stride/schemas';
-import { coachDeps, getProfile, loadApp, refNowIso } from '../app';
+import { coachDeps, getProfile, loadApp, refNowIso, todayIso } from '../app';
 import {
   dim,
   errorMsg,
@@ -280,10 +280,15 @@ export async function planCommand(opts: {
 
   // RACE-025: the calendar export. DTSTAMP comes from the same reference clock
   // as the plan, so the file is byte-identical across runs with STRIDE_NOW pinned.
+  // Live, DTSTAMP is a true UTC timestamp, not the local-day clock.
   let icsPath: string | undefined;
   if (opts.ics !== undefined) {
     icsPath = path.resolve(opts.ics);
-    await writeFile(icsPath, planToIcs(plan, { now: asOfDate, units }), 'utf8');
+    await writeFile(
+      icsPath,
+      planToIcs(plan, { now: opts.demo ? asOfDate : todayIso(app.config), units }),
+      'utf8',
+    );
   }
 
   if (opts.json) {
