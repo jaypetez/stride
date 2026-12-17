@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,8 +55,8 @@ fun ProfileForm(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     // Edits build on the last form sent, not on [state]: two edits before the parent redraws (autofill, or a test
     // that sets fields directly) would otherwise each start from the same old form, and the second would undo the first.
-    val sent = remember { SentForm(state) }
-    SideEffect { sent.form = state }
+    // A new [state] from the parent starts again from it.
+    val sent = remember(state) { SentForm(state) }
     val edit = { change: (ProfileFormState) -> ProfileFormState -> onChange(sent.next(change)) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FormField(
@@ -172,7 +171,7 @@ private fun RaceDatePicker(initial: LocalDate?, onPicked: (LocalDate) -> Unit, o
     }
 }
 
-/** The form [ProfileForm] last sent, reset to the parent's state after each redraw. */
+/** The form [ProfileForm] last sent since the parent's state last changed. */
 internal class SentForm(var form: ProfileFormState) {
     fun next(change: (ProfileFormState) -> ProfileFormState): ProfileFormState = change(form).also { form = it }
 }

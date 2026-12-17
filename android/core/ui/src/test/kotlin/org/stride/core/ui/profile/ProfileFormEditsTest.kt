@@ -1,6 +1,9 @@
 package org.stride.core.ui.profile
 
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -29,15 +32,26 @@ class ProfileFormEditsTest {
         compose.setContent { StrideTheme { Surface { ProfileForm(state = ProfileFormState(), onChange = { sent += it }) } } }
         compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Sam")
         compose.onNode(hasSetTextAction() and hasText("Birth year")).performTextReplacement("1990")
-        assertEquals("Sam", sent.last().name)
-        assertEquals("1990", sent.last().birthYear)
+        assertEquals("Sam", sent.last().name, "forms sent: $sent")
+        assertEquals("1990", sent.last().birthYear, "forms sent: $sent")
     }
 
     @Test
-    fun aRedrawStartsTheNextEditFromTheParentsForm() {
-        val edits = SentForm(ProfileFormState(name = "Sam"))
-        edits.next { it.copy(birthYear = "1990") }
-        edits.form = ProfileFormState(name = "Alex")
-        assertEquals(ProfileFormState(name = "Alex", maxHr = "190"), edits.next { it.copy(maxHr = "190") })
+    fun editsChainFromTheLastFormSent() {
+        val edits = SentForm(ProfileFormState())
+        edits.next { it.copy(name = "Sam") }
+        assertEquals(ProfileFormState(name = "Sam", birthYear = "1990"), edits.next { it.copy(birthYear = "1990") })
+    }
+
+    @Test
+    fun aNewFormFromTheParentIsWhereTheNextEditStarts() {
+        val sent = mutableListOf<ProfileFormState>()
+        var form by mutableStateOf(ProfileFormState())
+        compose.setContent { StrideTheme { Surface { ProfileForm(state = form, onChange = { sent += it }) } } }
+        compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Sam")
+        form = ProfileFormState(name = "Alex")
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("Birth year")).performTextReplacement("1990")
+        assertEquals(ProfileFormState(name = "Alex", birthYear = "1990"), sent.last(), "forms sent: $sent")
     }
 }
