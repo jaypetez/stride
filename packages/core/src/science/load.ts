@@ -171,8 +171,10 @@ export function computeActivityLoad(activity: Activity, profile: AthleteProfile)
   const threshold = resolveThresholdSpeed(profile);
   // Pace is only trustworthy from GPS/footpod. Treadmill (`trainer`) distance is
   // belt-estimated and manual entries are self-reported, so neither can drive
-  // rTSS — fall through to the HR or duration methods instead.
-  const trustPace = !activity.manual && !activity.trainer;
+  // rTSS — fall through to the HR or duration methods instead. Pace only means
+  // running effort on foot: a ride or any other sport ('other') at 7 m/s against
+  // a running threshold would score several times a hard run (#862).
+  const trustPace = !activity.manual && !activity.trainer && activity.sportType !== 'other';
 
   // --- rTSS via streams (best) ---
   if (threshold && threshold > 0 && trustPace && activity.streams) {

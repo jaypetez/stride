@@ -12,6 +12,7 @@ import org.stride.core.science.model.ActivityStreams
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.Sex
+import org.stride.core.science.model.SportType
 import org.stride.core.science.util.SECONDS_PER_HOUR
 import org.stride.core.science.util.clamp
 import org.stride.core.science.util.fourthPowerNorm
@@ -168,9 +169,17 @@ fun banisterTrimp(activity: Activity, profile: AthleteProfile): Double? {
 }
 
 /**
+ * Pace is only trustworthy from GPS/footpod on foot: treadmill (`trainer`) distance is belt-estimated, manual entries
+ * are self-reported, and a ride (`OTHER`) is not running effort (#862). Those fall through to the HR or duration
+ * methods instead.
+ */
+private fun paceIsTrusted(activity: Activity): Boolean =
+    !activity.manual && !activity.trainer && activity.sportType != SportType.OTHER
+
+/**
  * Activity load via the best available method: rTSS from streams (NGP) -> rTSS from average speed -> hrTSS
- * from the HR stream -> hrTSS from average HR -> duration (IF 0.65). Pace methods are skipped for manual or
- * treadmill activities. Duration is movingTime; movingTime <= 0 gives method NONE with tss 0.
+ * from the HR stream -> hrTSS from average HR -> duration (IF 0.65). Pace methods are skipped for manual,
+ * treadmill and OTHER (non-running) activities. Duration is movingTime; movingTime <= 0 gives NONE with tss 0.
  * Mirrors packages/core/src/science/load.ts#computeActivityLoad.
  */
 @Suppress("ReturnCount") // One early return per method, kept 1:1 with the TS fallback chain.
@@ -181,7 +190,7 @@ fun computeActivityLoad(activity: Activity, profile: AthleteProfile): LoadResult
     if (hours <= 0) return base
 
     val threshold = resolveThresholdSpeed(profile)
-    val trustPace = !activity.manual && !activity.trainer
+    val trustPace = paceIsTrusted(activity)
     val hasThreshold = threshold.truthy() && threshold!! > 0
 
     if (hasThreshold && trustPace && activity.streams != null) {
