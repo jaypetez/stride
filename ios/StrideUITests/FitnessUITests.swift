@@ -154,10 +154,13 @@ final class FitnessUITests: XCTestCase {
     }
 
     /// Runs each check on its own: with the table open the page is long, and every resting check at once did not finish
-    /// in time ("Audit failed to complete in time", run 49488649793). One that still cannot finish is named and the
-    /// others still run. Clipped text goes last, as it re-lays out the page (see `restingChecks`).
+    /// in time ("Audit failed to complete in time", run 49488649793). One that has no result runs again a few points
+    /// further down (``XCUIApplication/nudgePage()``), at up to `positions` places, as on Today: the contrast check
+    /// timed out on iPhone in run 49979783839. One that still cannot finish is named and the others still run.
+    /// Whatever a check does report fails the first time. Clipped text goes last, as it re-lays out the page (see
+    /// `restingChecks`).
     @MainActor
-    private func auditEachType(_ app: XCUIApplication, skipUnattributedText: Bool) {
+    private func auditEachType(_ app: XCUIApplication, skipUnattributedText: Bool, positions: Int = 3) {
         let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
             ("contrast", .contrast),
             ("element detection", .elementDetection),
@@ -167,10 +170,17 @@ final class FitnessUITests: XCTestCase {
             ("text clipped", .textClipped),
         ]
         for check in types {
-            do {
-                try AuditRules.audit(app, for: check.type, skipUnattributedText: skipUnattributedText)
-            } catch {
-                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            for position in 1...positions {
+                do {
+                    try AuditRules.audit(app, for: check.type, skipUnattributedText: skipUnattributedText)
+                    break
+                } catch {
+                    if position == positions {
+                        XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+                    } else {
+                        app.nudgePage()
+                    }
+                }
             }
         }
     }

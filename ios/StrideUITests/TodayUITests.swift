@@ -86,7 +86,7 @@ final class TodayUITests: XCTestCase {
     private func moveTextOffTheTabBarEdge(in app: XCUIApplication) {
         var nudges = 0
         while tabBarEdgeCutsText(in: app) && nudges < 10 {
-            nudge(app)
+            app.nudgePage()
             nudges += 1
         }
     }
@@ -102,18 +102,6 @@ final class TodayUITests: XCTestCase {
     private static func hasText(in node: any XCUIElementSnapshot, across edge: CGFloat) -> Bool {
         if node.elementType == .staticText, node.frame.minY < edge, node.frame.maxY > edge { return true }
         return node.children.contains { hasText(in: $0, across: edge) }
-    }
-
-    /// A short, slow drag that ends at rest, so the page does not coast. On the iPad it starts well inside the page:
-    /// the sidebar covers the leading margin, and a drag in the trailing one does not scroll (run 49795454217).
-    @MainActor
-    private func nudge(_ app: XCUIApplication) {
-        let onPhone = app.tabBars.firstMatch.exists
-        let startX = onPhone ? 6 : app.windows.firstMatch.frame.width * 0.7
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: startX, dy: 500))
-        let end = start.withOffset(CGVector(dx: 0, dy: onPhone ? -18 : -40))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
-        settle()
     }
 
     /// Dynamic Type and text clipping, on the first screenful in a launch of their own. Both resize the page's text
@@ -156,7 +144,7 @@ final class TodayUITests: XCTestCase {
                     if position == positions {
                         XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
                     } else {
-                        nudge(app)
+                        app.nudgePage()
                     }
                 }
             }
