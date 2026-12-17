@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2026-06-01",
+    "tss": 52.4,
+    "durationSec": 3120,
+    "distanceM": 9000,
+    "method": "hrtss",
+    "activityIds": []
+  },
+  {
+    "date": "2026-06-03",
+    "tss": 61.25,
+    "durationSec": 3600,
+    "distanceM": 10400,
+    "method": "rtss",
+    "activityIds": []
+  },
+  {
+    "date": "2026-07-09",
+    "tss": 48,
+    "durationSec": 2900,
+    "distanceM": 8100,
+    "method": "duration",
+    "activityIds": ["14123456789"]
+  }
+]

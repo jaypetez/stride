@@ -91,6 +91,52 @@ class GarminSyncerTest {
     }
 
     @Test
+    fun aSyncAfterMoreThanAWeekFetchesTheRunsSinceTheLastSync() = runTest(UnconfinedTestDispatcher()) {
+        // #869: the incremental window was always the last 7 days, so after a longer gap the runs in between
+        // were never fetched once the backfill was complete.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        assertTrue(env.db.syncStateDao().get()!!.backfillComplete)
+
+        // Twelve days without a sync; runs on Nov 3 and Nov 5 are now older than the last 7 days.
+        val gapRuns = listOf(3L, 5L, 10L).map { day ->
+            history.first().copy(
+                id = 5000L + day,
+                name = "Gap run $day",
+                startEpochSec = today.plusDays(day - 1).atTime(7, 0).toEpochSecond(ZoneOffset.UTC)
+            )
+        }
+        env.clock.instant = java.time.Instant.parse("2026-11-13T09:00:00Z")
+        val later = FakeGarminClient(history + gapRuns, wellness)
+        assertIs<SyncOutcome.Success>(env.syncer(later).sync())
+
+        val stored = gapRuns.map { env.db.activityDao().get(it.id) }
+        assertTrue(stored.all { it != null }, "every run since the last sync is imported")
+        // It reaches back to the day before the last successful sync, never further than needed.
+        assertEquals(today.minusDays(1), later.activityCalls.minOf { it.first })
+    }
+
+    @Test
+    fun enteringDemoMidSyncKeepsRealRunsOutOfTheDemoDatabase() = runTest(UnconfinedTestDispatcher()) {
+        // #882: fetchWindow read holder.db for every window, so after "Try demo" the backfill wrote real runs
+        // into the demo database while the real cursor moved past them. The real database stays open for the
+        // switch's grace period, as in the app.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root, holderCloseScope = backgroundScope)
+        val client = FakeGarminClient(history, wellness).apply {
+            onActivitiesCall = { call -> if (call == 3) env.holder.switchTo(true) }
+        }
+
+        assertEquals(SyncOutcome.Success(0), env.syncer(client).sync())
+
+        assertTrue(env.holder.isDemo)
+        assertEquals(0, env.db.activityDao().count(), "no real run reaches the demo database")
+        assertEquals(0, env.db.metricsDao().allDailyLoads().size)
+        assertTrue(env.status.progress.value !is SyncProgress.Failed)
+        assertEquals(null, env.prefs.current().lastSyncFailure)
+        assertEquals(3, client.activityCalls.size, "it stops at the switch instead of fetching the rest")
+    }
+
+    @Test
     fun failedSyncStillComputesMetricsForTheRunsItImported() = runTest(UnconfinedTestDispatcher()) {
         // Regression: a sync that stopped partway left runs in Runs but Fitness/Today empty,
         // because metrics were only computed after a fully clean sync.

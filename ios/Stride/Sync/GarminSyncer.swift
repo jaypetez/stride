@@ -88,10 +88,17 @@ actor GarminSyncer {
         let recomputer = MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
         var changes = ChangeTracker()
 
-        // 1. Incremental: the recent week (cheap; catches edits and late uploads).
+        // 1. Incremental: the recent week (cheap; catches edits and late uploads), reaching back to the day before the
+        // last successful sync after a longer gap, so no run between the two syncs is skipped (#869).
         await status.update(.running(.checking, done: 0, total: 1))
-        let recentStart = max(target, today.adding(days: 1 - Self.incrementalDays))
-        try await fetchWindow(store, from: recentStart, to: today, changes: &changes)
+        let lastSuccessDay = state.lastSuccessEpochSec.flatMap {
+            GarminDay(StoreDates.day(of: Date(timeIntervalSince1970: TimeInterval($0)), in: clock.zone))
+        }
+        let sinceLastSync = lastSuccessDay?.adding(days: -1) ?? today
+        let recentStart = max(target, min(today.adding(days: 1 - Self.incrementalDays), sinceLastSync))
+        for window in GarminDateWindow.split(from: recentStart, to: today, maxDays: Self.windowDays) {
+            try await fetchWindow(store, from: window.start, to: window.end, changes: &changes)
+        }
         try recomputeCheckpoint(recomputer, &changes)
 
         // 2. Backfill, resumable.
