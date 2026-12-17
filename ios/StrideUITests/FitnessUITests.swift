@@ -156,8 +156,9 @@ final class FitnessUITests: XCTestCase {
     /// in time ("Audit failed to complete in time", run 49488649793). One that has no result runs again a few points
     /// further down (``XCUIApplication/nudgePage()``), at up to `positions` places, as on Today: the contrast check
     /// timed out on iPhone in run 49979783839. One that still cannot finish is named and the others still run.
-    /// Whatever a check does report fails the first time. Clipped text goes last, as it re-lays out the page (see
-    /// `restingChecks`).
+    /// Whatever a check does report fails the first time, except low contrast that the screen's pixels disprove: the
+    /// audit failed "Oct 8" just above the tab bar on iPhone (run 49988858202). Clipped text goes last, as it re-lays
+    /// out the page (see `restingChecks`).
     @MainActor
     private func auditEachType(_ app: XCUIApplication, skipUnattributedText: Bool, positions: Int = 3) {
         let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
@@ -171,7 +172,8 @@ final class FitnessUITests: XCTestCase {
         for check in types {
             for position in 1...positions {
                 do {
-                    try AuditRules.audit(app, for: check.type, skipUnattributedText: skipUnattributedText)
+                    try AuditRules.audit(
+                        app, for: check.type, skipUnattributedText: skipUnattributedText, measuresContrast: true)
                     break
                 } catch {
                     if position == positions {
