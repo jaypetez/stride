@@ -69,6 +69,9 @@ import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.buildTrendFacts
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.demo.DemoDataset
+import org.stride.core.shared.export.DataExport
+import org.stride.core.shared.export.DataExportRequest
+import org.stride.core.shared.export.ExportSummary
 import org.stride.core.shared.fit.FitActivity
 import org.stride.core.shared.fit.FitActivityMapper
 import org.stride.core.shared.fit.FitImport
@@ -454,6 +457,17 @@ object EngineBridge {
 
     /** A daily row's load (as [metricsLoad]). */
     fun dailyLoad(row: DailyLoadValues): Double = row.load
+
+    // ---- You: the data export (IOS-050) --------------------------------------------------------------------------
+
+    /** The data export's JSON (Android's `DataExporter` document); [requestJson] is a [DataExportRequest]. */
+    @Throws(Throwable::class)
+    fun dataExportJson(requestJson: String): String =
+        DataExport.encode(DataExport.build(decode(DataExportRequest.serializer(), requestJson)))
+
+    /** What an export holds, read back with the strict schema; throws when [json] is not a Stride export. */
+    @Throws(Throwable::class)
+    fun readDataExport(json: String): ExportSummary = DataExport.summarize(json)
 
     private fun timeZone(id: String): TimeZone = zoneOrNull(id) ?: TimeZone.UTC
 

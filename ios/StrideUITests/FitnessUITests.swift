@@ -109,7 +109,7 @@ final class FitnessUITests: XCTestCase {
     @MainActor
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// VoiceOver reads everything the VDOT chart draws as text: both axes' numbers, the dates and "Today".
+    /// VoiceOver reads everything the VDOT chart draws as text: the axis numbers, the dates and "Today".
     @MainActor
     private func assertVdotChartSpeaksItsText(_ app: XCUIApplication) {
         let chart = element("fitness.vdot.chart", in: app)
@@ -120,12 +120,11 @@ final class FitnessUITests: XCTestCase {
         }
     }
 
-    /// The chart's axis text on the goldens' day (`fitness-screen.json`), with dates as the US English simulator
-    /// writes them.
+    /// The chart's axis text on the goldens' day, with dates as the US English simulator writes them. The demo season
+    /// has no saved plan here, so no race goal: the chart draws no goal-race times (`VdotCardTests` checks those).
     private static let vdotChartText = [
-        "32, 34, 36, 38, 40, 42, 44",
-        "2:13:55, 2:07:17, 2:01:18, 1:55:51, 1:50:54, 1:46:22, 1:42:12",
-        "Sep 17, Oct 15, Nov 12, Dec 10, Jan 7",
+        "34, 36, 38, 40, 42, 44",
+        "Sep 17, Oct 15, Nov 12, Dec 10",
         "Today",
     ]
 

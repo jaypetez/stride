@@ -45,4 +45,16 @@ final class StoreHolder: Sendable {
         try demo?.close()
         try StoreFiles.remove(.demo, in: directory)
     }
+
+    /// "Delete all data" (IOS-050, Android `DataEraser.wipeEverything`): closes the open database, deletes both
+    /// modes' files and their sidecars, and opens a new, empty real database. Hold the sync lock while it runs.
+    func wipe() throws {
+        try state.withLock { store in
+            try store.close()
+            for mode in StoreMode.allCases {
+                try StoreFiles.remove(mode, in: directory)
+            }
+            store = try StrideStore.open(.real, in: directory)
+        }
+    }
 }
