@@ -60,6 +60,12 @@ actor GarminSyncer {
             await settle()
             return .cancelled
         } catch let error as GarminError {
+            // Cancelling the task fails the request in flight with URLError.cancelled, mapped to .network: that is
+            // a cancel, not a failure to show on Today (#861).
+            if Task.isCancelled {
+                await settle()
+                return .cancelled
+            }
             log.warning("sync stopped: \(error.description, privacy: .public)")
             recomputeWhatWasImported(store)
             return await fail(SyncFailure(error))
