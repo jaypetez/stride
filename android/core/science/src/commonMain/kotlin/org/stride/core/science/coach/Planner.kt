@@ -16,6 +16,7 @@ import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
 import org.stride.core.science.model.RepeatStep
 import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.model.SportType
 import org.stride.core.science.model.StepPaceRange
 import org.stride.core.science.model.WorkoutHeat
 import org.stride.core.science.model.WorkoutStep
@@ -349,6 +350,14 @@ const val HARD_RUN_MIN_SEC = 300
 /** Below this TSB the readiness reasons say "accumulated fatigue", so the rationale does not say "fresh". */
 private const val FRESH_WORDS_MIN_TSB = -10
 
+/** A run at least this far is a long run: no quality on its day or the next, however easy it was. */
+const val RECENT_LONG_RUN_MIN_KM = 14
+
+private val RUN_SPORTS = setOf(SportType.RUN, SportType.TRAIL_RUN, SportType.TREADMILL_RUN)
+
+/** A long run, not a ride of the same distance. */
+private fun wasLong(a: RecentActivity): Boolean = a.sportType in RUN_SPORTS && a.distanceKm >= RECENT_LONG_RUN_MIN_KM
+
 /** Hard by its time in the hard zone (heart rate, else pace); by its average load when that is not known. */
 private fun wasHard(run: RecentActivity): Boolean =
     run.hardSec?.let { it >= HARD_RUN_MIN_SEC } ?: (impliedIntensity(run.tss, run.durationSec) > 0.82)
@@ -365,11 +374,34 @@ private fun comebackAfterDaysOff(dates: List<String>, today: String): Int =
         before?.let { DateKeys.daysBetween(it, day) - 1 }?.takeIf { it > GAP_CARRY_ON_MAX_DAYS }
     } ?: 0
 
+/** An easy run while a hard or long run of today or yesterday settles, else null. */
+private fun spacingSession(context: CoachContext, today: String, threshold: Double): WorkoutSuggestion? {
+    // Any run in the window, not only the last: an easy jog after the intervals does not undo them.
+    fun isRecent(a: RecentActivity) = DateKeys.daysBetween(a.date, today) < HARD_RUN_SPACING_DAYS
+    val lastHard = context.recentActivities.indexOfFirst { isRecent(it) && wasHard(it) }
+    val why = when {
+        lastHard == 0 -> "Your last session was hard, so keep ~48h between quality days"
+
+        lastHard > 0 -> "You ran hard in the last two days, so keep ~48h between quality days"
+
+        context.recentActivities.any { isRecent(it) && wasLong(it) } ->
+            "You ran long in the last two days, so let that settle before quality work"
+
+        else -> return null
+    }
+    return makeSession(
+        WorkoutType.EASY,
+        45.0,
+        threshold,
+        rationale = "$why: an easy run aids recovery and preserves the 80/20 balance."
+    )
+}
+
 /**
  * Next session from the coach context, first match wins:
  * 1. ACWR very high or TSB < -25 -> recovery 30 min (back off);
  * 1b. low readiness (RACE-023) -> recovery 30 min below [LOW_READINESS_RECOVERY_BELOW], else easy 40 min;
- * 2. a hard run today or yesterday ([HARD_RUN_MIN_SEC] in the hard zone) -> easy 45 min (~48 h between quality days);
+ * 2. a hard run ([HARD_RUN_MIN_SEC] in the hard zone) or a long one ([RECENT_LONG_RUN_MIN_KM]) today or yesterday -> easy 45 min (~48 h between quality days);
  * 2b. first days back after a break (PLAN-033's rule) -> easy 45 min;
  * 3. hard share < 18% and TSB > -12 -> threshold 50 min (interval in the peak phase);
  * 4. no run >= 14 km in recentActivities and TSB > -10 -> long 80 min;
@@ -385,11 +417,8 @@ fun proposeNextWorkout(context: CoachContext, profile: AthleteProfile): WorkoutS
     val hardPct = context.weeklyDistribution?.hardPct ?: 0.0
     // Local days on both sides: a UTC "today" can be a day ahead and hide yesterday's hard run.
     val today = DateKeys.toDateKey(context.today ?: context.generatedAt)
-    // Any run in the window, not only the last: an easy jog after the intervals does not undo them.
-    val lastHard = context.recentActivities.indexOfFirst {
-        DateKeys.daysBetween(it.date, today) < HARD_RUN_SPACING_DAYS && wasHard(it)
-    }
-    val hasRecentLong = context.recentActivities.any { it.distanceKm >= 14 }
+
+    val hasRecentLong = context.recentActivities.any(::wasLong)
 
     if (acwrFlag == AcwrFlag.VERY_HIGH || tsb < -25) {
         return makeSession(
@@ -402,16 +431,7 @@ fun proposeNextWorkout(context: CoachContext, profile: AthleteProfile): WorkoutS
     }
     // RACE-023: low readiness (e.g. an elevated resting HR) never gets a hard or long session.
     lowReadinessSession(context.readiness, threshold)?.let { return it }
-    if (lastHard >= 0) {
-        val why = if (lastHard == 0) "Your last session was hard" else "You ran hard in the last two days"
-        return makeSession(
-            WorkoutType.EASY,
-            45.0,
-            threshold,
-            rationale = "$why, so keep ~48h between quality days: " +
-                "an easy run aids recovery and preserves the 80/20 balance."
-        )
-    }
+    spacingSession(context, today, threshold)?.let { return it }
     val daysOff = comebackAfterDaysOff(context.recentActivities.map { it.date }, today)
     if (daysOff > 0) {
         return makeSession(

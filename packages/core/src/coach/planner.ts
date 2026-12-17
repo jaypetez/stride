@@ -275,6 +275,16 @@ export const HARD_RUN_MIN_SEC = 300;
 /** Below this TSB the readiness reasons say "accumulated fatigue", so the rationale does not say "fresh". */
 const FRESH_WORDS_MIN_TSB = -10;
 
+/** A run at least this far is a long run: no quality on its day or the next, however easy it was. */
+export const RECENT_LONG_RUN_MIN_KM = 14;
+
+const RUN_SPORTS: ReadonlySet<string> = new Set(['run', 'trail_run', 'treadmill_run']);
+
+/** A long run, not a ride of the same distance. */
+function wasLong(a: CoachContext['recentActivities'][number]): boolean {
+  return RUN_SPORTS.has(a.sportType) && a.distanceKm >= RECENT_LONG_RUN_MIN_KM;
+}
+
 /** Hard by its time in the hard zone (heart rate, else pace); by its average load when that is not known. */
 function wasHard(run: CoachContext['recentActivities'][number]): boolean {
   if (run.hardSec !== undefined) return run.hardSec >= HARD_RUN_MIN_SEC;
@@ -310,10 +320,10 @@ export function proposeNextWorkout(
   // Local days on both sides: a UTC "today" can be a day ahead and hide yesterday's hard run.
   const today = context.today ?? context.generatedAt;
   // Any run in the window, not only the last: an easy jog after the intervals does not undo them.
-  const lastHard = context.recentActivities.findIndex(
-    (a) => daysBetween(a.date, today) < HARD_RUN_SPACING_DAYS && wasHard(a),
-  );
-  const hasRecentLong = context.recentActivities.some((a) => a.distanceKm >= 14);
+  const isRecent = (a: { date: string }) => daysBetween(a.date, today) < HARD_RUN_SPACING_DAYS;
+  const lastHard = context.recentActivities.findIndex((a) => isRecent(a) && wasHard(a));
+  const justRanLong = context.recentActivities.some((a) => isRecent(a) && wasLong(a));
+  const hasRecentLong = context.recentActivities.some(wasLong);
 
   if (acwrFlag === 'very_high' || tsb < -25) {
     return makeSession('recovery', 30, threshold, {
@@ -333,6 +343,12 @@ export function proposeNextWorkout(
     const why = lastHard === 0 ? 'Your last session was hard' : 'You ran hard in the last two days';
     return makeSession('easy', 45, threshold, {
       rationale: `${why}, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance.`,
+    });
+  }
+  if (justRanLong) {
+    return makeSession('easy', 45, threshold, {
+      rationale:
+        'You ran long in the last two days, so let that settle before quality work: an easy run aids recovery and preserves the 80/20 balance.',
     });
   }
   const daysOff = comebackAfterDaysOff(

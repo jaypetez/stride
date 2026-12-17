@@ -650,7 +650,7 @@ describe('proposeNextWorkout — branch table', () => {
   it('judges hard by time in the hard zone, whatever the pace says (#32)', () => {
     const on = (...runs: Array<{ tss: number; hardSec?: number }>) =>
       proposeNextWorkout(
-        ctx({ recentActivities: runs.map((r) => ({ ...recent(r.tss, 3600, 16), ...r })) }),
+        ctx({ recentActivities: runs.map((r) => ({ ...recent(r.tss, 3600, 12), ...r })) }),
         profile,
       );
     expect(on({ tss: 90, hardSec: 0 }).type).toBe('threshold'); // quick for the pace rule, easy by heart rate
@@ -664,6 +664,23 @@ describe('proposeNextWorkout — branch table', () => {
       type: 'easy',
       rationale: expect.stringContaining('You ran hard in the last two days'),
     });
+  });
+
+  it('keeps quality off the day of a long run and the day after, however easy it was (#32)', () => {
+    const after = (today: string, run: { distanceKm: number; sportType?: 'run' | 'other' }) =>
+      proposeNextWorkout(
+        ctx({ today, recentActivities: [{ ...recent(70, 6900), hardSec: 0, ...run }] }),
+        profile,
+      );
+    for (const day of ['2026-01-03', '2026-01-04']) {
+      expect(after(day, { distanceKm: 20.5 })).toMatchObject({
+        type: 'easy',
+        rationale: expect.stringContaining('You ran long in the last two days'),
+      });
+    }
+    expect(after('2026-01-05', { distanceKm: 20.5 }).type).toBe('threshold');
+    expect(after('2026-01-03', { distanceKm: 13.9 }).type).toBe('threshold');
+    expect(after('2026-01-03', { distanceKm: 40, sportType: 'other' }).type).toBe('threshold');
   });
 
   it('does not call a tired runner fresh (#32)', () => {
