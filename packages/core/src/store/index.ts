@@ -319,19 +319,24 @@ export class LocalStore {
     nowIso: string = new Date().toISOString(),
   ): Promise<RaceOverride> {
     const override = RaceOverride.parse({ activityId, verdict, setAt: nowIso });
-    const rest = (await this.loadRaceOverrides()).filter((o) => o.activityId !== activityId);
-    const next = [...rest, override].sort((a, b) => a.activityId.localeCompare(b.activityId));
-    await this.writeJson('race-overrides.json', next);
+    // Read inside the write queue (#866): two verdicts saved at once must not both start from the old list.
+    await this.enqueueWrite(async () => {
+      const rest = (await this.loadRaceOverrides()).filter((o) => o.activityId !== activityId);
+      const next = [...rest, override].sort((a, b) => a.activityId.localeCompare(b.activityId));
+      await this.writeJsonUnqueued('race-overrides.json', next);
+    });
     return override;
   }
 
   /** Remove an override so the scorer's verdict applies again. Returns whether one existed. */
   async clearRaceOverride(activityId: string): Promise<boolean> {
-    const all = await this.loadRaceOverrides();
-    const rest = all.filter((o) => o.activityId !== activityId);
-    if (rest.length === all.length) return false;
-    await this.writeJson('race-overrides.json', rest);
-    return true;
+    return this.enqueueWrite(async () => {
+      const all = await this.loadRaceOverrides();
+      const rest = all.filter((o) => o.activityId !== activityId);
+      if (rest.length === all.length) return false;
+      await this.writeJsonUnqueued('race-overrides.json', rest);
+      return true;
+    });
   }
 
   /** Stored race results with user overrides applied: what surfaces should show. */
