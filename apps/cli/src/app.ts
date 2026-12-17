@@ -4,6 +4,7 @@ import {
   demoNowIso,
   type LocalStore,
   loadAppState,
+  resolveLocalNowIso,
   resolveNowIso,
   type StrideConfig,
 } from '@stride/core';
@@ -27,21 +28,23 @@ export function mostRecent(activities: Activity[]): Activity | undefined {
   return [...activities].sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
 }
 
-/** Reference clock (ISO). Fixed via STRIDE_NOW when set, else real now. */
+/** UTC timestamp clock (ISO) for `updatedAt`/`setAt`. Fixed via STRIDE_NOW when set, else real now. */
 export function todayIso(config: StrideConfig): string {
   return resolveNowIso(config);
 }
 
+/** Today's date key: the athlete's LOCAL day, as activity and session dates are (#864). */
 export function todayKey(config: StrideConfig): string {
-  return resolveNowIso(config).slice(0, 10);
+  return resolveLocalNowIso(config).slice(0, 10);
 }
 
 /**
- * Reference clock for a command: in demo mode the demo "today" (anchored to the
- * bundled history unless STRIDE_NOW/--now pins it), else {@link todayIso}.
+ * Reference clock for deciding which day is today: in demo mode the demo
+ * "today" (anchored to the bundled history unless STRIDE_NOW/--now pins it),
+ * else STRIDE_NOW or this machine's local wall clock (`resolveLocalNowIso`).
  */
 export function refNowIso(config: StrideConfig, demo: boolean | undefined): string {
-  return demo ? demoNowIso(config.now) : todayIso(config);
+  return demo ? demoNowIso(config.now) : resolveLocalNowIso(config);
 }
 
 /** Coach dependencies, including a fixed clock when STRIDE_NOW is set. */

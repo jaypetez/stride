@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { AthleteProfile } from '@stride/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MODELS, type StrideConfig } from '../src/config';
@@ -507,5 +508,109 @@ describe('syncStrava — rebuild', () => {
     expect((await store.loadDailyLoads()).length).toBe(8);
     const state = await store.loadSyncState();
     expect(state?.backfillComplete).toBe(true);
+  });
+});
+
+describe('syncStrava — a day whose activities expire on different syncs (#863)', () => {
+  // Two runs on day D. A is backfilled at T1; B (uploaded late, but inside the
+  // incremental overlap) is fetched one sync later at T2. A starts before that
+  // overlap, so the T2 sync does not re-fetch it: their `fetchedAt` differ and
+  // the 7-day prune removes A one sync before B.
+  const D = '2026-07-10';
+  const runA = () => rawRun(501, Date.parse('2026-07-10T00:30:00Z'));
+  const runB = () => rawRun(502, Date.parse('2026-07-10T23:00:00Z'));
+  const T1 = Date.parse('2026-07-11T01:00:00Z');
+  const T2 = Date.parse('2026-07-11T02:00:00Z');
+  // A fetched at T1 expires; B (fetched at T2 or later) is still cached.
+  const T3 = Date.parse('2026-07-18T01:30:00Z');
+  const single = () =>
+    toDailyLoads([mapActivity(runA(), new Date(T1).toISOString())], PROFILE)[0].tss;
+  const dayTss = async (store: LocalStore) =>
+    (await store.loadDailyLoads()).find((d) => d.date === D)?.tss ?? 0;
+
+  async function prunedOneOfTwo() {
+    const store = await seededStore();
+    const raw = [runA()];
+    const { fetchImpl } = mockStrava({ raw });
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T1 }); // backfill: A
+    raw.push(runB());
+    const r2 = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T2 });
+    expect(r2.mode).toBe('incremental');
+    expect(r2.fetched).toBe(1); // B only
+    expect(await dayTss(store)).toBeCloseTo(single() * 2, 5);
+
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T3 });
+    expect((await store.loadActivities()).map((a) => a.id)).toEqual(['502']); // A pruned
+    return { store, raw, fetchImpl };
+  }
+
+  it("keeps the pruned run's load in its day while the other run is still cached", async () => {
+    const { store, fetchImpl } = await prunedOneOfTwo();
+    expect(await dayTss(store)).toBeCloseTo(single() * 2, 5);
+
+    // A second sync over the same state does not count A twice.
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T3 + 60_000 });
+    expect(await dayTss(store)).toBeCloseTo(single() * 2, 5);
+
+    // Once B expires too the day freezes with both runs and no activity ids.
+    const T4 = Date.parse('2026-07-26T00:00:00Z');
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T4 });
+    expect(await store.loadActivities()).toHaveLength(0);
+    const frozen = (await store.loadDailyLoads()).find((d) => d.date === D);
+    expect(frozen?.tss).toBeCloseTo(single() * 2, 5);
+    expect(frozen?.activityIds).toEqual([]);
+    expect(frozen?.prunedLoads).toBeUndefined();
+  });
+
+  it('counts a pruned run once when a backfill fetches it again', async () => {
+    const { store, fetchImpl } = await prunedOneOfTwo();
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T3, backfill: true });
+    expect((await store.loadActivities()).map((a) => a.id).sort()).toEqual(['501', '502']);
+    const day = (await store.loadDailyLoads()).find((d) => d.date === D);
+    expect(day?.tss).toBeCloseTo(single() * 2, 5);
+    expect(day?.prunedLoads).toBeUndefined(); // A is cached again: counted from raw
+  });
+
+  it('still removes the load of a run deleted upstream', async () => {
+    const { store, raw, fetchImpl } = await prunedOneOfTwo();
+    // B is deleted on Strava; a reconciling backfill re-fetches A and drops B.
+    raw.splice(
+      raw.findIndex((r) => r.id === 502),
+      1,
+    );
+    // A later run so the reconciliation window brackets B's start.
+    raw.push(rawRun(503, Date.parse('2026-07-15T06:00:00Z')));
+    const r = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T3, backfill: true });
+    expect(r.deleted).toBe(1);
+    expect(await dayTss(store)).toBeCloseTo(single(), 5);
+  });
+});
+
+describe('syncStrava — a daily-loads.json written before #863', () => {
+  it('parses and syncs on top of it', async () => {
+    const store = await seededStore();
+    const fixture = await readFile(
+      fileURLToPath(new URL('./fixtures/daily-loads-main.json', import.meta.url)),
+      'utf8',
+    );
+    await writeFile(path.join(store.dir, 'daily-loads.json'), fixture);
+    const loaded = await store.loadDailyLoads();
+    expect(loaded.map((d) => [d.date, d.tss])).toEqual([
+      ['2026-06-01', 52.4],
+      ['2026-06-03', 61.25],
+      ['2026-07-09', 48],
+    ]);
+    expect(loaded.every((d) => d.prunedLoads === undefined)).toBe(true);
+
+    const { fetchImpl } = mockStrava({ raw: [] });
+    await syncStrava({
+      ...baseParams(store, fetchImpl),
+      nowMs: Date.parse('2026-07-20T00:00:00Z'),
+    });
+    expect((await store.loadDailyLoads()).map((d) => [d.date, d.tss])).toEqual([
+      ['2026-06-01', 52.4],
+      ['2026-06-03', 61.25],
+      ['2026-07-09', 48],
+    ]);
   });
 });
