@@ -20,6 +20,7 @@ import * as planner from '../packages/core/src/coach/planner.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
 import * as season from '../packages/core/src/coach/season.ts';
 import * as taper from '../packages/core/src/coach/taper.ts';
+import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
@@ -296,6 +297,8 @@ const VALUES: Record<string, string> = {
   GLYPH_MAX_GAP_SHARE: pct(planVisuals.GLYPH_MAX_GAP_SHARE),
   CAP_AT_FRACTION: pct(planVisuals.CAP_AT_FRACTION),
   LADDER_TICK_SEC: `${planVisuals.LADDER_TICK_SEC} s`,
+  FITNESS_STEADY_PER_WEEK: `${metricCatalogue.FITNESS_STEADY_PER_WEEK} CTL/week`,
+  HRV_SD_FLOOR_MS: `${metricCatalogue.HRV_SD_FLOOR_MS} ms`,
 };
 
 describe('engineering defaults', () => {

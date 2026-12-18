@@ -8,7 +8,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.app.ui.StrideApp
 import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.navigation.ActivitiesRoute
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
 import org.stride.core.navigation.PlanRoute
@@ -17,15 +16,14 @@ import org.stride.core.navigation.TodayRoute
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.captureScreenshot
 
-/** The shell at compact (bar), medium and expanded (rail) widths (ANDF-010). */
+/** The shell at compact (bar), medium and expanded (rail) widths (ANDF-010) with its four tabs (NAV-021). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDefaults.SDK])
 class ShellScreenshotTest {
     private val installers: Set<EntryProviderInstaller> = setOf({
         entry<TodayRoute> { Text("Today") }
-        entry<ActivitiesRoute> { Text("Runs") }
-        entry<FitnessRoute> { Text("Fitness") }
+        entry<FitnessRoute> { Text("Progress") }
         entry<PlanRoute> { Text("Plan") }
         entry<SettingsRoute> { Text("You") }
     })

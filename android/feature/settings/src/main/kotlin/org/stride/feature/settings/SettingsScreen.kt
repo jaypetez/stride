@@ -63,6 +63,7 @@ import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.ConnectGarminRoute
 import org.stride.core.navigation.LicencesRoute
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.DISCLAIMER
@@ -321,6 +322,10 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                // The methods page moved here from the old tabs too (NAV-021); Plan's "why" links still open it.
+                ActionRow(null, stringResource(R.string.settings_methods), stringResource(R.string.settings_methods_subtitle)) {
+                    onNavigate(MethodsRoute())
+                }
                 ActionRow(null, stringResource(R.string.settings_licences), null) { onNavigate(LicencesRoute) }
             }
         }

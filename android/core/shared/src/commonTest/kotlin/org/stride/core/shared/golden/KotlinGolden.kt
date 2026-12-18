@@ -54,28 +54,42 @@ fun checkKotlinGolden(file: String, generated: JsonElement) {
 private const val RELATIVE_TOLERANCE = 1e-9
 private const val ABSOLUTE_TOLERANCE = 1e-12
 
+/** Numbers within [relative] (or [absolute] near 0) are equal. */
+data class GoldenTolerance(val relative: Double, val absolute: Double)
+
+/** Kotlin-generated goldens: 1e-9 relative (see [checkKotlinGolden]). */
+val KOTLIN_TOLERANCE = GoldenTolerance(RELATIVE_TOLERANCE, ABSOLUTE_TOLERANCE)
+
+/** TypeScript goldens from `pnpm science:golden`: 1e-6 relative, 1e-9 absolute, as core:science's GoldenAssert. */
+val TS_TOLERANCE = GoldenTolerance(relative = 1e-6, absolute = 1e-9)
+
 /** Mismatches between two JSON trees (empty when equal); see [checkKotlinGolden] for the rules. */
-fun goldenDiff(expected: JsonElement, actual: JsonElement, path: String = "$"): List<String> = when {
+fun goldenDiff(
+    expected: JsonElement,
+    actual: JsonElement,
+    path: String = "$",
+    tolerance: GoldenTolerance = KOTLIN_TOLERANCE
+): List<String> = when {
     expected is JsonObject && actual is JsonObject -> (expected.keys + actual.keys).sorted().flatMap { k ->
-        goldenDiff(expected[k] ?: JsonNull, actual[k] ?: JsonNull, "$path.$k")
+        goldenDiff(expected[k] ?: JsonNull, actual[k] ?: JsonNull, "$path.$k", tolerance)
     }
 
     expected is JsonArray && actual is JsonArray ->
         if (expected.size != actual.size) {
             listOf("$path: expected ${expected.size} items, got ${actual.size}")
         } else {
-            expected.indices.flatMap { goldenDiff(expected[it], actual[it], "$path[$it]") }
+            expected.indices.flatMap { goldenDiff(expected[it], actual[it], "$path[$it]", tolerance) }
         }
 
     expected is JsonNull || actual is JsonNull ->
         if (expected is JsonNull && actual is JsonNull) emptyList() else listOf("$path: expected $expected, got $actual")
 
-    expected is JsonPrimitive && actual is JsonPrimitive -> primitiveDiff(expected, actual, path)
+    expected is JsonPrimitive && actual is JsonPrimitive -> primitiveDiff(expected, actual, path, tolerance)
 
     else -> listOf("$path: expected $expected, got $actual")
 }
 
-private fun primitiveDiff(e: JsonPrimitive, a: JsonPrimitive, path: String): List<String> {
+private fun primitiveDiff(e: JsonPrimitive, a: JsonPrimitive, path: String, tolerance: GoldenTolerance): List<String> {
     val same = when {
         e.isString || a.isString -> e.isString && a.isString && e.content == a.content
 
@@ -84,7 +98,7 @@ private fun primitiveDiff(e: JsonPrimitive, a: JsonPrimitive, path: String): Lis
         else -> {
             val ev = e.double
             val av = a.double
-            abs(ev - av) <= ABSOLUTE_TOLERANCE || abs(ev - av) <= RELATIVE_TOLERANCE * max(abs(ev), abs(av))
+            abs(ev - av) <= tolerance.absolute || abs(ev - av) <= tolerance.relative * max(abs(ev), abs(av))
         }
     }
     return if (same) emptyList() else listOf("$path: expected $e, got $a")

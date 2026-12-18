@@ -1,0 +1,7 @@
+[
+  { "date": "2026-06-20", "restingHr": 51 },
+  { "date": "2026-06-21", "restingHr": 50 },
+  { "date": "2026-06-22", "restingHr": 52, "sleepHours": 7.5 },
+  { "date": "2026-06-23", "restingHr": 49, "hrv": 61 },
+  { "date": "2026-06-24", "restingHr": 50, "hrv": 58.5, "sleepHours": 6.75 }
+]

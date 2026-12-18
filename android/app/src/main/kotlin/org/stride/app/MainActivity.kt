@@ -1,5 +1,6 @@
 package org.stride.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.Toast
@@ -13,11 +14,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import org.stride.app.navigation.DeepLink
+import org.stride.app.navigation.NavigationTarget
 import org.stride.app.ui.StrideApp
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
@@ -31,6 +36,9 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainActivityViewModel by viewModels()
 
+    /** A `stride://` link still to open (NAV-021); cleared once the shell has opened it. */
+    private var deepLink by mutableStateOf<NavigationTarget?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash stays up until settings load (AUD-037), so neither a blank
         // screen nor onboarding flashes for returning users.
@@ -38,6 +46,8 @@ class MainActivity : ComponentActivity() {
         // targetSdk 36 is always edge-to-edge (ANDF-010); Compose handles the insets.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // After recreation the restored back stacks already hold where the link went.
+        if (savedInstanceState == null) deepLink = linkTarget(intent)
         setContent {
             LaunchedEffect(viewModel) {
                 viewModel.messages.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_LONG).show() }
@@ -59,12 +69,25 @@ class MainActivity : ComponentActivity() {
                                 installers = entryProviderInstallers,
                                 onboardingComplete = settings.onboardingComplete,
                                 demoMode = settings.demoMode,
-                                onExitDemo = viewModel::exitDemo
+                                onExitDemo = viewModel::exitDemo,
+                                deepLink = deepLink,
+                                onDeepLinkHandled = { deepLink = null }
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        linkTarget(intent)?.let { deepLink = it }
+    }
+
+    /** The target of a `stride://` VIEW intent, or null for any other launch. */
+    private fun linkTarget(intent: Intent?): NavigationTarget? {
+        val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return null
+        return DeepLink.target(data.toString())
     }
 }

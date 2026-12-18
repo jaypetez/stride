@@ -57,20 +57,44 @@ export function demoNowIso(pinned?: string): string {
 /** Deterministic day-to-day wobble (bpm) around the demo resting HR. */
 const DEMO_RHR_WOBBLE = [0, 1, -1, 0, 2, -1, 1, 0, -2, 1, 0, -1];
 
+/** Demo HRV centre, ms: `core:shared`'s demo season starts at 58 ms and ends near 64. */
+const DEMO_HRV_BASE_MS = 62;
+/** Demo HRV dip at the peak of each 4-week load cycle, ms (`core:shared`: 4 x the fatigue wave). */
+const DEMO_HRV_FATIGUE_MS = 4;
+/** Deterministic night-to-night HRV wobble, ms (`core:shared` draws +/- 5 ms at random). */
+const DEMO_HRV_WOBBLE = [0, 2.5, -1.5, 3, -3.5, 1, -2, 4, -0.5, 1.5, -4, 2];
+/** Demo sleep centre, hours (`core:shared`: 7.3 h). */
+const DEMO_SLEEP_HOURS = 7.3;
+/** Deterministic night-to-night sleep wobble, hours (`core:shared` draws +/- 0.75 h at random). */
+const DEMO_SLEEP_WOBBLE = [0, 0.4, -0.3, 0.6, -0.5, 0.2, -0.7, 0.5, 0.1, -0.2, 0.7, -0.4];
+
 /**
  * Demo morning check-ins (RACE-023): a resting HR around the demo profile's 50
  * bpm for the 37 days ending on the demo "today" (`nowIso`), with every 5th
  * day skipped like real manual logging. The trend is `normal`, so demo
  * readiness is driven by form/workload alone.
+ *
+ * NAV-001: each check-in also carries HRV (ms) and sleep (hours), shaped like
+ * `core:shared`'s demo season (`DemoDataGenerator`): HRV dips with a 4-week
+ * fatigue wave around a slowly rising centre, sleep wobbles around 7.3 h. The
+ * Kotlin demo draws its noise from a seeded RNG; this one uses fixed tables, so
+ * the two have the same shape, not the same numbers.
  */
 export function demoWellness(nowIso: string = DEMO_NOW_ISO): WellnessDay[] {
   const today = toDateKey(nowIso);
   const out: WellnessDay[] = [];
   for (let i = 36; i >= 0; i--) {
     if (i % 5 === 4) continue;
+    const offset = 36 - i;
+    const fatigue = Math.sin(((offset / 7) * Math.PI) / 2);
+    const wobble = (table: readonly number[]) => table[i % table.length] ?? 0;
     out.push({
       date: addDays(today, -i),
       restingHr: 50 + (DEMO_RHR_WOBBLE[i % DEMO_RHR_WOBBLE.length] ?? 0),
+      hrv: Number(
+        (DEMO_HRV_BASE_MS - DEMO_HRV_FATIGUE_MS * fatigue + wobble(DEMO_HRV_WOBBLE)).toFixed(1),
+      ),
+      sleepHours: Number((DEMO_SLEEP_HOURS + wobble(DEMO_SLEEP_WOBBLE)).toFixed(1)),
     });
   }
   return out;

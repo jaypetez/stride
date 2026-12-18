@@ -11,6 +11,7 @@ import org.stride.core.science.pmc.toDailyLoads
 import org.stride.core.science.race.ResolvedRaceResult
 import org.stride.core.science.vdot.PredictionContext
 import org.stride.core.science.vdot.PredictionRace
+import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotCheckpoint
 import org.stride.core.science.vdot.VdotHistory
@@ -66,19 +67,33 @@ fun fitnessVdotGoal(plan: TrainingPlan?, profileGoal: ProfileRaceGoal?): VdotHis
 }
 
 /**
- * The VDOT card's numbers as of [asOf] (YYYY-MM-DD) from every stored activity (as core:science activities), the
- * resolved profile, the resolved race results (the user's verdicts win), the saved plan (goal and checkpoints) and the
- * profile's race goal. No time trials are recorded in the apps yet.
+ * The resolver input, the fused race predictions, the goal and the VDOT history the VDOT card (and the Progress hub's
+ * metric tiles, NAV-002) read: the same gathering as the TS `loadVdotInputs`, `loadRacePredictionsView` and
+ * `loadVdotHistoryView`.
+ */
+data class VdotSources(
+    val inputs: ResolveVdotInput,
+    val predictions: RacePredictions,
+    val goal: VdotHistoryGoalInput?,
+    val history: VdotHistory
+)
+
+/**
+ * [VdotSources] as of [asOf] (YYYY-MM-DD) from every stored activity (as core:science activities), the resolved
+ * profile, the resolved race results (the user's verdicts win), the saved plan (goal and checkpoints) and the
+ * profile's race goal. [weeks] is the history window (null: the engine default). No time trials are recorded in the
+ * apps yet.
  */
 @Suppress("LongParameterList") // the stored rows the card reads, one argument each
-fun fitnessVdot(
+fun vdotSources(
     activities: List<Activity>,
     profile: AthleteProfile,
     races: List<ResolvedRaceResult>,
     plan: TrainingPlan?,
     profileGoal: ProfileRaceGoal?,
-    asOf: String
-): FitnessVdot {
+    asOf: String,
+    weeks: Double? = null
+): VdotSources {
     val dailyLoads = toDailyLoads(activities, profile)
     val inputs = ResolveVdotInput(
         asOf = asOf,
@@ -105,14 +120,29 @@ fun fitnessVdot(
             profile = inputs.profile,
             trainingVdot = inputs.trainingVdot,
             dailyLoads = inputs.dailyLoads,
+            weeks = weeks,
             checkpoints = plan?.checkpoints.orEmpty().map { VdotCheckpoint(it.date, it.from, it.to, it.reason) },
             goal = goal,
             prediction = goal?.let { predictionRangeAt(predictions, it.distanceM) }
         )
     )
-    val rows = predictions.predictions.map { p ->
+    return VdotSources(inputs, predictions, goal, history)
+}
+
+/** The VDOT card's numbers as of [asOf] from the stored rows ([vdotSources]). */
+@Suppress("LongParameterList") // the stored rows the card reads, one argument each
+fun fitnessVdot(
+    activities: List<Activity>,
+    profile: AthleteProfile,
+    races: List<ResolvedRaceResult>,
+    plan: TrainingPlan?,
+    profileGoal: ProfileRaceGoal?,
+    asOf: String
+): FitnessVdot {
+    val sources = vdotSources(activities, profile, races, plan, profileGoal, asOf)
+    val rows = sources.predictions.predictions.map { p ->
         FitnessRacePrediction(p.label, p.meters, p.range?.medianSec ?: p.vdotTimeSec, p.range?.lowSec, p.range?.highSec)
     }
-    val current = resolveCurrentVdot(inputs).vdot ?: profile.vdot ?: estimateAnchors(activities).vdot
-    return FitnessVdot(current, rows, history)
+    val current = resolveCurrentVdot(sources.inputs).vdot ?: profile.vdot ?: estimateAnchors(activities).vdot
+    return FitnessVdot(current, rows, sources.history)
 }
