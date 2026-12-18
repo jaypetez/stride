@@ -145,7 +145,14 @@ class GarminSyncer @Inject constructor(
         status.update(SyncProgress.Running(SyncPhase.CHECKING, 0, 1))
         val lastSuccessDay = state.lastSuccessEpochSec
             ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
-        val sinceLastSync = lastSuccessDay?.minusDays(1) ?: today
+        // A sync that never finished stored no success, yet its incremental week reached its own day, after which the
+        // backfill only goes further back (#920). Its newest stored activity bounds that day from below; none: the window.
+        val lastFetchedDay = when {
+            lastSuccessDay != null -> lastSuccessDay
+            stored == null -> null
+            else -> db.activityDao().page(1, 0).firstOrNull()?.localDate?.let(LocalDate::parse) ?: target
+        }
+        val sinceLastSync = lastFetchedDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
         dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(db, w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).

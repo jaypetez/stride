@@ -117,6 +117,37 @@ class GarminSyncerTest {
     }
 
     @Test
+    fun aSyncAfterAnUnfinishedFirstSyncFetchesTheRunsSinceIt() = runTest(UnconfinedTestDispatcher()) {
+        // #920: the first sync fetched every window but stopped in the FIT phase, so no success was stored and the
+        // next sync, ten days later, fetched only its last 7 days: the runs in between were never imported.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val client = FakeGarminClient(history, wellness)
+        val rateLimited = object : org.stride.core.garmin.GarminClient by client {
+            override suspend fun fitFile(activityId: Long): org.stride.core.garmin.GarminResult<ByteArray> =
+                org.stride.core.common.StrideResult.Err(GarminError.RateLimited(retryAfterSec = null))
+        }
+        assertEquals(SyncOutcome.Retry(SyncFailure.RATE_LIMITED), env.syncer(rateLimited).sync())
+        val state = env.db.syncStateDao().get()!!
+        assertTrue(state.backfillComplete)
+        assertNull(state.lastSuccessEpochSec)
+
+        val gapRuns = listOf(2L, 3L, 9L).map { day ->
+            history.first().copy(
+                id = 6000L + day,
+                name = "Gap run $day",
+                startEpochSec = today.plusDays(day).atTime(7, 0).toEpochSecond(ZoneOffset.UTC)
+            )
+        }
+        env.clock.instant = java.time.Instant.parse("2026-11-11T09:00:00Z")
+        val later = FakeGarminClient(history + gapRuns, wellness)
+        assertIs<SyncOutcome.Success>(env.syncer(later).sync())
+
+        assertTrue(gapRuns.all { env.db.activityDao().get(it.id) != null }, "every run since the unfinished sync is imported")
+        // It reaches back to the day before the newest run the unfinished sync stored (today's), never further.
+        assertEquals(today.minusDays(1), later.activityCalls.minOf { it.first })
+    }
+
+    @Test
     fun enteringDemoMidSyncKeepsRealRunsOutOfTheDemoDatabase() = runTest(UnconfinedTestDispatcher()) {
         // #882: fetchWindow read holder.db for every window, so after "Try demo" the backfill wrote real runs
         // into the demo database while the real cursor moved past them. The real database stays open for the
