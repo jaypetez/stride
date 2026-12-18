@@ -271,6 +271,26 @@ class GarminSyncerTest {
         assertEquals(metrics, env.db.metricsDao().allActivityMetrics())
     }
 
+    /** #918: a re-fetched day missing one Health endpoint's fields (it failed and was skipped) keeps the stored values. */
+    @Test
+    fun aFailedWellnessEndpointKeepsTheStoredValues() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val full = wellness.map { it.copy(steps = 9000, bodyBatteryHigh = 80, sleepSec = 27000, hrvLastNightMs = 60.0) }
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, full)).sync())
+
+        // Next sync: daily summaries fail, so the recent days carry only sleep and HRV, with new values.
+        val sleepOnly = full.map { DailyWellness(date = it.date, sleepSec = 25000, hrvLastNightMs = 55.0) }
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, sleepOnly)).sync())
+
+        val day = env.db.wellnessDao().all().single { it.date == today.toString() }
+        assertEquals(50, day.restingHr)
+        assertEquals(9000, day.steps)
+        assertEquals(80, day.bodyBatteryHigh)
+        assertEquals(25000, day.sleepSec, "a value the fetch did return still replaces the stored one")
+        assertEquals(55.0, day.hrvLastNightMs)
+        assertEquals(7, env.db.wellnessDao().restingHrBetween(today.minusDays(6).toString(), today.toString()).size)
+    }
+
     /** PLAN-062: a sync matches the saved plan after its recompute; the same sync again changes nothing; overrides hold. */
     @Test
     fun syncMatchesThePlanIdempotentlyAndKeepsOverrides() = runTest(UnconfinedTestDispatcher()) {
