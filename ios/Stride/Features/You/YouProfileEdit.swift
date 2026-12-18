@@ -60,7 +60,7 @@ final class YouProfileModel {
 
     /// The race day for the date picker; unset reads as today.
     var raceDay: Date {
-        get { form.raceDate.flatMap(YouDays.date) ?? today }
+        get { form.raceDate.flatMap { YouDays.date($0) } ?? today }
         set { form.raceDate = YouDays.key(newValue) }
     }
 
