@@ -859,7 +859,7 @@ private fun marathonSummary(weeks: Int, baseWeeks: Int, name: String, anchorsOf:
         if (vdots.lastOrNull() != v) vdots.add(v)
     }
     val base = if (baseWeeks > 0) "$baseWeeks weeks of easy base, then " else ""
-    return "A $weeks-week Daniels 2Q $name plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme " +
+    return "${aWeeks(weeks)} Daniels 2Q $name plan (DRF4 ch. 16): ${base}the last ${weeks - baseWeeks} weeks of the 2Q programme " +
         "(Q1 an M run, T-L-T or the long run; Q2 T or I+R), training VDOT ${vdots.joinToString(" → ") { jsString(it) }}, " +
         "then a progressive taper to race day. After the race: ${easyDaysAfterRace(distanceM)} days of easy running."
 }
@@ -1144,9 +1144,13 @@ fun buildDanielsPlan(params: DanielsPlanParams): DanielsPlanResult {
     val phaseList = DanielsPhase.entries.filter { it in phases }.joinToString(" → ") { it.name }
     val name = goal.name ?: goal.distance.wire
     val summary = when {
-        build -> "A $weeks-week Daniels fitness build: phases $phaseList${if (DanielsPhase.III in phases) " (III-lite)" else ""}. No race."
+        build ->
+            "${aWeeks(weeks)} Daniels fitness build: phases $phaseList" +
+                "${if (DanielsPhase.III in phases) " (III-lite)" else ""}. No race."
+
         marathon -> marathonSummary(weeks, baseWeeks, name, ::weekAnchors, distanceM)
-        else -> "A $weeks-week Daniels $name plan: phases $phaseList, then a progressive taper to race day."
+
+        else -> "${aWeeks(weeks)} Daniels $name plan: phases $phaseList, then a progressive taper to race day."
     }
     val stamp = weekAnchors(weeks - 1)
 

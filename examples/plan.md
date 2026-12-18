@@ -18,7 +18,7 @@ pnpm --filter @stride/cli dev plan --demo --race 10k --weeks 8 --now 2026-07-14T
   10k │ 8 weeks · 2026-07-14 → 2026-09-07 │ No goal time │ VDOT 48.0 · from 5k race · 31 days ago
   Week 1 of 8, phase I, 35 km planned, no quality sessions.
 
-  A 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.
+  An 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.
 
   Phase    I           II      IV
   Planned  ▇   ▇   ▇   █   █   █   ▇   ▆
@@ -187,7 +187,7 @@ pnpm --filter @stride/cli dev plan --demo --race 10k --weeks 8 --json --now 2026
     },
     "startDate": "2026-07-14",
     "endDate": "2026-09-07",
-    "summary": "A 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.",
+    "summary": "An 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.",
     "weeks": [
       {
         "weekNumber": 1,

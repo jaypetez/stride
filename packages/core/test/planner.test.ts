@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alignToRace,
   applyHeatToWorkout,
+  aWeeks,
   buildPlanSkeleton,
   DEFAULT_LONGEST_RUN_SHARE,
   generatePlan,
@@ -620,6 +621,95 @@ describe('proposeNextWorkout — branch table', () => {
   it('follows a hard session with an easy day', () => {
     const w = proposeNextWorkout(ctx({ recentActivities: [recent(90, 3600)] }), profile);
     expect(w.type).toBe('easy');
+  });
+
+  it('spaces quality from a hard run for its own day and the next, then lets it go (#32)', () => {
+    const hard = [recent(90, 3600)]; // 2026-01-03
+    const on = (today: string) =>
+      proposeNextWorkout(ctx({ today, recentActivities: hard }), profile).type;
+    expect(on('2026-01-03')).toBe('easy');
+    expect(on('2026-01-04')).toBe('easy');
+    expect(on('2026-01-05')).toBe('threshold');
+  });
+
+  it('keeps the first two days back from a break easy, like the plan does (#32)', () => {
+    const on = (today: string, ...dates: string[]) =>
+      proposeNextWorkout(
+        ctx({ today, recentActivities: dates.map((date) => ({ ...recent(40, 3600, 16), date })) }),
+        profile,
+      );
+    expect(on('2026-01-06', '2026-01-03').type).toBe('threshold'); // 2 days off: carry on
+    expect(on('2026-01-07', '2026-01-03')).toMatchObject({
+      type: 'easy',
+      rationale: expect.stringContaining('after 3 days off'),
+    });
+    expect(on('2026-01-08', '2026-01-07', '2026-01-03').type).toBe('easy'); // second day back
+    expect(on('2026-01-09', '2026-01-07', '2026-01-03').type).toBe('threshold');
+  });
+
+  it('judges hard by time in the hard zone, whatever the pace says (#32)', () => {
+    const on = (...runs: Array<{ tss: number; hardSec?: number }>) =>
+      proposeNextWorkout(
+        ctx({ recentActivities: runs.map((r) => ({ ...recent(r.tss, 3600, 12), ...r })) }),
+        profile,
+      );
+    expect(on({ tss: 90, hardSec: 0 }).type).toBe('threshold'); // quick for the pace rule, easy by heart rate
+    expect(on({ tss: 40, hardSec: 299 }).type).toBe('threshold');
+    expect(on({ tss: 40, hardSec: 300 })).toMatchObject({
+      type: 'easy',
+      rationale: expect.stringContaining('Your last session was hard'),
+    });
+    // Intervals in the morning, an easy jog after them.
+    expect(on({ tss: 40, hardSec: 0 }, { tss: 70, hardSec: 900 })).toMatchObject({
+      type: 'easy',
+      rationale: expect.stringContaining('You ran hard in the last two days'),
+    });
+  });
+
+  it('keeps quality off the day of a long run and the day after, however easy it was (#32)', () => {
+    const after = (today: string, run: { distanceKm: number; sportType?: 'run' | 'other' }) =>
+      proposeNextWorkout(
+        ctx({ today, recentActivities: [{ ...recent(70, 6900), hardSec: 0, ...run }] }),
+        profile,
+      );
+    for (const day of ['2026-01-03', '2026-01-04']) {
+      expect(after(day, { distanceKm: 20.5 })).toMatchObject({
+        type: 'easy',
+        rationale: expect.stringContaining('You ran long in the last two days'),
+      });
+    }
+    expect(after('2026-01-05', { distanceKm: 20.5 }).type).toBe('threshold');
+    expect(after('2026-01-03', { distanceKm: 13.9 }).type).toBe('threshold');
+    expect(after('2026-01-03', { distanceKm: 40, sportType: 'other' }).type).toBe('threshold');
+  });
+
+  it('does not call a tired runner fresh (#32)', () => {
+    const at = (tsb: number) =>
+      proposeNextWorkout(ctx({ fitness: { date: 'd', ctl: 40, atl: 40 - tsb, tsb } }), profile);
+    expect(at(-10).rationale).toContain('reasonably fresh (TSB -10)');
+    expect(at(-11.7)).toMatchObject({
+      type: 'threshold',
+      rationale: expect.stringContaining('You carry some fatigue (TSB -12)'),
+    });
+  });
+
+  it('trusts the local day over a UTC clock that is already on the next day (#32)', () => {
+    // 17:30 on Jan 4 in Los Angeles, the day after the hard run.
+    const c = ctx({ generatedAt: '2026-01-05T01:30:00Z', recentActivities: [recent(90, 3600)] });
+    expect(proposeNextWorkout({ ...c, today: '2026-01-04' }, profile).type).toBe('easy');
+  });
+
+  it('writes "An" before a week count said with a vowel (#32)', () => {
+    expect([4, 8, 10, 11, 12, 16, 18, 24].map(aWeeks)).toEqual([
+      'A 4-week',
+      'An 8-week',
+      'A 10-week',
+      'An 11-week',
+      'A 12-week',
+      'A 16-week',
+      'An 18-week',
+      'A 24-week',
+    ]);
   });
 
   it('prescribes intervals in a peak phase when fresh and under-intense', () => {

@@ -57,6 +57,7 @@ import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.science.wellness.readiness
+import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.fitness.FitnessVdot
 import org.stride.core.shared.fitness.fitnessCalendar
@@ -214,6 +215,10 @@ class InsightsRepository @Inject constructor(
         val next = if (recentNewestFirst.isEmpty()) {
             null
         } else {
+            val inWeek = weekActivities.associate { a ->
+                a.id to a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone())
+            }
+            val weekScience = inWeek.values.toList()
             val recent = recentNewestFirst.map { a ->
                 val m = metrics[a.id]
                 RecentActivity(
@@ -224,13 +229,13 @@ class InsightsRepository @Inject constructor(
                     durationSec = a.movingTimeSec ?: a.durationSec,
                     tss = m?.load ?: 0.0,
                     loadMethod = LoadMethod.RTSS,
-                    avgHr = a.avgHr
+                    avgHr = a.avgHr,
+                    hardSec = inWeek[a.id]?.let { activityZoneSeconds(it, profile).hard }
                 )
             }
-            val weekScience = weekActivities
-                .map { a -> a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone()) }
             val context = CoachContext(
                 generatedAt = clock.now().toString(),
+                today = today.toString(),
                 profile = profile,
                 fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
                 acwr = acwr,

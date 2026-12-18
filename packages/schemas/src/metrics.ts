@@ -64,6 +64,18 @@ export const ActivityMetrics = z.object({
 export type ActivityMetrics = z.infer<typeof ActivityMetrics>;
 
 /**
+ * One pruned activity's training load within its day (#863): derived scalars
+ * only, like the day total itself. See `DailyLoad.prunedLoads`.
+ */
+export const PrunedActivityLoad = z.object({
+  tss: z.number().nonnegative(),
+  durationSec: z.number().nonnegative(),
+  distanceM: z.number().nonnegative(),
+  method: LoadMethod,
+});
+export type PrunedActivityLoad = z.infer<typeof PrunedActivityLoad>;
+
+/**
  * One day of aggregated training load — the single source of truth downstream
  * (GOAL.md §7). This per-day aggregate is a *derived scientific metric* (like
  * CTL/ATL themselves), not a reproduction of Strava content: it carries no GPS,
@@ -84,6 +96,16 @@ export const DailyLoad = z.object({
   distanceM: z.number().nonnegative(),
   method: LoadMethod,
   activityIds: z.array(z.string()).default([]),
+  /**
+   * #863: the derived load of activities counted in this day whose raw data was
+   * pruned from the 7-day cache while another activity of the day is still
+   * cached, keyed by activity id. Already included in `tss`/`durationSec`/
+   * `distanceM`; kept so the next recompute of the day (from the activities
+   * still cached) adds them back once, and drops one that is fetched again.
+   * Dropped, like `activityIds`, once no cached activity backs the day.
+   * Optional: files written before #863 have none.
+   */
+  prunedLoads: z.record(z.string(), PrunedActivityLoad).optional(),
 });
 export type DailyLoad = z.infer<typeof DailyLoad>;
 

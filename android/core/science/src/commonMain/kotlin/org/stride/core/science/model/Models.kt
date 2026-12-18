@@ -184,13 +184,17 @@ data class RecentActivity(
     val tss: Double,
     val loadMethod: LoadMethod,
     val avgHr: Double? = null,
-    val avgPaceSecPerKm: Double? = null
+    val avgPaceSecPerKm: Double? = null,
+    /** Seconds in the hard zone, by heart rate, else by pace (`activityZoneSeconds`, as `weeklyDistribution`). */
+    val hardSec: Double? = null
 )
 
 /** The pre-computed facts bundle. Mirrors packages/schemas/src/coach.ts#CoachContext. */
 @Serializable
 data class CoachContext(
     val generatedAt: String,
+    /** The athlete's local day (YYYY-MM-DD); null: the day of [generatedAt], which can be UTC. */
+    val today: String? = null,
     val profile: AthleteProfile,
     val fitness: PmcPoint? = null,
     val acwr: AcwrPoint? = null,

@@ -32,6 +32,7 @@ import org.stride.core.science.wellness.RHR_BASELINE_DAYS
 import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
+import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.metrics.PlanOverrideRow
 import org.stride.core.shared.metrics.PlanProgressRow
@@ -244,6 +245,9 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
         acwr: AcwrPoint?,
         ready: Readiness?
     ): WorkoutSuggestion {
+        val inWeek = activities.filter { it.startEpochSec >= nowEpochSec - WEEK_SEC }
+            .associate { a -> a.id to a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
+        val week = inWeek.values.toList()
         val recent = recentNewestFirst.map { a ->
             RecentActivity(
                 date = a.localDate(zone),
@@ -253,13 +257,13 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
                 durationSec = a.movingTimeSec ?: a.durationSec,
                 tss = metrics[a.id] ?: 0.0,
                 loadMethod = LoadMethod.RTSS,
-                avgHr = a.avgHr
+                avgHr = a.avgHr,
+                hardSec = inWeek[a.id]?.let { activityZoneSeconds(it, profile).hard }
             )
         }
-        val week = activities.filter { it.startEpochSec >= nowEpochSec - WEEK_SEC }
-            .map { a -> a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
         val context = CoachContext(
             generatedAt = request.now,
+            today = request.today,
             profile = profile,
             fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
             acwr = acwr,

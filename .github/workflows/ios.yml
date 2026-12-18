@@ -97,10 +97,11 @@ jobs:
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    # One macOS job (runners can queue). With every feature screen's UI tests on iPhone and iPad it takes 55 to
-    # 90 minutes, depending on the runner; the limit leaves room for the screens still to come.
+    # One macOS job (runners can queue). With every feature screen's UI tests on iPhone and iPad, and the simulator
+    # settling before each (up to 8 minutes), it takes 90 to 110 minutes, depending on the runner; a slow one hit 120
+    # (run 49997592848). The limit leaves room for that and for the screens still to come.
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 150
     outputs:
       recorded: ${{ steps.collect.outputs.recorded }}
     env:

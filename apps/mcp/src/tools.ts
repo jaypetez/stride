@@ -22,7 +22,9 @@ import {
   loadPlanGoalAssessment,
   loadRaceList,
   loadVdotInputs,
+  localTodayKey,
   type PlanPreferencesRequest,
+  resolveLocalNowIso,
   resolveNowIso,
   resolvePlanGoal,
   runCoachTool,
@@ -59,10 +61,11 @@ interface Ctx {
 
 /**
  * The reference clock for a request: in demo mode the demo "today" (anchored to
- * the bundled history unless STRIDE_NOW pins it), else STRIDE_NOW / real now.
+ * the bundled history unless STRIDE_NOW pins it), else STRIDE_NOW / this
+ * machine's local wall clock, so "today" is the athlete's local day (#864).
  */
 function refNowIso(state: McpState, demo: boolean): string {
-  return demo ? demoNowIso(state.config.now) : resolveNowIso(state.config);
+  return demo ? demoNowIso(state.config.now) : resolveLocalNowIso(state.config);
 }
 
 async function loadCtx(state: McpState, demo: boolean): Promise<Ctx> {
@@ -101,6 +104,7 @@ export async function buildProvider(state: McpState, demo: boolean): Promise<Coa
     profile,
     goal,
     asOfDate: refNowIso(state, demo),
+    ...(demo ? {} : { today: localTodayKey(state.config) }),
     dailyLoads,
     wellness,
   });
@@ -167,6 +171,7 @@ export async function toolNext(state: McpState, demo: boolean, note?: string): P
     profile,
     goal,
     asOfDate: refNowIso(state, demo),
+    ...(demo ? {} : { today: localTodayKey(state.config) }),
     dailyLoads,
     wellness,
   });

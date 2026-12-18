@@ -6,7 +6,7 @@ exports[`stride plan output (PLAN-046) > --week shows one week; --miles switches
   10k │ 8 weeks · 2026-07-09 → 2026-09-02 │ No goal time │ VDOT 48.4 · from 5k race · 26 days ago
   Week 1 of 8, phase I, 28 mi planned, no quality sessions.
 
-  A 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.
+  An 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.
 
   Phase    I           II      IV
   Planned  ▇   ▇   ▇   █   █   █   ▇   ▅
@@ -48,7 +48,7 @@ exports[`stride plan output (PLAN-046) > prints the header plate, season strip, 
   10k │ 8 weeks · 2026-07-09 → 2026-09-02 │ No goal time │ VDOT 48.4 · from 5k race · 26 days ago
   Week 1 of 8, phase I, 45 km planned, no quality sessions.
 
-  A 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.
+  An 8-week Daniels 10k plan: phases I → II → IV, then a progressive taper to race day.
 
   Phase    I           II      IV
   Planned  ▇   ▇   ▇   █   █   █   ▇   ▅

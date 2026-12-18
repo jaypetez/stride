@@ -52,6 +52,7 @@ import {
   loadRaceList,
   loadRacePredictionsView,
   loadVdotHistoryView,
+  localTodayKey,
   MAX_NOTE_LENGTH,
   markDemoPlanSession,
   markPlanSession,
@@ -64,6 +65,7 @@ import {
   rampRatePerWeek,
   replanStoredPlan,
   resolveActivityRoute,
+  resolveLocalNowIso,
   resolveNowIso,
   resolvePlanGoal,
   restingHrTrend,
@@ -371,7 +373,10 @@ export interface ApiOptions {
 
 export function buildApp(state: ApiState, options: ApiOptions = {}) {
   const { store, llm, config } = state;
+  /** True UTC now: timestamps (`updatedAt`, `setAt`, DTSTAMP). */
   const nowIso = () => resolveNowIso(config);
+  /** The athlete's local wall clock: decides which calendar day is today (#864). */
+  const localNowIso = () => resolveLocalNowIso(config);
   /** Demo "today": STRIDE_NOW when pinned, else anchored to the bundled demo history. */
   const demoNow = () => demoNowIso(config.now);
   const deps = {
@@ -553,7 +558,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const dailies = demo
         ? toDailyLoads([...demoHistory(), demoActivity()], DEMO_PROFILE)
         : await store.loadDailyLoads();
-      const asOf = demo ? demoNow() : nowIso();
+      const asOf = demo ? demoNow() : localNowIso();
       return c.json(
         trainingCalendar(dailies, asOf, { weeks: weeks === undefined ? undefined : Number(weeks) }),
       );
@@ -613,7 +618,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/next', zValidator('query', NextQuery, onInvalid), async (c) => {
       const { demo: demoQ, note, rhr, temp, dewpoint } = c.req.valid('query');
       const demo = demoQ === 'true';
-      const asOfDate = demo ? demoNow() : nowIso();
+      const asOfDate = demo ? demoNow() : localNowIso();
       const profile = demo ? DEMO_PROFILE : await loadProfile();
       const activities = demo ? [...demoHistory(), demoActivity()] : await store.loadActivities();
       const goal = demo ? demoGoal(demoNow()) : ((await store.loadGoal()) ?? undefined);
@@ -628,6 +633,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         profile,
         goal,
         asOfDate,
+        ...(demo ? {} : { today: localTodayKey(config) }),
         dailyLoads,
         wellness,
         ...(temp !== undefined && dewpoint !== undefined
@@ -685,7 +691,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       }
       const { goal } = resolved;
       const weeks = body.weeks ?? 8;
-      const asOfDate = demo ? demoNow() : nowIso();
+      const asOfDate = demo ? demoNow() : localNowIso();
       const startDate = body.start ?? asOfDate.slice(0, 10);
       const dailyLoads = demo ? undefined : await store.loadDailyLoads();
       const context = buildCoachContext({ activities, profile, goal, asOfDate, dailyLoads });
@@ -742,14 +748,14 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/wellness', zValidator('query', WellnessQuery, onInvalid), async (c) => {
       const { demo: demoQ, rhr } = c.req.valid('query');
       const demo = demoQ === 'true';
-      const asOf = demo ? demoNow() : nowIso();
+      const asOf = demo ? demoNow() : localNowIso();
       const wellness = await loadWellness(demo, asOf, rhr ? { restingHr: Number(rhr) } : undefined);
       return c.json(await wellnessView(demo, asOf, wellness));
     })
     .post('/wellness', zValidator('json', WellnessBody, onInvalid), async (c) => {
       const { demo: demoFlag, date, ...reading } = c.req.valid('json');
       const demo = demoFlag ?? false;
-      const asOf = demo ? demoNow() : nowIso();
+      const asOf = demo ? demoNow() : localNowIso();
       const day = WellnessDay.parse({ ...reading, date: date ?? asOf.slice(0, 10) });
       // Demo is read-only (like POST /plan {demo:true}): merge in memory only.
       const wellness = demo
@@ -763,13 +769,13 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       if (demo) return c.json({ timeTrials: [], vdot: demoCurrentVdot(demoNow()) });
       return c.json({
         timeTrials: await store.loadTimeTrials(),
-        vdot: await loadCurrentVdot(store, nowIso()),
+        vdot: await loadCurrentVdot(store, localNowIso()),
       });
     })
     .post('/time-trials', zValidator('json', TimeTrialBody, onInvalid), async (c) => {
       const { demo: demoFlag, ...entry } = c.req.valid('json');
       const demo = demoFlag ?? false;
-      const asOf = demo ? demoNow() : nowIso();
+      const asOf = demo ? demoNow() : localNowIso();
       const built = buildTimeTrial(entry, asOf.slice(0, 10));
       if ('error' in built) {
         return c.json({ error: built.error, requestId: c.get('requestId') }, 400);
@@ -797,7 +803,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/prs', zValidator('query', DemoQuery, onInvalid), async (c) => {
       const demo = c.req.valid('query').demo === 'true';
       return c.json(
-        demo ? demoPersonalRecords(demoNow()) : await store.loadPersonalRecords(nowIso()),
+        demo ? demoPersonalRecords(demoNow()) : await store.loadPersonalRecords(localNowIso()),
       );
     })
     // RACE-021: shoe mileage with retire-soon warnings. Demo is read-only.
@@ -853,7 +859,9 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/predictions', zValidator('query', DemoQuery, onInvalid), async (c) => {
       const demo = c.req.valid('query').demo === 'true';
       return c.json(
-        demo ? demoRacePredictionsView(demoNow()) : await loadRacePredictionsView(store, nowIso()),
+        demo
+          ? demoRacePredictionsView(demoNow())
+          : await loadRacePredictionsView(store, localNowIso()),
       );
     })
     // PLAN-045: VDOT step history (evidence per step), the prediction band to
@@ -864,7 +872,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return c.json(
         demoQ === 'true'
           ? demoVdotHistoryView(demoNow(), weeks)
-          : await loadVdotHistoryView(store, nowIso(), weeks),
+          : await loadVdotHistoryView(store, localNowIso(), weeks),
       );
     })
     // PLAN-044: the pace ladder (five Daniels lanes on one axis, per-400 m
@@ -875,7 +883,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return c.json(
         demoQ === 'true'
           ? demoPacesView(demoNow(), units)
-          : await loadPacesView(store, nowIso(), units),
+          : await loadPacesView(store, localNowIso(), units),
       );
     })
     // RACE-015: race-day target splits and the taper TSB check. A POST only to
@@ -886,7 +894,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return c.json(
         demo
           ? await demoPacePlanView(demoNow(), request)
-          : await loadPacePlanView(store, nowIso(), request),
+          : await loadPacePlanView(store, localNowIso(), request),
       );
     })
     // The saved plan. PLAN-030: an additive progress summary; PLAN-043: an
@@ -898,7 +906,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         const { plan, progress, visuals } = await demoPlanView(demoNow());
         return c.json({ ...plan, progress, visuals, disclaimer: DISCLAIMER, demo: true });
       }
-      const view = await loadPlanView(store, nowIso());
+      const view = await loadPlanView(store, localNowIso());
       if (!view) return c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
       const { plan, progress, visuals } = view;
       return c.json({ ...plan, progress, visuals, disclaimer: DISCLAIMER });
@@ -910,7 +918,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .get('/plan/progress', zValidator('query', DemoQuery, onInvalid), async (c) => {
       const demo = c.req.valid('query').demo === 'true';
       if (demo) return c.json({ ...demoPlanProgressView(demoNow()), demo });
-      const view = await loadPlanProgressView(store, nowIso());
+      const view = await loadPlanProgressView(store, localNowIso());
       return view
         ? c.json({ ...view, demo })
         : c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
@@ -931,7 +939,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         }
         const result = demo
           ? markDemoPlanSession(key, action, demoNow())
-          : await markPlanSession(store, key, action, nowIso());
+          : await markPlanSession(store, key, action, localNowIso());
         if ('error' in result) {
           return c.json(
             {
@@ -955,7 +963,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const requestId = c.get('requestId');
       const result = demo
         ? demoReplanView(demoNow(), reason || undefined)
-        : await replanStoredPlan(store, nowIso(), reason || undefined);
+        : await replanStoredPlan(store, localNowIso(), reason || undefined);
       if ('error' in result) {
         if (result.error === 'no_plan') return c.json({ error: 'No saved plan', requestId }, 404);
         if (result.error === 'guardrail-failed' || result.error === 'build-failed') {

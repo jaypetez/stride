@@ -23200,7 +23200,7 @@
           },
           "startDate": "2026-12-14",
           "endDate": "2027-02-07",
-          "summary": "A 8-week Daniels fitness build: phases I → II → III (III-lite). No race.",
+          "summary": "An 8-week Daniels fitness build: phases I → II → III (III-lite). No race.",
           "weeks": [
             {
               "weekNumber": 1,
@@ -39749,7 +39749,7 @@
         "distance": "10k",
         "startDate": "2026-12-14",
         "endDate": "2027-02-07",
-        "planSummary": "A 8-week Daniels fitness build: phases I → II → III (III-lite). No race.",
+        "planSummary": "An 8-week Daniels fitness build: phases I → II → III (III-lite). No race.",
         "legacy": false,
         "distanceUnit": "km",
         "paceUnit": "/km",
