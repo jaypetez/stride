@@ -37,6 +37,7 @@ import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.metrics.PlanOverrideRow
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.StoredRaceOverride
+import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toScience
@@ -195,7 +196,11 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
     private fun compute(): TodayData {
         val todayKey = today.toString()
         val series = request.dailyLoads.sortedBy { it.date }
-        val latest = series.lastOrNull { it.date <= todayKey }
+        // Today's form, with the rest days since the last recompute carried forward (#916).
+        val latest = series.lastOrNull { it.date <= todayKey }?.let { row ->
+            val p = formOnDay(row.date, row.ctl, row.atl, row.tsb, todayKey)
+            if (p.date == row.date) row else DailyLoadPoint(date = p.date, load = 0.0, ctl = p.ctl, atl = p.atl, tsb = p.tsb)
+        }
         val loads = series.filter { it.load > 0 }
             .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
         val acwr: AcwrPoint? = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = todayKey)).lastOrNull()
