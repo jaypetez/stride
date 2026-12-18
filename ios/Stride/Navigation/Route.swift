@@ -27,8 +27,17 @@ enum Route: Codable, Hashable, Sendable {
     case methods(anchor: String?)
     /// You → Edit profile (MVP-021).
     case profileEdit
-    /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged.
+    /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged. Not
+    /// opened yet: it has no screen, so the day link opens the plan (#928). Kept so saved navigation still decodes.
     case planDay(date: String)
+}
+
+extension Route {
+    /// Whether this is ``planDay(date:)``.
+    var isPlanDay: Bool {
+        guard case .planDay = self else { return false }
+        return true
+    }
 }
 
 extension Route {
