@@ -24,6 +24,10 @@ data class StrideColors(
     val overreaching: Color,
     val positive: Color,
     val warning: Color,
+    /** The accent as text (tokens.json color.accentText): a "fresh" status word, NAV-020. */
+    val accentText: Color,
+    /** Danger as text (tokens.json color.dangerText): an "overreaching" status word, NAV-020. */
+    val dangerText: Color,
     /** Chart gridlines (tokens.json chart.grid). Decorative, so no contrast floor. */
     val grid: Color,
     /** Chart axis lines, tick labels and the touch-marker guideline (tokens.json chart.axis). */
@@ -66,6 +70,8 @@ internal val LightStrideColors = StrideColors(
     overreaching = Danger600,
     positive = Lime800,
     warning = Amber800,
+    accentText = Cyan700,
+    dangerText = Danger700,
     grid = Navy100,
     axis = Navy500,
     routeSlow = Navy600
@@ -86,6 +92,8 @@ internal val DarkStrideColors = StrideColors(
     overreaching = Danger400,
     positive = Lime400,
     warning = Amber400,
+    accentText = Cyan400,
+    dangerText = Danger300,
     grid = Navy700,
     axis = Navy300,
     routeSlow = Navy400

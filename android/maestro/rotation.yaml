@@ -1,6 +1,6 @@
-# Rotation, process death and deep back navigation (AUD-039): demo → Runs →
-# activity detail → rotate both ways → kill and relaunch (demo mode and
-# onboarding survive) → back out of the detail → Runs → Today.
+# Rotation, process death and deep back navigation (AUD-039): demo → Progress →
+# Runs → activity detail → rotate both ways → back out of the detail → Runs →
+# Today → kill and relaunch (demo mode and onboarding survive).
 # Run: maestro test android/maestro/rotation.yaml   (debug build installed, offline)
 appId: org.stride.app.debug
 name: Rotation, process death and back navigation
@@ -9,8 +9,10 @@ tags:
 ---
 - runFlow: common/onboard-demo.yaml
 
-# Deep in the back stack: Runs → first activity detail.
-- tapOn: "Runs tab"
+# Deep in the back stack: Progress → Runs → first activity detail.
+- tapOn: "Progress tab"
+- tapOn:
+    id: "progress.segment.runs"
 - extendedWaitUntil:
     visible: ".*run.*"
     timeout: 10000
@@ -37,10 +39,12 @@ tags:
     element: "Training load"
     timeout: 15000
 
-# Deep back navigation: detail → Runs list → Today.
+# Deep back navigation: detail → Progress, Runs → Today.
 - back
 - extendedWaitUntil:
-    visible: "Runs tab"
+    visible:
+      id: "progress.segment.runs"
+      selected: true
     timeout: 5000
 - assertNotVisible: "Training load"
 - back
