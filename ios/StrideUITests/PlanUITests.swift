@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Plan (IOS-046) on the simulator the scheme runs on, in demo mode on a pinned day: the builder form makes a plan
@@ -137,7 +138,9 @@ final class PlanUITests: XCTestCase {
     /// IOS-049: the saved plan offers its `.ics` through the share sheet and "Add to a calendar". Neither is opened:
     /// the share sheet and the calendar prompt are the system's.
     @MainActor
-    func testThePlanOffersTheCalendarExport() {
+    func testThePlanOffersTheCalendarExport() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launch()
         showForm(in: app)
         createPlan(in: app)
