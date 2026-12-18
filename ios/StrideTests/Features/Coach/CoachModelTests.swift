@@ -203,6 +203,32 @@ struct CoachModelTests {
         #expect(!bed.model.disclaimer.isEmpty)
     }
 
+    @Test("Coming back to the screen keeps the chosen subject with its own answer (#927)")
+    func reappearKeepsTheSubject() async throws {
+        let facts = try CoachFixtures.trendFacts()
+        let bed = CoachTestbed(facts: [.trend: facts])
+        bed.server.route("v1/messages", .ok(try CoachFixtures.reply("Form is -12.5.")))
+        bed.turnOn()
+        bed.preferences.hasAIConsent = true
+        await bed.model.load(activityId: 42)
+        await bed.model.choose(.trend)
+        bed.model.ask()
+        await bed.model.pending?.value
+        let answer = try #require(bed.model.answer)
+
+        // The screen's task runs again after a tab switch: the subject, its facts and its answer still agree.
+        await bed.model.load(activityId: 42)
+        #expect(bed.model.subject == .trend)
+        #expect(bed.model.facts == facts)
+        #expect(bed.model.answer == answer)
+
+        // Another activity starts over on its own subject, with no answer about the previous one.
+        await bed.model.load(activityId: 43)
+        #expect(bed.model.subject == .activity)
+        #expect(bed.model.answer == nil)
+        #expect(bed.model.message == nil)
+    }
+
     /// The FACTS JSON in a user turn: after "FACTS:\n", up to the question (or the end, for a plan).
     private static func factsJson(in user: String) -> String? {
         guard let start = user.range(of: "FACTS:\n") else { return nil }
