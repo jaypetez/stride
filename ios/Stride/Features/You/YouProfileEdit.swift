@@ -267,12 +267,16 @@ struct YouProfileRaceGoal: View {
     }
 }
 
-/// `yyyy-MM-dd` day keys and the date pickers' dates, in the phone's calendar.
+/// `yyyy-MM-dd` day keys and the date pickers' dates, in the phone's time zone. The keys are Gregorian whatever the
+/// phone's calendar is (a Buddhist or Japanese calendar would read 2026 as another year), so they are read with a
+/// Gregorian calendar; `calendar` only lends its time zone.
 enum YouDays {
-    static func date(_ key: String) -> Date? {
+    static func date(_ key: String, calendar: Calendar = .current) -> Date? {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
-        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
     static func key(_ date: Date) -> String {
