@@ -36,15 +36,15 @@ struct NavigationStoreTests {
     func windowsAreSeparate() throws {
         let store = try Self.makeStore()
         store.save(NavigationState(selected: .plan), window: "a")
-        store.save(NavigationState(selected: .fitness), window: "b")
+        store.save(NavigationState(selected: .progress), window: "b")
         #expect(store.load(window: "a")?.selected == .plan)
-        #expect(store.load(window: "b")?.selected == .fitness)
+        #expect(store.load(window: "b")?.selected == .progress)
     }
 
     @Test("A window whose ID was lost opens on the last screen shown in any window")
     func unknownWindowGetsTheLastState() throws {
         let store = try Self.makeStore()
-        store.save(NavigationState(selected: .runs), window: "a")
+        store.save(NavigationState(selected: .progress), window: "a")
         store.save(NavigationState(selected: .plan), window: "a")
         #expect(store.load(window: "new")?.selected == .plan)
         #expect(store.load(window: nil)?.selected == .plan)
@@ -55,15 +55,15 @@ struct NavigationStoreTests {
         let store = try Self.makeStore()
         let count = NavigationStore.maxWindows + 2
         for index in 0..<count {
-            store.save(NavigationState(selected: .fitness), window: "w\(index)")
+            store.save(NavigationState(selected: .progress), window: "w\(index)")
         }
         store.save(NavigationState(selected: .plan), window: "w0")
         // w0 changed last, so w1 and w2 are the oldest and are dropped (they fall back to last).
         #expect(store.load(window: "w0")?.selected == .plan)
         #expect(store.load(window: "w1")?.selected == .plan)
         #expect(store.load(window: "w2")?.selected == .plan)
-        #expect(store.load(window: "w3")?.selected == .fitness)
-        #expect(store.load(window: "w\(count - 1)")?.selected == .fitness)
+        #expect(store.load(window: "w3")?.selected == .progress)
+        #expect(store.load(window: "w\(count - 1)")?.selected == .progress)
     }
 
     @Test("An unreadable record is ignored")

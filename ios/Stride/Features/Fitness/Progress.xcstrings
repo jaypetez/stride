@@ -474,6 +474,17 @@
         }
       }
     },
+    "Overview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        }
+      }
+    },
     "Performance": {
       "extractionState": "manual",
       "localizations": {
@@ -481,6 +492,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Performance"
+          }
+        }
+      }
+    },
+    "Progress view": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress view"
           }
         }
       }
@@ -518,6 +540,17 @@
         }
       }
     },
+    "Records": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records"
+          }
+        }
+      }
+    },
     "Related": {
       "extractionState": "manual",
       "localizations": {
@@ -536,6 +569,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resting HR"
+          }
+        }
+      }
+    },
+    "Runs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs"
           }
         }
       }

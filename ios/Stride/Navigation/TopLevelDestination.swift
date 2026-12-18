@@ -1,22 +1,21 @@
 import Foundation
 
-/// The five destinations in the tab bar (compact width) or the sidebar (regular width),
-/// in Android's order and with its labels and Phosphor icons (`TopLevelDestination.kt`):
-/// the fill weight when selected, the regular weight otherwise.
+/// The four destinations in the tab bar (compact width) or the sidebar (regular width), in Android's order and with
+/// its labels and Phosphor icons (`TopLevelDestination.kt`, NAV-021/NAV-032): the fill weight when selected, the
+/// regular weight otherwise. Runs and Fitness were tabs until NAV-032; they are Progress's Runs and Overview views now
+/// (`ProgressSection`), and a window saved with them still restores (`NavigationState`'s decoding).
 enum TopLevelDestination: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable {
     case today
-    case runs
-    case fitness
     case plan
+    case progress
     case you
 
     /// The route at the root of this destination's navigation stack.
     var route: Route {
         switch self {
         case .today: .today
-        case .runs: .activities
-        case .fitness: .fitness
         case .plan: .plan
+        case .progress: .progress
         case .you: .settings
         }
     }
@@ -27,9 +26,8 @@ enum TopLevelDestination: String, CaseIterable, Codable, CodingKeyRepresentable,
     var icon: StrideIcon {
         switch self {
         case .today: .sun
-        case .runs: .personSimpleRun
-        case .fitness: .heartbeat
         case .plan: .calendar
+        case .progress: .heartbeat
         case .you: .user
         }
     }
@@ -37,13 +35,34 @@ enum TopLevelDestination: String, CaseIterable, Codable, CodingKeyRepresentable,
     var selectedIcon: StrideIcon {
         switch self {
         case .today: .sunFill
-        case .runs: .personSimpleRunFill
-        case .fitness: .heartbeatFill
         case .plan: .calendarFill
+        case .progress: .heartbeatFill
         case .you: .userFill
         }
     }
 
     /// A stable accessibility identifier for the tab or sidebar row: `nav.<name>`.
     var navigationID: String { "nav.\(rawValue)" }
+}
+
+/// The Progress tab's three views (docs/design/progress.md §4, Android's `ProgressView`): Overview (the metric hub),
+/// Runs (the runs list) and Records (races and personal records). The chosen view is part of the window's navigation,
+/// so it survives switching tabs and a relaunch. Named so it can't be mistaken for SwiftUI's `ProgressView`.
+enum ProgressSection: String, CaseIterable, Codable, Sendable {
+    case overview
+    case runs
+    case records
+
+    /// The segment's accessibility identifier: `progress.segment.<name>`.
+    var segmentID: String { "progress.segment.\(rawValue)" }
+
+    /// The screen the view shows: the five-tab app's Fitness, Runs and Races & records screens, whose screen
+    /// identifiers (`screen.fitness`, `screen.runs`, `screen.races`) the views keep.
+    var screen: Route {
+        switch self {
+        case .overview: .fitness
+        case .runs: .activities
+        case .records: .races
+        }
+    }
 }

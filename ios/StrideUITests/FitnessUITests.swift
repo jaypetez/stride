@@ -26,12 +26,13 @@ final class FitnessUITests: XCTestCase {
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
         ]
         app.launch()
-        let tab = app.tabBars.buttons["Fitness"]
+        // Progress opens on its Overview, the hub, in a fresh window (NAV-032).
+        let tab = app.tabBars.buttons["Progress"]
         if tab.exists {
             tab.tap()
         } else {
-            let row = app.descendants(matching: .any)["nav.fitness"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Fitness")
+            let row = app.descendants(matching: .any)["nav.progress"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Progress")
             row.tap()
         }
         return app
@@ -197,11 +198,16 @@ final class FitnessUITests: XCTestCase {
         }
     }
 
-    /// Swipes until `target` sits wholly between the navigation bar and the tab bar (an element behind the floating
-    /// tab bar still reports hittable), then lets the scroll settle.
+    /// Swipes until `target` sits wholly between the navigation bar (or, on the hub, the Progress switch under it) and
+    /// the tab bar (an element behind the floating tab bar still reports hittable), then lets the scroll settle.
     @MainActor
     private func scrollIntoView(_ target: XCUIElement, in app: XCUIApplication) {
-        let top = app.navigationBars.firstMatch.frame.maxY
+        var top = app.navigationBars.firstMatch.frame.maxY
+        let segment = app.buttons["progress.segment.overview"].firstMatch
+        if segment.exists && segment.isHittable {
+            // The switch's track and padding sit below its segments (NAV-032).
+            top = max(top, segment.frame.maxY + 16)
+        }
         let tabBar = app.tabBars.firstMatch
         let bottom = (tabBar.exists ? tabBar.frame.minY : app.frame.maxY) - 32
         var swipes = 0

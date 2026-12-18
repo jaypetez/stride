@@ -62,6 +62,9 @@ enum YouText {
     static let failed = String(localized: "Something went wrong. Please try again.")
     static let about = String(localized: "About")
     static let licences = String(localized: "Open-source licences")
+    /// The Methods row (NAV-032): the methods page, also behind Plan's and the metric pages' "why" links.
+    static let methods = String(localized: "Methods")
+    static let methodsSubtitle = String(localized: "How Stride works out your paces, plan and metrics")
     static let licenceLinkHint = String(localized: "Opens its website")
     static let privacyNote = String(
         localized: """

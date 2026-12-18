@@ -10,10 +10,14 @@ import Foundation
 enum Route: Codable, Hashable, Sendable {
     // Top-level destinations: the root of each tab or sidebar entry.
     case today
+    /// The Runs tab's root until NAV-032, now Progress's Runs view. Kept so a saved state decodes.
     case activities
+    /// The Fitness tab's root until NAV-032, now Progress's Overview. Kept so a saved state decodes.
     case fitness
     case plan
     case settings
+    /// Progress (NAV-032): the Overview / Runs / Records switch over the metric hub, the runs and the records.
+    case progress
 
     // Detail and flow destinations.
     case activityDetail(activityId: Int64)
@@ -21,7 +25,8 @@ enum Route: Codable, Hashable, Sendable {
     case onboarding
     case coach(activityId: Int64?)
     case licences
-    /// Runs → Races & records (RACE-016).
+    /// Races & records (RACE-016): pushed from Runs until NAV-032, now Progress's Records view. Kept so a saved state
+    /// decodes.
     case races
     /// Plan → "Why this pace?": the methods page, opened at an anchor (`paces`, `vdot`, `caps`, `season`).
     case methods(anchor: String?)
@@ -29,7 +34,7 @@ enum Route: Codable, Hashable, Sendable {
     case profileEdit
     /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged.
     case planDay(date: String)
-    /// Fitness (Progress) → one metric's page (NAV-031). `id` is the engine's metric id (`form`, `loadRatio`...),
+    /// Progress → one metric's page (NAV-031). `id` is the engine's metric id (`form`, `loadRatio`...),
     /// stored as text so an id a later engine drops still decodes (the page then says so).
     case metric(id: String)
 }
@@ -44,6 +49,7 @@ extension Route {
         case .fitness: "Fitness"
         case .plan: "Plan"
         case .settings: "You"
+        case .progress: "Progress"
         case .activityDetail: "Run"
         case .connectGarmin: "Connect Garmin"
         case .onboarding: "Welcome"
@@ -66,6 +72,7 @@ extension Route {
         case .fitness: name = "fitness"
         case .plan: name = "plan"
         case .settings: name = "you"
+        case .progress: name = "progress"
         case .activityDetail: name = "run"
         case .connectGarmin: name = "connectGarmin"
         case .onboarding: name = "onboarding"
