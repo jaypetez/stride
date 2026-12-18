@@ -19,6 +19,7 @@ import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
+import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -248,7 +249,10 @@ class GarminSyncer @Inject constructor(
         }
         db.withTransaction {
             db.activityDao().upsert(withStreamFlag.map { it.toEntity(clock.zone()) })
-            db.wellnessDao().upsert(wellness.map { it.toEntity() })
+            // A day re-fetched while one Health endpoint failed (and was skipped) has nulls for that endpoint's
+            // fields; keep what an earlier sync stored for them instead of erasing it (#918).
+            val stored = db.wellnessDao().between(start.toString(), end.toString()).associateBy { it.date }
+            db.wellnessDao().upsert(wellness.map { it.toEntity().orStored(stored[it.date]) })
         }
         changes.note(activities, newIds = activities.map { it.id }.filterNot { it in existing }.toSet())
     }
@@ -353,6 +357,25 @@ class GarminSyncer @Inject constructor(
         prefs.setLastSyncFailure(reason.name)
         status.update(SyncProgress.Failed(reason))
         return outcome
+    }
+
+    /** This day's fields, each falling back to the [stored] row's value where this fetch has none. */
+    private fun DailyWellnessEntity.orStored(stored: DailyWellnessEntity?): DailyWellnessEntity = if (stored == null) {
+        this
+    } else {
+        copy(
+            restingHr = restingHr ?: stored.restingHr,
+            hrvLastNightMs = hrvLastNightMs ?: stored.hrvLastNightMs,
+            hrvWeeklyAvgMs = hrvWeeklyAvgMs ?: stored.hrvWeeklyAvgMs,
+            hrvStatus = hrvStatus ?: stored.hrvStatus,
+            sleepSec = sleepSec ?: stored.sleepSec,
+            sleepScore = sleepScore ?: stored.sleepScore,
+            stressAvg = stressAvg ?: stored.stressAvg,
+            bodyBatteryHigh = bodyBatteryHigh ?: stored.bodyBatteryHigh,
+            bodyBatteryLow = bodyBatteryLow ?: stored.bodyBatteryLow,
+            steps = steps ?: stored.steps,
+            weightKg = weightKg ?: stored.weightKg
+        )
     }
 
     private fun GarminError.isFatal() = this == GarminError.KeyInvalid || this == GarminError.KeyMissing || this is GarminError.RateLimited

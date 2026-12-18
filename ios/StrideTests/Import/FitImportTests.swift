@@ -179,6 +179,21 @@ struct FitImportTests {
         #expect(!harness.lock.isHeld)
     }
 
+    @Test("A finished import is counted, so Runs reloads while it stays on screen (#922)")
+    func finishedImportIsCounted() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let center = ImportCenter(importer: importer(harness))
+        #expect(center.finishedImports == 0)
+        let file = GarminFixtures.resources.appendingPathComponent("fit/easy-run-30min.fit")
+        await center.importFiles([file], into: AppNavigation())
+        #expect(center.finishedImports == 1)
+        #expect(try activity(harness, Self.importId) != nil)
+        // A file already in Stride changes nothing stored, but the import still finished.
+        await center.importFiles([file], into: AppNavigation())
+        #expect(center.finishedImports == 2)
+    }
+
     // MARK: - Helpers
 
     static func badFile(_ name: String) throws -> Data {
