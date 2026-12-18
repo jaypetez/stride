@@ -151,6 +151,44 @@ struct FitImportTests {
         #expect(result == .failure(.demoMode))
     }
 
+    @Test("A file opened while an import runs is imported too, and its Inbox copy is deleted (#932)")
+    func fileOpenedDuringAnImport() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let documents = try #require(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+        let inbox = documents.appending(component: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let fit = try GarminFixtures.data("fit/easy-run-30min.fit")
+        let first = inbox.appending(component: "first-\(UUID().uuidString).fit")
+        let second = inbox.appending(component: "second-\(UUID().uuidString).fit")
+        try fit.write(to: first)
+        try fit.write(to: second)
+        defer {
+            try? FileManager.default.removeItem(at: first)
+            try? FileManager.default.removeItem(at: second)
+        }
+        let center = ImportCenter(importer: importer(harness))
+        let navigation = AppNavigation()
+
+        // "Open in Stride" with two files: onOpenURL delivers them one at a time, the second during the first import.
+        let running = Task { await center.importFiles([first], into: navigation) }
+        for _ in 0..<1_000 where !center.isImporting {
+            await Task.yield()
+        }
+        let joined = center.isImporting
+        await center.importFiles([second], into: navigation)
+        await running.value
+
+        #expect(!center.isImporting)
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+        #expect(!FileManager.default.fileExists(atPath: second.path))
+        #expect(try harness.count(ActivityRecord.self) == 1)
+        if joined {
+            // The second file joined the running import: the same run, once added and once left as it was.
+            #expect(center.alert?.title == "Run imported")
+        }
+    }
+
     // MARK: - Helpers
 
     static func badFile(_ name: String) throws -> Data {
