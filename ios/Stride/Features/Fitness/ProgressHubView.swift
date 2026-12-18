@@ -15,8 +15,6 @@ struct ProgressHubView: View {
         GeometryReader { proxy in
             hub(width: proxy.size.width)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(ProgressID.hub)
     }
 
     private func hub(width: CGFloat) -> some View {
@@ -46,6 +44,9 @@ struct ProgressHubView: View {
             .padding(.bottom, Spacing.step7)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // On the scroll view, which is always an accessibility element: a container on the GeometryReader that filled
+        // the whole screen (iPhone) was merged into the screen's own and lost this identifier.
+        .accessibilityIdentifier(ProgressID.hub)
     }
 }
 
