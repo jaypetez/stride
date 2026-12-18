@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
@@ -22,10 +23,17 @@ import org.stride.core.garmin.GarminClient
 import org.stride.core.testing.FakeStrideClock
 
 /** In-memory Room + temp-file DataStore wiring shared by core:data tests. */
-class TestEnv(scope: TestScope, private val dispatcher: CoroutineDispatcher, dir: File) {
+class TestEnv(
+    scope: TestScope,
+    private val dispatcher: CoroutineDispatcher,
+    dir: File,
+    /** With a scope, a replaced database closes after the app's grace period (AUD-030) instead of at once. */
+    holderCloseScope: CoroutineScope? = null
+) {
     val context: Context = ApplicationProvider.getApplicationContext()
     val holder = DatabaseHolder(
-        factory = { Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build() }
+        factory = { Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build() },
+        closeScope = holderCloseScope
     )
     val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "prefs.preferences_pb") })
     val clock = FakeStrideClock()

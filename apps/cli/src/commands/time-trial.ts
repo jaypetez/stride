@@ -5,7 +5,7 @@ import {
   parseRaceTime,
   type VdotResolution,
 } from '@stride/core';
-import { loadApp, todayIso, todayKey } from '../app';
+import { loadApp, refNowIso, todayKey } from '../app';
 import { dim, errorMsg, heading, info, success } from '../ui';
 
 /** Parse an optional numeric flag; `undefined` stays undefined, garbage is an error. */
@@ -74,7 +74,7 @@ export async function timeTrialAddCommand(opts: {
     return;
   }
   const timeTrials = await app.store.upsertTimeTrial(built.trial);
-  const vdot = await loadCurrentVdot(app.store, todayIso(app.config));
+  const vdot = await loadCurrentVdot(app.store, refNowIso(app.config, false));
 
   if (opts.json) {
     console.log(JSON.stringify({ timeTrial: built.trial, saved: true, timeTrials, vdot }, null, 2));

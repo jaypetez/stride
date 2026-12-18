@@ -42,6 +42,12 @@ keep expiring at 7 days. Concretely, in `packages/core`:
     retentionCutoffDate`), its raw activities no longer exist locally, so the
     `activityIds` back-references are dropped — only the derived scalar aggregate
     remains.
+  - Raw activities expire one at a time (each by its own `fetchedAt`), so a
+    day can lose one activity to the prune while another is still cached.
+    Sync computes each pruned activity's load before its raw is gone and
+    passes it to the upsert, which adds it back to the day recomputed from the
+    cached activities and records it in the day's `prunedLoads` (activity id
+    to derived scalars) until no cached activity backs the day (#863).
   - `authoritativeDates` handles upstream deletions: if reconciliation emptied a
     day, that date is marked authoritative and, because the recompute produced no
     entry for it, its stale durable entry is **deleted** rather than left as
