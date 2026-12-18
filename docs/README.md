@@ -154,6 +154,9 @@ use, so every surface reports byte-identical numbers.
 - [`science/daniels.md`](science/daniels.md) — the methods page behind every
   "why this pace?" link: how Stride sets VDOT, paces, session caps, the season,
   the taper and race predictions, with sources, evidence ratings and limits.
+- [`design/progress.md`](design/progress.md) — the four tabs (Today, Plan,
+  Progress, You), the metric tile, the Progress hub and the metric detail page
+  that web, Android and iOS build from, with the tab map and link redirects.
 - [`adr/`](adr/) — Architecture Decision Records for the non-obvious calls (raw
   `.ts` workspaces, the durable daily-load series, Option A plan generation, the
   advisory sync lock). See the [ADR index](adr/README.md).
