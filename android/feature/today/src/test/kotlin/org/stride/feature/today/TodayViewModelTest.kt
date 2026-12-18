@@ -210,4 +210,29 @@ class TodayViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    /**
+     * #910: a plan created while Today is open shows today's session instead of the loading text, and a new day moves
+     * the session on without a sync or a restart.
+     */
+    @Test
+    fun aPlanCreatedWhileTodayIsOpenShowsTodaysSessionAndANewDayMovesItOn() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val scheduler = testScheduler
+        fx.viewModel().uiState.test {
+            assertFalse(awaitLoaded().hasPlan, "no plan, no plan card")
+            fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31")))
+            var state = awaitItem()
+            while (state.planToday == null) state = awaitItem()
+            assertTrue(state.hasPlan)
+            assertEquals("2026-11-01", state.planToday?.date)
+
+            fx.clock.instant = java.time.Instant.parse("2026-11-02T00:00:05Z")
+            scheduler.advanceTimeBy(16 * 60_000L)
+            while (state.planToday?.date != "2026-11-02") state = awaitItem()
+            assertTrue(state.hasPlan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

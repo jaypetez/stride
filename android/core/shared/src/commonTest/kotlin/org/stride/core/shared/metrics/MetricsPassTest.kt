@@ -77,6 +77,21 @@ class MetricsPassTest {
     }
 
     @Test
+    fun anIncrementalPassRewritesTheDailySeriesFromTheOldestActivityItComputes() {
+        // #917: a sync stopped before computing run 1's window; the next one computes it from the recent week's pass.
+        val activities = listOf(run(1, 10), run(2, 5), run(3, 1))
+        val first = pass(activities).full()
+        val stored = first.metrics.filter { it.activityId != 1L }
+            .map { StoredActivityMetrics(it.activityId, it.load, it.loadMethod, it.engineVersion, it.anchorsHash) }
+        val p = pass(activities, stored, changed = setOf(3L), from = "2026-12-09")
+        assertFalse(p.fullRebuild)
+        assertEquals(listOf(1L, 3L), p.toComputeIds)
+        val result = p.full()
+        assertEquals("2026-11-30", result.dailyLoadsFrom, "run 1's day and every CTL/ATL after it are rewritten")
+        assertEquals(first.dailyLoads, result.dailyLoads)
+    }
+
+    @Test
     fun aStaleEngineVersionRebuildsEverything() {
         val activities = listOf(run(1, 10), run(2, 5))
         val stale = activities.map { StoredActivityMetrics(it.id, 10.0, "duration", Science.ENGINE_VERSION - 1, "x") }
