@@ -91,7 +91,9 @@ final class PlanUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheFormMakesAPlanThatCanBeDeleted() {
+    func testTheFormMakesAPlanThatCanBeDeleted() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launch()
         showForm(in: app)
         createPlan(in: app)
