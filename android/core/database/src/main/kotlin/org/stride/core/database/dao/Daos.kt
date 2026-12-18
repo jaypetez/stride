@@ -134,9 +134,6 @@ interface WellnessDao {
     @Query("SELECT * FROM daily_wellness ORDER BY date")
     suspend fun all(): List<DailyWellnessEntity>
 
-    @Query("SELECT * FROM daily_wellness WHERE date IN (:dates)")
-    suspend fun byDates(dates: List<String>): List<DailyWellnessEntity>
-
     /** Days with a resting HR between [from] and [to] inclusive (the readiness window, RACE-024). */
     @Query("SELECT * FROM daily_wellness WHERE date BETWEEN :from AND :to AND resting_hr IS NOT NULL ORDER BY date")
     suspend fun restingHrBetween(from: String, to: String): List<DailyWellnessEntity>

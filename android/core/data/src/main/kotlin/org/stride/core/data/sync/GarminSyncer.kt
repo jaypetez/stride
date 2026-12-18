@@ -18,7 +18,6 @@ import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
-import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -238,9 +237,7 @@ class GarminSyncer @Inject constructor(
         }
         db.withTransaction {
             db.activityDao().upsert(withStreamFlag.map { it.toEntity(clock.zone()) })
-            // A wellness endpoint that failed this time leaves its fields null: keep what an earlier sync stored (#931).
-            val stored = db.wellnessDao().byDates(wellness.map { it.date }).associateBy { it.date }
-            db.wellnessDao().upsert(wellness.map { it.toEntity().keepingFieldsOf(stored[it.date]) })
+            db.wellnessDao().upsert(wellness.map { it.toEntity() })
         }
         changes.note(activities, newIds = activities.map { it.id }.filterNot { it in existing }.toSet())
     }
@@ -355,25 +352,4 @@ class GarminSyncer @Inject constructor(
         const val INCREMENTAL_DAYS = 7
         val RUN_SPORTS = listOf("RUN", "TRAIL_RUN", "TREADMILL_RUN")
     }
-}
-
-/**
- * This day with every field it lacks taken from [stored] (#931). Each wellness endpoint is optional, so one that failed in
- * this sync (a 5xx, a body that doesn't parse) leaves its fields null; they must not erase what an earlier sync stored.
- */
-internal fun DailyWellnessEntity.keepingFieldsOf(stored: DailyWellnessEntity?): DailyWellnessEntity {
-    if (stored == null) return this
-    return copy(
-        restingHr = restingHr ?: stored.restingHr,
-        hrvLastNightMs = hrvLastNightMs ?: stored.hrvLastNightMs,
-        hrvWeeklyAvgMs = hrvWeeklyAvgMs ?: stored.hrvWeeklyAvgMs,
-        hrvStatus = hrvStatus ?: stored.hrvStatus,
-        sleepSec = sleepSec ?: stored.sleepSec,
-        sleepScore = sleepScore ?: stored.sleepScore,
-        stressAvg = stressAvg ?: stored.stressAvg,
-        bodyBatteryHigh = bodyBatteryHigh ?: stored.bodyBatteryHigh,
-        bodyBatteryLow = bodyBatteryLow ?: stored.bodyBatteryLow,
-        steps = steps ?: stored.steps,
-        weightKg = weightKg ?: stored.weightKg
-    )
 }

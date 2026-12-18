@@ -271,25 +271,6 @@ class GarminSyncerTest {
         assertEquals(metrics, env.db.metricsDao().allActivityMetrics())
     }
 
-    /** #931: a wellness endpoint that fails in a later sync leaves its fields null; they must not erase the stored ones. */
-    @Test
-    fun aFailedWellnessEndpointKeepsTheStoredFields() = runTest(UnconfinedTestDispatcher()) {
-        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
-        val full = wellness.map { it.copy(hrvLastNightMs = 62.0, hrvStatus = "BALANCED", sleepSec = 27_000, sleepScore = 80) }
-        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, full)).sync())
-
-        // Only the daily summaries answer now (HRV and sleep failed), with a new resting HR.
-        val dailiesOnly = wellness.map { it.copy(restingHr = 52) }
-        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, dailiesOnly)).sync())
-
-        val day = env.db.wellnessDao().all().single { it.date == today.toString() }
-        assertEquals(52, day.restingHr)
-        assertEquals(62.0, day.hrvLastNightMs)
-        assertEquals("BALANCED", day.hrvStatus)
-        assertEquals(27_000, day.sleepSec)
-        assertEquals(80, day.sleepScore)
-    }
-
     /** PLAN-062: a sync matches the saved plan after its recompute; the same sync again changes nothing; overrides hold. */
     @Test
     fun syncMatchesThePlanIdempotentlyAndKeepsOverrides() = runTest(UnconfinedTestDispatcher()) {
