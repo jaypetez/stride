@@ -7,6 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
@@ -86,6 +87,9 @@ class GarminSyncer @Inject constructor(
             try {
                 runSync()
             } catch (cancelled: CancellationException) {
+                // A stopped worker or dropped network (#917): what this sync stored since its last recompute (FIT
+                // streams, a backfill window) is only noted in memory, and the next sync would not compute it again.
+                withContext(NonCancellable) { recomputeWhatWasImported() }
                 throw cancelled
             } catch (entered: DemoEntered) {
                 // Not a failure: the next sync out of demo mode resumes the backfill from the real cursor.
@@ -141,7 +145,14 @@ class GarminSyncer @Inject constructor(
         status.update(SyncProgress.Running(SyncPhase.CHECKING, 0, 1))
         val lastSuccessDay = state.lastSuccessEpochSec
             ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
-        val sinceLastSync = lastSuccessDay?.minusDays(1) ?: today
+        // A sync that never finished stored no success, yet its incremental week reached its own day, after which the
+        // backfill only goes further back (#920). Its newest stored activity bounds that day from below; none: the window.
+        val lastFetchedDay = when {
+            lastSuccessDay != null -> lastSuccessDay
+            stored == null -> null
+            else -> db.activityDao().page(1, 0).firstOrNull()?.localDate?.let(LocalDate::parse) ?: target
+        }
+        val sinceLastSync = lastFetchedDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
         dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(db, w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).
@@ -283,7 +294,7 @@ class GarminSyncer @Inject constructor(
     }
 
     /**
-     * A sync that stops partway has already saved some runs. Compute their metrics anyway so
+     * A sync that stops partway (failed or cancelled) has already saved some runs. Compute their metrics anyway so
      * Today and Fitness reflect them instead of staying empty until a fully clean sync.
      */
     @Suppress("TooGenericExceptionCaught") // best effort: never mask the original failure
