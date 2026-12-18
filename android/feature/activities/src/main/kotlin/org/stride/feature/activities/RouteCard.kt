@@ -56,7 +56,7 @@ import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.DpPadding
-import org.maplibre.nativeffi.Maplibre
+import org.maplibre.nativeffi.loadNativeLibrary
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.LineString
 import org.maplibre.spatialk.geojson.Point
@@ -88,7 +88,7 @@ object RouteMapTiles {
      * Whether MapLibre Native loads here. False on the JVM (Robolectric tests, so they never start a map
      * or touch the network) and on a device whose ABI it does not ship for; the card then stays offline.
      */
-    val available: Boolean by lazy { runCatching { Maplibre.loadNativeLibrary() }.isSuccess }
+    val available: Boolean by lazy { runCatching { loadNativeLibrary() }.isSuccess }
 }
 
 /**

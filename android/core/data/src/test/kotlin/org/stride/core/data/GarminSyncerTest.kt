@@ -302,6 +302,32 @@ class GarminSyncerTest {
         assertEquals(metrics, env.db.metricsDao().allActivityMetrics())
     }
 
+    /** #919: a run edited on Garmin after its first sync gets its metrics and its day's load recomputed. */
+    @Test
+    fun aRunEditedOnGarminIsRecomputed() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.syncer(FakeGarminClient(history, wellness)).sync()
+        val todayRun = history.first()
+        val before = env.db.metricsDao().allActivityMetrics().single { it.activityId == todayRun.id }
+
+        // Shortened and slowed in Garmin Connect: slower than every other run, so the anchors stay the same.
+        val edited = todayRun.copy(
+            name = "Run (edited)",
+            distanceM = 8000.0,
+            durationSec = 3200.0,
+            movingTimeSec = 3200.0,
+            avgSpeedMps = 2.5
+        )
+        assertEquals(SyncOutcome.Success(0), env.syncer(FakeGarminClient(listOf(edited) + history.drop(1), wellness)).sync())
+
+        assertEquals("Run (edited)", env.db.activityDao().get(todayRun.id)!!.name)
+        val after = env.db.metricsDao().allActivityMetrics().single { it.activityId == todayRun.id }
+        assertEquals(before.anchorsHash, after.anchorsHash, "no full recompute hides the bug")
+        assertTrue(after.load != before.load, "load is recomputed")
+        assertTrue(after.vdot!! < before.vdot!!, "VDOT is recomputed")
+        assertEquals(after.load, env.db.metricsDao().allDailyLoads().single { it.date == today.toString() }.load)
+    }
+
     /** #918: a re-fetched day missing one Health endpoint's fields (it failed and was skipped) keeps the stored values. */
     @Test
     fun aFailedWellnessEndpointKeepsTheStoredValues() = runTest(UnconfinedTestDispatcher()) {

@@ -15,6 +15,11 @@ struct StrideApp: App {
     /// "Sync now" through the same controller.
     @State private var sync = AppServices.liveSync()
 
+    init() {
+        // Profiles saved by onboarding before #860 move to where the app reads them, before any screen or sync runs.
+        OnboardingStore().moveLegacyProfile()
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRoot()

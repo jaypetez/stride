@@ -47,6 +47,8 @@ enum ImportText {
             "Stride couldn't open this file. Nothing was imported; try again."
         case .demoMode:
             "You're looking at demo data. Leave demo mode to import your own runs."
+        case .syncing:
+            "Stride is syncing with Garmin. Nothing was imported; try again when the sync is done."
         case .storage:
             "Stride couldn't save the run on this device. Nothing was imported; try again."
         }

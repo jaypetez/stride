@@ -6,8 +6,8 @@ import org.gradle.api.JavaVersion
 object StrideSdk {
     const val COMPILE_SDK = 37
 
-    /** Compose 1.13+ (BOM 2026.11) requires compiling against API 37.1. */
-    const val COMPILE_SDK_MINOR = 1
+    /** Compose 1.13+ (BOM 2026.11) requires compiling against API 37.1; maplibre-compose 0.21 against 37.2. */
+    const val COMPILE_SDK_MINOR = 2
     const val TARGET_SDK = 36
     const val MIN_SDK = 28
 
