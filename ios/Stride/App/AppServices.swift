@@ -27,7 +27,7 @@ enum AppServices {
 
     /// The FIT file importer (IOS-034) on the app's database; nil when it cannot be opened.
     nonisolated static func fitImporter() -> FitImporter? {
-        holder.map { FitImporter(holder: $0, preferences: SyncPreferences(), clock: clock) }
+        holder.map { FitImporter(holder: $0, preferences: SyncPreferences(), clock: clock, lock: syncLock) }
     }
 
     /// The one lock for everything that writes synced data: sync, and "Delete all data" in You (IOS-050).
