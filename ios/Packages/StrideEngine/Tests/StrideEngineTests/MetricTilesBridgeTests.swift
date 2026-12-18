@@ -105,4 +105,10 @@ import Testing
         #expect(form.from == nil && form.series.isEmpty)
         #expect(try session.explanation(of: form) == nil)
     }
+
+    @Test func weeklyVolumeKilometresPrintAsDistance() {
+        #expect(engine.distance(km: 67.3, units: .metric, decimals: 1) == "67.3")
+        let tenKm = engine.distance(10_000, units: .imperial, decimals: 1)
+        #expect(engine.distance(km: 10, units: .imperial, decimals: 1) == tenKm)
+    }
 }

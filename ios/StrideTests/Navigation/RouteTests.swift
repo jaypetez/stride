@@ -23,6 +23,7 @@ struct RouteTests {
         .methods(anchor: nil),
         .profileEdit,
         .planDay(date: "2026-12-14"),
+        .metric(id: "form"),
     ]
 
     static let allRoutes: [Route] = oneOfEach + [.coach(activityId: 7), .methods(anchor: "vdot")]
@@ -47,6 +48,7 @@ struct RouteTests {
         #expect(try Self.json(Route.coach(activityId: nil)) == #"{"coach":{}}"#)
         #expect(try Self.json(Route.methods(anchor: "caps")) == #"{"methods":{"anchor":"caps"}}"#)
         #expect(try Self.json(Route.planDay(date: "2026-12-14")) == #"{"planDay":{"date":"2026-12-14"}}"#)
+        #expect(try Self.json(Route.metric(id: "loadRatio")) == #"{"metric":{"id":"loadRatio"}}"#)
     }
 
     @Test("Every route has a title and a distinct screen identifier")

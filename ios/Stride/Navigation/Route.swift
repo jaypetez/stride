@@ -29,6 +29,9 @@ enum Route: Codable, Hashable, Sendable {
     case profileEdit
     /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged.
     case planDay(date: String)
+    /// Fitness (Progress) → one metric's page (NAV-031). `id` is the engine's metric id (`form`, `loadRatio`...),
+    /// stored as text so an id a later engine drops still decodes (the page then says so).
+    case metric(id: String)
 }
 
 extension Route {
@@ -50,6 +53,7 @@ extension Route {
         case .methods: "Methods"
         case .profileEdit: "Edit profile"
         case .planDay: "Plan day"
+        case .metric: "Metric"
         }
     }
 
@@ -71,6 +75,7 @@ extension Route {
         case .methods: name = "methods"
         case .profileEdit: name = "profileEdit"
         case .planDay: name = "planDay"
+        case .metric: name = "metric"
         }
         return "screen.\(name)"
     }

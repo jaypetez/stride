@@ -2,8 +2,8 @@ import Foundation
 import GRDB
 import StrideEngine
 
-/// The rows Fitness reads (Android `MetricsDao.allDailyLoads`, `WellnessDao.restingHrBetween`, `RaceDao`, the saved
-/// plan). Rows only: the engine turns them into the screen (ADR 0012).
+/// The rows Fitness reads (Android `MetricsDao.allDailyLoads`, `WellnessDao`, `RaceDao`, the saved plan). Rows only:
+/// the engine turns them into the Progress hub, the metric pages and the cards they reuse (ADR 0012).
 extension StrideStore {
     /// The stored daily series, oldest first.
     func dailyLoadSeries() throws -> [StoredDailyLoad] {
@@ -15,17 +15,21 @@ extension StrideStore {
         }
     }
 
-    /// Every stored day's resting HR, oldest first; the engine keeps the readiness window.
-    func restingHrReadings() throws -> [RestingHrReading] {
+    /// Every stored day of wellness (resting HR, HRV, sleep...), oldest first, as the engine reads it.
+    func wellnessDays() throws -> [DailyWellness] {
         try read { db in
             try DailyWellnessRecord.order(Column("date")).fetchAll(db).map { row in
-                RestingHrReading(date: row.date, restingHr: row.restingHr)
+                DailyWellness(
+                    date: row.date, restingHr: row.restingHr, hrvLastNightMs: row.hrvLastNightMs,
+                    hrvWeeklyAvgMs: row.hrvWeeklyAvgMs, hrvStatus: row.hrvStatus, sleepSec: row.sleepSec,
+                    sleepScore: row.sleepScore, stressAvg: row.stressAvg, bodyBatteryHigh: row.bodyBatteryHigh,
+                    bodyBatteryLow: row.bodyBatteryLow, steps: row.steps, weightKg: row.weightKg, source: row.source)
             }
         }
     }
 
     /// The scorer's race results and the user's verdicts (Android `RaceDao.allResults`, `allOverrides`): the VDOT
-    /// card's races (IOS-045).
+    /// history's races (IOS-045).
     func raceRows() throws -> (results: [StoredRaceResult], overrides: [RaceVerdict]) {
         try read { db in
             let results = try RaceResultRecord.fetchAll(db).map(StoredRaceResult.init)
@@ -37,19 +41,27 @@ extension StrideStore {
     }
 }
 
-/// What one load of the Fitness screen read: the engine's session over the rows, whether the Garmin history
-/// backfill is still running, and the runner's units.
-struct FitnessSnapshot: Sendable {
-    let session: FitnessSession
+/// What one load of the Fitness tab read: the engine's metric tiles session (the hub and every metric page), the
+/// Fitness session whose cards the metric pages reuse, the metric catalogue, and the runner's units.
+struct ProgressSnapshot: Sendable {
+    let metrics: MetricTilesSession
+    let fitness: FitnessSession
+    /// Every tile as of today, in catalogue (hub) order.
+    let tiles: MetricTiles
+    /// The catalogue: each metric's decimals and unit for the value text.
+    let catalogue: [MetricId: MetricDefinition]
+    /// Runs are stored but their daily loads are not computed yet (a sync in flight).
+    let calculating: Bool
+    /// The Garmin history backfill is still running: older runs are yet to arrive.
     let importingHistory: Bool
-    let imperial: Bool
+    let units: Units
 }
 
 /// Where Fitness gets its rows: the app's database (``AppServices/holder``), or a test's store.
 struct FitnessSource: Sendable {
-    /// The open store, or nil when there is none (the screen is then empty).
+    /// The open store, or nil when there is none (every tile then shows its empty reason).
     let store: @Sendable () throws -> StrideStore?
-    /// The runner's profile: its overrides feed the zones.
+    /// The runner's profile: its overrides feed the zones, its race goal the race estimate.
     let profile: @Sendable () -> RunnerProfile
     let clock: StrideClock
     var engine: StrideEngine = .shared
@@ -60,29 +72,69 @@ struct FitnessSource: Sendable {
             store: { AppServices.holder?.current }, profile: { SyncPreferences().profile }, clock: AppServices.clock)
     }
 
-    /// Reads the rows and builds the engine's session. Blocking: call it off the main thread.
-    func snapshot() throws -> FitnessSnapshot? {
-        guard let store = try store() else { return nil }
+    /// Reads the rows and builds the engine's sessions. Blocking: call it off the main thread.
+    func snapshot() throws -> ProgressSnapshot {
         let profile = profile()
-        let races = try store.raceRows()
-        // The saved plan's goal and checkpoints feed the VDOT card, as Android's InsightsRepository reads them; a plan
-        // the engine cannot read only leaves the card without a goal.
-        let plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
-        let session = try engine.fitnessSession(
+        let rows = try store().map { try StoredRows($0) } ?? StoredRows()
+        let units: Units = profile.unitSystem == "IMPERIAL" ? .imperial : .metric
+        let metrics = try engine.metricTilesSession(
+            MetricTilesRequest(
+                activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads, wellness: rows.wellness,
+                today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
+                raceOverrides: rows.raceOverrides),
+            plan: rows.plan)
+        let fitness = try engine.fitnessSession(
             FitnessRequest(
-                activities: try store.activitiesChronological().map(RecordedActivity.init), profile: profile,
-                dailyLoads: try store.dailyLoadSeries(), wellness: try store.restingHrReadings(),
-                today: clock.today, zone: clock.zone.identifier, raceResults: races.results,
-                raceOverrides: races.overrides),
-            plan: plan)
-        // One run's streams at a time, as the recompute reads them.
-        for activityId in session.zoneRunIds {
-            if let streams = try store.streams(of: activityId) {
-                session.addStreams(streams)
+                activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads,
+                wellness: rows.wellness.map { RestingHrReading(date: $0.date, restingHr: $0.restingHr) },
+                today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
+                raceOverrides: rows.raceOverrides),
+            plan: rows.plan)
+        // One run's streams at a time, as the recompute reads them; a run both sessions read is read once.
+        let fitnessIds = Set(fitness.zoneRunIds)
+        let metricIds = Set(metrics.streamIds)
+        for activityId in fitnessIds.union(metricIds).sorted() {
+            guard let streams = try rows.store?.streams(of: activityId) else { continue }
+            if metricIds.contains(activityId) {
+                metrics.addStreams(streams)
+            }
+            if fitnessIds.contains(activityId) {
+                fitness.addStreams(streams)
             }
         }
-        let importing = try store.syncState().map { !$0.backfillComplete } ?? false
-        return FitnessSnapshot(
-            session: session, importingHistory: importing, imperial: profile.unitSystem == "IMPERIAL")
+        let catalogue = Dictionary(
+            try engine.metricCatalogue().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ProgressSnapshot(
+            metrics: metrics, fitness: fitness, tiles: try metrics.tiles(), catalogue: catalogue,
+            calculating: !rows.activities.isEmpty && rows.dailyLoads.isEmpty,
+            importingHistory: rows.importingHistory, units: units)
+    }
+}
+
+/// The stored rows one load reads; empty without a store.
+private struct StoredRows {
+    var store: StrideStore?
+    var activities: [RecordedActivity] = []
+    var dailyLoads: [StoredDailyLoad] = []
+    var wellness: [DailyWellness] = []
+    var raceResults: [StoredRaceResult] = []
+    var raceOverrides: [RaceVerdict] = []
+    var plan: TrainingPlan?
+    var importingHistory = false
+
+    init() {}
+
+    init(_ store: StrideStore) throws {
+        self.store = store
+        activities = try store.activitiesChronological().map(RecordedActivity.init)
+        dailyLoads = try store.dailyLoadSeries()
+        wellness = try store.wellnessDays()
+        let races = try store.raceRows()
+        raceResults = races.results
+        raceOverrides = races.overrides
+        // The saved plan's goal and checkpoints feed the VDOT history and the race estimate, as Android's
+        // InsightsRepository reads them; a plan the engine cannot read only leaves them without a goal.
+        plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }
+        importingHistory = try store.syncState().map { !$0.backfillComplete } ?? false
     }
 }
