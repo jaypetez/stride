@@ -216,6 +216,26 @@ describe('load methods (HR / TRIMP / treadmill)', () => {
     expect(computeActivityLoad(treadmill, profile).method).not.toBe('rtss');
   });
 
+  it('never scores a ride (sport other) by running pace (#862)', () => {
+    const profile: AthleteProfile = { ...demoProfile(), thresholdSpeedMps: 3.7, lthr: 165 };
+    // A 2 h ride at 27 km/h: rTSS would be (7.5/3.7)^2 * 2 * 100 ≈ 822.
+    const ride: Activity = { ...runWithHr(7.5, 135, 7200), sportType: 'other' };
+    const load = computeActivityLoad(ride, profile);
+    expect(load.method).toBe('hrtss');
+    expect(load.tss).toBeLessThan(200);
+    const noHr: Activity = {
+      ...ride,
+      averageHeartrate: undefined,
+      hasHeartrate: false,
+      streams: undefined,
+    };
+    expect(computeActivityLoad(noHr, profile).method).toBe('duration');
+    // Walks and hikes are on foot and keep pace scoring.
+    expect(
+      computeActivityLoad({ ...ride, sportType: 'walk', averageSpeed: 1.4 }, profile).method,
+    ).toBe('rtss');
+  });
+
   it('computes Banister TRIMP with sex-specific weighting', () => {
     const profile: AthleteProfile = { ...demoProfile(), maxHr: 190, restingHr: 50 };
     // HRr = (148-50)/(190-50) = 0.70; 60 min male => ~103 TRIMP.
