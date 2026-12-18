@@ -283,7 +283,7 @@ struct GarminClientTests {
         let end = try day("2026-11-02")
         let task = Task { () async -> GarminError? in
             withUnsafeCurrentTask { $0?.cancel() }
-            do {
+            do throws(GarminError) {
                 _ = try await garmin.activities(from: from, to: end)
                 return nil
             } catch {
