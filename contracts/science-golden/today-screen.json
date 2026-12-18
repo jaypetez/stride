@@ -21,17 +21,17 @@
           "isEmpty": false,
           "form": {
             "date": "2026-12-10",
-            "tsb": "−5",
+            "tsb": "−3",
             "band": "NEUTRAL",
-            "ctl": "76",
-            "atl": "84"
+            "ctl": "50",
+            "atl": "58"
           },
           "readiness": {
             "score": 100,
             "level": "HIGH",
             "reasons": [
               "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
-              "Form (TSB -5.29) is fresh enough for quality work.",
+              "Form (TSB -2.7) is fresh enough for quality work.",
               "Your recent workload is in line with your usual (ACWR not elevated)."
             ]
           },
@@ -142,17 +142,17 @@
           "isEmpty": false,
           "form": {
             "date": "2026-12-10",
-            "tsb": "−5",
+            "tsb": "−3",
             "band": "NEUTRAL",
-            "ctl": "76",
-            "atl": "84"
+            "ctl": "50",
+            "atl": "58"
           },
           "readiness": {
             "score": 100,
             "level": "HIGH",
             "reasons": [
               "Resting HR 47 bpm is within your normal range (30-day baseline 48.4 bpm, 7-day mean 47.9 bpm).",
-              "Form (TSB -5.29) is fresh enough for quality work.",
+              "Form (TSB -2.7) is fresh enough for quality work.",
               "Your recent workload is in line with your usual (ACWR not elevated)."
             ]
           },

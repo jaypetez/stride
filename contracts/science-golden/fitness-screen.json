@@ -45,828 +45,828 @@
           "points": [
             {
               "date": "2026-09-11",
-              "ctl": 54.26,
-              "atl": 48.97,
-              "tsb": 2.95,
-              "ctlText": "54",
-              "atlText": "49",
-              "tsbText": "+3"
+              "ctl": 35.6,
+              "atl": 41.2,
+              "tsb": -7.19,
+              "ctlText": "36",
+              "atlText": "41",
+              "tsbText": "−7"
             },
             {
               "date": "2026-09-12",
-              "ctl": 64.1,
-              "atl": 105.36,
-              "tsb": 5.28,
-              "ctlText": "64",
-              "atlText": "105",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-09-13",
-              "ctl": 65.35,
-              "atl": 106.98,
-              "tsb": -41.26,
-              "ctlText": "65",
-              "atlText": "107",
-              "tsbText": "−41"
-            },
-            {
-              "date": "2026-09-14",
-              "ctl": 63.82,
-              "atl": 92.73,
-              "tsb": -41.62,
-              "ctlText": "64",
-              "atlText": "93",
-              "tsbText": "−42"
-            },
-            {
-              "date": "2026-09-15",
-              "ctl": 63.87,
-              "atl": 89.2,
-              "tsb": -28.92,
-              "ctlText": "64",
-              "atlText": "89",
-              "tsbText": "−29"
-            },
-            {
-              "date": "2026-09-16",
-              "ctl": 62.37,
-              "atl": 77.33,
-              "tsb": -25.33,
-              "ctlText": "62",
-              "atlText": "77",
-              "tsbText": "−25"
-            },
-            {
-              "date": "2026-09-17",
-              "ctl": 63.08,
-              "atl": 79.37,
-              "tsb": -14.96,
-              "ctlText": "63",
-              "atlText": "79",
-              "tsbText": "−15"
-            },
-            {
-              "date": "2026-09-18",
-              "ctl": 62.31,
-              "atl": 72.83,
-              "tsb": -16.29,
-              "ctlText": "62",
-              "atlText": "73",
-              "tsbText": "−16"
-            },
-            {
-              "date": "2026-09-19",
-              "ctl": 60.84,
-              "atl": 63.13,
-              "tsb": -10.52,
-              "ctlText": "61",
-              "atlText": "63",
-              "tsbText": "−11"
-            },
-            {
-              "date": "2026-09-20",
-              "ctl": 62.28,
-              "atl": 70.96,
-              "tsb": -2.29,
-              "ctlText": "62",
-              "atlText": "71",
-              "tsbText": "−2"
-            },
-            {
-              "date": "2026-09-21",
-              "ctl": 60.82,
-              "atl": 61.51,
-              "tsb": -8.68,
-              "ctlText": "61",
-              "atlText": "62",
-              "tsbText": "−9"
-            },
-            {
-              "date": "2026-09-22",
-              "ctl": 60.9,
-              "atl": 61.92,
-              "tsb": -0.7,
-              "ctlText": "61",
-              "atlText": "62",
-              "tsbText": "−1"
-            },
-            {
-              "date": "2026-09-23",
-              "ctl": 59.47,
-              "atl": 53.68,
-              "tsb": -1.02,
-              "ctlText": "59",
-              "atlText": "54",
-              "tsbText": "−1"
-            },
-            {
-              "date": "2026-09-24",
-              "ctl": 58.07,
-              "atl": 46.53,
-              "tsb": 5.79,
-              "ctlText": "58",
-              "atlText": "47",
-              "tsbText": "+6"
-            },
-            {
-              "date": "2026-09-25",
-              "ctl": 57.23,
-              "atl": 43.29,
-              "tsb": 11.54,
-              "ctlText": "57",
-              "atlText": "43",
-              "tsbText": "+12"
-            },
-            {
-              "date": "2026-09-26",
-              "ctl": 64.7,
-              "atl": 87.45,
-              "tsb": 13.94,
-              "ctlText": "65",
-              "atlText": "87",
-              "tsbText": "+14"
-            },
-            {
-              "date": "2026-09-27",
-              "ctl": 65.27,
-              "atl": 87.62,
-              "tsb": -22.74,
-              "ctlText": "65",
-              "atlText": "88",
-              "tsbText": "−23"
-            },
-            {
-              "date": "2026-09-28",
-              "ctl": 63.73,
-              "atl": 75.95,
-              "tsb": -22.35,
-              "ctlText": "64",
-              "atlText": "76",
-              "tsbText": "−22"
-            },
-            {
-              "date": "2026-09-29",
-              "ctl": 63.83,
-              "atl": 74.88,
-              "tsb": -12.22,
-              "ctlText": "64",
-              "atlText": "75",
-              "tsbText": "−12"
-            },
-            {
-              "date": "2026-09-30",
-              "ctl": 62.33,
-              "atl": 64.91,
-              "tsb": -11.05,
-              "ctlText": "62",
-              "atlText": "65",
-              "tsbText": "−11"
-            },
-            {
-              "date": "2026-10-01",
-              "ctl": 63.07,
-              "atl": 68.75,
-              "tsb": -2.58,
-              "ctlText": "63",
-              "atlText": "69",
-              "tsbText": "−3"
-            },
-            {
-              "date": "2026-10-02",
-              "ctl": 62.31,
-              "atl": 63.7,
-              "tsb": -5.68,
-              "ctlText": "62",
-              "atlText": "64",
+              "ctl": 35.95,
+              "atl": 42.44,
+              "tsb": -5.6,
+              "ctlText": "36",
+              "atlText": "42",
               "tsbText": "−6"
             },
             {
+              "date": "2026-09-13",
+              "ctl": 37.87,
+              "atl": 52.43,
+              "tsb": -6.49,
+              "ctlText": "38",
+              "atlText": "52",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-09-14",
+              "ctl": 36.98,
+              "atl": 45.45,
+              "tsb": -14.57,
+              "ctlText": "37",
+              "atlText": "45",
+              "tsbText": "−15"
+            },
+            {
+              "date": "2026-09-15",
+              "ctl": 37.66,
+              "atl": 48.22,
+              "tsb": -8.48,
+              "ctlText": "38",
+              "atlText": "48",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-09-16",
+              "ctl": 36.78,
+              "atl": 41.8,
+              "tsb": -10.55,
+              "ctlText": "37",
+              "atlText": "42",
+              "tsbText": "−11"
+            },
+            {
+              "date": "2026-09-17",
+              "ctl": 38.09,
+              "atl": 48.57,
+              "tsb": -5.02,
+              "ctlText": "38",
+              "atlText": "49",
+              "tsbText": "−5"
+            },
+            {
+              "date": "2026-09-18",
+              "ctl": 37.91,
+              "atl": 46.13,
+              "tsb": -10.48,
+              "ctlText": "38",
+              "atlText": "46",
+              "tsbText": "−10"
+            },
+            {
+              "date": "2026-09-19",
+              "ctl": 37.02,
+              "atl": 39.99,
+              "tsb": -8.22,
+              "ctlText": "37",
+              "atlText": "40",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-09-20",
+              "ctl": 39.01,
+              "atl": 50.89,
+              "tsb": -2.97,
+              "ctlText": "39",
+              "atlText": "51",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-09-21",
+              "ctl": 38.09,
+              "atl": 44.12,
+              "tsb": -11.88,
+              "ctlText": "38",
+              "atlText": "44",
+              "tsbText": "−12"
+            },
+            {
+              "date": "2026-09-22",
+              "ctl": 38.72,
+              "atl": 46.84,
+              "tsb": -6.02,
+              "ctlText": "39",
+              "atlText": "47",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-09-23",
+              "ctl": 37.81,
+              "atl": 40.61,
+              "tsb": -8.13,
+              "ctlText": "38",
+              "atlText": "41",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-09-24",
+              "ctl": 36.92,
+              "atl": 35.2,
+              "tsb": -2.8,
+              "ctlText": "37",
+              "atlText": "35",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-09-25",
+              "ctl": 36.57,
+              "atl": 33.47,
+              "tsb": 1.72,
+              "ctlText": "37",
+              "atlText": "33",
+              "tsbText": "+2"
+            },
+            {
+              "date": "2026-09-26",
+              "ctl": 36.65,
+              "atl": 34.35,
+              "tsb": 3.11,
+              "ctlText": "37",
+              "atlText": "34",
+              "tsbText": "+3"
+            },
+            {
+              "date": "2026-09-27",
+              "ctl": 37.88,
+              "atl": 41.59,
+              "tsb": 2.3,
+              "ctlText": "38",
+              "atlText": "42",
+              "tsbText": "+2"
+            },
+            {
+              "date": "2026-09-28",
+              "ctl": 36.99,
+              "atl": 36.05,
+              "tsb": -3.71,
+              "ctlText": "37",
+              "atlText": "36",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-09-29",
+              "ctl": 37.71,
+              "atl": 40.29,
+              "tsb": 0.94,
+              "ctlText": "38",
+              "atlText": "40",
+              "tsbText": "+1"
+            },
+            {
+              "date": "2026-09-30",
+              "ctl": 36.83,
+              "atl": 34.93,
+              "tsb": -2.58,
+              "ctlText": "37",
+              "atlText": "35",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-01",
+              "ctl": 38.17,
+              "atl": 42.76,
+              "tsb": 1.9,
+              "ctlText": "38",
+              "atlText": "43",
+              "tsbText": "+2"
+            },
+            {
+              "date": "2026-10-02",
+              "ctl": 37.99,
+              "atl": 41.16,
+              "tsb": -4.59,
+              "ctlText": "38",
+              "atlText": "41",
+              "tsbText": "−5"
+            },
+            {
               "date": "2026-10-03",
-              "ctl": 60.84,
-              "atl": 55.22,
-              "tsb": -1.39,
-              "ctlText": "61",
+              "ctl": 37.1,
+              "atl": 35.68,
+              "tsb": -3.17,
+              "ctlText": "37",
+              "atlText": "36",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-04",
+              "ctl": 39.29,
+              "atl": 48.29,
+              "tsb": 1.42,
+              "ctlText": "39",
+              "atlText": "48",
+              "tsbText": "+1"
+            },
+            {
+              "date": "2026-10-05",
+              "ctl": 38.37,
+              "atl": 41.86,
+              "tsb": -9.0,
+              "ctlText": "38",
+              "atlText": "42",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-10-06",
+              "ctl": 39.1,
+              "atl": 45.51,
+              "tsb": -3.49,
+              "ctlText": "39",
+              "atlText": "46",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-07",
+              "ctl": 38.18,
+              "atl": 39.45,
+              "tsb": -6.41,
+              "ctlText": "38",
+              "atlText": "39",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-10-08",
+              "ctl": 39.16,
+              "atl": 44.87,
+              "tsb": -1.27,
+              "ctlText": "39",
+              "atlText": "45",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-10-09",
+              "ctl": 38.97,
+              "atl": 43.01,
+              "tsb": -5.7,
+              "ctlText": "39",
+              "atlText": "43",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-10-10",
+              "ctl": 38.9,
+              "atl": 42.09,
+              "tsb": -4.04,
+              "ctlText": "39",
+              "atlText": "42",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-10-11",
+              "ctl": 41.18,
+              "atl": 54.54,
+              "tsb": -3.19,
+              "ctlText": "41",
+              "atlText": "55",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-10-12",
+              "ctl": 40.21,
+              "atl": 47.28,
+              "tsb": -13.36,
+              "ctlText": "40",
+              "atlText": "47",
+              "tsbText": "−13"
+            },
+            {
+              "date": "2026-10-13",
+              "ctl": 40.9,
+              "atl": 50.24,
+              "tsb": -7.07,
+              "ctlText": "41",
+              "atlText": "50",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-10-14",
+              "ctl": 39.94,
+              "atl": 43.55,
+              "tsb": -9.34,
+              "ctlText": "40",
+              "atlText": "44",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-10-15",
+              "ctl": 41.24,
+              "atl": 50.44,
+              "tsb": -3.62,
+              "ctlText": "41",
+              "atlText": "50",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-10-16",
+              "ctl": 41.0,
+              "atl": 47.89,
+              "tsb": -9.2,
+              "ctlText": "41",
+              "atlText": "48",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-10-17",
+              "ctl": 40.04,
+              "atl": 41.51,
+              "tsb": -6.88,
+              "ctlText": "40",
+              "atlText": "42",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-10-18",
+              "ctl": 42.41,
+              "atl": 54.71,
+              "tsb": -1.47,
+              "ctlText": "42",
               "atlText": "55",
               "tsbText": "−1"
             },
             {
-              "date": "2026-10-04",
-              "ctl": 62.48,
-              "atl": 65.22,
-              "tsb": 5.63,
-              "ctlText": "62",
-              "atlText": "65",
-              "tsbText": "+6"
-            },
-            {
-              "date": "2026-10-05",
-              "ctl": 61.01,
-              "atl": 56.54,
-              "tsb": -2.75,
-              "ctlText": "61",
-              "atlText": "57",
-              "tsbText": "−3"
-            },
-            {
-              "date": "2026-10-06",
-              "ctl": 61.2,
-              "atl": 58.23,
-              "tsb": 4.47,
-              "ctlText": "61",
-              "atlText": "58",
-              "tsbText": "+4"
-            },
-            {
-              "date": "2026-10-07",
-              "ctl": 59.76,
-              "atl": 50.48,
-              "tsb": 2.97,
-              "ctlText": "60",
-              "atlText": "50",
-              "tsbText": "+3"
-            },
-            {
-              "date": "2026-10-08",
-              "ctl": 60.24,
-              "atl": 54.43,
-              "tsb": 9.28,
-              "ctlText": "60",
-              "atlText": "54",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-10-09",
-              "ctl": 59.55,
-              "atl": 51.3,
-              "tsb": 5.81,
-              "ctlText": "60",
-              "atlText": "51",
-              "tsbText": "+6"
-            },
-            {
-              "date": "2026-10-10",
-              "ctl": 66.09,
-              "atl": 89.4,
-              "tsb": 8.26,
-              "ctlText": "66",
-              "atlText": "89",
-              "tsbText": "+8"
-            },
-            {
-              "date": "2026-10-11",
-              "ctl": 67.73,
-              "atl": 95.55,
-              "tsb": -23.31,
-              "ctlText": "68",
-              "atlText": "96",
-              "tsbText": "−23"
-            },
-            {
-              "date": "2026-10-12",
-              "ctl": 66.14,
-              "atl": 82.83,
-              "tsb": -27.83,
-              "ctlText": "66",
-              "atlText": "83",
-              "tsbText": "−28"
-            },
-            {
-              "date": "2026-10-13",
-              "ctl": 66.21,
-              "atl": 81.06,
-              "tsb": -16.7,
-              "ctlText": "66",
-              "atlText": "81",
-              "tsbText": "−17"
-            },
-            {
-              "date": "2026-10-14",
-              "ctl": 64.66,
-              "atl": 70.27,
-              "tsb": -14.85,
-              "ctlText": "65",
-              "atlText": "70",
-              "tsbText": "−15"
-            },
-            {
-              "date": "2026-10-15",
-              "ctl": 65.38,
-              "atl": 73.6,
-              "tsb": -5.61,
-              "ctlText": "65",
-              "atlText": "74",
-              "tsbText": "−6"
-            },
-            {
-              "date": "2026-10-16",
-              "ctl": 64.57,
-              "atl": 67.96,
-              "tsb": -8.22,
-              "ctlText": "65",
-              "atlText": "68",
-              "tsbText": "−8"
-            },
-            {
-              "date": "2026-10-17",
-              "ctl": 63.06,
-              "atl": 58.92,
-              "tsb": -3.39,
-              "ctlText": "63",
-              "atlText": "59",
-              "tsbText": "−3"
-            },
-            {
-              "date": "2026-10-18",
-              "ctl": 64.88,
-              "atl": 69.8,
-              "tsb": 4.14,
-              "ctlText": "65",
-              "atlText": "70",
-              "tsbText": "+4"
-            },
-            {
               "date": "2026-10-19",
-              "ctl": 63.35,
-              "atl": 60.51,
-              "tsb": -4.92,
-              "ctlText": "63",
-              "atlText": "61",
-              "tsbText": "−5"
+              "ctl": 41.41,
+              "atl": 47.43,
+              "tsb": -12.3,
+              "ctlText": "41",
+              "atlText": "47",
+              "tsbText": "−12"
             },
             {
               "date": "2026-10-20",
-              "ctl": 63.45,
-              "atl": 61.41,
-              "tsb": 2.85,
-              "ctlText": "63",
-              "atlText": "61",
-              "tsbText": "+3"
-            },
-            {
-              "date": "2026-10-21",
-              "ctl": 61.95,
-              "atl": 53.24,
-              "tsb": 2.04,
-              "ctlText": "62",
-              "atlText": "53",
-              "tsbText": "+2"
-            },
-            {
-              "date": "2026-10-22",
-              "ctl": 62.45,
-              "atl": 57.19,
-              "tsb": 8.72,
-              "ctlText": "62",
-              "atlText": "57",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-10-23",
-              "ctl": 61.51,
-              "atl": 52.6,
-              "tsb": 5.25,
-              "ctlText": "62",
-              "atlText": "53",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-10-24",
-              "ctl": 69.42,
-              "atl": 98.52,
-              "tsb": 8.91,
-              "ctlText": "69",
-              "atlText": "99",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-10-25",
-              "ctl": 70.16,
-              "atl": 98.81,
-              "tsb": -29.1,
-              "ctlText": "70",
-              "atlText": "99",
-              "tsbText": "−29"
-            },
-            {
-              "date": "2026-10-26",
-              "ctl": 68.51,
-              "atl": 85.66,
-              "tsb": -28.66,
-              "ctlText": "69",
-              "atlText": "86",
-              "tsbText": "−29"
-            },
-            {
-              "date": "2026-10-27",
-              "ctl": 68.6,
-              "atl": 83.91,
-              "tsb": -17.15,
-              "ctlText": "69",
-              "atlText": "84",
-              "tsbText": "−17"
-            },
-            {
-              "date": "2026-10-28",
-              "ctl": 66.99,
-              "atl": 72.74,
-              "tsb": -15.31,
-              "ctlText": "67",
-              "atlText": "73",
-              "tsbText": "−15"
-            },
-            {
-              "date": "2026-10-29",
-              "ctl": 67.69,
-              "atl": 75.96,
-              "tsb": -5.75,
-              "ctlText": "68",
-              "atlText": "76",
+              "ctl": 42.02,
+              "atl": 50.07,
+              "tsb": -6.02,
+              "ctlText": "42",
+              "atlText": "50",
               "tsbText": "−6"
             },
             {
-              "date": "2026-10-30",
-              "ctl": 66.1,
-              "atl": 65.85,
-              "tsb": -8.27,
-              "ctlText": "66",
-              "atlText": "66",
+              "date": "2026-10-21",
+              "ctl": 41.03,
+              "atl": 43.41,
+              "tsb": -8.06,
+              "ctlText": "41",
+              "atlText": "43",
               "tsbText": "−8"
             },
             {
-              "date": "2026-10-31",
-              "ctl": 64.54,
-              "atl": 57.08,
-              "tsb": 0.25,
-              "ctlText": "65",
-              "atlText": "57",
-              "tsbText": "0"
+              "date": "2026-10-22",
+              "ctl": 42.02,
+              "atl": 48.67,
+              "tsb": -2.38,
+              "ctlText": "42",
+              "atlText": "49",
+              "tsbText": "−2"
             },
             {
-              "date": "2026-11-01",
-              "ctl": 66.52,
-              "atl": 69.28,
-              "tsb": 7.46,
-              "ctlText": "67",
-              "atlText": "69",
-              "tsbText": "+7"
-            },
-            {
-              "date": "2026-11-02",
-              "ctl": 64.96,
-              "atl": 60.05,
-              "tsb": -2.75,
-              "ctlText": "65",
-              "atlText": "60",
-              "tsbText": "−3"
-            },
-            {
-              "date": "2026-11-03",
-              "ctl": 65.15,
-              "atl": 61.77,
-              "tsb": 4.9,
-              "ctlText": "65",
-              "atlText": "62",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-11-04",
-              "ctl": 63.61,
-              "atl": 53.55,
-              "tsb": 3.37,
-              "ctlText": "64",
-              "atlText": "54",
-              "tsbText": "+3"
-            },
-            {
-              "date": "2026-11-05",
-              "ctl": 64.12,
-              "atl": 57.77,
-              "tsb": 10.06,
-              "ctlText": "64",
-              "atlText": "58",
-              "tsbText": "+10"
-            },
-            {
-              "date": "2026-11-06",
-              "ctl": 63.37,
-              "atl": 54.35,
-              "tsb": 6.35,
-              "ctlText": "63",
-              "atlText": "54",
-              "tsbText": "+6"
-            },
-            {
-              "date": "2026-11-07",
-              "ctl": 73.17,
-              "atl": 111.02,
-              "tsb": 9.02,
-              "ctlText": "73",
-              "atlText": "111",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-11-08",
-              "ctl": 74.99,
-              "atl": 116.29,
-              "tsb": -37.85,
-              "ctlText": "75",
-              "atlText": "116",
-              "tsbText": "−38"
-            },
-            {
-              "date": "2026-11-09",
-              "ctl": 73.23,
-              "atl": 100.81,
-              "tsb": -41.3,
-              "ctlText": "73",
-              "atlText": "101",
-              "tsbText": "−41"
-            },
-            {
-              "date": "2026-11-10",
-              "ctl": 73.26,
-              "atl": 97.31,
-              "tsb": -27.58,
-              "ctlText": "73",
-              "atlText": "97",
-              "tsbText": "−28"
-            },
-            {
-              "date": "2026-11-11",
-              "ctl": 71.54,
-              "atl": 84.35,
-              "tsb": -24.05,
-              "ctlText": "72",
-              "atlText": "84",
-              "tsbText": "−24"
-            },
-            {
-              "date": "2026-11-12",
-              "ctl": 72.16,
-              "atl": 86.2,
-              "tsb": -12.82,
-              "ctlText": "72",
-              "atlText": "86",
-              "tsbText": "−13"
-            },
-            {
-              "date": "2026-11-13",
-              "ctl": 71.23,
-              "atl": 79.03,
-              "tsb": -14.03,
-              "ctlText": "71",
-              "atlText": "79",
-              "tsbText": "−14"
-            },
-            {
-              "date": "2026-11-14",
-              "ctl": 69.55,
-              "atl": 68.51,
-              "tsb": -7.81,
-              "ctlText": "70",
-              "atlText": "69",
-              "tsbText": "−8"
-            },
-            {
-              "date": "2026-11-15",
-              "ctl": 71.54,
-              "atl": 79.9,
-              "tsb": 1.04,
-              "ctlText": "72",
-              "atlText": "80",
-              "tsbText": "+1"
-            },
-            {
-              "date": "2026-11-16",
-              "ctl": 69.86,
-              "atl": 69.26,
-              "tsb": -8.36,
-              "ctlText": "70",
-              "atlText": "69",
-              "tsbText": "−8"
-            },
-            {
-              "date": "2026-11-17",
-              "ctl": 69.88,
-              "atl": 69.47,
-              "tsb": 0.6,
-              "ctlText": "70",
-              "atlText": "69",
-              "tsbText": "+1"
-            },
-            {
-              "date": "2026-11-18",
-              "ctl": 68.24,
-              "atl": 60.23,
-              "tsb": 0.41,
-              "ctlText": "68",
-              "atlText": "60",
-              "tsbText": "0"
-            },
-            {
-              "date": "2026-11-19",
-              "ctl": 68.71,
-              "atl": 63.95,
-              "tsb": 8.01,
-              "ctlText": "69",
-              "atlText": "64",
-              "tsbText": "+8"
-            },
-            {
-              "date": "2026-11-20",
-              "ctl": 67.64,
-              "atl": 58.53,
-              "tsb": 4.75,
-              "ctlText": "68",
-              "atlText": "59",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-11-21",
-              "ctl": 76.63,
-              "atl": 110.65,
-              "tsb": 9.1,
-              "ctlText": "77",
-              "atlText": "111",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-11-22",
-              "ctl": 77.39,
-              "atl": 110.41,
-              "tsb": -34.02,
-              "ctlText": "77",
-              "atlText": "110",
-              "tsbText": "−34"
-            },
-            {
-              "date": "2026-11-23",
-              "ctl": 75.57,
-              "atl": 95.71,
-              "tsb": -33.01,
-              "ctlText": "76",
-              "atlText": "96",
-              "tsbText": "−33"
-            },
-            {
-              "date": "2026-11-24",
-              "ctl": 75.6,
-              "atl": 93.21,
-              "tsb": -20.14,
-              "ctlText": "76",
-              "atlText": "93",
-              "tsbText": "−20"
-            },
-            {
-              "date": "2026-11-25",
-              "ctl": 73.82,
-              "atl": 80.8,
-              "tsb": -17.61,
-              "ctlText": "74",
-              "atlText": "81",
-              "tsbText": "−18"
-            },
-            {
-              "date": "2026-11-26",
-              "ctl": 74.42,
-              "atl": 83.27,
-              "tsb": -6.98,
-              "ctlText": "74",
-              "atlText": "83",
+              "date": "2026-10-23",
+              "ctl": 41.56,
+              "atl": 45.22,
+              "tsb": -6.66,
+              "ctlText": "42",
+              "atlText": "45",
               "tsbText": "−7"
             },
             {
-              "date": "2026-11-27",
-              "ctl": 73.45,
-              "atl": 76.57,
-              "tsb": -8.85,
-              "ctlText": "73",
-              "atlText": "77",
-              "tsbText": "−9"
+              "date": "2026-10-24",
+              "ctl": 41.58,
+              "atl": 44.86,
+              "tsb": -3.65,
+              "ctlText": "42",
+              "atlText": "45",
+              "tsbText": "−4"
             },
             {
-              "date": "2026-11-28",
-              "ctl": 71.72,
-              "atl": 66.38,
-              "tsb": -3.12,
-              "ctlText": "72",
-              "atlText": "66",
+              "date": "2026-10-25",
+              "ctl": 42.98,
+              "atl": 52.3,
+              "tsb": -3.27,
+              "ctlText": "43",
+              "atlText": "52",
               "tsbText": "−3"
             },
             {
-              "date": "2026-11-29",
-              "ctl": 73.78,
-              "atl": 78.74,
-              "tsb": 5.34,
-              "ctlText": "74",
-              "atlText": "79",
-              "tsbText": "+5"
+              "date": "2026-10-26",
+              "ctl": 41.96,
+              "atl": 45.33,
+              "tsb": -9.32,
+              "ctlText": "42",
+              "atlText": "45",
+              "tsbText": "−9"
             },
             {
-              "date": "2026-11-30",
-              "ctl": 72.04,
-              "atl": 68.26,
-              "tsb": -4.96,
-              "ctlText": "72",
-              "atlText": "68",
-              "tsbText": "−5"
+              "date": "2026-10-27",
+              "ctl": 42.68,
+              "atl": 48.95,
+              "tsb": -3.37,
+              "ctlText": "43",
+              "atlText": "49",
+              "tsbText": "−3"
             },
             {
-              "date": "2026-12-01",
-              "ctl": 72.2,
-              "atl": 69.67,
-              "tsb": 3.79,
-              "ctlText": "72",
-              "atlText": "70",
+              "date": "2026-10-28",
+              "ctl": 41.68,
+              "atl": 42.44,
+              "tsb": -6.27,
+              "ctlText": "42",
+              "atlText": "42",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-10-29",
+              "ctl": 42.98,
+              "atl": 49.69,
+              "tsb": -0.76,
+              "ctlText": "43",
+              "atlText": "50",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-10-30",
+              "ctl": 41.97,
+              "atl": 43.08,
+              "tsb": -6.71,
+              "ctlText": "42",
+              "atlText": "43",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-10-31",
+              "ctl": 40.98,
+              "atl": 37.34,
+              "tsb": -1.11,
+              "ctlText": "41",
+              "atlText": "37",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-11-01",
+              "ctl": 43.51,
+              "atl": 52.16,
+              "tsb": 3.64,
+              "ctlText": "44",
+              "atlText": "52",
               "tsbText": "+4"
             },
             {
+              "date": "2026-11-02",
+              "ctl": 42.49,
+              "atl": 45.22,
+              "tsb": -8.65,
+              "ctlText": "42",
+              "atlText": "45",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-03",
+              "ctl": 43.21,
+              "atl": 48.91,
+              "tsb": -2.73,
+              "ctlText": "43",
+              "atlText": "49",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-04",
+              "ctl": 42.19,
+              "atl": 42.4,
+              "tsb": -5.71,
+              "ctlText": "42",
+              "atlText": "42",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-05",
+              "ctl": 43.2,
+              "atl": 48.11,
+              "tsb": -0.21,
+              "ctlText": "43",
+              "atlText": "48",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-06",
+              "ctl": 42.94,
+              "atl": 45.97,
+              "tsb": -4.9,
+              "ctlText": "43",
+              "atlText": "46",
+              "tsbText": "−5"
+            },
+            {
+              "date": "2026-11-07",
+              "ctl": 43.14,
+              "atl": 46.69,
+              "tsb": -3.03,
+              "ctlText": "43",
+              "atlText": "47",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-08",
+              "ctl": 45.67,
+              "atl": 60.53,
+              "tsb": -3.55,
+              "ctlText": "46",
+              "atlText": "61",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-11-09",
+              "ctl": 44.6,
+              "atl": 52.47,
+              "tsb": -14.86,
+              "ctlText": "45",
+              "atlText": "52",
+              "tsbText": "−15"
+            },
+            {
+              "date": "2026-11-10",
+              "ctl": 45.3,
+              "atl": 55.4,
+              "tsb": -7.87,
+              "ctlText": "45",
+              "atlText": "55",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-11",
+              "ctl": 44.23,
+              "atl": 48.03,
+              "tsb": -10.1,
+              "ctlText": "44",
+              "atlText": "48",
+              "tsbText": "−10"
+            },
+            {
+              "date": "2026-11-12",
+              "ctl": 45.5,
+              "atl": 54.7,
+              "tsb": -3.79,
+              "ctlText": "46",
+              "atlText": "55",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-11-13",
+              "ctl": 45.19,
+              "atl": 51.73,
+              "tsb": -9.2,
+              "ctlText": "45",
+              "atlText": "52",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-14",
+              "ctl": 44.13,
+              "atl": 44.85,
+              "tsb": -6.54,
+              "ctlText": "44",
+              "atlText": "45",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-11-15",
+              "ctl": 46.72,
+              "atl": 59.38,
+              "tsb": -0.72,
+              "ctlText": "47",
+              "atlText": "59",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-11-16",
+              "ctl": 45.62,
+              "atl": 51.48,
+              "tsb": -12.67,
+              "ctlText": "46",
+              "atlText": "51",
+              "tsbText": "−13"
+            },
+            {
+              "date": "2026-11-17",
+              "ctl": 46.21,
+              "atl": 54.06,
+              "tsb": -5.86,
+              "ctlText": "46",
+              "atlText": "54",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-18",
+              "ctl": 45.12,
+              "atl": 46.86,
+              "tsb": -7.85,
+              "ctlText": "45",
+              "atlText": "47",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-19",
+              "ctl": 46.14,
+              "atl": 52.37,
+              "tsb": -1.74,
+              "ctlText": "46",
+              "atlText": "52",
+              "tsbText": "−2"
+            },
+            {
+              "date": "2026-11-20",
+              "ctl": 45.6,
+              "atl": 48.49,
+              "tsb": -6.23,
+              "ctlText": "46",
+              "atlText": "48",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-21",
+              "ctl": 45.66,
+              "atl": 48.44,
+              "tsb": -2.89,
+              "ctlText": "46",
+              "atlText": "48",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-22",
+              "ctl": 47.15,
+              "atl": 56.48,
+              "tsb": -2.78,
+              "ctlText": "47",
+              "atlText": "56",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-23",
+              "ctl": 46.04,
+              "atl": 48.96,
+              "tsb": -9.34,
+              "ctlText": "46",
+              "atlText": "49",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-24",
+              "ctl": 46.76,
+              "atl": 52.69,
+              "tsb": -2.93,
+              "ctlText": "47",
+              "atlText": "53",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-25",
+              "ctl": 45.66,
+              "atl": 45.67,
+              "tsb": -5.92,
+              "ctlText": "46",
+              "atlText": "46",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-26",
+              "ctl": 46.93,
+              "atl": 52.82,
+              "tsb": -0.01,
+              "ctlText": "47",
+              "atlText": "53",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-27",
+              "ctl": 46.6,
+              "atl": 50.17,
+              "tsb": -5.89,
+              "ctlText": "47",
+              "atlText": "50",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-28",
+              "ctl": 45.5,
+              "atl": 43.49,
+              "tsb": -3.57,
+              "ctlText": "46",
+              "atlText": "43",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-11-29",
+              "ctl": 48.18,
+              "atl": 58.9,
+              "tsb": 2.01,
+              "ctlText": "48",
+              "atlText": "59",
+              "tsbText": "+2"
+            },
+            {
+              "date": "2026-11-30",
+              "ctl": 47.04,
+              "atl": 51.06,
+              "tsb": -10.72,
+              "ctlText": "47",
+              "atlText": "51",
+              "tsbText": "−11"
+            },
+            {
+              "date": "2026-12-01",
+              "ctl": 47.79,
+              "atl": 54.76,
+              "tsb": -4.02,
+              "ctlText": "48",
+              "atlText": "55",
+              "tsbText": "−4"
+            },
+            {
               "date": "2026-12-02",
-              "ctl": 70.5,
-              "atl": 60.4,
-              "tsb": 2.53,
-              "ctlText": "71",
-              "atlText": "60",
-              "tsbText": "+3"
+              "ctl": 46.67,
+              "atl": 47.47,
+              "tsb": -6.97,
+              "ctlText": "47",
+              "atlText": "47",
+              "tsbText": "−7"
             },
             {
               "date": "2026-12-03",
-              "ctl": 70.99,
-              "atl": 64.51,
-              "tsb": 10.11,
-              "ctlText": "71",
-              "atlText": "65",
-              "tsbText": "+10"
+              "ctl": 47.72,
+              "atl": 53.31,
+              "tsb": -0.81,
+              "ctlText": "48",
+              "atlText": "53",
+              "tsbText": "−1"
             },
             {
               "date": "2026-12-04",
-              "ctl": 70.1,
-              "atl": 60.34,
-              "tsb": 6.48,
-              "ctlText": "70",
-              "atlText": "60",
-              "tsbText": "+6"
+              "ctl": 47.38,
+              "atl": 50.63,
+              "tsb": -5.59,
+              "ctlText": "47",
+              "atlText": "51",
+              "tsbText": "−6"
             },
             {
               "date": "2026-12-05",
-              "ctl": 77.28,
-              "atl": 102.23,
-              "tsb": 9.77,
-              "ctlText": "77",
-              "atlText": "102",
-              "tsbText": "+10"
+              "ctl": 47.2,
+              "atl": 49.23,
+              "tsb": -3.25,
+              "ctlText": "47",
+              "atlText": "49",
+              "tsbText": "−3"
             },
             {
               "date": "2026-12-06",
-              "ctl": 79.28,
-              "atl": 110.25,
-              "tsb": -24.95,
-              "ctlText": "79",
-              "atlText": "110",
-              "tsbText": "−25"
+              "ctl": 49.92,
+              "atl": 64.3,
+              "tsb": -2.02,
+              "ctlText": "50",
+              "atlText": "64",
+              "tsbText": "−2"
             },
             {
               "date": "2026-12-07",
-              "ctl": 77.42,
-              "atl": 95.57,
-              "tsb": -30.96,
-              "ctlText": "77",
-              "atlText": "96",
-              "tsbText": "−31"
+              "ctl": 48.74,
+              "atl": 55.74,
+              "tsb": -14.38,
+              "ctlText": "49",
+              "atlText": "56",
+              "tsbText": "−14"
             },
             {
               "date": "2026-12-08",
-              "ctl": 77.45,
-              "atl": 93.34,
-              "tsb": -18.15,
-              "ctlText": "77",
-              "atlText": "93",
-              "tsbText": "−18"
+              "ctl": 49.45,
+              "atl": 58.82,
+              "tsb": -7.0,
+              "ctlText": "49",
+              "atlText": "59",
+              "tsbText": "−7"
             },
             {
               "date": "2026-12-09",
-              "ctl": 75.63,
-              "atl": 80.92,
-              "tsb": -15.89,
-              "ctlText": "76",
-              "atlText": "81",
-              "tsbText": "−16"
+              "ctl": 48.29,
+              "atl": 50.99,
+              "tsb": -9.37,
+              "ctlText": "48",
+              "atlText": "51",
+              "tsbText": "−9"
             },
             {
               "date": "2026-12-10",
-              "ctl": 76.21,
-              "atl": 83.5,
-              "tsb": -5.29,
-              "ctlText": "76",
-              "atlText": "84",
-              "tsbText": "−5"
+              "ctl": 49.51,
+              "atl": 57.55,
+              "tsb": -2.7,
+              "ctlText": "50",
+              "atlText": "58",
+              "tsbText": "−3"
             }
           ],
-          "latestCtl": "76",
-          "latestAtl": "84",
-          "latestTsb": "−5",
-          "ramp": "+5.2",
+          "latestCtl": "50",
+          "latestAtl": "58",
+          "latestTsb": "−3",
+          "ramp": "+1.8",
           "xLabels": [
             "2026-09-11",
             "2026-10-11",
@@ -875,24 +875,28 @@
           ],
           "yTicks": [
             {
-              "value": -50.0,
-              "label": "-50"
+              "value": -20.0,
+              "label": "-20"
             },
             {
               "value": 0.0,
               "label": "0"
             },
             {
-              "value": 50.0,
-              "label": "50"
+              "value": 20.0,
+              "label": "20"
             },
             {
-              "value": 100.0,
-              "label": "100"
+              "value": 40.0,
+              "label": "40"
             },
             {
-              "value": 150.0,
-              "label": "150"
+              "value": 60.0,
+              "label": "60"
+            },
+            {
+              "value": 80.0,
+              "label": "80"
             }
           ]
         },
@@ -901,200 +905,200 @@
           "points": [
             {
               "date": "2026-09-11",
-              "acwr": 0.78,
-              "acwrText": "0.78",
+              "acwr": 1.0,
+              "acwrText": "1.00",
               "spike": false
             },
             {
               "date": "2026-09-12",
-              "acwr": 1.79,
-              "acwrText": "1.79",
-              "spike": true
+              "acwr": 1.04,
+              "acwrText": "1.04",
+              "spike": false
             },
             {
               "date": "2026-09-13",
-              "acwr": 1.64,
-              "acwrText": "1.64",
-              "spike": true
-            },
-            {
-              "date": "2026-09-14",
               "acwr": 1.32,
               "acwrText": "1.32",
               "spike": false
             },
             {
+              "date": "2026-09-14",
+              "acwr": 1.07,
+              "acwrText": "1.07",
+              "spike": false
+            },
+            {
               "date": "2026-09-15",
+              "acwr": 1.14,
+              "acwrText": "1.14",
+              "spike": false
+            },
+            {
+              "date": "2026-09-16",
+              "acwr": 0.92,
+              "acwrText": "0.92",
+              "spike": false
+            },
+            {
+              "date": "2026-09-17",
+              "acwr": 1.14,
+              "acwrText": "1.14",
+              "spike": false
+            },
+            {
+              "date": "2026-09-18",
+              "acwr": 1.05,
+              "acwrText": "1.05",
+              "spike": false
+            },
+            {
+              "date": "2026-09-19",
+              "acwr": 0.84,
+              "acwrText": "0.84",
+              "spike": false
+            },
+            {
+              "date": "2026-09-20",
               "acwr": 1.21,
               "acwrText": "1.21",
               "spike": false
             },
             {
-              "date": "2026-09-16",
-              "acwr": 0.98,
-              "acwrText": "0.98",
+              "date": "2026-09-21",
+              "acwr": 0.97,
+              "acwrText": "0.97",
               "spike": false
             },
             {
-              "date": "2026-09-17",
+              "date": "2026-09-22",
+              "acwr": 1.06,
+              "acwrText": "1.06",
+              "spike": false
+            },
+            {
+              "date": "2026-09-23",
+              "acwr": 0.86,
+              "acwrText": "0.86",
+              "spike": false
+            },
+            {
+              "date": "2026-09-24",
+              "acwr": 0.69,
+              "acwrText": "0.69",
+              "spike": false
+            },
+            {
+              "date": "2026-09-25",
+              "acwr": 0.68,
+              "acwrText": "0.68",
+              "spike": false
+            },
+            {
+              "date": "2026-09-26",
+              "acwr": 0.77,
+              "acwrText": "0.77",
+              "spike": false
+            },
+            {
+              "date": "2026-09-27",
+              "acwr": 1.06,
+              "acwrText": "1.06",
+              "spike": false
+            },
+            {
+              "date": "2026-09-28",
+              "acwr": 0.86,
+              "acwrText": "0.86",
+              "spike": false
+            },
+            {
+              "date": "2026-09-29",
               "acwr": 1.03,
               "acwrText": "1.03",
               "spike": false
             },
             {
-              "date": "2026-09-18",
-              "acwr": 0.91,
-              "acwrText": "0.91",
+              "date": "2026-09-30",
+              "acwr": 0.83,
+              "acwrText": "0.83",
               "spike": false
             },
             {
-              "date": "2026-09-19",
-              "acwr": 0.73,
-              "acwrText": "0.73",
-              "spike": false
-            },
-            {
-              "date": "2026-09-20",
-              "acwr": 0.95,
-              "acwrText": "0.95",
-              "spike": false
-            },
-            {
-              "date": "2026-09-21",
-              "acwr": 0.76,
-              "acwrText": "0.76",
-              "spike": false
-            },
-            {
-              "date": "2026-09-22",
-              "acwr": 0.82,
-              "acwrText": "0.82",
-              "spike": false
-            },
-            {
-              "date": "2026-09-23",
-              "acwr": 0.66,
-              "acwrText": "0.66",
-              "spike": false
-            },
-            {
-              "date": "2026-09-24",
-              "acwr": 0.53,
-              "acwrText": "0.53",
-              "spike": false
-            },
-            {
-              "date": "2026-09-25",
-              "acwr": 0.52,
-              "acwrText": "0.52",
-              "spike": false
-            },
-            {
-              "date": "2026-09-26",
-              "acwr": 1.5,
-              "acwrText": "1.50",
-              "spike": false
-            },
-            {
-              "date": "2026-09-27",
-              "acwr": 1.4,
-              "acwrText": "1.40",
-              "spike": false
-            },
-            {
-              "date": "2026-09-28",
+              "date": "2026-10-01",
               "acwr": 1.12,
               "acwrText": "1.12",
               "spike": false
             },
             {
-              "date": "2026-09-29",
-              "acwr": 1.08,
-              "acwrText": "1.08",
-              "spike": false
-            },
-            {
-              "date": "2026-09-30",
-              "acwr": 0.87,
-              "acwrText": "0.87",
-              "spike": false
-            },
-            {
-              "date": "2026-10-01",
-              "acwr": 0.98,
-              "acwrText": "0.98",
-              "spike": false
-            },
-            {
               "date": "2026-10-02",
-              "acwr": 0.88,
-              "acwrText": "0.88",
+              "acwr": 1.05,
+              "acwrText": "1.05",
               "spike": false
             },
             {
               "date": "2026-10-03",
-              "acwr": 0.71,
-              "acwrText": "0.71",
+              "acwr": 0.84,
+              "acwrText": "0.84",
               "spike": false
             },
             {
               "date": "2026-10-04",
-              "acwr": 0.98,
-              "acwrText": "0.98",
+              "acwr": 1.27,
+              "acwrText": "1.27",
               "spike": false
             },
             {
               "date": "2026-10-05",
-              "acwr": 0.79,
-              "acwrText": "0.79",
+              "acwr": 1.03,
+              "acwrText": "1.03",
               "spike": false
             },
             {
               "date": "2026-10-06",
-              "acwr": 0.87,
-              "acwrText": "0.87",
+              "acwr": 1.13,
+              "acwrText": "1.13",
               "spike": false
             },
             {
               "date": "2026-10-07",
-              "acwr": 0.7,
-              "acwrText": "0.70",
+              "acwr": 0.91,
+              "acwrText": "0.91",
               "spike": false
             },
             {
               "date": "2026-10-08",
-              "acwr": 0.85,
-              "acwrText": "0.85",
+              "acwr": 1.11,
+              "acwrText": "1.11",
               "spike": false
             },
             {
               "date": "2026-10-09",
-              "acwr": 0.79,
-              "acwrText": "0.79",
+              "acwr": 1.03,
+              "acwrText": "1.03",
               "spike": false
             },
             {
               "date": "2026-10-10",
-              "acwr": 1.54,
-              "acwrText": "1.54",
-              "spike": true
+              "acwr": 1.0,
+              "acwrText": "1.00",
+              "spike": false
             },
             {
               "date": "2026-10-11",
-              "acwr": 1.52,
-              "acwrText": "1.52",
-              "spike": true
+              "acwr": 1.35,
+              "acwrText": "1.35",
+              "spike": false
             },
             {
               "date": "2026-10-12",
-              "acwr": 1.22,
-              "acwrText": "1.22",
+              "acwr": 1.09,
+              "acwrText": "1.09",
               "spike": false
             },
             {
               "date": "2026-10-13",
-              "acwr": 1.15,
-              "acwrText": "1.15",
+              "acwr": 1.16,
+              "acwrText": "1.16",
               "spike": false
             },
             {
@@ -1105,326 +1109,326 @@
             },
             {
               "date": "2026-10-15",
-              "acwr": 1.01,
-              "acwrText": "1.01",
+              "acwr": 1.15,
+              "acwrText": "1.15",
               "spike": false
             },
             {
               "date": "2026-10-16",
-              "acwr": 0.9,
-              "acwrText": "0.90",
+              "acwr": 1.05,
+              "acwrText": "1.05",
               "spike": false
             },
             {
               "date": "2026-10-17",
-              "acwr": 0.73,
-              "acwrText": "0.73",
-              "spike": false
-            },
-            {
-              "date": "2026-10-18",
-              "acwr": 1.01,
-              "acwrText": "1.01",
-              "spike": false
-            },
-            {
-              "date": "2026-10-19",
-              "acwr": 0.81,
-              "acwrText": "0.81",
-              "spike": false
-            },
-            {
-              "date": "2026-10-20",
-              "acwr": 0.87,
-              "acwrText": "0.87",
-              "spike": false
-            },
-            {
-              "date": "2026-10-21",
-              "acwr": 0.7,
-              "acwrText": "0.70",
-              "spike": false
-            },
-            {
-              "date": "2026-10-22",
               "acwr": 0.85,
               "acwrText": "0.85",
               "spike": false
             },
             {
+              "date": "2026-10-18",
+              "acwr": 1.26,
+              "acwrText": "1.26",
+              "spike": false
+            },
+            {
+              "date": "2026-10-19",
+              "acwr": 1.02,
+              "acwrText": "1.02",
+              "spike": false
+            },
+            {
+              "date": "2026-10-20",
+              "acwr": 1.09,
+              "acwrText": "1.09",
+              "spike": false
+            },
+            {
+              "date": "2026-10-21",
+              "acwr": 0.88,
+              "acwrText": "0.88",
+              "spike": false
+            },
+            {
+              "date": "2026-10-22",
+              "acwr": 1.06,
+              "acwrText": "1.06",
+              "spike": false
+            },
+            {
               "date": "2026-10-23",
-              "acwr": 0.76,
-              "acwrText": "0.76",
+              "acwr": 0.95,
+              "acwrText": "0.95",
               "spike": false
             },
             {
               "date": "2026-10-24",
-              "acwr": 1.61,
-              "acwrText": "1.61",
-              "spike": true
+              "acwr": 0.95,
+              "acwrText": "0.95",
+              "spike": false
             },
             {
               "date": "2026-10-25",
-              "acwr": 1.49,
-              "acwrText": "1.49",
+              "acwr": 1.17,
+              "acwrText": "1.17",
               "spike": false
             },
             {
               "date": "2026-10-26",
-              "acwr": 1.2,
-              "acwrText": "1.20",
+              "acwr": 0.95,
+              "acwrText": "0.95",
               "spike": false
             },
             {
               "date": "2026-10-27",
-              "acwr": 1.14,
-              "acwrText": "1.14",
+              "acwr": 1.06,
+              "acwrText": "1.06",
               "spike": false
             },
             {
               "date": "2026-10-28",
-              "acwr": 0.92,
-              "acwrText": "0.92",
-              "spike": false
-            },
-            {
-              "date": "2026-10-29",
-              "acwr": 1.0,
-              "acwrText": "1.00",
-              "spike": false
-            },
-            {
-              "date": "2026-10-30",
-              "acwr": 0.81,
-              "acwrText": "0.81",
-              "spike": false
-            },
-            {
-              "date": "2026-10-31",
-              "acwr": 0.65,
-              "acwrText": "0.65",
-              "spike": false
-            },
-            {
-              "date": "2026-11-01",
-              "acwr": 0.98,
-              "acwrText": "0.98",
-              "spike": false
-            },
-            {
-              "date": "2026-11-02",
-              "acwr": 0.79,
-              "acwrText": "0.79",
-              "spike": false
-            },
-            {
-              "date": "2026-11-03",
               "acwr": 0.86,
               "acwrText": "0.86",
               "spike": false
             },
             {
-              "date": "2026-11-04",
-              "acwr": 0.7,
-              "acwrText": "0.70",
+              "date": "2026-10-29",
+              "acwr": 1.1,
+              "acwrText": "1.10",
               "spike": false
             },
             {
-              "date": "2026-11-05",
-              "acwr": 0.85,
-              "acwrText": "0.85",
+              "date": "2026-10-30",
+              "acwr": 0.89,
+              "acwrText": "0.89",
               "spike": false
             },
             {
-              "date": "2026-11-06",
-              "acwr": 0.79,
-              "acwrText": "0.79",
+              "date": "2026-10-31",
+              "acwr": 0.71,
+              "acwrText": "0.71",
               "spike": false
             },
             {
-              "date": "2026-11-07",
-              "acwr": 1.74,
-              "acwrText": "1.74",
-              "spike": true
-            },
-            {
-              "date": "2026-11-08",
-              "acwr": 1.65,
-              "acwrText": "1.65",
-              "spike": true
-            },
-            {
-              "date": "2026-11-09",
-              "acwr": 1.33,
-              "acwrText": "1.33",
-              "spike": false
-            },
-            {
-              "date": "2026-11-10",
+              "date": "2026-11-01",
               "acwr": 1.22,
               "acwrText": "1.22",
               "spike": false
             },
             {
-              "date": "2026-11-11",
+              "date": "2026-11-02",
               "acwr": 0.98,
               "acwrText": "0.98",
               "spike": false
             },
             {
-              "date": "2026-11-12",
-              "acwr": 1.03,
-              "acwrText": "1.03",
+              "date": "2026-11-03",
+              "acwr": 1.09,
+              "acwrText": "1.09",
               "spike": false
             },
             {
-              "date": "2026-11-13",
-              "acwr": 0.91,
-              "acwrText": "0.91",
+              "date": "2026-11-04",
+              "acwr": 0.88,
+              "acwrText": "0.88",
               "spike": false
             },
             {
-              "date": "2026-11-14",
-              "acwr": 0.73,
-              "acwrText": "0.73",
+              "date": "2026-11-05",
+              "acwr": 1.07,
+              "acwrText": "1.07",
               "spike": false
             },
             {
-              "date": "2026-11-15",
+              "date": "2026-11-06",
               "acwr": 1.0,
               "acwrText": "1.00",
               "spike": false
             },
             {
-              "date": "2026-11-16",
-              "acwr": 0.81,
-              "acwrText": "0.81",
+              "date": "2026-11-07",
+              "acwr": 1.02,
+              "acwrText": "1.02",
               "spike": false
             },
             {
-              "date": "2026-11-17",
-              "acwr": 0.85,
-              "acwrText": "0.85",
+              "date": "2026-11-08",
+              "acwr": 1.37,
+              "acwrText": "1.37",
               "spike": false
             },
             {
-              "date": "2026-11-18",
-              "acwr": 0.68,
-              "acwrText": "0.68",
+              "date": "2026-11-09",
+              "acwr": 1.1,
+              "acwrText": "1.10",
               "spike": false
             },
             {
-              "date": "2026-11-19",
-              "acwr": 0.82,
-              "acwrText": "0.82",
+              "date": "2026-11-10",
+              "acwr": 1.16,
+              "acwrText": "1.16",
               "spike": false
             },
             {
-              "date": "2026-11-20",
-              "acwr": 0.73,
-              "acwrText": "0.73",
+              "date": "2026-11-11",
+              "acwr": 0.93,
+              "acwrText": "0.93",
               "spike": false
             },
             {
-              "date": "2026-11-21",
-              "acwr": 1.61,
-              "acwrText": "1.61",
-              "spike": true
-            },
-            {
-              "date": "2026-11-22",
-              "acwr": 1.48,
-              "acwrText": "1.48",
+              "date": "2026-11-12",
+              "acwr": 1.13,
+              "acwrText": "1.13",
               "spike": false
             },
             {
-              "date": "2026-11-23",
-              "acwr": 1.19,
-              "acwrText": "1.19",
+              "date": "2026-11-13",
+              "acwr": 1.03,
+              "acwrText": "1.03",
               "spike": false
             },
             {
-              "date": "2026-11-24",
-              "acwr": 1.12,
-              "acwrText": "1.12",
-              "spike": false
-            },
-            {
-              "date": "2026-11-25",
-              "acwr": 0.91,
-              "acwrText": "0.91",
-              "spike": false
-            },
-            {
-              "date": "2026-11-26",
-              "acwr": 0.97,
-              "acwrText": "0.97",
-              "spike": false
-            },
-            {
-              "date": "2026-11-27",
-              "acwr": 0.87,
-              "acwrText": "0.87",
-              "spike": false
-            },
-            {
-              "date": "2026-11-28",
-              "acwr": 0.7,
-              "acwrText": "0.70",
-              "spike": false
-            },
-            {
-              "date": "2026-11-29",
-              "acwr": 0.99,
-              "acwrText": "0.99",
-              "spike": false
-            },
-            {
-              "date": "2026-11-30",
-              "acwr": 0.8,
-              "acwrText": "0.80",
-              "spike": false
-            },
-            {
-              "date": "2026-12-01",
-              "acwr": 0.86,
-              "acwrText": "0.86",
-              "spike": false
-            },
-            {
-              "date": "2026-12-02",
-              "acwr": 0.69,
-              "acwrText": "0.69",
-              "spike": false
-            },
-            {
-              "date": "2026-12-03",
+              "date": "2026-11-14",
               "acwr": 0.83,
               "acwrText": "0.83",
               "spike": false
             },
             {
+              "date": "2026-11-15",
+              "acwr": 1.25,
+              "acwrText": "1.25",
+              "spike": false
+            },
+            {
+              "date": "2026-11-16",
+              "acwr": 1.01,
+              "acwrText": "1.01",
+              "spike": false
+            },
+            {
+              "date": "2026-11-17",
+              "acwr": 1.08,
+              "acwrText": "1.08",
+              "spike": false
+            },
+            {
+              "date": "2026-11-18",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-11-19",
+              "acwr": 1.05,
+              "acwrText": "1.05",
+              "spike": false
+            },
+            {
+              "date": "2026-11-20",
+              "acwr": 0.94,
+              "acwrText": "0.94",
+              "spike": false
+            },
+            {
+              "date": "2026-11-21",
+              "acwr": 0.95,
+              "acwrText": "0.95",
+              "spike": false
+            },
+            {
+              "date": "2026-11-22",
+              "acwr": 1.17,
+              "acwrText": "1.17",
+              "spike": false
+            },
+            {
+              "date": "2026-11-23",
+              "acwr": 0.94,
+              "acwrText": "0.94",
+              "spike": false
+            },
+            {
+              "date": "2026-11-24",
+              "acwr": 1.05,
+              "acwrText": "1.05",
+              "spike": false
+            },
+            {
+              "date": "2026-11-25",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-11-26",
+              "acwr": 1.08,
+              "acwrText": "1.08",
+              "spike": false
+            },
+            {
+              "date": "2026-11-27",
+              "acwr": 0.99,
+              "acwrText": "0.99",
+              "spike": false
+            },
+            {
+              "date": "2026-11-28",
+              "acwr": 0.8,
+              "acwrText": "0.80",
+              "spike": false
+            },
+            {
+              "date": "2026-11-29",
+              "acwr": 1.25,
+              "acwrText": "1.25",
+              "spike": false
+            },
+            {
+              "date": "2026-11-30",
+              "acwr": 1.0,
+              "acwrText": "1.00",
+              "spike": false
+            },
+            {
+              "date": "2026-12-01",
+              "acwr": 1.1,
+              "acwrText": "1.10",
+              "spike": false
+            },
+            {
+              "date": "2026-12-02",
+              "acwr": 0.89,
+              "acwrText": "0.89",
+              "spike": false
+            },
+            {
+              "date": "2026-12-03",
+              "acwr": 1.07,
+              "acwrText": "1.07",
+              "spike": false
+            },
+            {
               "date": "2026-12-04",
-              "acwr": 0.77,
-              "acwrText": "0.77",
+              "acwr": 0.98,
+              "acwrText": "0.98",
               "spike": false
             },
             {
               "date": "2026-12-05",
-              "acwr": 1.49,
-              "acwrText": "1.49",
+              "acwr": 0.95,
+              "acwrText": "0.95",
               "spike": false
             },
             {
               "date": "2026-12-06",
-              "acwr": 1.49,
-              "acwrText": "1.49",
+              "acwr": 1.32,
+              "acwrText": "1.32",
               "spike": false
             },
             {
               "date": "2026-12-07",
-              "acwr": 1.2,
-              "acwrText": "1.20",
+              "acwr": 1.06,
+              "acwrText": "1.06",
               "spike": false
             },
             {
@@ -1441,13 +1445,13 @@
             },
             {
               "date": "2026-12-10",
-              "acwr": 0.98,
-              "acwrText": "0.98",
+              "acwr": 1.1,
+              "acwrText": "1.10",
               "spike": false
             }
           ],
-          "latest": "0.98",
-          "spikeDays": 8,
+          "latest": "1.10",
+          "spikeDays": 0,
           "sweetSpotMin": 0.8,
           "sweetSpotMax": 1.3,
           "spike": 1.5,
@@ -1863,7 +1867,7 @@
                 },
                 {
                   "date": "2026-06-16",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -1883,7 +1887,7 @@
                 },
                 {
                   "date": "2026-06-20",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -1903,7 +1907,7 @@
                 },
                 {
                   "date": "2026-06-23",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -1943,7 +1947,7 @@
                 },
                 {
                   "date": "2026-06-30",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -1963,7 +1967,7 @@
                 },
                 {
                   "date": "2026-07-04",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -1983,7 +1987,7 @@
                 },
                 {
                   "date": "2026-07-07",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -2008,7 +2012,7 @@
                 },
                 {
                   "date": "2026-07-12",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -2043,12 +2047,12 @@
                 },
                 {
                   "date": "2026-07-18",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
                   "date": "2026-07-19",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -2088,7 +2092,7 @@
                 },
                 {
                   "date": "2026-07-26",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -2123,12 +2127,12 @@
                 },
                 {
                   "date": "2026-08-01",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
                   "date": "2026-08-02",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 }
               ]
@@ -2193,7 +2197,7 @@
                 },
                 {
                   "date": "2026-08-13",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2203,7 +2207,7 @@
                 },
                 {
                   "date": "2026-08-15",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -2273,7 +2277,7 @@
                 },
                 {
                   "date": "2026-08-27",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2283,12 +2287,12 @@
                 },
                 {
                   "date": "2026-08-29",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
                   "date": "2026-08-30",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 }
               ]
@@ -2313,7 +2317,7 @@
                 },
                 {
                   "date": "2026-09-03",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2353,7 +2357,7 @@
                 },
                 {
                   "date": "2026-09-10",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2363,7 +2367,7 @@
                 },
                 {
                   "date": "2026-09-12",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -2393,7 +2397,7 @@
                 },
                 {
                   "date": "2026-09-17",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2443,7 +2447,7 @@
                 },
                 {
                   "date": "2026-09-26",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -2463,7 +2467,7 @@
                 },
                 {
                   "date": "2026-09-29",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2473,7 +2477,7 @@
                 },
                 {
                   "date": "2026-10-01",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2503,7 +2507,7 @@
                 },
                 {
                   "date": "2026-10-06",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2523,7 +2527,7 @@
                 },
                 {
                   "date": "2026-10-10",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -2543,7 +2547,7 @@
                 },
                 {
                   "date": "2026-10-13",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2553,7 +2557,7 @@
                 },
                 {
                   "date": "2026-10-15",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2583,7 +2587,7 @@
                 },
                 {
                   "date": "2026-10-20",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2603,12 +2607,12 @@
                 },
                 {
                   "date": "2026-10-24",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
                   "date": "2026-10-25",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -2623,7 +2627,7 @@
                 },
                 {
                   "date": "2026-10-27",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2633,7 +2637,7 @@
                 },
                 {
                   "date": "2026-10-29",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2663,7 +2667,7 @@
                 },
                 {
                   "date": "2026-11-03",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2683,7 +2687,7 @@
                 },
                 {
                   "date": "2026-11-07",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -2703,7 +2707,7 @@
                 },
                 {
                   "date": "2026-11-10",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2713,7 +2717,7 @@
                 },
                 {
                   "date": "2026-11-12",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2743,7 +2747,7 @@
                 },
                 {
                   "date": "2026-11-17",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -2763,7 +2767,7 @@
                 },
                 {
                   "date": "2026-11-21",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -2793,7 +2797,7 @@
                 },
                 {
                   "date": "2026-11-26",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2833,7 +2837,7 @@
                 },
                 {
                   "date": "2026-12-03",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -2843,7 +2847,7 @@
                 },
                 {
                   "date": "2026-12-05",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -2873,7 +2877,7 @@
                 },
                 {
                   "date": "2026-12-10",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -3379,387 +3383,387 @@
           "points": [
             {
               "date": "2026-10-30",
-              "ctl": 66.1,
-              "atl": 65.85,
-              "tsb": -8.27,
-              "ctlText": "66",
-              "atlText": "66",
-              "tsbText": "−8"
-            },
-            {
-              "date": "2026-10-31",
-              "ctl": 64.54,
-              "atl": 57.08,
-              "tsb": 0.25,
-              "ctlText": "65",
-              "atlText": "57",
-              "tsbText": "0"
-            },
-            {
-              "date": "2026-11-01",
-              "ctl": 66.52,
-              "atl": 69.28,
-              "tsb": 7.46,
-              "ctlText": "67",
-              "atlText": "69",
-              "tsbText": "+7"
-            },
-            {
-              "date": "2026-11-02",
-              "ctl": 64.96,
-              "atl": 60.05,
-              "tsb": -2.75,
-              "ctlText": "65",
-              "atlText": "60",
-              "tsbText": "−3"
-            },
-            {
-              "date": "2026-11-03",
-              "ctl": 65.15,
-              "atl": 61.77,
-              "tsb": 4.9,
-              "ctlText": "65",
-              "atlText": "62",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-11-04",
-              "ctl": 63.61,
-              "atl": 53.55,
-              "tsb": 3.37,
-              "ctlText": "64",
-              "atlText": "54",
-              "tsbText": "+3"
-            },
-            {
-              "date": "2026-11-05",
-              "ctl": 64.12,
-              "atl": 57.77,
-              "tsb": 10.06,
-              "ctlText": "64",
-              "atlText": "58",
-              "tsbText": "+10"
-            },
-            {
-              "date": "2026-11-06",
-              "ctl": 63.37,
-              "atl": 54.35,
-              "tsb": 6.35,
-              "ctlText": "63",
-              "atlText": "54",
-              "tsbText": "+6"
-            },
-            {
-              "date": "2026-11-07",
-              "ctl": 73.17,
-              "atl": 111.02,
-              "tsb": 9.02,
-              "ctlText": "73",
-              "atlText": "111",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-11-08",
-              "ctl": 74.99,
-              "atl": 116.29,
-              "tsb": -37.85,
-              "ctlText": "75",
-              "atlText": "116",
-              "tsbText": "−38"
-            },
-            {
-              "date": "2026-11-09",
-              "ctl": 73.23,
-              "atl": 100.81,
-              "tsb": -41.3,
-              "ctlText": "73",
-              "atlText": "101",
-              "tsbText": "−41"
-            },
-            {
-              "date": "2026-11-10",
-              "ctl": 73.26,
-              "atl": 97.31,
-              "tsb": -27.58,
-              "ctlText": "73",
-              "atlText": "97",
-              "tsbText": "−28"
-            },
-            {
-              "date": "2026-11-11",
-              "ctl": 71.54,
-              "atl": 84.35,
-              "tsb": -24.05,
-              "ctlText": "72",
-              "atlText": "84",
-              "tsbText": "−24"
-            },
-            {
-              "date": "2026-11-12",
-              "ctl": 72.16,
-              "atl": 86.2,
-              "tsb": -12.82,
-              "ctlText": "72",
-              "atlText": "86",
-              "tsbText": "−13"
-            },
-            {
-              "date": "2026-11-13",
-              "ctl": 71.23,
-              "atl": 79.03,
-              "tsb": -14.03,
-              "ctlText": "71",
-              "atlText": "79",
-              "tsbText": "−14"
-            },
-            {
-              "date": "2026-11-14",
-              "ctl": 69.55,
-              "atl": 68.51,
-              "tsb": -7.81,
-              "ctlText": "70",
-              "atlText": "69",
-              "tsbText": "−8"
-            },
-            {
-              "date": "2026-11-15",
-              "ctl": 71.54,
-              "atl": 79.9,
-              "tsb": 1.04,
-              "ctlText": "72",
-              "atlText": "80",
-              "tsbText": "+1"
-            },
-            {
-              "date": "2026-11-16",
-              "ctl": 69.86,
-              "atl": 69.26,
-              "tsb": -8.36,
-              "ctlText": "70",
-              "atlText": "69",
-              "tsbText": "−8"
-            },
-            {
-              "date": "2026-11-17",
-              "ctl": 69.88,
-              "atl": 69.47,
-              "tsb": 0.6,
-              "ctlText": "70",
-              "atlText": "69",
-              "tsbText": "+1"
-            },
-            {
-              "date": "2026-11-18",
-              "ctl": 68.24,
-              "atl": 60.23,
-              "tsb": 0.41,
-              "ctlText": "68",
-              "atlText": "60",
-              "tsbText": "0"
-            },
-            {
-              "date": "2026-11-19",
-              "ctl": 68.71,
-              "atl": 63.95,
-              "tsb": 8.01,
-              "ctlText": "69",
-              "atlText": "64",
-              "tsbText": "+8"
-            },
-            {
-              "date": "2026-11-20",
-              "ctl": 67.64,
-              "atl": 58.53,
-              "tsb": 4.75,
-              "ctlText": "68",
-              "atlText": "59",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-11-21",
-              "ctl": 76.63,
-              "atl": 110.65,
-              "tsb": 9.1,
-              "ctlText": "77",
-              "atlText": "111",
-              "tsbText": "+9"
-            },
-            {
-              "date": "2026-11-22",
-              "ctl": 77.39,
-              "atl": 110.41,
-              "tsb": -34.02,
-              "ctlText": "77",
-              "atlText": "110",
-              "tsbText": "−34"
-            },
-            {
-              "date": "2026-11-23",
-              "ctl": 75.57,
-              "atl": 95.71,
-              "tsb": -33.01,
-              "ctlText": "76",
-              "atlText": "96",
-              "tsbText": "−33"
-            },
-            {
-              "date": "2026-11-24",
-              "ctl": 75.6,
-              "atl": 93.21,
-              "tsb": -20.14,
-              "ctlText": "76",
-              "atlText": "93",
-              "tsbText": "−20"
-            },
-            {
-              "date": "2026-11-25",
-              "ctl": 73.82,
-              "atl": 80.8,
-              "tsb": -17.61,
-              "ctlText": "74",
-              "atlText": "81",
-              "tsbText": "−18"
-            },
-            {
-              "date": "2026-11-26",
-              "ctl": 74.42,
-              "atl": 83.27,
-              "tsb": -6.98,
-              "ctlText": "74",
-              "atlText": "83",
+              "ctl": 41.97,
+              "atl": 43.08,
+              "tsb": -6.71,
+              "ctlText": "42",
+              "atlText": "43",
               "tsbText": "−7"
             },
             {
-              "date": "2026-11-27",
-              "ctl": 73.45,
-              "atl": 76.57,
-              "tsb": -8.85,
-              "ctlText": "73",
-              "atlText": "77",
-              "tsbText": "−9"
+              "date": "2026-10-31",
+              "ctl": 40.98,
+              "atl": 37.34,
+              "tsb": -1.11,
+              "ctlText": "41",
+              "atlText": "37",
+              "tsbText": "−1"
             },
             {
-              "date": "2026-11-28",
-              "ctl": 71.72,
-              "atl": 66.38,
-              "tsb": -3.12,
-              "ctlText": "72",
-              "atlText": "66",
-              "tsbText": "−3"
-            },
-            {
-              "date": "2026-11-29",
-              "ctl": 73.78,
-              "atl": 78.74,
-              "tsb": 5.34,
-              "ctlText": "74",
-              "atlText": "79",
-              "tsbText": "+5"
-            },
-            {
-              "date": "2026-11-30",
-              "ctl": 72.04,
-              "atl": 68.26,
-              "tsb": -4.96,
-              "ctlText": "72",
-              "atlText": "68",
-              "tsbText": "−5"
-            },
-            {
-              "date": "2026-12-01",
-              "ctl": 72.2,
-              "atl": 69.67,
-              "tsb": 3.79,
-              "ctlText": "72",
-              "atlText": "70",
+              "date": "2026-11-01",
+              "ctl": 43.51,
+              "atl": 52.16,
+              "tsb": 3.64,
+              "ctlText": "44",
+              "atlText": "52",
               "tsbText": "+4"
             },
             {
+              "date": "2026-11-02",
+              "ctl": 42.49,
+              "atl": 45.22,
+              "tsb": -8.65,
+              "ctlText": "42",
+              "atlText": "45",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-03",
+              "ctl": 43.21,
+              "atl": 48.91,
+              "tsb": -2.73,
+              "ctlText": "43",
+              "atlText": "49",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-04",
+              "ctl": 42.19,
+              "atl": 42.4,
+              "tsb": -5.71,
+              "ctlText": "42",
+              "atlText": "42",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-05",
+              "ctl": 43.2,
+              "atl": 48.11,
+              "tsb": -0.21,
+              "ctlText": "43",
+              "atlText": "48",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-06",
+              "ctl": 42.94,
+              "atl": 45.97,
+              "tsb": -4.9,
+              "ctlText": "43",
+              "atlText": "46",
+              "tsbText": "−5"
+            },
+            {
+              "date": "2026-11-07",
+              "ctl": 43.14,
+              "atl": 46.69,
+              "tsb": -3.03,
+              "ctlText": "43",
+              "atlText": "47",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-08",
+              "ctl": 45.67,
+              "atl": 60.53,
+              "tsb": -3.55,
+              "ctlText": "46",
+              "atlText": "61",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-11-09",
+              "ctl": 44.6,
+              "atl": 52.47,
+              "tsb": -14.86,
+              "ctlText": "45",
+              "atlText": "52",
+              "tsbText": "−15"
+            },
+            {
+              "date": "2026-11-10",
+              "ctl": 45.3,
+              "atl": 55.4,
+              "tsb": -7.87,
+              "ctlText": "45",
+              "atlText": "55",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-11",
+              "ctl": 44.23,
+              "atl": 48.03,
+              "tsb": -10.1,
+              "ctlText": "44",
+              "atlText": "48",
+              "tsbText": "−10"
+            },
+            {
+              "date": "2026-11-12",
+              "ctl": 45.5,
+              "atl": 54.7,
+              "tsb": -3.79,
+              "ctlText": "46",
+              "atlText": "55",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-11-13",
+              "ctl": 45.19,
+              "atl": 51.73,
+              "tsb": -9.2,
+              "ctlText": "45",
+              "atlText": "52",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-14",
+              "ctl": 44.13,
+              "atl": 44.85,
+              "tsb": -6.54,
+              "ctlText": "44",
+              "atlText": "45",
+              "tsbText": "−7"
+            },
+            {
+              "date": "2026-11-15",
+              "ctl": 46.72,
+              "atl": 59.38,
+              "tsb": -0.72,
+              "ctlText": "47",
+              "atlText": "59",
+              "tsbText": "−1"
+            },
+            {
+              "date": "2026-11-16",
+              "ctl": 45.62,
+              "atl": 51.48,
+              "tsb": -12.67,
+              "ctlText": "46",
+              "atlText": "51",
+              "tsbText": "−13"
+            },
+            {
+              "date": "2026-11-17",
+              "ctl": 46.21,
+              "atl": 54.06,
+              "tsb": -5.86,
+              "ctlText": "46",
+              "atlText": "54",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-18",
+              "ctl": 45.12,
+              "atl": 46.86,
+              "tsb": -7.85,
+              "ctlText": "45",
+              "atlText": "47",
+              "tsbText": "−8"
+            },
+            {
+              "date": "2026-11-19",
+              "ctl": 46.14,
+              "atl": 52.37,
+              "tsb": -1.74,
+              "ctlText": "46",
+              "atlText": "52",
+              "tsbText": "−2"
+            },
+            {
+              "date": "2026-11-20",
+              "ctl": 45.6,
+              "atl": 48.49,
+              "tsb": -6.23,
+              "ctlText": "46",
+              "atlText": "48",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-21",
+              "ctl": 45.66,
+              "atl": 48.44,
+              "tsb": -2.89,
+              "ctlText": "46",
+              "atlText": "48",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-22",
+              "ctl": 47.15,
+              "atl": 56.48,
+              "tsb": -2.78,
+              "ctlText": "47",
+              "atlText": "56",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-23",
+              "ctl": 46.04,
+              "atl": 48.96,
+              "tsb": -9.34,
+              "ctlText": "46",
+              "atlText": "49",
+              "tsbText": "−9"
+            },
+            {
+              "date": "2026-11-24",
+              "ctl": 46.76,
+              "atl": 52.69,
+              "tsb": -2.93,
+              "ctlText": "47",
+              "atlText": "53",
+              "tsbText": "−3"
+            },
+            {
+              "date": "2026-11-25",
+              "ctl": 45.66,
+              "atl": 45.67,
+              "tsb": -5.92,
+              "ctlText": "46",
+              "atlText": "46",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-26",
+              "ctl": 46.93,
+              "atl": 52.82,
+              "tsb": -0.01,
+              "ctlText": "47",
+              "atlText": "53",
+              "tsbText": "0"
+            },
+            {
+              "date": "2026-11-27",
+              "ctl": 46.6,
+              "atl": 50.17,
+              "tsb": -5.89,
+              "ctlText": "47",
+              "atlText": "50",
+              "tsbText": "−6"
+            },
+            {
+              "date": "2026-11-28",
+              "ctl": 45.5,
+              "atl": 43.49,
+              "tsb": -3.57,
+              "ctlText": "46",
+              "atlText": "43",
+              "tsbText": "−4"
+            },
+            {
+              "date": "2026-11-29",
+              "ctl": 48.18,
+              "atl": 58.9,
+              "tsb": 2.01,
+              "ctlText": "48",
+              "atlText": "59",
+              "tsbText": "+2"
+            },
+            {
+              "date": "2026-11-30",
+              "ctl": 47.04,
+              "atl": 51.06,
+              "tsb": -10.72,
+              "ctlText": "47",
+              "atlText": "51",
+              "tsbText": "−11"
+            },
+            {
+              "date": "2026-12-01",
+              "ctl": 47.79,
+              "atl": 54.76,
+              "tsb": -4.02,
+              "ctlText": "48",
+              "atlText": "55",
+              "tsbText": "−4"
+            },
+            {
               "date": "2026-12-02",
-              "ctl": 70.5,
-              "atl": 60.4,
-              "tsb": 2.53,
-              "ctlText": "71",
-              "atlText": "60",
-              "tsbText": "+3"
+              "ctl": 46.67,
+              "atl": 47.47,
+              "tsb": -6.97,
+              "ctlText": "47",
+              "atlText": "47",
+              "tsbText": "−7"
             },
             {
               "date": "2026-12-03",
-              "ctl": 70.99,
-              "atl": 64.51,
-              "tsb": 10.11,
-              "ctlText": "71",
-              "atlText": "65",
-              "tsbText": "+10"
+              "ctl": 47.72,
+              "atl": 53.31,
+              "tsb": -0.81,
+              "ctlText": "48",
+              "atlText": "53",
+              "tsbText": "−1"
             },
             {
               "date": "2026-12-04",
-              "ctl": 70.1,
-              "atl": 60.34,
-              "tsb": 6.48,
-              "ctlText": "70",
-              "atlText": "60",
-              "tsbText": "+6"
+              "ctl": 47.38,
+              "atl": 50.63,
+              "tsb": -5.59,
+              "ctlText": "47",
+              "atlText": "51",
+              "tsbText": "−6"
             },
             {
               "date": "2026-12-05",
-              "ctl": 77.28,
-              "atl": 102.23,
-              "tsb": 9.77,
-              "ctlText": "77",
-              "atlText": "102",
-              "tsbText": "+10"
+              "ctl": 47.2,
+              "atl": 49.23,
+              "tsb": -3.25,
+              "ctlText": "47",
+              "atlText": "49",
+              "tsbText": "−3"
             },
             {
               "date": "2026-12-06",
-              "ctl": 79.28,
-              "atl": 110.25,
-              "tsb": -24.95,
-              "ctlText": "79",
-              "atlText": "110",
-              "tsbText": "−25"
+              "ctl": 49.92,
+              "atl": 64.3,
+              "tsb": -2.02,
+              "ctlText": "50",
+              "atlText": "64",
+              "tsbText": "−2"
             },
             {
               "date": "2026-12-07",
-              "ctl": 77.42,
-              "atl": 95.57,
-              "tsb": -30.96,
-              "ctlText": "77",
-              "atlText": "96",
-              "tsbText": "−31"
+              "ctl": 48.74,
+              "atl": 55.74,
+              "tsb": -14.38,
+              "ctlText": "49",
+              "atlText": "56",
+              "tsbText": "−14"
             },
             {
               "date": "2026-12-08",
-              "ctl": 77.45,
-              "atl": 93.34,
-              "tsb": -18.15,
-              "ctlText": "77",
-              "atlText": "93",
-              "tsbText": "−18"
+              "ctl": 49.45,
+              "atl": 58.82,
+              "tsb": -7.0,
+              "ctlText": "49",
+              "atlText": "59",
+              "tsbText": "−7"
             },
             {
               "date": "2026-12-09",
-              "ctl": 75.63,
-              "atl": 80.92,
-              "tsb": -15.89,
-              "ctlText": "76",
-              "atlText": "81",
-              "tsbText": "−16"
+              "ctl": 48.29,
+              "atl": 50.99,
+              "tsb": -9.37,
+              "ctlText": "48",
+              "atlText": "51",
+              "tsbText": "−9"
             },
             {
               "date": "2026-12-10",
-              "ctl": 76.21,
-              "atl": 83.5,
-              "tsb": -5.29,
-              "ctlText": "76",
-              "atlText": "84",
-              "tsbText": "−5"
+              "ctl": 49.51,
+              "atl": 57.55,
+              "tsb": -2.7,
+              "ctlText": "50",
+              "atlText": "58",
+              "tsbText": "−3"
             }
           ],
-          "latestCtl": "76",
-          "latestAtl": "84",
-          "latestTsb": "−5",
-          "ramp": "+5.2",
+          "latestCtl": "50",
+          "latestAtl": "58",
+          "latestTsb": "−3",
+          "ramp": "+1.8",
           "xLabels": [
             "2026-10-30",
             "2026-11-12",
@@ -3768,24 +3772,28 @@
           ],
           "yTicks": [
             {
-              "value": -50.0,
-              "label": "-50"
+              "value": -20.0,
+              "label": "-20"
             },
             {
               "value": 0.0,
               "label": "0"
             },
             {
-              "value": 50.0,
-              "label": "50"
+              "value": 20.0,
+              "label": "20"
             },
             {
-              "value": 100.0,
-              "label": "100"
+              "value": 40.0,
+              "label": "40"
             },
             {
-              "value": 150.0,
-              "label": "150"
+              "value": 60.0,
+              "label": "60"
+            },
+            {
+              "value": 80.0,
+              "label": "80"
             }
           ]
         },
@@ -3794,236 +3802,236 @@
           "points": [
             {
               "date": "2026-10-30",
-              "acwr": 0.81,
-              "acwrText": "0.81",
+              "acwr": 0.89,
+              "acwrText": "0.89",
               "spike": false
             },
             {
               "date": "2026-10-31",
-              "acwr": 0.65,
-              "acwrText": "0.65",
+              "acwr": 0.71,
+              "acwrText": "0.71",
               "spike": false
             },
             {
               "date": "2026-11-01",
-              "acwr": 0.98,
-              "acwrText": "0.98",
-              "spike": false
-            },
-            {
-              "date": "2026-11-02",
-              "acwr": 0.79,
-              "acwrText": "0.79",
-              "spike": false
-            },
-            {
-              "date": "2026-11-03",
-              "acwr": 0.86,
-              "acwrText": "0.86",
-              "spike": false
-            },
-            {
-              "date": "2026-11-04",
-              "acwr": 0.7,
-              "acwrText": "0.70",
-              "spike": false
-            },
-            {
-              "date": "2026-11-05",
-              "acwr": 0.85,
-              "acwrText": "0.85",
-              "spike": false
-            },
-            {
-              "date": "2026-11-06",
-              "acwr": 0.79,
-              "acwrText": "0.79",
-              "spike": false
-            },
-            {
-              "date": "2026-11-07",
-              "acwr": 1.74,
-              "acwrText": "1.74",
-              "spike": true
-            },
-            {
-              "date": "2026-11-08",
-              "acwr": 1.65,
-              "acwrText": "1.65",
-              "spike": true
-            },
-            {
-              "date": "2026-11-09",
-              "acwr": 1.33,
-              "acwrText": "1.33",
-              "spike": false
-            },
-            {
-              "date": "2026-11-10",
               "acwr": 1.22,
               "acwrText": "1.22",
               "spike": false
             },
             {
-              "date": "2026-11-11",
+              "date": "2026-11-02",
               "acwr": 0.98,
               "acwrText": "0.98",
               "spike": false
             },
             {
-              "date": "2026-11-12",
-              "acwr": 1.03,
-              "acwrText": "1.03",
+              "date": "2026-11-03",
+              "acwr": 1.09,
+              "acwrText": "1.09",
               "spike": false
             },
             {
-              "date": "2026-11-13",
-              "acwr": 0.91,
-              "acwrText": "0.91",
+              "date": "2026-11-04",
+              "acwr": 0.88,
+              "acwrText": "0.88",
               "spike": false
             },
             {
-              "date": "2026-11-14",
-              "acwr": 0.73,
-              "acwrText": "0.73",
+              "date": "2026-11-05",
+              "acwr": 1.07,
+              "acwrText": "1.07",
               "spike": false
             },
             {
-              "date": "2026-11-15",
+              "date": "2026-11-06",
               "acwr": 1.0,
               "acwrText": "1.00",
               "spike": false
             },
             {
-              "date": "2026-11-16",
-              "acwr": 0.81,
-              "acwrText": "0.81",
+              "date": "2026-11-07",
+              "acwr": 1.02,
+              "acwrText": "1.02",
               "spike": false
             },
             {
-              "date": "2026-11-17",
-              "acwr": 0.85,
-              "acwrText": "0.85",
+              "date": "2026-11-08",
+              "acwr": 1.37,
+              "acwrText": "1.37",
               "spike": false
             },
             {
-              "date": "2026-11-18",
-              "acwr": 0.68,
-              "acwrText": "0.68",
+              "date": "2026-11-09",
+              "acwr": 1.1,
+              "acwrText": "1.10",
               "spike": false
             },
             {
-              "date": "2026-11-19",
-              "acwr": 0.82,
-              "acwrText": "0.82",
+              "date": "2026-11-10",
+              "acwr": 1.16,
+              "acwrText": "1.16",
               "spike": false
             },
             {
-              "date": "2026-11-20",
-              "acwr": 0.73,
-              "acwrText": "0.73",
+              "date": "2026-11-11",
+              "acwr": 0.93,
+              "acwrText": "0.93",
               "spike": false
             },
             {
-              "date": "2026-11-21",
-              "acwr": 1.61,
-              "acwrText": "1.61",
-              "spike": true
-            },
-            {
-              "date": "2026-11-22",
-              "acwr": 1.48,
-              "acwrText": "1.48",
+              "date": "2026-11-12",
+              "acwr": 1.13,
+              "acwrText": "1.13",
               "spike": false
             },
             {
-              "date": "2026-11-23",
-              "acwr": 1.19,
-              "acwrText": "1.19",
+              "date": "2026-11-13",
+              "acwr": 1.03,
+              "acwrText": "1.03",
               "spike": false
             },
             {
-              "date": "2026-11-24",
-              "acwr": 1.12,
-              "acwrText": "1.12",
-              "spike": false
-            },
-            {
-              "date": "2026-11-25",
-              "acwr": 0.91,
-              "acwrText": "0.91",
-              "spike": false
-            },
-            {
-              "date": "2026-11-26",
-              "acwr": 0.97,
-              "acwrText": "0.97",
-              "spike": false
-            },
-            {
-              "date": "2026-11-27",
-              "acwr": 0.87,
-              "acwrText": "0.87",
-              "spike": false
-            },
-            {
-              "date": "2026-11-28",
-              "acwr": 0.7,
-              "acwrText": "0.70",
-              "spike": false
-            },
-            {
-              "date": "2026-11-29",
-              "acwr": 0.99,
-              "acwrText": "0.99",
-              "spike": false
-            },
-            {
-              "date": "2026-11-30",
-              "acwr": 0.8,
-              "acwrText": "0.80",
-              "spike": false
-            },
-            {
-              "date": "2026-12-01",
-              "acwr": 0.86,
-              "acwrText": "0.86",
-              "spike": false
-            },
-            {
-              "date": "2026-12-02",
-              "acwr": 0.69,
-              "acwrText": "0.69",
-              "spike": false
-            },
-            {
-              "date": "2026-12-03",
+              "date": "2026-11-14",
               "acwr": 0.83,
               "acwrText": "0.83",
               "spike": false
             },
             {
+              "date": "2026-11-15",
+              "acwr": 1.25,
+              "acwrText": "1.25",
+              "spike": false
+            },
+            {
+              "date": "2026-11-16",
+              "acwr": 1.01,
+              "acwrText": "1.01",
+              "spike": false
+            },
+            {
+              "date": "2026-11-17",
+              "acwr": 1.08,
+              "acwrText": "1.08",
+              "spike": false
+            },
+            {
+              "date": "2026-11-18",
+              "acwr": 0.87,
+              "acwrText": "0.87",
+              "spike": false
+            },
+            {
+              "date": "2026-11-19",
+              "acwr": 1.05,
+              "acwrText": "1.05",
+              "spike": false
+            },
+            {
+              "date": "2026-11-20",
+              "acwr": 0.94,
+              "acwrText": "0.94",
+              "spike": false
+            },
+            {
+              "date": "2026-11-21",
+              "acwr": 0.95,
+              "acwrText": "0.95",
+              "spike": false
+            },
+            {
+              "date": "2026-11-22",
+              "acwr": 1.17,
+              "acwrText": "1.17",
+              "spike": false
+            },
+            {
+              "date": "2026-11-23",
+              "acwr": 0.94,
+              "acwrText": "0.94",
+              "spike": false
+            },
+            {
+              "date": "2026-11-24",
+              "acwr": 1.05,
+              "acwrText": "1.05",
+              "spike": false
+            },
+            {
+              "date": "2026-11-25",
+              "acwr": 0.85,
+              "acwrText": "0.85",
+              "spike": false
+            },
+            {
+              "date": "2026-11-26",
+              "acwr": 1.08,
+              "acwrText": "1.08",
+              "spike": false
+            },
+            {
+              "date": "2026-11-27",
+              "acwr": 0.99,
+              "acwrText": "0.99",
+              "spike": false
+            },
+            {
+              "date": "2026-11-28",
+              "acwr": 0.8,
+              "acwrText": "0.80",
+              "spike": false
+            },
+            {
+              "date": "2026-11-29",
+              "acwr": 1.25,
+              "acwrText": "1.25",
+              "spike": false
+            },
+            {
+              "date": "2026-11-30",
+              "acwr": 1.0,
+              "acwrText": "1.00",
+              "spike": false
+            },
+            {
+              "date": "2026-12-01",
+              "acwr": 1.1,
+              "acwrText": "1.10",
+              "spike": false
+            },
+            {
+              "date": "2026-12-02",
+              "acwr": 0.89,
+              "acwrText": "0.89",
+              "spike": false
+            },
+            {
+              "date": "2026-12-03",
+              "acwr": 1.07,
+              "acwrText": "1.07",
+              "spike": false
+            },
+            {
               "date": "2026-12-04",
-              "acwr": 0.77,
-              "acwrText": "0.77",
+              "acwr": 0.98,
+              "acwrText": "0.98",
               "spike": false
             },
             {
               "date": "2026-12-05",
-              "acwr": 1.49,
-              "acwrText": "1.49",
+              "acwr": 0.95,
+              "acwrText": "0.95",
               "spike": false
             },
             {
               "date": "2026-12-06",
-              "acwr": 1.49,
-              "acwrText": "1.49",
+              "acwr": 1.32,
+              "acwrText": "1.32",
               "spike": false
             },
             {
               "date": "2026-12-07",
-              "acwr": 1.2,
-              "acwrText": "1.20",
+              "acwr": 1.06,
+              "acwrText": "1.06",
               "spike": false
             },
             {
@@ -4040,13 +4048,13 @@
             },
             {
               "date": "2026-12-10",
-              "acwr": 0.98,
-              "acwrText": "0.98",
+              "acwr": 1.1,
+              "acwrText": "1.10",
               "spike": false
             }
           ],
-          "latest": "0.98",
-          "spikeDays": 3,
+          "latest": "1.10",
+          "spikeDays": 0,
           "sweetSpotMin": 0.8,
           "sweetSpotMax": 1.3,
           "spike": 1.5,
@@ -4462,7 +4470,7 @@
                 },
                 {
                   "date": "2026-06-16",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4482,7 +4490,7 @@
                 },
                 {
                   "date": "2026-06-20",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4502,7 +4510,7 @@
                 },
                 {
                   "date": "2026-06-23",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4542,7 +4550,7 @@
                 },
                 {
                   "date": "2026-06-30",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4562,7 +4570,7 @@
                 },
                 {
                   "date": "2026-07-04",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -4582,7 +4590,7 @@
                 },
                 {
                   "date": "2026-07-07",
-                  "level": 1,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4607,7 +4615,7 @@
                 },
                 {
                   "date": "2026-07-12",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -4642,12 +4650,12 @@
                 },
                 {
                   "date": "2026-07-18",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
                   "date": "2026-07-19",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -4687,7 +4695,7 @@
                 },
                 {
                   "date": "2026-07-26",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -4722,12 +4730,12 @@
                 },
                 {
                   "date": "2026-08-01",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
                   "date": "2026-08-02",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 }
               ]
@@ -4792,7 +4800,7 @@
                 },
                 {
                   "date": "2026-08-13",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -4802,7 +4810,7 @@
                 },
                 {
                   "date": "2026-08-15",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4872,7 +4880,7 @@
                 },
                 {
                   "date": "2026-08-27",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -4882,12 +4890,12 @@
                 },
                 {
                   "date": "2026-08-29",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
                   "date": "2026-08-30",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 }
               ]
@@ -4912,7 +4920,7 @@
                 },
                 {
                   "date": "2026-09-03",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -4952,7 +4960,7 @@
                 },
                 {
                   "date": "2026-09-10",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -4962,7 +4970,7 @@
                 },
                 {
                   "date": "2026-09-12",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -4992,7 +5000,7 @@
                 },
                 {
                   "date": "2026-09-17",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5042,7 +5050,7 @@
                 },
                 {
                   "date": "2026-09-26",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -5062,7 +5070,7 @@
                 },
                 {
                   "date": "2026-09-29",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5072,7 +5080,7 @@
                 },
                 {
                   "date": "2026-10-01",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5102,7 +5110,7 @@
                 },
                 {
                   "date": "2026-10-06",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5122,7 +5130,7 @@
                 },
                 {
                   "date": "2026-10-10",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -5142,7 +5150,7 @@
                 },
                 {
                   "date": "2026-10-13",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5152,7 +5160,7 @@
                 },
                 {
                   "date": "2026-10-15",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5182,7 +5190,7 @@
                 },
                 {
                   "date": "2026-10-20",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5202,12 +5210,12 @@
                 },
                 {
                   "date": "2026-10-24",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
                   "date": "2026-10-25",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 }
               ]
@@ -5222,7 +5230,7 @@
                 },
                 {
                   "date": "2026-10-27",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5232,7 +5240,7 @@
                 },
                 {
                   "date": "2026-10-29",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5262,7 +5270,7 @@
                 },
                 {
                   "date": "2026-11-03",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5282,7 +5290,7 @@
                 },
                 {
                   "date": "2026-11-07",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -5302,7 +5310,7 @@
                 },
                 {
                   "date": "2026-11-10",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5312,7 +5320,7 @@
                 },
                 {
                   "date": "2026-11-12",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5342,7 +5350,7 @@
                 },
                 {
                   "date": "2026-11-17",
-                  "level": 2,
+                  "level": 3,
                   "future": false
                 },
                 {
@@ -5362,7 +5370,7 @@
                 },
                 {
                   "date": "2026-11-21",
-                  "level": 4,
+                  "level": 2,
                   "future": false
                 },
                 {
@@ -5392,7 +5400,7 @@
                 },
                 {
                   "date": "2026-11-26",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5432,7 +5440,7 @@
                 },
                 {
                   "date": "2026-12-03",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
@@ -5442,7 +5450,7 @@
                 },
                 {
                   "date": "2026-12-05",
-                  "level": 4,
+                  "level": 1,
                   "future": false
                 },
                 {
@@ -5472,7 +5480,7 @@
                 },
                 {
                   "date": "2026-12-10",
-                  "level": 3,
+                  "level": 4,
                   "future": false
                 },
                 {
