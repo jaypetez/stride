@@ -280,11 +280,11 @@ struct GarminClientTests {
         server.route(GarminPath.activities, .offline)
         let garmin = client()
         let from = try day("2026-11-01")
-        let to = try day("2026-11-02")
+        let end = try day("2026-11-02")
         let task = Task { () async -> GarminError? in
             withUnsafeCurrentTask { $0?.cancel() }
             do {
-                _ = try await garmin.activities(from: from, to: to)
+                _ = try await garmin.activities(from: from, to: end)
                 return nil
             } catch {
                 return error
