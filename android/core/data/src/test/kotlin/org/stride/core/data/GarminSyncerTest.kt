@@ -459,6 +459,51 @@ class GarminSyncerTest {
         assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
     }
 
+    /**
+     * #917: a sync cancelled during the FIT downloads (worker stopped, network dropped) had stored a run's streams but
+     * not recomputed it, and the next sync skipped it: it kept summary-level metrics and no stream best efforts.
+     */
+    @Test
+    fun aSyncCancelledDuringFitDownloadsStillComputesTheStreamsItStored() = runTest(UnconfinedTestDispatcher()) {
+        val runs = history.take(2)
+        val fits = runs.associate { it.id to garminFit("easy-run-30min.fit") }
+        suspend fun syncedCleanly(fitFiles: Map<Long, ByteArray>): TestEnv {
+            val dir = java.io.File(tmp.root, "clean${fitFiles.size}").apply { mkdirs() }
+            val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), dir)
+            assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(runs, wellness).apply { this.fitFiles = fitFiles }).sync())
+            return env
+        }
+        val summaryOnly = syncedCleanly(emptyMap())
+        val clean = syncedCleanly(fits)
+
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val client = FakeGarminClient(runs, wellness).apply { fitFiles = fits }
+        val secondFit = CompletableDeferred<Unit>()
+        val stalling = object : org.stride.core.garmin.GarminClient by client {
+            override suspend fun fitFile(activityId: Long): org.stride.core.garmin.GarminResult<ByteArray> {
+                if (client.fitRequests.size == 1) {
+                    secondFit.complete(Unit)
+                    kotlinx.coroutines.awaitCancellation()
+                }
+                return client.fitFile(activityId)
+            }
+        }
+        val job = launch { env.syncer(stalling).sync() }
+        secondFit.await()
+        job.cancel()
+        job.join()
+        val stored = client.fitRequests.single()
+        assertTrue(env.db.activityDao().get(stored)!!.hasStreams, "the first FIT file was stored before the cancel")
+
+        // The next sync completes; the run whose streams the cancelled one stored has the same metrics as a clean sync.
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(runs, wellness).apply { fitFiles = fits }).sync())
+        suspend fun TestEnv.metrics() = db.metricsDao().activityMetricsFor(listOf(stored)).single()
+        suspend fun TestEnv.efforts() = db.bestEffortDao().all().filter { it.activityId == stored }.toSet()
+        assertTrue(summaryOnly.metrics() != clean.metrics(), "streams refine the summary-level metrics")
+        assertEquals(clean.metrics(), env.metrics())
+        assertEquals(clean.efforts(), env.efforts())
+    }
+
     /** AUD-029: a run recorded in another time zone keeps its local date, whatever the phone's zone. */
     @Test
     fun runAbroadKeepsItsLocalDate() = runTest(UnconfinedTestDispatcher()) {

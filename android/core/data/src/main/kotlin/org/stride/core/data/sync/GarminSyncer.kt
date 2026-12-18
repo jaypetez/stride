@@ -7,6 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
@@ -86,6 +87,9 @@ class GarminSyncer @Inject constructor(
             try {
                 runSync()
             } catch (cancelled: CancellationException) {
+                // A stopped worker or dropped network (#917): what this sync stored since its last recompute (FIT
+                // streams, a backfill window) is only noted in memory, and the next sync would not compute it again.
+                withContext(NonCancellable) { recomputeWhatWasImported() }
                 throw cancelled
             } catch (entered: DemoEntered) {
                 // Not a failure: the next sync out of demo mode resumes the backfill from the real cursor.
@@ -283,7 +287,7 @@ class GarminSyncer @Inject constructor(
     }
 
     /**
-     * A sync that stops partway has already saved some runs. Compute their metrics anyway so
+     * A sync that stops partway (failed or cancelled) has already saved some runs. Compute their metrics anyway so
      * Today and Fitness reflect them instead of staying empty until a fully clean sync.
      */
     @Suppress("TooGenericExceptionCaught") // best effort: never mask the original failure
