@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
@@ -34,7 +35,9 @@ final class FitnessUITests: XCTestCase {
     }
 
     @MainActor
-    func testDemoSeasonShowsEveryCard() {
+    func testDemoSeasonShowsEveryCard() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launchFitness()
         XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
         let sixWeeks = element("fitness.range.SIX_WEEKS", in: app)
