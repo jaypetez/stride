@@ -128,6 +128,9 @@ interface WellnessDao {
     @Query("SELECT * FROM daily_wellness WHERE date BETWEEN :from AND :to ORDER BY date")
     fun observeBetween(from: String, to: String): Flow<List<DailyWellnessEntity>>
 
+    @Query("SELECT * FROM daily_wellness WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun between(from: String, to: String): List<DailyWellnessEntity>
+
     @Query("SELECT * FROM daily_wellness ORDER BY date DESC LIMIT 1")
     fun observeLatest(): Flow<DailyWellnessEntity?>
 

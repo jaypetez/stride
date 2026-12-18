@@ -60,6 +60,12 @@ actor GarminSyncer {
             await settle()
             return .cancelled
         } catch let error as GarminError {
+            // Cancelling the task fails the request in flight with URLError.cancelled, mapped to .network: that is
+            // a cancel, not a failure to show on Today (#861).
+            if Task.isCancelled {
+                await settle()
+                return .cancelled
+            }
             log.warning("sync stopped: \(error.description, privacy: .public)")
             recomputeWhatWasImported(store)
             return await fail(SyncFailure(error))
@@ -93,6 +99,10 @@ actor GarminSyncer {
         for window in GarminDateWindow.split(from: recentStart, to: today, maxDays: Self.windowDays) {
             try await fetchWindow(store, from: window.start, to: window.end, changes: &changes)
         }
+        // Every day up to today is fetched now (older ones are the backfill's): record it before a later step can
+        // fail, so a sync that stops in the backfill or the FIT files still anchors the next one's reach-back (#930).
+        state.lastSuccessEpochSec = Int64(clock.now.timeIntervalSince1970)
+        try store.saveSyncState(state)
         try recomputeCheckpoint(recomputer, &changes)
 
         // 2. Backfill, resumable.

@@ -7,6 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
@@ -17,6 +18,8 @@ import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
+import org.stride.core.database.StrideDatabase
+import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -75,6 +78,9 @@ class GarminSyncer @Inject constructor(
 ) {
     private class Abort(val error: GarminError) : Exception()
 
+    /** Demo mode was entered partway (#882): stop before anything of the real sync reaches the demo database. */
+    private class DemoEntered : Exception()
+
     /** Runs one sync. Concurrent calls queue on [SyncLock] and run one after another. */
     @Suppress("TooGenericExceptionCaught") // any failure must settle the status; cancellation is rethrown
     suspend fun sync(): SyncOutcome = lock.withLock {
@@ -82,7 +88,14 @@ class GarminSyncer @Inject constructor(
             try {
                 runSync()
             } catch (cancelled: CancellationException) {
+                // A stopped worker or dropped network (#917): what this sync stored since its last recompute (FIT
+                // streams, a backfill window) is only noted in memory, and the next sync would not compute it again.
+                withContext(NonCancellable) { recomputeWhatWasImported() }
                 throw cancelled
+            } catch (entered: DemoEntered) {
+                // Not a failure: the next sync out of demo mode resumes the backfill from the real cursor.
+                StrideLog.w(TAG, "sync stopped: demo mode was entered", entered)
+                SyncOutcome.Success(0)
             } catch (abort: Abort) {
                 StrideLog.w(TAG, "sync stopped: ${abort.error}")
                 recomputeWhatWasImported()
@@ -133,9 +146,16 @@ class GarminSyncer @Inject constructor(
         status.update(SyncProgress.Running(SyncPhase.CHECKING, 0, 1))
         val lastSuccessDay = state.lastSuccessEpochSec
             ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
-        val sinceLastSync = lastSuccessDay?.minusDays(1) ?: today
+        // A sync that never finished stored no success, yet its incremental week reached its own day, after which the
+        // backfill only goes further back (#920). Its newest stored activity bounds that day from below; none: the window.
+        val lastFetchedDay = when {
+            lastSuccessDay != null -> lastSuccessDay
+            stored == null -> null
+            else -> db.activityDao().page(1, 0).firstOrNull()?.localDate?.let(LocalDate::parse) ?: target
+        }
+        val sinceLastSync = lastFetchedDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
-        dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(w.start, w.end, changes) }
+        dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(db, w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).
         recomputeCheckpoint(changes)
 
@@ -145,7 +165,7 @@ class GarminSyncer @Inject constructor(
             val windows = dateWindows(target, cursor.minusDays(1), WINDOW_DAYS)
             windows.forEachIndexed { i, w ->
                 status.update(SyncProgress.Running(SyncPhase.IMPORTING, i, windows.size))
-                fetchWindow(w.start, w.end, changes)
+                fetchWindow(db, w.start, w.end, changes)
                 db.syncStateDao().upsert(state.copy(backfillCursorDate = w.start.toString(), backfillComplete = w.start <= target))
                 // At most one recompute per window, so fitness fills in as older runs arrive.
                 recomputeCheckpoint(changes)
@@ -166,6 +186,7 @@ class GarminSyncer @Inject constructor(
                     // Only runs are fetched, so a FIT file without a session message still gets run cadence.
                     when (val parsed = FitParser.parse(fit.value, id, fallbackIsRun = true)) {
                         is StrideResult.Ok -> {
+                            ensureStillOn(db)
                             val route = FitRoutes.from(parsed.value)
                             db.withTransaction {
                                 db.lapDao().replace(id, parsed.value.laps.map { it.toEntity() })
@@ -185,6 +206,7 @@ class GarminSyncer @Inject constructor(
         }
 
         // Final pass: FIT streams refine the summary-level metrics computed above.
+        ensureStillOn(db)
         status.update(SyncProgress.Running(SyncPhase.COMPUTING, 0, 1))
         val (ids, from) = changes.drain()
         // Without a checkpoint recompute, a null date keeps the old full rebuild; otherwise only what FIT changed.
@@ -203,8 +225,14 @@ class GarminSyncer @Inject constructor(
         return SyncOutcome.Success(newIds.size)
     }
 
-    private suspend fun fetchWindow(start: LocalDate, end: LocalDate, changes: ChangeTracker) {
-        val db = holder.db
+    /** Throws [DemoEntered] once the holder no longer serves [db], the real database this sync started on. */
+    private fun ensureStillOn(db: StrideDatabase) {
+        if (holder.db !== db) throw DemoEntered()
+    }
+
+    /** Fetches one window into [db], the database the sync started on, never whichever one the holder serves now. */
+    private suspend fun fetchWindow(db: StrideDatabase, start: LocalDate, end: LocalDate, changes: ChangeTracker) {
+        ensureStillOn(db)
         val activities = when (val r = client.activities(start, end)) {
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
@@ -213,16 +241,29 @@ class GarminSyncer @Inject constructor(
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
         }
+        ensureStillOn(db)
         val existing = db.activityDao().existingIds(activities.map { it.id }).toSet()
+        val stored = existing.mapNotNull { db.activityDao().get(it) }.associateBy { it.id }
         // Keep hasStreams for activities we already decoded.
         val withStreamFlag = activities.map { a ->
-            if (a.id in existing) a.copy(hasStreams = db.activityDao().get(a.id)?.hasStreams ?: false) else a
+            if (a.id in existing) a.copy(hasStreams = stored[a.id]?.hasStreams ?: false) else a
         }
+        val entities = withStreamFlag.map { it.toEntity(clock.zone()) }
+        // A stored activity edited on Garmin since (time, distance, HR, sport, name) is recomputed too (#919).
+        val edited = entities.mapNotNull { e -> stored[e.id]?.takeIf { it != e } }
         db.withTransaction {
-            db.activityDao().upsert(withStreamFlag.map { it.toEntity(clock.zone()) })
-            db.wellnessDao().upsert(wellness.map { it.toEntity() })
+            db.activityDao().upsert(entities)
+            // A day re-fetched while one Health endpoint failed (and was skipped) has nulls for that endpoint's
+            // fields; keep what an earlier sync stored for them instead of erasing it (#918).
+            val storedWellness = db.wellnessDao().between(start.toString(), end.toString()).associateBy { it.date }
+            db.wellnessDao().upsert(wellness.map { it.toEntity().orStored(storedWellness[it.date]) })
         }
-        changes.note(activities, newIds = activities.map { it.id }.filterNot { it in existing }.toSet())
+        changes.note(
+            // The day an edited activity moved from is rewritten too.
+            activities + edited.map { it.toModel() },
+            newIds = activities.map { it.id }.filterNot { it in existing }.toSet(),
+            editedIds = edited.map { it.id }.toSet()
+        )
     }
 
     /**
@@ -231,6 +272,7 @@ class GarminSyncer @Inject constructor(
      * downloads finish. Skipped when nothing changed, so the work stays bounded by the window count.
      */
     private suspend fun recomputeCheckpoint(changes: ChangeTracker) {
+        if (holder.isDemo) throw DemoEntered()
         if (!changes.dirty) return
         val (ids, from) = changes.drain()
         recomputer.recompute(changedActivityIds = ids, fromDate = from?.toString())
@@ -246,9 +288,11 @@ class GarminSyncer @Inject constructor(
 
         val dirty: Boolean get() = pendingFrom != null
 
-        fun note(activities: List<Activity>, newIds: Set<Long>) {
+        /** [editedIds] are recomputed like [newIds] but not counted as new runs. */
+        fun note(activities: List<Activity>, newIds: Set<Long>, editedIds: Set<Long> = emptySet()) {
             this.newIds += newIds
             pendingIds += newIds
+            pendingIds += editedIds
             activities.forEach { a ->
                 val d = LocalDate.parse(a.localDate(clock.zone()))
                 if (pendingFrom?.let { d < it } != false) pendingFrom = d
@@ -265,7 +309,7 @@ class GarminSyncer @Inject constructor(
     }
 
     /**
-     * A sync that stops partway has already saved some runs. Compute their metrics anyway so
+     * A sync that stops partway (failed or cancelled) has already saved some runs. Compute their metrics anyway so
      * Today and Fitness reflect them instead of staying empty until a fully clean sync.
      */
     @Suppress("TooGenericExceptionCaught") // best effort: never mask the original failure
@@ -324,6 +368,25 @@ class GarminSyncer @Inject constructor(
         prefs.setLastSyncFailure(reason.name)
         status.update(SyncProgress.Failed(reason))
         return outcome
+    }
+
+    /** This day's fields, each falling back to the [stored] row's value where this fetch has none. */
+    private fun DailyWellnessEntity.orStored(stored: DailyWellnessEntity?): DailyWellnessEntity = if (stored == null) {
+        this
+    } else {
+        copy(
+            restingHr = restingHr ?: stored.restingHr,
+            hrvLastNightMs = hrvLastNightMs ?: stored.hrvLastNightMs,
+            hrvWeeklyAvgMs = hrvWeeklyAvgMs ?: stored.hrvWeeklyAvgMs,
+            hrvStatus = hrvStatus ?: stored.hrvStatus,
+            sleepSec = sleepSec ?: stored.sleepSec,
+            sleepScore = sleepScore ?: stored.sleepScore,
+            stressAvg = stressAvg ?: stored.stressAvg,
+            bodyBatteryHigh = bodyBatteryHigh ?: stored.bodyBatteryHigh,
+            bodyBatteryLow = bodyBatteryLow ?: stored.bodyBatteryLow,
+            steps = steps ?: stored.steps,
+            weightKg = weightKg ?: stored.weightKg
+        )
     }
 
     private fun GarminError.isFatal() = this == GarminError.KeyInvalid || this == GarminError.KeyMissing || this is GarminError.RateLimited

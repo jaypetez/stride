@@ -117,6 +117,57 @@ class GarminSyncerTest {
     }
 
     @Test
+    fun aSyncAfterAnUnfinishedFirstSyncFetchesTheRunsSinceIt() = runTest(UnconfinedTestDispatcher()) {
+        // #920: the first sync fetched every window but stopped in the FIT phase, so no success was stored and the
+        // next sync, ten days later, fetched only its last 7 days: the runs in between were never imported.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val client = FakeGarminClient(history, wellness)
+        val rateLimited = object : org.stride.core.garmin.GarminClient by client {
+            override suspend fun fitFile(activityId: Long): org.stride.core.garmin.GarminResult<ByteArray> =
+                org.stride.core.common.StrideResult.Err(GarminError.RateLimited(retryAfterSec = null))
+        }
+        assertEquals(SyncOutcome.Retry(SyncFailure.RATE_LIMITED), env.syncer(rateLimited).sync())
+        val state = env.db.syncStateDao().get()!!
+        assertTrue(state.backfillComplete)
+        assertNull(state.lastSuccessEpochSec)
+
+        val gapRuns = listOf(2L, 3L, 9L).map { day ->
+            history.first().copy(
+                id = 6000L + day,
+                name = "Gap run $day",
+                startEpochSec = today.plusDays(day).atTime(7, 0).toEpochSecond(ZoneOffset.UTC)
+            )
+        }
+        env.clock.instant = java.time.Instant.parse("2026-11-11T09:00:00Z")
+        val later = FakeGarminClient(history + gapRuns, wellness)
+        assertIs<SyncOutcome.Success>(env.syncer(later).sync())
+
+        assertTrue(gapRuns.all { env.db.activityDao().get(it.id) != null }, "every run since the unfinished sync is imported")
+        // It reaches back to the day before the newest run the unfinished sync stored (today's), never further.
+        assertEquals(today.minusDays(1), later.activityCalls.minOf { it.first })
+    }
+
+    @Test
+    fun enteringDemoMidSyncKeepsRealRunsOutOfTheDemoDatabase() = runTest(UnconfinedTestDispatcher()) {
+        // #882: fetchWindow read holder.db for every window, so after "Try demo" the backfill wrote real runs
+        // into the demo database while the real cursor moved past them. The real database stays open for the
+        // switch's grace period, as in the app.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root, holderCloseScope = backgroundScope)
+        val client = FakeGarminClient(history, wellness).apply {
+            onActivitiesCall = { call -> if (call == 3) env.holder.switchTo(true) }
+        }
+
+        assertEquals(SyncOutcome.Success(0), env.syncer(client).sync())
+
+        assertTrue(env.holder.isDemo)
+        assertEquals(0, env.db.activityDao().count(), "no real run reaches the demo database")
+        assertEquals(0, env.db.metricsDao().allDailyLoads().size)
+        assertTrue(env.status.progress.value !is SyncProgress.Failed)
+        assertEquals(null, env.prefs.current().lastSyncFailure)
+        assertEquals(3, client.activityCalls.size, "it stops at the switch instead of fetching the rest")
+    }
+
+    @Test
     fun failedSyncStillComputesMetricsForTheRunsItImported() = runTest(UnconfinedTestDispatcher()) {
         // Regression: a sync that stopped partway left runs in Runs but Fitness/Today empty,
         // because metrics were only computed after a fully clean sync.
@@ -249,6 +300,52 @@ class GarminSyncerTest {
         assertEquals(activities, env.db.activityDao().count())
         assertEquals(days, env.db.wellnessDao().all().size)
         assertEquals(metrics, env.db.metricsDao().allActivityMetrics())
+    }
+
+    /** #919: a run edited on Garmin after its first sync gets its metrics and its day's load recomputed. */
+    @Test
+    fun aRunEditedOnGarminIsRecomputed() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.syncer(FakeGarminClient(history, wellness)).sync()
+        val todayRun = history.first()
+        val before = env.db.metricsDao().allActivityMetrics().single { it.activityId == todayRun.id }
+
+        // Shortened and slowed in Garmin Connect: slower than every other run, so the anchors stay the same.
+        val edited = todayRun.copy(
+            name = "Run (edited)",
+            distanceM = 8000.0,
+            durationSec = 3200.0,
+            movingTimeSec = 3200.0,
+            avgSpeedMps = 2.5
+        )
+        assertEquals(SyncOutcome.Success(0), env.syncer(FakeGarminClient(listOf(edited) + history.drop(1), wellness)).sync())
+
+        assertEquals("Run (edited)", env.db.activityDao().get(todayRun.id)!!.name)
+        val after = env.db.metricsDao().allActivityMetrics().single { it.activityId == todayRun.id }
+        assertEquals(before.anchorsHash, after.anchorsHash, "no full recompute hides the bug")
+        assertTrue(after.load != before.load, "load is recomputed")
+        assertTrue(after.vdot!! < before.vdot!!, "VDOT is recomputed")
+        assertEquals(after.load, env.db.metricsDao().allDailyLoads().single { it.date == today.toString() }.load)
+    }
+
+    /** #918: a re-fetched day missing one Health endpoint's fields (it failed and was skipped) keeps the stored values. */
+    @Test
+    fun aFailedWellnessEndpointKeepsTheStoredValues() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val full = wellness.map { it.copy(steps = 9000, bodyBatteryHigh = 80, sleepSec = 27000, hrvLastNightMs = 60.0) }
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, full)).sync())
+
+        // Next sync: daily summaries fail, so the recent days carry only sleep and HRV, with new values.
+        val sleepOnly = full.map { DailyWellness(date = it.date, sleepSec = 25000, hrvLastNightMs = 55.0) }
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, sleepOnly)).sync())
+
+        val day = env.db.wellnessDao().all().single { it.date == today.toString() }
+        assertEquals(50, day.restingHr)
+        assertEquals(9000, day.steps)
+        assertEquals(80, day.bodyBatteryHigh)
+        assertEquals(25000, day.sleepSec, "a value the fetch did return still replaces the stored one")
+        assertEquals(55.0, day.hrvLastNightMs)
+        assertEquals(7, env.db.wellnessDao().restingHrBetween(today.minusDays(6).toString(), today.toString()).size)
     }
 
     /** PLAN-062: a sync matches the saved plan after its recompute; the same sync again changes nothing; overrides hold. */
@@ -437,6 +534,51 @@ class GarminSyncerTest {
         assertEquals(SyncProgress.Idle, env.status.progress.value)
         // The lock was released: a fresh sync runs.
         assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+    }
+
+    /**
+     * #917: a sync cancelled during the FIT downloads (worker stopped, network dropped) had stored a run's streams but
+     * not recomputed it, and the next sync skipped it: it kept summary-level metrics and no stream best efforts.
+     */
+    @Test
+    fun aSyncCancelledDuringFitDownloadsStillComputesTheStreamsItStored() = runTest(UnconfinedTestDispatcher()) {
+        val runs = history.take(2)
+        val fits = runs.associate { it.id to garminFit("easy-run-30min.fit") }
+        suspend fun syncedCleanly(fitFiles: Map<Long, ByteArray>): TestEnv {
+            val dir = java.io.File(tmp.root, "clean${fitFiles.size}").apply { mkdirs() }
+            val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), dir)
+            assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(runs, wellness).apply { this.fitFiles = fitFiles }).sync())
+            return env
+        }
+        val summaryOnly = syncedCleanly(emptyMap())
+        val clean = syncedCleanly(fits)
+
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val client = FakeGarminClient(runs, wellness).apply { fitFiles = fits }
+        val secondFit = CompletableDeferred<Unit>()
+        val stalling = object : org.stride.core.garmin.GarminClient by client {
+            override suspend fun fitFile(activityId: Long): org.stride.core.garmin.GarminResult<ByteArray> {
+                if (client.fitRequests.size == 1) {
+                    secondFit.complete(Unit)
+                    kotlinx.coroutines.awaitCancellation()
+                }
+                return client.fitFile(activityId)
+            }
+        }
+        val job = launch { env.syncer(stalling).sync() }
+        secondFit.await()
+        job.cancel()
+        job.join()
+        val stored = client.fitRequests.single()
+        assertTrue(env.db.activityDao().get(stored)!!.hasStreams, "the first FIT file was stored before the cancel")
+
+        // The next sync completes; the run whose streams the cancelled one stored has the same metrics as a clean sync.
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(runs, wellness).apply { fitFiles = fits }).sync())
+        suspend fun TestEnv.metrics() = db.metricsDao().activityMetricsFor(listOf(stored)).single()
+        suspend fun TestEnv.efforts() = db.bestEffortDao().all().filter { it.activityId == stored }.toSet()
+        assertTrue(summaryOnly.metrics() != clean.metrics(), "streams refine the summary-level metrics")
+        assertEquals(clean.metrics(), env.metrics())
+        assertEquals(clean.efforts(), env.efforts())
     }
 
     /** AUD-029: a run recorded in another time zone keeps its local date, whatever the phone's zone. */

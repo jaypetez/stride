@@ -13,6 +13,8 @@ final class ImportCenter {
     private(set) var isImporting = false
     /// The alert after an import, if it has one.
     var alert: ImportAlert?
+    /// How many imports have finished: a screen that lists the stored runs reloads when it changes (#922).
+    private(set) var finishedImports = 0
 
     private let importer: FitImporter?
 
@@ -36,6 +38,7 @@ final class ImportCenter {
             }
             return ImportReport.merged(results)
         }.value
+        finishedImports += 1
         let presentation = ImportText.presentation(result)
         if let target = presentation.open {
             navigation.open(target)

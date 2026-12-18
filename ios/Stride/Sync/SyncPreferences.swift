@@ -61,6 +61,9 @@ final class SyncPreferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Key.keySaved) }
     }
 
+    /// True once a profile has been saved (onboarding or You → Edit profile).
+    var hasProfile: Bool { defaults.object(forKey: Key.profile) != nil }
+
     /// The runner's profile; an unreadable one reads as empty.
     var profile: RunnerProfile {
         get {
