@@ -4,16 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
+import org.stride.core.common.StrideLog
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.TodayInsights
 import org.stride.core.data.insights.deltaFrom
@@ -43,14 +45,6 @@ class TodayViewModel @Inject constructor(
     private val retryable = Retryable()
     private val checkIn = MutableStateFlow(CheckInState())
 
-    init {
-        // PLAN-064: today's adapted session comes from the adaptation loop's last run; compute it (read-only) when
-        // nothing ran yet in this process. Best effort: without it Today simply shows no plan card.
-        viewModelScope.launch {
-            runCatching { if (adaptation.state.first()?.let { it.today == null } == true) adaptation.todayView() }
-        }
-    }
-
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
         val base = combine(
             insights.observeToday(),
@@ -69,10 +63,32 @@ class TodayViewModel @Inject constructor(
                 demoMode = settings.demoMode
             )
         }
-        combine(base, adaptation.state.onStart { emit(null) }, checkIn) { state, plan, c ->
+        // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
+        // id, revision and today (a new plan, a re-plan or an undo, a new day), compute it again (#910).
+        val planState = adaptation.state.transform { s ->
+            emit(s)
+            if (s != null && s.today == null) refreshPlanToday()
+        }
+        combine(base, planState.onStart { emit(null) }, checkIn) { state, plan, c ->
             state.copy(hasPlan = plan != null, planToday = plan?.today?.let(::planToday), checkIn = c)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState())
+
+    /**
+     * The first open of a new day runs the adaptation loop (a process left alive overnight never re-runs
+     * StrideApplication's); otherwise today's session is computed read-only. Best effort: without it the card keeps
+     * its loading text.
+     */
+    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
+    private suspend fun refreshPlanToday() {
+        try {
+            if (adaptation.adaptIfNewDay()?.today == null) adaptation.todayView()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            StrideLog.w(TAG, "today's adapted session failed", e)
+        }
+    }
 
     /** Pull-to-refresh. */
     fun refresh() = sync.syncNow()
@@ -97,6 +113,7 @@ class TodayViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val TAG = "Today"
     }
 }
 
