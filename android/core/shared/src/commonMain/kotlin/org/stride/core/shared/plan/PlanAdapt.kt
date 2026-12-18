@@ -58,6 +58,7 @@ import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
+import org.stride.core.shared.metrics.formOnDay
 
 /** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
 @Serializable
@@ -299,7 +300,8 @@ object PlanAdapt {
     /** Today's full readiness (resting HR, form and workload), as the Today screen computes it. */
     private fun todayReadiness(series: List<AdaptLoadRow>, wellness: List<WellnessDay>, today: String): Readiness? {
         if (wellness.isEmpty()) return null
-        val latest = series.lastOrNull { it.date <= today }
+        // Today's TSB, with the rest days since the last recompute carried forward (#916).
+        val latest = series.lastOrNull { it.date <= today }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
         val loads = series.filter { it.load > 0 }
             .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
         val acwr = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today)).lastOrNull()
