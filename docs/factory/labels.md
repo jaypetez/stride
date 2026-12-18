@@ -92,6 +92,7 @@ The `area:*` labels, one per workstream file in `tools/factory/src/backlog/`:
 | `area:race-plan` | Race planning · Daniels VDOT | `PLAN-` |
 | `area:ios` | iPhone & iPad | `IOS-` |
 | `area:maps` | GPS route maps | `MAP-` |
+| `area:layout` | App layout: Today, Plan, Progress, You | `NAV-` |
 | `area:later` | Parked / Later | `LATER-` |
 
 A new workstream file gets its `area:*` label on the next seed; add a row here
