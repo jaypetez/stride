@@ -28,6 +28,9 @@ struct ImportReport: Equatable, Sendable {
     var duplicates: [Int64] = []
     /// FIT files in an archive that could not be read and were skipped.
     var unreadable = 0
+    /// True when an archive held more FIT files than one import reads (``FitArchive/maxFitFiles``): the rest were not
+    /// imported (#933).
+    var truncated = false
 }
 
 /// Imports FIT files from the Files app, the share sheet or "Open in Stride" (IOS-034).
@@ -71,16 +74,19 @@ struct FitImporter: Sendable {
         guard lock.tryAcquire() else { return .failure(.syncing) }
         defer { lock.release() }
         let files: [Data]
+        let truncated: Bool
         switch FitArchive.fitFiles(from: data) {
         case .success(let found):
-            files = found
+            files = found.files
+            truncated = found.truncated
         case .failure(let error):
             return .failure(error == FitArchive.tooLarge ? .tooLarge : .notFit)
         }
         let runs = files.compactMap(decode)
         if runs.isEmpty { return .failure(.unreadable) }
         do {
-            let report = try save(runs, skipped: files.count - runs.count, in: store)
+            var report = try save(runs, skipped: files.count - runs.count, in: store)
+            report.truncated = truncated
             return .success(report)
         } catch {
             Self.log.warning("import failed: \(String(describing: type(of: error)), privacy: .public)")
