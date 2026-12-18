@@ -11,6 +11,31 @@ import {
 const NOW = '2026-07-09T00:00:00Z';
 
 describe('resolvePlanGoal (PLAN-025)', () => {
+  it('names the goal after the new race when the race changes (#865)', () => {
+    const stored = RaceGoal.parse({ distance: '10k', name: '10k', goalTimeSec: 2700 });
+    expect(resolvePlanGoal(stored, { build: false, race: 'marathon' })).toEqual({
+      goal: { distance: 'marathon', name: 'marathon' },
+    });
+    expect(resolvePlanGoal(stored, { build: true })).toMatchObject({
+      goal: { distance: '10k', name: '10k' },
+    });
+  });
+
+  it('keeps a stored name while the race stays the same (#865)', () => {
+    const stored = RaceGoal.parse({ distance: 'half', name: 'Lisbon Half' });
+    expect(resolvePlanGoal(stored, { build: false, race: 'half' })).toMatchObject({
+      goal: { distance: 'half', name: 'Lisbon Half' },
+    });
+    const custom = RaceGoal.parse({
+      distance: 'custom',
+      name: 'Trail 15',
+      customDistanceM: 15_000,
+    });
+    expect(
+      resolvePlanGoal(custom, { build: false, race: 'custom', customDistanceM: 21_000 }),
+    ).toMatchObject({ goal: { name: 'custom', customDistanceM: 21_000 } });
+  });
+
   it('defaults to a 10k with no goal time', () => {
     expect(resolvePlanGoal(null, { build: false })).toEqual({
       goal: { distance: '10k', name: '10k' },

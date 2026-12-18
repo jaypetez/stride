@@ -32,10 +32,12 @@ import org.stride.core.science.wellness.RHR_BASELINE_DAYS
 import org.stride.core.science.wellness.RHR_RECENT_DAYS
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
+import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.metrics.PlanOverrideRow
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.StoredRaceOverride
+import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toScience
@@ -194,7 +196,11 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
     private fun compute(): TodayData {
         val todayKey = today.toString()
         val series = request.dailyLoads.sortedBy { it.date }
-        val latest = series.lastOrNull { it.date <= todayKey }
+        // Today's form, with the rest days since the last recompute carried forward (#916).
+        val latest = series.lastOrNull { it.date <= todayKey }?.let { row ->
+            val p = formOnDay(row.date, row.ctl, row.atl, row.tsb, todayKey)
+            if (p.date == row.date) row else DailyLoadPoint(date = p.date, load = 0.0, ctl = p.ctl, atl = p.atl, tsb = p.tsb)
+        }
         val loads = series.filter { it.load > 0 }
             .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
         val acwr: AcwrPoint? = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = todayKey)).lastOrNull()
@@ -244,6 +250,9 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
         acwr: AcwrPoint?,
         ready: Readiness?
     ): WorkoutSuggestion {
+        val inWeek = activities.filter { it.startEpochSec >= nowEpochSec - WEEK_SEC }
+            .associate { a -> a.id to a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
+        val week = inWeek.values.toList()
         val recent = recentNewestFirst.map { a ->
             RecentActivity(
                 date = a.localDate(zone),
@@ -253,11 +262,10 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
                 durationSec = a.movingTimeSec ?: a.durationSec,
                 tss = metrics[a.id] ?: 0.0,
                 loadMethod = LoadMethod.RTSS,
-                avgHr = a.avgHr
+                avgHr = a.avgHr,
+                hardSec = inWeek[a.id]?.let { activityZoneSeconds(it, profile).hard }
             )
         }
-        val week = activities.filter { it.startEpochSec >= nowEpochSec - WEEK_SEC }
-            .map { a -> a.toScience(streams[a.id]?.takeIf { a.hasStreams }, zone) }
         val context = CoachContext(
             generatedAt = request.now,
             today = request.today,

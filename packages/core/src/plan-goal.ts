@@ -124,7 +124,7 @@ export function resolvePlanGoal(
     return {
       goal: RaceGoal.parse({
         distance,
-        name: stored?.name ?? distance,
+        name: (stored?.distance === distance ? stored.name : undefined) ?? distance,
         ...prefs,
       }),
     };
@@ -146,7 +146,8 @@ export function resolvePlanGoal(
   return {
     goal: RaceGoal.parse({
       distance,
-      name: stored?.name ?? distance,
+      // A stored name belongs to its race (#865): a new race is named after its distance.
+      name: (sameRace ? stored?.name : undefined) ?? distance,
       date: input.date ?? stored?.date,
       ...(customDistanceM !== undefined ? { customDistanceM } : {}),
       ...(goalTimeSec !== undefined ? { goalTimeSec } : {}),

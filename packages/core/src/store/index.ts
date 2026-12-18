@@ -10,6 +10,7 @@ import {
   PlanPreferences,
   type PlanPreferencesInput,
   PlanProgress,
+  type PrunedActivityLoad,
   RaceGoal,
   RaceOverride,
   RaceResult,
@@ -23,6 +24,7 @@ import {
 } from '@stride/schemas';
 import { createLogger } from '../log';
 import { buildPersonalRecords, raceEfforts } from '../science/best-efforts';
+import { type ActivityDayLoad, strongerLoadMethod } from '../science/pmc';
 import { resolveRaceResults } from '../science/race';
 import { dedupeWellness, upsertWellnessDay } from '../science/readiness';
 import { StravaTokens } from '../strava/types';
@@ -228,12 +230,26 @@ export class LocalStore {
    * recomputed dates overwrite existing entries; all other historical days are
    * preserved (this is what lets the PMC outlive the 7-day raw cache).
    *
+   * `recomputed` must cover every activity still in the raw cache (sync passes
+   * `toDailyLoads(retained)`), so its `activityIds` are the cached set.
+   *
+   * `pruned` (#863) are the loads of the activities this sync pruned from the
+   * raw cache, computed before the prune. Raw activities expire one by one, so
+   * a day can lose one run to the prune while another run of it is still
+   * cached; the recompute then sees only the cached run. Such a day keeps the
+   * pruned runs' loads in `prunedLoads` and adds them to the recomputed total,
+   * every sync, until no cached activity backs the day. An id that is cached
+   * again (fetched by a backfill) counts from raw instead, so nothing counts
+   * twice. A day that no cached activity backs keeps its total and drops
+   * `prunedLoads`.
+   *
    * `authoritativeDates` marks dates for which `recomputed` is the source of
-   * truth: if a recompute produced NO entry for such a date, the day genuinely
-   * has no load now (e.g. its only activity was deleted upstream during a
-   * reconciliation), so the stale durable entry is DELETED rather than
-   * preserved. A normal merge can only ever overwrite a date it contains, never
-   * remove one — so without this the phantom load would linger until a rebuild.
+   * truth: if a recompute produced NO entry for such a date, the day's cached
+   * activities are gone (e.g. its only cached activity was deleted upstream
+   * during a reconciliation), so the stale durable entry is DELETED rather than
+   * preserved, or cut to its pruned loads when it has some. A normal merge can
+   * only ever overwrite a date it contains, never remove one — so without this
+   * the phantom load would linger until a rebuild.
    *
    * Compliance: once a day freezes past the raw-retention window
    * (`date < retentionCutoffDate`) its raw Strava activities no longer exist
@@ -245,16 +261,42 @@ export class LocalStore {
     recomputed: DailyLoad[],
     retentionCutoffDate: string,
     authoritativeDates?: Iterable<string>,
+    pruned: readonly ActivityDayLoad[] = [],
   ): Promise<DailyLoad[]> {
     const existing = await this.loadDailyLoads();
     const byDate = new Map<string, DailyLoad>(existing.map((d) => [d.date, d]));
-    for (const d of recomputed) byDate.set(d.date, d);
-    if (authoritativeDates) {
-      const recomputedDates = new Set(recomputed.map((d) => d.date));
-      for (const date of authoritativeDates) {
-        if (!recomputedDates.has(date)) byDate.delete(date);
+    const kept = new Map(existing.map((d) => [d.date, d.prunedLoads]));
+    const cached = new Set(recomputed.flatMap((d) => d.activityIds));
+    const recomputedDates = new Set(recomputed.map((d) => d.date));
+    const prunedByDate = new Map<string, Record<string, PrunedActivityLoad>>();
+    for (const { id, date, ...load } of pruned) {
+      const parts = prunedByDate.get(date) ?? {};
+      parts[id] = load;
+      prunedByDate.set(date, parts);
+    }
+    // A day's pruned loads: those it kept plus this sync's, minus any cached again.
+    const carried = (date: string): [string, PrunedActivityLoad][] => {
+      const parts = { ...kept.get(date), ...prunedByDate.get(date) };
+      return Object.keys(parts)
+        .filter((id) => !cached.has(id))
+        .sort()
+        .map((id) => [id, parts[id]]);
+    };
+    for (const [date, d] of byDate) {
+      if (!recomputedDates.has(date) && d.prunedLoads) {
+        const { prunedLoads: _, ...frozen } = d;
+        byDate.set(date, frozen);
       }
     }
+    if (authoritativeDates) {
+      for (const date of authoritativeDates) {
+        if (recomputedDates.has(date)) continue;
+        const parts = carried(date);
+        if (parts.length === 0) byDate.delete(date);
+        else byDate.set(date, withPrunedLoads(emptyDay(date), parts, false));
+      }
+    }
+    for (const d of recomputed) byDate.set(d.date, withPrunedLoads(d, carried(d.date), true));
     const merged = [...byDate.values()]
       .map((d) =>
         d.date < retentionCutoffDate && d.activityIds.length > 0 ? { ...d, activityIds: [] } : d,
@@ -319,19 +361,24 @@ export class LocalStore {
     nowIso: string = new Date().toISOString(),
   ): Promise<RaceOverride> {
     const override = RaceOverride.parse({ activityId, verdict, setAt: nowIso });
-    const rest = (await this.loadRaceOverrides()).filter((o) => o.activityId !== activityId);
-    const next = [...rest, override].sort((a, b) => a.activityId.localeCompare(b.activityId));
-    await this.writeJson('race-overrides.json', next);
+    // Read inside the write queue (#866): two verdicts saved at once must not both start from the old list.
+    await this.enqueueWrite(async () => {
+      const rest = (await this.loadRaceOverrides()).filter((o) => o.activityId !== activityId);
+      const next = [...rest, override].sort((a, b) => a.activityId.localeCompare(b.activityId));
+      await this.writeJsonUnqueued('race-overrides.json', next);
+    });
     return override;
   }
 
   /** Remove an override so the scorer's verdict applies again. Returns whether one existed. */
   async clearRaceOverride(activityId: string): Promise<boolean> {
-    const all = await this.loadRaceOverrides();
-    const rest = all.filter((o) => o.activityId !== activityId);
-    if (rest.length === all.length) return false;
-    await this.writeJson('race-overrides.json', rest);
-    return true;
+    return this.enqueueWrite(async () => {
+      const all = await this.loadRaceOverrides();
+      const rest = all.filter((o) => o.activityId !== activityId);
+      if (rest.length === all.length) return false;
+      await this.writeJsonUnqueued('race-overrides.json', rest);
+      return true;
+    });
   }
 
   /** Stored race results with user overrides applied: what surfaces should show. */
@@ -653,4 +700,31 @@ export class LocalStore {
 /** Time trials oldest first (by date, then id), the order `time-trials.json` keeps. */
 function sortTimeTrials(trials: TimeTrial[]): TimeTrial[] {
   return [...trials].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+}
+
+/** A day with no load yet, to add pruned loads to. */
+function emptyDay(date: string): DailyLoad {
+  return { date, tss: 0, durationSec: 0, distanceM: 0, method: 'none', activityIds: [] };
+}
+
+/**
+ * `day` plus the pruned activities' loads (#863). `keep` records them on the
+ * day, for a day a cached activity still backs; without parts the day is
+ * returned unchanged.
+ */
+function withPrunedLoads(
+  day: DailyLoad,
+  parts: [string, PrunedActivityLoad][],
+  keep: boolean,
+): DailyLoad {
+  if (parts.length === 0) return day;
+  const sum: DailyLoad = { ...day };
+  for (const [, part] of parts) {
+    sum.tss += part.tss;
+    sum.durationSec += part.durationSec;
+    sum.distanceM += part.distanceM;
+    sum.method = strongerLoadMethod(sum.method, part.method);
+  }
+  if (keep) sum.prunedLoads = Object.fromEntries(parts);
+  return sum;
 }

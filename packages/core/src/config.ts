@@ -201,12 +201,30 @@ export function resolveNowIso(config: StrideConfig): string {
   return config.now ?? new Date().toISOString();
 }
 
+/**
+ * The instant `ms` as this machine's LOCAL wall-clock time written with a `Z`,
+ * the same convention as Strava's `start_date_local` (and so every activity's
+ * and plan session's date): `toDateKey` of it is the athlete's local calendar
+ * day. Only for deciding which day it is; never store it as a timestamp.
+ */
+export function localWallClockIso(ms: number = Date.now()): string {
+  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString();
+}
+
+/**
+ * The reference clock for deciding the athlete's "today" (plan progress, the
+ * plan's today, check-ins, time trials, calendar streaks): the pinned
+ * STRIDE_NOW unchanged when set (deterministic), else this machine's local
+ * wall-clock time ({@link localWallClockIso}). Timestamps, cache and token
+ * expiry keep the true UTC {@link resolveNowIso}.
+ */
+export function resolveLocalNowIso(config: StrideConfig): string {
+  return config.now ?? localWallClockIso();
+}
+
 /** Today's date key on this machine's calendar, as activities' local dates are; a pinned clock's own date when set. */
 export function localTodayKey(config: StrideConfig): string {
-  if (config.now) return config.now.slice(0, 10);
-  const d = new Date();
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  return resolveLocalNowIso(config).slice(0, 10);
 }
 
 export function assertStravaConfigured(config: StrideConfig): void {
