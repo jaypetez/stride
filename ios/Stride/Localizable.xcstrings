@@ -127,6 +127,7 @@
         }
       }
     },
+    "A sync is running. Try again when it finishes.": {},
     "AI coach": {
       "extractionState": "manual",
       "localizations": {

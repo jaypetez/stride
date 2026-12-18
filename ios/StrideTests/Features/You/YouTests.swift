@@ -154,9 +154,12 @@ struct YouTests {
 
         #expect(throws: YouError.syncRunning) { try YouDataEraser.wipeEverything(services: harness.services) }
         #expect((try harness.rowCounts()["activity"] ?? 0) > 0)
+        // Nothing was deleted, so background sync stays scheduled (#924).
+        #expect(harness.scheduler.cancelCount == 0)
         let model = YouModel(services: harness.services)
         await model.deleteEverything()
-        #expect(model.message == YouText.failed)
+        #expect(harness.scheduler.cancelCount == 0)
+        #expect(model.message == YouText.syncRunning)
     }
 
     // MARK: - Profile
