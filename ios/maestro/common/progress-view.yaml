@@ -1,0 +1,13 @@
+# Shared subflow (NAV-032): pick one of Progress's views with its switch, whose
+# segments have `progress.segment.<view>` identifiers, and wait for the view's
+# screen. Progress must be on screen (common/tab.yaml with NAME: progress, or a
+# `stride://progress` link). Env: VIEW (`overview`, `runs` or `records`) and
+# SCREEN (the view's screen: `fitness`, `runs` or `races`).
+appId: org.stride.app
+---
+- tapOn:
+    id: "progress\\.segment\\.${VIEW}"
+- extendedWaitUntil:
+    visible:
+      id: "screen\\.${SCREEN}"
+    timeout: 60000

@@ -1,23 +1,27 @@
 import SwiftUI
 
-/// The app shell (IOS-023): the five top-level destinations as a tab bar on compact width
+/// The app shell (IOS-023, NAV-032): the four top-level destinations as a tab bar on compact width
 /// (iPhone, and an iPad window in Slide Over or narrowed in Stage Manager or Split View) and as
 /// a `NavigationSplitView` sidebar on regular width. It follows the horizontal size class, so it
 /// switches live as an iPad window resizes; the selection and every stack's path live in
-/// `AppNavigation`, so nothing is lost when it does.
+/// `AppNavigation`, so nothing is lost when it does. On iPad the sidebar stays (docs/design/progress.md §5).
 ///
-/// Each destination shows its screen (`DestinationScreen`), a placeholder until its own issue builds it.
+/// Each destination shows its screen (`DestinationScreen`). The window's navigation is in the environment for the
+/// screens that keep state in it (Progress's view, `ProgressRoute`).
 struct NavigationShell: View {
     @Bindable var navigation: AppNavigation
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     var body: some View {
-        if horizontalSizeClass == .compact {
-            tabs
-        } else {
-            sidebar
+        Group {
+            if horizontalSizeClass == .compact {
+                tabs
+            } else {
+                sidebar
+            }
         }
+        .environment(navigation)
     }
 
     private var tabs: some View {

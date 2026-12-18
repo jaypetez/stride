@@ -679,6 +679,17 @@
         }
       }
     },
+    "How Stride works out your paces, plan and metrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How Stride works out your paces, plan and metrics"
+          }
+        }
+      }
+    },
     "I have read and accept this": {
       "extractionState": "manual",
       "localizations": {
@@ -776,6 +787,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Max HR (bpm)"
+          }
+        }
+      }
+    },
+    "Methods": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Methods"
           }
         }
       }

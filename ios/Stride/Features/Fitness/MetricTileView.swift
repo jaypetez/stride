@@ -7,6 +7,8 @@ enum ProgressID {
     static let hub = "progress.hub"
     static let loading = "progress.loading"
     static let retry = "progress.retry"
+    /// The Overview / Runs / Records switch (NAV-032); its segments are `ProgressSection.segmentID`.
+    static let progressSwitch = "progress.switch"
 
     static func tile(_ id: MetricId) -> String { "progress.tile.\(id.rawValue)" }
     static func group(_ group: MetricGroup) -> String { "progress.group.\(group.rawValue)" }
