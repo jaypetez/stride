@@ -7,6 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
@@ -18,6 +19,7 @@ import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
+import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -86,6 +88,9 @@ class GarminSyncer @Inject constructor(
             try {
                 runSync()
             } catch (cancelled: CancellationException) {
+                // A stopped worker or dropped network (#917): what this sync stored since its last recompute (FIT
+                // streams, a backfill window) is only noted in memory, and the next sync would not compute it again.
+                withContext(NonCancellable) { recomputeWhatWasImported() }
                 throw cancelled
             } catch (entered: DemoEntered) {
                 // Not a failure: the next sync out of demo mode resumes the backfill from the real cursor.
@@ -141,7 +146,14 @@ class GarminSyncer @Inject constructor(
         status.update(SyncProgress.Running(SyncPhase.CHECKING, 0, 1))
         val lastSuccessDay = state.lastSuccessEpochSec
             ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
-        val sinceLastSync = lastSuccessDay?.minusDays(1) ?: today
+        // A sync that never finished stored no success, yet its incremental week reached its own day, after which the
+        // backfill only goes further back (#920). Its newest stored activity bounds that day from below; none: the window.
+        val lastFetchedDay = when {
+            lastSuccessDay != null -> lastSuccessDay
+            stored == null -> null
+            else -> db.activityDao().page(1, 0).firstOrNull()?.localDate?.let(LocalDate::parse) ?: target
+        }
+        val sinceLastSync = lastFetchedDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
         dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(db, w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).
@@ -237,7 +249,10 @@ class GarminSyncer @Inject constructor(
         }
         db.withTransaction {
             db.activityDao().upsert(withStreamFlag.map { it.toEntity(clock.zone()) })
-            db.wellnessDao().upsert(wellness.map { it.toEntity() })
+            // A day re-fetched while one Health endpoint failed (and was skipped) has nulls for that endpoint's
+            // fields; keep what an earlier sync stored for them instead of erasing it (#918).
+            val stored = db.wellnessDao().between(start.toString(), end.toString()).associateBy { it.date }
+            db.wellnessDao().upsert(wellness.map { it.toEntity().orStored(stored[it.date]) })
         }
         changes.note(activities, newIds = activities.map { it.id }.filterNot { it in existing }.toSet())
     }
@@ -283,7 +298,7 @@ class GarminSyncer @Inject constructor(
     }
 
     /**
-     * A sync that stops partway has already saved some runs. Compute their metrics anyway so
+     * A sync that stops partway (failed or cancelled) has already saved some runs. Compute their metrics anyway so
      * Today and Fitness reflect them instead of staying empty until a fully clean sync.
      */
     @Suppress("TooGenericExceptionCaught") // best effort: never mask the original failure
@@ -342,6 +357,25 @@ class GarminSyncer @Inject constructor(
         prefs.setLastSyncFailure(reason.name)
         status.update(SyncProgress.Failed(reason))
         return outcome
+    }
+
+    /** This day's fields, each falling back to the [stored] row's value where this fetch has none. */
+    private fun DailyWellnessEntity.orStored(stored: DailyWellnessEntity?): DailyWellnessEntity = if (stored == null) {
+        this
+    } else {
+        copy(
+            restingHr = restingHr ?: stored.restingHr,
+            hrvLastNightMs = hrvLastNightMs ?: stored.hrvLastNightMs,
+            hrvWeeklyAvgMs = hrvWeeklyAvgMs ?: stored.hrvWeeklyAvgMs,
+            hrvStatus = hrvStatus ?: stored.hrvStatus,
+            sleepSec = sleepSec ?: stored.sleepSec,
+            sleepScore = sleepScore ?: stored.sleepScore,
+            stressAvg = stressAvg ?: stored.stressAvg,
+            bodyBatteryHigh = bodyBatteryHigh ?: stored.bodyBatteryHigh,
+            bodyBatteryLow = bodyBatteryLow ?: stored.bodyBatteryLow,
+            steps = steps ?: stored.steps,
+            weightKg = weightKg ?: stored.weightKg
+        )
     }
 
     private fun GarminError.isFatal() = this == GarminError.KeyInvalid || this == GarminError.KeyMissing || this is GarminError.RateLimited

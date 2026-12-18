@@ -16,6 +16,7 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
+import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
@@ -124,8 +125,11 @@ class PlanAdaptation @Inject constructor(
     private val mutex = Mutex()
     private val lastToday = MutableStateFlow<TodayView?>(null)
 
-    /** The saved plan's adaptation state; null without a plan. */
-    val state: Flow<PlanAdaptationState?> = combine(plans.stored, lastToday.asStateFlow()) { stored, view ->
+    /**
+     * The saved plan's adaptation state; null without a plan. The date ticker re-checks [PlanAdaptationState.today] at
+     * midnight, so a screen left open never shows yesterday's session as today's.
+     */
+    val state: Flow<PlanAdaptationState?> = combine(plans.stored, lastToday.asStateFlow(), clock.dates()) { stored, view, _ ->
         stored?.let { s ->
             val revision = s.plan.revision ?: 1
             PlanAdaptationState(
