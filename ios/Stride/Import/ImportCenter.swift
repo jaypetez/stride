@@ -13,6 +13,8 @@ final class ImportCenter {
     private(set) var isImporting = false
     /// The alert after an import, if it has one.
     var alert: ImportAlert?
+    /// How many imports have finished: a screen that lists the stored runs reloads when it changes (#922).
+    private(set) var finishedImports = 0
 
     private let importer: FitImporter?
     /// Files that arrived while an import ran (several files opened in Stride at once): it imports them too.
@@ -49,6 +51,7 @@ final class ImportCenter {
             batch = queued
             queued.removeAll()
         }
+        finishedImports += 1
         let presentation = ImportText.presentation(ImportReport.merged(results))
         if let target = presentation.open {
             navigation.open(target)

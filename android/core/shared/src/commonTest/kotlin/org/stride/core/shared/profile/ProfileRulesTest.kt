@@ -108,6 +108,23 @@ class ProfileRulesTest {
     }
 
     @Test
+    fun aSavedRaceGoalStillSavesAfterRaceDay() {
+        // #913: the day after the race, editing another field must not be refused for the unchanged goal.
+        val yesterday = today.minus(DatePeriod(days = 1))
+        val base = AthleteProfile(name = "Ada", birthYear = 1990, raceGoal = RaceGoal(10_000.0, yesterday.toString(), 2700.0))
+        val result = ProfileRules.check(ProfileRules.entry(base).copy(name = "Ada L", maxHr = "188"), today, base)
+        assertTrue(result.isValid)
+        assertEquals(base.raceGoal, result.profile?.raceGoal)
+        assertEquals(188, result.profile?.maxHr)
+        // Picking a past date, or moving the saved goal to another past day or distance, is still refused.
+        val dayBefore = yesterday.minus(DatePeriod(days = 1))
+        val moved = ProfileRules.entry(base).copy(raceDate = dayBefore)
+        assertEquals(ProfileProblem.RACE_DATE_PAST, ProfileRules.check(moved, today, base).error(ProfileField.RACE_DATE)?.problem)
+        val other = ProfileRules.entry(base).copy(raceDistance = ProfileRaceDistance.HALF)
+        assertEquals(ProfileProblem.RACE_DATE_PAST, ProfileRules.check(other, today, base).error(ProfileField.RACE_DATE)?.problem)
+    }
+
+    @Test
     fun entryRoundTripsAndKeepsFieldsTheFormDoesNotEdit() {
         val base = AthleteProfile(
             name = "Ada",

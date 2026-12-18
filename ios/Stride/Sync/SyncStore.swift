@@ -91,10 +91,12 @@ extension StrideStore {
     }
 
     /// Stores a FIT file the runner imported (IOS-034) in one transaction: its activity row, laps, streams and route.
-    func saveImport(_ run: FitImportedRun, fallbackZone: TimeZone) throws {
+    func saveImports(_ runs: [FitImportedRun], fallbackZone: TimeZone) throws {
         try write { db in
-            try ActivityRecord(run.activity, fallbackZone: fallbackZone).save(db)
-            try Self.saveFit(run.fit, activityId: run.activity.id, in: db)
+            for run in runs {
+                try ActivityRecord(run.activity, fallbackZone: fallbackZone).save(db)
+                try Self.saveFit(run.fit, activityId: run.activity.id, in: db)
+            }
         }
     }
 

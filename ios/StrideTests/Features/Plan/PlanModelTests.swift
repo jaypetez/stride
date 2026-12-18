@@ -86,4 +86,33 @@ struct PlanModelTests {
         #expect(model.snapshot == snapshot)
         #expect(model.form.raceDate == snapshot.defaults.defaultRaceDate)
     }
+
+    @Test("A model kept across appears shows the database and units of its latest load (#921)")
+    func reloadFollowsTheStore() async throws {
+        // On iPhone the Plan tab keeps its model, so every appear must reload it: this is what each reload sees.
+        let open = OpenStore(try PlanFixture.store())
+        let context = PlanContext(
+            store: { open.store }, clock: .pinned(at: PlanFixture.now, zone: .gmt), units: { open.units })
+        let model = PlanModel(context: context)
+        await model.load()
+        #expect(model.snapshot?.saved == nil)
+        #expect(model.snapshot?.units == .metric)
+
+        // "Try the demo" opened another database, and You switched to miles.
+        open.store = try PlanFixture.storeWithPlan()
+        open.units = .imperial
+        await model.load()
+        #expect(model.snapshot?.saved?.view.distance == "10k")
+        #expect(model.snapshot?.units == .imperial)
+    }
+}
+
+/// The store and units a test context reads, changed between loads.
+private final class OpenStore: @unchecked Sendable {
+    var store: StrideStore
+    var units: Units = .metric
+
+    init(_ store: StrideStore) {
+        self.store = store
+    }
 }

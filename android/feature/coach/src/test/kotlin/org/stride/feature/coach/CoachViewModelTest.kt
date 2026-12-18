@@ -84,6 +84,24 @@ class CoachViewModelTest {
         assertEquals("", vm.uiState.value.keyInput)
     }
 
+    /** #912: a pasted key with a character a header can't carry is refused, not saved to crash every Ask. */
+    @Test
+    fun keyWithCharactersAHeaderCannotCarryIsRefused() = runTest(main.testDispatcher) {
+        val env = Env()
+        val vm = env.vm()
+        vm.uiState.first { !it.loading }
+        vm.onEvent(CoachEvent.CaveatAccepted(true))
+
+        listOf("sk-\u200Bant-1", "\uFEFFsk-ant-1", "\u201Csk-ant-1\u201D", "sk-ant\n-1", "sk ant-1").forEach { pasted ->
+            vm.onEvent(CoachEvent.KeyChanged(pasted))
+            vm.onEvent(CoachEvent.Enable)
+            advanceUntilIdle()
+            assertEquals(R.string.coach_error_key_characters, vm.uiState.value.error?.res, pasted)
+            assertNull(env.secrets.anthropicKey(), pasted)
+            assertFalse(env.prefs.current().coachEnabled, pasted)
+        }
+    }
+
     @Test
     fun askSendsFactsAndShowsCheckedAnswer() = runTest(main.testDispatcher) {
         val env = Env(CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7, neutral. Aim for 70 km next week."))
@@ -213,5 +231,67 @@ class CoachViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(CoachFacts.SUBJECT_TREND, vm.uiState.value.facts!!.subject, "the cancelled activity load must not land")
         assertEquals(CoachSubject.TREND, vm.uiState.value.subject)
+    }
+
+    /** #914: a reply asked for the old subject never shows under the newly chosen one. */
+    @Test
+    fun subjectChangeDropsTheReplyInFlight() = runTest(main.testDispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val llm = object : CoachLlm {
+            var calls = 0
+
+            override suspend fun complete(apiKey: String, system: String, user: String): CoachLlmResult {
+                calls++
+                gate.await()
+                return CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7.")
+            }
+        }
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = CoachViewModel(env.prefs, env.secrets, Facts, llm)
+        vm.setActivity(null)
+        vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
+        vm.onEvent(CoachEvent.Ask)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, llm.calls)
+        assertTrue(vm.uiState.value.asking)
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals(CoachSubject.PLAN, state.subject)
+        assertEquals(CoachFacts.SUBJECT_PLAN, state.facts!!.subject)
+        assertNull(state.answer, "the trend reply must not land under the plan subject")
+        assertFalse(state.asking)
+    }
+
+    /** #914: Ask right after a subject change waits for the new facts instead of sending the old subject's. */
+    @Test
+    fun askRightAfterASubjectChangeNeverSendsTheOldFacts() = runTest(main.testDispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slowPlan = object : CoachFactsSource {
+            override suspend fun activity(activityId: Long) = Facts.activity(activityId)
+
+            override suspend fun trend() = Facts.trend()
+
+            override suspend fun plan(): CoachFacts? {
+                gate.await()
+                return Facts.plan()
+            }
+        }
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = CoachViewModel(env.prefs, env.secrets, slowPlan, env.llm)
+        vm.setActivity(null)
+        vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
+        vm.onEvent(CoachEvent.Ask)
+        testScheduler.advanceUntilIdle()
+        assertTrue(env.llm.calls.isEmpty(), "the trend facts must not be sent under the plan subject")
+        assertNull(vm.uiState.value.facts)
+        gate.complete(Unit)
+        assertEquals(CoachFacts.SUBJECT_PLAN, vm.uiState.first { it.facts != null }.facts!!.subject)
     }
 }

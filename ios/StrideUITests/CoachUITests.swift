@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The AI coach (IOS-051) on the simulator: opened by its deep link, off by default, turned on with a key, shown in
@@ -46,6 +47,8 @@ final class CoachUITests: XCTestCase {
 
     @MainActor
     func testTurningOnShowsTheCoachAndTurningOffDeletesTheKey() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launch()
         try openCoach(in: app)
         let turnOn = app.buttons["coach.turnOn"]

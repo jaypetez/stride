@@ -21,6 +21,8 @@ struct RunsScreen: View {
             Task { await reload() }
         }
         .task { await reload() }
+        // An import from the toolbar or a finished sync leaves Runs on screen, so `.task` would not run again.
+        .reloadsOnDataChange { await reload() }
     }
 
     private func reload() async {

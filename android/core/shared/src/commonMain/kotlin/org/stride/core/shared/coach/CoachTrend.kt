@@ -12,6 +12,7 @@ import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
+import org.stride.core.shared.metrics.formOnDay
 
 /*
  * The trend facts' inputs from stored rows (IOS-051): what Android's `InsightsRepository.today()` (core:data) reads for
@@ -55,14 +56,18 @@ data class TrendRequest(
 
 /**
  * The fitness-trend inputs as Android's `InsightsRepository.today()` computes them: the latest PMC day on or before
- * today, its form band, today's ACWR and flag from the daily loads, and the runs of this and last calendar week
- * (Monday to Sunday). Null when there is nothing to explain yet (no PMC day and no runs in either week), as Android's
- * coach facts source.
+ * today carried forward to today (#916), its form band, today's ACWR and flag from the daily loads, and the runs of this
+ * and last calendar week (Monday to Sunday). Null when there is nothing to explain yet (no PMC day and no runs in
+ * either week), as Android's coach facts source.
  */
 fun trendInputs(request: TrendRequest): TrendInputs? {
     val today = LocalDate.parse(request.today)
     val series = request.dailyLoads.sortedBy { it.date }
-    val latest = series.lastOrNull { it.date <= request.today }
+    // Today's form, with the rest days since the last recompute carried forward (#916).
+    val latest = series.lastOrNull { it.date <= request.today }?.let { row ->
+        val p = formOnDay(row.date, row.ctl, row.atl, row.tsb, request.today)
+        if (p.date == row.date) row else DailyLoadPoint(date = p.date, load = 0.0, ctl = p.ctl, atl = p.atl, tsb = p.tsb)
+    }
     val loads = series.filter { it.load > 0 }
         .map { DailyLoad(date = it.date, tss = it.load, durationSec = 0.0, distanceM = 0.0, method = LoadMethod.RTSS) }
     val acwr = if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = request.today)).lastOrNull()

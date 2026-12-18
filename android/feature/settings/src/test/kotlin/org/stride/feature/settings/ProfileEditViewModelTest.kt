@@ -18,6 +18,7 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.data.testing.InMemoryDataStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.AthleteProfile
+import org.stride.core.model.RaceGoal
 import org.stride.core.model.Sex
 import org.stride.core.model.UnitSystem
 import org.stride.core.testing.FakeStrideClock
@@ -105,6 +106,25 @@ class ProfileEditViewModelTest {
         assertEquals(255.0, profile.thresholdPaceSecPerKm, "fields the form doesn't edit are kept")
 
         assertEquals(listOf<Pair<Set<Long>?, String?>>(null to null), env.recomputes, "full rebuild")
+    }
+
+    @Test
+    fun savesAnEditAfterTheSavedRaceDayHasPassed() = runTest {
+        // #913: FakeStrideClock's today is 2026-11-01, so this race was yesterday.
+        val env = Env()
+        val goal = RaceGoal(10_000.0, "2026-10-31", targetTimeSec = 2700.0)
+        env.prefs.updateProfile(saved.copy(raceGoal = goal))
+        val vm = env.vm(CoroutineScope(main.testDispatcher))
+        val loaded = vm.uiState.first { !it.loading }
+        vm.saved.test {
+            vm.onChange(loaded.form.copy(name = "Ada Lovelace"))
+            vm.save()
+            awaitItem()
+        }
+        assertTrue(vm.uiState.value.errors.isEmpty())
+        val profile = env.prefs.current().profile
+        assertEquals("Ada Lovelace", profile.name)
+        assertEquals(goal, profile.raceGoal, "the unchanged race goal is kept")
     }
 
     @Test

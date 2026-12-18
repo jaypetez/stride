@@ -139,7 +139,7 @@ object ProfileRules {
                 errors[ProfileField.RESTING_HR] = ProfileError(ProfileField.RESTING_HR, ProfileProblem.RESTING_NOT_BELOW_MAX)
             }
         }
-        raceDateError(entry, today)?.let { errors[it.field] = it }
+        raceDateError(entry, today, base)?.let { errors[it.field] = it }
 
         if (errors.isNotEmpty()) return ProfileCheck(errors.values.toList(), null)
         val goal = if (entry.raceDistance != null && entry.raceDate != null) {
@@ -193,11 +193,22 @@ object ProfileRules {
         }
     }
 
-    private fun raceDateError(entry: ProfileEntry, today: LocalDate): ProfileError? = when {
+    /**
+     * A past date is refused only when the user picks it: the saved race goal, unchanged, stays valid after race day,
+     * so editing any other field still saves.
+     */
+    private fun raceDateError(entry: ProfileEntry, today: LocalDate, base: AthleteProfile): ProfileError? = when {
         entry.raceDistance == null -> null
         entry.raceDate == null -> ProfileError(ProfileField.RACE_DATE, ProfileProblem.RACE_DATE_MISSING)
-        entry.raceDate < today -> ProfileError(ProfileField.RACE_DATE, ProfileProblem.RACE_DATE_PAST)
+        entry.raceDate < today && !isSavedGoal(entry, base) -> ProfileError(ProfileField.RACE_DATE, ProfileProblem.RACE_DATE_PAST)
         else -> null
+    }
+
+    /** Whether [entry]'s race goal is [base]'s, the same distance on the same day. */
+    private fun isSavedGoal(entry: ProfileEntry, base: AthleteProfile): Boolean {
+        val goal = base.raceGoal ?: return false
+        return ProfileRaceDistance.of(goal.distanceM) == entry.raceDistance &&
+            runCatching { LocalDate.parse(goal.date) }.getOrNull() == entry.raceDate
     }
 
     private fun optionalBpm(
