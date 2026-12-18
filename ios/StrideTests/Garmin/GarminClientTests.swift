@@ -274,6 +274,26 @@ struct GarminClientTests {
         #expect(error == .network(reason: "URLError(\(URLError.Code.notConnectedToInternet.rawValue))"))
         #expect(sleeps.milliseconds == [1_000, 2_000, 4_000])
     }
+
+    @Test("A cancelled sync is not retried or held in a backoff")
+    func cancelledIsNotRetried() async throws {
+        server.route(GarminPath.activities, .offline)
+        let garmin = client()
+        let from = try day("2026-11-01")
+        let end = try day("2026-11-02")
+        let task = Task { () async -> GarminError? in
+            withUnsafeCurrentTask { $0?.cancel() }
+            do throws(GarminError) {
+                _ = try await garmin.activities(from: from, to: end)
+                return nil
+            } catch {
+                return error
+            }
+        }
+        let error = await task.value
+        #expect(error != nil)
+        #expect(sleeps.milliseconds.isEmpty)
+    }
 }
 
 extension Array {
