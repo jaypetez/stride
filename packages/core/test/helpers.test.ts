@@ -238,6 +238,72 @@ describe('LocalStore.upsertDailyLoads', () => {
     const merged = await store.upsertDailyLoads([], '2000-01-01', ['2026-02-02']);
     expect(merged.map((d) => d.date)).toEqual(['2026-02-01']);
   });
+
+  // #863: a day that loses one activity to the 7-day prune while another is cached.
+  const part = (id: string, date: string, tss: number) => ({
+    id,
+    date,
+    tss,
+    durationSec: tss * 36,
+    distanceM: tss * 100,
+    method: 'hrtss' as const,
+  });
+
+  it('adds a pruned activity back to the day rebuilt from the cached one, once', async () => {
+    const store = new LocalStore(dir);
+    await store.saveDailyLoads([load('2026-03-01', 30, ['a', 'b'])]);
+    // a is pruned this sync; the recompute sees only b (tss 20).
+    const first = await store.upsertDailyLoads(
+      [load('2026-03-01', 20, ['b'])],
+      '2000-01-01',
+      undefined,
+      [part('a', '2026-03-01', 10)],
+    );
+    expect(first[0]).toMatchObject({ tss: 30, durationSec: 1080, distanceM: 3000 });
+    expect(first[0].activityIds).toEqual(['b']);
+    expect(Object.keys(first[0].prunedLoads ?? {})).toEqual(['a']);
+
+    // The next sync recomputes b again: a is added once, not twice.
+    const second = await store.upsertDailyLoads([load('2026-03-01', 20, ['b'])], '2000-01-01');
+    expect(second[0].tss).toBe(30);
+
+    // An edit to b still updates the day.
+    const edited = await store.upsertDailyLoads([load('2026-03-01', 25, ['b'])], '2000-01-01');
+    expect(edited[0].tss).toBe(35);
+
+    // a fetched again: counted from raw, dropped from the pruned loads.
+    const again = await store.upsertDailyLoads([load('2026-03-01', 35, ['a', 'b'])], '2000-01-01');
+    expect(again[0].tss).toBe(35);
+    expect(again[0].prunedLoads).toBeUndefined();
+  });
+
+  it('freezes a day with its full total once no cached activity backs it', async () => {
+    const store = new LocalStore(dir);
+    await store.saveDailyLoads([load('2026-03-01', 30, ['a', 'b'])]);
+    await store.upsertDailyLoads([load('2026-03-01', 20, ['b'])], '2000-01-01', undefined, [
+      part('a', '2026-03-01', 10),
+    ]);
+    // b is pruned too: nothing recomputes the day.
+    const frozen = await store.upsertDailyLoads([], '2026-03-05', undefined, [
+      part('b', '2026-03-01', 20),
+    ]);
+    expect(frozen[0]).toMatchObject({ date: '2026-03-01', tss: 30, activityIds: [] });
+    expect(frozen[0].prunedLoads).toBeUndefined();
+  });
+
+  it('cuts a day to its pruned loads when its cached activity is deleted upstream', async () => {
+    const store = new LocalStore(dir);
+    await store.saveDailyLoads([load('2026-03-01', 30, ['a', 'b']), load('2026-03-02', 15)]);
+    await store.upsertDailyLoads([load('2026-03-01', 20, ['b'])], '2000-01-01', undefined, [
+      part('a', '2026-03-01', 10),
+    ]);
+    // b is deleted upstream: the day keeps a's load only. The 2nd's only run is deleted too.
+    const merged = await store.upsertDailyLoads([], '2000-01-01', ['2026-03-01', '2026-03-02']);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ date: '2026-03-01', tss: 10, method: 'hrtss' });
+    expect(merged[0].activityIds).toEqual([]);
+    expect(merged[0].prunedLoads).toBeUndefined();
+  });
 });
 
 // --- Strava mapping & OAuth ----------------------------------------------------

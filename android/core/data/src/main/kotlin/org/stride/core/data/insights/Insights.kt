@@ -57,6 +57,7 @@ import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
 import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.science.wellness.readiness
+import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.fitness.FitnessVdot
 import org.stride.core.shared.fitness.fitnessCalendar
@@ -69,6 +70,7 @@ import org.stride.core.shared.fitness.restingHrInsights
 import org.stride.core.shared.fitness.restingHrWindowStart
 import org.stride.core.shared.fitness.weeklyZones
 import org.stride.core.shared.fitness.zoneRunIds
+import org.stride.core.shared.metrics.formOnDay
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -186,7 +188,11 @@ class InsightsRepository @Inject constructor(
     suspend fun today(db: StrideDatabase = holder.db): TodayInsights {
         val today = clock.today()
         val series = db.metricsDao().allDailyLoads().map { it.toModel() }
-        val latest = series.lastOrNull { it.date <= today.toString() }
+        // Today's form, with the rest days since the last recompute carried forward (#916).
+        val latest = series.lastOrNull { it.date <= today.toString() }?.let { row ->
+            val p = formOnDay(row.date, row.ctl, row.atl, row.tsb, today.toString())
+            if (p.date == row.date) row else DailyLoadPoint(date = p.date, load = 0.0, ctl = p.ctl, atl = p.atl, tsb = p.tsb)
+        }
         val loads = dailyLoads(db)
         val acwr: AcwrPoint? =
             if (loads.isEmpty()) null else buildAcwrSeries(loads, AcwrOptions(throughDate = today.toString())).lastOrNull()
@@ -214,6 +220,10 @@ class InsightsRepository @Inject constructor(
         val next = if (recentNewestFirst.isEmpty()) {
             null
         } else {
+            val inWeek = weekActivities.associate { a ->
+                a.id to a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone())
+            }
+            val weekScience = inWeek.values.toList()
             val recent = recentNewestFirst.map { a ->
                 val m = metrics[a.id]
                 RecentActivity(
@@ -224,11 +234,10 @@ class InsightsRepository @Inject constructor(
                     durationSec = a.movingTimeSec ?: a.durationSec,
                     tss = m?.load ?: 0.0,
                     loadMethod = LoadMethod.RTSS,
-                    avgHr = a.avgHr
+                    avgHr = a.avgHr,
+                    hardSec = inWeek[a.id]?.let { activityZoneSeconds(it, profile).hard }
                 )
             }
-            val weekScience = weekActivities
-                .map { a -> a.toScience(if (a.hasStreams) db.streamDao().get(a.id)?.toModel() else null, clock.zone()) }
             val context = CoachContext(
                 generatedAt = clock.now().toString(),
                 today = today.toString(),

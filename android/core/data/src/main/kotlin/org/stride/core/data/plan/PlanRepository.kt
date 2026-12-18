@@ -30,6 +30,7 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.plan.afterUndo
 
 /**
@@ -87,7 +88,9 @@ class PlanRepository @Inject constructor(
     /** Seeds the CTL-ramp guardrail with today's fitness and fatigue (none without history). */
     suspend fun guardrailContext(): PlanGuardrailContext {
         val today = clock.today().toString()
+        // Decayed through the rest days since the last recompute, not the last stored row's values (#916).
         val latest = holder.db.metricsDao().allDailyLoads().lastOrNull { it.date <= today }
+            ?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
         val profile = recomputer.resolvedProfile()
         return PlanGuardrailContext(seedCtl = latest?.ctl, seedAtl = latest?.atl, experienceLevel = profile.experienceLevel)
     }

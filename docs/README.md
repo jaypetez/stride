@@ -113,12 +113,12 @@ few more workout fields (`type`, `label`, `description`, `targetDistanceM`, …)
 ```json
 {
   "workout": {
-    "title": "Easy run (45 min)",
-    "targetDurationSec": 2700,
-    "targetPaceSecPerKm": 400,
-    "targetHrZone": 2,
-    "targetTss": 35,
-    "rationale": "Your last session was hard, so keep ~48h between quality days: an easy run aids recovery and preserves the 80/20 balance."
+    "title": "Threshold session (50 min)",
+    "targetDurationSec": 3000,
+    "targetPaceSecPerKm": 310,
+    "targetHrZone": 4,
+    "targetTss": 65,
+    "rationale": "You carry some fatigue (TSB -12), not enough to rule out quality, and only 0% of this week has been hard — a threshold session nudges you toward the ~20% quality target."
   },
   "flags": []
 }
@@ -154,6 +154,9 @@ use, so every surface reports byte-identical numbers.
 - [`science/daniels.md`](science/daniels.md) — the methods page behind every
   "why this pace?" link: how Stride sets VDOT, paces, session caps, the season,
   the taper and race predictions, with sources, evidence ratings and limits.
+- [`design/progress.md`](design/progress.md) — the four tabs (Today, Plan,
+  Progress, You), the metric tile, the Progress hub and the metric detail page
+  that web, Android and iOS build from, with the tab map and link redirects.
 - [`adr/`](adr/) — Architecture Decision Records for the non-obvious calls (raw
   `.ts` workspaces, the durable daily-load series, Option A plan generation, the
   advisory sync lock). See the [ADR index](adr/README.md).
