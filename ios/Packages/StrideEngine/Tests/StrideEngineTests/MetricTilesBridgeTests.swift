@@ -53,7 +53,8 @@ import Testing
             [
                 "metricTiles": { _ in try Golden.tree(try session.tiles()) },
                 "metricDetail": { c in
-                    let range = try #require(MetricRange(rawValue: try #require(c.string("range"))))
+                    let rawRange = try #require(c.string("range"))
+                    let range = try #require(MetricRange(rawValue: rawRange))
                     return try Golden.tree(try MetricId.allCases.map { try session.detail($0, range: range) })
                 },
             ])
