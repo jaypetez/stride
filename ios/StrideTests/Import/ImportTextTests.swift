@@ -44,7 +44,7 @@ struct ImportTextTests {
 
     @Test(
         "Every failure has a message and opens nothing",
-        arguments: [ImportFailure.notFit, .unreadable, .tooLarge, .unopenable, .demoMode, .storage])
+        arguments: [ImportFailure.notFit, .unreadable, .tooLarge, .unopenable, .demoMode, .syncing, .storage])
     func failures(failure: ImportFailure) {
         let shown = ImportText.presentation(.failure(failure))
         #expect(shown.open == nil)

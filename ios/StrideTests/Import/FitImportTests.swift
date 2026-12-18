@@ -14,7 +14,7 @@ struct FitImportTests {
     static let importId: Int64 = -1_793_516_400
 
     private func importer(_ harness: SyncHarness) -> FitImporter {
-        FitImporter(holder: harness.holder, preferences: harness.preferences, clock: harness.clock)
+        FitImporter(holder: harness.holder, preferences: harness.preferences, clock: harness.clock, lock: harness.lock)
     }
 
     private func activity(_ harness: SyncHarness, _ id: Int64) throws -> ActivityRecord? {
@@ -149,6 +149,49 @@ struct FitImportTests {
         try harness.holder.switchTo(.demo)
         let result = importer(harness).importData(try GarminFixtures.data("fit/easy-run-30min.fit"))
         #expect(result == .failure(.demoMode))
+    }
+
+    @Test("An import while a sync holds the lock imports nothing, then works once the sync is done")
+    func importWaitsForTheSync() throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let fit = try GarminFixtures.data("fit/easy-run-30min.fit")
+        #expect(harness.lock.tryAcquire())
+        #expect(importer(harness).importData(fit) == .failure(.syncing))
+        #expect(try harness.count(ActivityRecord.self) == 0)
+        harness.lock.release()
+
+        #expect(try importer(harness).importData(fit).get() == ImportReport(added: [Self.importId]))
+        #expect(!harness.lock.isHeld)
+    }
+
+    @Test("A failed save stores nothing and frees the lock")
+    func failedSaveStoresNothing() throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        try harness.store.write { db in
+            try db.execute(
+                sql: "CREATE TEMP TRIGGER no_laps BEFORE INSERT ON lap BEGIN SELECT RAISE(ABORT, 'full'); END")
+        }
+        let result = importer(harness).importData(try GarminFixtures.data("fit/easy-run-30min.fit"))
+        #expect(result == .failure(.storage))
+        #expect(try harness.count(ActivityRecord.self) == 0)
+        #expect(!harness.lock.isHeld)
+    }
+
+    @Test("A finished import is counted, so Runs reloads while it stays on screen (#922)")
+    func finishedImportIsCounted() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let center = ImportCenter(importer: importer(harness))
+        #expect(center.finishedImports == 0)
+        let file = GarminFixtures.resources.appendingPathComponent("fit/easy-run-30min.fit")
+        await center.importFiles([file], into: AppNavigation())
+        #expect(center.finishedImports == 1)
+        #expect(try activity(harness, Self.importId) != nil)
+        // A file already in Stride changes nothing stored, but the import still finished.
+        await center.importFiles([file], into: AppNavigation())
+        #expect(center.finishedImports == 2)
     }
 
     // MARK: - Helpers

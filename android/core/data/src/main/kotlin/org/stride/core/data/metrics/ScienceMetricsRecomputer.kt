@@ -106,8 +106,9 @@ class ScienceMetricsRecomputer @Inject constructor(
         }
         val anchors = result.anchors ?: return false
         val settings = prefs.current()
-        // Demo data must never rewrite the user's own profile.
-        if (settings.demoMode) return false
+        // Demo data must never rewrite the user's own profile. Check the database actually open too: entering demo
+        // recomputes the demo season before the demo flag is saved (#868).
+        if (settings.demoMode || holder.isDemo) return false
         prefs.updateProfile(
             settings.profile.copy(
                 vdot = anchors.vdot,

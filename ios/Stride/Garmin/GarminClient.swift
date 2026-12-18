@@ -251,8 +251,10 @@ actor URLSessionGarminClient: GarminClient {
         var backoffMs = config.initialBackoffMs
         while true {
             let outcome = await send(request, isTokenCall: isTokenCall)
+            // A cancelled task (iOS ended the background refresh) fails with URLError.cancelled: never retry it,
+            // and never wait out a backoff the cancellation cannot interrupt (#861).
             guard case .failure(let error) = outcome, let retryAfterMs = Self.retryDelayMs(error),
-                attempt < config.maxRetries
+                attempt < config.maxRetries, !Task.isCancelled
             else { return try outcome.get() }
             // A Retry-After beyond the cap (say 3600 s) would park the sync for an hour: give up now with
             // rateLimited and let the scheduler retry later (AUD-026).

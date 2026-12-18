@@ -867,6 +867,27 @@ function loadFile(): GoldenFile {
     ['treadmill, no HR -> duration fallback', ACT.noHrNoPace, PROFILES.demo],
     ['summary only, empty profile -> duration fallback', ACT.summaryOnly, PROFILES.empty],
     ['zero-length activity -> none', ACT.zero, PROFILES.demo],
+    [
+      'ride (sport other) with avg hr -> hrtss, never rtss (#862)',
+      { ...ACT.summaryOnly, id: 'ride', sportType: 'other', averageSpeed: 7.5, distance: 22500 },
+      PROFILES.demo,
+    ],
+    [
+      'ride (sport other) without hr -> duration fallback (#862)',
+      {
+        ...ACT.noHrNoPace,
+        id: 'ride-no-hr',
+        sportType: 'other',
+        trainer: false,
+        averageSpeed: 7.5,
+      },
+      PROFILES.demo,
+    ],
+    [
+      'walk keeps pace scoring -> rtss (average speed)',
+      { ...ACT.summaryOnly, id: 'walk', sportType: 'walk', averageSpeed: 1.4, distance: 4200 },
+      PROFILES.demo,
+    ],
     ['single-sample streams -> rtss (average speed)', ACT.single, PROFILES.demo],
     ['no time stream -> rtss (streams)', ACT.noTime, PROFILES.demo],
   ];

@@ -23,6 +23,21 @@ struct TodayModelTests {
         }
     }
 
+    /// A clock's instant that a test moves forward; shared with the clock's `@Sendable` closure.
+    private final class Instant: Sendable {
+        private let state: Mutex<Date>
+
+        init(_ start: Date) {
+            state = Mutex(start)
+        }
+
+        var now: Date { state.withLock { $0 } }
+
+        func advance(by seconds: TimeInterval) {
+            state.withLock { $0 += seconds }
+        }
+    }
+
     @MainActor
     private static func emptyReport() throws -> TodayReport {
         try TodayLoader.empty(clock: StrideClock.pinned(at: SyncHarnessClock.now, zone: .gmt))
@@ -50,6 +65,31 @@ struct TodayModelTests {
         failing.turnOff()
         await model.retry()
         #expect(model.state == .loaded(report))
+    }
+
+    @Test("Back in the foreground on a later day, a reload builds the report for that day (#923)")
+    func reloadOnALaterDay() async throws {
+        let instant = Instant(SyncHarnessClock.now)
+        let clock = StrideClock(zone: .gmt) { instant.now }
+        let model = TodayModel { try TodayLoader.empty(clock: clock) }
+        await model.load()
+        guard case .loaded(let evening) = model.state else {
+            Issue.record("the first load should show a report")
+            return
+        }
+        // The app is suspended overnight; Today reloads when it comes back to the foreground.
+        instant.advance(by: 86_400)
+        #expect(ReloadOnDataChange.reloads(from: .background, to: .active))
+        #expect(ReloadOnDataChange.reloads(from: .inactive, to: .active))
+        #expect(!ReloadOnDataChange.reloads(from: .active, to: .inactive))
+        #expect(!ReloadOnDataChange.reloads(from: .inactive, to: .background))
+        await model.load()
+        guard case .loaded(let morning) = model.state else {
+            Issue.record("the reload should show a report")
+            return
+        }
+        #expect(morning.today != evening.today)
+        #expect(morning.today == "2026-12-11")
     }
 
     @Test("Days and times are the phone's presentation of the engine's dates")

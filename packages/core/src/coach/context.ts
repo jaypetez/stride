@@ -5,6 +5,7 @@ import type {
   DailyLoad,
   PlanPhase,
   RaceGoal,
+  SportType,
   WellnessDay,
 } from '@stride/schemas';
 import {
@@ -26,6 +27,13 @@ import {
   toDateKey,
   zoneDistribution,
 } from '../science/index';
+
+/** Sports whose distance is running mileage. */
+const RUN_SPORTS: ReadonlySet<SportType> = new Set<SportType>([
+  'run',
+  'trail_run',
+  'treadmill_run',
+]);
 
 function derivePhase(daysToRace: number | undefined): PlanPhase | undefined {
   if (daysToRace === undefined || daysToRace < 0) return undefined;
@@ -99,7 +107,12 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
     return d >= weekStart && d <= asOf;
   });
   const weeklyDistribution = zoneDistribution(last7, profile);
-  const weeklyVolumeKm = Number((last7.reduce((s, a) => s + a.distance, 0) / 1000).toFixed(1));
+  // Running volume only: a ride's or walk's distance is not running mileage (#862).
+  const weeklyVolumeKm = Number(
+    (
+      last7.filter((a) => RUN_SPORTS.has(a.sportType)).reduce((s, a) => s + a.distance, 0) / 1000
+    ).toFixed(1),
+  );
 
   // Only activities on or before the reference day: nothing from "the future"
   // relative to asOf may leak into the facts the coach reasons over.
