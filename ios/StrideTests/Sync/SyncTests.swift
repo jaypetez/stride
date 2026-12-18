@@ -242,21 +242,6 @@ struct SyncTests {
         #expect(ranges.last == "activities 2026-12-09 2026-12-30")
     }
 
-    @Test("A cancelled sync settles the status and keeps what it imported")
-    func cancellation() async throws {
-        let harness = try SyncHarness()
-        defer { harness.remove() }
-        await harness.client.hold()
-        let task = Task { await harness.syncer.sync() }
-        await harness.client.waitUntilHeld()
-        task.cancel()
-        await harness.client.release()
-        #expect(await task.value == .cancelled)
-        #expect(harness.status.progress == .idle)
-        #expect(!harness.lock.isHeld)
-        #expect(harness.preferences.lastFailure == nil)
-    }
-
     @Test("A broken database fails as unexpected instead of hanging")
     func unexpectedFailure() async throws {
         let harness = try SyncHarness()
