@@ -99,6 +99,10 @@ actor GarminSyncer {
         for window in GarminDateWindow.split(from: recentStart, to: today, maxDays: Self.windowDays) {
             try await fetchWindow(store, from: window.start, to: window.end, changes: &changes)
         }
+        // Every day up to today is fetched now (older ones are the backfill's): record it before a later step can
+        // fail, so a sync that stops in the backfill or the FIT files still anchors the next one's reach-back (#930).
+        state.lastSuccessEpochSec = Int64(clock.now.timeIntervalSince1970)
+        try store.saveSyncState(state)
         try recomputeCheckpoint(recomputer, &changes)
 
         // 2. Backfill, resumable.

@@ -217,6 +217,31 @@ struct SyncTests {
         #expect(ranges.last == "activities 2026-11-27 2026-12-10")
     }
 
+    @Test("A first sync that stops after its backfill still anchors the next sync's reach-back (#930)")
+    func gapAfterFailedFirstSync() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        // The first sync fetches the recent week and the whole backfill, then throttling stops it in the FIT files.
+        await harness.client.set(fitFailure: .rateLimited(retryAfterSec: nil))
+        #expect(await harness.syncer.sync() == .retry(.rateLimited))
+        let state = try #require(try harness.store.syncState())
+        #expect(state.backfillComplete)
+        #expect(state.lastSuccessEpochSec == Int64(SyncHarness.now.timeIntervalSince1970))
+
+        // Twenty days later: the days since the first sync must be fetched, not only the last week.
+        await harness.client.set(fitFailure: nil)
+        let later = GarminSyncer(
+            client: harness.client, holder: harness.holder, preferences: harness.preferences, demo: harness.demo,
+            clock: .pinned(at: SyncHarness.now.addingTimeInterval(20 * 86_400), zone: .gmt), status: harness.status,
+            lock: harness.lock)
+        guard case .success = await later.sync() else {
+            Issue.record("the sync twenty days later should succeed")
+            return
+        }
+        let ranges = await harness.client.calls.filter { $0.hasPrefix("activities") }
+        #expect(ranges.last == "activities 2026-12-09 2026-12-30")
+    }
+
     @Test("A cancelled sync settles the status and keeps what it imported")
     func cancellation() async throws {
         let harness = try SyncHarness()
