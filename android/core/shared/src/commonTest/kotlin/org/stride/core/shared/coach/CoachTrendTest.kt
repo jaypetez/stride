@@ -11,6 +11,7 @@ import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.pmc.AcwrOptions
 import org.stride.core.science.pmc.buildAcwrSeries
+import org.stride.core.shared.metrics.formOnDay
 
 /** The trend inputs from stored rows (IOS-051), as Android's `InsightsRepository.today()` reads them. */
 class CoachTrendTest {
@@ -37,8 +38,10 @@ class CoachTrendTest {
     fun buildsTheLatestDayAcwrAndCalendarWeeks() {
         val inputs = assertNotNull(trendInputs(TrendRequest(today, series, activities)))
         assertEquals(today, inputs.today)
-        // The latest PMC day on or before today, not the future one.
-        assertEquals(series[2], inputs.form)
+        // The latest PMC day on or before today, not the future one, carried through today's rest day (#916).
+        val form = formOnDay("2026-11-03", 40.0, 52.5, -12.5, today)
+        assertEquals(DailyLoadPoint(date = today, load = 0.0, ctl = form.ctl, atl = form.atl, tsb = form.tsb), inputs.form)
+        assertEquals(-12.5, form.tsb)
         assertEquals(FormBand.PRODUCTIVE, inputs.band)
         // Runs only, Monday to today; moving time when known.
         assertEquals(WeekTotals(distanceM = 15_000.0, durationSec = 4_700.0, load = 90.0, runs = 2), inputs.thisWeek)
