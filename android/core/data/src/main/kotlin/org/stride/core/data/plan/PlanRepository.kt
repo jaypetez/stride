@@ -8,6 +8,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -19,6 +21,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.toScience
 import org.stride.core.database.DatabaseHolder
+import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
@@ -64,6 +67,9 @@ sealed interface UndoResult {
  * The user's training plan (MVP-018), stored as JSON in its own DataStore file
  * ([FILE_NAME]). Only plans that pass `validatePlan` are saved, and [plan]
  * re-checks on read, so the UI never shows a plan that breaks the guardrails.
+ *
+ * In demo mode (#911) the plan lives in memory with the demo database it was made on, never in [dataStore], and a
+ * race plan leaves the profile's race goal alone: the real plan and goal are untouched and back when demo ends.
  */
 @Singleton
 class PlanRepository @Inject constructor(
@@ -76,10 +82,19 @@ class PlanRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** The plan made or changed in demo mode, valid only while [db] is the open (demo) database (#911). */
+    private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?)
+
+    private val demoPlan = MutableStateFlow<DemoPlan?>(null)
+
     /** The saved plan with the guardrail context it passed, re-checked on read (null when absent or now invalid). */
-    val stored: Flow<StoredPlan?> = dataStore.data.map { p ->
-        p[PLAN]?.let { raw -> runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }.getOrNull() }
-            ?.takeIf { validatePlan(it.plan, it.context).valid }
+    val stored: Flow<StoredPlan?> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
+        val saved = if (holder.isDemo) {
+            demo?.takeIf { it.db === db }?.stored
+        } else {
+            p[PLAN]?.let { raw -> runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }.getOrNull() }
+        }
+        saved?.takeIf { validatePlan(it.plan, it.context).valid }
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
@@ -123,7 +138,8 @@ class PlanRepository @Inject constructor(
         if (result is PlanResult.Created) {
             save(StoredPlan(result.plan, result.context))
             val raceDate = request.raceDate
-            if (request.kind == PlanKind.RACE && raceDate != null) {
+            // A demo plan never sets the real profile's race goal (#911).
+            if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
                 val profile = prefs.current().profile
                 prefs.updateProfile(
                     profile.copy(raceGoal = AppRaceGoal(raceDistanceM(request.distance), raceDate.toString(), request.goalTimeSec))
@@ -162,14 +178,20 @@ class PlanRepository @Inject constructor(
 
     suspend fun save(stored: StoredPlan) {
         require(validatePlan(stored.plan, stored.context).valid) { "refusing to save a plan that fails the guardrails" }
-        dataStore.edit { it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored) }
+        val db = holder.db
+        if (holder.isDemo) {
+            demoPlan.value = DemoPlan(db, stored)
+        } else {
+            dataStore.edit { it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored) }
+        }
         // PLAN-062: progress is keyed by plan id, so a new plan drops the old plan's progress and overrides.
-        holder.db.planProgressDao().clearExcept(stored.plan.id)
+        db.planProgressDao().clearExcept(stored.plan.id)
     }
 
     suspend fun delete() {
-        dataStore.edit { it.remove(PLAN) }
-        holder.db.planProgressDao().clearAll()
+        val db = holder.db
+        if (holder.isDemo) demoPlan.value = DemoPlan(db, null) else dataStore.edit { it.remove(PLAN) }
+        db.planProgressDao().clearAll()
     }
 
     companion object {

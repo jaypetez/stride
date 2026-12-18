@@ -178,7 +178,8 @@ class PlanAdaptation @Inject constructor(
     /**
      * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of today ([PlanAdapt.replanNow]). Saved as a new
      * revision with the previous one kept for one [undo], and progress is re-matched. The athlete asked for it, so it
-     * does not count against the one automatic re-plan per day, and it is saved in demo mode too (as a new plan is).
+     * does not count against the one automatic re-plan per day, and it is saved in demo mode too (as a new plan is: into
+     * the in-memory demo plan, never the real one, #911).
      */
     suspend fun replanNow(reason: String? = null): ManualReplanResult = withContext(dispatcher) {
         mutex.withLock { manualReplan(reason) }
