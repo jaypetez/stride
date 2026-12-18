@@ -84,6 +84,24 @@ class CoachViewModelTest {
         assertEquals("", vm.uiState.value.keyInput)
     }
 
+    /** #912: a pasted key with a character a header can't carry is refused, not saved to crash every Ask. */
+    @Test
+    fun keyWithCharactersAHeaderCannotCarryIsRefused() = runTest(main.testDispatcher) {
+        val env = Env()
+        val vm = env.vm()
+        vm.uiState.first { !it.loading }
+        vm.onEvent(CoachEvent.CaveatAccepted(true))
+
+        listOf("sk-\u200Bant-1", "\uFEFFsk-ant-1", "\u201Csk-ant-1\u201D", "sk-ant\n-1", "sk ant-1").forEach { pasted ->
+            vm.onEvent(CoachEvent.KeyChanged(pasted))
+            vm.onEvent(CoachEvent.Enable)
+            advanceUntilIdle()
+            assertEquals(R.string.coach_error_key_characters, vm.uiState.value.error?.res, pasted)
+            assertNull(env.secrets.anthropicKey(), pasted)
+            assertFalse(env.prefs.current().coachEnabled, pasted)
+        }
+    }
+
     @Test
     fun askSendsFactsAndShowsCheckedAnswer() = runTest(main.testDispatcher) {
         val env = Env(CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7, neutral. Aim for 70 km next week."))

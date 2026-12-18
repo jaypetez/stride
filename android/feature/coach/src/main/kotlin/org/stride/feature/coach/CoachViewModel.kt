@@ -143,6 +143,10 @@ class CoachViewModel @Inject constructor(
 
             key.isEmpty() -> state.update { it.copy(error = UiText(R.string.coach_error_key_empty)) }
 
+            // An API key is printable ASCII with no spaces; anything else (a zero-width space, a smart quote,
+            // a line break) cannot go in the x-api-key header (#912).
+            !key.all { it in '!'..'~' } -> state.update { it.copy(error = UiText(R.string.coach_error_key_characters)) }
+
             else -> viewModelScope.launch {
                 // Stored encrypted; never logged.
                 secrets.saveAnthropicKey(key)
