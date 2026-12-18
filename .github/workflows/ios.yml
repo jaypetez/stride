@@ -300,6 +300,9 @@ jobs:
       - name: Test on iPad
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
+          # The iPhone simulator stayed booted while the iPad one started (#944): the iPad's settle screenshots took up
+          # to 118 s at load 685 (run 50277624122), and its UI queries timed out. Only the iPad runs from here on.
+          xcrun simctl shutdown all || true
           ./settle-simulator.sh "$IPAD_SIMULATOR"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \
