@@ -49,12 +49,14 @@ struct PlanScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Route.plan.screenID)
         .task {
-            if model == nil {
-                let created = PlanModel(context: context)
-                model = created
-                await created.load()
-            }
+            // The model is made once, but the store is read on every appear: on iPhone the tab keeps this view (and
+            // its model) for the app's whole run, so a sync, a units change, a demo switch or a new day went unseen,
+            // and a mark could land on another database's plan (#921).
+            let current = model ?? PlanModel(context: context)
+            model = current
+            await current.load()
         }
+        .reloadsOnDataChange { await model?.load() }
     }
 }
 

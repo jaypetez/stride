@@ -120,6 +120,14 @@ class AnthropicClientTest {
         assertTrue(job.isCancelled)
     }
 
+    /** #912: a key OkHttp can't put in a header (here a zero-width space) is an invalid key, not a crash. */
+    @Test
+    fun keyWithNonAsciiCharacterIsInvalidNotThrown() = runTest {
+        assertEquals(CoachLlmResult.Err(CoachLlmError.InvalidKey), client.complete("sk-\u200Babc", "s", "u"))
+        assertEquals(CoachLlmResult.Err(CoachLlmError.InvalidKey), client.complete("sk-ant\nabc", "s", "u"))
+        assertEquals(0, server.requestCount)
+    }
+
     @Test
     fun networkFailureIsReported() = runTest {
         server.close()

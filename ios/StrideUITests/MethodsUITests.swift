@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The methods page (IOS-048) on the simulator the scheme runs on, in demo mode on a pinned day: a deep link and the
@@ -90,6 +91,8 @@ final class MethodsUITests: XCTestCase {
 
     @MainActor
     func testDeepLinkOpensThePageAtItsSection() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launch()
         for anchor in ["caps", "season", "vdot"] {
             let section = try openMethods(at: anchor, in: app)

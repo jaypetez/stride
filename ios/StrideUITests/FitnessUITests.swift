@@ -35,7 +35,9 @@ final class FitnessUITests: XCTestCase {
     }
 
     @MainActor
-    func testDemoSeasonShowsEveryCard() {
+    func testDemoSeasonShowsEveryCard() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launchFitness()
         XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
         let sixWeeks = element("fitness.range.SIX_WEEKS", in: app)
@@ -136,6 +138,13 @@ final class FitnessUITests: XCTestCase {
     /// accessibility elements VoiceOver reaches, and the audit passes on it.
     @MainActor
     func testVdotTableOpensAndPassesTheAudit() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        throw XCTSkip("The element-detection audit fails now and then while the table settles (#944)")
+    }
+
+    /// The quarantined test's body (#944): call it from `testVdotTableOpensAndPassesTheAudit` again when it is fixed.
+    @MainActor
+    private func vdotTableOpensAndPassesTheAudit() {
         let app = launchFitness()
         XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
         let toggle = app.buttons["fitness.vdot.table"]

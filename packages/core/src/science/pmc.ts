@@ -1,4 +1,11 @@
-import type { Activity, AthleteProfile, DailyLoad, LoadMethod, PmcPoint } from '@stride/schemas';
+import type {
+  Activity,
+  AthleteProfile,
+  DailyLoad,
+  LoadMethod,
+  PmcPoint,
+  PrunedActivityLoad,
+} from '@stride/schemas';
 import { eachDay, toDateKey } from './dates';
 import { computeActivityLoad } from './load';
 
@@ -9,6 +16,36 @@ const METHOD_RANK: Record<LoadMethod, number> = {
   duration: 1,
   none: 0,
 };
+
+/** The stronger of two load methods (the one a day reports when it mixes them). */
+export function strongerLoadMethod(a: LoadMethod, b: LoadMethod): LoadMethod {
+  return METHOD_RANK[b] > METHOD_RANK[a] ? b : a;
+}
+
+/** One activity's load in its day (#863): what a day keeps once that activity's raw is pruned. */
+export interface ActivityDayLoad extends PrunedActivityLoad {
+  id: string;
+  /** YYYY-MM-DD (local), the day {@link toDailyLoads} counts it in. */
+  date: string;
+}
+
+/** Each activity's own load and day, the parts {@link toDailyLoads} sums. */
+export function toActivityLoads(
+  activities: Activity[],
+  profile: AthleteProfile,
+): ActivityDayLoad[] {
+  return activities.map((activity) => {
+    const load = computeActivityLoad(activity, profile);
+    return {
+      id: activity.id,
+      date: toDateKey(activity.startDateLocal ?? activity.startDate),
+      tss: load.tss,
+      durationSec: load.durationSec,
+      distanceM: load.distanceM,
+      method: load.method,
+    };
+  });
+}
 
 /** Aggregate activities into a daily training-load series (sorted by date). */
 export function toDailyLoads(activities: Activity[], profile: AthleteProfile): DailyLoad[] {

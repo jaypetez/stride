@@ -107,3 +107,28 @@ describe('timeTrialAddCommand', () => {
     expect(await new LocalStore(dir).loadTimeTrials()).toEqual([]);
   });
 });
+
+describe('timeTrialAddCommand: live clock (#864)', () => {
+  const tz = process.env.TZ;
+  afterEach(() => {
+    vi.useRealTimers();
+    if (tz === undefined) delete process.env.TZ;
+    else process.env.TZ = tz;
+  });
+
+  it("accepts a trial dated the athlete's local today east of UTC, and defaults to it", async () => {
+    delete process.env.STRIDE_NOW;
+    process.env.TZ = 'Pacific/Auckland';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 08:00 NZST on 9 July is still 20:00 on 8 July in UTC.
+    vi.setSystemTime(new Date('2026-07-08T20:00:00Z'));
+    await timeTrialAddCommand({ distance: '5000', time: '20:00', date: '2026-07-09', json: true });
+    expect(process.exitCode).toBeUndefined();
+    expect(lastJson()).toMatchObject({ saved: true, timeTrial: { date: '2026-07-09' } });
+    await timeTrialAddCommand({ distance: '3000', time: '11:00', json: true });
+    expect(lastJson()).toMatchObject({
+      timeTrial: { date: '2026-07-09' },
+      vdot: { source: 'time_trial' },
+    });
+  });
+});
