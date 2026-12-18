@@ -143,6 +143,8 @@ struct SyncStateRecord: StoreRecord {
     var backfillTargetDate: String?
     var backfillCursorDate: String?
     var backfillComplete: Bool
+    /// When a sync last fetched every day up to its today: saved after the incremental step and again at the end,
+    /// so the next sync reaches back to it even when this one failed later (#930).
     var lastSuccessEpochSec: Int64?
 }
 

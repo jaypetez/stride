@@ -169,6 +169,68 @@ export const backlog: WorkstreamBacklog = {
       dependsOn: ['NAV-001'],
     },
 
+    {
+      key: 'NAV-004',
+      epic: 'NAV-E1',
+      title: 'Give every metric an engine "how it works" text and a Methods section',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** The detail page's "How Stride works it out" text is a plain string in each app (Android \`strings.xml\` in #908), and \`methodsAnchor\` is null for eight metrics (form, fitness, fatigue, restingHr, hrv, sleep, intensity, streak) because the Methods page has no section for them, so their link is hidden.
+
+**Build:** a \`methodKey\` per metric with a fixed template and its numbers (as \`explanationKey\` does) in \`packages/core/src/metrics\`, ported to \`core:shared\` with the golden, and Methods sections for load (form, fitness, fatigue), body (resting HR, HRV, sleep) and history (intensity, streak) in \`docs/science/daniels.md\` and the apps' Methods screens, so every \`methodsAnchor\` is set.`,
+      acceptance: [
+        'Every catalogue metric has a method template and a non-null `methodsAnchor` that exists on the Methods page (test)',
+        'Android and iOS show the engine text, not their own strings; web uses it on its detail pages',
+        GOLDEN,
+        '`pnpm check` green',
+      ],
+      testPlan: [
+        '`packages/core/test/metric-tiles.test.ts`',
+        '`scripts/science-docs.test.ts`',
+        GOLDEN,
+      ],
+      files: [
+        'packages/core/src/metrics/**',
+        'docs/science/daniels.md',
+        'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/metrics/**',
+        'contracts/science-golden/metric-tiles.json',
+      ],
+      dependsOn: ['NAV-002'],
+    },
+    {
+      key: 'NAV-005',
+      epic: 'NAV-E1',
+      title: "Build the metric tiles without holding every run's streams in memory",
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'task',
+      agent: true,
+      context: `**Why.** \`MetricTilesSession\` takes every activity's streams to compute the intensity split, so the Android hub (#908) and the iOS hub load all streams into memory on each recompute. On a long Garmin history that is slow and heavy.
+
+**Build:** store each activity's zone seconds when its metrics are computed (the sync's metrics pass already reads the streams), or feed the session per-activity zone seconds instead of raw streams, so the hub reads one small row per run. The "all" range stays correct.`,
+      acceptance: [
+        'The hub builds from stored per-run zone seconds; no stream is loaded to build tiles (test)',
+        'Tiles and details are unchanged for the demo season (`metric-tiles-screen.json` byte-identical)',
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        '`./android/gradlew -p android :core:shared:jvmTest`',
+        '`core:data` Robolectric tests',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/metrics/**',
+        'android/core/data/**',
+        'android/core/database/**',
+        'ios/Stride/Features/Fitness/**',
+      ],
+      dependsOn: ['NAV-020'],
+    },
+
     // ── NAV-E2 Web ─────────────────────────────────────────────────────────
     {
       key: 'NAV-010',
@@ -289,6 +351,58 @@ export const backlog: WorkstreamBacklog = {
       dependsOn: ['NAV-020'],
     },
 
+    {
+      key: 'NAV-022',
+      epic: 'NAV-E3',
+      title: 'Android: "Ask the coach about this" opens the coach with that metric\'s facts',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** The metric detail page's button opens the general coach, because \`CoachRoute\` only takes an activity id (#908, and \`stride://coach/metric/<id>\` in #909).
+
+**Build:** \`CoachRoute(metricId)\`; the coach's context gets that metric's tile and detail facts from the engine (value, status, change, series summary) through the existing fact tools, never numbers from the model. A metric subject chip shows which metric is asked about; the deep link opens it.`,
+      acceptance: [
+        "The coach opened from a metric page receives that metric's engine facts and names the metric (test)",
+        '`stride://coach/metric/<id>` opens the coach on that metric (test)',
+        'The coach still only reads engine facts (compute-in-code); safety screening unchanged',
+        ANDROID_GATE,
+      ],
+      testPlan: ['`feature/coach` and `core/data` tests', ANDROID_GATE],
+      files: ['android/feature/coach/**', 'android/core/navigation/**', 'android/core/data/**'],
+      dependsOn: ['NAV-021'],
+    },
+    {
+      key: 'NAV-023',
+      epic: 'NAV-E3',
+      title: 'Android: show the Progress hub and a metric side by side on large tablets',
+      phase: 'MVP',
+      priority: 'low',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** The design spec (\`docs/design/progress.md\`) puts the hub and the open metric side by side on expanded windows; #908 opens the detail full screen everywhere.
+
+**Build:** a list-detail layout (\`ListDetailPaneScaffold\` or the app's adaptive pattern) for Progress → Overview at the expanded width class, keeping back behaviour and the selected metric across rotation.`,
+      acceptance: [
+        'At expanded width the hub and the selected metric show together; compact and medium are unchanged (test)',
+        'Back and rotation keep the selection (test)',
+        A11Y,
+        ANDROID_GATE,
+      ],
+      testPlan: [
+        'Robolectric tests at each width class',
+        'Roborazzi tablet screenshots',
+        ANDROID_GATE,
+      ],
+      files: [
+        'android/feature/fitness/**',
+        'android/app/src/main/kotlin/org/stride/app/navigation/**',
+      ],
+      dependsOn: ['NAV-021'],
+    },
+
     // ── NAV-E4 iPhone & iPad ───────────────────────────────────────────────
     {
       key: 'NAV-030',
@@ -350,6 +464,25 @@ export const backlog: WorkstreamBacklog = {
       testPlan: ['`ios/StrideTests` navigation and deep-link tests', '`ios/maestro`', IOS_GATE],
       files: ['ios/Stride/Navigation/**', 'ios/Stride/Features/**', 'ios/maestro/**'],
       dependsOn: ['NAV-031'],
+    },
+    {
+      key: 'NAV-033',
+      epic: 'NAV-E4',
+      title: 'iOS: "Ask the coach about this" opens the coach with that metric\'s facts',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context: `**Why.** As on Android (NAV-022): the metric page's coach button should ask about that metric. **Build:** a metric subject for the iOS coach fed with the facade's tile and detail facts, and \`stride://coach/metric/<id>\`.`,
+      acceptance: [
+        "The coach opened from a metric page receives that metric's engine facts and names the metric (test)",
+        '`stride://coach/metric/<id>` opens it (test)',
+        IOS_GATE,
+      ],
+      testPlan: ['`ios/StrideTests` coach and deep-link tests', IOS_GATE],
+      files: ['ios/Stride/Features/Coach/**', 'ios/Stride/Navigation/**'],
+      dependsOn: ['NAV-032'],
     },
   ],
 };

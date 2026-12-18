@@ -102,13 +102,19 @@ class OkHttpAnthropicClient(
 ) : CoachLlm {
     override suspend fun complete(apiKey: String, system: String, user: String): CoachLlmResult = withContext(io) {
         val body = JSON.encodeToString(MessagesRequest.serializer(), buildRequest(model, system, user))
-        val request = Request.Builder()
-            .url("$baseUrl/v1/messages")
-            .header("x-api-key", apiKey)
-            .header("anthropic-version", API_VERSION)
-            .header("content-type", "application/json")
-            .post(body.toRequestBody(JSON_MEDIA))
-            .build()
+        val request = try {
+            Request.Builder()
+                .url("$baseUrl/v1/messages")
+                .header("x-api-key", apiKey)
+                .header("anthropic-version", API_VERSION)
+                .header("content-type", "application/json")
+                .post(body.toRequestBody(JSON_MEDIA))
+                .build()
+        } catch (_: IllegalArgumentException) {
+            // OkHttp rejects a header value with a character outside tab and 0x20-0x7E, e.g. a zero-width
+            // space pasted with the key. Only the key comes from the user, so it is the invalid part (#912).
+            return@withContext CoachLlmResult.Err(CoachLlmError.InvalidKey)
+        }
         try {
             // await() rather than execute(): cancelling the coroutine (leaving the screen) cancels the HTTP call (AUD-036).
             http.newCall(request).await().use { response ->

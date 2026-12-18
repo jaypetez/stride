@@ -375,10 +375,16 @@ private fun RaceFields(state: PlanUiState, actions: PlanActions, onPickDate: () 
         label = { Text(stringResource(R.string.plan_goal_time)) },
         placeholder = { Text(stringResource(R.string.plan_goal_time_placeholder)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = GoalTimeKeyboardOptions,
         modifier = Modifier.fillMaxWidth()
     )
 }
+
+/**
+ * The goal time is typed as h:mm:ss, and number keypads have no ':' (#915): a text keyboard without autocorrect.
+ * The goal-time parser still rejects anything but digits and colons.
+ */
+internal val GoalTimeKeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false)
 
 /**
  * When the athlete can run (PLAN-050, the Daniels builder's `PlanPreferences`): run days per week (3-7) and the

@@ -227,7 +227,16 @@ class MetricsPass(
     /** Whether the daily series is rewritten from the start (otherwise from the changed date). */
     val fullRebuild: Boolean = stale || fromDate == null || changedActivityIds == null
 
-    private val writeFrom: String = if (fullRebuild || fromDate == null) FULL_REBUILD_FROM else minOf(fromDate, today.toString())
+    /**
+     * From the changed date, or the oldest activity computed if earlier: one missing its metrics (a sync stopped before
+     * computing its window, #917) changes that day's load and every CTL/ATL after it.
+     */
+    private val writeFrom: String = if (fullRebuild || fromDate == null) {
+        FULL_REBUILD_FROM
+    } else {
+        val oldestComputed = toCompute.mapNotNull { it.toScience(null, zone).startDateLocal?.take(DATE_KEY_LENGTH) }.minOrNull()
+        listOfNotNull(fromDate, today.toString(), oldestComputed).min()
+    }
 
     private val hrZones = resolveLthr(profile)?.let { computeHrZones(it, resolveMaxHr(profile)) }
 
