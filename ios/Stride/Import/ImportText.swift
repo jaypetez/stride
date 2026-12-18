@@ -32,7 +32,8 @@ enum ImportText {
     static let alreadyTitle = "Already in Stride"
     static let alreadyOne = "This run is already in Stride, from Garmin or an earlier import, so nothing changed."
     static let alreadyMany = "These runs are already in Stride, from Garmin or an earlier import, so nothing changed."
-    static let truncatedNote = "The ZIP holds more runs than Stride imports at once, so the rest weren't imported. "
+    static let truncatedNote =
+        "The ZIP holds more runs than Stride imports at once, so the rest weren't imported. "
         + "Import them from a smaller ZIP."
 
     /// Why nothing was imported; the file and the stored runs are unchanged.
