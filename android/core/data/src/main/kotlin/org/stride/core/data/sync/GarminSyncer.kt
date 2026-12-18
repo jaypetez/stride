@@ -209,15 +209,24 @@ class GarminSyncer @Inject constructor(
             is StrideResult.Ok -> r.value
         }
         val existing = db.activityDao().existingIds(activities.map { it.id }).toSet()
+        val stored = existing.mapNotNull { db.activityDao().get(it) }.associateBy { it.id }
         // Keep hasStreams for activities we already decoded.
         val withStreamFlag = activities.map { a ->
-            if (a.id in existing) a.copy(hasStreams = db.activityDao().get(a.id)?.hasStreams ?: false) else a
+            if (a.id in existing) a.copy(hasStreams = stored[a.id]?.hasStreams ?: false) else a
         }
+        val entities = withStreamFlag.map { it.toEntity(clock.zone()) }
+        // A stored activity edited on Garmin since (time, distance, HR, sport, name) is recomputed too (#919).
+        val edited = entities.mapNotNull { e -> stored[e.id]?.takeIf { it != e } }
         db.withTransaction {
-            db.activityDao().upsert(withStreamFlag.map { it.toEntity(clock.zone()) })
+            db.activityDao().upsert(entities)
             db.wellnessDao().upsert(wellness.map { it.toEntity() })
         }
-        changes.note(activities, newIds = activities.map { it.id }.filterNot { it in existing }.toSet())
+        changes.note(
+            // The day an edited activity moved from is rewritten too.
+            activities + edited.map { it.toModel() },
+            newIds = activities.map { it.id }.filterNot { it in existing }.toSet(),
+            editedIds = edited.map { it.id }.toSet()
+        )
     }
 
     /**
@@ -241,9 +250,11 @@ class GarminSyncer @Inject constructor(
 
         val dirty: Boolean get() = pendingFrom != null
 
-        fun note(activities: List<Activity>, newIds: Set<Long>) {
+        /** [editedIds] are recomputed like [newIds] but not counted as new runs. */
+        fun note(activities: List<Activity>, newIds: Set<Long>, editedIds: Set<Long> = emptySet()) {
             this.newIds += newIds
             pendingIds += newIds
+            pendingIds += editedIds
             activities.forEach { a ->
                 val d = LocalDate.parse(a.localDate(clock.zone()))
                 if (pendingFrom?.let { d < it } != false) pendingFrom = d
