@@ -32,6 +32,8 @@ enum ImportText {
     static let alreadyTitle = "Already in Stride"
     static let alreadyOne = "This run is already in Stride, from Garmin or an earlier import, so nothing changed."
     static let alreadyMany = "These runs are already in Stride, from Garmin or an earlier import, so nothing changed."
+    static let truncatedNote = "The ZIP holds more runs than Stride imports at once, so the rest weren't imported. "
+        + "Import them from a smaller ZIP."
 
     /// Why nothing was imported; the file and the stored runs are unchanged.
     static func message(_ failure: ImportFailure) -> String {
@@ -71,9 +73,13 @@ enum ImportText {
         if !report.duplicates.isEmpty, !report.added.isEmpty {
             notes.append("Runs already in Stride were left as they were.")
         }
+        if report.truncated {
+            notes.append(truncatedNote)
+        }
         if report.added.isEmpty {
             let single = report.duplicates.count == 1
-            let alert = ImportAlert(title: alreadyTitle, message: single ? alreadyOne : alreadyMany)
+            let already = [single ? alreadyOne : alreadyMany] + (report.truncated ? [truncatedNote] : [])
+            let alert = ImportAlert(title: alreadyTitle, message: already.joined(separator: " "))
             return ImportPresentation(alert: alert, open: single ? runTarget(report.duplicates[0]) : runsTarget)
         }
         if report.added.count == 1 {

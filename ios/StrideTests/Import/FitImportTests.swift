@@ -142,6 +142,35 @@ struct FitImportTests {
         #expect(try harness.count(ActivityRecord.self) == 1)
     }
 
+    @Test("A ZIP made on a Mac imports its runs without counting the AppleDouble twins as unreadable (#933)")
+    func macZipSkipsAppleDouble() throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let good = try GarminFixtures.data("fit/gps-dropouts-2min.fit")
+        // Finder's twin of a file with extended attributes: metadata, not a FIT file.
+        let twin = Data([0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00] + [UInt8](repeating: 0, count: 74))
+        let archive = StoredZip.archive([("runs/a.fit", good), ("__MACOSX/runs/._a.fit", twin), ("._b.fit", twin)])
+
+        let report = try importer(harness).importData(archive).get()
+        #expect(report == ImportReport(added: [Self.importId]))
+        #expect(ImportText.presentation(.success(report)).alert == nil)
+    }
+
+    @Test("AppleDouble entries are not FIT files and don't count toward the cap; a capped archive says so (#933)")
+    func archiveCapIsReported() throws {
+        let fit = Data("fit".utf8)
+        let twin = Data("twin".utf8)
+        let mac = StoredZip.archive([("a.fit", fit), ("__MACOSX/._a.fit", twin), ("b.fit", fit), ("._b.fit", twin)])
+        #expect(try FitArchive.fitFiles(from: mac, maxFiles: 2).get() == FitArchive.Files(files: [fit, fit]))
+        let three = StoredZip.archive([("a.fit", fit), ("b.fit", fit), ("c.fit", fit)])
+        let capped = try FitArchive.fitFiles(from: three, maxFiles: 2).get()
+        #expect(capped == FitArchive.Files(files: [fit, fit], truncated: true))
+        #expect(try FitArchive.fitFiles(from: three, maxFiles: 3).get().truncated == false)
+        #expect(FitArchive.isAppleDouble("__MACOSX/runs/._a.fit"))
+        #expect(FitArchive.isAppleDouble("runs/._a.fit"))
+        #expect(!FitArchive.isAppleDouble("runs/a.fit"))
+    }
+
     @Test("Demo mode imports nothing")
     func demoModeRefuses() throws {
         let harness = try SyncHarness()
