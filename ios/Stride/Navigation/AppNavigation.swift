@@ -78,9 +78,10 @@ final class AppNavigation {
         open(DeepLink.target(for: url))
     }
 
-    /// Replaces everything with a saved state.
+    /// Replaces everything with a saved state. A plan-day route saved before a day link opened the plan (#928) is
+    /// dropped: it has no screen, only a placeholder.
     func restore(_ state: NavigationState) {
         selected = state.selected
-        paths = state.paths
+        paths = state.paths.mapValues { path in path.filter { !$0.isPlanDay } }
     }
 }

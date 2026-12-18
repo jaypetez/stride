@@ -90,8 +90,9 @@ final class AppShellUITests: XCTestCase {
         let app = launch()
         select("Runs", id: "runs", in: app)
         app.open(link)
-        XCTAssertTrue(screen("planDay", in: app).waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.staticTexts["2026-12-14"].exists)
+        // The plan itself, not the "on its way" placeholder (#928).
+        XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertFalse(screen("planDay", in: app).exists)
     }
 
     @MainActor

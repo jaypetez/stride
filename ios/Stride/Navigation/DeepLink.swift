@@ -21,7 +21,7 @@ struct NavigationTarget: Equatable, Sendable {
 /// | `stride://runs/races` | Runs → Races & records |
 /// | `stride://fitness` | Fitness |
 /// | `stride://plan` | Plan |
-/// | `stride://plan/day/<yyyy-MM-dd>` | Plan → that day |
+/// | `stride://plan/day/<yyyy-MM-dd>` | Plan, at this week (no plan-day screen yet, #928) |
 /// | `stride://plan/methods`, `stride://plan/methods/<anchor>` | Plan → Methods |
 /// | `stride://you` (or `settings`) | You |
 /// | `stride://you/profile`, `you/licences`, `you/garmin` | You → Edit profile, Licences, Connect Garmin |
@@ -94,7 +94,9 @@ enum DeepLink {
             return NavigationTarget(destination: .plan)
         case "day":
             guard segments.count == 2, isDayKey(segments[1]) else { return nil }
-            return NavigationTarget(destination: .plan, path: [.planDay(date: segments[1])])
+            // The links on the calendar events Stride adds. There is no plan-day screen yet, so the day opens the
+            // plan itself rather than a placeholder (#928).
+            return NavigationTarget(destination: .plan)
         case "methods":
             if segments.count == 1 {
                 return NavigationTarget(destination: .plan, path: [.methods(anchor: nil)])

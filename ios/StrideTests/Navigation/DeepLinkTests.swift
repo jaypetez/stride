@@ -22,10 +22,11 @@ struct DeepLinkTests {
         #expect(try Self.target("STRIDE://Plan/") == NavigationTarget(destination: .plan))
     }
 
-    @Test("A plan day link opens that day on the Plan stack")
+    @Test("A plan day link opens the plan, not a placeholder (#928)")
     func planDay() throws {
         let target = try Self.target("stride://plan/day/2026-12-14")
-        #expect(target == NavigationTarget(destination: .plan, path: [.planDay(date: "2026-12-14")]))
+        #expect(target == NavigationTarget(destination: .plan))
+        #expect(!target.path.contains { $0.isPlanDay })
     }
 
     @Test("Detail links push their screen on the right destination")
@@ -96,14 +97,29 @@ struct AppNavigationTests {
         navigation.setPath([.races], for: .runs)
         let dayLink = try #require(URL(string: "stride://plan/day/2026-12-14"))
         let unknownLink = try #require(URL(string: "stride://unknown"))
+        navigation.setPath([.methods(anchor: "caps")], for: .plan)
         navigation.open(url: dayLink)
         #expect(navigation.selected == .plan)
-        #expect(navigation.path(for: .plan) == [.planDay(date: "2026-12-14")])
+        #expect(navigation.path(for: .plan).isEmpty)
         #expect(navigation.path(for: .runs) == [.races])
 
+        navigation.open(NavigationTarget(destination: .plan, path: [.methods(anchor: "vdot")]))
         navigation.open(url: unknownLink)
         #expect(navigation.selected == .today)
-        #expect(navigation.path(for: .plan) == [.planDay(date: "2026-12-14")])
+        #expect(navigation.path(for: .plan) == [.methods(anchor: "vdot")])
+    }
+
+    @Test("A plan-day route saved by an older version is not restored as a placeholder (#928)")
+    func restoreDropsPlanDay() {
+        let navigation = AppNavigation()
+        let saved = NavigationState(
+            selected: .plan,
+            paths: [.plan: [.planDay(date: "2026-12-14")], .runs: [.activityDetail(activityId: 3)]])
+        navigation.restore(saved)
+        #expect(navigation.selected == .plan)
+        #expect(navigation.path(for: .plan).isEmpty)
+        #expect(navigation.path(for: .runs) == [.activityDetail(activityId: 3)])
+        #expect(navigation.state == NavigationState(selected: .plan, paths: [.runs: [.activityDetail(activityId: 3)]]))
     }
 
     @Test("A saved state restores the same screen, and empty stacks are not saved")

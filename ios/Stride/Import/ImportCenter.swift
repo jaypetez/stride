@@ -61,6 +61,7 @@ extension ImportReport {
                 merged.added += report.added
                 merged.duplicates += report.duplicates
                 merged.unreadable += report.unreadable
+                merged.truncated = merged.truncated || report.truncated
             case .failure(let failure):
                 firstFailure = firstFailure ?? failure
                 merged.unreadable += 1
