@@ -154,7 +154,7 @@ struct PlanExportTests {
         #expect(model.step == .failed(PlanExportText.noCalendars))
     }
 
-    @Test("Events land on their day in the phone's zone and link back to the plan day")
+    @Test("Events land on their day in the phone's zone and link back to the plan")
     func eventDaysAndLinks() throws {
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
         let start = try #require(PlanCalendarDays.start(of: "2026-12-20", in: tokyo))
@@ -168,7 +168,7 @@ struct PlanExportTests {
         #expect(PlanCalendarDays.isPlanLink(link))
         #expect(!PlanCalendarDays.isPlanLink(URL(string: "https://example.com")))
         #expect(!PlanCalendarDays.isPlanLink(nil))
-        let day = NavigationTarget(destination: .plan, path: [.planDay(date: "2026-12-20")])
-        #expect(DeepLink.target(for: link) == day)
+        // The link opens the plan: there is no plan-day screen to push yet (#928).
+        #expect(DeepLink.target(for: link) == NavigationTarget(destination: .plan))
     }
 }

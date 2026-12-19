@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,6 +70,7 @@ class CoachViewModel @Inject constructor(
     private val state = MutableStateFlow(CoachUiState())
     val uiState: StateFlow<CoachUiState> = state.asStateFlow()
     private var factsJob: Job? = null
+    private var askJob: Job? = null
 
     private val retryable = Retryable()
 
@@ -117,7 +119,10 @@ class CoachViewModel @Inject constructor(
             }
 
             is CoachEvent.SubjectChosen -> {
-                state.update { it.copy(subject = event.subject, answer = null, error = null) }
+                // The reply in flight was asked for the old subject and checked against its facts: drop it. The old
+                // facts go too, so Ask waits for the new subject's facts instead of sending the old ones.
+                askJob?.cancel()
+                state.update { it.copy(subject = event.subject, facts = null, noData = false, asking = false, answer = null, error = null) }
                 loadFacts()
             }
 
@@ -137,6 +142,10 @@ class CoachViewModel @Inject constructor(
             !current.caveatAccepted -> state.update { it.copy(error = UiText(R.string.coach_error_caveat)) }
 
             key.isEmpty() -> state.update { it.copy(error = UiText(R.string.coach_error_key_empty)) }
+
+            // An API key is printable ASCII with no spaces; anything else (a zero-width space, a smart quote,
+            // a line break) cannot go in the x-api-key header (#912).
+            !key.all { it in '!'..'~' } -> state.update { it.copy(error = UiText(R.string.coach_error_key_characters)) }
 
             else -> viewModelScope.launch {
                 // Stored encrypted; never logged.
@@ -173,13 +182,16 @@ class CoachViewModel @Inject constructor(
         val facts = current.facts
         if (current.asking || !current.enabled || facts == null) return
         state.update { it.copy(asking = true, error = null, answer = null) }
-        viewModelScope.launch {
+        askJob = viewModelScope.launch {
             val key = secrets.anthropicKey()
             if (key == null) {
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }
                 return@launch
             }
-            when (val result = llm.complete(key, COACH_SYSTEM_PROMPT, coachUserPrompt(facts))) {
+            val result = llm.complete(key, COACH_SYSTEM_PROMPT, coachUserPrompt(facts))
+            // A subject change cancels this ask; never show its reply under the new subject.
+            ensureActive()
+            when (result) {
                 is CoachLlmResult.Ok -> {
                     val checked = checkReplyNumbers(result.text, Json.parseToJsonElement(facts.toJson()))
                     state.update {

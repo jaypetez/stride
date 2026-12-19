@@ -14,6 +14,8 @@ enum ImportFailure: Error, Equatable, Sendable {
     case unopenable
     /// Demo mode is on: imports only go into the runner's own data.
     case demoMode
+    /// A Garmin sync (or "Delete all data") holds the sync lock: try again when it is done (#879).
+    case syncing
     /// The database could not be read or written.
     case storage
 }
@@ -26,6 +28,9 @@ struct ImportReport: Equatable, Sendable {
     var duplicates: [Int64] = []
     /// FIT files in an archive that could not be read and were skipped.
     var unreadable = 0
+    /// True when an archive held more FIT files than one import reads (``FitArchive/maxFitFiles``): the rest were not
+    /// imported (#933).
+    var truncated = false
 }
 
 /// Imports FIT files from the Files app, the share sheet or "Open in Stride" (IOS-034).
@@ -42,6 +47,8 @@ struct FitImporter: Sendable {
     let holder: StoreHolder
     let preferences: SyncPreferences
     let clock: StrideClock
+    /// The app's one lock for writes to synced data (``AppServices/syncLock``): an import never runs during a sync.
+    let lock: SyncLock
     var engine: StrideEngine = .shared
 
     private static var log: Logger { Logger(subsystem: "org.stride.app", category: "import") }
@@ -62,17 +69,24 @@ struct FitImporter: Sendable {
     func importData(_ data: Data) -> Result<ImportReport, ImportFailure> {
         let store = holder.current
         guard store.mode == .real else { return .failure(.demoMode) }
+        // Sync and import both write runs and recompute from them: one at a time, or a recompute that read before
+        // the other committed would drop its runs from the daily load (#879).
+        guard lock.tryAcquire() else { return .failure(.syncing) }
+        defer { lock.release() }
         let files: [Data]
+        let truncated: Bool
         switch FitArchive.fitFiles(from: data) {
         case .success(let found):
-            files = found
+            files = found.files
+            truncated = found.truncated
         case .failure(let error):
             return .failure(error == FitArchive.tooLarge ? .tooLarge : .notFit)
         }
         let runs = files.compactMap(decode)
         if runs.isEmpty { return .failure(.unreadable) }
         do {
-            let report = try save(runs, skipped: files.count - runs.count, in: store)
+            var report = try save(runs, skipped: files.count - runs.count, in: store)
+            report.truncated = truncated
             return .success(report)
         } catch {
             Self.log.warning("import failed: \(String(describing: type(of: error)), privacy: .public)")
@@ -89,13 +103,14 @@ struct FitImporter: Sendable {
     private func save(_ runs: [FitImportedRun], skipped: Int, in store: StrideStore) throws -> ImportReport {
         var report = ImportReport(unreadable: skipped)
         var stored = try store.activitiesChronological().map(RecordedActivity.init)
+        var added: [FitImportedRun] = []
         var earliest: String?
         for run in runs {
             if let existing = try engine.fitImportDuplicate(of: run.activity, among: stored) {
                 report.duplicates.append(existing)
                 continue
             }
-            try store.saveImport(run, fallbackZone: clock.zone)
+            added.append(run)
             stored.append(run.activity)
             report.added.append(run.activity.id)
             let day = StoreDates.localDate(
@@ -103,6 +118,8 @@ struct FitImporter: Sendable {
             earliest = min(earliest ?? day, day)
         }
         guard let earliest else { return report }
+        // Every new run in one transaction, so a failure really stores nothing (#880).
+        try store.saveImports(added, fallbackZone: clock.zone)
         // The sync's recompute: the new runs' metrics, the daily load from their first day, races and best efforts,
         // then the plan's progress. Best effort, as after a sync: the runs are stored either way, and the next sync
         // or import computes what failed here.

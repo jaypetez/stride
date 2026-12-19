@@ -28,6 +28,7 @@
 
     <string name="coach_error_caveat">Read and accept the note above first.</string>
     <string name="coach_error_key_empty">Paste your Anthropic API key.</string>
+    <string name="coach_error_key_characters">That key has characters an Anthropic API key can\'t contain. Copy it again from the Anthropic Console.</string>
     <string name="coach_error_key_missing">Add your Anthropic API key again.</string>
     <string name="coach_error_numbers">The coach\'s answer quoted numbers Stride didn\'t compute, so it was hidden. Try asking again.</string>
     <string name="coach_error_invalid_key">Anthropic rejected your API key. Check it in the coach settings.</string>

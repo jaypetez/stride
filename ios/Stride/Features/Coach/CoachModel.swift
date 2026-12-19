@@ -44,6 +44,8 @@ final class CoachModel {
     /// The request in flight, if any (tests await it).
     private(set) var pending: Task<Void, Never>?
     private var factsGeneration = 0
+    /// `load` ran once: coming back to the screen keeps the subject the user chose.
+    private var loaded = false
 
     private let preferences: CoachPreferences
     private let secrets: any SecretStore
@@ -65,13 +67,24 @@ final class CoachModel {
     /// The disclaimer under the screen (core:science, as on Android).
     var disclaimer: String { engine.coachDisclaimer }
 
-    /// Reads the switches and loads the facts. With an activity the coach explains it by default.
+    /// Reads the switches and loads the facts. With an activity the coach explains it by default. The screen calls it
+    /// again each time it reappears (after a tab switch): that keeps the chosen subject and its answer, which is only
+    /// dropped when the facts it was written for changed (#927).
     func load(activityId: Int64?) async {
         refreshSettings()
-        self.activityId = activityId
-        subject = activityId == nil ? .trend : .activity
+        if !loaded || activityId != self.activityId {
+            loaded = true
+            self.activityId = activityId
+            subject = activityId == nil ? .trend : .activity
+            answer = nil
+            message = nil
+        }
         loading = false
+        let shown = facts
         await loadFacts()
+        if facts != shown {
+            answer = nil
+        }
     }
 
     /// Re-reads the switches (consent may have been withdrawn in You).

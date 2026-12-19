@@ -47,6 +47,19 @@ struct VdotCardTests {
         #expect(summary.contains("widens to \(last.lowTimeText)–\(last.highTimeText)"))
     }
 
+    @Test("The chart's spoken axes name every date, VDOT and goal-race time it draws")
+    func axisWords() throws {
+        let chart = try #require(try FitnessFixture.syncedModel().screen?.vdot?.progression?.chart)
+        let words = VdotChartWords.describe(chart)
+        #expect(words.contains("Axis values: 32, 34, 36, 38, 40, 42, 44."))
+        #expect(words.contains("Goal-race times: 2:13:55, 2:07:17, 2:01:18, 1:55:51, 1:50:54, 1:46:22, 1:42:12."))
+        #expect(chart.xTicks.count == 5)
+        for tick in chart.xTicks {
+            #expect(words.contains(FitnessDates.shortDate(tick.date)))
+        }
+        #expect(words.hasSuffix("Today."))
+    }
+
     @Test("Evidence reads as Android's: a race with its effort, a break with its factor, unused evidence marked")
     func evidenceWords() throws {
         let race = try evidence("race", vdot: "39.4", extra: ["distanceKmText": "8.6", "timeText": "43:00"])

@@ -136,6 +136,11 @@ struct SyncStatusTests {
         #expect(changes.newIds == [1, 2, 3], "new ids are kept for the outcome")
         let (none, noDate) = changes.drain()
         #expect(none.isEmpty && noDate == nil)
+        // An edited activity is computed again but is not new (#934).
+        changes.note(dates: ["2026-12-08"], newIds: [], changedIds: [4])
+        let (edited, editedFrom) = changes.drain()
+        #expect(edited == [4] && editedFrom == "2026-12-08")
+        #expect(changes.newIds == [1, 2, 3])
     }
 
     @Test("Only the key and throttling stop the FIT downloads")

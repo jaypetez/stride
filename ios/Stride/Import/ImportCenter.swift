@@ -13,8 +13,12 @@ final class ImportCenter {
     private(set) var isImporting = false
     /// The alert after an import, if it has one.
     var alert: ImportAlert?
+    /// How many imports have finished: a screen that lists the stored runs reloads when it changes (#922).
+    private(set) var finishedImports = 0
 
     private let importer: FitImporter?
+    /// Files that arrived while an import ran (several files opened in Stride at once): it imports them too.
+    private var queued: [URL] = []
 
     /// `importer` is nil when the database could not be opened (and in the unit-test host): an import then fails
     /// with ``ImportFailure/storage``.
@@ -22,21 +26,33 @@ final class ImportCenter {
         self.importer = importer
     }
 
-    /// Imports the picked or opened files, then shows the result: the new run, Runs, or an alert.
+    /// Imports the picked or opened files, then shows the result: the new run, Runs, or an alert. Files that arrive
+    /// while an import runs join it and are shown in its result, never dropped (#932).
     func importFiles(_ urls: [URL], into navigation: AppNavigation) async {
-        guard !urls.isEmpty, !isImporting else { return }
+        guard !urls.isEmpty else { return }
+        guard !isImporting else {
+            queued.append(contentsOf: urls)
+            return
+        }
         isImporting = true
         defer { isImporting = false }
         let importer = importer
-        let result = await Task.detached { () -> Result<ImportReport, ImportFailure> in
-            guard let importer else { return .failure(.storage) }
-            let results = urls.map { url in
-                defer { ImportInbox.discard(url) }
-                return importer.importFile(at: url)
-            }
-            return ImportReport.merged(results)
-        }.value
-        let presentation = ImportText.presentation(result)
+        var results: [Result<ImportReport, ImportFailure>] = []
+        var batch = urls
+        while !batch.isEmpty {
+            let files = batch
+            results += await Task.detached { () -> [Result<ImportReport, ImportFailure>] in
+                files.map { url in
+                    defer { ImportInbox.discard(url) }
+                    guard let importer else { return .failure(.storage) }
+                    return importer.importFile(at: url)
+                }
+            }.value
+            batch = queued
+            queued.removeAll()
+        }
+        finishedImports += 1
+        let presentation = ImportText.presentation(ImportReport.merged(results))
         if let target = presentation.open {
             navigation.open(target)
         }
@@ -58,6 +74,7 @@ extension ImportReport {
                 merged.added += report.added
                 merged.duplicates += report.duplicates
                 merged.unreadable += report.unreadable
+                merged.truncated = merged.truncated || report.truncated
             case .failure(let failure):
                 firstFailure = firstFailure ?? failure
                 merged.unreadable += 1

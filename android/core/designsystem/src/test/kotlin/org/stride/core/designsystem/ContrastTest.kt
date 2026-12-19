@@ -119,6 +119,8 @@ class ContrastTest {
                 for ((surfaceName, surface) in s.textSurfaces()) {
                     put("positive/$surfaceName", c.positive to surface)
                     put("warning/$surfaceName", c.warning to surface)
+                    put("accentText/$surfaceName", c.accentText to surface)
+                    put("dangerText/$surfaceName", c.dangerText to surface)
                     // Chart tick labels are drawn in the axis colour.
                     put("axis/$surfaceName", c.axis to surface)
                 }

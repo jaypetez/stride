@@ -1096,6 +1096,152 @@
       "fn": "computeActivityLoad",
       "input": {
         "activity": {
+          "averageHeartrate": 158,
+          "averageSpeed": 7.5,
+          "distance": 22500,
+          "elapsedTime": 3100,
+          "hasHeartrate": true,
+          "id": "ride",
+          "manual": false,
+          "maxHeartrate": 176,
+          "movingTime": 3000,
+          "name": "summary-only",
+          "source": "upload",
+          "sportType": "other",
+          "startDate": "2026-07-01T06:00:00Z",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 40.9,
+          "weightKg": 70
+        }
+      },
+      "name": "ride (sport other) with avg hr -> hrtss, never rtss (#862)",
+      "output": {
+        "averageHr": 158,
+        "distanceM": 22500,
+        "durationSec": 3000,
+        "intensityFactor": 0.9321212121212121,
+        "method": "hrtss",
+        "tss": 72.40416284052648
+      }
+    },
+    {
+      "fn": "computeActivityLoad",
+      "input": {
+        "activity": {
+          "averageSpeed": 7.5,
+          "distance": 5000,
+          "elapsedTime": 1800,
+          "hasHeartrate": false,
+          "id": "ride-no-hr",
+          "manual": false,
+          "movingTime": 1800,
+          "name": "no-hr-no-pace",
+          "source": "upload",
+          "sportType": "other",
+          "startDate": "2026-07-01T06:00:00Z",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 40.9,
+          "weightKg": 70
+        }
+      },
+      "name": "ride (sport other) without hr -> duration fallback (#862)",
+      "output": {
+        "averageSpeedMps": 7.5,
+        "distanceM": 5000,
+        "durationSec": 1800,
+        "intensityFactor": 0.65,
+        "method": "duration",
+        "tss": 21.125000000000004
+      }
+    },
+    {
+      "fn": "computeActivityLoad",
+      "input": {
+        "activity": {
+          "averageHeartrate": 158,
+          "averageSpeed": 1.4,
+          "distance": 4200,
+          "elapsedTime": 3100,
+          "hasHeartrate": true,
+          "id": "walk",
+          "manual": false,
+          "maxHeartrate": 176,
+          "movingTime": 3000,
+          "name": "summary-only",
+          "source": "upload",
+          "sportType": "walk",
+          "startDate": "2026-07-01T06:00:00Z",
+          "totalElevationGain": 0,
+          "trainer": false
+        },
+        "profile": {
+          "age": 35,
+          "experienceLevel": "intermediate",
+          "goals": "Run a strong 10k",
+          "healthFlags": [],
+          "id": "demo",
+          "injuryHistory": [],
+          "lthr": 165,
+          "maxHr": 188,
+          "medicalClearance": true,
+          "name": "Demo Runner",
+          "restingHr": 50,
+          "sex": "unspecified",
+          "thresholdSpeedMps": 3.33,
+          "units": "metric",
+          "vdot": 40.9,
+          "weightKg": 70
+        }
+      },
+      "name": "walk keeps pace scoring -> rtss (average speed)",
+      "output": {
+        "averageHr": 158,
+        "averageSpeedMps": 1.4,
+        "distanceM": 4200,
+        "durationSec": 3000,
+        "intensityFactor": 0.4204204204204204,
+        "method": "rtss",
+        "tss": 14.729444158873587
+      }
+    },
+    {
+      "fn": "computeActivityLoad",
+      "input": {
+        "activity": {
           "averageHeartrate": 120,
           "averageSpeed": 2.5,
           "distance": 150,
@@ -1510,7 +1656,7 @@
     }
   ],
   "meta": {
-    "caseCount": 51,
+    "caseCount": 54,
     "description": "Per-activity training load: NGP, rTSS/hrTSS/duration fallback chain, TRIMP.",
     "formatVersion": 1,
     "functions": {

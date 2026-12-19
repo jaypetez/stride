@@ -29,6 +29,8 @@ struct AppRoot: View {
         Group {
             if onboardingComplete {
                 NavigationShell(navigation: navigation)
+                    // The keyboard commands act on the focused window's navigation (IOS-060).
+                    .focusedSceneValue(\.navigation, navigation)
             } else {
                 OnboardingFlow { destination in
                     // Like Android: You → Connect Garmin, or Today in demo mode (IOS-040).

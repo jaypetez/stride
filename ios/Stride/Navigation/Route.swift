@@ -27,11 +27,20 @@ enum Route: Codable, Hashable, Sendable {
     case methods(anchor: String?)
     /// You → Edit profile (MVP-021).
     case profileEdit
-    /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged.
+    /// Plan → one day of the plan. `date` is the engine's day key (`yyyy-MM-dd`), passed through unchanged. Not
+    /// opened yet: it has no screen, so the day link opens the plan (#928). Kept so saved navigation still decodes.
     case planDay(date: String)
     /// Fitness (Progress) → one metric's page (NAV-031). `id` is the engine's metric id (`form`, `loadRatio`...),
     /// stored as text so an id a later engine drops still decodes (the page then says so).
     case metric(id: String)
+}
+
+extension Route {
+    /// Whether this is ``planDay(date:)``.
+    var isPlanDay: Bool {
+        guard case .planDay = self else { return false }
+        return true
+    }
 }
 
 extension Route {

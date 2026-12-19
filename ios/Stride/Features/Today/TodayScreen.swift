@@ -49,12 +49,9 @@ struct TodayRoute: View {
             onCheckIn: openPlan
         )
         .task { await model.load() }
-        .onChange(of: sync?.progress) { _, progress in
-            // A sync (pull, launch or background) changed the data: show it.
-            if case .succeeded? = progress {
-                Task { await model.load() }
-            }
-        }
+        // A sync (pull, launch or background) or an import changed the data, or the app came back on a later day
+        // (the report is built for the day it loads on, #923): show it.
+        .reloadsOnDataChange { [model] in await model.load() }
     }
 
     private func openPlan() {

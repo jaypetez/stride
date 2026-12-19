@@ -18,6 +18,10 @@ private const val DEMO_TIMEOUT_MS = 60_000L
 private const val MAX_SCROLLS = 12
 private const val PARQ_QUESTIONS = 7
 private const val FEED_FLINGS = 4
+
+/** The Runs segment of the Progress view switch (its test tag, a resource id through testTagsAsResourceId). */
+private const val RUNS_SEGMENT = "progress.segment.runs"
+
 private val EDIT_TEXT: BySelector = By.clazz("android.widget.EditText")
 private val TODAY_CONTENT: BySelector = By.text("Next workout")
 private val ANY_TEXT: Pattern = Pattern.compile(".+", Pattern.DOTALL)
@@ -56,12 +60,13 @@ fun MacrobenchmarkScope.waitForToday() {
 }
 
 /**
- * Opens the Runs tab: the app's activity feed. Today's list scrolls too and is still there while the screens change,
- * so this waits for Runs to be up and Today to be gone before anything looks for a list to scroll.
+ * Opens Progress → Runs (NAV-021): the app's activity feed. Today's list scrolls too and is still there while the
+ * screens change, so this waits for Runs to be up and Today to be gone before anything looks for a list to scroll.
  */
 fun MacrobenchmarkScope.openRuns() {
-    device.clickOn(By.desc("Runs tab"))
-    device.requireOnScreen(By.desc("Races and personal records"))
+    device.clickOn(By.desc("Progress tab"))
+    device.clickOn(By.res(RUNS_SEGMENT))
+    device.requireOnScreen(By.res(RUNS_SEGMENT).selected(true))
     check(device.wait(Until.gone(TODAY_CONTENT), STEP_TIMEOUT_MS) == true) { "Today is still on screen" }
     device.requireOnScreen(By.scrollable(true))
 }

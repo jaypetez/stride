@@ -42,9 +42,24 @@ struct ImportTextTests {
         #expect(one.alert?.title == "Run imported")
     }
 
+    @Test("An archive with more FIT files than one import reads says the rest weren't imported (#933)")
+    func truncatedArchive() {
+        let one = ImportText.presentation(.success(ImportReport(added: [-1], truncated: true)))
+        #expect(one.alert?.message.contains(ImportText.truncatedNote) == true)
+        let many = ImportText.presentation(.success(ImportReport(added: [-1, -2], truncated: true)))
+        #expect(many.alert?.message.contains(ImportText.truncatedNote) == true)
+        let already = ImportText.presentation(.success(ImportReport(duplicates: [4], truncated: true)))
+        #expect(already.alert?.message.contains(ImportText.truncatedNote) == true)
+        let whole = ImportText.presentation(.success(ImportReport(added: [-1, -2])))
+        #expect(whole.alert?.message.contains(ImportText.truncatedNote) == false)
+        let fine = Result<ImportReport, ImportFailure>.success(ImportReport(added: [-1]))
+        let capped = Result<ImportReport, ImportFailure>.success(ImportReport(added: [-2], truncated: true))
+        #expect(ImportReport.merged([fine, capped]) == .success(ImportReport(added: [-1, -2], truncated: true)))
+    }
+
     @Test(
         "Every failure has a message and opens nothing",
-        arguments: [ImportFailure.notFit, .unreadable, .tooLarge, .unopenable, .demoMode, .storage])
+        arguments: [ImportFailure.notFit, .unreadable, .tooLarge, .unopenable, .demoMode, .syncing, .storage])
     func failures(failure: ImportFailure) {
         let shown = ImportText.presentation(.failure(failure))
         #expect(shown.open == nil)

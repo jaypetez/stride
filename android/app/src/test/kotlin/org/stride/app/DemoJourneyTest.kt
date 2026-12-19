@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -31,7 +32,7 @@ import org.stride.core.testing.ScreenshotDefaults
 
 /**
  * The real app (Hilt graph, real feature screens, demo data through the real
- * pipeline): Today → Runs → activity detail → back (mirrors the Maestro flow).
+ * pipeline): Today → Progress → Runs → activity detail (mirrors the Maestro flow).
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -56,7 +57,9 @@ class DemoJourneyTest {
         }
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(20_000) { compose.onAllNodes(hasText("Next workout")).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithContentDescription("Runs tab").performClick()
+            // Runs live under Progress since NAV-021.
+            compose.onNodeWithContentDescription("Progress tab").performClick()
+            compose.onNodeWithTag("progress.segment.runs").performClick()
             compose.waitUntil(10_000) { compose.onAllNodes(openRun).fetchSemanticsNodes().isNotEmpty() }
             compose.onAllNodes(openRun).onFirst().performClick()
             try {

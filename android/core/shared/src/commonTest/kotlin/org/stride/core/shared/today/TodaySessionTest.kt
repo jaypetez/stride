@@ -47,7 +47,8 @@ class TodaySessionTest {
         )
         val screen = TodaySession(request, plan = null).screen(imperial = false)
         assertFalse(screen.isEmpty)
-        assertEquals(TodayFormCard("2026-12-09", "−12", "PRODUCTIVE", "40", "53"), screen.form)
+        // Yesterday's row carried through today's rest day (#916): CTL 40.4 → 39.45, ATL 52.6 → 45.6, TSB 40.4 − 52.6.
+        assertEquals(TodayFormCard("2026-12-10", "−12", "PRODUCTIVE", "39", "46"), screen.form)
         assertNull(screen.readiness)
         // Only the tiles with a value; the sleep score is the caption's number.
         assertEquals(listOf(TodayWellnessTile("sleep", "7h 30m", "81")), screen.wellness?.tiles)
