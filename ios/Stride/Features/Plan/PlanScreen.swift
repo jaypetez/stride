@@ -74,7 +74,7 @@ struct PlanScreenContent: View {
             .toolbar {
                 if let saved = model.snapshot?.saved {
                     ToolbarItem(placement: .primaryAction) {
-                        PlanExportMenu(planId: saved.planId, context: context)
+                        PlanExportMenu(planId: saved.planId, revision: saved.revision, context: context)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }
