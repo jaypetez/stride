@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 
 /// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
-/// every card appears, the range chips switch the charts, and the accessibility audit passes on the top screenful
-/// (iPhone and iPad runs). The audit of the screenfuls below it is quarantined (#838).
+/// every card appears, the range chips switch the charts, and the accessibility audit passes on every screenful
+/// (iPhone and iPad runs).
 final class FitnessUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
@@ -65,23 +65,22 @@ final class FitnessUITests: XCTestCase {
         let app = launchFitness()
         XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
         settle()
-        try auditScreenful(app)
+        if Self.isPad { assertVdotChartSpeaksItsText(app) }
+        try auditScreenful(app, skipUnattributedText: Self.isPad)
         try AuditRules.audit(app, for: .dynamicType)
     }
 
-    /// Each screenful below the first, down to the zones at the bottom.
+    /// Each screenful below the first, down to the zones at the bottom, with the checks that hold on a scrolled page.
+    /// Left out (#838), and still run on the top screenful: the checks that grow the text, which scroll the page.
+    /// `FitnessSnapshotTests` draws every card at the largest text size.
+    ///
+    /// Contrast reports are measured on the screen's pixels. In 20 repeats (run 49935144709) contrast was the only
+    /// check that failed: on iPad always on the zones card's near-black "Z1", "Z5" and "T" on white, on iPhone now and
+    /// then on text near the tab bar.
+    ///
+    /// A swipe that no longer moves the top card means the page is at its end, already audited.
     @MainActor
     func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() throws {
-        // quarantine: https://github.com/jaypetez/stride/issues/838 until 2026-12-28
-        // Fails on iPad at the end of the page (run 49224859276): the audit re-lays out and scrolls the page and
-        // reports contrast against frames that have moved. To restore: call `auditScrolledScreenfuls()` instead.
-        throw XCTSkip("Quarantined (#838): the scrolled Fitness audit reports issues against moved frames.")
-    }
-
-    /// Audits each screenful below the first, once the scroll has come to rest. A swipe that no longer moves the top
-    /// card means the page is at its end, which has already been audited.
-    @MainActor
-    private func auditScrolledScreenfuls() throws {
         let app = launchFitness()
         let top = element("fitness.pmc", in: app)
         XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
@@ -93,17 +92,44 @@ final class FitnessUITests: XCTestCase {
             let next = top.frame.minY
             guard next < position - 1 else { break }
             position = next
-            try auditScreenful(app)
+            try AuditRules.audit(
+                app, for: Self.restingChecks, skipUnattributedText: Self.isPad, measuresContrast: true)
         }
     }
 
     /// Audits the screenful at rest: first every check that leaves the page where it is, then the clipped-text check,
     /// which grows the page's text and shrinks it back, and so can leave the page scrolled elsewhere.
     @MainActor
-    private func auditScreenful(_ app: XCUIApplication) throws {
-        try AuditRules.audit(app, for: Self.restingChecks)
+    private func auditScreenful(_ app: XCUIApplication, skipUnattributedText: Bool = false) throws {
+        try AuditRules.audit(app, for: Self.restingChecks, skipUnattributedText: skipUnattributedText)
         try AuditRules.audit(app, for: .textClipped)
     }
+
+    /// On iPad the audit reports "Potentially inaccessible text" twice, without an element, wherever the two-column
+    /// page rests. Probes (runs 49810676681 and 49878108650) point to a false alarm: text recognition found no chart
+    /// text missing from VoiceOver, the report stayed with the VDOT chart removed, and 8 pt of padding changed the
+    /// count. So the tests that audit that page skip those reports on iPad only, and check the chart's text here.
+    @MainActor
+    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// VoiceOver reads everything the VDOT chart draws as text: the axis numbers, the dates and "Today".
+    @MainActor
+    private func assertVdotChartSpeaksItsText(_ app: XCUIApplication) {
+        let chart = element("fitness.vdot.chart", in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout))
+        let spoken = chart.label
+        for text in Self.vdotChartText {
+            XCTAssertTrue(spoken.contains(text), "VoiceOver does not read '\(text)' on the VDOT chart: \(spoken)")
+        }
+    }
+
+    /// The chart's axis text on the goldens' day, with dates as the US English simulator writes them. The demo season
+    /// has no saved plan here, so no race goal: the chart draws no goal-race times (`VdotCardTests` checks those).
+    private static let vdotChartText = [
+        "34, 36, 38, 40, 42, 44",
+        "Sep 17, Oct 15, Nov 12, Dec 10",
+        "Today",
+    ]
 
     /// More swipes than the page has screenfuls, so the loop ends on a swipe that no longer moves the page.
     private static let maxSwipes = 12
@@ -131,14 +157,19 @@ final class FitnessUITests: XCTestCase {
         let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
         XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
         settle()
-        auditEachType(app)
+        if Self.isPad { assertVdotChartSpeaksItsText(app) }
+        auditEachType(app, skipUnattributedText: Self.isPad)
     }
 
     /// Runs each check on its own: with the table open the page is long, and every resting check at once did not finish
-    /// in time ("Audit failed to complete in time", run 49488649793). One that still cannot finish is named and the
-    /// others still run. Clipped text goes last, as it re-lays out the page (see `restingChecks`).
+    /// in time ("Audit failed to complete in time", run 49488649793). One that has no result runs again a few points
+    /// further down (``XCUIApplication/nudgePage()``), at up to `positions` places, as on Today: the contrast check
+    /// timed out on iPhone in run 49979783839. One that still cannot finish is named and the others still run.
+    /// Whatever a check does report fails the first time, except low contrast that the screen's pixels disprove: the
+    /// audit failed "Oct 8" just above the tab bar on iPhone (run 49988858202). Clipped text goes last, as it re-lays
+    /// out the page (see `restingChecks`).
     @MainActor
-    private func auditEachType(_ app: XCUIApplication) {
+    private func auditEachType(_ app: XCUIApplication, skipUnattributedText: Bool, positions: Int = 3) {
         let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
             ("contrast", .contrast),
             ("element detection", .elementDetection),
@@ -148,10 +179,18 @@ final class FitnessUITests: XCTestCase {
             ("text clipped", .textClipped),
         ]
         for check in types {
-            do {
-                try AuditRules.audit(app, for: check.type)
-            } catch {
-                XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+            for position in 1...positions {
+                do {
+                    try AuditRules.audit(
+                        app, for: check.type, skipUnattributedText: skipUnattributedText, measuresContrast: true)
+                    break
+                } catch {
+                    if position == positions {
+                        XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
+                    } else {
+                        app.nudgePage()
+                    }
+                }
             }
         }
     }

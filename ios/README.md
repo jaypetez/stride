@@ -347,7 +347,7 @@ Stride/                the app target
   Features/Runs/       Runs (IOS-042): the month-grouped list with offline route thumbnails, activity detail,
                        charts, the route on a still MapKit map with the offline drawing as fallback (MAP-021),
                        and the full-screen map that pans, zooms and rotates with markers and pace colours: a
-                       cover on iPhone, beside the stats on iPad in regular width (MAP-022)
+                       cover on iPhone, beside the stats on iPad where both fit (MAP-022)
   Features/Plan/       Plan (IOS-046): the plan builder form and the plan as lanes and splits; the
                        engine builds the plan and its view (PlanBuilder, PlanViews), Plan.xcstrings holds the words
     Adapt/             the adaptive plan (IOS-047): session status and marks, the plan-changes banner with
@@ -433,6 +433,16 @@ until its own issue builds it (Runs: IOS-042).
   shell snapshots at compact and regular width) and `StrideUITests/AppShellUITests`
   (every destination, a deep link, an unknown link, restoration after relaunch,
   onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
+- **iPad layouts (IOS-060).** On regular width with room for two panes (`WideLayout`),
+  Runs is a list-detail split (`RunsLayout`), Plan shows the week agenda beside the
+  selected day's steps and paces (`PlanSplitView`), and Fitness lays its cards out in two
+  or three columns under a full-width PMC. Compact windows (iPhone, Slide Over, small
+  Stage Manager windows) keep the iPhone layouts. The Runs list and the Plan agenda are
+  selectable lists, so the arrow keys move through them; chips and row menus have
+  pointer hover effects. `StrideCommands` adds ⌘1 to ⌘5 (the destinations, in the
+  focused window) and ⌘R (sync now), listed in the ⌘-hold overlay.
+  `WideLayoutSnapshotTests` draws all three screens at full screen, half Split View and
+  a small Stage Manager window, light and dark.
 
 ## Design system (Night track)
 

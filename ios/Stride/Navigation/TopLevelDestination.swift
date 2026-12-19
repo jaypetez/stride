@@ -44,6 +44,17 @@ enum TopLevelDestination: String, CaseIterable, Codable, CodingKeyRepresentable,
         }
     }
 
+    /// The key that opens it with ⌘ on a hardware keyboard (IOS-060): ⌘1 Today to ⌘5 You, in the sidebar's order.
+    var shortcutKey: Character {
+        switch self {
+        case .today: "1"
+        case .runs: "2"
+        case .fitness: "3"
+        case .plan: "4"
+        case .you: "5"
+        }
+    }
+
     /// A stable accessibility identifier for the tab or sidebar row: `nav.<name>`.
     var navigationID: String { "nav.\(rawValue)" }
 }

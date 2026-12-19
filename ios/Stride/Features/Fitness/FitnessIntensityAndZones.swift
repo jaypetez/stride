@@ -77,6 +77,8 @@ struct IntensityChart: View {
             AxisValueLabel {
                 Text(mark.as(String.self).map(FitnessDates.shortDate) ?? "")
                     .font(StrideFont.body(TypeScale.xSmall))
+                    // The first week's date was cut to "Se…" in a narrow card.
+                    .fixedSize()
                     .foregroundStyle(ChartColors.axis.color)
             }
         }

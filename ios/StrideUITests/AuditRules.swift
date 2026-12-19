@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The shared rules for feature screens' accessibility audits.
@@ -26,22 +27,65 @@ enum AuditRules {
 
     /// Audits what is on screen now with the shared rules, failing once per issue they do not skip. `types` lets a
     /// long screen run the slow Dynamic Type check on its own, each within the audit's time limit.
+    /// `skipUnattributedText` drops "Potentially inaccessible text" that names no element: only for a screen where
+    /// those reports are known to be false, whose test then checks the text itself (see `FitnessUITests`).
+    /// `measuresContrast` checks each contrast report against the screen's pixels (see ``isReadable(_:in:_:)``): only
+    /// for scrolled pages, where the audit has reported near-black text on white.
     @MainActor
-    static func audit(_ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all) throws {
+    static func audit(
+        _ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all, skipUnattributedText: Bool = false,
+        measuresContrast: Bool = false
+    ) throws {
         let layout = Layout(app)
         var failures: [String] = []
+        var contrastReports: [ContrastReport] = []
         try app.performAccessibilityAudit(for: types) { issue in
-            if let failure = layout.failure(for: issue) { failures.append(failure) }
+            if skipUnattributedText, isUnattributedText(issue) { return true }
+            guard let failure = layout.failure(for: issue) else { return true }
+            if measuresContrast, issue.auditType == .contrast, let frame = layout.unmovedFrame(of: issue) {
+                contrastReports.append(ContrastReport(failure: failure, frame: frame))
+            } else {
+                failures.append(failure)
+            }
             return true
         }
+        guard !failures.isEmpty || !contrastReports.isEmpty else { return }
+        let screen = app.screenshot()
+        failures += contrastReports.filter { !isReadable($0, in: screen.image, layout.window.width) }.map(\.failure)
         guard !failures.isEmpty else { return }
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let shot = XCTAttachment(screenshot: screen)
         shot.name = "audit issues"
         shot.lifetime = .keepAlways
         XCTContext.runActivity(named: "Audit issues") { $0.add(shot) }
         for failure in failures {
             XCTFail(failure)
         }
+    }
+
+    /// A contrast issue on text that is still where it was when the audit began, so the screen shows what it measured.
+    private struct ContrastReport {
+        let failure: String
+        let frame: CGRect
+    }
+
+    /// True when the reported text's pixels reach WCAG AA, which makes the report a false alarm. On Today the audit
+    /// failed "This week" just above the tab bar where the recording shows 7.3:1 (run 49957971636), and on Fitness
+    /// "Z1" on white (run 49935144709). Text that really falls short, or that cannot be measured, still fails.
+    @MainActor
+    private static func isReadable(_ report: ContrastReport, in screen: UIImage, _ windowWidth: CGFloat) -> Bool {
+        guard let ratio = PixelContrast.ratio(in: screen, at: report.frame, windowWidth: windowWidth) else {
+            return false
+        }
+        let measured = (ratio * 10).rounded() / 10
+        XCTContext.runActivity(named: "Measured \(measured):1 for \(report.failure)") { _ in }
+        return ratio >= PixelContrast.minimum
+    }
+
+    /// "Potentially inaccessible text" that the audit cannot place on any element.
+    @MainActor
+    private static func isUnattributedText(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        issue.auditType == .elementDetection && issue.element == nil
+            && issue.compactDescription == "Potentially inaccessible text"
     }
 
     /// Where the system's bars and the shell's sidebar are, read once before an audit.
@@ -108,6 +152,15 @@ enum AuditRules {
             if sidebarRows.contains(where: { $0.contains(frame) }) { return nil }
             let kind = "type \(type.rawValue), id '\(identifier)'"
             return "\(issue.compactDescription): '\(label)' \(kind) at \(frame)"
+        }
+
+        /// The issue's element's frame, when it is the same as before the audit; nil when the page has moved.
+        @MainActor
+        func unmovedFrame(of issue: XCUIAccessibilityAuditIssue) -> CGRect? {
+            guard let element = issue.element else { return nil }
+            let frame = element.frame
+            let before = framesBefore[Self.key(element.elementType, element.identifier, element.label)] ?? []
+            return before.contains { $0.insetBy(dx: -1, dy: -1).contains(frame) } ? frame : nil
         }
 
         /// True when the frame lies wholly below every navigation bar above it and above the tab bar (or the
