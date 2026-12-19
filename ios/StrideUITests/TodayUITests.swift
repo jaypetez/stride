@@ -68,7 +68,15 @@ final class TodayUITests: XCTestCase {
     /// Audits each screenful from the sync status at the top to wellness at the bottom with the shared feature
     /// rules (`AuditRules`), once each scroll has come to rest: every check that leaves the page where it is.
     @MainActor
-    func testTodayPassesTheAccessibilityAudit() {
+    func testTodayPassesTheAccessibilityAudit() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/956 until 2027-01-01
+        // Fails intermittently on CI (run 50406481116): contrast on the week table's time row by the tab bar.
+        // To restore: call `auditTodayScreenfuls()` instead.
+        throw XCTSkip("Quarantined (#956): the Today audit reports contrast on text by the tab bar.")
+    }
+
+    @MainActor
+    private func auditTodayScreenfuls() {
         let app = launchToday()
         XCTAssertTrue(element("today.form", in: app).waitForExistence(timeout: Self.timeout))
         for _ in 0..<6 {

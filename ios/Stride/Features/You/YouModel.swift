@@ -122,18 +122,20 @@ final class YouModel {
         guard !busy else { return }
         busy = true
         let services = services
-        let failed = await Task.detached { () -> Bool in
+        let failure = await Task.detached { () -> String? in
             do {
                 try body(services)
-                return false
+                return nil
+            } catch YouError.syncRunning {
+                return YouText.syncRunning
             } catch {
-                return true
+                return YouText.failed
             }
         }.value
         busy = false
         await load()
-        if failed {
-            show(YouText.failed)
+        if let failure {
+            show(failure)
         } else if let success {
             show(success)
         }

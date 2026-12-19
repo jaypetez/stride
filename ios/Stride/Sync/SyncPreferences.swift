@@ -20,6 +20,7 @@ final class SyncPreferences: @unchecked Sendable {
         static let keyRejected = "garminKeyRejected"
         static let keySaved = "garminKeySaved"
         static let profile = "runnerProfile"
+        static let streamsPending = "streamsPendingRecompute"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -59,6 +60,17 @@ final class SyncPreferences: @unchecked Sendable {
     var garminKeySaved: Bool {
         get { defaults.bool(forKey: Key.keySaved) }
         set { defaults.set(newValue, forKey: Key.keySaved) }
+    }
+
+    /// Runs whose FIT streams a sync saved but has not yet recomputed the metrics of (#929). Kept until a recompute
+    /// covers them, so a sync that is cancelled or killed during the FIT downloads does not leave those runs on
+    /// summary-level metrics: the next sync recomputes them.
+    var streamsPendingRecompute: Set<Int64> {
+        get { Set((defaults.array(forKey: Key.streamsPending) as? [NSNumber] ?? []).map(\.int64Value)) }
+        set {
+            let ids = newValue.sorted().map(NSNumber.init(value:))
+            defaults.set(ids.isEmpty ? nil : ids, forKey: Key.streamsPending)
+        }
     }
 
     /// True once a profile has been saved (onboarding or You → Edit profile).

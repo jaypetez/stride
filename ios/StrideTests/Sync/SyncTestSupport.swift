@@ -20,6 +20,9 @@ actor StubGarminClient: GarminClient {
     private var gate: CheckedContinuation<Void, Never>?
     private var holding = false
     private var entered: CheckedContinuation<Void, Never>?
+    /// FIT downloads after this many wait at the gate too (nil: they never wait).
+    private var holdFitAfter: Int?
+    private var fitCalls = 0
 
     init(activities: [RecordedActivity], wellness: [DailyWellness], fit: Data?) {
         self.activities = activities
@@ -40,6 +43,9 @@ actor StubGarminClient: GarminClient {
 
     /// The next ranged call waits until ``release()``.
     func hold() { holding = true }
+
+    /// The FIT download after the first `count` waits until ``release()``.
+    func holdFit(after count: Int) { holdFitAfter = count }
 
     /// Resumes once a call is waiting at the gate.
     func waitUntilHeld() async {
@@ -83,6 +89,9 @@ actor StubGarminClient: GarminClient {
 
     func fitFile(activityID: Int64) async throws(GarminError) -> Data {
         calls.append("fit \(activityID)")
+        if let holdFitAfter, fitCalls == holdFitAfter { holding = true }
+        fitCalls += 1
+        await pass()
         if let fitFailure { throw fitFailure }
         guard let fit else { throw GarminError.http(code: 404) }
         return fit
