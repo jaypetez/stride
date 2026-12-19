@@ -1,5 +1,29 @@
 # @stride/mcp
 
+## 0.4.0
+
+### Patch Changes
+
+- 8fea440: The next-workout suggestion no longer calls an old run "your last session" (#32). A hard run now holds back quality only on its own day and the next, by the athlete's local day (`CoachContext.today`), not a UTC clock that may already be on tomorrow. After more than 2 days off, the first 2 days back are easy, the plan's own rule (PLAN-033). Plan summaries say "An 8-week", "An 11-week" and "An 18-week". The Kotlin engine mirrors all of it.
+  
+  "Hard" now means at least 5 minutes in the hard zone by heart rate, or by pace for a run without heart rate (`recentActivities[].hardSec`), the same split as the week's "% hard". The old average-pace cutoff called ordinary easy runs hard. Every run of today and yesterday counts, not just the last one. A long run (14 km or more) also keeps quality off its day and the next, however easy it was, and below TSB -10 the rationale no longer says "reasonably fresh".
+- 2eda242: "Today" is now the athlete's local day everywhere a calendar day is decided (#864): plan progress (live views, `PATCH /plan/progress/:key`, `stride plan mark` and `stride sync`'s matching), the plan's today on `/next` and `stride next`, re-plans and VDOT checkpoints, a new plan's start date, wellness check-ins, time trials, the calendar streaks and the VDOT, paces, predictions, pace-plan and PR views. These took the UTC date before, so west of UTC in the evening today's session already counted as missed, and east of UTC in the morning a time trial dated today was rejected. New core helpers `localWallClockIso` and `resolveLocalNowIso` give the local wall-clock time written with a `Z`, the convention of `start_date_local`; a pinned `STRIDE_NOW` is used unchanged, so demo and pinned output is the same. Timestamps (`updatedAt`, race override `setAt`, the `.ics` DTSTAMP) stay true UTC.
+- Updated dependencies [8fea440]
+- Updated dependencies [9d4b592]
+- Updated dependencies [811f996]
+- Updated dependencies [2eda242]
+- Updated dependencies [89fcbe3]
+- Updated dependencies [5ddfb79]
+- Updated dependencies [10d4906]
+- Updated dependencies [1b724ee]
+- Updated dependencies [b9ea275]
+- Updated dependencies [ec2c330]
+- Updated dependencies [80f8154]
+- Updated dependencies [521ad34]
+- Updated dependencies [6604aef]
+  - @stride/core@0.4.0
+  - @stride/schemas@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
