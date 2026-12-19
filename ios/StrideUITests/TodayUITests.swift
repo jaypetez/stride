@@ -94,7 +94,7 @@ final class TodayUITests: XCTestCase {
     private func moveTextOffTheTabBarEdge(in app: XCUIApplication) {
         var nudges = 0
         while tabBarEdgeCutsText(in: app) && nudges < 10 {
-            nudge(app)
+            app.nudgePage()
             nudges += 1
         }
     }
@@ -110,17 +110,6 @@ final class TodayUITests: XCTestCase {
     private static func hasText(in node: any XCUIElementSnapshot, across edge: CGFloat) -> Bool {
         if node.elementType == .staticText, node.frame.minY < edge, node.frame.maxY > edge { return true }
         return node.children.contains { hasText(in: $0, across: edge) }
-    }
-
-    /// A short, slow drag in the page's margin that ends at rest, so the page does not coast. On the iPad the sidebar
-    /// covers the leading margin.
-    @MainActor
-    private func nudge(_ app: XCUIApplication) {
-        let margin = app.tabBars.firstMatch.exists ? 6 : app.windows.firstMatch.frame.width - 10
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: margin, dy: 500))
-        let end = start.withOffset(CGVector(dx: 0, dy: -18))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
-        settle()
     }
 
     /// Dynamic Type and text clipping, on the first screenful in a launch of their own. Both resize the page's text
@@ -149,7 +138,8 @@ final class TodayUITests: XCTestCase {
     ///
     /// At a few exact scroll positions an audit never finishes, however often it runs there, and a few points further
     /// on it does (runs 49726655324 and 49732001771). It then has no result, so it runs again after a nudge, at up to
-    /// `positions` places. Whatever an audit does report fails the test the first time.
+    /// `positions` places. Whatever an audit does report fails the test the first time, except low contrast that the
+    /// screen's pixels disprove (`AuditRules`).
     @MainActor
     private func auditEach(
         _ checks: [(name: String, type: XCUIAccessibilityAuditType)], in app: XCUIApplication, positions: Int = 1
@@ -157,13 +147,13 @@ final class TodayUITests: XCTestCase {
         for check in checks {
             for position in 1...positions {
                 do {
-                    try AuditRules.audit(app, for: check.type)
+                    try AuditRules.audit(app, for: check.type, measuresContrast: true)
                     break
                 } catch {
                     if position == positions {
                         XCTFail("The \(check.name) audit did not complete: \(error.localizedDescription)")
                     } else {
-                        nudge(app)
+                        app.nudgePage()
                     }
                 }
             }

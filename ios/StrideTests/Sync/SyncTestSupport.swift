@@ -36,6 +36,11 @@ actor StubGarminClient: GarminClient {
 
     func set(fit: Data?) { self.fit = fit }
 
+    /// Replaces a served activity (an edit in Garmin Connect).
+    func replace(_ activity: RecordedActivity) {
+        activities = activities.map { $0.id == activity.id ? activity : $0 }
+    }
+
     /// The next ranged call waits until ``release()``.
     func hold() { holding = true }
 

@@ -108,6 +108,19 @@ struct YouTests {
         #expect(YouDataExporter.fileName(day: YouHarness.today) == "stride-export-2026-12-10.json")
     }
 
+    // MARK: - Profile race day
+
+    @Test(
+        "The race day's Gregorian key reads back as the same day on a Buddhist or Japanese calendar (#925)",
+        arguments: [Calendar.Identifier.buddhist, .japanese, .gregorian])
+    func raceDayKeyIsGregorian(identifier: Calendar.Identifier) throws {
+        var calendar = Calendar(identifier: identifier)
+        calendar.timeZone = Calendar.current.timeZone
+        let date = try #require(YouDays.date("2026-12-14", calendar: calendar))
+        #expect(StoreDates.day(of: date, in: calendar.timeZone) == "2026-12-14")
+        #expect(YouDays.key(date) == "2026-12-14")
+    }
+
     // MARK: - Delete all data
 
     @Test("Deleting everything leaves no rows, no demo file, no preferences and no secrets")

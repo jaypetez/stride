@@ -12,15 +12,23 @@ enum PlanExportID {
 /// `ShareLink`, or add the sessions straight to a calendar the user picks (EventKit, which asks for access only
 /// here).
 struct PlanExportMenu: View {
-    /// The saved plan's id: a new plan writes the file again.
+    /// The saved plan's id and revision: a new plan, a re-plan or an undo writes the file again.
     let planId: String
+    let revision: Int
     @State private var model: PlanExportModel
     @Environment(\.openURL) private var openURL
 
-    init(planId: String, context: PlanContext, access: any PlanCalendarAccess = EventKitPlanCalendarAccess()) {
+    init(
+        planId: String, revision: Int, context: PlanContext,
+        access: any PlanCalendarAccess = EventKitPlanCalendarAccess()
+    ) {
         self.planId = planId
+        self.revision = revision
         _model = State(wrappedValue: PlanExportModel(context: context, access: access))
     }
+
+    /// What the file is written for: a re-plan keeps the plan's id, so the revision is part of it (#926).
+    static func fileKey(planId: String, revision: Int) -> String { "\(planId)#\(revision)" }
 
     var body: some View {
         Menu {
@@ -38,7 +46,7 @@ struct PlanExportMenu: View {
             Label(PlanExportText.menu, systemImage: "calendar")
         }
         .accessibilityIdentifier(PlanExportID.menu)
-        .task(id: planId) { await model.prepare() }
+        .task(id: Self.fileKey(planId: planId, revision: revision)) { await model.prepare() }
         .confirmationDialog(
             PlanExportText.chooseTitle, isPresented: choosing, titleVisibility: .visible, presenting: calendars
         ) { calendars in

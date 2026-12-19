@@ -39,6 +39,8 @@ struct PlanSnapshot: Sendable, Equatable {
 /// plan's banner (IOS-047).
 struct SavedPlan: Sendable, Equatable {
     let planId: String
+    /// The plan's revision (1 for a plan never re-planned): a re-plan or an undo keeps the id and changes it.
+    let revision: Int
     let view: PlanView
     let adapt: PlanAdaptSnapshot
 }
@@ -72,6 +74,7 @@ enum PlanLoader {
             let progress = try engine.planProgress(planId: record.planId, rows: try store.planProgress(planId: plan.id))
             saved = SavedPlan(
                 planId: record.planId,
+                revision: plan.revision ?? 1,
                 view: try engine.planView(plan, today: today, units: units, progress: progress),
                 adapt: try PlanAdaptLoader.snapshot(store, record: record, plan: plan, engine: engine))
         }

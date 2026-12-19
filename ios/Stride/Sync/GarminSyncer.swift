@@ -183,12 +183,13 @@ actor GarminSyncer {
         // A run imported from a FIT file (IOS-034) gives way to its Garmin copy, so it is never stored twice.
         let imports = try store.importedActivities().map(RecordedActivity.init)
         let replaced = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: activities, stored: imports)
-        let added = try store.upsertWindow(
+        let upsert = try store.upsertWindow(
             activities, wellness: wellness, fallbackZone: clock.zone, replacing: Set(replaced))
+        // An edited activity is computed again too, and its daily load rebuilt from the earlier of its days (#934).
         changes.note(
             dates: activities.map {
                 StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: clock.zone)
-            }, newIds: added)
+            } + Array(upsert.edited.values), newIds: upsert.added, changedIds: Set(upsert.edited.keys))
     }
 
     private func downloadFitFiles(_ store: StrideStore, changes: inout ChangeTracker) async throws {
@@ -285,10 +286,11 @@ struct ChangeTracker {
 
     var dirty: Bool { pendingFrom != nil }
 
-    /// Notes activities on `dates` (YYYY-MM-DD) and which of them were new.
-    mutating func note(dates: [String], newIds added: Set<Int64>) {
+    /// Notes activities on `dates` (YYYY-MM-DD), which of them were new, and which were stored but changed (computed
+    /// again without counting as new).
+    mutating func note(dates: [String], newIds added: Set<Int64>, changedIds changed: Set<Int64> = []) {
         newIds.formUnion(added)
-        note(dates: dates, changedIds: added)
+        note(dates: dates, changedIds: added.union(changed))
     }
 
     /// Notes activities on `dates` (YYYY-MM-DD) to recompute that are not new.

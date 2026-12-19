@@ -43,21 +43,26 @@ extension StrideStore {
     }
 
     /// Upserts a window's activities and wellness in one transaction. An activity already stored keeps its
-    /// `has_streams` (its FIT file was decoded); a day already stored keeps the wellness fields the new one lacks. `replacing` are imported runs (IOS-034) the window's Garmin copies
-    /// replace: they are deleted with their laps, streams, route and metrics. Returns the ids that were new.
+    /// `has_streams` (its FIT file was decoded); a day already stored keeps the wellness fields the new one lacks
+    /// (#931). `replacing` are imported runs (IOS-034) the window's Garmin copies replace: they are deleted with
+    /// their laps, streams, route and metrics. Returns the ids that were new, and the stored ones whose summary
+    /// changed (an edit in Garmin Connect, #934) with the day each was on before.
     func upsertWindow(
         _ activities: [RecordedActivity], wellness: [DailyWellness], fallbackZone: TimeZone,
         replacing imports: Set<Int64> = []
-    ) throws -> Set<Int64> {
+    ) throws -> WindowUpsert {
         try write { db in
             _ = try ActivityRecord.deleteAll(db, keys: imports)
-            var added = Set<Int64>()
+            var upsert = WindowUpsert()
             for activity in activities {
                 var row = ActivityRecord(activity, fallbackZone: fallbackZone)
                 if let existing = try ActivityRecord.fetchOne(db, key: activity.id) {
                     row.hasStreams = existing.hasStreams
+                    if row != existing {
+                        upsert.edited[activity.id] = existing.localDate
+                    }
                 } else {
-                    added.insert(activity.id)
+                    upsert.added.insert(activity.id)
                 }
                 try row.save(db)
             }
@@ -68,7 +73,7 @@ extension StrideStore {
                 }
                 try row.save(db)
             }
-            return added
+            return upsert
         }
     }
 
@@ -287,4 +292,13 @@ extension DailyWellnessRecord {
         steps = steps ?? stored.steps
         weightKg = weightKg ?? stored.weightKg
     }
+}
+
+/// What ``StrideStore/upsertWindow(_:wellness:fallbackZone:replacing:)`` changed.
+struct WindowUpsert: Equatable, Sendable {
+    /// Activities that were not stored before.
+    var added = Set<Int64>()
+    /// Stored activities whose summary changed (their metrics are computed again), each with the day it was on
+    /// before the edit (an edited start can move it to another day).
+    var edited: [Int64: String] = [:]
 }
