@@ -21,8 +21,7 @@ struct VdotCardTests {
 
     @Test("The demo season shows the history, the plan's goal with its band, and four estimates")
     func demoSeason() throws {
-        let model = try FitnessFixture.syncedModel()
-        let card = try #require(model.screen?.vdot)
+        let card = try #require(try FitnessFixture.screen().vdot)
         let progression = try #require(card.progression)
         let chart = try #require(progression.chart)
         #expect(card.currentVdotText != nil)
@@ -37,7 +36,7 @@ struct VdotCardTests {
 
     @Test("The chart's spoken summary names the window, the steps, the prediction, the goal and the band")
     func summary() throws {
-        let progression = try #require(try FitnessFixture.syncedModel().screen?.vdot?.progression)
+        let progression = try #require(try FitnessFixture.screen().vdot?.progression)
         let summary = VdotText.summary(progression)
         #expect(summary.contains("\(progression.steps.count) steps, changing only on evidence"))
         let prediction = try #require(progression.prediction)

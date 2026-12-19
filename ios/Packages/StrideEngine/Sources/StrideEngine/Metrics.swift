@@ -244,4 +244,12 @@ extension StrideEngine {
         guard let reason = tile.emptyReason else { return nil }
         return MetricsBridge.shared.emptyText(reason: reason.rawValue)
     }
+
+    /// A metric value in kilometres (``MetricUnit/km``: weekly volume) as distance text in `units`, "67.3" or
+    /// "41.8": the Progress views print it without converting it themselves.
+    public func distance(km: Double, units: Units, decimals: Int) -> String {
+        distance(km * Self.metresPerKm, units: units, decimals: decimals)
+    }
+
+    private static let metresPerKm = 1000.0
 }
