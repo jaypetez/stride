@@ -147,5 +147,10 @@ describe('the hub and detail views on the demo season', () => {
 
   it('links to the Methods page section when the engine gives an anchor', () => {
     expect(demoMetricDetail('vdot', '3m', NOW).methodsUrl).toMatch(/daniels\.md#vdot$/);
+    // NAV-004: every metric now has a Methods section and an engine method sentence.
+    const form = demoMetricDetail('form', '3m', NOW);
+    expect(form.methodsUrl).toMatch(/daniels\.md#load$/);
+    expect(form.method).toMatch(/^Form is yesterday's fitness minus yesterday's fatigue/);
+    expect(form.method).not.toMatch(/\{/);
   });
 });

@@ -77,6 +77,17 @@ import Testing
         let text = try #require(try session.explanation(of: hrv))
         #expect(text.contains("HRV 7-day mean"))
         #expect(!text.contains("{"))
+        // NAV-004: every metric explains its method from the engine and links to a Methods section.
+        for id in MetricId.allCases {
+            let detail = try session.detail(id, range: .fourWeeks)
+            #expect(detail.methodKey == id)
+            #expect(detail.methodsAnchor != nil, "\(id) has no Methods anchor")
+            let method = try #require(try session.method(of: detail))
+            #expect(!method.isEmpty && !method.contains("{"), "\(id): \(method)")
+        }
+        #expect(
+            try session.method(of: try session.detail(.sleep, range: .fourWeeks))
+                == "Your nightly sleep: its 7-day mean against the 7 hours adults need.")
     }
 
     /// NAV-033: the coach's facts for a metric page are that page's numbers, and the "What Stride sends" lines show them.
@@ -123,6 +134,9 @@ import Testing
         let form = try session.detail(.form, range: .all)
         #expect(form.from == nil && form.series.isEmpty)
         #expect(try session.explanation(of: form) == nil)
+        // The method does not depend on data.
+        #expect(try session.method(of: form) != nil)
+        #expect(form.methodsAnchor == "load")
     }
 
     @Test func weeklyVolumeKilometresPrintAsDistance() {

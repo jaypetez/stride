@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import org.stride.core.model.UnitSystem
+import org.stride.core.shared.metrics.METRIC_METHOD_VALUES
 import org.stride.core.shared.metrics.MetricCadence
 import org.stride.core.shared.metrics.MetricChange
 import org.stride.core.shared.metrics.MetricDetail
@@ -46,6 +47,8 @@ class MetricFactsTest {
             explanationKey = statusKey?.let { "${id.wire}.$it" },
             explanationValues = explanationValues,
             methodsAnchor = def.methodsAnchor,
+            methodKey = id,
+            methodValues = METRIC_METHOD_VALUES.getValue(id),
             related = def.related
         )
     }

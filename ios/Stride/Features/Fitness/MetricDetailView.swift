@@ -103,7 +103,9 @@ struct MetricDetailView: View {
             MetricBodyText(text: text)
         }
         MetricSectionHeading(text: ProgressText.methodHeading)
-        MetricBodyText(text: ProgressText.method(id))
+        if let method = page.method {
+            MetricBodyText(text: method)
+        }
         if let anchor = page.detail.methodsAnchor {
             NavigationLink(value: Route.methods(anchor: anchor)) {
                 Text(ProgressText.readMethod)
