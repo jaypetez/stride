@@ -32,7 +32,8 @@ struct TabMapTests {
         Place(screen: .activityDetail(activityId: 42), link: "stride://progress/runs/42", destination: .progress),
         Place(screen: .races, link: "stride://progress/records", destination: .progress),
         Place(screen: .plan, link: "stride://plan", destination: .plan),
-        Place(screen: .planDay(date: "2026-12-14"), link: "stride://plan/day/2026-12-14", destination: .plan),
+        // A day link opens the plan itself: there is no plan-day screen yet (#928).
+        Place(screen: .plan, link: "stride://plan/day/2026-12-14", destination: .plan),
         Place(screen: .methods(anchor: "paces"), link: "stride://plan/methods/paces", destination: .plan),
         Place(screen: .methods(anchor: nil), link: "stride://you/methods", destination: .you),
         Place(screen: .settings, link: "stride://you", destination: .you),
