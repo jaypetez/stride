@@ -17,7 +17,7 @@ tags:
 - runFlow:
     file: common/open.yaml
     env:
-      LINK: runs
+      LINK: progress/runs
       SCREEN: screen.runs
 - extendedWaitUntil:
     visible:
@@ -28,9 +28,20 @@ tags:
 - runFlow:
     file: common/open.yaml
     env:
-      LINK: fitness
+      LINK: progress/overview
       SCREEN: screen.fitness
-- takeScreenshot: dark-fitness
+- extendedWaitUntil:
+    visible:
+      id: "progress.tile.form"
+    timeout: 30000
+- takeScreenshot: dark-progress
+
+- runFlow:
+    file: common/open.yaml
+    env:
+      LINK: progress/records
+      SCREEN: screen.races
+- takeScreenshot: dark-records
 
 - runFlow:
     file: common/open.yaml

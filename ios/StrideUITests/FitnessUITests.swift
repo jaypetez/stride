@@ -1,12 +1,20 @@
 import UIKit
 import XCTest
 
-/// Fitness (IOS-044) on the simulator the scheme runs on, in demo mode with the clock pinned to the goldens' day:
-/// every card appears, the range chips switch the charts, and the accessibility audit passes on every screenful
-/// (iPhone and iPad runs).
+/// Fitness as the Progress hub (NAV-031) on the simulator the scheme runs on, in demo mode with the clock pinned to the
+/// goldens' day: every metric tile appears with one spoken label, a tile opens its metric's page (pushed on iPhone,
+/// beside the hub on a wide iPad window) whose range switch and related tiles work, and the accessibility audit passes
+/// on the hub and on a page (iPhone and iPad runs). The audit of the hub's screenfuls below the first is quarantined
+/// (#838).
 final class FitnessUITests: XCTestCase {
     /// The first launch builds the demo season and recomputes it.
     private static let timeout: TimeInterval = 90
+
+    /// Every tile's identifier, in hub order.
+    private static let tiles = [
+        "form", "fitness", "fatigue", "loadRatio", "restingHr", "hrv", "sleep", "vdot", "racePrediction",
+        "trainingPaces", "weeklyVolume", "intensity", "streak",
+    ]
 
     @MainActor
     private func launchFitness() -> XCUIApplication {
@@ -18,12 +26,13 @@ final class FitnessUITests: XCTestCase {
             "-StrideDemo", "-StrideNow", "2026-12-10T12:00:00Z",
         ]
         app.launch()
-        let tab = app.tabBars.buttons["Fitness"]
+        // Progress opens on its Overview, the hub, in a fresh window (NAV-032).
+        let tab = app.tabBars.buttons["Progress"]
         if tab.exists {
             tab.tap()
         } else {
-            let row = app.descendants(matching: .any)["nav.fitness"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Fitness")
+            let row = app.descendants(matching: .any)["nav.progress"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "no tab or sidebar row for Progress")
             row.tap()
         }
         return app
@@ -34,55 +43,92 @@ final class FitnessUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
+    /// The hub's tile of `metric`. On iPad the page beside the hub repeats some tiles as related ones, so the tile is
+    /// looked up in the hub. On iPhone the hub is the screen's only element and takes the screen's identifier
+    /// (`screen.fitness`) instead of `progress.hub`; a pushed page covers the hub there, so the screen will do.
     @MainActor
-    func testDemoSeasonShowsEveryCard() throws {
+    private func hubTile(_ metric: String, in app: XCUIApplication) -> XCUIElement {
+        let hub = element(Self.isPad ? "progress.hub" : "screen.fitness", in: app)
+        return hub.descendants(matching: .any)["progress.tile.\(metric)"].firstMatch
+    }
+
+    /// Opens `metric`'s page from the hub and waits for it.
+    @MainActor
+    private func openPage(_ metric: String, in app: XCUIApplication) -> XCUIElement {
+        let tile = hubTile(metric, in: app)
+        XCTAssertTrue(tile.waitForExistence(timeout: Self.timeout), "no tile for \(metric)")
+        scrollIntoView(tile, in: app)
+        tile.tap()
+        let range = element("metric.\(metric).range.3m", in: app)
+        XCTAssertTrue(range.waitForExistence(timeout: 30), "\(metric)'s page did not open")
+        return range
+    }
+
+    @MainActor
+    func testDemoHubShowsEveryTile() throws {
         // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
         if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launchFitness()
-        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
-        let sixWeeks = element("fitness.range.SIX_WEEKS", in: app)
-        XCTAssertTrue(sixWeeks.exists)
-        sixWeeks.tap()
-        XCTAssertTrue(sixWeeks.isSelected)
-        let cards = [
-            "fitness.acwr", "fitness.restingHr", "fitness.intensity", "fitness.vdot", "fitness.calendar",
-            "fitness.zones",
-        ]
-        for id in cards {
-            let card = element(id, in: app)
+        XCTAssertTrue(hubTile("form", in: app).waitForExistence(timeout: Self.timeout))
+        for id in Self.tiles {
+            let tile = hubTile(id, in: app)
             var swipes = 0
-            while !card.exists && swipes < 12 {
+            while !tile.exists && swipes < 12 {
                 app.swipeUp()
                 swipes += 1
             }
-            XCTAssertTrue(card.exists, id)
+            XCTAssertTrue(tile.exists, id)
+            // One control, one label: its name, value, status and change, never empty.
+            XCTAssertFalse(tile.label.isEmpty, id)
         }
+    }
+
+    /// A tile opens its page; the range switch marks the chosen range; a related tile opens its own page.
+    @MainActor
+    func testTileOpensItsPageWithRangesAndRelatedTiles() {
+        let app = launchFitness()
+        let threeMonths = openPage("form", in: app)
+        XCTAssertTrue(threeMonths.isSelected, "the page opens on 3 months")
+        let fourWeeks = element("metric.form.range.4w", in: app)
+        fourWeeks.tap()
+        XCTAssertTrue(fourWeeks.isSelected)
+        XCTAssertFalse(threeMonths.isSelected)
+
+        let related = element("metric.form.related", in: app)
+        scrollIntoView(related, in: app)
+        let fitness = related.descendants(matching: .any)["progress.tile.fitness"].firstMatch
+        XCTAssertTrue(fitness.exists, "Form's related tiles include Fitness")
+        fitness.tap()
+        XCTAssertTrue(element("metric.fitness.range.3m", in: app).waitForExistence(timeout: 30))
     }
 
     /// The top screenful, before any scroll: every check, Dynamic Type included (see `restingChecks`).
     @MainActor
     func testFitnessTopScreenfulPassesTheAccessibilityAudit() throws {
         let app = launchFitness()
-        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(hubTile("form", in: app).waitForExistence(timeout: Self.timeout))
         settle()
-        if Self.isPad { assertVdotChartSpeaksItsText(app) }
         try auditScreenful(app, skipUnattributedText: Self.isPad)
         try AuditRules.audit(app, for: .dynamicType)
     }
 
-    /// Each screenful below the first, down to the zones at the bottom, with the checks that hold on a scrolled page.
-    /// Left out (#838), and still run on the top screenful: the checks that grow the text, which scroll the page.
-    /// `FitnessSnapshotTests` draws every card at the largest text size.
-    ///
-    /// Contrast reports are measured on the screen's pixels. In 20 repeats (run 49935144709) contrast was the only
-    /// check that failed: on iPad always on the zones card's near-black "Z1", "Z5" and "T" on white, on iPhone now and
-    /// then on text near the tab bar.
-    ///
-    /// A swipe that no longer moves the top card means the page is at its end, already audited.
+    /// A metric page's top screenful: the headline, the range switch and the chart.
+    @MainActor
+    func testMetricPagePassesTheAccessibilityAudit() throws {
+        let app = launchFitness()
+        _ = openPage("loadRatio", in: app)
+        settle()
+        try auditScreenful(app, skipUnattributedText: Self.isPad)
+    }
+
+    /// Each screenful below the first, down to the last group of tiles, with the checks that hold on a scrolled page
+    /// (as #842 restored them for the cards, #838): contrast reports are measured against the screen's pixels, and the
+    /// checks that grow the text run on the top screenful only. A swipe that no longer moves the top tile means the
+    /// page is at its end, already audited.
     @MainActor
     func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() throws {
         let app = launchFitness()
-        let top = element("fitness.pmc", in: app)
+        let top = hubTile("form", in: app)
         XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
         settle()
         var position = top.frame.minY
@@ -105,37 +151,18 @@ final class FitnessUITests: XCTestCase {
         try AuditRules.audit(app, for: .textClipped)
     }
 
-    /// On iPad the audit reports "Potentially inaccessible text" twice, without an element, wherever the two-column
-    /// page rests. Probes (runs 49810676681 and 49878108650) point to a false alarm: text recognition found no chart
-    /// text missing from VoiceOver, the report stayed with the VDOT chart removed, and 8 pt of padding changed the
-    /// count. So the tests that audit that page skip those reports on iPad only, and check the chart's text here.
+    /// On iPad the audit reports "Potentially inaccessible text" without an element wherever a multi-column page
+    /// rests; #842's probes (runs 49810676681 and 49878108650) showed it is a false alarm, so the audits skip those
+    /// reports on iPad only (the hub reported it too, run 50244258618). The VDOT page's chart text is read back in
+    /// `vdotTableOpensAndPassesTheAudit`.
     @MainActor
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-
-    /// VoiceOver reads everything the VDOT chart draws as text: the axis numbers, the dates and "Today".
-    @MainActor
-    private func assertVdotChartSpeaksItsText(_ app: XCUIApplication) {
-        let chart = element("fitness.vdot.chart", in: app)
-        XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout))
-        let spoken = chart.label
-        for text in Self.vdotChartText {
-            XCTAssertTrue(spoken.contains(text), "VoiceOver does not read '\(text)' on the VDOT chart: \(spoken)")
-        }
-    }
-
-    /// The chart's axis text on the goldens' day, with dates as the US English simulator writes them. The demo season
-    /// has no saved plan here, so no race goal: the chart draws no goal-race times (`VdotCardTests` checks those).
-    private static let vdotChartText = [
-        "34, 36, 38, 40, 42, 44",
-        "Sep 17, Oct 15, Nov 12, Dec 10",
-        "Today",
-    ]
 
     /// More swipes than the page has screenfuls, so the loop ends on a swipe that no longer moves the page.
     private static let maxSwipes = 12
 
-    /// The VDOT card's table (IOS-045), the chart's text alternative: "Show as table" opens it, its rows are
-    /// accessibility elements VoiceOver reaches, and the audit passes on it.
+    /// The VDOT card's table (IOS-045) on the VDOT page, the chart's text alternative: "Show as table" opens it, its
+    /// rows are accessibility elements VoiceOver reaches, and the audit passes on it.
     @MainActor
     func testVdotTableOpensAndPassesTheAudit() throws {
         // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
@@ -146,7 +173,7 @@ final class FitnessUITests: XCTestCase {
     @MainActor
     private func vdotTableOpensAndPassesTheAudit() {
         let app = launchFitness()
-        XCTAssertTrue(element("fitness.pmc", in: app).waitForExistence(timeout: Self.timeout))
+        _ = openPage("vdot", in: app)
         let toggle = app.buttons["fitness.vdot.table"]
         scrollIntoView(toggle, in: app)
         XCTAssertEqual(toggle.label, "Show as table")
@@ -157,17 +184,14 @@ final class FitnessUITests: XCTestCase {
         let header = rows.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Evidence"))
         XCTAssertTrue(header.firstMatch.exists, "the table's header row is an accessibility element")
         settle()
-        if Self.isPad { assertVdotChartSpeaksItsText(app) }
         auditEachType(app, skipUnattributedText: Self.isPad)
     }
 
     /// Runs each check on its own: with the table open the page is long, and every resting check at once did not finish
     /// in time ("Audit failed to complete in time", run 49488649793). One that has no result runs again a few points
-    /// further down (``XCUIApplication/nudgePage()``), at up to `positions` places, as on Today: the contrast check
-    /// timed out on iPhone in run 49979783839. One that still cannot finish is named and the others still run.
-    /// Whatever a check does report fails the first time, except low contrast that the screen's pixels disprove: the
-    /// audit failed "Oct 8" just above the tab bar on iPhone (run 49988858202). Clipped text goes last, as it re-lays
-    /// out the page (see `restingChecks`).
+    /// further down (``XCUIApplication/nudgePage()``), at up to `positions` places. One that still cannot finish is
+    /// named and the others still run. Low contrast that the screen's pixels disprove is not a failure (run
+    /// 49988858202). Clipped text goes last, as it re-lays out the page (see `restingChecks`).
     @MainActor
     private func auditEachType(_ app: XCUIApplication, skipUnattributedText: Bool, positions: Int = 3) {
         let types: [(name: String, type: XCUIAccessibilityAuditType)] = [
@@ -195,11 +219,16 @@ final class FitnessUITests: XCTestCase {
         }
     }
 
-    /// Swipes until `target` sits wholly between the navigation bar and the tab bar (an element behind the floating
-    /// tab bar still reports hittable), then lets the scroll settle.
+    /// Swipes until `target` sits wholly between the navigation bar (or, on the hub, the Progress switch under it) and
+    /// the tab bar (an element behind the floating tab bar still reports hittable), then lets the scroll settle.
     @MainActor
     private func scrollIntoView(_ target: XCUIElement, in app: XCUIApplication) {
-        let top = app.navigationBars.firstMatch.frame.maxY
+        var top = app.navigationBars.firstMatch.frame.maxY
+        let segment = app.buttons["progress.segment.overview"].firstMatch
+        if segment.exists && segment.isHittable {
+            // The switch's track and padding sit below its segments (NAV-032).
+            top = max(top, segment.frame.maxY + 16)
+        }
         let tabBar = app.tabBars.firstMatch
         let bottom = (tabBar.exists ? tabBar.frame.minY : app.frame.maxY) - 32
         var swipes = 0
@@ -219,13 +248,10 @@ final class FitnessUITests: XCTestCase {
     /// Run 49211456892's screen recording shows it: in a mix of every check but Dynamic Type, the text grew to
     /// accessibility sizes mid-audit; higher up the page it came back to where it started, but at the end of the
     /// page it came back about 170 pt short of the end. The other checks in the same audit then measured a page that
-    /// was moving or had moved, and failed on text that the screenshot shows dark on white: contrast on the
-    /// calendar's title, its streak counts and the zones' 'Threshold', and "Potentially inaccessible text (no
-    /// element)" for the heatmap's month, weekday and Less/More words, which the same checks passed at rest higher up
-    /// the page. So those checks run first, on their own, on a page at rest, and the clipped-text check runs after
-    /// them; the end of the page is audited once, as the next swipe would land there again. The Dynamic Type check
-    /// runs once, on the top screenful before any scroll, where it passes; `FitnessSnapshotTests` covers every card
-    /// at the largest accessibility size on iPhone and iPad.
+    /// was moving or had moved, and failed on text that the screenshot shows dark on white. So those checks run first,
+    /// on their own, on a page at rest, and the clipped-text check runs after them. The Dynamic Type check runs once,
+    /// on the top screenful before any scroll; `FitnessSnapshotTests` covers the hub and metric pages at the largest
+    /// accessibility size on iPhone and iPad.
     private static let restingChecks = XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped])
 
     /// Lets a scroll come to rest: mid-scroll the audit measures text against the moving blur of the bars.

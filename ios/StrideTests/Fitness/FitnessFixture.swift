@@ -42,17 +42,29 @@ enum FitnessFixture {
         FitnessSource(store: { store }, profile: { profile }, clock: clock)
     }
 
-    /// A model over the synced season, loaded.
+    /// The Fitness tab's model over the synced season, loaded.
     @MainActor
-    static func syncedModel(imperial: Bool = false) throws -> FitnessModel {
+    static func syncedModel(imperial: Bool = false) throws -> ProgressModel {
+        let model = ProgressModel(source: try syncedSource(imperial: imperial))
+        model.loadNow()
+        return model
+    }
+
+    /// The Fitness screen the metric pages take their cards from, for the synced season at `range` (the engine's
+    /// default when nil).
+    static func screen(imperial: Bool = false, range: String? = nil) throws -> FitnessScreenModel {
+        let snapshot = try syncedSource(imperial: imperial).snapshot()
+        return try snapshot.fitness.screen(range: range, imperial: imperial)
+    }
+
+    /// A source over the synced season, in km or in miles.
+    static func syncedSource(imperial: Bool = false) throws -> FitnessSource {
         let season = try synced.get()
         var profile = season.profile
         if imperial {
             profile.unitSystem = "IMPERIAL"
         }
-        let model = FitnessModel(source: source(season.store, profile: profile))
-        model.loadNow()
-        return model
+        return source(season.store, profile: profile)
     }
 }
 
@@ -73,5 +85,24 @@ enum FitnessGolden {
     /// A screen as a JSON tree in the golden's shape.
     static func tree(_ screen: FitnessScreenModel) throws -> Any {
         try JSONSerialization.jsonObject(with: JSONEncoder().encode(screen))
+    }
+}
+
+/// contracts/science-golden/metric-tiles-screen.json, written by core:shared: the hub and every metric page over 3
+/// months for the synced demo season.
+enum MetricTilesGolden {
+    static let url = FitnessGolden.url.deletingLastPathComponent().appendingPathComponent("metric-tiles-screen.json")
+
+    /// The output of the case calling `function` (`metricTiles` or `metricDetail`).
+    static func output(_ function: String) throws -> Any {
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let cases = try #require(root["cases"] as? [[String: Any]])
+        let found = try #require(cases.first { $0["fn"] as? String == function })
+        return try #require(found["output"])
+    }
+
+    /// An engine value as a JSON tree in the golden's shape.
+    static func tree(_ value: some Encodable) throws -> Any {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(value))
     }
 }

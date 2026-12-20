@@ -1,7 +1,7 @@
 import XCTest
 
-/// The app shell (IOS-023) on the simulator the scheme runs on: tabs on the iPhone, the sidebar
-/// on a full-screen iPad. Onboarding is set with a launch argument (the `UserDefaults` argument
+/// The app shell (IOS-023, NAV-032) on the simulator the scheme runs on: four tabs on the iPhone, the
+/// sidebar on a full-screen iPad. Onboarding is set with a launch argument (the `UserDefaults` argument
 /// domain), so the tests need no hooks in the app.
 ///
 /// Each window restores its last screen, so no test assumes where the app opens: each one
@@ -9,13 +9,14 @@ import XCTest
 final class AppShellUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
 
+    /// Launches the app. `savedNavigation` is the `NavigationStore` record to start from (JSON), empty for a fresh
+    /// shell: empty data in the argument domain hides the navigation an earlier test saved.
     @MainActor
-    private func launch(onboardingComplete: Bool = true) -> XCUIApplication {
+    private func launch(onboardingComplete: Bool = true, savedNavigation: String = "") -> XCUIApplication {
         let app = XCUIApplication()
-        // Empty data in the argument domain hides the navigation an earlier test saved
-        // (`NavigationStore`), so every test starts from a fresh shell.
-        let freshNavigation = ["-\(Self.navigationKey)", "<data></data>"]
-        app.launchArguments = Self.arguments(onboardingComplete: onboardingComplete) + freshNavigation
+        let data = Data(savedNavigation.utf8).base64EncodedString()
+        let navigation = ["-\(Self.navigationKey)", "<data>\(data)</data>"]
+        app.launchArguments = Self.arguments(onboardingComplete: onboardingComplete) + navigation
         app.launch()
         return app
     }
@@ -57,38 +58,88 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), "\(label) did not open")
     }
 
+    /// Taps a segment of the Progress switch (`progress.segment.<view>`) and waits for its screen. As in `open`, a
+    /// tap right after the hub appears can be lost on a slow simulator (run 50640516168: Runs never opened), so it
+    /// taps once more if the screen has not opened.
     @MainActor
-    func testFiveDestinationsOpenTheirScreens() {
+    private func openView(_ view: String, screen id: String, in app: XCUIApplication) {
+        let segment = app.buttons["progress.segment.\(view)"].firstMatch
+        XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout), "no \(view) segment")
+        segment.tap()
+        if !screen(id, in: app).waitForExistence(timeout: 10) {
+            segment.tap()
+        }
+        XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), "\(view) did not open")
+        XCTAssertTrue(segment.isSelected, "\(view) is not announced as selected")
+    }
+
+    @MainActor
+    func testFourDestinationsOpenTheirScreens() {
         let app = launch()
         // Label and identifier: each destination's screen is `screen.<id>`.
         let destinations = [
             ("Today", "today"),
-            ("Runs", "runs"),
-            ("Fitness", "fitness"),
             ("Plan", "plan"),
+            ("Progress", "progress"),
             ("You", "you"),
         ]
         for (label, id) in destinations {
             select(label, id: id, in: app)
             XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), label)
         }
+        // The five-tab app's Runs and Fitness tabs are gone.
+        XCTAssertFalse(app.tabBars.buttons["Runs"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Fitness"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["nav.runs"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["nav.fitness"].exists)
+    }
+
+    /// The tab map (docs/design/progress.md §5): Progress's switch shows the former Fitness, Runs and Races & records
+    /// screens, and You has the methods page.
+    @MainActor
+    func testEveryFormerScreenIsReachable() {
+        let app = launch()
+        open("Progress", id: "progress", in: app)
+        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout), "Progress opens on Overview")
+        openView("runs", screen: "runs", in: app)
+        openView("records", screen: "races", in: app)
+        openView("overview", screen: "fitness", in: app)
+
+        open("You", id: "you", in: app)
+        let methods = app.descendants(matching: .any)["you.methods"].firstMatch
+        for _ in 0..<8 where !methods.isHittable {
+            app.swipeUp()
+        }
+        methods.tap()
+        XCTAssertTrue(screen("methods", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    func testProgressKeepsItsViewAcrossTabs() {
+        let app = launch()
+        open("Progress", id: "progress", in: app)
+        openView("records", screen: "races", in: app)
+        open("Plan", id: "plan", in: app)
+        open("Progress", id: "progress", in: app)
+        XCTAssertTrue(screen("races", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["progress.segment.records"].firstMatch.isSelected)
     }
 
     @MainActor
     func testShellSurvivesRotation() {
         let app = launch()
-        open("Fitness", id: "fitness", in: app)
+        open("Progress", id: "progress", in: app)
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(screen("progress", in: app).waitForExistence(timeout: Self.timeout))
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(screen("progress", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor
     func testDeepLinkOpensTheMatchingScreen() throws {
         let link = try XCTUnwrap(URL(string: "stride://plan/day/2026-12-14"))
         let app = launch()
-        select("Runs", id: "runs", in: app)
+        select("Progress", id: "progress", in: app)
         app.open(link)
         // The plan itself, not the "on its way" placeholder (#928).
         XCTAssertTrue(screen("plan", in: app).waitForExistence(timeout: Self.timeout))
@@ -96,12 +147,43 @@ final class AppShellUITests: XCTestCase {
     }
 
     @MainActor
+    func testOldDeepLinksOpenTheirNewPlaces() throws {
+        let app = launch()
+        select("Plan", id: "plan", in: app)
+        app.open(try XCTUnwrap(URL(string: "stride://runs/races")))
+        XCTAssertTrue(screen("races", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(screen("progress", in: app).exists)
+        app.open(try XCTUnwrap(URL(string: "stride://runs")))
+        XCTAssertTrue(screen("runs", in: app).waitForExistence(timeout: Self.timeout))
+        app.open(try XCTUnwrap(URL(string: "stride://fitness")))
+        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
     func testUnknownDeepLinkOpensToday() throws {
         let link = try XCTUnwrap(URL(string: "stride://nowhere/at/all"))
         let app = launch()
-        select("Fitness", id: "fitness", in: app)
+        select("Progress", id: "progress", in: app)
         app.open(link)
         XCTAssertTrue(screen("today", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    /// A window saved by the five-tab app on its Runs tab, with Races & records pushed, opens on Progress's Records
+    /// view (a new window falls back to the last saved navigation).
+    @MainActor
+    func testRestoresAnOldRunsTabAsProgress() {
+        let old = #"{"paths":{"runs":[{"races":{}}]},"selected":"runs"}"#
+        let app = launch(savedNavigation: #"{"last":"# + old + #","revision":1,"windows":{}}"#)
+        XCTAssertTrue(screen("progress", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(screen("races", in: app).waitForExistence(timeout: Self.timeout))
+    }
+
+    @MainActor
+    func testRestoresAnOldFitnessTabAsProgress() {
+        let old = #"{"paths":{},"selected":"fitness"}"#
+        let app = launch(savedNavigation: #"{"last":"# + old + #","revision":1,"windows":{}}"#)
+        XCTAssertTrue(screen("progress", in: app).waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(screen("fitness", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor

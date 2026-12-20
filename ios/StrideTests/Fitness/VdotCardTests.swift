@@ -21,8 +21,7 @@ struct VdotCardTests {
 
     @Test("The demo season shows the history, the plan's goal with its band, and four estimates")
     func demoSeason() throws {
-        let model = try FitnessFixture.syncedModel()
-        let card = try #require(model.screen?.vdot)
+        let card = try #require(try FitnessFixture.screen().vdot)
         let progression = try #require(card.progression)
         let chart = try #require(progression.chart)
         #expect(card.currentVdotText != nil)
@@ -37,7 +36,7 @@ struct VdotCardTests {
 
     @Test("The chart's spoken summary names the window, the steps, the prediction, the goal and the band")
     func summary() throws {
-        let progression = try #require(try FitnessFixture.syncedModel().screen?.vdot?.progression)
+        let progression = try #require(try FitnessFixture.screen().vdot?.progression)
         let summary = VdotText.summary(progression)
         #expect(summary.contains("\(progression.steps.count) steps, changing only on evidence"))
         let prediction = try #require(progression.prediction)
@@ -50,7 +49,7 @@ struct VdotCardTests {
 
     @Test("The chart's spoken axes name every date, VDOT and goal-race time it draws")
     func axisWords() throws {
-        let chart = try #require(try FitnessFixture.syncedModel().screen?.vdot?.progression?.chart)
+        let chart = try #require(try FitnessFixture.screen().vdot?.progression?.chart)
         let words = VdotChartWords.describe(chart)
         #expect(words.contains("Axis values: 32, 34, 36, 38, 40, 42, 44."))
         #expect(words.contains("Goal-race times: 2:13:55, 2:07:17, 2:01:18, 1:55:51, 1:50:54, 1:46:22, 1:42:12."))
