@@ -13,6 +13,7 @@ export * from './demo/routes';
 export * from './fixtures';
 export * from './log';
 export * from './metrics/index';
+export * from './metrics-view';
 export * from './pace-plan-view';
 export * from './paces-view';
 export * from './plan-disruption-view';

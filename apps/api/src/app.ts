@@ -20,6 +20,8 @@ import {
   demoCurrentVdot,
   demoGoal,
   demoHistory,
+  demoMetricDetail,
+  demoMetricHub,
   demoNowIso,
   demoPacePlanView,
   demoPacesView,
@@ -43,6 +45,8 @@ import {
   latestAcwr,
   latestPmc,
   loadCurrentVdot,
+  loadMetricDetail,
+  loadMetricHub,
   loadPacePlanView,
   loadPacesView,
   loadPlanGoalAssessment,
@@ -54,6 +58,9 @@ import {
   loadVdotHistoryView,
   localTodayKey,
   MAX_NOTE_LENGTH,
+  METRIC_IDS,
+  METRIC_RANGES,
+  type MetricId,
   markDemoPlanSession,
   markPlanSession,
   PLAN_RACE_CHOICES,
@@ -203,6 +210,10 @@ const PacesQuery = z.object({
   demo: z.string().optional(),
   units: z.enum(['km', 'mi']).optional(),
 });
+/** NAV-011: the Progress hub; units as /paces (`km` or `mi`; default: the profile's units). */
+const MetricsQuery = PacesQuery;
+/** NAV-011: one metric's detail page over a range (default 3m). */
+const MetricDetailQuery = PacesQuery.extend({ range: z.enum(METRIC_RANGES).optional() });
 const CalendarQuery = z.object({
   demo: z.string().optional(),
   weeks: z
@@ -885,6 +896,31 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         demoQ === 'true'
           ? demoPacesView(demoNow(), units)
           : await loadPacesView(store, localNowIso(), units),
+      );
+    })
+    // NAV-011: the Progress hub (every metric tile, grouped) and one metric's
+    // detail page, as text the web only lays out. Read-only in demo and live.
+    .get('/metrics', zValidator('query', MetricsQuery, onInvalid), async (c) => {
+      const { demo: demoQ, units: u } = c.req.valid('query');
+      const units = u === undefined ? undefined : u === 'mi' ? 'imperial' : 'metric';
+      return c.json(
+        demoQ === 'true'
+          ? demoMetricHub(demoNow(), units)
+          : await loadMetricHub(store, localNowIso(), units),
+      );
+    })
+    .get('/metrics/:id', zValidator('query', MetricDetailQuery, onInvalid), async (c) => {
+      const id = c.req.param('id');
+      if (!(METRIC_IDS as readonly string[]).includes(id)) {
+        return c.json({ error: `Metric "${id}" not found`, requestId: c.get('requestId') }, 404);
+      }
+      const { demo: demoQ, units: u, range: r } = c.req.valid('query');
+      const units = u === undefined ? undefined : u === 'mi' ? 'imperial' : 'metric';
+      const range = r ?? '3m';
+      return c.json(
+        demoQ === 'true'
+          ? demoMetricDetail(id as MetricId, range, demoNow(), units)
+          : await loadMetricDetail(store, id as MetricId, range, localNowIso(), units),
       );
     })
     // RACE-015: race-day target splits and the taper TSB check. A POST only to

@@ -1276,6 +1276,71 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /metrics': {
+    success: {
+      'demo: every tile in its group, with a spoken label (NAV-011)': async () => {
+        const res = await (await emptyApp()).request('/metrics?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body.groups.map((g: any) => g.group)).toEqual([
+          'formLoad',
+          'body',
+          'performance',
+          'history',
+        ]);
+        expect(body.groups.flatMap((g: any) => g.tiles)).toHaveLength(13);
+      },
+      'live: an empty store gives every tile its empty reason': async () => {
+        const body = (await (await (await emptyApp()).request('/metrics')).json()) as any;
+        const tiles = body.groups.flatMap((g: any) => g.tiles);
+        expect(tiles.every((t: any) => t.valueText === null && t.emptyText)).toBe(true);
+      },
+    },
+    failure: {
+      'an unknown units value is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request('/metrics?demo=true&units=furlongs');
+        await expectEnvelope(res, 400);
+      },
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/metrics');
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
+  'GET /metrics/:id': {
+    success: {
+      'demo: the detail over the default 3m range': async () => {
+        const res = await (await emptyApp()).request('/metrics/form?demo=true');
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as any;
+        expect(body).toMatchObject({ id: 'form', range: '3m' });
+        expect(body.headline.name).toBe('Form');
+      },
+      'live: an empty store has no series yet': async () => {
+        const body = (await (
+          await (await emptyApp()).request('/metrics/vdot?range=all')
+        ).json()) as any;
+        expect(body.range).toBe('all');
+        expect(body.headline.emptyText).toBeTruthy();
+      },
+    },
+    failure: {
+      'an unknown metric is a 404 envelope': async () => {
+        const res = await (await emptyApp()).request('/metrics/nope?demo=true');
+        await expectEnvelope(res, 404, /Metric "nope" not found/);
+      },
+      'an unknown range is a 400 envelope': async () => {
+        const res = await (await emptyApp()).request('/metrics/form?demo=true&range=5y');
+        await expectEnvelope(res, 400);
+      },
+      'a store read failure is a 500 envelope': async () => {
+        const res = await (await failingApp(new Error('disk on fire'))).request('/metrics/form');
+        await expectEnvelope(res, 500, /Internal Server Error/);
+      },
+    },
+  },
+
   'POST /pace-plan': {
     success: {
       'demo: hill-adjusted 10k splits that sum to the goal time, taper in window': async () => {
