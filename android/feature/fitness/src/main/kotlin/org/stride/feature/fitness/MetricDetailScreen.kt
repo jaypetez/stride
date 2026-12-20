@@ -90,8 +90,8 @@ fun MetricDetailFlow(metricId: String, modifier: Modifier = Modifier) {
         onSelectRange = viewModel::selectRange,
         onOpenMetric = { navigator.navigate(MetricDetailRoute(it.id.wire)) },
         onOpenMethods = { navigator.navigate(MethodsRoute(it)) },
-        // The coach reads its own engine facts (training load, wellness, VDOT); opening it about one metric is NAV-021's.
-        onAskCoach = { navigator.navigate(CoachRoute()) },
+        // The coach gets this metric's engine facts (NAV-022).
+        onAskCoach = { navigator.navigate(CoachRoute(metricId = metricId)) },
         onRetry = viewModel::retry,
         modifier = modifier
     )

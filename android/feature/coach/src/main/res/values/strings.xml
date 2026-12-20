@@ -13,6 +13,7 @@
     <string name="coach_subject_activity">This activity</string>
     <string name="coach_subject_trend">My fitness trend</string>
     <string name="coach_subject_plan">Today in my plan</string>
+    <string name="coach_subject_metric">About %1$s</string>
     <string name="coach_no_data_title">Nothing to explain yet</string>
     <string name="coach_no_data_message">Sync some runs (or try the demo) and ask again.</string>
     <string name="coach_no_plan_message">Create a training plan on the Plan tab and ask again.</string>
@@ -21,6 +22,7 @@
     <string name="coach_explain_activity">Explain this activity</string>
     <string name="coach_explain_trend">Explain my fitness trend</string>
     <string name="coach_explain_plan">Explain today\'s session</string>
+    <string name="coach_explain_metric">Explain this metric</string>
     <plurals name="coach_removed">
         <item quantity="one">%1$d sentence removed because it quoted numbers Stride didn\'t compute.</item>
         <item quantity="other">%1$d sentences removed because they quoted numbers Stride didn\'t compute.</item>
@@ -70,4 +72,16 @@
     <string name="coach_fact_paces">Paces</string>
     <string name="coach_fact_today">Today</string>
     <string name="coach_fact_adaptations">Plan changes</string>
+    <string name="coach_fact_metric">Metric</string>
+    <string name="coach_fact_metric_value">Value</string>
+    <string name="coach_fact_metric_status">Status</string>
+    <string name="coach_fact_metric_change">Change</string>
+    <plurals name="coach_fact_metric_change_value">
+        <item quantity="one">%1$s → %2$s over %3$d day</item>
+        <item quantity="other">%1$s → %2$s over %3$d days</item>
+    </plurals>
+    <string name="coach_fact_metric_series">Range</string>
+    <string name="coach_fact_metric_series_value">%1$s to %2$s: first %3$s, last %4$s, low %5$s, high %6$s</string>
+    <string name="coach_fact_metric_no_data">No value</string>
+    <string name="coach_fact_metric_meaning">What it means</string>
 </resources>

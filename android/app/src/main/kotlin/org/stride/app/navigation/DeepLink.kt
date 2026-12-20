@@ -20,7 +20,7 @@ import org.stride.feature.plan.MethodsAnchor
  * | Link | Opens |
  * |---|---|
  * | `stride://today` | Today |
- * | `stride://coach`, `coach/<activityId>`, `coach/metric/<metricId>` | Today → Coach (about a run; a metric opens the coach) |
+ * | `stride://coach`, `coach/<activityId>`, `coach/metric/<metricId>` | Today → Coach (about a run / a metric, NAV-022) |
  * | `stride://plan`, `plan/day/<yyyy-MM-dd>` | Plan (Android has no day page yet: the plan itself) |
  * | `stride://plan/methods`, `plan/methods/<anchor>` | Plan → Methods |
  * | `stride://progress`, `progress/overview` | Progress, Overview |
@@ -74,8 +74,8 @@ object DeepLink {
 
             segments.size == 1 -> activityId(segments[0])?.let { CoachRoute(it) }
 
-            // The Android coach reads its own engine facts; it has no per-metric context yet.
-            segments.size == 2 && segments[0] == "metric" -> MetricId.of(segments[1])?.let { CoachRoute() }
+            // The coach about one Progress metric, with that metric's engine facts (NAV-022).
+            segments.size == 2 && segments[0] == "metric" -> MetricId.of(segments[1])?.let { CoachRoute(metricId = it.wire) }
 
             else -> null
         } ?: return null
