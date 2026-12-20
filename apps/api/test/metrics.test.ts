@@ -62,8 +62,19 @@ describe('GET /metrics', () => {
     const app = buildApp({ config, store, llm: null });
     const mi = (await (await app.request('/metrics?demo=true&units=mi')).json()) as Hub;
     expect(mi.units).toBe('imperial');
+    const km = (await (await app.request('/metrics?demo=true&units=km')).json()) as Hub;
+    expect(km.units).toBe('metric');
     const bad = await app.request('/metrics?demo=true&units=furlongs');
     expect(bad.status).toBe(400);
+    for (const [u, want] of [
+      ['mi', 'imperial'],
+      ['km', 'metric'],
+    ] as const) {
+      const detail = (await (
+        await app.request(`/metrics/weeklyVolume?demo=true&units=${u}`)
+      ).json()) as { units: string };
+      expect(detail.units).toBe(want);
+    }
   });
 
   it('live with an empty store: every tile empty with its reason, read-only', async () => {
