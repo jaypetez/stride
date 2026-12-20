@@ -18,18 +18,18 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// On iPad the audit reports "Potentially inaccessible text" with no element wherever a multi-column page rests,
     /// a false alarm (#842's probes, runs 49810676681 and 49878108650); the Fitness audits skip it on iPad too.
+    @MainActor
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    @MainActor
+    /// XCTest calls it on the main thread, where the simulator's appearance lives.
     override func setUp() {
         super.setUp()
-        XCUIDevice.shared.appearance = .dark
+        MainActor.assumeIsolated { XCUIDevice.shared.appearance = .dark }
     }
 
     /// The simulator keeps its appearance between tests: put light back for the suites that follow.
-    @MainActor
     override func tearDown() {
-        XCUIDevice.shared.appearance = .light
+        MainActor.assumeIsolated { XCUIDevice.shared.appearance = .light }
         super.tearDown()
     }
 
