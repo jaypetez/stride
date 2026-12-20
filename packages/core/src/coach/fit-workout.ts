@@ -390,15 +390,21 @@ export function sessionToFitWorkout(
 
 /** `YYYY-MM-DD-<slug>.fit` for a session; `index` > 0 tells a second session that day apart. */
 export function fitWorkoutFileName(session: WorkoutSuggestion, date: string, index = 0): string {
-  const slug =
-    session.title
-      .toLowerCase()
-      .replace(/×/g, 'x')
-      .normalize('NFKD')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40)
-      .replace(/-+$/g, '') || session.type;
+  // Split on runs of other characters instead of trimming dashes with a regex
+  // (no backtracking on long titles).
+  const words = session.title
+    .toLowerCase()
+    .replace(/×/g, 'x')
+    .normalize('NFKD')
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 0);
+  let slug = '';
+  for (const w of words) {
+    const next = slug ? `${slug}-${w}` : w;
+    if (next.length > 40) break;
+    slug = next;
+  }
+  if (!slug) slug = words[0]?.slice(0, 40) || session.type;
   return `${toDateKey(date)}-${slug}${index > 0 ? `-${index + 1}` : ''}.fit`;
 }
 
