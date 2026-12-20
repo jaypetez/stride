@@ -38,7 +38,7 @@ class FitWorkoutTest {
         assertEquals("4 x 1.6 km T -", FitWorkout.name(session(title = "4 × 1.6 km T — cruise")))
         assertEquals("Fcil run", FitWorkout.name(session(title = "Fácil  run")))
         assertEquals("long", FitWorkout.name(session(WorkoutType.LONG, "✓")))
-        assertTrue(FitWorkout.name(session(title = "A".repeat(40))).length <= FitWorkout.NAME_MAX)
+        assertTrue(FitWorkout.name(session(title = "A".repeat(40))).length <= FitWorkout.MAX_NAME_LENGTH)
     }
 
     @Test

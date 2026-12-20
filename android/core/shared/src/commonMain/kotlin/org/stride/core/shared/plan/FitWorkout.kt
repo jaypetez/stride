@@ -30,7 +30,7 @@ object FitWorkout {
     const val MANUFACTURER_DEVELOPMENT = 255
 
     /** Longest workout name (ASCII bytes) before the terminating NUL. */
-    const val NAME_MAX = 15
+    const val MAX_NAME_LENGTH = 15
 
     /** Seconds between the Unix epoch and the FIT epoch (1989-12-31T00:00:00Z). */
     const val EPOCH_OFFSET_SEC = 631_065_600L
@@ -91,7 +91,7 @@ object FitWorkout {
             .filter { it in ' '..'~' }
             .replace(SPACES, " ")
             .trim()
-        val name = ascii.take(NAME_MAX).trim()
+        val name = ascii.take(MAX_NAME_LENGTH).trim()
         return name.ifEmpty { session.type.wire() }
     }
 
@@ -175,7 +175,7 @@ object FitWorkout {
         body.u8(1)
         body.u8(SPORT_RUNNING)
         body.u16(messages.steps.size.toLong())
-        body.str(messages.name, NAME_MAX + 1)
+        body.str(messages.name, MAX_NAME_LENGTH + 1)
 
         body.definition(2, WORKOUT_STEP_GLOBAL, WORKOUT_STEP_FIELDS)
         for (s in messages.steps) {
@@ -327,7 +327,7 @@ object FitWorkout {
     private const val UINT32 = 0x86
     private const val STRING = 0x07
     private val FILE_ID_FIELDS = listOf(Triple(0, ENUM, 1), Triple(1, UINT16, 2), Triple(2, UINT16, 2), Triple(4, UINT32, 4))
-    private val WORKOUT_FIELDS = listOf(Triple(4, ENUM, 1), Triple(6, UINT16, 2), Triple(8, STRING, NAME_MAX + 1))
+    private val WORKOUT_FIELDS = listOf(Triple(4, ENUM, 1), Triple(6, UINT16, 2), Triple(8, STRING, MAX_NAME_LENGTH + 1))
     private val WORKOUT_STEP_FIELDS = listOf(
         Triple(254, UINT16, 2),
         Triple(1, ENUM, 1),
