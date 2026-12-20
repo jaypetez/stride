@@ -121,8 +121,8 @@ struct MetricDetailView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(ProgressID.related(id))
         }
-        // The coach reads its own engine facts; opening it about this one metric is NAV-021's.
-        NavigationLink(value: Route.coach(activityId: nil)) {
+        // The coach about this metric, with the page's own numbers over the range it shows (NAV-033).
+        NavigationLink(value: Route.coach(metric: id.rawValue, range: page.range.rawValue)) {
             Text(ProgressText.askCoach)
                 .frame(maxWidth: .infinity)
         }

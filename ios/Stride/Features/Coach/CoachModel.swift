@@ -32,6 +32,8 @@ final class CoachModel {
     var keyInput = ""
     var keyVisible = false
     var activityId: Int64?
+    /// The metric page the coach was opened from, if any (NAV-033).
+    var metric: CoachMetric?
     var subject = CoachSubject.trend
     var facts: CoachFacts?
     var noData = false
@@ -67,15 +69,16 @@ final class CoachModel {
     /// The disclaimer under the screen (core:science, as on Android).
     var disclaimer: String { engine.coachDisclaimer }
 
-    /// Reads the switches and loads the facts. With an activity the coach explains it by default. The screen calls it
-    /// again each time it reappears (after a tab switch): that keeps the chosen subject and its answer, which is only
-    /// dropped when the facts it was written for changed (#927).
-    func load(activityId: Int64?) async {
+    /// Reads the switches and loads the facts. With an activity or a metric the coach explains it by default. The
+    /// screen calls it again each time it reappears (after a tab switch): that keeps the chosen subject and its answer,
+    /// which is only dropped when the facts it was written for changed (#927).
+    func load(activityId: Int64?, metric: CoachMetric? = nil) async {
         refreshSettings()
-        if !loaded || activityId != self.activityId {
+        if !loaded || activityId != self.activityId || metric != self.metric {
             loaded = true
             self.activityId = activityId
-            subject = activityId == nil ? .trend : .activity
+            self.metric = metric
+            subject = metric != nil ? .metric : activityId == nil ? .trend : .activity
             answer = nil
             message = nil
         }
@@ -224,7 +227,17 @@ final class CoachModel {
     private func loadFacts() async {
         factsGeneration += 1
         let generation = factsGeneration
-        let loaded = try? await source.facts(for: subject, activityId: activityId)
+        let loaded: CoachFacts?
+        switch subject {
+        case .metric:
+            if let metric {
+                loaded = try? await source.facts(for: metric)
+            } else {
+                loaded = nil
+            }
+        default:
+            loaded = try? await source.facts(for: subject, activityId: activityId)
+        }
         guard generation == factsGeneration else { return }
         facts = loaded
         noData = facts == nil

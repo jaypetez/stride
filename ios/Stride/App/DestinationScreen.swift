@@ -20,8 +20,8 @@ struct DestinationScreen: View {
             RunDetailScreen(activityId: activityId)
         case .plan:
             PlanScreen()
-        case .coach(let activityId):
-            CoachScreen(activityId: activityId)
+        case .coach(let activityId, let metric, let range):
+            CoachScreen(activityId: activityId, metric: CoachMetric(id: metric, range: range))
         case .races:
             RacesScreen()
         case .methods(let anchor):

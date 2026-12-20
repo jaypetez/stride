@@ -79,6 +79,25 @@ import Testing
         #expect(!text.contains("{"))
     }
 
+    /// NAV-033: the coach's facts for a metric page are that page's numbers, and the "What Stride sends" lines show them.
+    @Test func aMetricPagesCoachFactsAreThePagesNumbers() throws {
+        let first = try #require(try Golden.cases("metric-tiles-screen.json").first)
+        let session = try syncedSession(
+            today: try #require(first.string("today")), zone: try #require(first.string("zone")))
+        let detail = try session.detail(.form, range: .threeMonths)
+        let json = try session.coachFacts(.form, range: .threeMonths, units: .metric)
+        let facts = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        #expect(facts["subject"] as? String == "metric")
+        let metric = try #require(facts["metric"] as? [String: Any])
+        #expect(metric["metric"] as? String == "form")
+        #expect(metric["value"] as? Double == detail.headline.value)
+        #expect(metric["explanation"] as? String == (try session.explanation(of: detail)))
+        let lines = try engine.coachFactLines(factsJson: json)
+        #expect(lines.first == CoachFactLine(key: "metric", values: ["form"]))
+        #expect(lines.contains { $0.key == "metric_value" })
+        #expect(try engine.coachUserPrompt(factsJson: json).contains("Explain this metric"))
+    }
+
     @Test func theCatalogueMatchesTheTypeScript() throws {
         let cases = try Golden.cases("metric-tiles.json")
         let catalogueCase = try #require(cases.first(where: { $0.fn == "METRIC_CATALOGUE" }))
