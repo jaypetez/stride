@@ -363,9 +363,11 @@ Stride/                the app target
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
-  Features/Fitness/    Fitness (IOS-044): PMC, ACWR, resting HR, intensity split, calendar heatmap, zones; Swift
-                       Charts with audio graphs over the engine's FitnessScreenModel. Vdot/ (IOS-045): the VDOT
-                       progression chart, its table and the race estimates; its words in Vdot.xcstrings
+  Features/Fitness/    Fitness as the Progress hub (NAV-031): the engine's metric tiles in four groups and a page
+                       per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
+                       its words in Progress.xcstrings; the pages reuse the IOS-044 cards (PMC, ACWR, resting HR,
+                       intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
+                       (IOS-045): the VDOT progression chart, its table and the race estimates; Vdot.xcstrings
   Features/Today/      Today (IOS-041): loader, model, cards and the `Today` String Catalog
   Garmin/              the Garmin Personal API client on URLSession (IOS-030); the engine decodes the bodies
     Fit/               FitReader (FIT Swift SDK, messages only) and FitParser; the engine maps laps and streams (IOS-031)
@@ -384,8 +386,8 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Store/               StrideStoreTests: Room schema parity, migrations, files; StoreMappersTests
   Demo/                DemoModeTests: golden parity, pinned-clock determinism, leaving demo mode
   Sync/                SyncTests (stubbed Garmin client), SyncParityTests (sync-recompute.json), background refresh
-  Fitness/             FitnessModelTests (fitness-screen.json parity, every state), VdotCardTests, snapshots in
-                       __Snapshots__/
+  Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
+                       ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads

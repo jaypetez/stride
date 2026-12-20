@@ -1,7 +1,7 @@
 import StrideEngine
 import SwiftUI
 
-/// Accessibility identifiers shared with the UI tests.
+/// Accessibility identifiers of the Fitness cards the metric pages reuse, shared with the UI tests.
 enum FitnessID {
     static let pmc = "fitness.pmc"
     static let acwr = "fitness.acwr"
@@ -13,28 +13,41 @@ enum FitnessID {
     static let vdotTableRows = "fitness.vdot.tableRows"
     static let calendar = "fitness.calendar"
     static let zones = "fitness.zones"
-    static let empty = "fitness.empty"
-    static let retry = "fitness.retry"
-
-    static func range(_ key: String) -> String { "fitness.range.\(key)" }
 }
 
-/// The Fitness destination: the screen over the app's database, loaded when it appears.
+/// The Fitness destination: the Progress hub over the app's database, loaded when it appears and again after a
+/// sync, an import or a pull to refresh (a demo switch in You shows when the tab appears again).
 struct FitnessRoute: View {
-    @State private var model = FitnessModel(source: .live)
+    @Environment(SyncController.self) private var sync: SyncController?
+    @Environment(ImportCenter.self) private var importCenter: ImportCenter?
+    private let model = ProgressModel.live
 
     var body: some View {
         FitnessScreen(model: model)
             .task { await model.load() }
             .refreshable { await model.load() }
+            .onChange(of: sync?.progress) { _, progress in
+                // A sync (pull, launch or background) changed the data: show it.
+                if case .succeeded? = progress {
+                    Task { await model.load() }
+                }
+            }
+            .onChange(of: importCenter?.isImporting) { _, importing in
+                // A FIT import finished: its runs are in the database.
+                if importing == false {
+                    Task { await model.load() }
+                }
+            }
     }
 }
 
-/// Fitness (IOS-044; Android `FitnessScreen`, MVP-016, RACE-020, RACE-024): the PMC with its ranges, ACWR, resting
-/// HR, the weekly intensity split, VDOT progression and race estimates (IOS-045), the training calendar and the
-/// zones. Every value, tick and number comes from the engine's ``FitnessScreenModel``; this view only lays it out.
+/// Fitness as the Progress hub (NAV-031, docs/design/progress.md; Android `ProgressHubScreen`): the engine's metric
+/// tiles in four groups, each opening its metric's page. On a wide iPad window the hub and the selected metric's page
+/// sit side by side (the first tile's, Form, until one is picked); elsewhere the page is pushed. The tab keeps its
+/// name until NAV-032. Every value, status, change and sparkline point comes from the engine; this only lays it out.
 struct FitnessScreen: View {
-    let model: FitnessModel
+    let model: ProgressModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         content
@@ -46,163 +59,59 @@ struct FitnessScreen: View {
             .accessibilityIdentifier(Route.fitness.screenID)
     }
 
+    /// The hub and a metric page side by side: a regular-width window wide enough for both.
+    private func sideBySide(_ width: CGFloat) -> Bool {
+        horizontalSizeClass == .regular && width >= FitnessLayout.sideBySideWidth
+    }
+
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .loading:
-            FitnessMessage(title: "Loading…", message: nil, showsProgress: true)
+            FitnessMessage(title: ProgressText.loading, message: nil, showsProgress: true)
+                .accessibilityIdentifier(ProgressID.loading)
         case .calculating:
-            FitnessMessage(title: "Calculating fitness…", message: nil, showsProgress: true)
+            FitnessMessage(title: ProgressText.calculating, message: nil, showsProgress: true)
         case .failed:
             FitnessMessage(
-                title: "Couldn't load this screen",
-                message: "Stride couldn't read your data. It is still on this device; try again.",
+                title: ProgressText.failedTitle, message: ProgressText.failedMessage,
                 retry: { Task { await model.retry() } })
-        case .empty:
-            FitnessMessage(
-                title: "No fitness data yet",
-                message: "Fitness, fatigue and form appear once a few runs have synced.",
-                icon: .fire
-            )
-            .accessibilityIdentifier(FitnessID.empty)
         case .ready:
-            if let screen = model.screen {
-                FitnessCards(screen: screen, importingHistory: model.importingHistory) { key in
-                    model.select(range: key)
-                }
-            }
-        }
-    }
-}
-
-/// The cards, in Android's order. On compact width they are one readable column; on regular width (IOS-060) the PMC
-/// takes the full width (its chart grows wider, not taller) and the other cards follow in two or three columns.
-struct FitnessCards: View {
-    let screen: FitnessScreenModel
-    let importingHistory: Bool
-    let onSelectRange: (String) -> Void
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    var body: some View {
-        if sizeClass == .regular {
-            GeometryReader { geometry in
-                cards(columns: WideLayout.columns(sizeClass, width: geometry.size.width))
-            }
-        } else {
-            cards(columns: 1)
-        }
-    }
-
-    private func cards(columns: Int) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.step4) {
-                if importingHistory {
-                    Text("Still importing your history — fitness will fill in as older runs arrive.")
-                        .font(StrideFont.body(TypeScale.medium))
-                        .foregroundStyle(BrandColors.textMuted.color)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-                FitnessRangeChips(ranges: screen.ranges, selected: screen.range, onSelect: onSelectRange)
-                if let pmc = screen.pmc {
-                    PmcCard(card: pmc)
-                }
-                if columns > 1 {
-                    FitnessCardGrid(columns: columns, spacing: Spacing.step4) {
-                        otherCards
+            GeometryReader { proxy in
+                if sideBySide(proxy.size.width) {
+                    HStack(spacing: 0) {
+                        ProgressHubView(model: model, action: select, showsSelection: true)
+                            .frame(width: proxy.size.width * FitnessLayout.hubShare)
+                        Divider()
+                        MetricDetailView(model: model, id: model.selected, showsName: true, tileAction: select)
+                            .id(model.selected)
                     }
                 } else {
-                    otherCards
+                    ProgressHubView(model: model, action: .push)
                 }
             }
-            .padding(.horizontal, Spacing.step5)
-            .padding(.vertical, Spacing.step3)
-            // A readable column on a narrow window; the wide layout grows to the window, up to a limit.
-            .frame(maxWidth: columns > 1 ? WideLayout.maxContentWidth : FitnessLayout.maxContentWidth)
-            .frame(maxWidth: .infinity)
         }
     }
 
-    /// Every card after the PMC.
-    @ViewBuilder private var otherCards: some View {
-        if let acwr = screen.acwr {
-            AcwrCard(card: acwr)
-        }
-        if let restingHr = screen.restingHr {
-            RestingHrCard(card: restingHr)
-        }
-        if let intensity = screen.intensity {
-            IntensityCard(card: intensity)
-        }
-        if let vdot = screen.vdot {
-            VdotCard(card: vdot)
-        }
-        if let calendar = screen.calendar {
-            TrainingCalendarCard(card: calendar)
-        }
-        if let zones = screen.zones {
-            FitnessZonesCard(card: zones)
-        }
+    /// A tile shows its metric beside the hub.
+    private var select: MetricTileAction {
+        .select { [model] id in model.selected = id }
     }
 }
 
-/// Layout constants of the Fitness screen (points, not training numbers).
+/// Layout constants of the Fitness tab (points, not training numbers).
 enum FitnessLayout {
     static let maxContentWidth: CGFloat = 720
     static let chartHeight: CGFloat = 200
     static let smallChartHeight: CGFloat = 160
     static let minimumHitTarget: CGFloat = 44
     static let lineWidth: CGFloat = 2
+    /// From this width a regular-width window shows the hub and a metric page side by side.
+    static let sideBySideWidth: CGFloat = 700
+    /// The hub's share of the width beside a metric page.
+    static let hubShare: CGFloat = 0.45
 }
 
-/// The PMC / ACWR windows as chips (Android `RangeChips`), each at least 44 pt tall.
-struct FitnessRangeChips: View {
-    let ranges: [FitnessRangeOption]
-    let selected: String
-    let onSelect: (String) -> Void
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.step3) {
-                ForEach(ranges, id: \.key) { option in
-                    let isSelected = option.key == selected
-                    Button {
-                        onSelect(option.key)
-                    } label: {
-                        Text(Self.label(option.key))
-                            .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                            .foregroundStyle((isSelected ? BrandColors.onAccent : BrandColors.text).color)
-                            .padding(.horizontal, Spacing.step5)
-                            .frame(minHeight: FitnessLayout.minimumHitTarget)
-                            .background(isSelected ? BrandColors.accent.color : Color.clear, in: Capsule())
-                            .overlay {
-                                Capsule().strokeBorder(BrandColors.border.color, lineWidth: 1)
-                            }
-                            .contentShape(Capsule())
-                            // A pointer over the chip lifts it (IOS-060).
-                            .hoverEffect(.highlight)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-                    .accessibilityIdentifier(FitnessID.range(option.key))
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Time range")
-    }
-
-    /// The chip text for an engine range key.
-    static func label(_ key: String) -> String {
-        switch key {
-        case "SIX_WEEKS": "6 weeks"
-        case "THREE_MONTHS": "3 months"
-        case "SIX_MONTHS": "6 months"
-        case "ONE_YEAR": "1 year"
-        default: key
-        }
-    }
-}
-
-/// A full-screen state: loading, calculating, empty or failed (with "Try again").
+/// A full-screen state: loading, calculating or failed (with "Try again").
 struct FitnessMessage: View {
     let title: String
     let message: String?
@@ -236,9 +145,9 @@ struct FitnessMessage: View {
                         .multilineTextAlignment(.center)
                 }
                 if let retry {
-                    Button("Try again", action: retry)
+                    Button(ProgressText.tryAgain, action: retry)
                         .buttonStyle(StridePrimaryButtonStyle())
-                        .accessibilityIdentifier(FitnessID.retry)
+                        .accessibilityIdentifier(ProgressID.retry)
                 }
             }
             .padding(Spacing.step7)

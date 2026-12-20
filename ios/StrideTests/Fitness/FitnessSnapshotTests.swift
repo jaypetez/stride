@@ -1,12 +1,14 @@
 import SnapshotTesting
+import StrideEngine
 import SwiftUI
 import Testing
 import UIKit
 
 @testable import Stride
 
-/// Snapshots of Fitness (IOS-044) for the synced demo season: iPhone and iPad, light and dark, and the largest
-/// accessibility Dynamic Type size, each tall enough to show every card; plus the empty state.
+/// Snapshots of the Fitness tab as the Progress hub (NAV-031) for the synced demo season: the hub on iPhone, and the
+/// hub beside the Form page on iPad, light and dark and at the largest accessibility Dynamic Type size; metric pages
+/// on iPhone; and the hub of an empty database, every tile showing its empty reason.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
@@ -17,17 +19,18 @@ struct FitnessSnapshotTests {
     private static let displayScale: CGFloat = 2
 
     private static let phone = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 390, height: 4_400), traits: UITraitCollection(userInterfaceIdiom: .phone))
+        safeArea: .zero, size: CGSize(width: 390, height: 2_000),
+        traits: UITraitCollection(userInterfaceIdiom: .phone))
     private static let phoneTall = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 390, height: 12_000),
+        safeArea: .zero, size: CGSize(width: 390, height: 9_000),
         traits: UITraitCollection(userInterfaceIdiom: .phone))
     private static let pad = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 1_024, height: 3_900), traits: UITraitCollection(userInterfaceIdiom: .pad))
+        safeArea: .zero, size: CGSize(width: 1_024, height: 2_600), traits: UITraitCollection(userInterfaceIdiom: .pad))
     private static let padTall = ViewImageConfig(
-        safeArea: .zero, size: CGSize(width: 1_024, height: 9_500), traits: UITraitCollection(userInterfaceIdiom: .pad))
+        safeArea: .zero, size: CGSize(width: 1_024, height: 9_000), traits: UITraitCollection(userInterfaceIdiom: .pad))
 
-    private static func assertFitness(
-        _ model: FitnessModel,
+    private static func assertView(
+        _ view: some View,
         on config: ViewImageConfig,
         style: UIUserInterfaceStyle,
         size: DynamicTypeSize = .large,
@@ -43,55 +46,86 @@ struct FitnessSnapshotTests {
             traits.preferredContentSizeCategory = UIContentSizeCategory(size)
             traits.displayScale = displayScale
         }
-        let view = NavigationStack { FitnessScreen(model: model) }
+        let pad = config.traits.userInterfaceIdiom == .pad
+        let root = NavigationStack { view }
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
+            .environment(\.horizontalSizeClass, pad ? .regular : .compact)
         assertSnapshot(
-            of: UIHostingController(rootView: view),
+            of: UIHostingController(rootView: root),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
             testName: testName
         )
     }
 
-    @Test("iPhone, light")
-    func iPhoneLight() throws {
-        Self.assertFitness(try FitnessFixture.syncedModel(), on: Self.phone, style: .light)
+    private static func hub(imperial: Bool = false) throws -> FitnessScreen {
+        FitnessScreen(model: try FitnessFixture.syncedModel(imperial: imperial))
     }
 
-    @Test("iPhone, dark, six weeks")
-    func iPhoneDark() throws {
+    @Test("Hub, iPhone, light")
+    func hubIPhoneLight() throws {
+        Self.assertView(try Self.hub(), on: Self.phone, style: .light)
+    }
+
+    @Test("Hub, iPhone, dark")
+    func hubIPhoneDark() throws {
+        Self.assertView(try Self.hub(), on: Self.phone, style: .dark)
+    }
+
+    @Test("Hub, iPhone, largest accessibility text size, miles")
+    func hubIPhoneAccessibility5() throws {
+        Self.assertView(try Self.hub(imperial: true), on: Self.phoneTall, style: .light, size: .accessibility5)
+    }
+
+    @Test("Hub beside the Form page, iPad, light")
+    func hubIPadLight() throws {
+        Self.assertView(try Self.hub(), on: Self.pad, style: .light)
+    }
+
+    @Test("Hub beside the VDOT page, iPad, dark")
+    func hubIPadDark() throws {
         let model = try FitnessFixture.syncedModel()
-        model.select(range: "SIX_WEEKS")
-        Self.assertFitness(model, on: Self.phone, style: .dark)
+        model.selected = .vdot
+        Self.assertView(FitnessScreen(model: model), on: Self.pad, style: .dark)
     }
 
-    @Test("iPhone, largest accessibility text size, miles")
-    func iPhoneAccessibility5() throws {
-        Self.assertFitness(
-            try FitnessFixture.syncedModel(imperial: true), on: Self.phoneTall, style: .light, size: .accessibility5)
+    @Test("Hub beside the Form page, iPad, largest accessibility text size")
+    func hubIPadAccessibility5() throws {
+        Self.assertView(try Self.hub(), on: Self.padTall, style: .dark, size: .accessibility5)
     }
 
-    @Test("iPad, light")
-    func iPadLight() throws {
-        Self.assertFitness(try FitnessFixture.syncedModel(), on: Self.pad, style: .light)
-    }
-
-    @Test("iPad, dark, one year")
-    func iPadDark() throws {
+    @Test("Form page, iPhone, light")
+    func formPageIPhoneLight() throws {
         let model = try FitnessFixture.syncedModel()
-        model.select(range: "ONE_YEAR")
-        Self.assertFitness(model, on: Self.pad, style: .dark)
+        Self.assertView(MetricDetailScreen(model: model, id: .form), on: Self.phone, style: .light)
     }
 
-    @Test("iPad, largest accessibility text size")
-    func iPadAccessibility5() throws {
-        Self.assertFitness(try FitnessFixture.syncedModel(), on: Self.padTall, style: .dark, size: .accessibility5)
+    @Test("HRV page over 4 weeks, iPhone, dark")
+    func hrvPageIPhoneDark() throws {
+        let model = try FitnessFixture.syncedModel()
+        model.select(.fourWeeks, for: .hrv)
+        Self.assertView(MetricDetailScreen(model: model, id: .hrv), on: Self.phone, style: .dark)
     }
 
-    @Test("iPhone, empty")
-    func iPhoneEmpty() {
-        let model = FitnessModel(source: FitnessFixture.source(nil))
+    @Test("Race estimate page, iPhone, largest accessibility text size")
+    func racePageIPhoneAccessibility5() throws {
+        let model = try FitnessFixture.syncedModel()
+        Self.assertView(
+            MetricDetailScreen(model: model, id: .racePrediction), on: Self.phoneTall, style: .light,
+            size: .accessibility5)
+    }
+
+    @Test("Hub of an empty database, iPhone")
+    func hubIPhoneEmpty() {
+        let model = ProgressModel(source: FitnessFixture.source(nil))
         model.loadNow()
-        Self.assertFitness(model, on: .iPhone13Pro, style: .light)
+        Self.assertView(FitnessScreen(model: model), on: Self.phone, style: .light)
+    }
+
+    @Test("HRV page of an empty database, iPhone")
+    func hrvPageIPhoneEmpty() {
+        let model = ProgressModel(source: FitnessFixture.source(nil))
+        model.loadNow()
+        Self.assertView(MetricDetailScreen(model: model, id: .hrv), on: .iPhone13Pro, style: .light)
     }
 }

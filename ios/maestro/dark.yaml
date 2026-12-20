@@ -30,6 +30,10 @@ tags:
     env:
       LINK: fitness
       SCREEN: screen.fitness
+- extendedWaitUntil:
+    visible:
+      id: "progress.tile.form"
+    timeout: 30000
 - takeScreenshot: dark-fitness
 
 - runFlow:
