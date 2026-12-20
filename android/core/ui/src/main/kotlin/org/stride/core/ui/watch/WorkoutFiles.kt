@@ -8,13 +8,15 @@ import androidx.core.content.FileProvider
 import java.io.File
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.shared.plan.FitWorkout
-import org.stride.core.ui.R
 
 /** The workout files' folder in the cache dir; `res/xml/workout_file_paths.xml` shares only this folder. */
 internal const val WORKOUT_CACHE_DIR = "workouts"
 
-/** The FileProvider that shares workout files (declared in core:ui's manifest; its own class, its own paths). */
-class WorkoutFileProvider : FileProvider(R.xml.workout_file_paths)
+/**
+ * The FileProvider that shares workout files, declared in core:ui's manifest with `res/xml/workout_file_paths.xml` as
+ * its paths. Its own class, so it merges next to feature:plan's calendar provider without a manifest conflict.
+ */
+class WorkoutFileProvider : FileProvider()
 
 /** The authority of [WorkoutFileProvider]. */
 fun workoutFileAuthority(context: Context): String = "${context.packageName}.workoutfiles"

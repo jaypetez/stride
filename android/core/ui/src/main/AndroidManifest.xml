@@ -7,6 +7,10 @@
             android:name="org.stride.core.ui.watch.WorkoutFileProvider"
             android:authorities="${applicationId}.workoutfiles"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/workout_file_paths" />
+        </provider>
     </application>
 </manifest>
