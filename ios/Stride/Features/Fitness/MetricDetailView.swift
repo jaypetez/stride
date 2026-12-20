@@ -200,43 +200,13 @@ struct MetricRangeSwitch: View {
     let onSelect: (MetricRange) -> Void
 
     var body: some View {
-        HStack(spacing: Spacing.step1) {
-            ForEach(MetricRange.allCases, id: \.self) { range in
-                segment(range)
-            }
-        }
-        .padding(Spacing.step1)
-        .background(BrandColors.surface.color, in: RoundedRectangle(cornerRadius: Radius.medium))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.medium)
-                .strokeBorder(BrandColors.border.color, lineWidth: 1)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(ProgressText.rangeLabel)
-    }
-
-    private func segment(_ range: MetricRange) -> some View {
-        let isSelected = range == selected
-        let words = ProgressText.range(range)
-        return Button {
-            onSelect(range)
-        } label: {
-            Text(words.label)
-                .font(StrideFont.body(TypeScale.small, weight: isSelected ? .semiBold : .regular))
-                .foregroundStyle((isSelected ? BrandColors.text : BrandColors.textMuted).color)
-                .frame(maxWidth: .infinity, minHeight: Spacing.step10)
-                .background(
-                    isSelected ? BrandColors.surfaceRaised.color : Color.clear,
-                    in: RoundedRectangle(cornerRadius: Radius.small)
-                )
-                .contentShape(Rectangle())
-                // A pointer over the range lifts it (IOS-060).
-                .hoverEffect(.highlight)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(words.spoken)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityIdentifier(ProgressID.range(id, range))
+        SegmentedSwitch(
+            segments: MetricRange.allCases.map { range -> SwitchSegment<MetricRange> in
+                let words = ProgressText.range(range)
+                return SwitchSegment(
+                    value: range, label: words.label, spoken: words.spoken, id: ProgressID.range(id, range))
+            },
+            selected: selected, groupLabel: ProgressText.rangeLabel, onSelect: onSelect)
     }
 }
 

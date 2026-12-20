@@ -130,7 +130,7 @@ second identical sync leaves every row hash unchanged.
 ### FIT import
 
 `Stride/Import` (IOS-034) imports `.fit` files, and ZIP archives of them, from
-the Files app (the import button in Runs) or from the share sheet and "Open in
+the Files app (the import button in Progress's Runs view) or from the share sheet and "Open in
 Stride" (`onOpenURL` with a file URL). `FitArchive` unpacks a ZIP, `FitReader`
 reads the messages, and the engine (`fitImport`, core:shared's `FitImport`)
 returns the activity to store (source `FIT_IMPORT`, id minus its start time)
@@ -269,8 +269,8 @@ the failing assertion in the step log.
 [`android/maestro`](../android/maestro): **demo-smoke**, **plan**,
 **plan-adapt**, **wipe**, **rotation** and **dark**, with shared subflows in
 `maestro/common/` (onboarding into the demo, launching straight into demo mode,
-opening a screen by its `stride://` link, the back button, creating and deleting
-a plan). Maestro drives iOS simulators only, never a device. Every flow is
+opening a screen by its `stride://` link, picking a Progress view with its switch,
+the back button, creating and deleting a plan). Maestro drives iOS simulators only, never a device. Every flow is
 offline, in demo mode, on a pinned clock (`-StrideNow`), and selects by
 accessibility identifier (`screen.<name>`, `onboarding.*`, `runs.row.<id>`,
 `plan.*`, `you.*`), never by copy, so a wording change does not break a flow.
@@ -363,7 +363,8 @@ Stride/                the app target
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
-  Features/Fitness/    Fitness as the Progress hub (NAV-031): the engine's metric tiles in four groups and a page
+  Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (NAV-031):
+                       the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
                        its words in Progress.xcstrings; the pages reuse the IOS-044 cards (PMC, ACWR, resting HR,
                        intensity split, calendar heatmap, zones) over the engine's FitnessScreenModel. Vdot/
@@ -407,41 +408,51 @@ StrideUITests/         UI tests (XCUITest): the shell, deep links, restoration, 
 
 ## App shell and navigation
 
-The shell (IOS-023) mirrors Android's `TopLevelDestination.kt`: **Today, Runs, Fitness,
-Plan, You**, with the same labels and Phosphor icons (the fill weight when selected).
-Onboarding is its own flow before them (`AppRoot` checks the `onboardingComplete`
-preference). `DestinationScreen` maps each route to its screen; a screen is a placeholder
-until its own issue builds it (Runs: IOS-042).
+The shell (IOS-023, NAV-032) mirrors Android's `TopLevelDestination.kt`: **Today, Plan,
+Progress, You**, with the same labels and Phosphor icons (the fill weight when selected).
+Progress has an **Overview / Runs / Records** switch (`ProgressScreen`, `SegmentedSwitch`):
+the metric hub, the runs list and races and records, the screens of the five-tab app's
+Fitness and Runs tabs and its Races & records page (docs/design/progress.md §5). You has a
+Methods row. Onboarding is its own flow before them (`AppRoot` checks the
+`onboardingComplete` preference). `DestinationScreen` maps each route to its screen.
 
 - **Adaptive.** `NavigationShell` follows the horizontal size class: a `TabView` on
   compact width (iPhone, and an iPad window in Slide Over or narrowed in Split View or
   Stage Manager), a `NavigationSplitView` sidebar on regular width. It switches live as a
-  window resizes; the selection and every stack's path live in `AppNavigation`, so nothing
-  is lost.
+  window resizes; the selection, every stack's path and Progress's view live in
+  `AppNavigation`, so nothing is lost. iPad keeps the sidebar (the design spec's choice).
 - **Value-based routes.** `Route` mirrors Android's `core/navigation` keys (plus
   `planDay`). Each destination has its own `NavigationStack(path:)` of `Route`s.
 - **Per-window restoration.** Each window owns an `AppNavigation` and keeps only a window
-  ID in `@SceneStorage`. Its `NavigationState` (JSON of the selection and the paths) is
+  ID in `@SceneStorage`. Its `NavigationState` (JSON of the selection, the paths and
+  Progress's view) is
   written to `UserDefaults` by `NavigationStore` on every change, keyed by that ID, so two
   iPad windows show different screens and each reopens on its own after relaunch, without
   relying on the system saving scene state before the app is killed. A window whose ID was
   lost opens on the last screen shown in any window. The
-  encoded shape is pinned by `RouteTests`: change a case only with a migration.
+  encoded shape is pinned by `RouteTests`: change a case only with a migration. A window
+  saved by the five-tab app restores into the four tabs (`LegacyNavigation`): Runs opens
+  Progress on Runs, its run kept (a pushed Races & records becomes Records), and Fitness
+  opens Progress on Overview, its metric page kept.
 - **Deep links.** `stride://` is registered in `Info.plist`. `DeepLink` maps
-  `today`, `coach[/<activityId>]`, `runs[/<activityId>|/races]`, `fitness`,
-  `plan[/day/<yyyy-MM-dd>|/methods[/<anchor>]]` and `you[/profile|/licences|/garmin]`
-  to a destination and path; anything else opens Today.
+  `today`, `coach[/<activityId>|/metric/<metricId>]`,
+  `plan[/day/<yyyy-MM-dd>|/methods[/<anchor>]]`,
+  `progress[/overview|/metric/<metricId>|/runs[/<activityId>]|/records]` and
+  `you[/profile|/licences|/garmin|/methods[/<anchor>]]` to a destination, path and
+  Progress view, the same paths as Android's `DeepLink.kt`. The five-tab app's
+  `runs[/<activityId>|/races]` and `fitness` redirect to Progress; anything else opens Today.
 - **Tests.** `StrideTests/Navigation` (route encoding, deep links, the navigation model,
-  shell snapshots at compact and regular width) and `StrideUITests/AppShellUITests`
-  (every destination, a deep link, an unknown link, restoration after relaunch,
-  onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
+  the tab map and five-tab restoration, shell snapshots at compact and regular width) and
+  `StrideUITests/AppShellUITests` (every destination and former screen, Progress's views,
+  deep links old and new, an unknown link, restoration after relaunch and from a five-tab
+  window, onboarding first, and `performAccessibilityAudit()` on the shell and onboarding).
 - **iPad layouts (IOS-060).** On regular width with room for two panes (`WideLayout`),
-  Runs is a list-detail split (`RunsLayout`), Plan shows the week agenda beside the
-  selected day's steps and paces (`PlanSplitView`), and Fitness lays its cards out in two
-  or three columns under a full-width PMC. Compact windows (iPhone, Slide Over, small
+  Progress's Runs view is a list-detail split (`RunsLayout`), Plan shows the week agenda beside the
+  selected day's steps and paces (`PlanSplitView`), and Progress shows the hub beside
+  the selected metric's page. Compact windows (iPhone, Slide Over, small
   Stage Manager windows) keep the iPhone layouts. The Runs list and the Plan agenda are
   selectable lists, so the arrow keys move through them; chips and row menus have
-  pointer hover effects. `StrideCommands` adds ⌘1 to ⌘5 (the destinations, in the
+  pointer hover effects. `StrideCommands` adds ⌘1 to ⌘4 (the destinations, in the
   focused window) and ⌘R (sync now), listed in the ⌘-hold overlay.
   `WideLayoutSnapshotTests` draws all three screens at full screen, half Split View and
   a small Stage Manager window, light and dark.

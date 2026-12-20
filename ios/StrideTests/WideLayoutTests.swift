@@ -38,10 +38,10 @@ struct WideLayoutTests {
         #expect(StatTileGrid.columns(widest: 110, width: 1_000, maxColumns: 1, spacing: 8) == 1)
     }
 
-    @Test("⌘1 to ⌘5 open the destinations in the sidebar's order")
+    @Test("⌘1 to ⌘4 open the destinations in the sidebar's order")
     func shortcuts() {
         let keys = TopLevelDestination.allCases.map(\.shortcutKey)
-        #expect(keys == ["1", "2", "3", "4", "5"])
+        #expect(keys == ["1", "2", "3", "4"])
     }
 
     @Test("The Plan split opens on today in the plan")

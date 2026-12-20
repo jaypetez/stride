@@ -6,6 +6,7 @@ import SwiftUI
 /// selection.
 struct RunsLayout<Detail: View>: View {
     let load: RunsLoad<RunsListModel>
+    var title = Route.activities.title
     @Binding var selection: Int64?
     var onRetry: () -> Void = {}
     @ViewBuilder let detail: (Int64) -> Detail
@@ -17,11 +18,11 @@ struct RunsLayout<Detail: View>: View {
                 if WideLayout.splits(sizeClass, width: geometry.size.width) {
                     split
                 } else {
-                    RunsListView(load: load, onRetry: onRetry)
+                    RunsListView(load: load, title: title, onRetry: onRetry)
                 }
             }
         } else {
-            RunsListView(load: load, onRetry: onRetry)
+            RunsListView(load: load, title: title, onRetry: onRetry)
         }
     }
 
@@ -36,7 +37,7 @@ struct RunsLayout<Detail: View>: View {
 
     private var split: some View {
         HStack(spacing: 0) {
-            RunsListView(load: load, selection: $selection, onRetry: onRetry)
+            RunsListView(load: load, title: title, selection: $selection, onRetry: onRetry)
                 .frame(width: WideLayout.listWidth)
             Divider()
             Group {

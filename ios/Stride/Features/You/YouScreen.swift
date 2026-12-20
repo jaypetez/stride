@@ -17,6 +17,7 @@ enum YouID {
     static let deleteConfirm = "you.deleteConfirm"
     static let deleteCancel = "you.deleteCancel"
     static let licences = "you.licences"
+    static let methods = "you.methods"
 
     static func units(_ units: Units) -> String { "you.units.\(units.rawValue)" }
     static func routeTrim(_ metres: Int) -> String { "you.routeTrim.\(metres)" }
@@ -24,8 +25,8 @@ enum YouID {
 }
 
 /// You (IOS-050, Android `SettingsScreen`): the profile, units and the route privacy trim, Garmin and sync, demo
-/// mode, the AI coach, export and delete everything, and about with the licences. Dynamic colour has no iOS
-/// equivalent and is left out.
+/// mode, the AI coach, export and delete everything, and about with the methods page (NAV-032) and the licences.
+/// Dynamic colour has no iOS equivalent and is left out.
 struct YouScreen: View {
     @Environment(\.youServices) private var services
     @Environment(SyncController.self) private var sync: SyncController?

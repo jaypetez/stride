@@ -28,7 +28,11 @@ struct DestinationScreen: View {
             MethodsScreen(anchor: anchor)
         case .connectGarmin:
             GarminConnectRoute()
+        case .progress:
+            ProgressRoute()
         case .fitness:
+            // The Fitness tab's root before NAV-032; a restored state maps it to Progress, so this only shows if a
+            // stray one is pushed.
             FitnessRoute()
         case .metric(let id):
             MetricDetailRoute(id: id)
