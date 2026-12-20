@@ -3,3 +3,4 @@
 export * from './catalogue';
 export * from './input';
 export * from './tiles';
+export * from './view';

@@ -23,7 +23,7 @@ test('Back and Forward move between sections; a reload keeps the section', async
 
   await nav(page).getByRole('link', { name: 'Progress' }).click();
   await expect(page).toHaveURL(/#progress$/);
-  await expect(page.getByRole('heading', { level: 2, name: 'Fitness trend' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Form and load' })).toBeVisible();
   await expect(page).toHaveTitle('Progress · Stride');
 
   await page.goBack();

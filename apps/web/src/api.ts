@@ -15,6 +15,8 @@ export type RaceOption = '5k' | '10k' | 'half' | 'marathon';
 export type PlanKindOption = 'race' | 'build';
 /** RACE-012: the user's verdict on a detected race. */
 export type RaceVerdictOption = 'confirmed' | 'rejected';
+/** NAV-011: a metric detail page's range. */
+export type MetricRangeOption = '4w' | '3m' | '1y' | 'all';
 /** RACE-015: race-day split strategy. */
 export type PacingStrategyOption = 'even' | 'negative';
 
@@ -77,6 +79,13 @@ export const api = {
   vdot: (demo: boolean) => parseResponse(client.vdot.$get({ query: demoQuery(demo) })),
   /** PLAN-044: the pace ladder and the VDOT's provenance (read-only). */
   paces: (demo: boolean) => parseResponse(client.paces.$get({ query: demoQuery(demo) })),
+  /** NAV-011: the Progress hub, every metric tile as text (read-only). */
+  metrics: (demo: boolean) => parseResponse(client.metrics.$get({ query: demoQuery(demo) })),
+  /** NAV-011: one metric's detail page over a range (read-only). */
+  metric: (id: string, range: MetricRangeOption, demo: boolean) =>
+    parseResponse(
+      client.metrics[':id'].$get({ param: { id }, query: { ...demoQuery(demo), range } }),
+    ),
   /**
    * RACE-015: race-day target splits and the taper check. Read-only on the API in
    * both modes; the course profile is already parsed and resampled by core.
