@@ -30,6 +30,8 @@ struct DestinationScreen: View {
             GarminConnectRoute()
         case .fitness:
             FitnessRoute()
+        case .metric(let id):
+            MetricDetailRoute(id: id)
         case .settings:
             YouScreen()
         case .profileEdit:

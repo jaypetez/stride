@@ -476,7 +476,8 @@ In total, the spec has **26 GET endpoints** plus the token POST [V].
   - training readiness
   - personal records
   - race predictions
-  - Courses and Training (workout push)
+  - Courses and Training (workout push): Stride exports FIT workout files to
+    copy over USB instead ([`workouts.md`](workouts.md), PLAN-068)
 
   Stride computes VO2max estimate, load and form itself (`core:science`).
   - `SummarizedActivityDTO.vO2MaxValue` exists in the schema [V]. Treat it as

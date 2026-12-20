@@ -154,6 +154,9 @@ use, so every surface reports byte-identical numbers.
 - [`science/daniels.md`](science/daniels.md) — the methods page behind every
   "why this pace?" link: how Stride sets VDOT, paces, session caps, the season,
   the taper and race predictions, with sources, evidence ratings and limits.
+- [`garmin/workouts.md`](garmin/workouts.md) — run your plan on a Garmin
+  watch: export sessions as FIT workout files (`stride plan --fit-workouts`,
+  `GET /plan/workouts/:date.fit`) and copy them to `GARMIN/NewFiles`.
 - [`design/progress.md`](design/progress.md) — the four tabs (Today, Plan,
   Progress, You), the metric tile, the Progress hub and the metric detail page
   that web, Android and iOS build from, with the tab map and link redirects.

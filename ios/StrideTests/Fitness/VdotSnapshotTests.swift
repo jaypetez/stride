@@ -8,7 +8,7 @@ import UIKit
 
 /// Snapshots of the VDOT card (IOS-045) for the synced demo season with its saved half-marathon plan, the table
 /// open: iPhone and iPad, light and dark, and the largest accessibility Dynamic Type size. `FitnessSnapshotTests`
-/// shows the card in place on the whole screen with the table closed.
+/// shows the card in place on the VDOT page with the table closed.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
@@ -28,7 +28,7 @@ struct VdotSnapshotTests {
         safeArea: .zero, size: CGSize(width: 1_024, height: 5_000), traits: UITraitCollection(userInterfaceIdiom: .pad))
 
     private static func card() throws -> VdotCardModel {
-        try #require(try FitnessFixture.syncedModel().screen?.vdot)
+        try #require(try FitnessFixture.screen().vdot)
     }
 
     private static func assertCard(
