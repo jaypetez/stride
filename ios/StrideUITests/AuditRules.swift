@@ -8,6 +8,8 @@ import XCTest
 ///   under a bar's glass or its scroll-edge fade, or cut by the window's edge, is measured against the blur.
 ///   Contrast issues the audit cannot attribute to an element come from that glass too. The brand colours
 ///   themselves are held to WCAG contrast by `DesignSystemTests`.
+/// - A view switch pinned under the navigation bar (Progress's `progress.switch`, NAV-032) is a bar too: the page
+///   scrolls on beneath it, and text it covers is measured against the switch (run 50631909448).
 /// - Sidebar rows belong to the shell and are audited by `AppShellUITests`, so a feature test skips them.
 ///
 /// Every other issue fails, naming the element, its id and frame, with one screenshot attached per audit.
@@ -24,6 +26,8 @@ enum AuditRules {
     static let bottomEdge: CGFloat = 72
     /// The sidebar panel's margin past its rows' trailing edge, in points.
     static let sidebarMargin: CGFloat = 24
+    /// Opaque views pinned under the navigation bar that the page scrolls beneath, by accessibility identifier.
+    static let pinnedBars = ["progress.switch"]
 
     /// Audits what is on screen now with the shared rules, failing once per issue they do not skip. `types` lets a
     /// long screen run the slow Dynamic Type check on its own, each within the audit's time limit.
@@ -92,6 +96,8 @@ enum AuditRules {
     struct Layout {
         let window: CGRect
         let navigationBars: [CGRect]
+        /// The ``AuditRules/pinnedBars`` on screen.
+        let pinnedBars: [CGRect]
         let titles: [CGRect]
         /// The tab bar's top edge, when there is a tab bar.
         let tabBarTop: CGFloat?
@@ -108,6 +114,8 @@ enum AuditRules {
         init(_ app: XCUIApplication) {
             window = app.windows.firstMatch.frame
             navigationBars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+            pinnedBars = AuditRules.pinnedBars.map { app.descendants(matching: .any)[$0].firstMatch }
+                .filter(\.exists).map(\.frame)
             titles = app.navigationBars.staticTexts.allElementsBoundByIndex.map(\.frame)
             let tabBar = app.tabBars.firstMatch
             tabBarTop = tabBar.exists ? tabBar.frame.minY : nil
@@ -163,14 +171,15 @@ enum AuditRules {
             return before.contains { $0.insetBy(dx: -1, dy: -1).contains(frame) } ? frame : nil
         }
 
-        /// True when the frame lies wholly below every navigation bar above it and above the tab bar (or the
-        /// window's bottom), clear of the bars' scroll-edge effect. On iPad, the strip of the detail column next to
-        /// the sidebar lies under the sidebar's glass edge and shadow, so it is not clear either.
+        /// True when the frame lies wholly below every navigation bar above it (clear of the bars' scroll-edge effect)
+        /// and every pinned bar, and above the tab bar (or the window's bottom). On iPad, the strip of the detail
+        /// column next to the sidebar lies under the sidebar's glass edge and shadow, so it is not clear either.
         func isInClearArea(_ frame: CGRect) -> Bool {
-            let above = navigationBars.filter { $0.minX <= frame.midX && $0.maxX >= frame.midX }
-            let top = above.map(\.maxY).max() ?? window.minY
+            func spans(_ bar: CGRect) -> Bool { bar.minX <= frame.midX && bar.maxX >= frame.midX }
+            let barTop = (navigationBars.filter(spans).map(\.maxY).max() ?? window.minY) + edgeEffect
+            let top = max(barTop, pinnedBars.filter(spans).map(\.maxY).max() ?? window.minY)
             let bottom = tabBarTop.map { $0 - edgeEffect } ?? window.maxY - bottomEdge
-            guard frame.minY >= top + edgeEffect, frame.maxY <= bottom else { return false }
+            guard frame.minY >= top, frame.maxY <= bottom else { return false }
             guard let sidebarEdge else { return true }
             // Wholly in the sidebar's own column, or wholly past its glass edge; anything spanning the edge is covered.
             return frame.maxX <= sidebarEdge || frame.minX >= sidebarEdge + sidebarMargin + edgeEffect

@@ -26,6 +26,17 @@ enum ProgressText {
     static var readMethod: String { text("Read the method") }
     static var askCoach: String { text("Ask the coach about this") }
     static var notFound: String { text("This metric does not exist.") }
+    /// The Progress switch's group label (NAV-032).
+    static var switchLabel: String { text("Progress view") }
+
+    /// A Progress view's segment label (NAV-032).
+    static func section(_ section: ProgressSection) -> String {
+        switch section {
+        case .overview: text("Overview")
+        case .runs: text("Runs")
+        case .records: text("Records")
+        }
+    }
 
     static func group(_ group: MetricGroup) -> String {
         switch group {

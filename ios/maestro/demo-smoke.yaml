@@ -1,6 +1,7 @@
 # Demo-mode smoke flow (IOS-070, the iOS twin of android/maestro/demo-smoke.yaml):
-# install → onboard → demo → Today → Runs → a run's detail → back → Fitness → the
-# Form page → You, the way a friend would use the app. Runs on every iOS PR
+# install → onboard → demo → Today → Progress: Runs → a run's detail → back →
+# Overview → the Form page → Records → Plan → You, the way a friend would use the
+# app (the four tabs of NAV-032). Runs on every iOS PR
 # (ios.yml) on an iPhone simulator, and nightly on an iPhone and an iPad (ios-e2e.yml).
 # Run: maestro test ios/maestro/demo-smoke.yaml   (simulator build installed, offline)
 appId: org.stride.app
@@ -12,12 +13,17 @@ tags:
 - runFlow: common/onboard-demo.yaml
 - takeScreenshot: today
 
-# Runs → the newest run's detail, read to its last card (the data's source).
+# Progress → Runs → the newest run's detail, read to its last card (the data's source).
 - runFlow:
     file: common/tab.yaml
     env:
-      NAME: runs
-      LABEL: Runs
+      NAME: progress
+      LABEL: Progress
+- runFlow:
+    file: common/progress-view.yaml
+    env:
+      VIEW: runs
+      SCREEN: runs
 - extendedWaitUntil:
     visible:
       id: "runs\\.row\\..*"
@@ -43,18 +49,18 @@ tags:
 - assertNotVisible:
     id: "screen.run"
 
-# Fitness: the Progress hub of metric tiles (NAV-031) → the Form page. On a wide
+# Overview: the Progress hub of metric tiles (NAV-031) → the Form page. On a wide
 # iPad window the page sits beside the hub; elsewhere it is pushed, so go back.
 - runFlow:
-    file: common/tab.yaml
+    file: common/progress-view.yaml
     env:
-      NAME: fitness
-      LABEL: Fitness
+      VIEW: overview
+      SCREEN: fitness
 - extendedWaitUntil:
     visible:
       id: "progress.tile.form"
     timeout: 60000
-- takeScreenshot: fitness
+- takeScreenshot: progress-overview
 - tapOn:
     id: "progress.tile.form"
 - extendedWaitUntil:
@@ -72,6 +78,26 @@ tags:
     visible:
       id: "progress.tile.form"
     timeout: 10000
+
+# Records: races and personal records (the trophy button in Runs until NAV-032).
+- runFlow:
+    file: common/progress-view.yaml
+    env:
+      VIEW: records
+      SCREEN: races
+- extendedWaitUntil:
+    visible:
+      id: "races.content"
+    timeout: 30000
+- takeScreenshot: progress-records
+
+# Plan: the training paces live here (NAV-032's tab map).
+- runFlow:
+    file: common/tab.yaml
+    env:
+      NAME: plan
+      LABEL: Plan
+- takeScreenshot: plan
 
 # You
 - runFlow:

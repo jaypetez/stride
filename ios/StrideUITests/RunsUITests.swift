@@ -21,16 +21,20 @@ final class RunsUITests: XCTestCase {
         return app
     }
 
+    /// Progress → Runs (NAV-032): the Progress tab or sidebar row, then the switch's Runs segment.
     @MainActor
     private func openRuns(in app: XCUIApplication) -> XCUIElement {
-        let tab = app.tabBars.buttons["Runs"]
+        let tab = app.tabBars.buttons["Progress"]
         if tab.exists {
             tab.tap()
         } else {
-            let row = app.descendants(matching: .any)["nav.runs"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Runs")
+            let row = app.descendants(matching: .any)["nav.progress"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Progress")
             row.tap()
         }
+        let segment = app.buttons["progress.segment.runs"].firstMatch
+        XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout), "no Runs segment in Progress")
+        segment.tap()
         let screen = app.descendants(matching: .any)["screen.runs"].firstMatch
         XCTAssertTrue(screen.waitForExistence(timeout: Self.timeout))
         return screen
