@@ -99,7 +99,7 @@ private fun describeMetric(res: Resources, m: MetricFacts): List<Pair<Int, Strin
         R.string.coach_fact_metric_value to m.value?.let { v -> "${m.valueText ?: v} ${m.unit}" },
         R.string.coach_fact_metric_status to m.statusWord,
         R.string.coach_fact_metric_change to m.change?.let { c ->
-            res.getString(R.string.coach_fact_metric_change_value, num(c.from), num(c.to), c.days)
+            res.getQuantityString(R.plurals.coach_fact_metric_change_value, c.days, num(c.from), num(c.to), c.days)
         },
         R.string.coach_fact_metric_series to m.series?.let { s ->
             res.getString(

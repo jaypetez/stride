@@ -76,7 +76,10 @@
     <string name="coach_fact_metric_value">Value</string>
     <string name="coach_fact_metric_status">Status</string>
     <string name="coach_fact_metric_change">Change</string>
-    <string name="coach_fact_metric_change_value">%1$s → %2$s over %3$d days</string>
+    <plurals name="coach_fact_metric_change_value">
+        <item quantity="one">%1$s → %2$s over %3$d day</item>
+        <item quantity="other">%1$s → %2$s over %3$d days</item>
+    </plurals>
     <string name="coach_fact_metric_series">Range</string>
     <string name="coach_fact_metric_series_value">%1$s to %2$s: first %3$s, last %4$s, low %5$s, high %6$s</string>
     <string name="coach_fact_metric_no_data">No value</string>
