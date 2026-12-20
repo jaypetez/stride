@@ -27,16 +27,19 @@ final class AppStoreScreenshots: XCTestCase {
     /// `STRIDE_SCREENSHOTS_DIR/<iphone or ipad>`, set up before each test.
     private var directory = URL(fileURLWithPath: NSTemporaryDirectory())
 
-    @MainActor
+    /// XCTest calls it on the main thread, where the device and the simulator's appearance live.
     override func setUpWithError() throws {
         let path = ProcessInfo.processInfo.environment["STRIDE_SCREENSHOTS_DIR"] ?? ""
         try XCTSkipIf(path.isEmpty, "Only the iOS workflow's screenshots run takes the App Store screenshots")
-        let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
-        directory = URL(fileURLWithPath: path).appendingPathComponent(device, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         continueAfterFailure = false
-        XCUIDevice.shared.appearance = .light
-        XCUIDevice.shared.orientation = .portrait
+        directory = try MainActor.assumeIsolated {
+            let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+            let folder = URL(fileURLWithPath: path).appendingPathComponent(device, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            XCUIDevice.shared.appearance = .light
+            XCUIDevice.shared.orientation = .portrait
+            return folder
+        }
     }
 
     @MainActor
