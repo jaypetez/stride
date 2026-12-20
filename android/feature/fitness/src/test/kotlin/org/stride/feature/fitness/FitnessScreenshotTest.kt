@@ -10,6 +10,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.insights.DEFAULT_METRIC_RANGE
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.ProgressMetrics
 import org.stride.core.data.plan.PlanRequest
