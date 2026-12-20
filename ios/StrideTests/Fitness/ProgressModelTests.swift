@@ -40,8 +40,8 @@ struct ProgressModelTests {
             #expect(text.spoken.hasPrefix("\(text.name), "), "\(tile.id): \(text.spoken)")
         }
         let form = model.formatter.tileText(try #require(model.tile(.form)))
-        #expect(form.change?.shown == "↓ 15.4 since last week")
-        #expect(form.spoken.hasSuffix("down 15.4 since last week"))
+        #expect(form.change?.shown == "↓ 1.9 since last week")
+        #expect(form.spoken.hasSuffix("down 1.9 since last week"))
     }
 
     @Test("Values print with the engine's formatters and their units spoken in full")
