@@ -7,10 +7,11 @@ import Testing
 /// that run with an explanation, and a failure is an alert that says nothing was imported.
 @Suite("FIT import presentation")
 struct ImportTextTests {
-    private let runs = NavigationTarget(destination: .runs)
+    /// Progress's Runs view (NAV-032).
+    private let runs = NavigationTarget.progress(.runs)
 
     private func run(_ id: Int64) -> NavigationTarget {
-        NavigationTarget(destination: .runs, path: [.activityDetail(activityId: id)])
+        .progress(.runs, path: [.activityDetail(activityId: id)])
     }
 
     @Test("One new run opens, with no alert")

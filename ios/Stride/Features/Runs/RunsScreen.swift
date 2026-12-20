@@ -4,24 +4,29 @@ import SwiftUI
 /// Accessibility identifiers shared with the tests.
 enum RunsID {
     static let list = "runs.list"
-    static let races = "runs.races"
     static let retry = "runs.retry"
     static let importFit = "runs.import"
 
     static func row(_ activityId: Int64) -> String { "runs.row.\(activityId)" }
 }
 
-/// Runs (IOS-042, Android `ActivitiesScreen`): every synced activity, newest first, grouped by month.
-/// On regular width it is a list-detail split (IOS-060): the list on the left, the selected run on the right.
+/// Runs (IOS-042, Android `ActivitiesScreen`): every synced activity, newest first, grouped by month. Progress's Runs
+/// view since NAV-032, under the Progress title. On regular width it is a list-detail split (IOS-060): the list on the
+/// left, the selected run on the right.
 struct RunsScreen: View {
+    let title: String
     @Environment(\.runsContext) private var context
     @State private var load = RunsLoad<RunsListModel>.loading
     /// The run shown beside the list on regular width.
     @State private var selection: Int64?
 
+    init(title: String = Route.activities.title) {
+        self.title = title
+    }
+
     var body: some View {
         RunsLayout(
-            load: load, selection: $selection,
+            load: load, title: title, selection: $selection,
             onRetry: { Task { await reload() } },
             detail: { activityId in
                 RunDetailScreen(activityId: activityId, embedded: true)
@@ -43,6 +48,7 @@ struct RunsScreen: View {
 /// detail beside it (regular width, IOS-060), and the arrow keys move the selection; without, each row opens its run.
 struct RunsListView: View {
     let load: RunsLoad<RunsListModel>
+    var title = Route.activities.title
     var selection: Binding<Int64?>?
     var onRetry: () -> Void = {}
     /// The window's FIT import (IOS-034); absent in previews and snapshots, which then show no import button.
@@ -51,17 +57,10 @@ struct RunsListView: View {
     var body: some View {
         content
             .background(BrandColors.background.color.ignoresSafeArea())
-            .navigationTitle(Route.activities.title)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink(value: Route.races) {
-                        StrideIcon.trophy.image
-                            .foregroundStyle(BrandColors.accentText.color)
-                    }
-                    .accessibilityLabel("Races and personal records")
-                    .accessibilityIdentifier(RunsID.races)
-                }
+                // Races and records are Progress's Records view since NAV-032, so the trophy button is gone.
                 if let importCenter {
                     ToolbarItem(placement: .primaryAction) {
                         Button {

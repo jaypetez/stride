@@ -13,7 +13,7 @@ extension FocusedValues {
     }
 }
 
-/// The keyboard shortcuts (IOS-060), listed in iPadOS's ⌘-hold overlay and menu bar: ⌘1 to ⌘5 open the five
+/// The keyboard shortcuts (IOS-060), listed in iPadOS's ⌘-hold overlay and menu bar: ⌘1 to ⌘4 open the four
 /// destinations in the focused window, ⌘R syncs now. Arrow keys move through the Runs list and the Plan agenda,
 /// which are selectable lists.
 struct StrideCommands: Commands {

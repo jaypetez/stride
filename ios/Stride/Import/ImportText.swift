@@ -87,13 +87,14 @@ enum ImportText {
             let alert = notes.isEmpty ? nil : ImportAlert(title: "Run imported", message: notes.joined(separator: " "))
             return ImportPresentation(alert: alert, open: runTarget(report.added[0]))
         }
-        let message = (["Your runs are in Runs."] + notes).joined(separator: " ")
+        let message = (["Your runs are in Progress, under Runs."] + notes).joined(separator: " ")
         return ImportPresentation(alert: ImportAlert(title: "Runs imported", message: message), open: runsTarget)
     }
 
-    private static let runsTarget = NavigationTarget(destination: .runs)
+    /// Progress's Runs view (the Runs tab until NAV-032).
+    private static let runsTarget = NavigationTarget.progress(.runs)
 
     private static func runTarget(_ activityId: Int64) -> NavigationTarget {
-        NavigationTarget(destination: .runs, path: [.activityDetail(activityId: activityId)])
+        .progress(.runs, path: [.activityDetail(activityId: activityId)])
     }
 }

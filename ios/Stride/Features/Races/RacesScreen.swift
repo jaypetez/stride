@@ -17,13 +17,18 @@ enum RacesID {
 /// and near-miss the scorer found. The user confirms or rejects each one, and their choice always wins over the
 /// scorer; it is stored as a `race_override` row, which a re-sync never rewrites.
 struct RacesScreen: View {
+    let title: String
     @Environment(\.racesContext) private var context
     @State private var load = RunsLoad<RacesModel>.loading
     @State private var showPossible = false
 
+    init(title: String = Route.races.title) {
+        self.title = title
+    }
+
     var body: some View {
         RacesListView(
-            load: load, showPossible: $showPossible,
+            load: load, showPossible: $showPossible, title: title,
             onAction: { activityId, action in
                 Task { await apply(action, to: activityId) }
             },
@@ -58,13 +63,14 @@ struct RacesScreen: View {
 struct RacesListView: View {
     let load: RunsLoad<RacesModel>
     @Binding var showPossible: Bool
+    var title = Route.races.title
     var onAction: (Int64, RacesRaceModel.Action) -> Void = { _, _ in }
     var onRetry: () -> Void = {}
 
     var body: some View {
         content
             .background(BrandColors.background.color.ignoresSafeArea())
-            .navigationTitle(Route.races.title)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.races.screenID)
