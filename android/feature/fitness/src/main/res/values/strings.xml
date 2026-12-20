@@ -95,20 +95,7 @@
     <string name="progress_group_performance">Performance</string>
     <string name="progress_group_history">History</string>
 
-    <string name="metric_form">Form</string>
-    <string name="metric_fitness">Fitness</string>
-    <string name="metric_fatigue">Fatigue</string>
-    <string name="metric_load_ratio">Load ratio</string>
-    <string name="metric_resting_hr">Resting HR</string>
-    <string name="metric_hrv">HRV</string>
-    <string name="metric_sleep">Sleep</string>
-    <string name="metric_vdot">VDOT</string>
-    <string name="metric_race_prediction">Race estimate</string>
     <string name="metric_race_prediction_at">%1$s estimate</string>
-    <string name="metric_training_paces">Threshold pace</string>
-    <string name="metric_weekly_volume">Weekly volume</string>
-    <string name="metric_intensity">Easy running</string>
-    <string name="metric_streak">Week streak</string>
 
     <string name="metric_unit_bpm">bpm</string>
     <string name="metric_unit_ms">ms</string>
