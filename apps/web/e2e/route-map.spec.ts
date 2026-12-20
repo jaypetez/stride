@@ -174,7 +174,7 @@ test.describe('MAP-031: full-screen route map', () => {
 test('MAP-031: the activity list shows offline SVG route thumbnails', async ({ page }) => {
   // No tile host is reachable: thumbnails never need one.
   await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('/#progress');
   const list = page
     .locator('section.card')
     .filter({ has: page.getByRole('heading', { level: 2, name: 'Recent activities' }) });
