@@ -25,14 +25,16 @@ import org.stride.core.science.model.AcwrFlag
 
 @Serializable
 data class CoachFacts(
-    /** "activity", "fitness_trend" or "plan". */
+    /** "activity", "fitness_trend", "plan" or "metric". */
     val subject: String,
     /** "km" or "mi": distances and paces below use this unit. */
     @SerialName("distance_unit") val distanceUnit: String,
     val activity: ActivityFacts? = null,
     val fitness: FitnessFacts? = null,
     /** PLAN-066: the saved plan's Daniels facts (`PlanFacts.kt`). */
-    val plan: PlanFacts? = null
+    val plan: PlanFacts? = null,
+    /** NAV-022: one Progress metric's facts (`MetricFacts.kt`). */
+    val metric: MetricFacts? = null
 ) {
     fun toJson(): String = FACTS_JSON.encodeToString(serializer(), this)
 
@@ -40,6 +42,7 @@ data class CoachFacts(
         const val SUBJECT_ACTIVITY = "activity"
         const val SUBJECT_TREND = "fitness_trend"
         const val SUBJECT_PLAN = "plan"
+        const val SUBJECT_METRIC = "metric"
     }
 }
 

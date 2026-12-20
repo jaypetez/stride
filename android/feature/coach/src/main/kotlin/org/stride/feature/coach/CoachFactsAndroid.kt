@@ -9,12 +9,15 @@ import org.stride.core.data.insights.WeeklyVolume
 import org.stride.core.model.ActivityDetail
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.MetricFacts
 import org.stride.core.shared.coach.TrendInputs
 import org.stride.core.shared.coach.VdotFacts
 import org.stride.core.shared.coach.WeekFacts
 import org.stride.core.shared.coach.WeekTotals
 import org.stride.core.shared.coach.buildActivityFacts as sharedActivityFacts
 import org.stride.core.shared.coach.buildTrendFacts as sharedTrendFacts
+import org.stride.core.shared.metrics.MetricId
+import org.stride.core.ui.progress.metricNameRes
 
 /*
  * Thin Android wrappers over the shared coach facts (IOS-013, ADR 0012): the builders and the number check live in
@@ -84,6 +87,34 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         p.today.forEach { s -> add(R.string.coach_fact_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
         if (p.adaptations.isNotEmpty()) add(R.string.coach_fact_adaptations, p.adaptations.joinToString("; "))
     }
+    metric?.let { m -> describeMetric(res, m).forEach { (label, value) -> add(label, value) } }
+}
+
+/** The metric's lines (NAV-022): its name, then each value as sent, with the unit key it is sent in. */
+private fun describeMetric(res: Resources, m: MetricFacts): List<Pair<Int, String?>> {
+    fun num(v: Double?) = v?.let { "$it" } ?: "–"
+    return listOf(
+        R.string.coach_fact_metric to (MetricId.of(m.metric)?.let { res.getString(metricNameRes(it)) } ?: m.metric),
+        R.string.coach_fact_date to m.asOf,
+        R.string.coach_fact_metric_value to m.value?.let { v -> "${m.valueText ?: v} ${m.unit}" },
+        R.string.coach_fact_metric_status to m.statusWord,
+        R.string.coach_fact_metric_change to m.change?.let { c ->
+            res.getString(R.string.coach_fact_metric_change_value, num(c.from), num(c.to), c.days)
+        },
+        R.string.coach_fact_metric_series to m.series?.let { s ->
+            res.getString(
+                R.string.coach_fact_metric_series_value,
+                s.from,
+                s.to,
+                num(s.first),
+                num(s.last),
+                num(s.lowest),
+                num(s.highest)
+            )
+        },
+        R.string.coach_fact_metric_no_data to m.noDataReason,
+        R.string.coach_fact_metric_meaning to m.explanation
+    )
 }
 
 private fun describeVdot(res: Resources, v: VdotFacts): String {
