@@ -83,7 +83,12 @@ test('old links redirect without a Back bounce, unknown ones open Today', async 
 for (const hash of ['today', 'plan', 'progress', 'you']) {
   test(`#${hash} keeps the Strava attribution`, async ({ page }) => {
     await page.goto(`/#${hash}`);
-    await expect(cardTitles(page).first()).toBeVisible();
+    // Progress opens on its Overview (the metric hub, NAV-012), which has no cards.
+    const firstTitle =
+      hash === 'progress'
+        ? page.locator('.progress-hub .metric-group-title').first()
+        : cardTitles(page).first();
+    await expect(firstTitle).toBeVisible();
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Powered by Strava' }),
     ).toBeVisible();
