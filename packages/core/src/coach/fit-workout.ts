@@ -153,14 +153,18 @@ function leafMessage(step: SimpleStep, messageIndex: number): FitWorkoutStepMess
   };
 }
 
-/** The workout's name: the session title in ASCII, at most 15 characters. */
+/**
+ * The workout's name: the session title in ASCII (× as x, en and em dashes as -,
+ * every other non-printable-ASCII character dropped, runs of spaces collapsed),
+ * at most 15 characters; the session type when nothing is left.
+ */
 export function fitWorkoutName(session: WorkoutSuggestion): string {
   const ascii = session.title
     .replace(/×/g, 'x')
     .replace(/[–—]/g, '-')
-    .normalize('NFKD')
+    // Plain ASCII rules (no Unicode normalisation) so the Kotlin and Swift ports match byte for byte.
     .replace(/[^\x20-\x7e]/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/ +/g, ' ')
     .trim();
   const name = ascii.slice(0, FIT_WORKOUT_NAME_MAX).trim();
   return name.length > 0 ? name : session.type;
@@ -395,7 +399,6 @@ export function fitWorkoutFileName(session: WorkoutSuggestion, date: string, ind
   const words = session.title
     .toLowerCase()
     .replace(/×/g, 'x')
-    .normalize('NFKD')
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length > 0);
   let slug = '';

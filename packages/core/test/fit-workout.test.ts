@@ -231,6 +231,7 @@ describe('sessionToFitWorkout (PLAN-068)', () => {
     );
     expect(fitWorkoutName(session({ type: 'long', title: '×' }))).toBe('x');
     expect(fitWorkoutName(session({ type: 'long', title: '✓' }))).toBe('long');
+    expect(fitWorkoutName(session({ type: 'easy', title: 'Fácil  run' }))).toBe('Fcil run');
   });
 
   it('names files YYYY-MM-DD-<slug>.fit', () => {
