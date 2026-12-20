@@ -1,0 +1,420 @@
+{
+  "cases": [
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {
+          "date": "2026-07-14",
+          "description": "",
+          "rationale": "",
+          "steps": [
+            {
+              "durationSec": 2700,
+              "intensity": "E",
+              "kind": "steady",
+              "paceRange": {"fastSecPerKm": 318, "slowSecPerKm": 354}
+            }
+          ],
+          "title": "Easy 45 min",
+          "type": "easy"
+        }
+      },
+      "name": "easy run: one E step by time",
+      "output": {
+        "base64": "DiDnUnMAAAAuRklUi1tAAAAAAAQAAQABAoQCAoQEBIYABf8AAAAAMLhEQQAAGgADBAEABgKECBAHAQEBAEVhc3kgNDUgbWluAAAAAABCAAAbAAj+AoQBAQACBIYDAQAEBIYFBIYGBIYHAQACAAAA4DIpAAAAAAAACQsAAEkMAAAAOAA=",
+        "messages": {
+          "fileId": {"manufacturer": 255, "product": 0, "timeCreated": 1152921600, "type": "workout"},
+          "steps": [
+            {
+              "customTargetSpeedHigh": 3145,
+              "customTargetSpeedLow": 2825,
+              "durationType": "time",
+              "durationValue": 2700000,
+              "intensity": "active",
+              "messageIndex": 0,
+              "targetType": "speed",
+              "targetValue": 0
+            }
+          ],
+          "workout": {"name": "Easy 45 min", "numValidSteps": 1, "sport": "running"}
+        },
+        "size": 131
+      }
+    },
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {
+          "date": "2026-07-14",
+          "description": "",
+          "rationale": "",
+          "steps": [
+            {
+              "distanceM": 3000,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 318, "slowSecPerKm": 354}
+            },
+            {
+              "repeat": 4,
+              "steps": [
+                {
+                  "distanceM": 1600,
+                  "intensity": "T",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 268, "slowSecPerKm": 272}
+                },
+                {"durationSec": 60, "intensity": "jog", "kind": "recovery"}
+              ]
+            },
+            {
+              "distanceM": 2000,
+              "intensity": "E",
+              "kind": "cooldown",
+              "paceRange": {"fastSecPerKm": 318, "slowSecPerKm": 354}
+            }
+          ],
+          "title": "4 × 1.6 km T w/1 min jg",
+          "type": "threshold"
+        }
+      },
+      "name": "threshold cruise intervals: 4 × 1.6 km T w/1 min jg",
+      "output": {
+        "base64": "DiDnUssAAAAuRklUgYlAAAAAAAQAAQABAoQCAoQEBIYABf8AAAAAMLhEQQAAGgADBAEABgKECBAHAQEFADQgeCAxLjYga20gVCB3LwBCAAAbAAj+AoQBAQACBIYDAQAEBIYFBIYGBIYHAQACAAAB4JMEAAAAAAAACQsAAEkMAAACAgEAAQBxAgAAAAAAAFwOAACTDgAAAAICAABg6gAAAgAAAAD//////////wQCAwAGAQAAAAIEAAAA////////////AgQAAUANAwAAAAAAAAkLAABJDAAAA/4r",
+        "messages": {
+          "fileId": {"manufacturer": 255, "product": 0, "timeCreated": 1152921600, "type": "workout"},
+          "steps": [
+            {
+              "customTargetSpeedHigh": 3145,
+              "customTargetSpeedLow": 2825,
+              "durationType": "distance",
+              "durationValue": 300000,
+              "intensity": "warmup",
+              "messageIndex": 0,
+              "targetType": "speed",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": 3731,
+              "customTargetSpeedLow": 3676,
+              "durationType": "distance",
+              "durationValue": 160000,
+              "intensity": "active",
+              "messageIndex": 1,
+              "targetType": "speed",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "time",
+              "durationValue": 60000,
+              "intensity": "recovery",
+              "messageIndex": 2,
+              "targetType": "open",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "repeatUntilStepsCmplt",
+              "durationValue": 1,
+              "intensity": null,
+              "messageIndex": 3,
+              "targetType": "open",
+              "targetValue": 4
+            },
+            {
+              "customTargetSpeedHigh": 3145,
+              "customTargetSpeedLow": 2825,
+              "durationType": "distance",
+              "durationValue": 200000,
+              "intensity": "cooldown",
+              "messageIndex": 4,
+              "targetType": "speed",
+              "targetValue": 0
+            }
+          ],
+          "workout": {"name": "4 x 1.6 km T w/", "numValidSteps": 5, "sport": "running"}
+        },
+        "size": 219
+      }
+    },
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {
+          "date": "2026-07-14",
+          "description": "",
+          "rationale": "",
+          "steps": [
+            {
+              "durationSec": 900,
+              "intensity": "E",
+              "kind": "warmup",
+              "paceRange": {"fastSecPerKm": 318, "slowSecPerKm": 354}
+            },
+            {
+              "repeat": 5,
+              "steps": [
+                {
+                  "durationSec": 180,
+                  "intensity": "I",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 244, "slowSecPerKm": 248}
+                },
+                {"durationSec": 180, "intensity": "jog", "kind": "recovery"}
+              ]
+            },
+            {
+              "repeat": 4,
+              "steps": [
+                {
+                  "distanceM": 200,
+                  "intensity": "R",
+                  "kind": "work",
+                  "paceRange": {"fastSecPerKm": 226, "slowSecPerKm": 230}
+                },
+                {"distanceM": 200, "intensity": "walk", "kind": "recovery"}
+              ]
+            },
+            {"durationSec": 120, "intensity": "rest", "kind": "recovery"},
+            {"durationSec": 600, "intensity": "E", "kind": "cooldown"}
+          ],
+          "title": "5 × 3 min I w/3 min jg",
+          "type": "interval"
+        }
+      },
+      "name": "I-pace repeats: 5 × 3 min I w/3 min jg, then 4 × 200 m R w/200 m walk",
+      "output": {
+        "base64": "DiDnUiMBAAAuRklUnqdAAAAAAAQAAQABAoQCAoQEBIYABf8AAAAAMLhEQQAAGgADBAEABgKECBAHAQEJADUgeCAzIG1pbiBJIHcvMwBCAAAbAAj+AoQBAQACBIYDAQAEBIYFBIYGBIYHAQACAAAAoLsNAAAAAAAACQsAAEkMAAACAgEAACC/AgAAAAAAAMAPAAACEAAAAAICAAAgvwIAAgAAAAD//////////wQCAwAGAQAAAAIFAAAA////////////AgQAASBOAAAAAAAAAPwQAABJEQAAAAIFAAEgTgAAAgAAAAD//////////wQCBgAGBAAAAAIEAAAA////////////AgcAAMDUAQACAAAAAP//////////AQIIAADAJwkAAgAAAAD//////////wOL5g==",
+        "messages": {
+          "fileId": {"manufacturer": 255, "product": 0, "timeCreated": 1152921600, "type": "workout"},
+          "steps": [
+            {
+              "customTargetSpeedHigh": 3145,
+              "customTargetSpeedLow": 2825,
+              "durationType": "time",
+              "durationValue": 900000,
+              "intensity": "warmup",
+              "messageIndex": 0,
+              "targetType": "speed",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": 4098,
+              "customTargetSpeedLow": 4032,
+              "durationType": "time",
+              "durationValue": 180000,
+              "intensity": "active",
+              "messageIndex": 1,
+              "targetType": "speed",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "time",
+              "durationValue": 180000,
+              "intensity": "recovery",
+              "messageIndex": 2,
+              "targetType": "open",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "repeatUntilStepsCmplt",
+              "durationValue": 1,
+              "intensity": null,
+              "messageIndex": 3,
+              "targetType": "open",
+              "targetValue": 5
+            },
+            {
+              "customTargetSpeedHigh": 4425,
+              "customTargetSpeedLow": 4348,
+              "durationType": "distance",
+              "durationValue": 20000,
+              "intensity": "active",
+              "messageIndex": 4,
+              "targetType": "speed",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "distance",
+              "durationValue": 20000,
+              "intensity": "recovery",
+              "messageIndex": 5,
+              "targetType": "open",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "repeatUntilStepsCmplt",
+              "durationValue": 4,
+              "intensity": null,
+              "messageIndex": 6,
+              "targetType": "open",
+              "targetValue": 4
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "time",
+              "durationValue": 120000,
+              "intensity": "rest",
+              "messageIndex": 7,
+              "targetType": "open",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": null,
+              "customTargetSpeedLow": null,
+              "durationType": "time",
+              "durationValue": 600000,
+              "intensity": "cooldown",
+              "messageIndex": 8,
+              "targetType": "open",
+              "targetValue": 0
+            }
+          ],
+          "workout": {"name": "5 x 3 min I w/3", "numValidSteps": 9, "sport": "running"}
+        },
+        "size": 307
+      }
+    },
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {
+          "date": "2026-07-14",
+          "description": "",
+          "rationale": "",
+          "steps": [
+            {
+              "distanceM": 16000,
+              "intensity": "E",
+              "kind": "steady",
+              "paceRange": {"fastSecPerKm": 318, "slowSecPerKm": 354}
+            },
+            {
+              "distanceM": 6000,
+              "intensity": "M",
+              "kind": "work",
+              "paceRange": {"fastSecPerKm": 286, "slowSecPerKm": 290}
+            }
+          ],
+          "title": "Long 22 km w/ 6 km M finish",
+          "type": "long"
+        }
+      },
+      "name": "long run with an M-pace finish",
+      "output": {
+        "base64": "DiDnUokAAAAuRklUBGBAAAAAAAQAAQABAoQCAoQEBIYABf8AAAAAMLhEQQAAGgADBAEABgKECBAHAQECAExvbmcgMjIga20gdy8gNgBCAAAbAAj+AoQBAQACBIYDAQAEBIYFBIYGBIYHAQACAAABAGoYAAAAAAAACQsAAEkMAAAAAgEAAcAnCQAAAAAAAHgNAACpDQAAABZx",
+        "messages": {
+          "fileId": {"manufacturer": 255, "product": 0, "timeCreated": 1152921600, "type": "workout"},
+          "steps": [
+            {
+              "customTargetSpeedHigh": 3145,
+              "customTargetSpeedLow": 2825,
+              "durationType": "distance",
+              "durationValue": 1600000,
+              "intensity": "active",
+              "messageIndex": 0,
+              "targetType": "speed",
+              "targetValue": 0
+            },
+            {
+              "customTargetSpeedHigh": 3497,
+              "customTargetSpeedLow": 3448,
+              "durationType": "distance",
+              "durationValue": 600000,
+              "intensity": "active",
+              "messageIndex": 1,
+              "targetType": "speed",
+              "targetValue": 0
+            }
+          ],
+          "workout": {"name": "Long 22 km w/ 6", "numValidSteps": 2, "sport": "running"}
+        },
+        "size": 153
+      }
+    },
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {
+          "date": "2026-07-14",
+          "description": "",
+          "rationale": "",
+          "targetDistanceM": 10000,
+          "targetPaceSecPerKm": 255,
+          "title": "Race day: 10k",
+          "type": "race"
+        }
+      },
+      "name": "race: one open step at race pace",
+      "output": {
+        "base64": "DiDnUnMAAAAuRklUi1tAAAAAAAQAAQABAoQCAoQEBIYABf8AAAAAMLhEQQAAGgADBAEABgKECBAHAQEBAFJhY2UgZGF5OiAxMGsAAABCAAAbAAj+AoQBAQACBIYDAQAEBIYFBIYGBIYHAQACAAAF/////wAAAAAAUg8AAFIPAAAAONY=",
+        "messages": {
+          "fileId": {"manufacturer": 255, "product": 0, "timeCreated": 1152921600, "type": "workout"},
+          "steps": [
+            {
+              "customTargetSpeedHigh": 3922,
+              "customTargetSpeedLow": 3922,
+              "durationType": "open",
+              "durationValue": null,
+              "intensity": "active",
+              "messageIndex": 0,
+              "targetType": "speed",
+              "targetValue": 0
+            }
+          ],
+          "workout": {"name": "Race day: 10k", "numValidSteps": 1, "sport": "running"}
+        },
+        "size": 131
+      }
+    },
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {"date": "2026-07-14", "description": "", "rationale": "", "title": "Rest", "type": "rest"}
+      },
+      "name": "rest day: no file",
+      "output": null
+    },
+    {
+      "fn": "sessionToFitWorkout",
+      "input": {
+        "session": {
+          "date": "2026-07-14",
+          "description": "",
+          "rationale": "",
+          "targetDistanceM": 8000,
+          "title": "Easy 8 km",
+          "type": "easy"
+        }
+      },
+      "name": "easy run without steps: no file",
+      "output": null
+    }
+  ],
+  "meta": {
+    "caseCount": 7,
+    "description": "Garmin FIT workout files for planned sessions (PLAN-068): the messages sessionToFitWorkout writes and the encoded file as base64. The Kotlin port (PLAN-069) and iOS reproduce both.",
+    "formatVersion": 1,
+    "functions": {
+      "fitWorkoutMessages": "packages/core/src/coach/fit-workout.ts",
+      "sessionToFitWorkout": "packages/core/src/coach/fit-workout.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Output null: the session has no workout (rest, cross-training, no steps and not a race).", "File: 14-byte header (size 14, protocol 0x20, profile 21223 LE, data size LE, \".FIT\", header CRC), then definitions once per message type (local 0 file_id, 1 workout, 2 workout_step; little endian), data messages, and the FIT CRC-16 of everything before it (LE).", "file_id fields: type(0) enum 5, manufacturer(1) uint16 255, product(2) uint16 0, time_created(4) uint32 = the session date at 00:00 UTC in seconds since 1989-12-31T00:00:00Z.", "workout fields: sport(4) enum 1 (running), num_valid_steps(6) uint16, wkt_name(8) string of 16 bytes (title with × as x and en/em dashes as -, every other character outside 0x20-0x7E removed, runs of spaces collapsed, trimmed, at most 15 chars, NUL padded; the session type when empty).", "workout_step fields: message_index(254) uint16, duration_type(1) enum (time 0, distance 1, open 5, repeat_until_steps_cmplt 6), duration_value(2) uint32 (ms, cm, the first step index; 0xFFFFFFFF for open), target_type(3) enum (speed 0, open 2), target_value(4) uint32 (the repeat count for a repeat, else 0), custom_target_value_low(5) / high(6) uint32 mm/s = round(1e6 / slowSecPerKm) / round(1e6 / fastSecPerKm) (0xFFFFFFFF without a band), intensity(7) enum (active 0, rest 1, warmup 2, cooldown 3, recovery 4; 0xFF on a repeat step).", "Steps: one per leaf step in order; after each repeat block a repeat_until_steps_cmplt step pointing at the block's first step. Intensity: warmup/cooldown/recovery from the kind, work/steady active, any step with intensity rest is rest. A race is one open step with low = high = round(1e6 / targetPaceSecPerKm) (open target without a pace)."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}
