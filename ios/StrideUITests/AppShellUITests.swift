@@ -58,12 +58,17 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), "\(label) did not open")
     }
 
-    /// Taps a segment of the Progress switch (`progress.segment.<view>`) and waits for its screen.
+    /// Taps a segment of the Progress switch (`progress.segment.<view>`) and waits for its screen. As in `open`, a
+    /// tap right after the hub appears can be lost on a slow simulator (run 50640516168: Runs never opened), so it
+    /// taps once more if the screen has not opened.
     @MainActor
     private func openView(_ view: String, screen id: String, in app: XCUIApplication) {
         let segment = app.buttons["progress.segment.\(view)"].firstMatch
         XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout), "no \(view) segment")
         segment.tap()
+        if !screen(id, in: app).waitForExistence(timeout: 10) {
+            segment.tap()
+        }
         XCTAssertTrue(screen(id, in: app).waitForExistence(timeout: Self.timeout), "\(view) did not open")
         XCTAssertTrue(segment.isSelected, "\(view) is not announced as selected")
     }
