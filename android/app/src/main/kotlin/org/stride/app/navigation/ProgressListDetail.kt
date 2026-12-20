@@ -47,9 +47,12 @@ fun <T : Any> progressPanes(entries: List<NavEntry<T>>): ProgressPanes<T>? {
     return if (ProgressPane.isList(list.metadata)) ProgressPanes(list, detail) else null
 }
 
-/** The side-by-side scene; [previousEntries] drop the metric page, so back shows the hub (or the page before). */
-private class ProgressListDetailScene<T : Any>(
-    private val panes: ProgressPanes<T>,
+/**
+ * The side-by-side scene; [previousEntries] drop the metric page, so back shows the hub (or the page before). A data
+ * class, so NavDisplay can tell an unchanged scene from a new one (lint SceneEqualsHashCode).
+ */
+private data class ProgressListDetailScene<T : Any>(
+    val panes: ProgressPanes<T>,
     override val previousEntries: List<NavEntry<T>>
 ) : Scene<T> {
     override val key: Any = "progress-list-detail:${panes.list.contentKey}"
