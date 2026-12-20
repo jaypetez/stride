@@ -14,6 +14,7 @@ struct RouteTests {
         .fitness,
         .plan,
         .settings,
+        .progress,
         .activityDetail(activityId: 42),
         .connectGarmin,
         .onboarding,
@@ -49,6 +50,11 @@ struct RouteTests {
         #expect(try Self.json(Route.methods(anchor: "caps")) == #"{"methods":{"anchor":"caps"}}"#)
         #expect(try Self.json(Route.planDay(date: "2026-12-14")) == #"{"planDay":{"date":"2026-12-14"}}"#)
         #expect(try Self.json(Route.metric(id: "loadRatio")) == #"{"metric":{"id":"loadRatio"}}"#)
+        #expect(try Self.json(Route.progress) == #"{"progress":{}}"#)
+        // The five-tab app's roots keep their shape, so a window saved with them still decodes.
+        #expect(try Self.json(Route.activities) == #"{"activities":{}}"#)
+        #expect(try Self.json(Route.fitness) == #"{"fitness":{}}"#)
+        #expect(try Self.json(Route.races) == #"{"races":{}}"#)
     }
 
     @Test("Every route has a title and a distinct screen identifier")
@@ -58,27 +64,38 @@ struct RouteTests {
         #expect(Set(routes.map(\.screenID)).count == routes.count)
     }
 
-    @Test("The five destinations match Android's order, labels and icons")
+    @Test("The four destinations match Android's order, labels, icons and identifiers")
     func destinations() {
         let destinations = TopLevelDestination.allCases
-        let selectedIcons: [StrideIcon] = [.sunFill, .personSimpleRunFill, .heartbeatFill, .calendarFill, .userFill]
-        #expect(destinations.map(\.label) == ["Today", "Runs", "Fitness", "Plan", "You"])
-        #expect(destinations.map(\.route) == [.today, .activities, .fitness, .plan, .settings])
-        #expect(destinations.map(\.icon) == [.sun, .personSimpleRun, .heartbeat, .calendar, .user])
-        #expect(destinations.map(\.selectedIcon) == selectedIcons)
+        #expect(destinations.map(\.label) == ["Today", "Plan", "Progress", "You"])
+        #expect(destinations.map(\.route) == [.today, .plan, .progress, .settings])
+        #expect(destinations.map(\.icon) == [.sun, .calendar, .heartbeat, .user])
+        #expect(destinations.map(\.selectedIcon) == [.sunFill, .calendarFill, .heartbeatFill, .userFill])
+        #expect(destinations.map(\.navigationID) == ["nav.today", "nav.plan", "nav.progress", "nav.you"])
+        #expect(destinations.map(\.route.screenID) == ["screen.today", "screen.plan", "screen.progress", "screen.you"])
     }
 
-    @Test("A navigation state round-trips, keyed by destination")
+    @Test("Progress has three views, in the switch's order, with stable identifiers")
+    func progressSections() {
+        let sections = ProgressSection.allCases
+        #expect(sections == [.overview, .runs, .records])
+        #expect(
+            sections.map(\.segmentID) == [
+                "progress.segment.overview", "progress.segment.runs", "progress.segment.records",
+            ])
+    }
+
+    @Test("A navigation state round-trips, keyed by destination, with the Progress view")
     func stateRoundTrip() throws {
         let paths: [TopLevelDestination: [Route]] = [
             .plan: [.planDay(date: "2026-12-14")],
-            .runs: [.activityDetail(activityId: 9), .races],
+            .progress: [.activityDetail(activityId: 9), .coach(activityId: 9)],
         ]
-        let state = NavigationState(selected: .plan, paths: paths)
+        let state = NavigationState(selected: .plan, paths: paths, progressSection: .runs)
         let data = try #require(state.encoded())
         let plan = #""plan":[{"planDay":{"date":"2026-12-14"}}]"#
-        let runs = #""runs":[{"activityDetail":{"activityId":9}},{"races":{}}]"#
-        let expected = #"{"paths":{"# + plan + "," + runs + #"},"selected":"plan"}"#
+        let progress = #""progress":[{"activityDetail":{"activityId":9}},{"coach":{"activityId":9}}]"#
+        let expected = #"{"paths":{"# + plan + "," + progress + #"},"progressSection":"runs","selected":"plan"}"#
         #expect(NavigationState.decoded(from: data) == state)
         #expect(String(bytes: data, encoding: .utf8) == expected)
     }

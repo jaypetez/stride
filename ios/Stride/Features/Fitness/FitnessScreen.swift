@@ -18,12 +18,17 @@ enum FitnessID {
 /// The Fitness destination: the Progress hub over the app's database, loaded when it appears and again after a
 /// sync, an import or a pull to refresh (a demo switch in You shows when the tab appears again).
 struct FitnessRoute: View {
+    let title: String
     @Environment(SyncController.self) private var sync: SyncController?
     @Environment(ImportCenter.self) private var importCenter: ImportCenter?
     private let model = ProgressModel.live
 
+    init(title: String = Route.fitness.title) {
+        self.title = title
+    }
+
     var body: some View {
-        FitnessScreen(model: model)
+        FitnessScreen(model: model, title: title)
             .task { await model.load() }
             .refreshable { await model.load() }
             .onChange(of: sync?.progress) { _, progress in
@@ -43,17 +48,18 @@ struct FitnessRoute: View {
 
 /// Fitness as the Progress hub (NAV-031, docs/design/progress.md; Android `ProgressHubScreen`): the engine's metric
 /// tiles in four groups, each opening its metric's page. On a wide iPad window the hub and the selected metric's page
-/// sit side by side (the first tile's, Form, until one is picked); elsewhere the page is pushed. The tab keeps its
-/// name until NAV-032. Every value, status, change and sparkline point comes from the engine; this only lays it out.
+/// sit side by side (the first tile's, Form, until one is picked); elsewhere the page is pushed. Progress's Overview
+/// view since NAV-032. Every value, status, change and sparkline point comes from the engine; this only lays it out.
 struct FitnessScreen: View {
     let model: ProgressModel
+    var title = Route.fitness.title
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(BrandColors.background.color.ignoresSafeArea())
-            .navigationTitle(Route.fitness.title)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.fitness.screenID)

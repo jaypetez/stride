@@ -204,6 +204,11 @@ struct YouCards: View {
             Text(YouText.garminAttribution)
                 .font(StrideFont.body(TypeScale.small))
                 .foregroundStyle(BrandColors.textMuted.color)
+            NavigationLink(value: Route.methods(anchor: nil)) {
+                YouActionRow(systemImage: nil, title: YouText.methods, subtitle: YouText.methodsSubtitle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(YouID.methods)
             NavigationLink(value: Route.licences) {
                 YouActionRow(systemImage: nil, title: YouText.licences, subtitle: nil)
             }

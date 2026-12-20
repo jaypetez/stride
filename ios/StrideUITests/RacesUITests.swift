@@ -1,8 +1,8 @@
 import XCTest
 
-/// Races & records (IOS-043) on the simulator the scheme runs on, in demo mode on a pinned day: Runs opens the screen,
-/// a race's "Not a race" stores the user's verdict and "Undo my choice" gives it back, and the screen passes the
-/// accessibility audit on the iPhone and the iPad.
+/// Races & records (IOS-043) on the simulator the scheme runs on, in demo mode on a pinned day: Progress's Records view
+/// (NAV-032) opens the screen, a race's "Not a race" stores the user's verdict and "Undo my choice" gives it back, and
+/// the screen passes the accessibility audit on the iPhone and the iPad.
 final class RacesUITests: XCTestCase {
     private static let timeout: TimeInterval = 30
     private static let maxSwipes = 12
@@ -23,17 +23,17 @@ final class RacesUITests: XCTestCase {
 
     @MainActor
     private func openRaces(in app: XCUIApplication) {
-        let tab = app.tabBars.buttons["Runs"]
+        let tab = app.tabBars.buttons["Progress"]
         if tab.exists {
             tab.tap()
         } else {
-            let row = app.descendants(matching: .any)["nav.runs"].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Runs")
+            let row = app.descendants(matching: .any)["nav.progress"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "no tab or sidebar row for Progress")
             row.tap()
         }
-        let button = app.buttons["runs.races"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout))
-        button.tap()
+        let segment = app.buttons["progress.segment.records"].firstMatch
+        XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout), "no Records segment in Progress")
+        segment.tap()
         let content = app.descendants(matching: .any)["races.content"].firstMatch
         XCTAssertTrue(content.waitForExistence(timeout: Self.timeout), "the demo season has races and records")
     }
