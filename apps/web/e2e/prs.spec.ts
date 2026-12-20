@@ -9,7 +9,7 @@ const card = (page: Page, name: string) =>
   page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name }) });
 
 test('demo personal records card shows race PRs with medals', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress');
   const prs = card(page, 'Personal records');
   await expect(prs.locator('li.pr')).toHaveCount(5);
   await expect(prs.getByText('20:35')).toBeVisible();
