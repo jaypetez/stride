@@ -44,9 +44,9 @@ struct ProgressHubView: View {
             .padding(.bottom, Spacing.step7)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // On the scroll view, as a container: one on the GeometryReader that filled the whole screen (iPhone) was merged
-        // into the screen's own and lost this identifier, and an identifier on a view that is not a container is handed
-        // down to every child, so the tiles would lose theirs.
+        // On the scroll view, as a container: an identifier on a view that is not one is handed down to every child,
+        // and the tiles would lose theirs. Beside a metric page (iPad) the hub keeps it; on iPhone the hub is the
+        // screen's only element and takes the screen's identifier instead (the UI tests look in the screen there).
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(ProgressID.hub)
     }

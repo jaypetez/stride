@@ -43,10 +43,13 @@ final class FitnessUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    /// The hub's tile of `metric` (on iPad the page beside it repeats some tiles as related ones).
+    /// The hub's tile of `metric`. On iPad the page beside the hub repeats some tiles as related ones, so the tile is
+    /// looked up in the hub. On iPhone the hub is the screen's only element and takes the screen's identifier
+    /// (`screen.fitness`) instead of `progress.hub`; a pushed page covers the hub there, so the screen will do.
     @MainActor
     private func hubTile(_ metric: String, in app: XCUIApplication) -> XCUIElement {
-        element("progress.hub", in: app).descendants(matching: .any)["progress.tile.\(metric)"].firstMatch
+        let hub = element(Self.isPad ? "progress.hub" : "screen.fitness", in: app)
+        return hub.descendants(matching: .any)["progress.tile.\(metric)"].firstMatch
     }
 
     /// Opens `metric`'s page from the hub and waits for it.

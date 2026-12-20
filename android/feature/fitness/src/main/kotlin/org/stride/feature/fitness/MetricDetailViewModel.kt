@@ -7,21 +7,17 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import org.stride.core.common.Retryable
+import org.stride.core.data.insights.DEFAULT_METRIC_RANGE
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.InsightsRepository
+import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.metrics.MetricDetail
@@ -29,19 +25,6 @@ import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.metricExplanation
-
-/** The range a metric page opens on (docs/design/progress.md §3). */
-val DEFAULT_METRIC_RANGE = MetricRange.THREE_MONTHS
-
-/** Each metric page's chosen range, kept for the app session (not stored), so reopening a page keeps it. */
-@Singleton
-class MetricRangeStore @Inject constructor() {
-    private val ranges = MutableStateFlow<Map<MetricId, MetricRange>>(emptyMap())
-
-    fun range(id: MetricId): Flow<MetricRange> = ranges.map { it[id] ?: DEFAULT_METRIC_RANGE }.distinctUntilChanged()
-
-    fun select(id: MetricId, range: MetricRange) = ranges.update { it + (id to range) }
-}
 
 @Immutable
 data class MetricDetailUiState(

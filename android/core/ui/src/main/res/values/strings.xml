@@ -100,4 +100,19 @@
     <string name="progress_view_overview">Overview</string>
     <string name="progress_view_runs">Runs</string>
     <string name="progress_view_records">Records</string>
+
+    <!-- The Progress metrics' names (NAV-020), shared by the metric pages and the coach's subject chip (NAV-022). -->
+    <string name="metric_form">Form</string>
+    <string name="metric_fitness">Fitness</string>
+    <string name="metric_fatigue">Fatigue</string>
+    <string name="metric_load_ratio">Load ratio</string>
+    <string name="metric_resting_hr">Resting HR</string>
+    <string name="metric_hrv">HRV</string>
+    <string name="metric_sleep">Sleep</string>
+    <string name="metric_vdot">VDOT</string>
+    <string name="metric_race_prediction">Race estimate</string>
+    <string name="metric_training_paces">Threshold pace</string>
+    <string name="metric_weekly_volume">Weekly volume</string>
+    <string name="metric_intensity">Easy running</string>
+    <string name="metric_streak">Week streak</string>
 </resources>

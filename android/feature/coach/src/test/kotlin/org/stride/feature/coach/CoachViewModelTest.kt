@@ -20,8 +20,30 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
+import org.stride.core.shared.coach.MetricChangeFacts
+import org.stride.core.shared.coach.MetricFacts
+import org.stride.core.shared.coach.MetricSeriesFacts
 import org.stride.core.shared.coach.buildPlanFacts
+import org.stride.core.shared.metrics.MetricId
 import org.stride.core.testing.MainDispatcherRule
+
+/** The form metric's page facts, as core:shared's `buildMetricFacts` writes them (NAV-022). */
+private val FORM_FACTS = CoachFacts(
+    subject = CoachFacts.SUBJECT_METRIC,
+    distanceUnit = "km",
+    metric = MetricFacts(
+        metric = "form",
+        group = "formLoad",
+        unit = "tssPerDay",
+        asOf = "2026-12-14",
+        value = -8.7,
+        status = "optimal",
+        statusWord = "Building",
+        change = MetricChangeFacts(7, -3.1, -8.7, -5.6, "down"),
+        explanationValues = mapOf("tsb" to -8.7, "ctl" to 52.4, "atl" to 61.1),
+        series = MetricSeriesFacts("3m", "daily", "2026-09-15", "2026-12-14", 91, -3.1, -8.7, -12.4, 4.2)
+    )
+)
 
 /** Enabling, asking and the number post-check with a fake LLM (MVP-019). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,6 +76,8 @@ class CoachViewModelTest {
         override suspend fun trend() = buildTrendFacts(Samples.today, 48.27, UnitSystem.METRIC)
 
         override suspend fun plan() = buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution)
+
+        override suspend fun metric(metricId: String) = if (metricId == "form") FORM_FACTS else null
     }
 
     private inner class Env(reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7.")) {
@@ -154,6 +178,56 @@ class CoachViewModelTest {
         val state = vm.uiState.first { it.facts != null }
         assertEquals(CoachSubject.ACTIVITY, state.subject)
         assertEquals(CoachFacts.SUBJECT_ACTIVITY, state.facts!!.subject)
+    }
+
+    @Test
+    fun metricRouteExplainsThatMetricWithItsEngineFacts() = runTest(main.testDispatcher) {
+        val env = Env(CoachLlmResult.Ok("Form is -8.7, down 5.6 in 7 days. It will be 12.5 by Sunday."))
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.setSubject(activityId = null, metricId = "form")
+        val ready = vm.uiState.first { it.enabled && it.facts != null }
+        assertEquals(CoachSubject.METRIC, ready.subject)
+        assertEquals(MetricId.FORM, ready.metric)
+        assertEquals(FORM_FACTS, ready.facts)
+
+        vm.onEvent(CoachEvent.Ask)
+        val answered = vm.uiState.first { it.answer != null }
+        // Only the engine's numbers survive the check: the invented forecast is dropped.
+        assertEquals("Form is -8.7, down 5.6 in 7 days.", answered.answer!!.text)
+        assertEquals(listOf("It will be 12.5 by Sunday."), answered.answer?.removed)
+        val (_, system, user) = env.llm.calls.single()
+        assertEquals(COACH_SYSTEM_PROMPT, system)
+        assertEquals(coachUserPrompt(FORM_FACTS), user)
+        assertTrue(user.contains("\"metric\":\"form\""))
+    }
+
+    @Test
+    fun theMetricSubjectCanBeLeftAndChosenAgain() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.setSubject(activityId = null, metricId = "form")
+        vm.uiState.first { it.facts?.subject == CoachFacts.SUBJECT_METRIC }
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.TREND))
+        assertEquals(CoachFacts.SUBJECT_TREND, vm.uiState.first { it.facts != null }.facts!!.subject)
+        assertEquals(MetricId.FORM, vm.uiState.value.metric, "the metric chip stays")
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.METRIC))
+        assertEquals(FORM_FACTS, vm.uiState.first { it.facts != null }.facts)
+    }
+
+    @Test
+    fun anUnknownMetricFallsBackToTheTrend() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.setSubject(activityId = null, metricId = "nope")
+        val state = vm.uiState.first { it.facts != null }
+        assertEquals(CoachSubject.TREND, state.subject)
+        assertNull(state.metric)
     }
 
     @Test
