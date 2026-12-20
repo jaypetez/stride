@@ -17,6 +17,8 @@ import {
   METRIC_EXPLANATIONS,
   METRIC_GROUPS,
   METRIC_IDS,
+  METRIC_METHOD_VALUES,
+  METRIC_METHODS,
   METRIC_RANGE_DAYS,
   METRIC_RANGES,
   METRIC_SPARKLINE_DAILY_POINTS,
@@ -28,6 +30,7 @@ import {
   type MetricInput,
   metricDefinition,
   metricDetail,
+  metricMethodText,
   metricPrediction,
   metricTiles,
   renderMetricText,
@@ -111,23 +114,46 @@ describe('the metric catalogue', () => {
     expect(METRIC_STATUS_TONES['restingHr.elevated']).toBe('warn');
   });
 
-  it('links only to Methods anchors that exist, null elsewhere', () => {
+  it('links every metric to a Methods anchor that exists on the page (NAV-004)', () => {
     const page = readFileSync(
       fileURLToPath(new URL('../../../docs/science/daniels.md', import.meta.url)),
       'utf8',
     );
     const anchors = new Set([...page.matchAll(/<a id="([a-z0-9-]+)"><\/a>/g)].map((m) => m[1]));
     for (const def of METRIC_CATALOGUE) {
-      if (def.methodsAnchor !== null) expect(anchors.has(def.methodsAnchor), def.id).toBe(true);
+      expect(def.methodsAnchor, def.id).not.toBeNull();
+      expect(anchors.has(def.methodsAnchor ?? ''), `${def.id} -> #${def.methodsAnchor}`).toBe(true);
     }
-    const linked = METRIC_CATALOGUE.filter((d) => d.methodsAnchor !== null).map((d) => d.id);
-    expect(linked).toEqual([
-      'loadRatio',
-      'vdot',
-      'racePrediction',
-      'trainingPaces',
-      'weeklyVolume',
-    ]);
+    expect(Object.fromEntries(METRIC_CATALOGUE.map((d) => [d.id, d.methodsAnchor]))).toMatchObject({
+      form: 'load',
+      fitness: 'load',
+      fatigue: 'load',
+      restingHr: 'body',
+      hrv: 'body',
+      sleep: 'body',
+      intensity: 'history',
+      streak: 'history',
+    });
+  });
+
+  it('gives every metric a method template whose numbers all come from the engine (NAV-004)', () => {
+    expect(Object.keys(METRIC_METHODS)).toEqual([...METRIC_IDS]);
+    expect(Object.keys(METRIC_METHOD_VALUES)).toEqual([...METRIC_IDS]);
+    for (const id of METRIC_IDS) {
+      const text = renderMetricText(METRIC_METHODS[id], METRIC_METHOD_VALUES[id]);
+      expect(text, id).not.toMatch(/\{\w+\}/);
+      // Every value is read by its template: no stray numbers.
+      for (const name of Object.keys(METRIC_METHOD_VALUES[id])) {
+        expect(METRIC_METHODS[id], `${id}.${name}`).toContain(`{${name}}`);
+      }
+    }
+    expect(METRIC_METHOD_VALUES.form).toEqual({ freshMin: 5, overreachingMax: -30 });
+    expect(METRIC_METHOD_VALUES.sleep.targetHours).toBe(SLEEP_TARGET_HOURS);
+    expect(METRIC_METHOD_VALUES.weeklyVolume.capPct).toBe(Math.round((MAX_WEEKLY_RAMP - 1) * 100));
+    expect(METRIC_METHOD_VALUES.intensity.targetPct).toBe(EASY_TARGET_PCT);
+    expect(metricMethodText({ methodKey: 'sleep', methodValues: METRIC_METHOD_VALUES.sleep })).toBe(
+      'Your nightly sleep: its 7-day mean against the 7 hours adults need.',
+    );
   });
 
   it('reuses the engine enums as status keys: form bands, ACWR flags, resting-HR flags', () => {
@@ -400,6 +426,9 @@ describe('metricDetail', () => {
         expect(d.headline).toEqual(tile(DEMO, id, NOW));
         expect(d.related).toEqual([...def.related]);
         expect(d.methodsAnchor).toBe(def.methodsAnchor);
+        expect(d.methodKey).toBe(id);
+        expect(d.methodValues).toEqual(METRIC_METHOD_VALUES[id]);
+        expect(metricMethodText(d)).not.toMatch(/\{\w+\}/);
         expect(d.series.length).toBeGreaterThan(0);
         expect(d.series[d.series.length - 1]?.date).toBe(AS_OF);
         expect(d.from).toBe(d.series[0]?.date);
@@ -440,6 +469,10 @@ describe('metricDetail', () => {
       from: null,
       explanationKey: null,
       explanationValues: {},
+      // The method does not depend on data: an empty metric still explains itself.
+      methodKey: 'hrv',
+      methodValues: METRIC_METHOD_VALUES.hrv,
+      methodsAnchor: 'body',
     });
     expect(d.headline.emptyReason).toBe('noReadings');
   });

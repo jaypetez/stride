@@ -193,6 +193,8 @@ import {
   METRIC_EXPLANATIONS,
   METRIC_GROUPS,
   METRIC_IDS,
+  METRIC_METHOD_VALUES,
+  METRIC_METHODS,
   METRIC_RANGE_DAYS,
   METRIC_RANGES,
   METRIC_SPARKLINE_DAILY_POINTS,
@@ -8116,6 +8118,8 @@ function metricTilesFile(now: string): GoldenFile {
     statusTones: METRIC_STATUS_TONES,
     emptyText: METRIC_EMPTY_TEXT,
     explanations: METRIC_EXPLANATIONS,
+    methods: METRIC_METHODS,
+    methodValues: METRIC_METHOD_VALUES,
     constants: {
       METRIC_CHANGE_SHORT_DAYS,
       METRIC_CHANGE_LONG_DAYS,

@@ -34,6 +34,7 @@ import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.metricExplanation
+import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -118,6 +119,7 @@ class ProgressScreensTest {
     fun theRangeSwitchChangesTheSeriesAndRelatedTilesOpenTheirPage() {
         val metrics = metrics()
         val opened = mutableListOf<MetricId>()
+        val methods = mutableListOf<String>()
         var range by mutableStateOf(MetricRange.THREE_MONTHS)
         compose.setContent {
             StrideTheme {
@@ -126,7 +128,7 @@ class ProgressScreensTest {
                     onBack = {},
                     onSelectRange = { range = it },
                     onOpenMetric = { opened += it.id },
-                    onOpenMethods = {},
+                    onOpenMethods = { methods += it },
                     onAskCoach = {}
                 )
             }
@@ -136,7 +138,6 @@ class ProgressScreensTest {
         for (section in listOf("What it means", "How Stride works it out", "Related")) {
             compose.onNodeWithText(section).assert(isHeading())
         }
-        compose.onNodeWithText("Read the method").assertDoesNotExist() // form has no Methods section yet
 
         compose.onNodeWithTag("metric.form.range.4w").performClick()
         assertEquals(MetricRange.FOUR_WEEKS, range)
@@ -146,6 +147,11 @@ class ProgressScreensTest {
         compose.onNodeWithTag("progress.tile.fitness").performScrollTo().performClick()
         assertEquals(listOf(MetricId.FITNESS), opened)
         compose.onNodeWithText("Ask the coach about this").assertExists()
+
+        // NAV-004: the engine's method text, and a link to the load section of the Methods page.
+        compose.onNodeWithText(metricMethod(metrics.detail(MetricId.FORM, MetricRange.FOUR_WEEKS))).assertExists()
+        compose.onNodeWithText("Read the method").performScrollTo().performClick()
+        assertEquals(listOf("load"), methods)
     }
 
     @Test
