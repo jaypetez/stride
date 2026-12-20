@@ -21,18 +21,6 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// XCTest calls it on the main thread, where the simulator's appearance lives.
-    override func setUp() {
-        super.setUp()
-        MainActor.assumeIsolated { XCUIDevice.shared.appearance = .dark }
-    }
-
-    /// The simulator keeps its appearance between tests: put light back for the suites that follow.
-    override func tearDown() {
-        MainActor.assumeIsolated { XCUIDevice.shared.appearance = .light }
-        super.tearDown()
-    }
-
     @MainActor
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
@@ -43,6 +31,9 @@ final class AccessibilityAuditTests: XCTestCase {
             "-StrideDemo",
             "-StrideNow", "2026-12-10T12:00:00Z",
             "-StrideNoMapTiles",
+            // The app alone in dark mode: the simulator's own appearance would outlive this suite and leak into the
+            // ones after it (run 50669779141: AppShellUITests and CoachUITests failed after it).
+            "-StrideAppearance", "dark",
         ]
         app.launch()
         return app
