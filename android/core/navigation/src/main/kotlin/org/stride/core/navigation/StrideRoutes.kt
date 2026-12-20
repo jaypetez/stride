@@ -90,3 +90,24 @@ enum class ProgressView(val wire: String, val route: NavKey) {
         fun of(key: NavKey): ProgressView? = entries.firstOrNull { it.route == key }
     }
 }
+
+/**
+ * Pane roles for the Progress list-detail layout (NAV-023, docs/design/progress.md): an entry's metadata says
+ * whether it is the hub ([list]) or a metric page ([detail]). On an expanded window the shell shows the hub and
+ * the open metric side by side; elsewhere the metadata is ignored and the page opens full screen.
+ */
+object ProgressPane {
+    const val KEY = "stride.progressPane"
+    private const val LIST = "list"
+    private const val DETAIL = "detail"
+
+    /** Metadata of the Progress hub's entry. */
+    fun list(): Map<String, Any> = mapOf(KEY to LIST)
+
+    /** Metadata of a metric page's entry. */
+    fun detail(): Map<String, Any> = mapOf(KEY to DETAIL)
+
+    fun isList(metadata: Map<String, Any>): Boolean = metadata[KEY] == LIST
+
+    fun isDetail(metadata: Map<String, Any>): Boolean = metadata[KEY] == DETAIL
+}
