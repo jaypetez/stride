@@ -60,6 +60,7 @@ enum YouText {
     static let deleteConfirm = String(localized: "Delete everything")
     static let cancel = String(localized: "Cancel")
     static let failed = String(localized: "Something went wrong. Please try again.")
+    static let syncRunning = String(localized: "A sync is running. Try again when it finishes.")
     static let about = String(localized: "About")
     static let licences = String(localized: "Open-source licences")
     static let licenceLinkHint = String(localized: "Opens its website")

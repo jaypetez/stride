@@ -87,6 +87,12 @@ actor GarminSyncer {
         try store.saveSyncState(state)
         let recomputer = MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
         var changes = ChangeTracker()
+        // Runs whose streams an interrupted sync saved without recomputing them (#929): recompute them now.
+        let pending = preferences.streamsPendingRecompute
+        if !pending.isEmpty {
+            let rows = try store.read { db in try ActivityRecord.fetchAll(db, keys: pending) }
+            changes.note(dates: rows.map(\.localDate), changedIds: Set(rows.map(\.id)))
+        }
 
         // 1. Incremental: the recent week (cheap; catches edits and late uploads), reaching back to the day before the
         // last successful sync after a longer gap, so no run between the two syncs is skipped (#869).
@@ -118,6 +124,7 @@ actor GarminSyncer {
         let (ids, from) = changes.drain()
         // Without a checkpoint recompute, a nil date keeps the full rebuild; otherwise only what FIT changed.
         try recomputer.recompute(changed: ids, from: from ?? (changes.checkpoints > 0 ? today.description : nil))
+        preferences.streamsPendingRecompute = []
         refreshPlanProgress(store)
         adaptPlan(store)
 
@@ -176,12 +183,13 @@ actor GarminSyncer {
         // A run imported from a FIT file (IOS-034) gives way to its Garmin copy, so it is never stored twice.
         let imports = try store.importedActivities().map(RecordedActivity.init)
         let replaced = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: activities, stored: imports)
-        let added = try store.upsertWindow(
+        let upsert = try store.upsertWindow(
             activities, wellness: wellness, fallbackZone: clock.zone, replacing: Set(replaced))
+        // An edited activity is computed again too, and its daily load rebuilt from the earlier of its days (#934).
         changes.note(
             dates: activities.map {
                 StoreDates.localDate(startEpochSec: $0.startEpochSec, timeZone: $0.timeZone, fallback: clock.zone)
-            }, newIds: added)
+            } + Array(upsert.edited.values), newIds: upsert.added, changedIds: Set(upsert.edited.keys))
     }
 
     private func downloadFitFiles(_ store: StrideStore, changes: inout ChangeTracker) async throws {
@@ -200,6 +208,8 @@ actor GarminSyncer {
             // Only runs are fetched, so a FIT file without a session message still gets run cadence.
             switch FitParser.parse(data, activityId: id, fallbackIsRun: true, engine: engine) {
             case .success(let fit):
+                // Noted before the save, so a sync killed right after it still recomputes this run next time.
+                preferences.streamsPendingRecompute.insert(id)
                 try store.saveFit(fit, activityId: id)
                 let row = try store.read { db in try ActivityRecord.fetchOne(db, key: id) }
                 changes.note(dates: row.map { [$0.localDate] } ?? [], newIds: [id])
@@ -226,6 +236,7 @@ actor GarminSyncer {
         do {
             try MetricsRecomputer(store: store, preferences: preferences, clock: clock, engine: engine)
                 .recompute(changed: nil, from: nil)
+            preferences.streamsPendingRecompute = []
         } catch {
             log.warning("recompute after a failed sync also failed")
         }
@@ -275,10 +286,16 @@ struct ChangeTracker {
 
     var dirty: Bool { pendingFrom != nil }
 
-    /// Notes activities on `dates` (YYYY-MM-DD) and which of them were new.
-    mutating func note(dates: [String], newIds added: Set<Int64>) {
+    /// Notes activities on `dates` (YYYY-MM-DD), which of them were new, and which were stored but changed (computed
+    /// again without counting as new).
+    mutating func note(dates: [String], newIds added: Set<Int64>, changedIds changed: Set<Int64> = []) {
         newIds.formUnion(added)
-        pendingIds.formUnion(added)
+        note(dates: dates, changedIds: added.union(changed))
+    }
+
+    /// Notes activities on `dates` (YYYY-MM-DD) to recompute that are not new.
+    mutating func note(dates: [String], changedIds changed: Set<Int64>) {
+        pendingIds.formUnion(changed)
         for date in dates where pendingFrom.map({ date < $0 }) ?? true {
             pendingFrom = date
         }

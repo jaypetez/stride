@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import StrideEngine
 import Testing
 
 @testable import Stride
@@ -194,6 +195,35 @@ struct StrideStoreTests {
         let demoPath = StoreFiles.databaseURL(.demo, in: directory.url).path(percentEncoded: false)
         #expect(FileManager.default.fileExists(atPath: demoPath) == false)
         #expect(try holder.current.read { db in try ActivityRecord.fetchAll(db) } == [real])
+    }
+
+    // MARK: - Sync upserts
+
+    @Test("A day synced again without an endpoint's fields keeps what an earlier sync stored (#931)")
+    func wellnessUpsertKeepsStoredFields() throws {
+        let store = try StrideStore.inMemory()
+        let full = StoreSamples.wellness
+        _ = try store.upsertWindow(
+            [],
+            wellness: [
+                DailyWellness(
+                    date: full.date, restingHr: full.restingHr, hrvLastNightMs: full.hrvLastNightMs,
+                    hrvWeeklyAvgMs: full.hrvWeeklyAvgMs, hrvStatus: full.hrvStatus, sleepSec: full.sleepSec,
+                    sleepScore: full.sleepScore, stressAvg: full.stressAvg, bodyBatteryHigh: full.bodyBatteryHigh,
+                    bodyBatteryLow: full.bodyBatteryLow, steps: full.steps, weightKg: full.weightKg,
+                    source: full.source)
+            ], fallbackZone: .gmt)
+
+        // The HRV and sleep endpoints failed this time: only the daily summary answered, with a new resting HR.
+        let partial = DailyWellness(
+            date: full.date, restingHr: 52, hrvLastNightMs: nil, hrvWeeklyAvgMs: nil, hrvStatus: nil, sleepSec: nil,
+            sleepScore: nil, stressAvg: nil, bodyBatteryHigh: nil, bodyBatteryLow: nil, steps: nil, weightKg: nil,
+            source: full.source)
+        _ = try store.upsertWindow([], wellness: [partial], fallbackZone: .gmt)
+
+        var expected = full
+        expected.restingHr = 52
+        #expect(try store.read { db in try DailyWellnessRecord.fetchAll(db) } == [expected])
     }
 
     // MARK: - Saved plan

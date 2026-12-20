@@ -79,6 +79,32 @@ struct PlanAdaptTests {
         #expect(model.snapshot?.saved?.adapt.banner.lastChange == nil)
     }
 
+    @Test("Re-plan now and undo each write the shared .ics again (#926)")
+    func replanRewritesTheIcs() async throws {
+        let (store, context) = try Self.setUp("replan-ics")
+        let model = PlanModel(context: context)
+        await model.load()
+        func fileKey() throws -> String {
+            let saved = try #require(model.snapshot?.saved)
+            return PlanExportMenu.fileKey(planId: saved.planId, revision: saved.revision)
+        }
+        let before = try fileKey()
+        let current = try #require(try store.savedPlan())
+        #expect(model.snapshot?.saved?.revision == (try TrainingPlan(json: current.planJson).revision ?? 1))
+
+        // The menu's task is keyed on this: a re-plan keeps the plan's id but must still write the file again.
+        await model.replanNow()
+        let replanned = try fileKey()
+        #expect(model.snapshot?.saved?.planId == current.planId)
+        #expect(replanned != before)
+        let export = PlanExportModel(context: context, access: FakePlanCalendarAccess(.notDetermined))
+        await export.prepare()
+        #expect(export.file == (try PlanExportLoader.file(context: context)))
+
+        await model.undo()
+        #expect(try fileKey() != replanned)
+    }
+
     @Test("The loop runs once a day, and never changes demo data")
     func loopRunsOnceADay() throws {
         let (store, context) = try Self.setUp("loop")
