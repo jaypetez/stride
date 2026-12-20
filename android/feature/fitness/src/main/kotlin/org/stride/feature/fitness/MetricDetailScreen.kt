@@ -66,6 +66,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
+import org.stride.core.shared.metrics.metricMethod
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
@@ -151,7 +152,7 @@ fun MetricDetailScreen(
                         state.explanation?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
                             ?: detail.headline.emptyReason?.let { EmptyReason(it.let { r -> METRIC_EMPTY_TEXT[r] }.orEmpty()) }
                         SectionTitle(stringResource(R.string.metric_section_method))
-                        Text(text = stringResource(methodRes(metric)), style = MaterialTheme.typography.bodyLarge)
+                        Text(text = metricMethod(detail), style = MaterialTheme.typography.bodyLarge)
                         detail.methodsAnchor?.let { anchor ->
                             StrideTextButton(text = stringResource(R.string.metric_read_method), onClick = { onOpenMethods(anchor) })
                         }

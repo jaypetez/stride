@@ -11,6 +11,8 @@ struct MetricPage: Sendable {
     let headline: MetricTileText
     /// The engine's explanation with its numbers filled in; nil when the metric has no data.
     let explanation: String?
+    /// How Stride works it out: the engine's method sentence with its constants (NAV-004).
+    let method: String?
     let related: [MetricTile]
     /// The Fitness screen at the page's range, for the cards it reuses (PMC, ACWR, VDOT, calendar, zones).
     let cards: FitnessScreenModel?
@@ -131,6 +133,7 @@ final class ProgressModel {
         return MetricPage(
             detail: detail, range: range, headline: formatter.tileText(detail.headline),
             explanation: try snapshot.metrics.explanation(of: detail),
+            method: try snapshot.metrics.method(of: detail),
             related: detail.related.compactMap { tile($0) }, cards: cards)
     }
 

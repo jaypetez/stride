@@ -58,6 +58,19 @@ class MetricTilesGoldenTest {
         }
         assertEquals(MetricId.entries, METRIC_CATALOGUE.map { it.id })
     }
+
+    @Test
+    fun everyMetricHasAMethodTemplateAndAnAnchor() {
+        for (def in METRIC_CATALOGUE) {
+            val text = renderMetricText(METRIC_METHODS.getValue(def.id), METRIC_METHOD_VALUES.getValue(def.id))
+            assertTrue(!Regex("""\{\w+\}""").containsMatchIn(text), "${def.id}: $text")
+            assertTrue(def.methodsAnchor != null, "${def.id} has a Methods anchor")
+        }
+        assertEquals(
+            "Your nightly sleep: its 7-day mean against the 7 hours adults need.",
+            metricMethod(metricDetail(MetricId.SLEEP, MetricRange.FOUR_WEEKS, MetricInput(), "2026-07-09"))
+        )
+    }
 }
 
 /** One `{ name, fn, input, output }` case. */
@@ -121,6 +134,13 @@ object MetricTilesGolden {
         put("statusTones", buildJsonObject { METRIC_STATUS_TONES.forEach { (k, v) -> put(k, v.wire) } })
         put("emptyText", buildJsonObject { METRIC_EMPTY_TEXT.forEach { (k, v) -> put(k.wire, v) } })
         put("explanations", buildJsonObject { METRIC_EXPLANATIONS.forEach { (k, v) -> put(k, v) } })
+        put("methods", buildJsonObject { METRIC_METHODS.forEach { (k, v) -> put(k.wire, v) } })
+        put(
+            "methodValues",
+            buildJsonObject {
+                METRIC_METHOD_VALUES.forEach { (k, values) -> put(k.wire, buildJsonObject { values.forEach { (n, v) -> put(n, v) } }) }
+            }
+        )
         put(
             "constants",
             buildJsonObject {

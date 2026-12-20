@@ -104,7 +104,11 @@ data class MetricDetail(
     val explanationKey: String?,
     /** The numbers the explanation template reads, rounded for display. */
     val explanationValues: Map<String, Double>,
-    /** Methods page anchor (`docs/science/daniels.md#<anchor>`); null hides the link. */
+    /** [METRIC_METHODS] key for "How Stride works it out" (the metric id; NAV-004). */
+    val methodKey: MetricId,
+    /** The numbers the method template reads: engine constants, the same for everyone. */
+    val methodValues: Map<String, Double>,
+    /** Methods page anchor (`docs/science/daniels.md#<anchor>`); set for every metric. */
     val methodsAnchor: String?,
     val related: List<MetricId>
 )
@@ -636,6 +640,8 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
         headline = headline,
         explanationKey = status?.key?.let { "${id.wire}.$it" },
         explanationValues = status?.values.orEmpty(),
+        methodKey = id,
+        methodValues = METRIC_METHOD_VALUES.getValue(id),
         methodsAnchor = def.methodsAnchor,
         related = def.related
     )
@@ -644,3 +650,6 @@ fun metricDetail(id: MetricId, range: MetricRange, input: MetricInput, asOf: Str
 /** The explanation of a detail, its template filled in; null when the detail has none. */
 fun metricExplanation(detail: MetricDetail): String? =
     detail.explanationKey?.let { METRIC_EXPLANATIONS[it] }?.let { renderMetricText(it, detail.explanationValues) }
+
+/** A detail's "How Stride works it out" sentence, its numbers filled in (NAV-004). Mirrors tiles.ts#metricMethodText. */
+fun metricMethod(detail: MetricDetail): String = renderMetricText(METRIC_METHODS.getValue(detail.methodKey), detail.methodValues)
