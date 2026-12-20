@@ -24,5 +24,8 @@
     "@stride/schemas": "workspace:*",
     "dotenv": "catalog:",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@garmin/fitsdk": "21.223.0"
   }
 }

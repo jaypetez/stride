@@ -232,6 +232,10 @@ program
   .option('--note <text>', 'how you feel (screened for safety red flags, e.g. "chest pain")')
   .option('--ics <file>', 'also write the plan as a calendar file (.ics) for Google/Apple Calendar')
   .option(
+    '--fit-workouts <dir>',
+    'also write a Garmin FIT workout file per session with steps into <dir> (copy to GARMIN/NewFiles on the watch); with --week, only that week',
+  )
+  .option(
     '--replan',
     'rebuild the rest of the saved plan from your current VDOT and recent runs (past days are kept)',
   )
@@ -250,6 +254,7 @@ program
           demo?: boolean;
           build?: boolean;
           ics?: string;
+          fitWorkouts?: string;
           race?: string;
           distanceM?: string;
           goalTime?: string;

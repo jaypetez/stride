@@ -7,6 +7,7 @@ export * from './context';
 export * from './daniels-plan';
 export * from './daniels-proposal';
 export * from './disruptions';
+export * from './fit-workout';
 export * from './guardrail';
 export * from './guardrail-daniels';
 export * from './guardrail-taper';
