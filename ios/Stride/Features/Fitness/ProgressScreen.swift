@@ -24,21 +24,23 @@ struct ProgressScreen: View {
     @Binding var section: ProgressSection
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                ProgressSwitch(section: $section)
-                    .padding(.horizontal, Spacing.step5)
-                    .padding(.vertical, Spacing.step3)
-                    .frame(maxWidth: FitnessLayout.maxContentWidth)
-                    .frame(maxWidth: .infinity)
-                    .background(BrandColors.background.color)
-            }
-            .background(BrandColors.background.color.ignoresSafeArea())
-            .navigationTitle(Route.progress.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(Route.progress.screenID)
+        // Above the view, not a safe-area inset: an inset lets the view's content scroll on beneath the switch, where
+        // it stays on screen for VoiceOver and the accessibility audit while the switch hides it (run 50619980645).
+        VStack(spacing: 0) {
+            ProgressSwitch(section: $section)
+                .padding(.horizontal, Spacing.step5)
+                .padding(.vertical, Spacing.step3)
+                .frame(maxWidth: FitnessLayout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .clipped()
+        }
+        .background(BrandColors.background.color.ignoresSafeArea())
+        .navigationTitle(Route.progress.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(Route.progress.screenID)
     }
 
     @ViewBuilder private var content: some View {
