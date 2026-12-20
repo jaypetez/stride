@@ -143,15 +143,15 @@ export const backlog: WorkstreamBacklog = {
       type: 'feature',
       agent: true,
       context:
-        'The Strava API Agreement restricts display to the owning athlete and bans AI use; the project accepted this risk (docs/adr/0006-*.md) but must be able to switch to strict mode by config. `STRAVA_VISIBILITY=group|owner` and `STRAVA_AI=on|off` gate every read path.',
+        'The Strava API Agreement restricts display to the owning athlete and bans AI use; the project accepted this risk (docs/adr/0006-*.md) but must be able to switch to strict mode by config. `STRAVA_VISIBILITY=group|owner` and `STRAVA_AI=on|off` gate every read path (feed, comments, group stats, coach context), so strict mode needs no code change. (Merged with the former INTEG-006.)',
       acceptance: [
         'With `STRAVA_VISIBILITY=owner`, Strava-sourced activities are excluded from group feeds, comments and stats for non-owners.',
         'A `filterForAi()` helper drops `source: strava` rows when `STRAVA_AI=off`; it is the only sanctioned way to build coach context (COACH-001 consumes it).',
-        'Flags are enforced in the authz policy module, not per route.',
-        'docs/adr/0006 and AGENTS.md document both flags and their defaults.',
+        'Flags are enforced in the authz policy module, not per route: one `stravaPolicy` helper decides visibility per (viewer, activity) and AI eligibility per activity.',
+        'Flags default to `group` / `on`, are declared in `wrangler.jsonc`, and docs/adr/0006 and AGENTS.md document both flags and their defaults.',
       ],
       testPlan: [
-        '`pnpm --filter @stride/cloud test` — `strava-flags.test.ts` runs the route×role matrix under both flag values.',
+        '`pnpm --filter @stride/cloud test` — `strava-flags.test.ts` runs the route×role matrix under both flag values, for owner and other viewers and each activity source.',
         '`filter-for-ai.test.ts` asserts no `source: strava` rows survive when `STRAVA_AI=off`.',
       ],
       files: [
@@ -159,34 +159,7 @@ export const backlog: WorkstreamBacklog = {
         'apps/cloud/test/strava-flags.test.ts',
         'docs/adr/0006-*.md',
       ],
-      dependsOn: ['INTEG-002', 'CLOUD-005'],
-    },
-    {
-      key: 'SEC-013',
-      epic: 'SEC-E1',
-      title: 'Add rate limiting and abuse controls to the API',
-      phase: 'P1',
-      priority: 'medium',
-      size: 'S',
-      type: 'feature',
-      agent: true,
-      context:
-        'Use the Workers Rate Limiting binding keyed by user id (and IP for unauthenticated routes) to protect auth, invite redemption, posting and coach endpoints. Return `429` with `{ error, requestId }` like the existing API.',
-      acceptance: [
-        'Rate-limit middleware with per-route budgets defined in one config module.',
-        'Invite redemption and sign-in limited by IP; posting and coach calls limited by user.',
-        '429 responses include `Retry-After` and the request id.',
-        'Limits are disabled/raised in the local test environment via binding mocks, not code branches.',
-      ],
-      testPlan: [
-        '`pnpm --filter @stride/cloud test` — `rate-limit.test.ts` drives N+1 requests and expects 429.',
-      ],
-      files: [
-        'apps/cloud/src/middleware/rate-limit.ts',
-        'apps/cloud/wrangler.jsonc',
-        'apps/cloud/test/rate-limit.test.ts',
-      ],
-      dependsOn: ['CLOUD-001', 'CLOUD-004'],
+      dependsOn: ['INTEG-001', 'INTEG-002', 'CLOUD-005'],
     },
     {
       key: 'SEC-002',
@@ -262,33 +235,6 @@ export const backlog: WorkstreamBacklog = {
       dependsOn: ['CLOUD-004', 'ANDX-001'],
     },
     {
-      key: 'SEC-011',
-      epic: 'SEC-E2',
-      title: 'Require ToS and Community Guidelines acceptance before posting',
-      phase: 'P2',
-      priority: 'high',
-      size: 'S',
-      type: 'feature',
-      agent: true,
-      context:
-        'UGC best practice (and Play policy, for later) requires users to accept terms before they post. Record the accepted terms version; bump the version to force re-acceptance.',
-      acceptance: [
-        '`user_consents` table stores user id, document, version and timestamp.',
-        'Posting comments, chat messages or creating groups returns 403 `terms_not_accepted` until the current version is accepted.',
-        'Android shows an acceptance sheet linking to the /legal pages.',
-      ],
-      testPlan: [
-        '`pnpm --filter @stride/cloud test` — `consent.test.ts` covers accept, version bump, and blocked posting.',
-        'Robolectric test for the acceptance sheet in the Android feature module.',
-      ],
-      files: [
-        'apps/cloud/src/routes/consent.ts',
-        'apps/cloud/migrations/*',
-        'android/feature/onboarding/**',
-      ],
-      dependsOn: ['SEC-002', 'CLOUD-004', 'CLOUD-005'],
-    },
-    {
       key: 'SEC-007',
       epic: 'SEC-E3',
       title: 'Implement account deletion with a backend cascade job',
@@ -298,12 +244,13 @@ export const backlog: WorkstreamBacklog = {
       type: 'feature',
       agent: true,
       context:
-        'Deleting an account must actually remove server data: profile, memberships, activities, comments, reactions, Strava tokens (and revoke them), FCM tokens and chat history in each GroupRoom Durable Object. A Cron-triggered job finishes within 30 days (Strava requirement) — we target 24h.',
+        'Deleting an account must actually remove server data: profile, memberships, activities, comments, reactions, Strava tokens (and revoke them), FCM tokens and chat history in each GroupRoom Durable Object. A queued job (CLOUD-011) finishes within 30 days (Strava requirement) — we target 24h. Required by Play’s account-deletion policy and Strava’s deletion obligations (GOAL.md §4); the policy text lives with SEC-002. (Absorbs the deletion half of the former CLOUD-012.)',
       acceptance: [
-        '`DELETE /me` marks the account for deletion, signs out all sessions and revokes Strava tokens.',
-        'A cron job hard-deletes all user rows in D1 and runs every registered `purgeUser` hook (a registry the chat GroupRoom plugs into when it lands).',
+        '`DELETE /me` marks the account for deletion, revokes all sessions immediately, revokes Strava tokens and enqueues an `account.delete` job; the route is in the authz matrix (CLOUD-005).',
+        'The job hard-deletes or anonymises every user row in D1 and runs every registered `purgeUser` hook (a registry each domain — activities, comments, chat GroupRoom, integrations, FCM tokens — plugs into), then records the completion time.',
+        'After the job no row references the user id except the audit tombstone below.',
         'Group ownership transfers to the longest-standing admin, or the group is deleted if empty.',
-        'A deletion audit record (user id hash + timestamp only) is retained.',
+        'A deletion audit tombstone (user id hash + timestamp only, no personal data) is retained.',
       ],
       testPlan: [
         '`pnpm --filter @stride/cloud test` — `account-deletion.test.ts` seeds a user across all tables + a fake purge hook and asserts nothing remains.',
@@ -313,7 +260,7 @@ export const backlog: WorkstreamBacklog = {
         'apps/cloud/src/jobs/deletion.ts',
         'apps/cloud/test/account-deletion.test.ts',
       ],
-      dependsOn: ['CLOUD-002', 'CLOUD-004', 'SOCIAL-003'],
+      dependsOn: ['CLOUD-002', 'CLOUD-004', 'CLOUD-011', 'SOCIAL-003', 'SEC-002'],
     },
     {
       key: 'SEC-008',
@@ -338,28 +285,6 @@ export const backlog: WorkstreamBacklog = {
       dependsOn: ['SEC-007', 'SEC-006'],
     },
     {
-      key: 'SEC-014',
-      epic: 'SEC-E3',
-      title: 'Add in-app "Delete account" to Android settings',
-      phase: 'P2',
-      priority: 'medium',
-      size: 'S',
-      type: 'feature',
-      agent: true,
-      context:
-        'The in-app path calls `DELETE /me`, clears local Room data, DataStore and Keystore keys, and returns to sign-in.',
-      acceptance: [
-        'Settings → Delete account shows a two-step confirmation describing consequences.',
-        'On success all local databases, DataStore files and cached images are wiped.',
-        'Failure surfaces a retryable error without partial local wipe.',
-      ],
-      testPlan: [
-        'ViewModel unit test with a fake repository; Robolectric UI test for the confirmation flow; Roborazzi screenshot.',
-      ],
-      files: ['android/feature/settings/**'],
-      dependsOn: ['SEC-007', 'ANDF-003', 'ANDF-004'],
-    },
-    {
       key: 'SEC-009',
       epic: 'SEC-E3',
       title: 'Provide a user data export (JSON) endpoint',
@@ -369,9 +294,9 @@ export const backlog: WorkstreamBacklog = {
       type: 'feature',
       agent: true,
       context:
-        'GDPR access/portability: a user can download their profile, activities they own, comments, messages they authored and consents as JSON. Other members’ content is excluded.',
+        'GDPR access/portability: a user can download their profile, activities they own, comments, messages they authored and consents as JSON. Other members’ content is excluded. (Absorbs the export half of the former CLOUD-012.)',
       acceptance: [
-        '`GET /me/export` streams a JSON document validated by a Zod schema.',
+        '`GET /me/export` streams a JSON document validated by a Zod schema; the route is in the authz matrix (CLOUD-005).',
         'Only the requesting user’s own content is included (authz test).',
         'Rate-limited to a few exports per day.',
       ],

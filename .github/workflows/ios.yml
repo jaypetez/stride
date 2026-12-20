@@ -8,7 +8,7 @@ name: iOS
 # is no Mac in development (ADR 0012), so this run is the proof for every iOS claim.
 #
 # Not part of the required `build` gate in ci.yml: macOS jobs have been flaky
-# here, and IOS-073 decides when this one joins it. Every PR runs the cheap
+# here, and IOS-072 decides when this one joins it. Every PR runs the cheap
 # `changes` job; the macOS `ios` job runs only when scripts/ci-changes.mjs says
 # the iOS surface changed (ios/**, android/core/**, android/build-logic/**, the
 # Gradle version catalog, contracts/science-golden/**, contracts/fit-golden/**,

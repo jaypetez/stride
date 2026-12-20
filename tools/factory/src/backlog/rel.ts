@@ -175,32 +175,6 @@ export const backlog: WorkstreamBacklog = {
       dependsOn: ['REL-002'],
     },
     {
-      key: 'REL-004',
-      epic: 'REL-E3',
-      title: 'Add structured Worker logs, request ids and analytics',
-      phase: 'P1',
-      priority: 'medium',
-      size: 'S',
-      type: 'feature',
-      agent: true,
-      context:
-        'Match the existing API contract: errors return `{ error, requestId }` with an `x-request-id` header. Enable Workers Logs, emit JSON log lines with route, status, latency and user id hash (never content), and write key counters to Workers Analytics Engine.',
-      acceptance: [
-        'Middleware assigns/propagates `x-request-id` and logs one JSON line per request.',
-        'PII redaction: no message bodies, tokens or emails in logs (unit-tested).',
-        '`observability.enabled` set in wrangler.jsonc; Analytics Engine dataset bound for request and error counters.',
-      ],
-      testPlan: [
-        '`pnpm --filter @stride/cloud test` — `logging.test.ts` asserts request id round-trip and redaction.',
-      ],
-      files: [
-        'apps/cloud/src/middleware/logging.ts',
-        'apps/cloud/wrangler.jsonc',
-        'apps/cloud/test/logging.test.ts',
-      ],
-      dependsOn: ['CLOUD-001'],
-    },
-    {
       key: 'REL-005',
       epic: 'REL-E3',
       title: 'Add opt-in crash reporting to our own Worker endpoint',
@@ -221,7 +195,7 @@ export const backlog: WorkstreamBacklog = {
         'Android unit test asserts the report field allowlist.',
       ],
       files: ['android/app/src/main/**/CrashReporting.kt', 'apps/cloud/src/routes/crash.ts'],
-      dependsOn: ['ANDF-003', 'REL-004'],
+      dependsOn: ['ANDF-003', 'CLOUD-007'],
     },
     {
       key: 'REL-006',

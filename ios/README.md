@@ -229,7 +229,7 @@ as *skipped* otherwise. Dependabot PRs skip it unless they bump the Kotlin /
 Kotlin Multiplatform toolchain (a Kotlin or KMP line in
 `android/gradle/libs.versions.toml`, or the Gradle wrapper). Pushes to `main` on
 those paths and manual runs always run it. The `ios` check is **not** part of the required `build` gate yet
-(IOS-073 decides that once the macOS job has proven stable).
+(IOS-072 decides that once the macOS job has proven stable).
 
 **What it does,** in one macOS job (budget: under 25 minutes with warm caches):
 
