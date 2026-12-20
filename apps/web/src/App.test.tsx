@@ -1,3 +1,4 @@
+import { demoMetricDetail, demoMetricHub } from '@stride/core';
 import { pacesView } from '@stride/core/coach';
 import { trainingCalendar, vdotHistory } from '@stride/core/science';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -202,6 +203,8 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     vdot: vi.fn(),
     paces: vi.fn(),
     storedPlan: vi.fn(),
+    metrics: vi.fn(),
+    metric: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -237,6 +240,10 @@ beforeEach(() => {
   mockApi.races.mockResolvedValue({ races: [], candidates: [], demo: true });
   mockApi.vdot.mockResolvedValue(vdotHistory({ asOf: '2026-07-09' }));
   mockApi.paces.mockResolvedValue(pacesView({ asOf: '2026-07-09' }, 'metric'));
+  mockApi.metrics.mockResolvedValue(demoMetricHub(METRICS_NOW));
+  mockApi.metric.mockImplementation(async (id: string, range: '4w' | '3m' | '1y' | 'all') =>
+    demoMetricDetail(id as Parameters<typeof demoMetricDetail>[0], range, METRICS_NOW),
+  );
   mockApi.calendar.mockResolvedValue(
     trainingCalendar(
       [
@@ -294,6 +301,8 @@ beforeEach(() => {
 });
 
 /** Render the app at a hash route (`''` is Today). */
+const METRICS_NOW = '2026-07-09T00:00:00Z';
+
 function renderApp(hash = '') {
   window.history.replaceState(null, '', hash ? `/#${hash}` : '/');
   const client = new QueryClient({
@@ -323,9 +332,13 @@ async function go(hash: string) {
 }
 
 function card(name: string): HTMLElement {
-  const heading = screen.getByRole('heading', { level: 2, name });
-  const section = heading.closest('section');
-  if (!section) throw new Error(`no card for ${name}`);
+  // Only card headings: a metric page's own title can share the card's name.
+  const sections = screen
+    .getAllByRole('heading', { level: 2, name })
+    .map((h) => h.closest('section.card'))
+    .filter((s): s is HTMLElement => s instanceof HTMLElement);
+  const [section] = sections;
+  if (!section || sections.length > 1) throw new Error(`no single card for ${name}`);
   return section;
 }
 
@@ -344,8 +357,8 @@ describe('App', () => {
     });
   });
 
-  it('renders the RACE-003 charts from the API: PMC, weekly volume and HR zones', async () => {
-    renderApp('progress');
+  it('renders the RACE-003 charts on their metric pages: PMC, weekly volume and HR zones', async () => {
+    renderApp('progress/metric/form');
     expect(
       await within(card('Fitness trend')).findByRole(
         'img',
@@ -353,9 +366,11 @@ describe('App', () => {
         LAZY,
       ),
     ).toBeInTheDocument();
+    await go('progress/metric/weeklyVolume');
     expect(
       await within(card('Weekly volume')).findByRole('img', { name: /Weekly distance/ }, LAZY),
     ).toBeInTheDocument();
+    await go('progress/metric/intensity');
     const zones = card('Time in zones');
     expect(
       await within(zones).findByRole('img', { name: /Time in heart-rate zones/ }, LAZY),
@@ -438,10 +453,13 @@ describe('empty states', () => {
     ).toBeInTheDocument();
     await go('progress');
     expect(await screen.findByText('No activities.')).toBeInTheDocument();
+    await go('progress/metric/intensity');
     expect(
       await within(card('Time in zones')).findByText('No activity to analyze yet.'),
     ).toBeInTheDocument();
+    await go('progress/metric/form');
     expect(await screen.findByText(/Not enough data yet/, {}, LAZY)).toBeInTheDocument();
+    await go('progress/metric/weeklyVolume');
     expect(await screen.findByText(/No weekly volume yet/, {}, LAZY)).toBeInTheDocument();
   });
 });
@@ -749,7 +767,7 @@ describe('shoes card (RACE-021)', () => {
 
 describe('race predictions (RACE-014)', () => {
   it("renders the race predictions card with core's reason when data is insufficient", async () => {
-    renderApp('progress');
+    renderApp('progress/metric/racePrediction');
     expect(
       await within(card('Race predictions')).findByText('Not enough data to predict race times.'),
     ).toBeInTheDocument();
@@ -759,7 +777,7 @@ describe('race predictions (RACE-014)', () => {
 
 describe('training calendar (RACE-020)', () => {
   it('renders the streak tiles and the heatmap grid from core', async () => {
-    renderApp('progress');
+    renderApp('progress/metric/streak');
     const section = card('Training calendar');
     expect(
       await within(section).findByRole('table', { name: 'Training calendar, 4 weeks' }),
@@ -775,18 +793,7 @@ describe('sections (NAV-010)', () => {
   const SECTION_CARDS: Record<string, string[]> = {
     today: ['Current form', 'Next workout', 'Readiness', 'Latest analysis'],
     plan: ['Training plan', 'Paces', 'Race-day pacing'],
-    progress: [
-      'Fitness trend',
-      'Weekly volume',
-      'Time in zones',
-      'VDOT progression',
-      'Race predictions',
-      'Training calendar',
-      'Recent activities',
-      'Personal records',
-      'Shoes',
-      'Races',
-    ],
+    progress: ['Recent activities', 'Personal records', 'Shoes', 'Races'],
     you: ['Settings', 'About'],
   };
   /** API calls that belong to other sections and must not run on this one. */
@@ -800,6 +807,8 @@ describe('sections (NAV-010)', () => {
       'predictions',
       'calendar',
       'vdot',
+      'metrics',
+      'metric',
     ],
     plan: [
       'next',
@@ -811,8 +820,21 @@ describe('sections (NAV-010)', () => {
       'predictions',
       'calendar',
       'vdot',
+      'metrics',
+      'metric',
     ],
-    progress: ['next', 'wellness', 'storedPlan', 'pacePlan', 'paces'],
+    progress: [
+      'next',
+      'wellness',
+      'storedPlan',
+      'pacePlan',
+      'paces',
+      'pmc',
+      'vdot',
+      'predictions',
+      'calendar',
+      'metric',
+    ],
     you: [
       'pmc',
       'next',
@@ -827,6 +849,8 @@ describe('sections (NAV-010)', () => {
       'predictions',
       'calendar',
       'vdot',
+      'metrics',
+      'metric',
     ],
   };
   const cardTitles = () =>
@@ -909,5 +933,121 @@ describe('sections (NAV-010)', () => {
     await go('today');
     await waitFor(() => expect(mockApi.pmc).toHaveBeenCalledWith(false));
     expect(mockApi.pmc).not.toHaveBeenCalledWith(true);
+  });
+});
+
+describe('Progress hub and metric pages (NAV-011)', () => {
+  it('shows every group with its tiles, each one link with one spoken label', async () => {
+    renderApp('progress');
+    const hub = await screen.findByRole('region', { name: 'Progress overview' });
+    for (const heading of ['Form and load', 'Body', 'Performance', 'History']) {
+      expect(
+        await within(hub).findByRole('heading', { level: 2, name: heading }),
+      ).toBeInTheDocument();
+    }
+    const view = demoMetricHub(METRICS_NOW);
+    const tiles = view.groups.flatMap((g) => g.tiles);
+    const links = within(hub).getAllByRole('link');
+    expect(links).toHaveLength(13);
+    for (const t of tiles) {
+      const link = within(hub).getByRole('link', { name: t.label });
+      expect(link).toHaveAttribute('href', `#progress/metric/${t.id}`);
+      // Nothing inside a tile is separately focusable.
+      expect(link.querySelectorAll('a, button, input, [tabindex]')).toHaveLength(0);
+    }
+    expect(mockApi.metrics).toHaveBeenCalledWith(true);
+  });
+
+  it('a metric without data shows the engine empty reason, never a zero', async () => {
+    const hub = demoMetricHub(METRICS_NOW);
+    const empty = {
+      ...hub,
+      groups: hub.groups.map((g) => ({
+        ...g,
+        tiles: g.tiles.map((t) =>
+          t.id === 'hrv'
+            ? {
+                ...t,
+                valueText: null,
+                unitText: null,
+                statusWord: null,
+                changeText: null,
+                changeDirection: null,
+                emptyText: 'Needs HRV from 3 nights',
+                label: 'HRV, no data yet. Needs HRV from 3 nights',
+                sparkline: [],
+              }
+            : t,
+        ),
+      })),
+    };
+    mockApi.metrics.mockResolvedValue(empty);
+    renderApp('progress');
+    const tile = await screen.findByRole('link', {
+      name: 'HRV, no data yet. Needs HRV from 3 nights',
+    });
+    expect(tile).toHaveTextContent('Needs HRV from 3 nights');
+    expect(tile.querySelector('svg')).toBeNull();
+  });
+
+  it('a metric page has the headline, a chart with a text alternative, sections and related tiles', async () => {
+    renderApp('progress/metric/loadRatio');
+    const detail = demoMetricDetail('loadRatio', '3m', METRICS_NOW);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Load ratio' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '‹ Back to Progress' })).toHaveAttribute(
+      'href',
+      '#progress',
+    );
+    for (const h of ['What it means', 'How Stride works it out', 'Related']) {
+      expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('img', { name: /Load ratio chart/ })).toBeInTheDocument();
+    expect(screen.getAllByText(detail.chartSummary).length).toBeGreaterThan(0);
+    expect(screen.getByText(detail.explanation as string)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Read the method' })).toHaveAttribute(
+      'href',
+      detail.methodsUrl as string,
+    );
+    for (const t of detail.related) {
+      expect(screen.getByRole('link', { name: t.label })).toHaveAttribute(
+        'href',
+        `#progress/metric/${t.id}`,
+      );
+    }
+    expect(mockApi.metric).toHaveBeenCalledWith('loadRatio', '3m', true);
+    // The existing chart card for the metric sits on the page too.
+    expect(card('Fitness trend')).toBeInTheDocument();
+  });
+
+  it('the range switch is a radio group that refetches, and the choice is kept per metric', async () => {
+    renderApp('progress/metric/fitness');
+    const group = await screen.findByRole('group', { name: 'Range' });
+    expect(within(group).getByRole('radio', { name: '3 months' })).toBeChecked();
+    fireEvent.click(within(group).getByRole('radio', { name: '4 weeks' }));
+    await waitFor(() => expect(mockApi.metric).toHaveBeenCalledWith('fitness', '4w', true));
+    expect(within(group).getByRole('radio', { name: '4 weeks' })).toBeChecked();
+    await go('progress/metric/form');
+    expect(await screen.findByRole('radio', { name: '3 months' })).toBeChecked();
+    await go('progress/metric/fitness');
+    expect(await screen.findByRole('radio', { name: '4 weeks' })).toBeChecked();
+  });
+
+  it('shows the table toggle for the chart', async () => {
+    renderApp('progress/metric/form');
+    const toggle = await screen.findByRole('button', { name: 'Show as table' });
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide table' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('table', { name: 'Form' })).toBeInTheDocument();
+  });
+
+  it('an unknown metric says so', async () => {
+    mockApi.metric.mockRejectedValue(apiError(404, 'Metric "nope" not found'));
+    renderApp('progress/metric/nope');
+    expect(await screen.findByText('There is no metric called “nope”.')).toBeInTheDocument();
   });
 });
