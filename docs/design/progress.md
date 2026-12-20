@@ -266,21 +266,23 @@ Headings are real headings on every platform. The back button reads
 
 ### Chart per metric (reuse, don't rewrite)
 
-| Metric | Web | Android | iOS | Methods anchor (today) |
+| Metric | Web | Android | iOS | Methods anchor |
 |---|---|---|---|---|
-| `form`, `fitness`, `fatigue` | `PmcChart` (focus series emphasised; form with `formBands`) | `PmcCard` chart | `PmcCard` (`FitnessLineCharts`) | none yet |
+| `form`, `fitness`, `fatigue` | `PmcChart` (focus series emphasised; form with `formBands`) | `PmcCard` chart | `PmcCard` (`FitnessLineCharts`) | `load` |
 | `loadRatio` | new line via `chart-kit` (web has no ACWR chart) | `AcwrCard` chart | `AcwrCard` | `caps` (load guardrails) |
-| `restingHr` | `RhrSparkline`, full size | `RestingHrCard` chart | `RestingHrCard` | none yet |
-| `hrv`, `sleep` | new via `chart-kit` | new | new | none yet |
+| `restingHr` | `RhrSparkline`, full size | `RestingHrCard` chart | `RestingHrCard` | `body` |
+| `hrv`, `sleep` | new via `chart-kit` | new | new | `body` |
 | `vdot` | `VdotChart` (+ prediction band) | `VdotCard` | `VdotCard` / `VdotChart` | `vdot` |
 | `racePrediction` | predicted time line + 80% band; `RacePredictionsCard`'s table under it | `VdotCard` predictions | `VdotCard` predictions | `predictions` |
 | `trainingPaces` | threshold pace over time; `PaceLadder` under it | `ZoneTablesCard` pace zones | `FitnessZonesCard` pace zones | `paces` |
 | `weeklyVolume` | `WeeklyVolumeChart` | `CalendarCard` weekly totals | `TrainingCalendarCard` | `season` |
-| `intensity` | `ZoneChart` + HR zone table | `ZonesCard` + `ZoneTablesCard` HR zones | `IntensityCard` + `FitnessZonesCard` | none yet |
-| `streak` | `CalendarHeatmap` | `CalendarCard` | `TrainingCalendarCard` | none yet |
+| `intensity` | `ZoneChart` + HR zone table | `ZonesCard` + `ZoneTablesCard` HR zones | `IntensityCard` + `FitnessZonesCard` | `history` |
+| `streak` | `CalendarHeatmap` | `CalendarCard` | `TrainingCalendarCard` | `history` |
 
-"none yet": `docs/science/daniels.md` has no section for load, body or
-history metrics (open question 2).
+Every metric has a section since NAV-004 (`#load`, `#body`, `#history` were
+added to `docs/science/daniels.md`). The "How Stride works it out" sentence is
+the engine's `METRIC_METHODS` template for the detail's `methodKey`, filled
+with its `methodValues`.
 
 ## 4. The segmented switch
 
@@ -380,7 +382,10 @@ Shoes and race-day pacing don't exist on Android yet; when they come, they go
 to Records and Plan.
 
 Android Expanded (≥ 840): show the hub and the open detail side by side
-(list-detail), like iPad; Compact and Medium push the detail.
+(list-detail), like iPad; Compact and Medium push the detail. NAV-023 builds it
+as a Navigation 3 scene (`app/.../navigation/ProgressListDetail.kt`): the hub and
+the page are tagged entries of the same back stack, so back pops the page and the
+selection survives rotation and process death.
 
 ### iOS (`ios/Stride/Features/*`, `TopLevelDestination.swift`)
 

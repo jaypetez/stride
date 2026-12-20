@@ -53,9 +53,6 @@ enum ProgressText {
         return race.map { text("\($0) estimate") } ?? text("Race estimate")
     }
 
-    /// How Stride works a metric out: one sentence, no numbers (Android `metric_method_*`).
-    static func method(_ id: MetricId) -> String { id.progressMethod }
-
     /// The range switch's label and its spoken form.
     static func range(_ range: MetricRange) -> (label: String, spoken: String) {
         switch range {
@@ -123,48 +120,6 @@ extension MetricId {
         case .weeklyVolume: progressString("Weekly volume")
         case .intensity: progressString("Easy running")
         case .streak: progressString("Week streak")
-        }
-    }
-
-    /// How Stride works it out: one sentence, no numbers (Android `metric_method_*`).
-    var progressMethod: String {
-        switch self {
-        case .form:
-            progressString(
-                "Form is yesterday's fitness minus yesterday's fatigue, from the training load of every run (TSB).")
-        case .fitness:
-            progressString(
-                "Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL).")
-        case .fatigue:
-            progressString(
-                "Fatigue is your average daily training load over about a week, weighted towards recent days (ATL).")
-        case .loadRatio:
-            progressString(
-                """
-                The load ratio divides the last 7 days of training load by the last 28 days (acute:chronic workload \
-                ratio).
-                """)
-        case .restingHr:
-            progressString(
-                "Your latest morning resting HR, judged against your own 30-day baseline and its normal range.")
-        case .hrv: progressString("Your overnight HRV, its 7-day average judged against your own 30-day baseline.")
-        case .sleep: progressString("Your nightly sleep, its 7-day average against the 7 hours adults need.")
-        case .vdot:
-            progressString(
-                "VDOT is Jack Daniels' fitness number, set by races and time trials and estimated from training.")
-        case .racePrediction:
-            progressString(
-                "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon).")
-        case .trainingPaces: progressString("Your training paces come from Daniels' tables at your current VDOT.")
-        case .weeklyVolume:
-            progressString("Distance in the 7 days ending on each point, so the latest point is never a part week.")
-        case .intensity:
-            progressString(
-                """
-                The share of your training time in the easy heart-rate zones over the last 7 days, against the 80/20 \
-                rule.
-                """)
-        case .streak: progressString("Weeks in a row, Monday to Sunday, with at least one run.")
         }
     }
 }

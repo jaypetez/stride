@@ -45,24 +45,6 @@ internal fun groupTitleRes(group: MetricGroup): Int = when (group) {
     MetricGroup.HISTORY -> R.string.progress_group_history
 }
 
-/** How Stride works a metric out: one sentence, no numbers. */
-@StringRes
-internal fun methodRes(id: MetricId): Int = when (id) {
-    MetricId.FORM -> R.string.metric_method_form
-    MetricId.FITNESS -> R.string.metric_method_fitness
-    MetricId.FATIGUE -> R.string.metric_method_fatigue
-    MetricId.LOAD_RATIO -> R.string.metric_method_load_ratio
-    MetricId.RESTING_HR -> R.string.metric_method_resting_hr
-    MetricId.HRV -> R.string.metric_method_hrv
-    MetricId.SLEEP -> R.string.metric_method_sleep
-    MetricId.VDOT -> R.string.metric_method_vdot
-    MetricId.RACE_PREDICTION -> R.string.metric_method_race_prediction
-    MetricId.TRAINING_PACES -> R.string.metric_method_training_paces
-    MetricId.WEEKLY_VOLUME -> R.string.metric_method_weekly_volume
-    MetricId.INTENSITY -> R.string.metric_method_intensity
-    MetricId.STREAK -> R.string.metric_method_streak
-}
-
 /** The range switch's label and its spoken form. */
 internal fun rangeLabelRes(range: MetricRange): Pair<Int, Int> = when (range) {
     MetricRange.FOUR_WEEKS -> R.string.metric_range_4w to R.string.metric_range_4w_spoken

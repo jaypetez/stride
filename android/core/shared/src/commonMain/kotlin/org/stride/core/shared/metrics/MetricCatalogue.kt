@@ -2,7 +2,19 @@ package org.stride.core.shared.metrics
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.stride.core.science.plan.MAX_WEEKLY_RAMP
+import org.stride.core.science.util.jsMathRound
 import org.stride.core.science.util.jsNumberString
+import org.stride.core.science.vdot.VDOT_FRESH_MAX_DAYS
+import org.stride.core.science.vdot.VDOT_STALE_MAX_DAYS
+import org.stride.core.science.wellness.RHR_BASELINE_DAYS
+import org.stride.core.science.wellness.RHR_ELEVATED_BPM
+import org.stride.core.science.wellness.RHR_ELEVATED_SD
+import org.stride.core.science.wellness.RHR_MIN_BASELINE_READINGS
+import org.stride.core.science.wellness.RHR_RECENT_DAYS
+import org.stride.core.shared.fitness.POLARIZED_EASY_TARGET_PCT
+import org.stride.core.shared.today.FRESH_MIN_TSB
+import org.stride.core.shared.today.PRODUCTIVE_MIN_TSB
 
 /*
  * NAV-002: the fixed metric catalogue behind the Progress hub, ported one to one from
@@ -250,7 +262,7 @@ data class MetricDefinition(
     val better: MetricBetter?,
     /** Every status key the metric can return, in a fixed order. */
     val statusKeys: List<String>,
-    /** Anchor of the Methods page section (`docs/science/daniels.md#<anchor>`); null hides the link. */
+    /** Anchor of the Methods page section (`docs/science/daniels.md#<anchor>`); set for every metric since NAV-004. */
     val methodsAnchor: String?,
     /** Tiles the detail page links to. */
     val related: List<MetricId>
@@ -261,16 +273,16 @@ val METRIC_CATALOGUE: List<MetricDefinition> = listOf(
     // The FORM_BANDS keys (charts.ts), highest first.
     MetricDefinition(
         MetricId.FORM, MetricGroup.FORM_LOAD, MetricUnit.TSS_PER_DAY, 1, METRIC_CHANGE_SHORT_DAYS, MetricCadence.DAILY, null,
-        listOf("fresh", "neutral", "optimal", "overreaching"), null, listOf(MetricId.FITNESS, MetricId.FATIGUE, MetricId.LOAD_RATIO)
+        listOf("fresh", "neutral", "optimal", "overreaching"), "load", listOf(MetricId.FITNESS, MetricId.FATIGUE, MetricId.LOAD_RATIO)
     ),
     MetricDefinition(
         MetricId.FITNESS, MetricGroup.FORM_LOAD, MetricUnit.TSS_PER_DAY, 1, METRIC_CHANGE_LONG_DAYS, MetricCadence.DAILY,
-        MetricBetter.HIGHER, listOf("rampTooFast", "building", "steady", "declining"), null,
+        MetricBetter.HIGHER, listOf("rampTooFast", "building", "steady", "declining"), "load",
         listOf(MetricId.FATIGUE, MetricId.FORM, MetricId.WEEKLY_VOLUME)
     ),
     MetricDefinition(
         MetricId.FATIGUE, MetricGroup.FORM_LOAD, MetricUnit.TSS_PER_DAY, 1, METRIC_CHANGE_SHORT_DAYS, MetricCadence.DAILY, null,
-        listOf("aboveFitness", "belowFitness"), null, listOf(MetricId.FITNESS, MetricId.FORM, MetricId.LOAD_RATIO)
+        listOf("aboveFitness", "belowFitness"), "load", listOf(MetricId.FITNESS, MetricId.FORM, MetricId.LOAD_RATIO)
     ),
     // The AcwrFlag values.
     MetricDefinition(
@@ -280,15 +292,15 @@ val METRIC_CATALOGUE: List<MetricDefinition> = listOf(
     // The RhrFlag values.
     MetricDefinition(
         MetricId.RESTING_HR, MetricGroup.BODY, MetricUnit.BPM, 0, METRIC_CHANGE_SHORT_DAYS, MetricCadence.DAILY, MetricBetter.LOWER,
-        listOf("normal", "elevated", "insufficient_data"), null, listOf(MetricId.HRV, MetricId.SLEEP, MetricId.FORM)
+        listOf("normal", "elevated", "insufficient_data"), "body", listOf(MetricId.HRV, MetricId.SLEEP, MetricId.FORM)
     ),
     MetricDefinition(
         MetricId.HRV, MetricGroup.BODY, MetricUnit.MS, 1, METRIC_CHANGE_SHORT_DAYS, MetricCadence.DAILY, MetricBetter.HIGHER,
-        listOf("high", "balanced", "low", "insufficient_data"), null, listOf(MetricId.RESTING_HR, MetricId.SLEEP, MetricId.FORM)
+        listOf("high", "balanced", "low", "insufficient_data"), "body", listOf(MetricId.RESTING_HR, MetricId.SLEEP, MetricId.FORM)
     ),
     MetricDefinition(
         MetricId.SLEEP, MetricGroup.BODY, MetricUnit.HOURS, 1, METRIC_CHANGE_SHORT_DAYS, MetricCadence.DAILY, MetricBetter.HIGHER,
-        listOf("enough", "short"), null, listOf(MetricId.HRV, MetricId.RESTING_HR, MetricId.FATIGUE)
+        listOf("enough", "short"), "body", listOf(MetricId.HRV, MetricId.RESTING_HR, MetricId.FATIGUE)
     ),
     // The VdotFreshness values.
     MetricDefinition(
@@ -313,11 +325,11 @@ val METRIC_CATALOGUE: List<MetricDefinition> = listOf(
     ),
     MetricDefinition(
         MetricId.INTENSITY, MetricGroup.HISTORY, MetricUnit.PERCENT, 1, METRIC_CHANGE_LONG_DAYS, MetricCadence.WEEKLY, null,
-        listOf("onTarget", "tooHard"), null, listOf(MetricId.WEEKLY_VOLUME, MetricId.TRAINING_PACES, MetricId.FATIGUE)
+        listOf("onTarget", "tooHard"), "history", listOf(MetricId.WEEKLY_VOLUME, MetricId.TRAINING_PACES, MetricId.FATIGUE)
     ),
     MetricDefinition(
         MetricId.STREAK, MetricGroup.HISTORY, MetricUnit.WEEKS, 0, METRIC_CHANGE_SHORT_DAYS, MetricCadence.WEEKLY, MetricBetter.HIGHER,
-        listOf("active", "atRisk", "none"), null, listOf(MetricId.WEEKLY_VOLUME, MetricId.FITNESS, MetricId.INTENSITY)
+        listOf("active", "atRisk", "none"), "history", listOf(MetricId.WEEKLY_VOLUME, MetricId.FITNESS, MetricId.INTENSITY)
     )
 )
 
@@ -533,3 +545,78 @@ private val TEMPLATE_FIELD = Regex("""\{(\w+)\}""")
 fun renderMetricText(template: String, values: Map<String, Double>): String = TEMPLATE_FIELD.replace(template) { m ->
     values[m.groupValues[1]]?.let(::jsNumberString) ?: m.value
 }
+
+/**
+ * NAV-004: "How Stride works it out", one fixed template per metric, keyed by the detail's `methodKey` (the metric
+ * id). `{name}` reads the detail's `methodValues[name]` ([METRIC_METHOD_VALUES]). Mirrors catalogue.ts#METRIC_METHODS.
+ */
+val METRIC_METHODS: Map<MetricId, String> = linkedMapOf(
+    MetricId.FORM to
+        "Form is yesterday's fitness minus yesterday's fatigue (TSB), from the training load of every run. Above {freshMin} " +
+        "you are fresh; below {overreachingMax} you are overreaching.",
+    MetricId.FITNESS to
+        "Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL). Its change is " +
+        "averaged over {rampWeeks} weeks; under {steadyPerWeek} a week either way is steady.",
+    MetricId.FATIGUE to
+        "Fatigue is your average daily training load over about a week, weighted towards recent days (ATL). Above fitness " +
+        "means the last week was harder than usual.",
+    MetricId.LOAD_RATIO to
+        "The load ratio divides the last 7 days of training load by the last 28 days (the acute:chronic workload ratio). " +
+        "0.8-1.3 is in range; above 1.5 the injury risk is clearly higher.",
+    MetricId.RESTING_HR to
+        "Your morning resting HR against your own {baselineDays}-day baseline. It is elevated when the latest reading or the " +
+        "{recentDays}-day mean is more than {elevatedBpm} bpm or {elevatedSd} standard deviations above it, whichever is " +
+        "lower; the baseline needs {minReadings} readings.",
+    MetricId.HRV to
+        "Your overnight HRV: its {recentDays}-day mean against your own {baselineDays}-day baseline, normal within {bandSd} " +
+        "standard deviation (at least {sdFloorMs} ms); the baseline needs {minReadings} readings.",
+    MetricId.SLEEP to "Your nightly sleep: its {recentDays}-day mean against the {targetHours} hours adults need.",
+    MetricId.VDOT to
+        "VDOT is Jack Daniels' fitness number, set by races and time trials and estimated from training. Its evidence is " +
+        "fresh for {freshDays} days and out of date after {staleDays}.",
+    MetricId.RACE_PREDICTION to
+        "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon) into a median " +
+        "and an 80% range.",
+    MetricId.TRAINING_PACES to "Your training paces come from Daniels' tables at your current VDOT.",
+    MetricId.WEEKLY_VOLUME to
+        "Distance in the {windowDays} days ending on each point, so the latest point is never a part week. Load up more " +
+        "than {capPct}% on the 7 days before counts as a jump.",
+    MetricId.INTENSITY to
+        "The share of your training time spent easy, under 90% of your threshold, over the last {windowDays} days, against " +
+        "the {targetPct}% easy target (the 80/20 rule).",
+    MetricId.STREAK to "Weeks in a row, Monday to Sunday, with at least one run."
+)
+
+private const val PERCENT_PER_RATIO = 100
+
+/** The numbers each method template reads: engine constants, never per-user data. Mirrors catalogue.ts. */
+val METRIC_METHOD_VALUES: Map<MetricId, Map<String, Double>> = linkedMapOf(
+    MetricId.FORM to linkedMapOf("freshMin" to FRESH_MIN_TSB, "overreachingMax" to PRODUCTIVE_MIN_TSB),
+    MetricId.FITNESS to linkedMapOf("rampWeeks" to FITNESS_RAMP_WEEKS.toDouble(), "steadyPerWeek" to FITNESS_STEADY_PER_WEEK),
+    MetricId.FATIGUE to emptyMap(),
+    MetricId.LOAD_RATIO to emptyMap(),
+    MetricId.RESTING_HR to linkedMapOf(
+        "baselineDays" to RHR_BASELINE_DAYS.toDouble(),
+        "recentDays" to RHR_RECENT_DAYS.toDouble(),
+        "elevatedBpm" to RHR_ELEVATED_BPM,
+        "elevatedSd" to RHR_ELEVATED_SD,
+        "minReadings" to RHR_MIN_BASELINE_READINGS.toDouble()
+    ),
+    MetricId.HRV to linkedMapOf(
+        "recentDays" to RHR_RECENT_DAYS.toDouble(),
+        "baselineDays" to RHR_BASELINE_DAYS.toDouble(),
+        "bandSd" to HRV_NORMAL_BAND_SD,
+        "sdFloorMs" to HRV_SD_FLOOR_MS,
+        "minReadings" to RHR_MIN_BASELINE_READINGS.toDouble()
+    ),
+    MetricId.SLEEP to linkedMapOf("recentDays" to RHR_RECENT_DAYS.toDouble(), "targetHours" to SLEEP_TARGET_HOURS),
+    MetricId.VDOT to linkedMapOf("freshDays" to VDOT_FRESH_MAX_DAYS.toDouble(), "staleDays" to VDOT_STALE_MAX_DAYS.toDouble()),
+    MetricId.RACE_PREDICTION to emptyMap(),
+    MetricId.TRAINING_PACES to emptyMap(),
+    MetricId.WEEKLY_VOLUME to linkedMapOf(
+        "windowDays" to METRIC_WEEK_DAYS.toDouble(),
+        "capPct" to jsMathRound((MAX_WEEKLY_RAMP - 1) * PERCENT_PER_RATIO)
+    ),
+    MetricId.INTENSITY to linkedMapOf("windowDays" to METRIC_WEEK_DAYS.toDouble(), "targetPct" to POLARIZED_EASY_TARGET_PCT),
+    MetricId.STREAK to emptyMap()
+)

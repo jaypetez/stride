@@ -287,17 +287,6 @@
         }
       }
     },
-    "Distance in the 7 days ending on each point, so the latest point is never a part week.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Distance in the 7 days ending on each point, so the latest point is never a part week."
-          }
-        }
-      }
-    },
     "Easy running": {
       "extractionState": "manual",
       "localizations": {
@@ -320,17 +309,6 @@
         }
       }
     },
-    "Fatigue is your average daily training load over about a week, weighted towards recent days (ATL).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fatigue is your average daily training load over about a week, weighted towards recent days (ATL)."
-          }
-        }
-      }
-    },
     "Fitness": {
       "extractionState": "manual",
       "localizations": {
@@ -338,17 +316,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fitness"
-          }
-        }
-      }
-    },
-    "Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL)."
           }
         }
       }
@@ -371,17 +338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Form and load"
-          }
-        }
-      }
-    },
-    "Form is yesterday's fitness minus yesterday's fatigue, from the training load of every run (TSB).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Form is yesterday's fitness minus yesterday's fatigue, from the training load of every run (TSB)."
           }
         }
       }
@@ -617,39 +573,6 @@
         }
       }
     },
-    "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon)."
-          }
-        }
-      }
-    },
-    "The load ratio divides the last 7 days of training load by the last 28 days (acute:chronic workload ratio).": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The load ratio divides the last 7 days of training load by the last 28 days (acute:chronic workload ratio)."
-          }
-        }
-      }
-    },
-    "The share of your training time in the easy heart-rate zones over the last 7 days, against the 80/20 rule.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The share of your training time in the easy heart-rate zones over the last 7 days, against the 80/20 rule."
-          }
-        }
-      }
-    },
     "This metric does not exist.": {
       "extractionState": "manual",
       "localizations": {
@@ -694,17 +617,6 @@
         }
       }
     },
-    "VDOT is Jack Daniels' fitness number, set by races and time trials and estimated from training.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VDOT is Jack Daniels' fitness number, set by races and time trials and estimated from training."
-          }
-        }
-      }
-    },
     "Week streak": {
       "extractionState": "manual",
       "localizations": {
@@ -727,17 +639,6 @@
         }
       }
     },
-    "Weeks in a row, Monday to Sunday, with at least one run.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weeks in a row, Monday to Sunday, with at least one run."
-          }
-        }
-      }
-    },
     "What it means": {
       "extractionState": "manual",
       "localizations": {
@@ -745,50 +646,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "What it means"
-          }
-        }
-      }
-    },
-    "Your latest morning resting HR, judged against your own 30-day baseline and its normal range.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your latest morning resting HR, judged against your own 30-day baseline and its normal range."
-          }
-        }
-      }
-    },
-    "Your nightly sleep, its 7-day average against the 7 hours adults need.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your nightly sleep, its 7-day average against the 7 hours adults need."
-          }
-        }
-      }
-    },
-    "Your overnight HRV, its 7-day average judged against your own 30-day baseline.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your overnight HRV, its 7-day average judged against your own 30-day baseline."
-          }
-        }
-      }
-    },
-    "Your training paces come from Daniels' tables at your current VDOT.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your training paces come from Daniels' tables at your current VDOT."
           }
         }
       }
