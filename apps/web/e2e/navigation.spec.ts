@@ -99,5 +99,5 @@ test('a narrow screen gets a bottom bar that switches sections', async ({ page }
   // Pinned to the bottom of the viewport.
   expect(Math.round(box.y + box.height)).toBe(844);
   await bar.getByRole('link', { name: 'Progress' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Recent activities' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible();
 });
