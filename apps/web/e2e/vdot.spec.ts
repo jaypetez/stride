@@ -14,7 +14,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme });
 
     test('demo VDOT progression: steps, band, goal line, accessible', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#progress');
       const vdot = card(page, 'VDOT progression');
       const chart = vdot.getByRole('img', { name: /VDOT progression chart/ });
       await expect(chart).toBeVisible();
@@ -42,7 +42,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('live mode with no data shows the reason instead of a chart', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress');
   await page.getByRole('button', { name: 'My data' }).click();
   const vdot = card(page, 'VDOT progression');
   await expect(vdot.getByText(/start the VDOT history/)).toBeVisible();

@@ -1,7 +1,7 @@
 import { pacesView } from '@stride/core/coach';
 import { trainingCalendar, vdotHistory } from '@stride/core/science';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DetailedError } from 'hono/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -222,6 +222,7 @@ function apiError(status: number, error: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, '', '/');
   mockApi.health.mockResolvedValue({ status: 'ok', version: 'test' });
   mockApi.profile.mockResolvedValue({});
   mockApi.pmc.mockResolvedValue(fixtures.pmc);
@@ -292,7 +293,9 @@ beforeEach(() => {
   });
 });
 
-function renderApp() {
+/** Render the app at a hash route (`''` is Today). */
+function renderApp(hash = '') {
+  window.history.replaceState(null, '', hash ? `/#${hash}` : '/');
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -310,6 +313,14 @@ function renderApp() {
  * well above it.
  */
 const LAZY = { timeout: 15_000 };
+
+/** Follow a nav link the way the browser does: a new history entry, then `hashchange`. */
+async function go(hash: string) {
+  await act(async () => {
+    window.history.pushState(null, '', `#${hash}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
 
 function card(name: string): HTMLElement {
   const heading = screen.getByRole('heading', { level: 2, name });
@@ -334,7 +345,7 @@ describe('App', () => {
   });
 
   it('renders the RACE-003 charts from the API: PMC, weekly volume and HR zones', async () => {
-    renderApp();
+    renderApp('progress');
     expect(
       await within(card('Fitness trend')).findByRole(
         'img',
@@ -367,7 +378,7 @@ describe('activity list thumbnails (MAP-031)', () => {
       { ...fixtures.activity, routePolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' },
       { ...fixtures.activity, id: 'treadmill', name: 'Treadmill', routePolyline: null },
     ]);
-    renderApp();
+    renderApp('progress');
     const card = (await screen.findByText('Treadmill')).closest('section') as HTMLElement;
     const rows = within(card).getAllByRole('row').slice(1);
     expect(within(rows[0]).getByTestId('route-thumb')).toBeInTheDocument();
@@ -397,10 +408,13 @@ describe('mode toggle', () => {
     expect(await screen.findByText(/Showing your synced data/)).toBeInTheDocument();
     await waitFor(() => {
       expect(mockApi.pmc).toHaveBeenCalledWith(false);
-      expect(mockApi.activities).toHaveBeenCalledWith(false);
       expect(mockApi.next).toHaveBeenCalledWith(false, '');
       expect(mockApi.analyze).toHaveBeenCalledWith('last', '');
     });
+    // The mode is app state: it holds across sections.
+    await go('progress');
+    await waitFor(() => expect(mockApi.activities).toHaveBeenCalledWith(false));
+    expect(mockApi.activities).not.toHaveBeenCalledWith(true);
   });
 });
 
@@ -419,10 +433,11 @@ describe('empty states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'My data' }));
 
     expect(await screen.findByText('No training data yet.')).toBeInTheDocument();
-    expect(await screen.findByText('No activities.')).toBeInTheDocument();
     expect(
       await within(card('Latest analysis')).findByText('No activity to analyze yet.'),
     ).toBeInTheDocument();
+    await go('progress');
+    expect(await screen.findByText('No activities.')).toBeInTheDocument();
     expect(
       await within(card('Time in zones')).findByText('No activity to analyze yet.'),
     ).toBeInTheDocument();
@@ -455,7 +470,7 @@ describe('error states', () => {
 
   it('shows the API error for a failed plan instead of a generic hint', async () => {
     mockApi.plan.mockRejectedValue(apiError(400, 'Invalid request — weeks: Too big'));
-    renderApp();
+    renderApp('plan');
     fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
     expect(await screen.findByText('Invalid request — weeks: Too big')).toBeInTheDocument();
     expect(screen.queryByText(/is the API running/)).not.toBeInTheDocument();
@@ -464,7 +479,7 @@ describe('error states', () => {
 
 describe('plan form', () => {
   it('rejects an empty weeks input without calling the API', () => {
-    renderApp();
+    renderApp('plan');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Weeks' }), {
       target: { value: '' },
     });
@@ -479,7 +494,7 @@ describe('plan form', () => {
   });
 
   it('submits the parsed weeks, race and demo flag', async () => {
-    renderApp();
+    renderApp('plan');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Weeks' }), {
       target: { value: '12' },
     });
@@ -513,7 +528,7 @@ describe('plan form', () => {
         },
       }),
     );
-    renderApp();
+    renderApp('plan');
     fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
 
     expect(await screen.findByText('Guardrail issues: 2')).toBeInTheDocument();
@@ -561,6 +576,8 @@ describe('safety flags and disclaimer', () => {
       expect(mockApi.analyze).toHaveBeenCalledWith('demo', 'chest pain on my last run');
     });
 
+    // The note is kept when you move on to Plan.
+    await go('plan');
     fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
     const alert = await within(card('Training plan')).findByRole('alert');
     expect(alert).toHaveTextContent(/STOP/);
@@ -685,7 +702,7 @@ describe('heat-adjusted paces (RACE-022)', () => {
 
 describe('shoes card (RACE-021)', () => {
   it('shows each shoe with a labelled progress bar and a retire-soon warning', async () => {
-    renderApp();
+    renderApp('progress');
     const shoesCard = card('Shoes');
     const bars = await within(shoesCard).findAllByRole('progressbar');
     expect(bars).toHaveLength(2);
@@ -702,7 +719,7 @@ describe('shoes card (RACE-021)', () => {
 
   it('shows the empty state when no shoes are synced', async () => {
     mockApi.shoes.mockResolvedValue(fixtures.shoes([]));
-    renderApp();
+    renderApp('progress');
     expect(await within(card('Shoes')).findByText(/No shoes yet/)).toBeInTheDocument();
   });
 
@@ -718,7 +735,7 @@ describe('shoes card (RACE-021)', () => {
         }),
       ]),
     );
-    renderApp();
+    renderApp('progress');
     const shoesCard = card('Shoes');
     const bar = await within(shoesCard).findByRole('progressbar');
     expect(bar).toHaveAttribute('aria-valuenow', '700');
@@ -732,7 +749,7 @@ describe('shoes card (RACE-021)', () => {
 
 describe('race predictions (RACE-014)', () => {
   it("renders the race predictions card with core's reason when data is insufficient", async () => {
-    renderApp();
+    renderApp('progress');
     expect(
       await within(card('Race predictions')).findByText('Not enough data to predict race times.'),
     ).toBeInTheDocument();
@@ -742,7 +759,7 @@ describe('race predictions (RACE-014)', () => {
 
 describe('training calendar (RACE-020)', () => {
   it('renders the streak tiles and the heatmap grid from core', async () => {
-    renderApp();
+    renderApp('progress');
     const section = card('Training calendar');
     expect(
       await within(section).findByRole('table', { name: 'Training calendar, 4 weeks' }),
@@ -751,5 +768,146 @@ describe('training calendar (RACE-020)', () => {
     expect(within(section).getByText('longest 2 days')).toBeInTheDocument();
     expect(within(section).getByText('20.0 km in 4 weeks')).toBeInTheDocument();
     expect(mockApi.calendar).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('sections (NAV-010)', () => {
+  const SECTION_CARDS: Record<string, string[]> = {
+    today: ['Current form', 'Next workout', 'Readiness', 'Latest analysis'],
+    plan: ['Training plan', 'Paces', 'Race-day pacing'],
+    progress: [
+      'Fitness trend',
+      'Weekly volume',
+      'Time in zones',
+      'VDOT progression',
+      'Race predictions',
+      'Training calendar',
+      'Recent activities',
+      'Personal records',
+      'Shoes',
+      'Races',
+    ],
+    you: ['Settings', 'About'],
+  };
+  /** API calls that belong to other sections and must not run on this one. */
+  const NOT_FETCHED: Record<string, (keyof typeof mockApi)[]> = {
+    today: [
+      'storedPlan',
+      'pacePlan',
+      'activities',
+      'shoes',
+      'races',
+      'predictions',
+      'calendar',
+      'vdot',
+    ],
+    plan: [
+      'next',
+      'wellness',
+      'analyze',
+      'activities',
+      'shoes',
+      'races',
+      'predictions',
+      'calendar',
+      'vdot',
+    ],
+    progress: ['next', 'wellness', 'storedPlan', 'pacePlan', 'paces'],
+    you: [
+      'pmc',
+      'next',
+      'wellness',
+      'analyze',
+      'storedPlan',
+      'pacePlan',
+      'paces',
+      'activities',
+      'shoes',
+      'races',
+      'predictions',
+      'calendar',
+      'vdot',
+    ],
+  };
+  const cardTitles = () =>
+    Array.from(document.querySelectorAll('section.card > h2')).map((h) => h.textContent);
+
+  it.each(Object.keys(SECTION_CARDS))(
+    '#%s shows only its own cards and fetches only its data',
+    async (section) => {
+      renderApp(section);
+      expect(cardTitles()).toEqual(SECTION_CARDS[section]);
+      // Let every mounted query start before checking what was fetched.
+      await act(async () => {});
+      for (const call of NOT_FETCHED[section]) {
+        expect(mockApi[call], `${section} fetched ${call}`).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('opens on Today with no hash, and marks the current section in the nav', () => {
+    renderApp();
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Today', 'Plan', 'Progress', 'You']);
+    expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Plan' })).toHaveAttribute('href', '#plan');
+    expect(within(nav).getByRole('link', { name: 'Plan' })).not.toHaveAttribute('aria-current');
+    expect(cardTitles()).toEqual(SECTION_CARDS.today);
+    expect(document.title).toBe('Today · Stride');
+  });
+
+  it('switches section on hashchange (Back and Forward) and moves focus to it', async () => {
+    renderApp('plan');
+    expect(cardTitles()).toEqual(SECTION_CARDS.plan);
+    await go('progress');
+    expect(cardTitles()).toEqual(SECTION_CARDS.progress);
+    expect(screen.getByRole('link', { name: 'Progress' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('main')).toHaveFocus();
+    expect(document.title).toBe('Progress · Stride');
+    await act(async () => {
+      window.history.replaceState(null, '', '/#plan');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(cardTitles()).toEqual(SECTION_CARDS.plan);
+  });
+
+  it('redirects old links with replaceState, and unknown ones to Today', () => {
+    renderApp('shoes');
+    expect(window.location.hash).toBe('#progress/records');
+    expect(cardTitles()).toEqual(SECTION_CARDS.progress);
+  });
+
+  it('sends an unknown hash to Today', () => {
+    renderApp('nope/at/all');
+    expect(window.location.hash).toBe('#today');
+    expect(cardTitles()).toEqual(SECTION_CARDS.today);
+  });
+
+  it.each(Object.keys(SECTION_CARDS))('keeps Strava attribution on #%s', (section) => {
+    renderApp(section);
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: 'Powered by Strava' })).toBeInTheDocument();
+  });
+
+  it('keeps the "View on Strava" links on Progress', async () => {
+    renderApp('progress');
+    const activities = card('Recent activities');
+    expect(await within(activities).findByRole('link', { name: 'View on Strava' })).toHaveAttribute(
+      'href',
+      'https://www.strava.com/activities/demo-1',
+    );
+  });
+
+  it('You switches the data mode for every section', async () => {
+    renderApp('you');
+    fireEvent.click(screen.getByRole('button', { name: 'Synced data' }));
+    expect(screen.getByRole('button', { name: 'My data' })).toHaveAttribute('aria-pressed', 'true');
+    await go('today');
+    await waitFor(() => expect(mockApi.pmc).toHaveBeenCalledWith(false));
+    expect(mockApi.pmc).not.toHaveBeenCalledWith(true);
   });
 });

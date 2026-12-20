@@ -10,7 +10,7 @@ const card = (page: Page, name: string) =>
   page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name }) });
 
 test('demo pacing: hill-adjusted km splits, taper check and wristband', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const pacing = card(page, 'Race-day pacing');
   const rows = pacing.locator('tbody tr');
   await expect(rows).toHaveCount(10);
@@ -37,7 +37,7 @@ test('demo pacing: hill-adjusted km splits, taper check and wristband', async ({
 });
 
 test('a course GPX replaces the demo course', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const pacing = card(page, 'Race-day pacing');
   await expect(pacing.locator('tbody tr')).toHaveCount(10);
   const pts = [
@@ -57,7 +57,7 @@ test('a course GPX replaces the demo course', async ({ page }) => {
 });
 
 test('live mode with no data shows the reason instead of splits', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   await page.getByRole('button', { name: 'My data' }).click();
   const pacing = card(page, 'Race-day pacing');
   await expect(pacing.getByText(/No goal race set/)).toBeVisible();
