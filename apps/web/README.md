@@ -15,6 +15,32 @@ The dashboard reads everything (demo data included) from the API, so run it too
 (`pnpm --filter @stride/api dev`, offline for demo mode); the dev server proxies
 `/api` to it. Set `VITE_API_BASE` to point at a non-default API origin.
 
+## Sections (NAV-010)
+
+Four sections behind hash routes (`src/routes.ts`, no router dependency), per the
+tab map in [`docs/design/progress.md`](../../docs/design/progress.md) §5:
+`#today` (check-in, form, next workout, readiness, last run), `#plan` (plan,
+paces, race-day pacing), `#progress` (trends, runs, records) and `#you` (data
+mode, Methods, licences). An empty hash is Today. A side nav from 840 px up and
+a bottom bar below it; only the visible section mounts, so only its cards fetch.
+Old links (`#shoes`, `#paces`, `#progress-<metric>`, …) are rewritten with
+`history.replaceState` and anything unknown opens Today. The header (data mode,
+theme) and the footer's "Powered by Strava" stay on every section.
+
+## Progress hub (NAV-011)
+
+`#progress` opens with the metric tiles from `GET /metrics` in their four fixed
+groups (Form and load, Body, Performance, History), per
+[`docs/design/progress.md`](../../docs/design/progress.md) §1–2. Each tile is one
+link with one spoken label; every word and number on it is the engine's (core
+`metricHubView`). A tile opens `#progress/metric/<id>` (`GET /metrics/:id`): the
+headline, a 4w / 3m / 1y / All range switch (native radios, 3m by default, kept
+per metric for the session), the range's series with core's text summary and a
+table toggle, "What it means", "How Stride works it out" with the Methods link,
+the existing card that belongs to the metric (PMC, weekly volume, zones, VDOT,
+predictions, calendar, paces) and the related tiles. Runs and Records stay as
+cards below the hub until NAV-012.
+
 ## Test
 
 ```bash

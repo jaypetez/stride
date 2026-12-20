@@ -14,7 +14,7 @@ struct FitImportTests {
     static let importId: Int64 = -1_793_516_400
 
     private func importer(_ harness: SyncHarness) -> FitImporter {
-        FitImporter(holder: harness.holder, preferences: harness.preferences, clock: harness.clock)
+        FitImporter(holder: harness.holder, preferences: harness.preferences, clock: harness.clock, lock: harness.lock)
     }
 
     private func activity(_ harness: SyncHarness, _ id: Int64) throws -> ActivityRecord? {
@@ -142,6 +142,35 @@ struct FitImportTests {
         #expect(try harness.count(ActivityRecord.self) == 1)
     }
 
+    @Test("A ZIP made on a Mac imports its runs without counting the AppleDouble twins as unreadable (#933)")
+    func macZipSkipsAppleDouble() throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let good = try GarminFixtures.data("fit/gps-dropouts-2min.fit")
+        // Finder's twin of a file with extended attributes: metadata, not a FIT file.
+        let twin = Data([0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00] + [UInt8](repeating: 0, count: 74))
+        let archive = StoredZip.archive([("runs/a.fit", good), ("__MACOSX/runs/._a.fit", twin), ("._b.fit", twin)])
+
+        let report = try importer(harness).importData(archive).get()
+        #expect(report == ImportReport(added: [Self.importId]))
+        #expect(ImportText.presentation(.success(report)).alert == nil)
+    }
+
+    @Test("AppleDouble entries are not FIT files and don't count toward the cap; a capped archive says so (#933)")
+    func archiveCapIsReported() throws {
+        let fit = Data("fit".utf8)
+        let twin = Data("twin".utf8)
+        let mac = StoredZip.archive([("a.fit", fit), ("__MACOSX/._a.fit", twin), ("b.fit", fit), ("._b.fit", twin)])
+        #expect(try FitArchive.fitFiles(from: mac, maxFiles: 2).get() == FitArchive.Files(files: [fit, fit]))
+        let three = StoredZip.archive([("a.fit", fit), ("b.fit", fit), ("c.fit", fit)])
+        let capped = try FitArchive.fitFiles(from: three, maxFiles: 2).get()
+        #expect(capped == FitArchive.Files(files: [fit, fit], truncated: true))
+        #expect(try FitArchive.fitFiles(from: three, maxFiles: 3).get().truncated == false)
+        #expect(FitArchive.isAppleDouble("__MACOSX/runs/._a.fit"))
+        #expect(FitArchive.isAppleDouble("runs/._a.fit"))
+        #expect(!FitArchive.isAppleDouble("runs/a.fit"))
+    }
+
     @Test("Demo mode imports nothing")
     func demoModeRefuses() throws {
         let harness = try SyncHarness()
@@ -149,6 +178,87 @@ struct FitImportTests {
         try harness.holder.switchTo(.demo)
         let result = importer(harness).importData(try GarminFixtures.data("fit/easy-run-30min.fit"))
         #expect(result == .failure(.demoMode))
+    }
+
+    @Test("A file opened while an import runs is imported too, and its Inbox copy is deleted (#932)")
+    func fileOpenedDuringAnImport() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let documents = try #require(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+        let inbox = documents.appending(component: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let fit = try GarminFixtures.data("fit/easy-run-30min.fit")
+        let first = inbox.appending(component: "first-\(UUID().uuidString).fit")
+        let second = inbox.appending(component: "second-\(UUID().uuidString).fit")
+        try fit.write(to: first)
+        try fit.write(to: second)
+        defer {
+            try? FileManager.default.removeItem(at: first)
+            try? FileManager.default.removeItem(at: second)
+        }
+        let center = ImportCenter(importer: importer(harness))
+        let navigation = AppNavigation()
+
+        // "Open in Stride" with two files: onOpenURL delivers them one at a time, the second during the first import.
+        let running = Task { await center.importFiles([first], into: navigation) }
+        for _ in 0..<1_000 where !center.isImporting {
+            await Task.yield()
+        }
+        let joined = center.isImporting
+        await center.importFiles([second], into: navigation)
+        await running.value
+
+        #expect(!center.isImporting)
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+        #expect(!FileManager.default.fileExists(atPath: second.path))
+        #expect(try harness.count(ActivityRecord.self) == 1)
+        if joined {
+            // The second file joined the running import: the same run, once added and once left as it was.
+            #expect(center.alert?.title == "Run imported")
+        }
+    }
+
+    @Test("An import while a sync holds the lock imports nothing, then works once the sync is done")
+    func importWaitsForTheSync() throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let fit = try GarminFixtures.data("fit/easy-run-30min.fit")
+        #expect(harness.lock.tryAcquire())
+        #expect(importer(harness).importData(fit) == .failure(.syncing))
+        #expect(try harness.count(ActivityRecord.self) == 0)
+        harness.lock.release()
+
+        #expect(try importer(harness).importData(fit).get() == ImportReport(added: [Self.importId]))
+        #expect(!harness.lock.isHeld)
+    }
+
+    @Test("A failed save stores nothing and frees the lock")
+    func failedSaveStoresNothing() throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        try harness.store.write { db in
+            try db.execute(
+                sql: "CREATE TEMP TRIGGER no_laps BEFORE INSERT ON lap BEGIN SELECT RAISE(ABORT, 'full'); END")
+        }
+        let result = importer(harness).importData(try GarminFixtures.data("fit/easy-run-30min.fit"))
+        #expect(result == .failure(.storage))
+        #expect(try harness.count(ActivityRecord.self) == 0)
+        #expect(!harness.lock.isHeld)
+    }
+
+    @Test("A finished import is counted, so Runs reloads while it stays on screen (#922)")
+    func finishedImportIsCounted() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let center = ImportCenter(importer: importer(harness))
+        #expect(center.finishedImports == 0)
+        let file = GarminFixtures.resources.appendingPathComponent("fit/easy-run-30min.fit")
+        await center.importFiles([file], into: AppNavigation())
+        #expect(center.finishedImports == 1)
+        #expect(try activity(harness, Self.importId) != nil)
+        // A file already in Stride changes nothing stored, but the import still finished.
+        await center.importFiles([file], into: AppNavigation())
+        #expect(center.finishedImports == 2)
     }
 
     // MARK: - Helpers

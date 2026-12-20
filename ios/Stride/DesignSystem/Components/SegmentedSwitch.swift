@@ -56,6 +56,8 @@ struct SegmentedSwitch<Value: Hashable>: View {
                     in: RoundedRectangle(cornerRadius: Radius.small)
                 )
                 .contentShape(Rectangle())
+                // A pointer over a segment lifts it (IOS-060).
+                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(segment.spoken)

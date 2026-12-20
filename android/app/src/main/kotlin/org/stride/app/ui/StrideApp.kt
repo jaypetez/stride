@@ -31,6 +31,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import org.stride.app.R
+import org.stride.app.navigation.NavigationTarget
 import org.stride.app.navigation.StrideNavigationState
 import org.stride.app.navigation.TopLevelDestination
 import org.stride.app.navigation.rememberStrideNavigationState
@@ -43,7 +44,9 @@ import org.stride.core.navigation.StrideNavigator
 
 /**
  * The app shell (ANDF-009/010): an adaptive navigation suite (bottom bar on
- * phones, rail on larger windows) around a Navigation 3 [NavDisplay]. Screens
+ * phones, rail on larger windows) with Today, Plan, Progress and You (NAV-021)
+ * around a Navigation 3 [NavDisplay]. [deepLink] is a parsed `stride://` link
+ * to open ([org.stride.app.navigation.DeepLink]). Screens
  * come from feature modules as Hilt-multibound [EntryProviderInstaller]s; the
  * shell never imports feature internals.
  */
@@ -54,7 +57,9 @@ fun StrideApp(
     navigationState: StrideNavigationState = rememberStrideNavigationState(),
     onboardingComplete: Boolean = true,
     demoMode: Boolean = false,
-    onExitDemo: () -> Unit = {}
+    onExitDemo: () -> Unit = {},
+    deepLink: NavigationTarget? = null,
+    onDeepLinkHandled: () -> Unit = {}
 ) {
     val provider = entryProvider<NavKey> { installers.forEach { install -> install() } }
     // Where the shell should open once onboarding hands over (e.g. ConnectGarminRoute).
@@ -70,6 +75,13 @@ fun StrideApp(
         handoff?.let {
             navigationState.navigate(it)
             handoff = null
+        }
+    }
+    // A `stride://` link (NAV-021) opens once onboarding is done; until then it waits.
+    LaunchedEffect(deepLink) {
+        deepLink?.let {
+            navigationState.open(it)
+            onDeepLinkHandled()
         }
     }
     val decorators = listOf(
@@ -99,7 +111,8 @@ fun StrideApp(
                     val selected = destination == navigationState.selected
                     item(
                         selected = selected,
-                        onClick = { navigationState.select(destination) },
+                        // Re-tapping the shown tab pops it back to its root (for Progress, the current view's).
+                        onClick = { navigationState.reselect(destination) },
                         icon = {
                             Icon(
                                 imageVector = (if (selected) destination.selectedIcon else destination.icon).vector,

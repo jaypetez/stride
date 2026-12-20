@@ -25,6 +25,11 @@ test('a STOP note shows a STOP alert above Next, Analyze and Plan results', asyn
     await expect(alert).toContainText('seek advice from a medical professional');
   }
 
+  // The note carries over to Plan.
+  await page
+    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('link', { name: 'Plan' })
+    .click();
   const plan = card(page, 'Training plan');
   await plan.getByRole('button', { name: 'Generate plan' }).click();
   const planAlert = plan.getByRole('alert');

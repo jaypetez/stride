@@ -1,14 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fitness_title">Fitness</string>
-    <string name="fitness_empty_title">No fitness data yet</string>
-    <string name="fitness_empty_message">Fitness, fatigue and form appear once a few runs have synced.</string>
+    <string name="fitness_title">Progress</string>
     <string name="fitness_calculating">Calculating fitness…</string>
     <string name="fitness_importing_history">Still importing your history — fitness will fill in as older runs arrive.</string>
-    <string name="fitness_range_6_weeks">6 weeks</string>
-    <string name="fitness_range_3_months">3 months</string>
-    <string name="fitness_range_6_months">6 months</string>
-    <string name="fitness_range_1_year">1 year</string>
 
     <string name="fitness_pmc_title">Fitness, fatigue &amp; form</string>
     <string name="fitness_pmc_ramp">Fitness ramp %1$s CTL/week</string>
@@ -22,42 +16,11 @@
     <string name="fitness_pmc_no_data">Performance management chart, no data</string>
     <string name="fitness_pmc_explanation">Fitness is your 42-day training load, fatigue the 7-day load; form is yesterday\'s fitness minus fatigue.</string>
 
-    <string name="fitness_acwr_title">Acute:chronic workload</string>
-    <string name="fitness_acwr_now">Now %1$s</string>
-    <string name="fitness_acwr">ACWR</string>
-    <plurals name="fitness_acwr_window">
-        <item quantity="one">Acute to chronic workload ratio over %1$d day</item>
-        <item quantity="other">Acute to chronic workload ratio over %1$d days</item>
-    </plurals>
-    <string name="fitness_acwr_now_part">now %1$s</string>
-    <plurals name="fitness_acwr_spikes">
-        <item quantity="one">%1$d day above %2$s</item>
-        <item quantity="other">%1$d days above %2$s</item>
-    </plurals>
     <string name="fitness_acwr_sweet_spot">sweet spot</string>
     <string name="fitness_acwr_spike">spike</string>
-    <string name="fitness_acwr_explanation">Last 7 days of load against the last 28. Between %1$s and %2$s is the usual sweet spot; above %3$s (red dots) load rose quickly. One signal among several, not a prediction.</string>
 
-    <string name="fitness_rhr_title">Resting heart rate</string>
-    <plurals name="fitness_rhr_subtitle">
-        <item quantity="one">Last %1$d day · baseline %2$s bpm</item>
-        <item quantity="other">Last %1$d days · baseline %2$s bpm</item>
-    </plurals>
-    <plurals name="fitness_rhr_subtitle_no_baseline">
-        <item quantity="one">Last %1$d day</item>
-        <item quantity="other">Last %1$d days</item>
-    </plurals>
-    <string name="fitness_rhr_series">Resting HR</string>
     <string name="fitness_rhr_band">normal range</string>
     <string name="fitness_rhr_baseline">baseline</string>
-    <plurals name="fitness_rhr_description">
-        <item quantity="one">Resting heart rate over the last %1$d day: %2$s readings, latest %3$s bpm</item>
-        <item quantity="other">Resting heart rate over the last %1$d days: %2$s readings, latest %3$s bpm</item>
-    </plurals>
-    <string name="fitness_rhr_normal">Normal</string>
-    <string name="fitness_rhr_elevated">Elevated</string>
-    <string name="fitness_rhr_insufficient">Not enough data</string>
-    <string name="fitness_rhr_explanation">From your Garmin. The band is your 30-day baseline, ± 5 bpm or 2 standard deviations (whichever is tighter). A reading or a 7-day average above it can mean illness, poor recovery or overreaching, and lowers readiness.</string>
 
     <string name="fitness_intensity_title">Intensity distribution</string>
     <string name="fitness_intensity_subtitle">Easy share this week %1$s %% · target ~%2$s %%</string>
@@ -124,4 +87,94 @@
     <string name="fitness_calendar_less">Less</string>
     <string name="fitness_calendar_more">More</string>
     <string name="fitness_calendar_description">Training calendar heatmap from %1$s to %2$s; darker means more load. Active days: %3$d. Day streak: %4$d, longest %5$d. Week streak: %6$d, longest %7$d.</string>
+    <!-- NAV-020: the Progress hub and the metric pages. Numbers, status words, empty reasons and explanations come from
+         the engine (core:shared metrics); these are the labels around them. -->
+    <string name="progress_loading">Loading progress</string>
+    <string name="progress_group_form_load">Form and load</string>
+    <string name="progress_group_body">Body</string>
+    <string name="progress_group_performance">Performance</string>
+    <string name="progress_group_history">History</string>
+
+    <string name="metric_form">Form</string>
+    <string name="metric_fitness">Fitness</string>
+    <string name="metric_fatigue">Fatigue</string>
+    <string name="metric_load_ratio">Load ratio</string>
+    <string name="metric_resting_hr">Resting HR</string>
+    <string name="metric_hrv">HRV</string>
+    <string name="metric_sleep">Sleep</string>
+    <string name="metric_vdot">VDOT</string>
+    <string name="metric_race_prediction">Race estimate</string>
+    <string name="metric_race_prediction_at">%1$s estimate</string>
+    <string name="metric_training_paces">Threshold pace</string>
+    <string name="metric_weekly_volume">Weekly volume</string>
+    <string name="metric_intensity">Easy running</string>
+    <string name="metric_streak">Week streak</string>
+
+    <string name="metric_unit_bpm">bpm</string>
+    <string name="metric_unit_ms">ms</string>
+    <string name="metric_unit_hours">h</string>
+    <string name="metric_unit_percent" formatted="false">%</string>
+    <plurals name="metric_unit_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <string name="metric_spoken_bpm">%1$s beats per minute</string>
+    <string name="metric_spoken_ms">%1$s milliseconds</string>
+    <string name="metric_spoken_hours">%1$s hours</string>
+    <string name="metric_spoken_percent">%1$s percent</string>
+    <string name="metric_spoken_per_km">%1$s per kilometre</string>
+    <string name="metric_spoken_per_mile">%1$s per mile</string>
+    <string name="metric_spoken_km">%1$s kilometres</string>
+    <string name="metric_spoken_miles">%1$s miles</string>
+    <plurals name="metric_spoken_weeks">
+        <item quantity="one">%1$s week</item>
+        <item quantity="other">%1$s weeks</item>
+    </plurals>
+    <string name="metric_spoken_minus">minus %1$s</string>
+
+    <string name="metric_change_up_week">↑ %1$s since last week</string>
+    <string name="metric_change_down_week">↓ %1$s since last week</string>
+    <string name="metric_change_flat_week">No change since last week</string>
+    <string name="metric_change_up_month">↑ %1$s since last month</string>
+    <string name="metric_change_down_month">↓ %1$s since last month</string>
+    <string name="metric_change_flat_month">No change since last month</string>
+    <string name="metric_spoken_up_week">up %1$s since last week</string>
+    <string name="metric_spoken_down_week">down %1$s since last week</string>
+    <string name="metric_spoken_up_month">up %1$s since last month</string>
+    <string name="metric_spoken_down_month">down %1$s since last month</string>
+    <string name="metric_tile_no_data">no data yet</string>
+    <string name="metric_opens_details">Opens details</string>
+
+    <string name="metric_range_4w">4w</string>
+    <string name="metric_range_3m">3m</string>
+    <string name="metric_range_1y">1y</string>
+    <string name="metric_range_all">All</string>
+    <string name="metric_range_4w_spoken">4 weeks</string>
+    <string name="metric_range_3m_spoken">3 months</string>
+    <string name="metric_range_1y_spoken">1 year</string>
+    <string name="metric_range_all_spoken">All time</string>
+    <plurals name="metric_chart_description">
+        <item quantity="one">%1$s over %2$s: %3$d point.</item>
+        <item quantity="other">%1$s over %2$s: %3$d points.</item>
+    </plurals>
+    <string name="metric_section_means">What it means</string>
+    <string name="metric_section_method">How Stride works it out</string>
+    <string name="metric_section_related">Related</string>
+    <string name="metric_read_method">Read the method</string>
+    <string name="metric_ask_coach">Ask the coach about this</string>
+    <string name="metric_not_found">This metric does not exist.</string>
+
+    <string name="metric_method_form">Form is yesterday\'s fitness minus yesterday\'s fatigue, from the training load of every run (TSB).</string>
+    <string name="metric_method_fitness">Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL).</string>
+    <string name="metric_method_fatigue">Fatigue is your average daily training load over about a week, weighted towards recent days (ATL).</string>
+    <string name="metric_method_load_ratio">The load ratio divides the last 7 days of training load by the last 28 days (acute:chronic workload ratio).</string>
+    <string name="metric_method_resting_hr">Your latest morning resting HR, judged against your own 30-day baseline and its normal range.</string>
+    <string name="metric_method_hrv">Your overnight HRV, its 7-day average judged against your own 30-day baseline.</string>
+    <string name="metric_method_sleep">Your nightly sleep, its 7-day average against the 7 hours adults need.</string>
+    <string name="metric_method_vdot">VDOT is Jack Daniels\' fitness number, set by races and time trials and estimated from training.</string>
+    <string name="metric_method_race_prediction">The estimate fuses Daniels\' VDOT tables with Riegel\'s formula (Vickers and Tanda for the marathon).</string>
+    <string name="metric_method_training_paces">Your training paces come from Daniels\' tables at your current VDOT.</string>
+    <string name="metric_method_weekly_volume">Distance in the 7 days ending on each point, so the latest point is never a part week.</string>
+    <string name="metric_method_intensity">The share of your training time in the easy heart-rate zones over the last 7 days, against the 80/20 rule.</string>
+    <string name="metric_method_streak">Weeks in a row, Monday to Sunday, with at least one run.</string>
 </resources>

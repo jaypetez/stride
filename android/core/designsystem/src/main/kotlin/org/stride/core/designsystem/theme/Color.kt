@@ -37,8 +37,10 @@ internal val Amber700 = Color(0xFFB45309)
 internal val Amber800 = Color(0xFF92400E)
 
 internal val Danger200 = Color(0xFFFECACA)
+internal val Danger300 = Color(0xFFFCA5A5)
 internal val Danger400 = Color(0xFFF87171)
 internal val Danger600 = Color(0xFFDC2626)
+internal val Danger700 = Color(0xFFB91C1C)
 internal val Danger800 = Color(0xFF991B1B)
 
 // Chart-only hue (tokens.json chart.fatigue).

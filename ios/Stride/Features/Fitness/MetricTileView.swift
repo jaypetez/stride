@@ -150,6 +150,8 @@ struct MetricTileView: View {
                     lineWidth: isSelected ? MetricTileStyle.selectedBorder : 1)
         }
         .contentShape(RoundedRectangle(cornerRadius: Radius.large))
+        // A pointer over the tile lifts it (IOS-060, as the range chips did).
+        .hoverEffect(.highlight)
     }
 }
 

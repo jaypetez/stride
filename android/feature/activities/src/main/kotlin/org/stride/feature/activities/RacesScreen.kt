@@ -37,7 +37,6 @@ import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideOutlinedButton
 import org.stride.core.designsystem.component.StrideTextButton
-import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideArtImage
 import org.stride.core.designsystem.theme.StatValueTextStyle
@@ -48,18 +47,20 @@ import org.stride.core.model.RaceVerdict
 import org.stride.core.model.RecordDistance
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.ProgressView
 import org.stride.core.science.race.formatEffortTime
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.listContentPadding
+import org.stride.core.ui.progress.ProgressTopBar
 
 /** How many of the scorer's reasons a race card shows. */
 private const val MAX_REASONS = 3
 
-/** Callbacks of the Races & records screen. */
+/** Callbacks of the Records view. */
 data class RacesActions(
-    val onBack: () -> Unit = {},
+    val onSelectView: (ProgressView) -> Unit = {},
     val onOpenActivity: (Long) -> Unit = {},
     val onConfirm: (Long) -> Unit = {},
     val onReject: (Long) -> Unit = {},
@@ -74,7 +75,7 @@ fun RacesFlow(modifier: Modifier = Modifier, viewModel: RacesViewModel = hiltVie
     RacesScreen(
         state = state,
         actions = RacesActions(
-            onBack = { navigator.goBack() },
+            onSelectView = { navigator.navigate(it.route) },
             onOpenActivity = { navigator.navigate(ActivityDetailRoute(it)) },
             onConfirm = viewModel::confirm,
             onReject = viewModel::reject,
@@ -86,7 +87,7 @@ fun RacesFlow(modifier: Modifier = Modifier, viewModel: RacesViewModel = hiltVie
 }
 
 /**
- * Races & records (RACE-016): personal records with medal art, then every race and near-miss the scorer
+ * Progress → Records (RACE-016, NAV-021): personal records with medal art, then every race and near-miss the scorer
  * found. The user confirms or rejects each one, and their choice always wins over the scorer.
  */
 @Composable
@@ -94,7 +95,7 @@ fun RacesScreen(state: RacesUiState, actions: RacesActions, modifier: Modifier =
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
             modifier = modifier,
-            topBar = { StrideTopAppBar(title = stringResource(R.string.races_title), onBack = actions.onBack) }
+            topBar = { ProgressTopBar(selected = ProgressView.Records, onSelect = actions.onSelectView) }
         ) { padding ->
             when {
                 state.loadFailed -> ErrorState(

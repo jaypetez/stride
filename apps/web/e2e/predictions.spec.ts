@@ -9,7 +9,7 @@ const card = (page: Page, name: string) =>
   page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name }) });
 
 test('demo race predictions: estimates per distance and a rated goal', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress/metric/racePrediction');
   const predictions = card(page, 'Race predictions');
   await expect(predictions.locator('tbody tr')).toHaveCount(4);
   await expect(predictions.locator('tbody tr').nth(1)).toContainText('43:20');
@@ -21,7 +21,7 @@ test('demo race predictions: estimates per distance and a rated goal', async ({ 
 });
 
 test('live mode with no data shows the reason instead of numbers', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress/metric/racePrediction');
   await page.getByRole('button', { name: 'My data' }).click();
   const predictions = card(page, 'Race predictions');
   await expect(predictions.getByText(/Not enough data to predict race times/)).toBeVisible();

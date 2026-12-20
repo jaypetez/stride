@@ -12,6 +12,10 @@ import { expect, type Page, test } from '@playwright/test';
 const card = (page: Page, name: string) =>
   page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name }) });
 
+/** Open a section from the nav, as a user would. */
+const openSection = (page: Page, name: 'Today' | 'Plan' | 'Progress' | 'You') =>
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name }).click();
+
 async function expectNoSeriousViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
@@ -29,14 +33,49 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} colour scheme`, () => {
     test.use({ colorScheme: scheme });
 
-    test('demo dashboard', async ({ page }) => {
+    test('demo Today', async ({ page }) => {
       await page.goto('/');
       // The OS scheme drives the default "system" theme.
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-      await expect(page.getByRole('img', { name: /Performance management chart/ })).toBeVisible();
       await expect(card(page, 'Next workout').locator('.disclaimer')).toBeVisible();
+      await expect(card(page, 'Latest analysis').locator('.disclaimer')).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('demo Plan', async ({ page }) => {
+      await page.goto('/#plan');
+      await expect(card(page, 'Training plan').locator('table tbody tr').first()).toBeVisible();
+      await expect(card(page, 'Paces').locator('tbody tr').first()).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('demo Progress', async ({ page }) => {
+      await page.goto('/#progress');
+      await expect(page.getByTestId('progress.tile.form')).toBeVisible();
       await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
       await expect(card(page, 'Shoes').getByRole('progressbar').first()).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('demo metric page (NAV-011)', async ({ page }) => {
+      await page.goto('/#progress/metric/form');
+      await expect(page.getByRole('img', { name: /Performance management chart/ })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Related' })).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('You', async ({ page }) => {
+      await page.goto('/#you');
+      await expect(card(page, 'Settings')).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('bottom bar on a narrow screen', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/');
+      const nav = page.getByRole('navigation', { name: 'Sections' });
+      await expect(nav).toBeVisible();
+      await expect(card(page, 'Next workout').locator('.disclaimer')).toBeVisible();
       await expectNoSeriousViolations(page);
     });
 
@@ -51,7 +90,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('generated plan with guardrail status', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       const plan = card(page, 'Training plan');
       await plan.getByRole('button', { name: 'Generate plan' }).click();
       await expect(plan.locator('table tbody tr').first()).toBeVisible();
@@ -59,7 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('generated build plan (Race | Build fitness toggle)', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       const plan = card(page, 'Training plan');
       await plan.getByRole('button', { name: 'Build fitness' }).click();
       await plan.getByRole('button', { name: 'Generate build plan' }).click();
@@ -73,11 +112,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('textbox', { name: /How do you feel today/ }).fill('chest pain');
       await page.getByRole('button', { name: 'Check in' }).click();
       await expect(card(page, 'Next workout').getByRole('alert')).toBeVisible();
+      await expectNoSeriousViolations(page);
+      await openSection(page, 'Plan');
       const plan = card(page, 'Training plan');
       await plan.getByRole('button', { name: 'Generate plan' }).click();
       await expect(plan.getByRole('alert')).toBeVisible();
       await expectNoSeriousViolations(page);
 
+      await openSection(page, 'Today');
       await page.getByRole('textbox', { name: /How do you feel today/ }).fill('a bit sore');
       await page.getByRole('button', { name: 'Check in' }).click();
       await expect(card(page, 'Next workout').locator('.flag-warn')).toBeVisible();
@@ -98,7 +140,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('race predictions card with the goal gauge (RACE-014)', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#progress/metric/racePrediction');
       const predictions = card(page, 'Race predictions');
       await expect(predictions.getByRole('img', { name: 'Goal feasibility gauge' })).toBeVisible();
       await expect(predictions.locator('tbody tr')).toHaveCount(4);
@@ -106,7 +148,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('race-day pacing card with the wristband open (RACE-015)', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       const pacing = card(page, 'Race-day pacing');
       await expect(pacing.locator('tbody tr')).toHaveCount(10);
       await pacing.getByRole('button', { name: 'Wristband' }).click();
@@ -115,7 +157,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('training calendar heatmap with a day tooltip (RACE-020)', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#progress/metric/streak');
       const cal = card(page, 'Training calendar');
       await cal.locator('td[tabindex="0"]').focus();
       await page.keyboard.press('ArrowUp');
@@ -126,7 +168,10 @@ for (const scheme of ['light', 'dark'] as const) {
     test('live mode (empty store) and form error', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'My data' }).click();
+      await openSection(page, 'Progress');
       await expect(card(page, 'Recent activities').getByText('No activities.')).toBeVisible();
+      await expectNoSeriousViolations(page);
+      await openSection(page, 'Plan');
       const plan = card(page, 'Training plan');
       await plan.getByRole('spinbutton', { name: 'Weeks' }).fill('');
       await plan.getByRole('button', { name: 'Generate plan' }).click();

@@ -27,6 +27,9 @@ test('renders real demo data from the API', async ({ page }) => {
   await expect(analysis.locator('.chip', { hasText: /\d+ TSS/ })).toBeVisible();
   await expect(analysis.locator('.disclaimer')).toBeVisible();
 
+  await expect(page.getByText('API unavailable.')).toHaveCount(0);
+
+  await page.goto('/#progress/metric/form');
   // Fitness trend: the Recharts PMC — CTL area + ATL line on the main panel,
   // TSB on the form panel over the core form bands (three series in all).
   const trend = card(page, 'Fitness trend');
@@ -38,15 +41,19 @@ test('renders real demo data from the API', async ({ page }) => {
   await expect(form.locator('path.recharts-line-curve')).toHaveCount(1);
   await expect(form.locator('.recharts-reference-area').first()).toBeVisible();
 
-  // Weekly volume bars and the HR-zone chart with its 80/20 split.
+  // Weekly volume bars and the HR-zone chart with its 80/20 split, each on
+  // its metric's page (NAV-011).
+  await page.goto('/#progress/metric/weeklyVolume');
   await expect(
     card(page, 'Weekly volume').getByRole('img', { name: /Weekly distance/ }),
   ).toBeVisible();
+  await page.goto('/#progress/metric/intensity');
   const zones = card(page, 'Time in zones');
   await expect(zones.getByRole('img', { name: /Time in heart-rate zones/ })).toBeVisible();
   await expect(zones.getByText(/80\/20 target|80% easy target/)).toBeVisible();
 
   // Recent activities table has demo rows.
+  await page.goto('/#progress');
   await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
 
   await expect(page.getByText('API unavailable.')).toHaveCount(0);
@@ -55,7 +62,7 @@ test('renders real demo data from the API', async ({ page }) => {
 test('PMC tooltip on hover and keyboard focus, and the range selector (RACE-003)', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/#progress/metric/form');
   const trend = card(page, 'Fitness trend');
   const chart = trend.getByRole('img', { name: /Performance management chart/ });
   await expect(chart).toBeVisible();
@@ -88,7 +95,7 @@ test('PMC tooltip on hover and keyboard focus, and the range selector (RACE-003)
 });
 
 test('generates a demo plan with a week table', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const plan = card(page, 'Training plan');
   await plan.getByRole('spinbutton', { name: 'Weeks' }).fill('6');
   await plan.getByRole('button', { name: 'Generate plan' }).click();
@@ -99,7 +106,7 @@ test('generates a demo plan with a week table', async ({ page }) => {
 });
 
 test('downloads the generated plan as an .ics calendar (RACE-025)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const plan = card(page, 'Training plan');
   await plan.getByRole('spinbutton', { name: 'Weeks' }).fill('6');
   await plan.getByRole('button', { name: 'Generate plan' }).click();
@@ -116,7 +123,7 @@ test('downloads the generated plan as an .ics calendar (RACE-025)', async ({ pag
 });
 
 test('generates a no-race build plan seeded from recent training (MVP-026)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const plan = card(page, 'Training plan');
   await plan.getByRole('button', { name: 'Build fitness' }).click();
   await expect(plan.getByRole('button', { name: 'Build fitness' })).toHaveAttribute(
@@ -140,7 +147,7 @@ test('rejects an empty weeks field without calling the API', async ({ page }) =>
   page.on('request', (r) => {
     if (r.method() === 'POST' && /\/plan$/.test(new URL(r.url()).pathname)) posts.push(r.url());
   });
-  await page.goto('/');
+  await page.goto('/#plan');
   const plan = card(page, 'Training plan');
   await expect(plan.locator('table tbody tr')).toHaveCount(12);
   await plan.getByRole('spinbutton', { name: 'Weeks' }).fill('');
@@ -159,10 +166,16 @@ test('the data-mode toggle exposes aria-pressed', async ({ page }) => {
   await expect(live).toHaveAttribute('aria-pressed', 'true');
   await expect(demo).toHaveAttribute('aria-pressed', 'false');
   // The e2e API runs on an empty store: live mode shows real empty states.
-  await expect(card(page, 'Recent activities').getByText('No activities.')).toBeVisible();
   await expect(
     card(page, 'Latest analysis').getByText('No activity to analyze yet.'),
   ).toBeVisible();
+  // The mode holds across sections.
+  await page
+    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('link', { name: 'Progress' })
+    .click();
+  await expect(card(page, 'Recent activities').getByText('No activities.')).toBeVisible();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('shows the required Strava attribution', async ({ page }) => {

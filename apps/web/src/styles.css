@@ -2106,3 +2106,465 @@ button {
     display: none;
   }
 }
+
+/* --------------------------------------------------------- sections (NAV-010) */
+
+/*
+ * Today · Plan · Progress · You: a side nav from 840 px up, a bottom bar
+ * below it (design doc §5). One <nav>; only the layout changes.
+ */
+.shell {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.section-main:focus {
+  outline: none;
+}
+
+.section-main > .grid:first-of-type,
+.section-main > .notice + .grid {
+  margin-top: 0;
+}
+
+.section-main > .note-form + .grid {
+  margin-top: var(--space-6);
+}
+
+.section-nav {
+  position: sticky;
+  top: var(--space-6);
+}
+
+.section-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.section-nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 48px;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+}
+
+.section-nav a:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface-raised) 50%, transparent);
+}
+
+/* Selected: fill and weight and aria-current, never colour alone. */
+.section-nav a.active {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.settings-list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0 0 var(--space-5);
+}
+
+.settings-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.settings-list dt {
+  min-width: 6rem;
+  font-weight: var(--weight-semibold);
+}
+
+.settings-list dd {
+  margin: 0;
+}
+
+.link-list {
+  margin: 0 0 var(--space-5);
+  padding-left: var(--space-6);
+}
+
+.link-list li + li {
+  margin-top: var(--space-3);
+}
+
+.you-attribution {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (max-width: 839px) {
+  .shell {
+    display: block;
+  }
+  /* Room for the fixed bottom bar. */
+  .app {
+    padding-bottom: calc(72px + var(--space-7) + env(safe-area-inset-bottom, 0px));
+  }
+  .section-nav {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
+  .section-nav ul {
+    flex-direction: row;
+    justify-content: space-around;
+    gap: var(--space-1);
+  }
+  .section-nav li {
+    flex: 1;
+  }
+  .section-nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+  }
+}
+
+/* ------------------------------------------------ Progress hub (NAV-011) */
+
+.progress-hub {
+  container-type: inline-size;
+}
+
+.metric-group + .metric-group {
+  margin-top: var(--space-7);
+}
+
+.metric-group-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+/* 2 columns under 600 px of container, 3 to 839, 4 from 840 (design doc §2). */
+.metric-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@container (min-width: 600px) {
+  .metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 840px) {
+  .metric-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.metric-grid > li {
+  display: flex;
+}
+
+.metric-tile {
+  --tone: var(--text);
+  --tone-line: var(--text-muted);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.metric-tile:hover {
+  border-color: var(--text-muted);
+}
+
+.metric-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-lg);
+}
+
+.tone-accent {
+  --tone: var(--accent-text);
+  --tone-line: var(--accent-text);
+}
+.tone-accent2 {
+  --tone: var(--accent2-text);
+  --tone-line: var(--accent2-text);
+}
+.tone-warn {
+  --tone: var(--warn-text);
+  --tone-line: var(--warn-text);
+}
+.tone-danger {
+  --tone: var(--danger-text);
+  --tone-line: var(--danger-text);
+}
+
+.metric-name {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.metric-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.metric-value {
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-3xl);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.metric-unit {
+  font-family: var(--font-body, inherit);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+.metric-status {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--tone);
+}
+
+.metric-change {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--text-muted);
+}
+
+.metric-empty {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-muted);
+}
+
+.metric-spark {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: var(--space-3);
+  overflow: visible;
+}
+
+.metric-spark path {
+  fill: none;
+  stroke: var(--tone-line);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.metric-spark circle {
+  fill: var(--tone-line);
+}
+
+/* ----------------------------------------------- Metric detail (NAV-011) */
+
+.metric-page {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.back-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.metric-headline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.metric-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+}
+
+.metric-big {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-headline .metric-status {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
+.metric-headline .metric-change {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.segmented {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  max-width: 420px;
+}
+
+.segmented {
+  margin: 0;
+  min-width: 0;
+}
+
+.segmented label {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  cursor: pointer;
+}
+
+.segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.segmented label.active {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.metric-chart {
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.metric-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.metric-chart .axis {
+  stroke: var(--chart-grid);
+}
+
+.metric-chart .tick {
+  fill: var(--chart-axis);
+  font-size: 12px;
+}
+
+.metric-chart .series {
+  fill: none;
+  stroke: var(--tone-line, var(--accent-text));
+  stroke-width: 2;
+}
+
+.metric-chart .series-dot {
+  fill: var(--accent-text);
+}
+
+.metric-chart figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.btn-link {
+  margin-top: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.metric-section h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+}
+
+.metric-section p {
+  margin: 0;
+}
+
+.metric-cards {
+  margin-top: 0;
+}
+
+.progress-hub + .grid {
+  margin-top: var(--space-7);
+}

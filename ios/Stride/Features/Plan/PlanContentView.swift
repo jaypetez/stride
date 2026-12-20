@@ -5,6 +5,9 @@ import SwiftUI
 /// caps of this week (else the first), the pace ladder, then every week's days with their sessions. It opens at
 /// this week. The plan-changes banner (IOS-047) opens this week, under its header, or follows the plan header when
 /// no week is current; each session shows its status and, with `onMark`, its marks.
+///
+/// On regular width wide enough for two panes it is ``PlanSplitView`` (IOS-060): the week agenda beside the selected
+/// day's steps and paces.
 struct PlanContentView: View {
     let view: PlanView
     let today: String
@@ -12,8 +15,26 @@ struct PlanContentView: View {
     var adapt: PlanAdaptBannerContent?
     var onMark: ((String, PlanMarkAction) -> Void)?
     var onDelete: () -> Void = {}
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        if sizeClass == .regular {
+            GeometryReader { geometry in
+                if WideLayout.splits(sizeClass, width: geometry.size.width) {
+                    PlanSplitView(
+                        view: view, repairs: repairs, adapt: adapt, onMark: onMark, onDelete: onDelete,
+                        sideBySide: WideLayout.columns(sizeClass, width: geometry.size.width) == 3)
+                } else {
+                    stacked
+                }
+            }
+        } else {
+            stacked
+        }
+    }
+
+    /// The iPhone layout: everything in one column.
+    private var stacked: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.step4) {

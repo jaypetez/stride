@@ -9,7 +9,7 @@ const card = (page: Page, name: string) =>
   page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name }) });
 
 test('demo calendar: streak tiles, 53-week heatmap, keyboard tooltip', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress/metric/streak');
   const cal = card(page, 'Training calendar');
   const grid = cal.getByRole('table', { name: 'Training calendar, 53 weeks' });
   await expect(grid).toBeVisible();
@@ -31,7 +31,7 @@ test('demo calendar: streak tiles, 53-week heatmap, keyboard tooltip', async ({ 
 });
 
 test('live mode with no data: an all-rest grid and zero streaks', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress/metric/streak');
   await page.getByRole('button', { name: 'My data' }).click();
   const cal = card(page, 'Training calendar');
   await expect(cal.locator('.stat-tile').filter({ hasText: 'Day streak' })).toContainText('0');

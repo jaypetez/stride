@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="runs_title">Runs</string>
     <string name="runs_empty_title">No runs yet</string>
     <string name="runs_empty_message">Your Garmin activities appear here after the first sync.</string>
     <string name="runs_open_run">Open run</string>
     <string name="runs_load">Load %1$s</string>
 
-    <string name="runs_open_races">Races and personal records</string>
     <string name="runs_race_badge">Race</string>
 
-    <string name="races_title">Races &amp; records</string>
     <string name="races_empty_title">No races or records yet</string>
     <string name="races_empty_message">Runs your watch marks as races, and runs that look like one, appear here with your personal records.</string>
     <string name="races_records_title">Personal records</string>

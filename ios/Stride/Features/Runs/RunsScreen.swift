@@ -11,21 +11,30 @@ enum RunsID {
 }
 
 /// Runs (IOS-042, Android `ActivitiesScreen`): every synced activity, newest first, grouped by month. Progress's Runs
-/// view since NAV-032, under the Progress title.
+/// view since NAV-032, under the Progress title. On regular width it is a list-detail split (IOS-060): the list on the
+/// left, the selected run on the right.
 struct RunsScreen: View {
     let title: String
     @Environment(\.runsContext) private var context
     @State private var load = RunsLoad<RunsListModel>.loading
+    /// The run shown beside the list on regular width.
+    @State private var selection: Int64?
 
     init(title: String = Route.activities.title) {
         self.title = title
     }
 
     var body: some View {
-        RunsListView(load: load, title: title) {
-            Task { await reload() }
-        }
+        RunsLayout(
+            load: load, title: title, selection: $selection,
+            onRetry: { Task { await reload() } },
+            detail: { activityId in
+                RunDetailScreen(activityId: activityId, embedded: true)
+            }
+        )
         .task { await reload() }
+        // An import from the toolbar or a finished sync leaves Runs on screen, so `.task` would not run again.
+        .reloadsOnDataChange { await reload() }
     }
 
     private func reload() async {
@@ -35,10 +44,12 @@ struct RunsScreen: View {
     }
 }
 
-/// The runs list for a loaded (or loading, or failed) model.
+/// The runs list for a loaded (or loading, or failed) model. With a `selection`, its rows select a run for the
+/// detail beside it (regular width, IOS-060), and the arrow keys move the selection; without, each row opens its run.
 struct RunsListView: View {
     let load: RunsLoad<RunsListModel>
     var title = Route.activities.title
+    var selection: Binding<Int64?>?
     var onRetry: () -> Void = {}
     /// The window's FIT import (IOS-034); absent in previews and snapshots, which then show no import button.
     @Environment(ImportCenter.self) private var importCenter: ImportCenter?
@@ -87,34 +98,71 @@ struct RunsListView: View {
         }
     }
 
-    private func list(_ model: RunsListModel) -> some View {
-        List {
-            ForEach(model.months) { month in
-                Section {
-                    ForEach(month.rows) { row in
-                        NavigationLink(value: Route.activityDetail(activityId: row.id)) {
-                            RunRow(row: row)
+    @ViewBuilder private func list(_ model: RunsListModel) -> some View {
+        if let selection {
+            List(selection: selection) {
+                ForEach(model.months) { month in
+                    Section {
+                        ForEach(month.rows) { row in
+                            RunRow(row: row, isSelected: selection.wrappedValue == row.id)
+                                .tag(row.id as Int64?)
+                                .listRowBackground(BrandColors.background.color)
+                                .accessibilityIdentifier(RunsID.row(row.id))
                         }
-                        .listRowBackground(BrandColors.background.color)
-                        .accessibilityIdentifier(RunsID.row(row.id))
+                    } header: {
+                        RunsMonthHeader(title: month.title)
                     }
-                } header: {
-                    Text(month.title)
-                        .font(StrideFont.body(TypeScale.small, weight: .semiBold))
-                        .foregroundStyle(BrandColors.accentText.color)
-                        .accessibilityAddTraits(.isHeader)
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            // The selected row's fill: the raised surface, on which the rows' text keeps its contrast.
+            .tint(BrandColors.surfaceRaised.color)
+            .accessibilityIdentifier(RunsID.list)
+        } else {
+            List {
+                ForEach(model.months) { month in
+                    Section {
+                        ForEach(month.rows) { row in
+                            NavigationLink(value: Route.activityDetail(activityId: row.id)) {
+                                RunRow(row: row)
+                            }
+                            .listRowBackground(BrandColors.background.color)
+                            .accessibilityIdentifier(RunsID.row(row.id))
+                        }
+                    } header: {
+                        RunsMonthHeader(title: month.title)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .accessibilityIdentifier(RunsID.list)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .accessibilityIdentifier(RunsID.list)
     }
 }
 
-/// One run: name (with the race medal), day and time, then distance, time, pace and load.
+/// A month's header in the runs list.
+struct RunsMonthHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(StrideFont.body(TypeScale.small, weight: .semiBold))
+            .foregroundStyle(BrandColors.accentText.color)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One run: name (with the race medal), day and time, then distance, time, pace and load. A selected row (the run
+/// beside the list on regular width) shows all its text in the body colour, which keeps its contrast on the fill.
 struct RunRow: View {
     let row: RunRowModel
+    var isSelected = false
+
+    private var secondary: Color {
+        isSelected ? BrandColors.text.color : BrandColors.textMuted.color
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.step4) {
@@ -124,9 +172,11 @@ struct RunRow: View {
             }
             text
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityHint("Opens the run")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var text: some View {
@@ -142,10 +192,10 @@ struct RunRow: View {
             }
             Text(row.when)
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
+                .foregroundStyle(secondary)
             Text(row.metrics.joined(separator: "   "))
                 .font(StrideFont.body(TypeScale.small))
-                .foregroundStyle(BrandColors.textMuted.color)
+                .foregroundStyle(secondary)
         }
         .padding(.vertical, Spacing.step3)
         .frame(minHeight: Spacing.step10)

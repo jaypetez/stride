@@ -6,6 +6,8 @@ enum PlanID {
     static let create = "plan.create"
     static let delete = "plan.delete"
     static let deleteBottom = "plan.deleteBottom"
+    /// The detail pane beside the week agenda on regular width (IOS-060).
+    static let detail = "plan.detail"
     static let summary = "plan.summary"
     static let retry = "plan.retry"
     static let kind = "plan.kind"
@@ -47,12 +49,14 @@ struct PlanScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Route.plan.screenID)
         .task {
-            if model == nil {
-                let created = PlanModel(context: context)
-                model = created
-                await created.load()
-            }
+            // The model is made once, but the store is read on every appear: on iPhone the tab keeps this view (and
+            // its model) for the app's whole run, so a sync, a units change, a demo switch or a new day went unseen,
+            // and a mark could land on another database's plan (#921).
+            let current = model ?? PlanModel(context: context)
+            model = current
+            await current.load()
         }
+        .reloadsOnDataChange { await model?.load() }
     }
 }
 
@@ -70,7 +74,7 @@ struct PlanScreenContent: View {
             .toolbar {
                 if let saved = model.snapshot?.saved {
                     ToolbarItem(placement: .primaryAction) {
-                        PlanExportMenu(planId: saved.planId, context: context)
+                        PlanExportMenu(planId: saved.planId, revision: saved.revision, context: context)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }
@@ -217,6 +221,8 @@ struct PlanChip: View {
                         .strokeBorder(BrandColors.border.color, lineWidth: selected ? 0 : 1)
                 }
                 .contentShape(Rectangle())
+                // A pointer over the chip lifts it (IOS-060).
+                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText ?? label)

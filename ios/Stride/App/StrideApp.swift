@@ -15,6 +15,11 @@ struct StrideApp: App {
     /// "Sync now" through the same controller.
     @State private var sync = AppServices.liveSync()
 
+    init() {
+        // Profiles saved by onboarding before #860 move to where the app reads them, before any screen or sync runs.
+        OnboardingStore().moveLegacyProfile()
+    }
+
     var body: some Scene {
         WindowGroup {
             AppRoot()
@@ -23,6 +28,8 @@ struct StrideApp: App {
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.
                 .task { _ = await sync?.syncOnLaunch() }
         }
+        // ⌘1 to ⌘4 and ⌘R on a hardware keyboard (IOS-060).
+        .commands { StrideCommands(sync: sync) }
         .backgroundTask(.appRefresh(BackgroundSync.taskIdentifier)) { [sync] in
             _ = await sync?.handleAppRefresh()
         }

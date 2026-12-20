@@ -10,14 +10,16 @@ enum RunDetailID {
 }
 
 /// One activity (IOS-042, Android `ActivityDetailScreen`): stats, route, load, HR and pace over time, HR zones,
-/// splits and efficiency, then the coach and the data's source.
+/// splits and efficiency, then the coach and the data's source. `embedded` is the detail beside the Runs list on
+/// regular width (IOS-060): the list keeps the navigation title, and the run's name heads the detail instead.
 struct RunDetailScreen: View {
     let activityId: Int64
+    var embedded = false
     @Environment(\.runsContext) private var context
     @State private var load = RunsLoad<RunDetailModel?>.loading
 
     var body: some View {
-        RunDetailView(load: load) {
+        RunDetailView(load: load, embedded: embedded) {
             Task { await reload() }
         }
         .task(id: activityId) { await reload() }
@@ -37,27 +39,37 @@ struct RunDetailScreen: View {
 }
 
 /// The detail for a loaded (or loading, missing or failed) activity. "Full-screen map" (MAP-022) covers the screen on
-/// iPhone; on iPad in regular width the map opens beside the stats instead.
+/// iPhone; on iPad it opens beside the stats where there is room for both (`WideLayout`).
 struct RunDetailView: View {
     let load: RunsLoad<RunDetailModel?>
-    var onRetry: () -> Void = {}
+    let embedded: Bool
+    let onRetry: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var mapOpen: Bool
 
-    init(load: RunsLoad<RunDetailModel?>, mapOpen: Bool = false, onRetry: @escaping () -> Void = {}) {
+    init(
+        load: RunsLoad<RunDetailModel?>, embedded: Bool = false, mapOpen: Bool = false,
+        onRetry: @escaping () -> Void = {}
+    ) {
         self.load = load
+        self.embedded = embedded
         self.onRetry = onRetry
         _mapOpen = State(initialValue: mapOpen)
     }
 
-    /// Whether the map sits beside the stats rather than covering them.
-    private var sideBySide: Bool { sizeClass == .regular }
-
     var body: some View {
+        if embedded {
+            screen
+        } else {
+            screen
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private var screen: some View {
         content
             .background(BrandColors.background.color.ignoresSafeArea())
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(Route.activityDetail(activityId: 0).screenID)
     }
@@ -90,40 +102,74 @@ struct RunDetailView: View {
 
     @ViewBuilder
     private func details(_ model: RunDetailModel) -> some View {
+        if sizeClass == .regular {
+            GeometryReader { geometry in
+                details(model, sideBySide: WideLayout.splits(sizeClass, width: geometry.size.width))
+            }
+        } else {
+            details(model, sideBySide: false)
+        }
+    }
+
+    /// The stats, with the open map beside them (`sideBySide`) or covering the screen.
+    @ViewBuilder
+    private func details(_ model: RunDetailModel, sideBySide: Bool) -> some View {
         if sideBySide, mapOpen, let route = model.route {
-            RunDetailSplit(model: model, route: route) { mapOpen = false }
+            RunDetailSplit(model: model, route: route, embedded: embedded) { mapOpen = false }
         } else {
             ScrollView {
-                RunDetailContent(model: model, onOpenMap: model.route == nil ? nil : { mapOpen = true })
+                VStack(alignment: .leading, spacing: 0) {
+                    if embedded {
+                        RunDetailHeading(name: model.name)
+                    }
+                    RunDetailContent(model: model, onOpenMap: model.route == nil ? nil : { mapOpen = true })
+                }
             }
-            .fullScreenCover(isPresented: coverPresented) {
+            .fullScreenCover(isPresented: Binding(get: { mapOpen && !sideBySide }, set: { mapOpen = $0 })) {
                 if let route = model.route {
                     RouteMapCover(title: model.name, route: route) { mapOpen = false }
                 }
             }
         }
     }
+}
 
-    /// The iPhone's (compact width's) full-screen cover.
-    private var coverPresented: Binding<Bool> {
-        Binding(get: { mapOpen && !sideBySide }, set: { mapOpen = $0 })
+/// The run's name at the top of the detail beside the Runs list, whose title keeps the navigation bar.
+struct RunDetailHeading: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .font(StrideFont.display(TypeScale.xLarge))
+            .foregroundStyle(BrandColors.text.color)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, Spacing.step5)
+            .padding(.top, Spacing.step4)
     }
 }
 
-/// iPad in regular width with the map open: the stats scroll on the leading side, the full map fills the rest.
+/// iPad with the map open and room for two panes: the stats scroll on the leading side, the full map fills the rest.
 struct RunDetailSplit: View {
     let model: RunDetailModel
     let route: RouteModel
+    var embedded = false
     var onClose: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             ScrollView {
-                RunDetailContent(model: model, showsRoute: false)
+                VStack(alignment: .leading, spacing: 0) {
+                    if embedded {
+                        RunDetailHeading(name: model.name)
+                    }
+                    RunDetailContent(model: model, showsRoute: false)
+                }
             }
             .frame(maxWidth: 440)
             Divider()
+            // A map of its own for each run: picking another in the Runs list starts on that run's route.
             RouteFullMap(route: route)
+                .id(model.id)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -209,13 +255,9 @@ struct RunDetailContent: View {
         .padding(.vertical, Spacing.step3)
     }
 
-    /// Three stats a row, one a row at the accessibility text sizes.
+    /// Three stats a row where they fit, one a row at the accessibility text sizes.
     private var tiles: some View {
-        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 3
-        return LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.step3, alignment: .top), count: columns),
-            alignment: .leading, spacing: Spacing.step3
-        ) {
+        StatTileGrid(maxColumns: dynamicTypeSize.isAccessibilitySize ? 1 : 3, spacing: Spacing.step3) {
             ForEach(model.tiles) { tile in
                 StatTile(label: tile.label, value: tile.value, unit: tile.unit, icon: tile.icon)
             }

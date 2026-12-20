@@ -465,6 +465,21 @@ async function checkApi() {
       `got ${JSON.stringify({ vdot: paces?.vdot, lanes: lanes.length, src: paces?.provenance?.source })}`,
     );
 
+    // NAV-011: the Progress hub (13 tiles in 4 groups) and a metric's detail page (read-only).
+    const hub = await (await fetch(`${base}/metrics?demo=true`)).json();
+    const hubTiles = (hub?.groups ?? []).flatMap((g) => g.tiles);
+    const formPage = await (await fetch(`${base}/metrics/form?demo=true&range=4w`)).json();
+    assert(
+      hub?.groups?.length === 4 &&
+        hubTiles.length === 13 &&
+        hubTiles.every((t) => t.label && (t.valueText || t.emptyText)) &&
+        formPage?.id === 'form' &&
+        formPage?.series?.length === 28 &&
+        formPage?.related?.length > 0,
+      'GET /metrics?demo=true returns the hub; GET /metrics/form a 4-week detail page',
+      `got ${JSON.stringify({ groups: hub?.groups?.length, tiles: hubTiles.length, series: formPage?.series?.length })}`,
+    );
+
     // PLAN-043: the demo season with its plan view (strip, lanes, caps), read-only.
     const seasonPlan = await (await fetch(`${base}/plan?demo=true`)).json();
     const sv = seasonPlan?.visuals;

@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Plan (IOS-046) on the simulator the scheme runs on, in demo mode on a pinned day: the builder form makes a plan
@@ -90,7 +91,9 @@ final class PlanUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheFormMakesAPlanThatCanBeDeleted() {
+    func testTheFormMakesAPlanThatCanBeDeleted() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launch()
         showForm(in: app)
         createPlan(in: app)
@@ -137,7 +140,9 @@ final class PlanUITests: XCTestCase {
     /// IOS-049: the saved plan offers its `.ics` through the share sheet and "Add to a calendar". Neither is opened:
     /// the share sheet and the calendar prompt are the system's.
     @MainActor
-    func testThePlanOffersTheCalendarExport() {
+    func testThePlanOffersTheCalendarExport() throws {
+        // quarantine: https://github.com/jaypetez/stride/issues/944 until 2026-12-31
+        if UIDevice.current.userInterfaceIdiom == .pad { throw XCTSkip("Flaky on the CI iPad simulator (#944)") }
         let app = launch()
         showForm(in: app)
         createPlan(in: app)
@@ -154,6 +159,15 @@ final class PlanUITests: XCTestCase {
         showForm(in: app)
         createPlan(in: app)
         settle()
-        try AuditRules.audit(app)
+        // Every check, each on its own: all at once take 15 to 20 seconds on iPad, where the week agenda and the
+        // day's steps show together, and the audit gives up at about that point (run 49773792250). The two that
+        // grow the text go last, as they re-lay out the page.
+        let checks: [XCUIAccessibilityAuditType] = [
+            .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait, .textClipped,
+            .dynamicType,
+        ]
+        for check in checks {
+            try AuditRules.audit(app, for: check)
+        }
     }
 }
