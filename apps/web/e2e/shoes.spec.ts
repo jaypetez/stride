@@ -9,7 +9,7 @@ const card = (page: Page, name: string) =>
   page.locator('section.card').filter({ has: page.getByRole('heading', { level: 2, name }) });
 
 test('demo shoes card shows two shoes, one near retirement', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress');
   const shoes = card(page, 'Shoes');
   const bars = shoes.getByRole('progressbar');
   await expect(bars).toHaveCount(2);

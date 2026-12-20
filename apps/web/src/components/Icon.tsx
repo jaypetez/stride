@@ -40,6 +40,7 @@ export const ICON_NAMES = [
   'thermometer',
   'timer',
   'trophy',
+  'user',
   'watch',
   'wave-sine',
 ] as const;
