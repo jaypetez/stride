@@ -1,7 +1,7 @@
 import { heatConditionsError } from '@stride/core/science';
 import type { AcwrFlag, ReadinessLevel } from '@stride/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import medalArt from '../../../assets/brand/art/fluent-emoji/1st_place_medal_color.svg';
 import fireArt from '../../../assets/brand/art/fluent-emoji/fire_color.svg';
 import runnerArt from '../../../assets/brand/art/fluent-emoji/person_running_color_default.svg';
@@ -25,18 +25,35 @@ import { RhrSparkline } from './components/RhrSparkline';
 import { RouteMap } from './components/RouteMap';
 import { RouteThumbnail } from './components/RouteThumbnail';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
+import { SectionNav } from './components/SectionNav';
 import { ShoeList } from './components/ShoeList';
 import { Skeleton } from './components/Skeleton';
 import { StatGrid, StatTile, type StatTone } from './components/StatTile';
 import { ThemeToggle } from './components/ThemeToggle';
 import { TrainingCalendarCard } from './components/TrainingCalendarCard';
 import { VdotCard } from './components/VdotCard';
+import { YouSection } from './components/YouSection';
 import { formatDuration, formatKm, formatPace } from './format';
+import { SECTION_LABELS, useHashRoute } from './routes';
 
-type Mode = 'demo' | 'live';
+export type Mode = 'demo' | 'live';
 
 export function App() {
   const [mode, setMode] = useState<Mode>('demo');
+  const route = useHashRoute();
+  const mainRef = useRef<HTMLElement>(null);
+  const firstSection = useRef(true);
+  // On a section change, move focus to the new content and retitle the tab
+  // (not on first load, so the page doesn't jump past the header).
+  useEffect(() => {
+    document.title = `${SECTION_LABELS[route.section]} · Stride`;
+    if (firstSection.current) {
+      firstSection.current = false;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
+    document.documentElement.scrollTop = 0;
+  }, [route.section]);
   const [note, setNote] = useState('');
   // Demo check-in resting HR: sent as a read-only `rhr` query (never saved).
   const [demoRhr, setDemoRhr] = useState<number | undefined>(undefined);
@@ -115,39 +132,66 @@ export function App() {
         </div>
       </header>
 
-      {!demo && (
-        <p className="notice">
-          Showing your synced data. If it's empty, run <code>stride connect</code> then{' '}
-          <code>stride sync</code> in the CLI, and start the API with{' '}
-          <code>pnpm --filter @stride/api dev</code>.
-        </p>
-      )}
+      <div className="shell">
+        <SectionNav current={route.section} />
+        <main
+          id="main"
+          ref={mainRef}
+          tabIndex={-1}
+          className="section-main"
+          aria-labelledby="section-title"
+        >
+          <h2 id="section-title" className="sr-only">
+            {SECTION_LABELS[route.section]}
+          </h2>
+          {!demo && (
+            <p className="notice">
+              Showing your synced data. If it's empty, run <code>stride connect</code> then{' '}
+              <code>stride sync</code> in the CLI, and start the API with{' '}
+              <code>pnpm --filter @stride/api dev</code>.
+            </p>
+          )}
 
-      <NoteForm note={note} onSubmit={checkIn} />
-      {saveRhr.error && <ErrorText error={saveRhr.error} />}
-
-      {/* Two columns; every row is full, so the grid has no holes. */}
-      <main className="grid">
-        <FormCard demo={demo} />
-        <NextCard demo={demo} note={note} rhr={rhr} conditions={conditions} />
-        <ReadinessCard demo={demo} rhr={rhr} />
-        <AnalysisCard demo={demo} note={note} />
-        <Card title="Fitness trend" icon="mountains" wide>
-          <FitnessTrend demo={demo} />
-        </Card>
-        <TrainingCalendarCard demo={demo} />
-        <VolumeCard demo={demo} />
-        <ZonesCard demo={demo} note={note} />
-        <RacePredictionsCard demo={demo} />
-        <VdotCard demo={demo} />
-        <PacesCard demo={demo} />
-        <PacingCard demo={demo} />
-        <ActivitiesCard demo={demo} />
-        <PersonalRecordsCard demo={demo} />
-        <ShoesCard demo={demo} />
-        <RacesCard demo={demo} />
-        <PlanCard demo={demo} note={note} />
-      </main>
+          {/* Only the visible section mounts, so only its cards fetch their data. */}
+          {route.section === 'today' && (
+            <>
+              <NoteForm note={note} onSubmit={checkIn} />
+              {saveRhr.error && <ErrorText error={saveRhr.error} />}
+              {/* Two columns; every row is full, so the grid has no holes. */}
+              <div className="grid">
+                <FormCard demo={demo} />
+                <NextCard demo={demo} note={note} rhr={rhr} conditions={conditions} />
+                <ReadinessCard demo={demo} rhr={rhr} />
+                <AnalysisCard demo={demo} note={note} />
+              </div>
+            </>
+          )}
+          {route.section === 'plan' && (
+            <div className="grid">
+              <PlanCard demo={demo} note={note} />
+              <PacesCard demo={demo} />
+              <PacingCard demo={demo} />
+            </div>
+          )}
+          {route.section === 'progress' && (
+            <div className="grid">
+              <Card title="Fitness trend" icon="mountains" wide>
+                <FitnessTrend demo={demo} />
+              </Card>
+              <VolumeCard demo={demo} />
+              <ZonesCard demo={demo} note={note} />
+              <VdotCard demo={demo} />
+              <RacePredictionsCard demo={demo} />
+              <TrainingCalendarCard demo={demo} />
+              <ActivitiesCard demo={demo} />
+              <PersonalRecordsCard demo={demo} />
+              <ShoesCard demo={demo} />
+              <RacesCard demo={demo} />
+            </div>
+          )}
+          {route.section === 'you' && <YouSection demo={demo} onMode={setMode} />}
+        </main>
+      </div>
 
       <footer className="footer">
         <span className="footer-attribution">
@@ -553,7 +597,7 @@ function PersonalRecordsCard({ demo }: { demo: boolean }) {
   });
   const fresh = data?.records.filter((r) => r.isNew) ?? [];
   return (
-    <Card title="Personal records" icon="trophy" busy={isLoading}>
+    <Card title="Personal records" icon="trophy" wide busy={isLoading}>
       {isLoading && <Skeleton />}
       {error && <ErrorText error={error} />}
       {data && data.records.length === 0 && (
