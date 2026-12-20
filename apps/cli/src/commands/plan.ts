@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BUILD_MAX_WEEKS,
@@ -9,6 +9,7 @@ import {
   demoCurrentVdot,
   demoHistory,
   demoPlanGoalAssessment,
+  FIT_WORKOUT_INSTRUCTIONS,
   formatRaceTime,
   GoalTimeSec,
   generatePlan,
@@ -19,6 +20,7 @@ import {
   type PlanGoalErrorCode,
   pacesProvenance,
   parseRaceTime,
+  planFitWorkouts,
   planToIcs,
   resolvePlanGoal,
   seedSummary,
@@ -103,6 +105,8 @@ export async function planCommand(opts: {
   week?: string;
   /** PLAN-046: distances and paces in miles (printed plan and calendar). */
   miles?: boolean;
+  /** PLAN-068: write a Garmin FIT workout file per session with steps into this directory. */
+  fitWorkouts?: string;
 }): Promise<void> {
   const app = loadApp();
 
@@ -291,15 +295,49 @@ export async function planCommand(opts: {
     );
   }
 
+  // PLAN-068: one FIT workout file per session with steps (rest days and
+  // sessions without steps get none), only `--week` when given. The bytes
+  // carry no clock, so demo files are byte-identical with STRIDE_NOW pinned.
+  let fitFiles: string[] | undefined;
+  if (opts.fitWorkouts !== undefined) {
+    const dir = path.resolve(opts.fitWorkouts);
+    await mkdir(dir, { recursive: true });
+    fitFiles = [];
+    for (const w of planFitWorkouts(plan, { week: weekFilter })) {
+      const file = path.join(dir, w.fileName);
+      await writeFile(file, w.bytes);
+      fitFiles.push(file);
+    }
+  }
+
   if (opts.json) {
     console.log(
-      JSON.stringify({ plan, validation, disclaimer, flags, seed, goalAssessment }, null, 2),
+      JSON.stringify(
+        {
+          plan,
+          validation,
+          disclaimer,
+          flags,
+          seed,
+          goalAssessment,
+          ...(fitFiles ? { fitWorkouts: fitFiles } : {}),
+        },
+        null,
+        2,
+      ),
     );
     return;
   }
 
   if (!opts.demo) success(`Saved plan to ${app.store.dir}`);
   if (icsPath) success(`Wrote calendar to ${icsPath}`);
+  if (fitFiles) {
+    success(
+      `Wrote ${fitFiles.length} Garmin workout file${fitFiles.length === 1 ? '' : 's'} to ${path.resolve(opts.fitWorkouts ?? '.')}`,
+    );
+    for (const f of fitFiles) dim(`  ${path.basename(f)}`);
+    for (const line of FIT_WORKOUT_INSTRUCTIONS) dim(`  ${line}`);
+  }
   // Safety flags (esp. a STOP) go first so they can't be missed.
   printFlags(flags);
   const goalLine = goalAssessmentLine(goalAssessment);

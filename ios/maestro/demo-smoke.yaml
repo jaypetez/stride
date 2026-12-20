@@ -1,7 +1,7 @@
 # Demo-mode smoke flow (IOS-070, the iOS twin of android/maestro/demo-smoke.yaml):
-# install → onboard → demo → Today → Runs → a run's detail → back → Fitness → You,
-# the way a friend would use the app. Runs on every iOS PR (ios.yml) on an iPhone
-# simulator, and nightly on an iPhone and an iPad (ios-e2e.yml).
+# install → onboard → demo → Today → Runs → a run's detail → back → Fitness → the
+# Form page → You, the way a friend would use the app. Runs on every iOS PR
+# (ios.yml) on an iPhone simulator, and nightly on an iPhone and an iPad (ios-e2e.yml).
 # Run: maestro test ios/maestro/demo-smoke.yaml   (simulator build installed, offline)
 appId: org.stride.app
 name: Demo smoke
@@ -43,13 +43,35 @@ tags:
 - assertNotVisible:
     id: "screen.run"
 
-# Fitness
+# Fitness: the Progress hub of metric tiles (NAV-031) → the Form page. On a wide
+# iPad window the page sits beside the hub; elsewhere it is pushed, so go back.
 - runFlow:
     file: common/tab.yaml
     env:
       NAME: fitness
       LABEL: Fitness
+- extendedWaitUntil:
+    visible:
+      id: "progress.tile.form"
+    timeout: 60000
 - takeScreenshot: fitness
+- tapOn:
+    id: "progress.tile.form"
+- extendedWaitUntil:
+    visible:
+      id: "metric.form.range.3m"
+    timeout: 30000
+- takeScreenshot: metric-form
+- runFlow:
+    when:
+      visible:
+        id: "BackButton"
+    commands:
+      - runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "progress.tile.form"
+    timeout: 10000
 
 # You
 - runFlow:
