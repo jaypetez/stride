@@ -34,6 +34,7 @@ import org.stride.app.R
 import org.stride.app.navigation.NavigationTarget
 import org.stride.app.navigation.StrideNavigationState
 import org.stride.app.navigation.TopLevelDestination
+import org.stride.app.navigation.rememberProgressListDetailSceneStrategy
 import org.stride.app.navigation.rememberStrideNavigationState
 import org.stride.core.designsystem.component.DemoBanner
 import org.stride.core.designsystem.icon.vector
@@ -133,6 +134,8 @@ fun StrideApp(
                 }
                 NavDisplay(
                     entries = entriesByTab.getValue(navigationState.selected),
+                    // NAV-023: the Progress hub and a metric page side by side on expanded windows.
+                    sceneStrategies = listOf(rememberProgressListDetailSceneStrategy()),
                     onBack = { navigationState.goBack() },
                     modifier = Modifier
                         .weight(1f)
