@@ -9,16 +9,18 @@ import shoeArt from '../../../assets/brand/art/fluent-emoji/running_shoe_color.s
 import markUrl from '../../../assets/brand/logo/stride-mark.svg';
 import wordmarkUrl from '../../../assets/brand/logo/stride-wordmark.svg';
 import wordmarkLightUrl from '../../../assets/brand/logo/stride-wordmark-light.svg';
-import { api, type Conditions, errorStatus } from './api';
+import { api, type Conditions, errorStatus, type MetricRangeOption } from './api';
 import { Card, EmptyState } from './components/Card';
 import { ErrorText } from './components/ErrorText';
 import { Icon } from './components/Icon';
 import { PmcChart, WeeklyVolumeChart, ZoneChart } from './components/LazyCharts';
+import { MetricDetailPage } from './components/MetricDetailPage';
 import { PacesCard } from './components/PaceLadder';
 import { PacingCard } from './components/PacingCard';
 import { PersonalRecordsList } from './components/PersonalRecordsList';
 import { PlanCard } from './components/PlanCard';
 import { PoweredByStrava } from './components/PoweredByStrava';
+import { ProgressHub } from './components/ProgressHub';
 import { RacePredictionsCard } from './components/RacePredictionsCard';
 import { RacesCard } from './components/RacesCard';
 import { RhrSparkline } from './components/RhrSparkline';
@@ -41,19 +43,21 @@ export type Mode = 'demo' | 'live';
 export function App() {
   const [mode, setMode] = useState<Mode>('demo');
   const route = useHashRoute();
+  // Each metric page's range, kept for the session (not stored; design doc §3).
+  const [ranges, setRanges] = useState<Record<string, MetricRangeOption>>({});
   const mainRef = useRef<HTMLElement>(null);
-  const firstSection = useRef(true);
-  // On a section change, move focus to the new content and retitle the tab
-  // (not on first load, so the page doesn't jump past the header).
+  const lastPath = useRef<string | null>(null);
+  // On a section or page change, move focus to the new content and retitle the
+  // tab (not on first load, so the page doesn't jump past the header).
   useEffect(() => {
     document.title = `${SECTION_LABELS[route.section]} · Stride`;
-    if (firstSection.current) {
-      firstSection.current = false;
-      return;
-    }
+    const first = lastPath.current === null;
+    if (lastPath.current === route.path) return;
+    lastPath.current = route.path;
+    if (first) return;
     mainRef.current?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
-  }, [route.section]);
+  }, [route.section, route.path]);
   const [note, setNote] = useState('');
   // Demo check-in resting HR: sent as a read-only `rhr` query (never saved).
   const [demoRhr, setDemoRhr] = useState<number | undefined>(undefined);
@@ -173,21 +177,27 @@ export function App() {
               <PacingCard demo={demo} />
             </div>
           )}
-          {route.section === 'progress' && (
-            <div className="grid">
-              <Card title="Fitness trend" icon="mountains" wide>
-                <FitnessTrend demo={demo} />
-              </Card>
-              <VolumeCard demo={demo} />
-              <ZonesCard demo={demo} note={note} />
-              <VdotCard demo={demo} />
-              <RacePredictionsCard demo={demo} />
-              <TrainingCalendarCard demo={demo} />
-              <ActivitiesCard demo={demo} />
-              <PersonalRecordsCard demo={demo} />
-              <ShoesCard demo={demo} />
-              <RacesCard demo={demo} />
-            </div>
+          {route.section === 'progress' && route.rest[0] === 'metric' && route.rest[1] && (
+            <MetricDetailPage
+              key={route.rest[1]}
+              id={route.rest[1]}
+              demo={demo}
+              range={ranges[route.rest[1]] ?? '3m'}
+              onRange={(r) => setRanges((prev) => ({ ...prev, [route.rest[1] as string]: r }))}
+              cards={metricCards(route.rest[1], demo, note)}
+            />
+          )}
+          {route.section === 'progress' && route.rest[0] !== 'metric' && (
+            <>
+              <ProgressHub demo={demo} />
+              {/* Runs and Records get their own views in NAV-012. */}
+              <div className="grid">
+                <ActivitiesCard demo={demo} />
+                <PersonalRecordsCard demo={demo} />
+                <ShoesCard demo={demo} />
+                <RacesCard demo={demo} />
+              </div>
+            </>
           )}
           {route.section === 'you' && <YouSection demo={demo} onMode={setMode} />}
         </main>
@@ -203,6 +213,35 @@ export function App() {
       </footer>
     </div>
   );
+}
+
+/** The existing cards that belong to a metric's page (docs/design/progress.md §3, "reuse, don't rewrite"). */
+function metricCards(id: string, demo: boolean, note: string) {
+  switch (id) {
+    case 'form':
+    case 'fitness':
+    case 'fatigue':
+    case 'loadRatio':
+      return (
+        <Card title="Fitness trend" icon="mountains" wide>
+          <FitnessTrend demo={demo} />
+        </Card>
+      );
+    case 'weeklyVolume':
+      return <VolumeCard demo={demo} />;
+    case 'intensity':
+      return <ZonesCard demo={demo} note={note} />;
+    case 'vdot':
+      return <VdotCard demo={demo} />;
+    case 'racePrediction':
+      return <RacePredictionsCard demo={demo} />;
+    case 'streak':
+      return <TrainingCalendarCard demo={demo} />;
+    case 'trainingPaces':
+      return <PacesCard demo={demo} />;
+    default:
+      return undefined;
+  }
 }
 
 /**
