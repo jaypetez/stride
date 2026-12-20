@@ -1,4 +1,6 @@
+import ImageIO
 import UIKit
+import UniformTypeIdentifiers
 import XCTest
 
 /// The App Store screenshots (IOS-083): walks the demo season on a pinned day and saves one PNG per screen at the
@@ -112,18 +114,15 @@ final class AppStoreScreenshots: XCTestCase {
 
     // MARK: - Taking a screenshot
 
-    /// Saves the screen as `<name>.png`: redrawn opaque so the PNG has no alpha channel, at the device's pixel size,
+    /// Saves the screen as `<name>.png` with no alpha channel (`opaquePNG`), at the device's pixel size,
     /// which must be the one App Store Connect takes. Also attached to the result bundle.
     @MainActor
     private func shoot(_ name: String) throws {
         settle()
-        let image = XCUIScreen.main.screenshot().image
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        format.opaque = true
-        let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
-        let png = renderer.pngData { _ in image.draw(at: .zero) }
+        let png = try Self.opaquePNG(XCUIScreen.main.screenshot().image)
         let pixels = try XCTUnwrap(UIImage(data: png)?.cgImage)
+        XCTAssertTrue(
+            [.none, .noneSkipLast, .noneSkipFirst].contains(pixels.alphaInfo), "\(name) still has an alpha channel")
         let expected = try XCTUnwrap(Self.sizes[UIDevice.current.userInterfaceIdiom])
         XCTAssertEqual(
             CGSize(width: pixels.width, height: pixels.height), expected,
@@ -133,6 +132,25 @@ final class AppStoreScreenshots: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// The screenshot as a PNG with no alpha channel: redrawn into an RGB context that skips alpha and written with
+    /// ImageIO, which then stores RGB. (A `UIGraphicsImageRenderer` marked opaque still writes RGBA, run 50669776657.)
+    private static func opaquePNG(_ image: UIImage) throws -> Data {
+        let source = try XCTUnwrap(image.cgImage)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try XCTUnwrap(
+            CGContext(
+                data: nil, width: source.width, height: source.height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        let opaque = try XCTUnwrap(context.makeImage())
+        let data = NSMutableData()
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, opaque, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination), "the PNG did not encode")
+        return data as Data
     }
 
     /// Lets animations, the scroll indicator and the sidebar's selection finish before a screenshot.
