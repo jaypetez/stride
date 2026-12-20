@@ -127,6 +127,11 @@ public struct MetricDetail: Codable, Sendable, Equatable {
     public let explanationKey: String?
     /// The numbers the explanation reads (``MetricTilesSession/explanation(of:)`` fills them in).
     public let explanationValues: [String: Double]
+    /// "How Stride works it out": the metric's method template (``MetricTilesSession/method(of:)`` fills it in).
+    public let methodKey: MetricId
+    /// The numbers the method reads: engine constants, the same for everyone.
+    public let methodValues: [String: Double]
+    /// The Methods page section (`daniels.md#<anchor>`); set for every metric.
     public let methodsAnchor: String?
     public let related: [MetricId]
 }
@@ -201,6 +206,14 @@ public struct MetricTilesSession: Sendable {
         guard let key = detail.explanationKey else { return nil }
         let values = try Bridge.json(detail.explanationValues)
         return try Bridge.call { try MetricsBridge.shared.explanation(explanationKey: key, valuesJson: values) }
+    }
+
+    /// The detail's "How Stride works it out" sentence with its numbers filled in (NAV-004).
+    public func method(of detail: MetricDetail) throws -> String? {
+        let values = try Bridge.json(detail.methodValues)
+        return try Bridge.call {
+            try MetricsBridge.shared.methodText(methodKey: detail.methodKey.rawValue, valuesJson: values)
+        }
     }
 }
 

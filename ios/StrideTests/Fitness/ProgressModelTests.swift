@@ -118,7 +118,9 @@ struct ProgressModelTests {
         let form = try #require(model.page(.form))
         #expect(form.related.map(\.id) == [.fitness, .fatigue, .loadRatio])
         #expect(form.related == form.detail.related.compactMap { model.tile($0) })
-        #expect(form.detail.methodsAnchor == nil)
+        #expect(form.detail.methodsAnchor == "load")
+        // NAV-004: "How Stride works it out" is the engine's sentence, its constants filled in.
+        #expect(form.method?.contains("Above 5 you are fresh") == true)
         // Opening a related tile beside the hub selects it; its page has its own related tiles.
         model.selected = form.related[2].id
         let loadRatio = try #require(model.page(model.selected))

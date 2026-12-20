@@ -29,6 +29,8 @@ import {
   HRV_NORMAL_BAND_SD,
   HRV_SD_FLOOR_MS,
   METRIC_CATALOGUE,
+  METRIC_METHOD_VALUES,
+  METRIC_METHODS,
   METRIC_RANGE_DAYS,
   METRIC_SPARKLINE_DAILY_POINTS,
   METRIC_SPARKLINE_WEEKLY_POINTS,
@@ -43,6 +45,7 @@ import {
   type MetricUnit,
   metricDefinition,
   metricTone,
+  renderMetricText,
   SLEEP_TARGET_HOURS,
 } from './catalogue';
 import type { MetricInput } from './input';
@@ -101,7 +104,11 @@ export interface MetricDetail {
   explanationKey: string | null;
   /** The numbers the explanation template reads, rounded for display. */
   explanationValues: Record<string, number>;
-  /** Methods page anchor (`docs/science/daniels.md#<anchor>`); null hides the link. */
+  /** `METRIC_METHODS` key for "How Stride works it out" (the metric id; NAV-004). */
+  methodKey: MetricId;
+  /** The numbers the method template reads: engine constants, the same for everyone. */
+  methodValues: Record<string, number>;
+  /** Methods page anchor (`docs/science/daniels.md#<anchor>`); set for every metric. */
   methodsAnchor: string | null;
   related: MetricId[];
 }
@@ -711,7 +718,14 @@ export function metricDetail(
     headline,
     explanationKey: status?.key ? `${id}.${status.key}` : null,
     explanationValues: status?.values ?? {},
+    methodKey: id,
+    methodValues: { ...METRIC_METHOD_VALUES[id] },
     methodsAnchor: def.methodsAnchor,
     related: [...def.related],
   };
+}
+
+/** A detail's "How Stride works it out" sentence, its numbers filled in (NAV-004). */
+export function metricMethodText(detail: Pick<MetricDetail, 'methodKey' | 'methodValues'>): string {
+  return renderMetricText(METRIC_METHODS[detail.methodKey], detail.methodValues);
 }
