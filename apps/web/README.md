@@ -38,8 +38,14 @@ headline, a 4w / 3m / 1y / All range switch (native radios, 3m by default, kept
 per metric for the session), the range's series with core's text summary and a
 table toggle, "What it means", "How Stride works it out" with the Methods link,
 the existing card that belongs to the metric (PMC, weekly volume, zones, VDOT,
-predictions, calendar, paces) and the related tiles. Runs and Records stay as
-cards below the hub until NAV-012.
+predictions, calendar, paces) and the related tiles.
+
+NAV-012: an Overview / Runs / Records tab list sits above the views (arrow
+keys and Home / End move and select; the view is in the hash: `#progress`,
+`#progress/runs`, `#progress/records`). Runs is the activities list; a run's
+name opens `#progress/runs/<id>` (old links: `#runs-<id>`) with its summary and
+route from `GET /activities/:id`. Records holds personal records, races
+(confirm / reject) and shoes. The cards moved; they were not rewritten.
 
 ## Test
 

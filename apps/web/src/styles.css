@@ -2568,3 +2568,90 @@ button {
 .progress-hub + .grid {
   margin-top: var(--space-7);
 }
+
+/* ------------------------------------- Progress views (NAV-012) */
+
+.progress-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  margin-bottom: var(--space-6);
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.progress-tabs [role='tab'] {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  cursor: pointer;
+}
+
+.progress-tabs [role='tab'][aria-selected='true'] {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.progress-tabs [role='tab']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.progress-panel:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: var(--space-1);
+}
+
+.run-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.run-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+}
+
+.run-page header p {
+  margin: var(--space-1) 0 0;
+}
+
+.run-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.run-stats div {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.run-stats dt {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.run-stats dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-variant-numeric: tabular-nums;
+}

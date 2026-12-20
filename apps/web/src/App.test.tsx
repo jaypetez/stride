@@ -205,6 +205,8 @@ const { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi } = vi.h
     storedPlan: vi.fn(),
     metrics: vi.fn(),
     metric: vi.fn(),
+    prs: vi.fn(),
+    activity: vi.fn(),
   };
   return { NEXT_TITLE, DISCLAIMER, STOP_FLAG, WARN_FLAG, fixtures, mockApi };
 });
@@ -230,6 +232,8 @@ beforeEach(() => {
   mockApi.profile.mockResolvedValue({});
   mockApi.pmc.mockResolvedValue(fixtures.pmc);
   mockApi.activities.mockResolvedValue([fixtures.activity]);
+  mockApi.activity.mockResolvedValue({ ...fixtures.activity, route: null });
+  mockApi.prs.mockResolvedValue({ records: [], missing: [] });
   mockApi.analyze.mockResolvedValue(fixtures.analyze());
   mockApi.next.mockResolvedValue(fixtures.next());
   mockApi.plan.mockResolvedValue(fixtures.plan());
@@ -393,7 +397,7 @@ describe('activity list thumbnails (MAP-031)', () => {
       { ...fixtures.activity, routePolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' },
       { ...fixtures.activity, id: 'treadmill', name: 'Treadmill', routePolyline: null },
     ]);
-    renderApp('progress');
+    renderApp('progress/runs');
     const card = (await screen.findByText('Treadmill')).closest('section') as HTMLElement;
     const rows = within(card).getAllByRole('row').slice(1);
     expect(within(rows[0]).getByTestId('route-thumb')).toBeInTheDocument();
@@ -427,7 +431,7 @@ describe('mode toggle', () => {
       expect(mockApi.analyze).toHaveBeenCalledWith('last', '');
     });
     // The mode is app state: it holds across sections.
-    await go('progress');
+    await go('progress/runs');
     await waitFor(() => expect(mockApi.activities).toHaveBeenCalledWith(false));
     expect(mockApi.activities).not.toHaveBeenCalledWith(true);
   });
@@ -451,7 +455,7 @@ describe('empty states', () => {
     expect(
       await within(card('Latest analysis')).findByText('No activity to analyze yet.'),
     ).toBeInTheDocument();
-    await go('progress');
+    await go('progress/runs');
     expect(await screen.findByText('No activities.')).toBeInTheDocument();
     await go('progress/metric/intensity');
     expect(
@@ -720,7 +724,7 @@ describe('heat-adjusted paces (RACE-022)', () => {
 
 describe('shoes card (RACE-021)', () => {
   it('shows each shoe with a labelled progress bar and a retire-soon warning', async () => {
-    renderApp('progress');
+    renderApp('progress/records');
     const shoesCard = card('Shoes');
     const bars = await within(shoesCard).findAllByRole('progressbar');
     expect(bars).toHaveLength(2);
@@ -737,7 +741,7 @@ describe('shoes card (RACE-021)', () => {
 
   it('shows the empty state when no shoes are synced', async () => {
     mockApi.shoes.mockResolvedValue(fixtures.shoes([]));
-    renderApp('progress');
+    renderApp('progress/records');
     expect(await within(card('Shoes')).findByText(/No shoes yet/)).toBeInTheDocument();
   });
 
@@ -753,7 +757,7 @@ describe('shoes card (RACE-021)', () => {
         }),
       ]),
     );
-    renderApp('progress');
+    renderApp('progress/records');
     const shoesCard = card('Shoes');
     const bar = await within(shoesCard).findByRole('progressbar');
     expect(bar).toHaveAttribute('aria-valuenow', '700');
@@ -793,7 +797,9 @@ describe('sections (NAV-010)', () => {
   const SECTION_CARDS: Record<string, string[]> = {
     today: ['Current form', 'Next workout', 'Readiness', 'Latest analysis'],
     plan: ['Training plan', 'Paces', 'Race-day pacing'],
-    progress: ['Recent activities', 'Personal records', 'Shoes', 'Races'],
+    progress: [],
+    'progress/runs': ['Recent activities'],
+    'progress/records': ['Personal records', 'Races', 'Shoes'],
     you: ['Settings', 'About'],
   };
   /** API calls that belong to other sections and must not run on this one. */
@@ -834,6 +840,39 @@ describe('sections (NAV-010)', () => {
       'predictions',
       'calendar',
       'metric',
+      'activities',
+      'prs',
+      'shoes',
+      'races',
+    ],
+    'progress/runs': [
+      'next',
+      'wellness',
+      'storedPlan',
+      'pacePlan',
+      'pmc',
+      'vdot',
+      'predictions',
+      'calendar',
+      'metrics',
+      'metric',
+      'prs',
+      'shoes',
+      'races',
+    ],
+    'progress/records': [
+      'next',
+      'wellness',
+      'storedPlan',
+      'pacePlan',
+      'paces',
+      'pmc',
+      'vdot',
+      'predictions',
+      'calendar',
+      'metrics',
+      'metric',
+      'activities',
     ],
     you: [
       'pmc',
@@ -902,7 +941,7 @@ describe('sections (NAV-010)', () => {
   it('redirects old links with replaceState, and unknown ones to Today', () => {
     renderApp('shoes');
     expect(window.location.hash).toBe('#progress/records');
-    expect(cardTitles()).toEqual(SECTION_CARDS.progress);
+    expect(cardTitles()).toEqual(SECTION_CARDS['progress/records']);
   });
 
   it('sends an unknown hash to Today', () => {
@@ -918,7 +957,7 @@ describe('sections (NAV-010)', () => {
   });
 
   it('keeps the "View on Strava" links on Progress', async () => {
-    renderApp('progress');
+    renderApp('progress/runs');
     const activities = card('Recent activities');
     expect(await within(activities).findByRole('link', { name: 'View on Strava' })).toHaveAttribute(
       'href',
@@ -1051,5 +1090,130 @@ describe('Progress hub and metric pages (NAV-011)', () => {
     mockApi.metric.mockRejectedValue(apiError(404, 'Metric "nope" not found'));
     renderApp('progress/metric/nope');
     expect(await screen.findByText('There is no metric called “nope”.')).toBeInTheDocument();
+  });
+});
+
+describe('Progress views: Overview, Runs and Records (NAV-012)', () => {
+  const tabs = () => screen.getByRole('tablist', { name: 'Progress views' });
+
+  it('is a tab list with the selected view in the hash; arrow keys move and select', async () => {
+    renderApp('progress');
+    const overview = within(tabs()).getByRole('tab', { name: 'Overview' });
+    expect(overview).toHaveAttribute('aria-selected', 'true');
+    expect(overview).toHaveAttribute('tabindex', '0');
+    expect(within(tabs()).getByRole('tab', { name: 'Runs' })).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('tabpanel', { name: 'Overview' })).toBeInTheDocument();
+
+    overview.focus();
+    await act(async () => {
+      fireEvent.keyDown(overview, { key: 'ArrowRight' });
+    });
+    await waitFor(() => expect(window.location.hash).toBe('#progress/runs'));
+    const runs = within(tabs()).getByRole('tab', { name: 'Runs' });
+    await waitFor(() => expect(runs).toHaveAttribute('aria-selected', 'true'));
+    // Focus stays on the tab list, not on the new panel.
+    expect(runs).toHaveFocus();
+    expect(await screen.findByRole('tabpanel', { name: 'Runs' })).toBeInTheDocument();
+    expect(card('Recent activities')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.keyDown(runs, { key: 'End' });
+    });
+    await waitFor(() => expect(window.location.hash).toBe('#progress/records'));
+    // The hash changes first; React re-renders on the hashchange event.
+    await waitFor(() =>
+      expect(within(tabs()).getByRole('tab', { name: 'Records' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    );
+    expect(within(tabs()).getByRole('tab', { name: 'Records' })).toHaveFocus();
+    expect(await screen.findByRole('tabpanel', { name: 'Records' })).toBeInTheDocument();
+    expect(card('Personal records')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.keyDown(within(tabs()).getByRole('tab', { name: 'Records' }), {
+        key: 'ArrowRight',
+      });
+    });
+    await waitFor(() => expect(window.location.hash).toBe('#progress'));
+  });
+
+  it('clicking a tab selects it; old links open the right view', async () => {
+    renderApp('records');
+    expect(window.location.hash).toBe('#progress/records');
+    expect(within(tabs()).getByRole('tab', { name: 'Records' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(within(tabs()).getByRole('tab', { name: 'Runs' }));
+    await waitFor(() => expect(window.location.hash).toBe('#progress/runs'));
+  });
+
+  it('a run name opens the run page with its summary; Back to Runs returns', async () => {
+    renderApp('progress/runs');
+    const link = await within(card('Recent activities')).findByRole('link', {
+      name: 'Morning Run',
+    });
+    expect(link).toHaveAttribute('href', '#progress/runs/demo-1');
+    await go('progress/runs/demo-1');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Morning Run' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByText('10.0 km')).toBeInTheDocument();
+    expect(screen.getByText('150 bpm')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View on Strava' })).toHaveAttribute(
+      'href',
+      'https://www.strava.com/activities/demo-1',
+    );
+    expect(screen.getByRole('link', { name: '‹ Back to Runs' })).toHaveAttribute(
+      'href',
+      '#progress/runs',
+    );
+    expect(mockApi.activity).toHaveBeenCalledWith('demo-1', true);
+  });
+
+  it('an old #runs-<id> link opens the run; an unknown run says so', async () => {
+    mockApi.activity.mockRejectedValue(apiError(404, 'Activity "nope" not found'));
+    renderApp('runs-nope');
+    expect(window.location.hash).toBe('#progress/runs/nope');
+    expect(await screen.findByText('There is no run with the id “nope”.')).toBeInTheDocument();
+  });
+
+  it('race confirm/reject and shoe limits still work from Records', async () => {
+    const half = {
+      activityId: 'demo-race-half',
+      date: '2026-06-28',
+      startDate: '2026-06-28T00:00:00.000Z',
+      name: 'City Half Marathon',
+      source: 'manual',
+      sportType: 'run',
+      distance: 21097.5,
+      movingTime: 5760,
+      elapsedTime: 5765,
+      vdot: 47.3,
+      score: 0.95,
+      isRace: true,
+      detectedIsRace: true,
+      decidedBy: 'scorer',
+      reasons: ['Distance 21.10 km is within 2% of a half marathon'],
+      detectedAt: '2026-07-09T00:00:00Z',
+      distanceLabel: 'half marathon',
+    };
+    mockApi.races.mockResolvedValue({ races: [half], candidates: [], demo: false });
+    mockApi.raceVerdict.mockResolvedValue({ race: half, saved: true });
+    renderApp('progress/records');
+    fireEvent.click(screen.getByRole('button', { name: 'My data' }));
+    const reject = await within(card('Races')).findByRole('button', {
+      name: 'Not a race: City Half Marathon',
+    });
+    fireEvent.click(reject);
+    await waitFor(() =>
+      expect(mockApi.raceVerdict).toHaveBeenCalledWith('demo-race-half', 'rejected'),
+    );
+    // Each shoe's bar runs to its retirement limit.
+    const bars = await within(card('Shoes')).findAllByRole('progressbar');
+    expect(bars[0]).toHaveAttribute('aria-valuemax', '700');
   });
 });
