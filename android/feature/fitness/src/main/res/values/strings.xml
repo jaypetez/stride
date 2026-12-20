@@ -151,17 +151,4 @@
     <string name="metric_ask_coach">Ask the coach about this</string>
     <string name="metric_not_found">This metric does not exist.</string>
 
-    <string name="metric_method_form">Form is yesterday\'s fitness minus yesterday\'s fatigue, from the training load of every run (TSB).</string>
-    <string name="metric_method_fitness">Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL).</string>
-    <string name="metric_method_fatigue">Fatigue is your average daily training load over about a week, weighted towards recent days (ATL).</string>
-    <string name="metric_method_load_ratio">The load ratio divides the last 7 days of training load by the last 28 days (acute:chronic workload ratio).</string>
-    <string name="metric_method_resting_hr">Your latest morning resting HR, judged against your own 30-day baseline and its normal range.</string>
-    <string name="metric_method_hrv">Your overnight HRV, its 7-day average judged against your own 30-day baseline.</string>
-    <string name="metric_method_sleep">Your nightly sleep, its 7-day average against the 7 hours adults need.</string>
-    <string name="metric_method_vdot">VDOT is Jack Daniels\' fitness number, set by races and time trials and estimated from training.</string>
-    <string name="metric_method_race_prediction">The estimate fuses Daniels\' VDOT tables with Riegel\'s formula (Vickers and Tanda for the marathon).</string>
-    <string name="metric_method_training_paces">Your training paces come from Daniels\' tables at your current VDOT.</string>
-    <string name="metric_method_weekly_volume">Distance in the 7 days ending on each point, so the latest point is never a part week.</string>
-    <string name="metric_method_intensity">The share of your training time in the easy heart-rate zones over the last 7 days, against the 80/20 rule.</string>
-    <string name="metric_method_streak">Weeks in a row, Monday to Sunday, with at least one run.</string>
 </resources>

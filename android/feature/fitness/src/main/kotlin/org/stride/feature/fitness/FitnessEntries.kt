@@ -8,6 +8,7 @@ import dagger.multibindings.IntoSet
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
 import org.stride.core.navigation.MetricDetailRoute
+import org.stride.core.navigation.ProgressPane
 
 @Module
 @InstallIn(ActivityRetainedComponent::class)
@@ -15,8 +16,9 @@ object FitnessEntries {
     @Provides
     @IntoSet
     fun fitness(): EntryProviderInstaller = {
-        entry<FitnessRoute> { FitnessRoute() }
+        // The hub and a metric page are the list and detail panes on expanded windows (NAV-023).
+        entry<FitnessRoute>(metadata = ProgressPane.list()) { FitnessRoute() }
         // Must call the *screen* (MetricDetailFlow): `MetricDetailRoute(...)` would build the route key and render nothing.
-        entry<MetricDetailRoute> { key -> MetricDetailFlow(metricId = key.metricId) }
+        entry<MetricDetailRoute>(metadata = ProgressPane.detail()) { key -> MetricDetailFlow(metricId = key.metricId) }
     }
 }

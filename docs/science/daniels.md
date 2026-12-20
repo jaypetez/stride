@@ -4,8 +4,8 @@ This is the methods page behind every "why this pace?" link. It says what each
 rule does, which function in `packages/core` computes it, where the rule comes
 from, and how good that evidence is. Every number on this page is either
 computed by the code it links to or quoted from the cited source. The anchors
-(`#vdot`, `#paces`, `#caps`, `#season`, `#taper`, `#predictions`,
-`#adaptation`, `#limits`) are stable: the apps link to them, and
+(`#vdot`, `#paces`, `#caps`, `#season`, `#taper`, `#predictions`, `#load`,
+`#body`, `#history`, `#adaptation`, `#limits`) are stable: the apps link to them, and
 `scripts/science-docs.test.ts` fails if one disappears.
 
 Worked examples use a runner at **VDOT 50** (about a 19:56 5k).
@@ -493,6 +493,106 @@ The forward band on the VDOT chart
 ([`vdotPredictionBand`](../../packages/core/src/science/vdot-history.ts))
 holds the median flat to race day, assumes no training gain, and widens by the
 same 0.5% per month.
+
+<a id="load"></a>
+
+## Training load: form, fitness and fatigue
+
+**What the rule is.** Every run gets a training stress score (TSS) from its
+heart rate or pace ([`load.ts`](../../packages/core/src/science/load.ts)).
+[`buildPmcSeries`](../../packages/core/src/science/pmc.ts) turns the daily
+totals into three numbers:
+
+- **Fitness (CTL)** is an exponentially weighted average of daily TSS with a
+  42-day time constant: roughly your last 6 weeks, recent days counting most.
+- **Fatigue (ATL)** is the same average with a 7-day time constant: roughly
+  your last week.
+- **Form (TSB)** is yesterday's fitness minus yesterday's fatigue: how rested
+  you start the day.
+
+Form falls in one of four bands
+([`FORM_BANDS`](../../packages/core/src/science/charts.ts)): fresh at +5 and
+above, neutral from -10 to +5, building (productive training) from -30 to -10,
+and overreaching below -30. The Progress tile calls fitness "steady" while it
+moves less than 0.5 a week, averaged over 2 weeks, and "rising too fast" above
+the weekly ramp cap for your experience
+([`ctlRampCap`](../../packages/core/src/science/acwr.ts)). Fatigue is "above
+fitness" when ATL is higher than CTL.
+
+**Worked example.** A runner at fitness 50 and fatigue 58 starts the day at
+form -8: neutral. A hard week that pushes fatigue to 85 takes form to -35:
+overreaching.
+
+**Sources.** Banister EW, et al. 1975 (the impulse-response model of training).
+The 42- and 7-day constants are the convention of Coggan's performance
+management chart.
+
+**Evidence.** The model describes training load well at the group level; it is
+not fitted to you. The 42/7-day constants: convention. The -30 overreaching
+edge matches the safety layer's deep-fatigue flag; the 0.5-a-week steady band
+is an engineering default (`FITNESS_STEADY_PER_WEEK`).
+
+<a id="body"></a>
+
+## Body: resting HR, HRV and sleep
+
+**What the rule is.** Morning check-ins and watch data feed three tiles. Each
+compares a recent window with your own longer baseline, never a population
+norm.
+
+- **Resting HR**
+  ([`restingHrTrend`](../../packages/core/src/science/readiness.ts)): the
+  latest reading and the 7-day mean against the 30 days before them. It is
+  elevated when either is more than 5 bpm or 2 baseline standard deviations
+  above the baseline, whichever is lower (the SD is floored at 1.5 bpm). The
+  baseline needs 5 readings.
+- **HRV** ([`metricTiles`](../../packages/core/src/metrics/tiles.ts)): the 7-day
+  mean against the same 30-day baseline. Normal is within 1 baseline standard
+  deviation (floored at 2 ms); above it is "above normal", below it "below
+  normal". The baseline needs 5 readings.
+- **Sleep:** the 7-day mean against 7 hours a night.
+
+**Worked example.** Baseline resting HR 50 bpm with an SD of 2: the margin is
+the lower of 5 and 2 x 2 = 4, so 55 bpm is elevated and 53 is not.
+
+**Sources.** Buchheit M. 2014. *Front Physiol* 5:73.
+doi:[10.3389/fphys.2014.00073](https://doi.org/10.3389/fphys.2014.00073)
+(resting and nocturnal HR as training-status markers). Plews DJ, et al. 2013.
+*Sports Med* 43:773-81.
+doi:[10.1007/s40279-013-0071-8](https://doi.org/10.1007/s40279-013-0071-8)
+(the 7-day HRV mean against a personal baseline). Watson NF, et al. 2015.
+*Sleep* 38:843-4. doi:[10.5665/sleep.4716](https://doi.org/10.5665/sleep.4716)
+(the AASM and Sleep Research Society consensus: adults need 7 hours or more).
+
+**Evidence.** Resting HR and HRV trends: moderate. The 5 bpm and 2 SD rule, the
+1-SD HRV band and both SD floors are engineering defaults. Sleep: the 7 hours
+is a consensus recommendation for health, not a performance threshold.
+
+<a id="history"></a>
+
+## History: intensity and streaks
+
+**What the rule is.**
+
+- **Intensity** ([`metricTiles`](../../packages/core/src/metrics/tiles.ts)):
+  the share of the last 7 days' training time spent easy: under 90% of your
+  threshold heart rate, or slower than 90% of threshold speed without heart
+  rate ([`zones.ts`](../../packages/core/src/science/zones.ts)), against an 80%
+  easy target ([`EASY_TARGET_PCT`](../../packages/core/src/science/charts.ts)). At
+  80% or more it is "mostly easy"; under it, "too hard".
+- **Streak** ([`streaks`](../../packages/core/src/science/calendar.ts)): weeks
+  in a row, Monday to Sunday, with at least one run. A streak is "active" when
+  this week already has a run, and "at risk" when last week had one but this
+  week does not yet.
+
+**Worked example.** 4 h of running in a week with 3 h 30 min easy is 87.5%
+easy: mostly easy. With 2 h 50 min easy it is 71%: too hard.
+
+**Sources.** Seiler 2010 (the roughly 80/20 split of elite endurance athletes);
+Rosenblat et al. 2025.
+
+**Evidence.** The easy share: weak (see the easy-share warning under
+[caps](#caps)). The streak is a count, not a training rule.
 
 <a id="adaptation"></a>
 

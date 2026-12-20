@@ -152,9 +152,9 @@ fun formBand(tsb: Double): FormBand = when {
     else -> FormBand.OVERREACHING
 }
 
-private const val FRESH_MIN_TSB = 5.0
+internal const val FRESH_MIN_TSB = 5.0
 private const val NEUTRAL_MIN_TSB = -10.0
-private const val PRODUCTIVE_MIN_TSB = -30.0
+internal const val PRODUCTIVE_MIN_TSB = -30.0
 
 /** The newest runs the next-workout planner reads (Android `InsightsRepository.RECENT_COUNT`). */
 private const val RECENT_COUNT = 14

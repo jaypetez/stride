@@ -8,6 +8,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.METRIC_EXPLANATIONS
+import org.stride.core.shared.metrics.METRIC_METHODS
 import org.stride.core.shared.metrics.MetricDefinition
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
@@ -63,6 +64,15 @@ object MetricsBridge {
      */
     @Throws(Throwable::class)
     fun explanation(explanationKey: String, valuesJson: String): String? = METRIC_EXPLANATIONS[explanationKey]?.let {
+        renderMetricText(it, wireJson.decodeFromString(MapSerializer(String.serializer(), Double.serializer()), valuesJson))
+    }
+
+    /**
+     * A detail's "How Stride works it out" sentence (NAV-004): the template of [methodKey] (the metric id, `"sleep"`)
+     * filled with [valuesJson] (the detail's `methodValues`); null for an unknown key.
+     */
+    @Throws(Throwable::class)
+    fun methodText(methodKey: String, valuesJson: String): String? = MetricId.of(methodKey)?.let { METRIC_METHODS[it] }?.let {
         renderMetricText(it, wireJson.decodeFromString(MapSerializer(String.serializer(), Double.serializer()), valuesJson))
     }
 }
