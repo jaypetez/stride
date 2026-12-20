@@ -382,7 +382,10 @@ Shoes and race-day pacing don't exist on Android yet; when they come, they go
 to Records and Plan.
 
 Android Expanded (≥ 840): show the hub and the open detail side by side
-(list-detail), like iPad; Compact and Medium push the detail.
+(list-detail), like iPad; Compact and Medium push the detail. NAV-023 builds it
+as a Navigation 3 scene (`app/.../navigation/ProgressListDetail.kt`): the hub and
+the page are tagged entries of the same back stack, so back pops the page and the
+selection survives rotation and process death.
 
 ### iOS (`ios/Stride/Features/*`, `TopLevelDestination.swift`)
 
