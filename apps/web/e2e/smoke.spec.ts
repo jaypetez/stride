@@ -29,7 +29,7 @@ test('renders real demo data from the API', async ({ page }) => {
 
   await expect(page.getByText('API unavailable.')).toHaveCount(0);
 
-  await page.goto('/#progress');
+  await page.goto('/#progress/metric/form');
   // Fitness trend: the Recharts PMC — CTL area + ATL line on the main panel,
   // TSB on the form panel over the core form bands (three series in all).
   const trend = card(page, 'Fitness trend');
@@ -41,15 +41,19 @@ test('renders real demo data from the API', async ({ page }) => {
   await expect(form.locator('path.recharts-line-curve')).toHaveCount(1);
   await expect(form.locator('.recharts-reference-area').first()).toBeVisible();
 
-  // Weekly volume bars and the HR-zone chart with its 80/20 split.
+  // Weekly volume bars and the HR-zone chart with its 80/20 split, each on
+  // its metric's page (NAV-011).
+  await page.goto('/#progress/metric/weeklyVolume');
   await expect(
     card(page, 'Weekly volume').getByRole('img', { name: /Weekly distance/ }),
   ).toBeVisible();
+  await page.goto('/#progress/metric/intensity');
   const zones = card(page, 'Time in zones');
   await expect(zones.getByRole('img', { name: /Time in heart-rate zones/ })).toBeVisible();
   await expect(zones.getByText(/80\/20 target|80% easy target/)).toBeVisible();
 
   // Recent activities table has demo rows.
+  await page.goto('/#progress');
   await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
 
   await expect(page.getByText('API unavailable.')).toHaveCount(0);
@@ -58,7 +62,7 @@ test('renders real demo data from the API', async ({ page }) => {
 test('PMC tooltip on hover and keyboard focus, and the range selector (RACE-003)', async ({
   page,
 }) => {
-  await page.goto('/#progress');
+  await page.goto('/#progress/metric/form');
   const trend = card(page, 'Fitness trend');
   const chart = trend.getByRole('img', { name: /Performance management chart/ });
   await expect(chart).toBeVisible();
