@@ -13,13 +13,17 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.planVdot
+import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.metrics.MetricRange
 
 /** The coach's facts come from the real repositories over the demo pipeline (AUD-038). */
 @RunWith(RobolectricTestRunner::class)
@@ -28,7 +32,9 @@ class RepositoryCoachFactsSourceTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.source() = RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer)
+    private val ranges = MetricRangeStore()
+
+    private fun DemoDataFixture.source() = RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges)
 
     @Test
     fun noDataMeansNoFacts() = runTest {
@@ -75,5 +81,21 @@ class RepositoryCoachFactsSourceTest {
         val facts = assertNotNull(fx.source().trend())
         assertEquals(buildTrendFacts(fx.insights.today(), fx.insights.fitness().currentVdot, UnitSystem.METRIC), facts)
         assertEquals("fitness_trend", facts.subject)
+    }
+
+    @Test
+    fun metricFactsAreThePagesOwnNumbersOverItsRange() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        ranges.select(MetricId.FORM, MetricRange.FOUR_WEEKS)
+        val facts = assertNotNull(fx.source().metric("form"))
+        val detail = fx.insights.metricDetail(fx.insights.metrics(), MetricId.FORM, MetricRange.FOUR_WEEKS)
+        assertEquals(buildMetricFacts(detail, UnitSystem.METRIC), facts)
+        assertEquals(CoachFacts.SUBJECT_METRIC, facts.subject)
+        val metric = assertNotNull(facts.metric)
+        assertEquals("form", metric.metric)
+        assertEquals(detail.headline.value, metric.value)
+        assertEquals("4w", metric.series?.range)
+        assertNull(fx.source().metric("nope"), "unknown metric")
     }
 }

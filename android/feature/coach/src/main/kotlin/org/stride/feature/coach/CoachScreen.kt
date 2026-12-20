@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,13 +54,19 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
+import org.stride.core.ui.progress.metricNameRes
 
 /** Stateful entry for [org.stride.core.navigation.CoachRoute]. */
 @Composable
-fun CoachFlow(activityId: Long?, modifier: Modifier = Modifier, viewModel: CoachViewModel = hiltViewModel()) {
+fun CoachFlow(
+    activityId: Long?,
+    modifier: Modifier = Modifier,
+    metricId: String? = null,
+    viewModel: CoachViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
-    LaunchedEffect(viewModel, activityId) { viewModel.setActivity(activityId) }
+    LaunchedEffect(viewModel, activityId, metricId) { viewModel.setSubject(activityId, metricId) }
     CoachScreen(state = state, onEvent = viewModel::onEvent, onBack = { navigator.goBack() }, modifier = modifier)
 }
 
@@ -139,6 +146,9 @@ private fun CoachSetup(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
     }
 }
 
+/** Test tag of the metric subject chip (NAV-022). */
+const val COACH_METRIC_CHIP_TAG = "coach.subject.metric"
+
 /** The value column of a "What Stride sends" row is wider than its label: step text and paces run long. */
 private const val FACT_VALUE_WEIGHT = 1.6f
 
@@ -147,6 +157,15 @@ private const val FACT_VALUE_WEIGHT = 1.6f
 private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.metric?.let { metric ->
+                // Names the metric the coach was opened about (NAV-022).
+                FilterChip(
+                    selected = state.subject == CoachSubject.METRIC,
+                    onClick = { onEvent(CoachEvent.SubjectChosen(CoachSubject.METRIC)) },
+                    label = { Text(stringResource(R.string.coach_subject_metric, stringResource(metricNameRes(metric)))) },
+                    modifier = Modifier.testTag(COACH_METRIC_CHIP_TAG)
+                )
+            }
             if (state.activityId != null) {
                 FilterChip(
                     selected = state.subject == CoachSubject.ACTIVITY,
@@ -191,6 +210,7 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
                         CoachSubject.ACTIVITY -> R.string.coach_explain_activity
                         CoachSubject.TREND -> R.string.coach_explain_trend
                         CoachSubject.PLAN -> R.string.coach_explain_plan
+                        CoachSubject.METRIC -> R.string.coach_explain_metric
                     }
                 ),
                 onClick = { onEvent(CoachEvent.Ask) },
