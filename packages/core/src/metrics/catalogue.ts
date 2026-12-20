@@ -7,6 +7,17 @@
  * never model output.
  */
 
+import { MAX_WEEKLY_RAMP } from '../coach/guardrail';
+import { EASY_TARGET_PCT, FORM_BANDS } from '../science/charts';
+import {
+  RHR_BASELINE_DAYS,
+  RHR_ELEVATED_BPM,
+  RHR_ELEVATED_SD,
+  RHR_MIN_BASELINE_READINGS,
+  RHR_RECENT_DAYS,
+} from '../science/readiness';
+import { VDOT_FRESH_MAX_DAYS, VDOT_STALE_MAX_DAYS } from '../science/vdot-resolver';
+
 /** The four Progress groups, in hub order. */
 export const METRIC_GROUPS = ['formLoad', 'body', 'performance', 'history'] as const;
 export type MetricGroup = (typeof METRIC_GROUPS)[number];
@@ -130,8 +141,8 @@ export interface MetricDefinition {
   statusKeys: readonly string[];
   /**
    * Anchor of the Methods page section (`docs/science/daniels.md#<anchor>`)
-   * that explains the metric; null while the page has no section for it, so
-   * apps hide the link.
+   * that explains the metric. Every metric has one since NAV-004; the type
+   * stays nullable for the wire (null would hide the link).
    */
   methodsAnchor: string | null;
   /** Tiles the detail page links to. */
@@ -150,7 +161,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     better: null,
     // The FORM_BANDS keys (science/charts.ts), highest first.
     statusKeys: ['fresh', 'neutral', 'optimal', 'overreaching'],
-    methodsAnchor: null,
+    methodsAnchor: 'load',
     related: ['fitness', 'fatigue', 'loadRatio'],
   },
   {
@@ -162,7 +173,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     cadence: 'daily',
     better: 'higher',
     statusKeys: ['rampTooFast', 'building', 'steady', 'declining'],
-    methodsAnchor: null,
+    methodsAnchor: 'load',
     related: ['fatigue', 'form', 'weeklyVolume'],
   },
   {
@@ -174,7 +185,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     cadence: 'daily',
     better: null,
     statusKeys: ['aboveFitness', 'belowFitness'],
-    methodsAnchor: null,
+    methodsAnchor: 'load',
     related: ['fitness', 'form', 'loadRatio'],
   },
   {
@@ -200,7 +211,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     better: 'lower',
     // The RhrFlag values (restingHrTrend).
     statusKeys: ['normal', 'elevated', 'insufficient_data'],
-    methodsAnchor: null,
+    methodsAnchor: 'body',
     related: ['hrv', 'sleep', 'form'],
   },
   {
@@ -212,7 +223,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     cadence: 'daily',
     better: 'higher',
     statusKeys: ['high', 'balanced', 'low', 'insufficient_data'],
-    methodsAnchor: null,
+    methodsAnchor: 'body',
     related: ['restingHr', 'sleep', 'form'],
   },
   {
@@ -224,7 +235,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     cadence: 'daily',
     better: 'higher',
     statusKeys: ['enough', 'short'],
-    methodsAnchor: null,
+    methodsAnchor: 'body',
     related: ['hrv', 'restingHr', 'fatigue'],
   },
   {
@@ -287,7 +298,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     cadence: 'weekly',
     better: null,
     statusKeys: ['onTarget', 'tooHard'],
-    methodsAnchor: null,
+    methodsAnchor: 'history',
     related: ['weeklyVolume', 'trainingPaces', 'fatigue'],
   },
   {
@@ -299,7 +310,7 @@ export const METRIC_CATALOGUE: readonly MetricDefinition[] = [
     cadence: 'weekly',
     better: 'higher',
     statusKeys: ['active', 'atRisk', 'none'],
-    methodsAnchor: null,
+    methodsAnchor: 'history',
     related: ['weeklyVolume', 'fitness', 'intensity'],
   },
 ];
@@ -514,3 +525,70 @@ export function renderMetricText(
     name in values ? String(values[name]) : whole,
   );
 }
+
+/**
+ * NAV-004: "How Stride works it out", one fixed template per metric, keyed by
+ * the detail's `methodKey` (the metric id). `{name}` reads the detail's
+ * `methodValues[name]` ({@link METRIC_METHOD_VALUES}); the Methods page
+ * section at `methodsAnchor` says the rest.
+ */
+export const METRIC_METHODS: Readonly<Record<MetricId, string>> = {
+  form: "Form is yesterday's fitness minus yesterday's fatigue (TSB), from the training load of every run. Above {freshMin} you are fresh; below {overreachingMax} you are overreaching.",
+  fitness:
+    'Fitness is your average daily training load over about 6 weeks, weighted towards recent days (CTL). Its change is averaged over {rampWeeks} weeks; under {steadyPerWeek} a week either way is steady.',
+  fatigue:
+    'Fatigue is your average daily training load over about a week, weighted towards recent days (ATL). Above fitness means the last week was harder than usual.',
+  loadRatio:
+    'The load ratio divides the last 7 days of training load by the last 28 days (the acute:chronic workload ratio). 0.8-1.3 is in range; above 1.5 the injury risk is clearly higher.',
+  restingHr:
+    'Your morning resting HR against your own {baselineDays}-day baseline. It is elevated when the latest reading or the {recentDays}-day mean is more than {elevatedBpm} bpm or {elevatedSd} standard deviations above it, whichever is lower; the baseline needs {minReadings} readings.',
+  hrv: 'Your overnight HRV: its {recentDays}-day mean against your own {baselineDays}-day baseline, normal within {bandSd} standard deviation (at least {sdFloorMs} ms); the baseline needs {minReadings} readings.',
+  sleep:
+    'Your nightly sleep: its {recentDays}-day mean against the {targetHours} hours adults need.',
+  vdot: "VDOT is Jack Daniels' fitness number, set by races and time trials and estimated from training. Its evidence is fresh for {freshDays} days and out of date after {staleDays}.",
+  racePrediction:
+    "The estimate fuses Daniels' VDOT tables with Riegel's formula (Vickers and Tanda for the marathon) into a median and an 80% range.",
+  trainingPaces: "Your training paces come from Daniels' tables at your current VDOT.",
+  weeklyVolume:
+    'Distance in the {windowDays} days ending on each point, so the latest point is never a part week. Load up more than {capPct}% on the 7 days before counts as a jump.',
+  intensity:
+    'The share of your training time spent easy, under 90% of your threshold, over the last {windowDays} days, against the {targetPct}% easy target (the 80/20 rule).',
+  streak: 'Weeks in a row, Monday to Sunday, with at least one run.',
+};
+
+const formBand = (key: string) => FORM_BANDS.find((b) => b.key === key);
+
+/** The numbers each method template reads: engine constants, never per-user data. */
+export const METRIC_METHOD_VALUES: Readonly<Record<MetricId, Readonly<Record<string, number>>>> = {
+  form: {
+    freshMin: formBand('fresh')?.min ?? 0,
+    overreachingMax: formBand('overreaching')?.max ?? 0,
+  },
+  fitness: { rampWeeks: FITNESS_RAMP_WEEKS, steadyPerWeek: FITNESS_STEADY_PER_WEEK },
+  fatigue: {},
+  loadRatio: {},
+  restingHr: {
+    baselineDays: RHR_BASELINE_DAYS,
+    recentDays: RHR_RECENT_DAYS,
+    elevatedBpm: RHR_ELEVATED_BPM,
+    elevatedSd: RHR_ELEVATED_SD,
+    minReadings: RHR_MIN_BASELINE_READINGS,
+  },
+  hrv: {
+    recentDays: RHR_RECENT_DAYS,
+    baselineDays: RHR_BASELINE_DAYS,
+    bandSd: HRV_NORMAL_BAND_SD,
+    sdFloorMs: HRV_SD_FLOOR_MS,
+    minReadings: RHR_MIN_BASELINE_READINGS,
+  },
+  sleep: { recentDays: RHR_RECENT_DAYS, targetHours: SLEEP_TARGET_HOURS },
+  vdot: { freshDays: VDOT_FRESH_MAX_DAYS, staleDays: VDOT_STALE_MAX_DAYS },
+  racePrediction: {},
+  trainingPaces: {},
+  weeklyVolume: {
+    windowDays: METRIC_WEEK_DAYS,
+    capPct: Math.round((MAX_WEEKLY_RAMP - 1) * 100),
+  },
+  intensity: { windowDays: METRIC_WEEK_DAYS, targetPct: EASY_TARGET_PCT },
+  streak: {},
+};

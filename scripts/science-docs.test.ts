@@ -41,6 +41,9 @@ const REQUIRED_ANCHORS = [
   'season',
   'taper',
   'predictions',
+  'load',
+  'body',
+  'history',
   'adaptation',
   'limits',
 ];
@@ -85,6 +88,13 @@ describe('docs/science/daniels.md anchors', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('has a section for every metric tile, so every methodsAnchor is set (NAV-004)', () => {
+    for (const def of metricCatalogue.METRIC_CATALOGUE) {
+      expect(def.methodsAnchor, def.id).not.toBeNull();
+      expect(anchors.has(def.methodsAnchor ?? ''), `${def.id} -> #${def.methodsAnchor}`).toBe(true);
+    }
   });
 
   it('every in-page link points at an anchor that exists', () => {

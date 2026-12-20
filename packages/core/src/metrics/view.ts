@@ -23,7 +23,13 @@ import {
   renderMetricText,
 } from './catalogue';
 import { METRIC_DEFAULT_PREDICTION_M } from './input';
-import type { MetricDetail, MetricSeriesPoint, MetricTile, MetricTiles } from './tiles';
+import {
+  type MetricDetail,
+  type MetricSeriesPoint,
+  type MetricTile,
+  type MetricTiles,
+  metricMethodText,
+} from './tiles';
 
 /** Display names, in catalogue order. `racePrediction` is named after its distance ({@link metricName}). */
 export const METRIC_NAMES: Readonly<Record<MetricId, string>> = {
@@ -107,6 +113,8 @@ export interface MetricDetailView {
   chartSummary: string;
   /** "What it means": the explanation template filled in; null when empty or without a status. */
   explanation: string | null;
+  /** "How Stride works it out": the engine's method sentence with its constants (NAV-004). */
+  method: string;
   /** The Methods page section, as a link; null hides it. */
   methodsUrl: string | null;
   related: MetricTileView[];
@@ -362,6 +370,7 @@ export function metricDetailView(
             detail.explanationValues,
           )
         : null,
+    method: metricMethodText(detail),
     methodsUrl: detail.methodsAnchor ? `${DANIELS_DOCS_URL}#${detail.methodsAnchor}` : null,
     related: related.map((t) => metricTileView(t, units, predictionDistanceM)),
   };

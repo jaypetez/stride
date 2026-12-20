@@ -215,14 +215,13 @@ export function MetricDetailPage({
           </section>
           <section className="metric-section" aria-labelledby={`${id}-method`}>
             <h2 id={`${id}-method`}>How Stride works it out</h2>
-            {data.methodsUrl ? (
+            <p>{data.method}</p>
+            {data.methodsUrl && (
               <p>
                 <a href={data.methodsUrl} target="_blank" rel="noreferrer">
                   Read the method
                 </a>
               </p>
-            ) : (
-              <p className="muted">The Methods page has no section for this metric yet.</p>
             )}
           </section>
         </>

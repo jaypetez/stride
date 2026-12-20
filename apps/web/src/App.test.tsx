@@ -1006,6 +1006,8 @@ describe('Progress hub and metric pages (NAV-011)', () => {
     expect(screen.getByRole('img', { name: /Load ratio chart/ })).toBeInTheDocument();
     expect(screen.getAllByText(detail.chartSummary).length).toBeGreaterThan(0);
     expect(screen.getByText(detail.explanation as string)).toBeInTheDocument();
+    // NAV-004: the engine's method sentence, with its constants filled in.
+    expect(screen.getByText(detail.method)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Read the method' })).toHaveAttribute(
       'href',
       detail.methodsUrl as string,
