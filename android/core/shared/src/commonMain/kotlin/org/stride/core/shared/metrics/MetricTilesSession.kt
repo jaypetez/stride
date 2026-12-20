@@ -13,8 +13,11 @@ import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.VDOT_HISTORY_MAX_WEEKS
 import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.science.zones.PolarizedSeconds
+import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.races.RacesView
 import org.stride.core.shared.races.StoredRaceResult
@@ -40,8 +43,17 @@ data class MetricTilesRequest(
     /** The stored `race_result` rows (the VDOT history and predictions). */
     val raceResults: List<StoredRaceResult> = emptyList(),
     /** The user's race verdicts, `[{"activityId", "verdict"}]`. */
-    val raceOverrides: List<RaceVerdictRow> = emptyList()
+    val raceOverrides: List<RaceVerdictRow> = emptyList(),
+    /**
+     * Each run's stored easy / moderate / hard seconds (`activity_metrics`, NAV-005): the intensity split reads these,
+     * so building the hub loads no streams. An activity without a row falls back to its streams ([MetricTilesSession.streamIds]).
+     */
+    val intensity: List<ActivityIntensity> = emptyList()
 )
+
+/** One run's stored intensity split: the `activity_metrics` easy / moderate / hard seconds (NAV-005). */
+@Serializable
+data class ActivityIntensity(val activityId: Long, val easySec: Double, val moderateSec: Double, val hardSec: Double)
 
 /**
  * The engine's daily loads from the stored rows: each local day with an activity, its TSS the stored `daily_load`
@@ -84,8 +96,10 @@ fun metricWellness(rows: List<DailyWellness>): List<WellnessDay> = rows.mapNotNu
 
 /**
  * The Progress hub's numbers for one set of stored rows (NAV-002) and the saved [plan] (its goal sets the prediction
- * tile's distance, its checkpoints feed the VDOT history). The caller adds the streams of [streamIds] one at a time
- * ([addStreams]) for the intensity split, then reads [tiles] and any [detail]: the input is gathered once.
+ * tile's distance, its checkpoints feed the VDOT history). The intensity split reads each run's stored split
+ * ([MetricTilesRequest.intensity], NAV-005); only a run with streams but no stored split (a sync that stopped before
+ * computing it) is listed in [streamIds], whose streams the caller adds one at a time ([addStreams]). Then it reads
+ * [tiles] and any [detail]: the input is gathered once.
  */
 class MetricTilesSession(private val request: MetricTilesRequest, private val plan: TrainingPlan? = null) {
     private val today: LocalDate = LocalDate.parse(request.today)
@@ -96,17 +110,24 @@ class MetricTilesSession(private val request: MetricTilesRequest, private val pl
     /** The resolved profile (overrides, then estimates), as the recompute uses it. */
     val profile: AthleteProfile = resolveAthleteProfile(request.profile, activities, today, zone)
 
-    /** Activities whose streams the intensity split reads (every activity with streams, as the TS counts them all). */
-    val streamIds: List<Long> = activities.filter { it.hasStreams }.map { it.id }
+    private val stored: Map<Long, ActivityIntensity> = request.intensity.associateBy { it.activityId }
 
-    /** Adds one activity's streams for the intensity split. */
+    /** Activities with streams but no stored split, whose streams the intensity split still reads (empty after a sync). */
+    val streamIds: List<Long> = activities.filter { it.hasStreams && it.id !in stored }.map { it.id }
+
+    /** Adds one activity's streams for the intensity split (only [streamIds] need them). */
     fun addStreams(activityStreams: ActivityStreams) {
         streams[activityStreams.activityId] = activityStreams
     }
 
     /** The plain input the tiles read (computed on first use, after the streams are in). */
     val input: MetricInput by lazy {
-        val science = activities.map { it.toScience(if (it.hasStreams) streams[it.id] else null, zone) }
+        val splits = activities.map { a ->
+            val sci = a.toScience(if (a.hasStreams && a.id !in stored) streams[a.id] else null, zone)
+            val split = stored[a.id]?.let { PolarizedSeconds(it.easySec, it.moderateSec, it.hardSec) }
+                ?: activityZoneSeconds(sci, profile)
+            DateKeys.toDateKey(sci.startDateLocal ?: sci.startDate) to split
+        }
         val sources = vdotSources(
             activities = activities.map { it.toScience(null, zone) },
             profile = profile,
@@ -118,13 +139,14 @@ class MetricTilesSession(private val request: MetricTilesRequest, private val pl
         )
         buildMetricInput(
             profile = profile,
-            activities = science,
+            activities = emptyList(),
             dailyLoads = metricDailyLoads(activities, request.dailyLoads, zone),
             wellness = metricWellness(request.wellness),
             vdotHistory = sources.history,
             vdotResolution = resolveCurrentVdot(sources.inputs),
             predictions = sources.predictions,
-            goalDistanceM = sources.goal?.distanceM ?: 0.0
+            goalDistanceM = sources.goal?.distanceM ?: 0.0,
+            intensity = metricIntensityDays(splits)
         )
     }
 

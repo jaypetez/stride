@@ -8,9 +8,10 @@ import Testing
 @Suite struct MetricTilesBridgeTests {
     let engine = StrideEngine.shared
 
-    /// The request metric-tiles-screen.json was built from: the demo season (activities, streams, wellness with HRV
-    /// and sleep), plus sync-recompute.json's daily loads, race results, recalibrated profile anchors and saved plan.
-    func syncedSession(today: String, zone: String) throws -> MetricTilesSession {
+    /// The request metric-tiles-screen.json was built from: the demo season (activities, wellness with HRV and
+    /// sleep), plus sync-recompute.json's daily loads, race results, recalibrated profile anchors, saved plan and each
+    /// run's stored intensity split (NAV-005: no streams). `storedSplits: false` reads every run's streams instead.
+    func syncedSession(today: String, zone: String, storedSplits: Bool = true) throws -> MetricTilesSession {
         let sync = try #require(try Golden.cases("sync-recompute.json").first)
         let output = try #require(sync.output as? [String: Any])
         let loads = try #require(output["dailyLoads"] as? [[String: Any]])
@@ -26,6 +27,14 @@ import Testing
             profile.thresholdPaceSecPerKm = anchors["thresholdPaceSecPerKm"] as? Double
             profile.anchorsUpdatedAt = anchors["anchorsUpdatedAt"] as? String
         }
+        let metricRows = try #require(output["activityMetrics"] as? [[String: Any]])
+        let intensity = try metricRows.map { row in
+            ActivityIntensity(
+                activityId: try #require((row["activityId"] as? NSNumber)?.int64Value),
+                easySec: try #require(row["easySec"] as? Double),
+                moderateSec: try #require(row["moderateSec"] as? Double),
+                hardSec: try #require(row["hardSec"] as? Double))
+        }
         let raceRows = try #require(output["raceResults"] as? [[String: Any]])
         let races = try JSONDecoder().decode([StoredRaceResult].self, from: Data(try Golden.text(raceRows).utf8))
         let plan = try TrainingPlan(json: try sync.json("plan"))
@@ -33,7 +42,8 @@ import Testing
         let session = try engine.metricTilesSession(
             MetricTilesRequest(
                 activities: season.activities.map(\.activity), profile: profile, dailyLoads: dailyLoads,
-                wellness: season.wellness, today: today, zone: zone, raceResults: races),
+                wellness: season.wellness, today: today, zone: zone, raceResults: races,
+                intensity: storedSplits ? intensity : []),
             plan: plan)
         let streams = Dictionary(
             season.activities.compactMap(\.streams).map { ($0.activityId, $0) },
@@ -59,6 +69,20 @@ import Testing
                 },
             ])
         #expect(checked == 2)
+    }
+
+    /// NAV-005: with each run's stored split the hub loads no stream, and its tiles are the ones the streams give.
+    @Test func theStoredSplitsLoadNoStreams() throws {
+        let first = try #require(try Golden.cases("metric-tiles-screen.json").first)
+        let today = try #require(first.string("today"))
+        let zone = try #require(first.string("zone"))
+        let stored = try syncedSession(today: today, zone: zone)
+        #expect(stored.streamIds.isEmpty)
+        let fromStreams = try syncedSession(today: today, zone: zone, storedSplits: false)
+        #expect(!fromStreams.streamIds.isEmpty)
+        #expect(
+            try Golden.text(try Golden.tree(try stored.tiles()))
+                == Golden.text(try Golden.tree(try fromStreams.tiles())))
     }
 
     @Test func theDemoTilesAreFilledWithWordsAndExplanations() throws {
