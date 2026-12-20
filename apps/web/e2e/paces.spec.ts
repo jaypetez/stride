@@ -15,7 +15,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme });
 
     test('demo pace ladder: table, lanes, provenance, links, accessible', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       const paces = card(page, 'Paces');
       const table = paces.getByRole('table', { name: /Daniels training paces at VDOT 48\.4/ });
       await expect(table).toBeVisible();
@@ -52,7 +52,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('live mode with no data shows the reason and the time-trial hint', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   await page.getByRole('button', { name: 'My data' }).click();
   const paces = card(page, 'Paces');
   await expect(paces.getByText(/No current VDOT yet/)).toBeVisible();

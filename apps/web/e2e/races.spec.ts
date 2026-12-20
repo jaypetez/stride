@@ -24,7 +24,7 @@ async function expectNoSeriousViolations(page: Page) {
 }
 
 test('demo races timeline shows the planted races with medal art and reasons', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#progress');
   const races = card(page, 'Races');
   const timeline = races.getByRole('list', { name: 'Race timeline' });
   const items = timeline.locator(':scope > li');
@@ -65,7 +65,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme });
 
     test('races card (disclosures open) has no serious axe violations', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#progress');
       const races = card(page, 'Races');
       await expect(races.getByRole('list', { name: 'Race timeline' })).toBeVisible();
       await races.locator('details.race-why summary').first().click();

@@ -15,6 +15,18 @@ The dashboard reads everything (demo data included) from the API, so run it too
 (`pnpm --filter @stride/api dev`, offline for demo mode); the dev server proxies
 `/api` to it. Set `VITE_API_BASE` to point at a non-default API origin.
 
+## Sections (NAV-010)
+
+Four sections behind hash routes (`src/routes.ts`, no router dependency), per the
+tab map in [`docs/design/progress.md`](../../docs/design/progress.md) §5:
+`#today` (check-in, form, next workout, readiness, last run), `#plan` (plan,
+paces, race-day pacing), `#progress` (trends, runs, records) and `#you` (data
+mode, Methods, licences). An empty hash is Today. A side nav from 840 px up and
+a bottom bar below it; only the visible section mounts, so only its cards fetch.
+Old links (`#shoes`, `#paces`, `#progress-<metric>`, …) are rewritten with
+`history.replaceState` and anything unknown opens Today. The header (data mode,
+theme) and the footer's "Powered by Strava" stay on every section.
+
 ## Test
 
 ```bash

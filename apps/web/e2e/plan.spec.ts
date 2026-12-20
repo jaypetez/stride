@@ -27,7 +27,7 @@ async function expectNoSeriousViolations(page: Page) {
 }
 
 test('the saved demo season loads on mount, on today', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const plan = card(page, 'Training plan');
   await expect(plan.locator('table tbody tr')).toHaveCount(12);
   await expect(plan.getByRole('table')).toHaveAccessibleName(DEMO_SUMMARY);
@@ -48,7 +48,7 @@ test('the saved demo season loads on mount, on today', async ({ page }) => {
 });
 
 test('generate → week detail → today marker', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   const plan = card(page, 'Training plan');
   await plan.getByRole('textbox', { name: 'Goal time' }).fill('41:00');
   await plan.getByRole('combobox', { name: 'Run days' }).selectOption('5');
@@ -89,7 +89,7 @@ test('generate → week detail → today marker', async ({ page }) => {
 });
 
 test('live mode with no saved plan invites generation', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   await page.getByRole('button', { name: 'My data' }).click();
   const plan = card(page, 'Training plan');
   await expect(plan.getByText(/No saved plan yet/)).toBeVisible();
@@ -101,7 +101,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.use({ colorScheme: scheme });
 
     test('saved season, week detail and caps are axe-clean', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
       const plan = card(page, 'Training plan');
       await expect(plan.getByRole('img', { name: /^Season strip\./ })).toBeVisible();
@@ -113,7 +113,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('generated plan with a goal time is axe-clean', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       const plan = card(page, 'Training plan');
       await plan.getByRole('textbox', { name: 'Goal time' }).fill('41:00');
       await plan.getByRole('button', { name: 'Generate plan' }).click();
@@ -123,7 +123,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('live empty state and a bad goal time are axe-clean', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#plan');
       await page.getByRole('button', { name: 'My data' }).click();
       const plan = card(page, 'Training plan');
       await expect(plan.getByText(/No saved plan yet/)).toBeVisible();
