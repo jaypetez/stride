@@ -238,6 +238,29 @@ async function checkApi() {
       `status=${icsA.status} type=${icsA.headers.get('content-type')} same=${icsBody === icsB}`,
     );
 
+    // PLAN-068: a planned session as a Garmin FIT workout file, byte-identical
+    // and read-only; a rest day has none.
+    const season = await (await fetch(`${base}/plan?demo=true`)).json();
+    const seasonDays = (season?.weeks ?? []).flatMap((w) => w.days);
+    const qDay = seasonDays.find((d) => d.sessions.some((s) => (s.steps?.length ?? 0) > 0));
+    const restDay = seasonDays.find((d) => d.sessions.every((s) => s.type === 'rest'));
+    const fitA = await fetch(`${base}/plan/workouts/${qDay?.date}.fit?demo=true`);
+    const fitBytes = Buffer.from(await fitA.arrayBuffer());
+    const fitB = Buffer.from(
+      await (await fetch(`${base}/plan/workouts/${qDay?.date}.fit?demo=true`)).arrayBuffer(),
+    );
+    const fitRest = await fetch(`${base}/plan/workouts/${restDay?.date}.fit?demo=true`);
+    await fitRest.arrayBuffer();
+    assert(
+      fitA.status === 200 &&
+        fitA.headers.get('content-type') === 'application/vnd.ant.fit' &&
+        fitBytes.subarray(8, 12).toString('latin1') === '.FIT' &&
+        fitBytes.equals(fitB) &&
+        fitRest.status === 404,
+      'GET /plan/workouts/<date>.fit?demo=true returns a byte-identical FIT workout; a rest day is 404',
+      `status=${fitA.status} type=${fitA.headers.get('content-type')} rest=${fitRest.status}`,
+    );
+
     // RACE-013: personal records (demo), deterministic with STRIDE_NOW pinned.
     const prs = await (await fetch(`${base}/prs?demo=true`)).json();
     const prs5k = prs?.records?.find((r) => r.distance === '5k');
@@ -782,6 +805,30 @@ async function checkCli() {
       icsText[0] === icsText[1],
     'stride plan --demo --ics <file> writes a byte-identical calendar',
     `exits=${icsRuns.map((r) => r.code).join(',')} len=${icsText.map((t) => t.length).join(',')}`,
+  );
+
+  // PLAN-068: `plan --fit-workouts <dir>` writes the same FIT bytes on every run.
+  const fitDirs = ['a', 'b'].map((n) => path.join(DATA_DIR, `fit-${n}`));
+  const fitRuns = [];
+  for (const dir of fitDirs) {
+    fitRuns.push(
+      await runToExit(
+        spawnTs('apps/cli/src/index.ts', ['plan', '--demo', '--week', '4', '--fit-workouts', dir]),
+        20000,
+      ),
+    );
+  }
+  const fitLists = fitDirs.map((d) => (fs.existsSync(d) ? fs.readdirSync(d).sort() : []));
+  assert(
+    fitRuns.every((r) => !r.timedOut && r.code === 0) &&
+      fitLists[0].length > 0 &&
+      fitLists[0].join() === fitLists[1].join() &&
+      fitLists[0].every((f) =>
+        fs.readFileSync(path.join(fitDirs[0], f)).equals(fs.readFileSync(path.join(fitDirs[1], f))),
+      ) &&
+      fitRuns[0].out.includes('GARMIN/NewFiles'),
+    'stride plan --demo --week 4 --fit-workouts <dir> writes byte-identical FIT workouts',
+    `exits=${fitRuns.map((r) => r.code).join(',')} files=${fitLists.map((l) => l.length).join(',')}`,
   );
 
   // RACE-023: `next --demo --rhr` applies today's resting HR read-only and

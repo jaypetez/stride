@@ -42,6 +42,7 @@ import {
   gapBand,
   gapReturnDays,
 } from '../packages/core/src/coach/disruptions.ts';
+import { fitWorkoutMessages, sessionToFitWorkout } from '../packages/core/src/coach/fit-workout.ts';
 import {
   repairPlan,
   validateNextWorkout,
@@ -8226,6 +8227,119 @@ function metricTilesFile(now: string): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// fit-workout.json (PLAN-068)
+// ---------------------------------------------------------------------------
+
+function fitWorkoutFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const band = (fastSecPerKm: number, slowSecPerKm: number) => ({ fastSecPerKm, slowSecPerKm });
+  const base = (
+    type: WorkoutType,
+    title: string,
+    steps?: WorkoutStep[],
+    extra: Partial<WorkoutSuggestion> = {},
+  ): WorkoutSuggestion => ({
+    type,
+    title,
+    description: '',
+    rationale: '',
+    date: '2026-07-14',
+    ...(steps ? { steps } : {}),
+    ...extra,
+  });
+  const sessions: Array<[string, WorkoutSuggestion]> = [
+    [
+      'easy run: one E step by time',
+      base('easy', 'Easy 45 min', [
+        { kind: 'steady', intensity: 'E', durationSec: 2700, paceRange: band(318, 354) },
+      ]),
+    ],
+    [
+      'threshold cruise intervals: 4 × 1.6 km T w/1 min jg',
+      base('threshold', '4 × 1.6 km T w/1 min jg', [
+        { kind: 'warmup', intensity: 'E', distanceM: 3000, paceRange: band(318, 354) },
+        {
+          repeat: 4,
+          steps: [
+            { kind: 'work', intensity: 'T', distanceM: 1600, paceRange: band(268, 272) },
+            { kind: 'recovery', intensity: 'jog', durationSec: 60 },
+          ],
+        },
+        { kind: 'cooldown', intensity: 'E', distanceM: 2000, paceRange: band(318, 354) },
+      ]),
+    ],
+    [
+      'I-pace repeats: 5 × 3 min I w/3 min jg, then 4 × 200 m R w/200 m walk',
+      base('interval', '5 × 3 min I w/3 min jg', [
+        { kind: 'warmup', intensity: 'E', durationSec: 900, paceRange: band(318, 354) },
+        {
+          repeat: 5,
+          steps: [
+            { kind: 'work', intensity: 'I', durationSec: 180, paceRange: band(244, 248) },
+            { kind: 'recovery', intensity: 'jog', durationSec: 180 },
+          ],
+        },
+        {
+          repeat: 4,
+          steps: [
+            { kind: 'work', intensity: 'R', distanceM: 200, paceRange: band(226, 230) },
+            { kind: 'recovery', intensity: 'walk', distanceM: 200 },
+          ],
+        },
+        { kind: 'recovery', intensity: 'rest', durationSec: 120 },
+        { kind: 'cooldown', intensity: 'E', durationSec: 600 },
+      ]),
+    ],
+    [
+      'long run with an M-pace finish',
+      base('long', 'Long 22 km w/ 6 km M finish', [
+        { kind: 'steady', intensity: 'E', distanceM: 16_000, paceRange: band(318, 354) },
+        { kind: 'work', intensity: 'M', distanceM: 6000, paceRange: band(286, 290) },
+      ]),
+    ],
+    [
+      'race: one open step at race pace',
+      base('race', 'Race day: 10k', undefined, {
+        targetPaceSecPerKm: 255,
+        targetDistanceM: 10_000,
+      }),
+    ],
+    ['rest day: no file', base('rest', 'Rest')],
+    [
+      'easy run without steps: no file',
+      base('easy', 'Easy 8 km', undefined, { targetDistanceM: 8000 }),
+    ],
+  ];
+  for (const [name, session] of sessions) {
+    run(cases, name, 'sessionToFitWorkout', { session }, (i) => {
+      const messages = fitWorkoutMessages(i.session);
+      const bytes = sessionToFitWorkout(i.session);
+      return messages && bytes
+        ? { messages, base64: Buffer.from(bytes).toString('base64'), size: bytes.length }
+        : null;
+    });
+  }
+  return {
+    file: 'fit-workout.json',
+    description:
+      'Garmin FIT workout files for planned sessions (PLAN-068): the messages sessionToFitWorkout writes and the encoded file as base64. The Kotlin port (PLAN-069) and iOS reproduce both.',
+    functions: {
+      sessionToFitWorkout: 'packages/core/src/coach/fit-workout.ts',
+      fitWorkoutMessages: 'packages/core/src/coach/fit-workout.ts',
+    },
+    notes: [
+      'Output null: the session has no workout (rest, cross-training, no steps and not a race).',
+      'File: 14-byte header (size 14, protocol 0x20, profile 21223 LE, data size LE, ".FIT", header CRC), then definitions once per message type (local 0 file_id, 1 workout, 2 workout_step; little endian), data messages, and the FIT CRC-16 of everything before it (LE).',
+      'file_id fields: type(0) enum 5, manufacturer(1) uint16 255, product(2) uint16 0, time_created(4) uint32 = the session date at 00:00 UTC in seconds since 1989-12-31T00:00:00Z.',
+      'workout fields: sport(4) enum 1 (running), num_valid_steps(6) uint16, wkt_name(8) string of 16 bytes (title with × as x and en/em dashes as -, NFKD, non-printable-ASCII removed, whitespace collapsed, at most 15 chars, NUL padded; the session type when empty).',
+      'workout_step fields: message_index(254) uint16, duration_type(1) enum (time 0, distance 1, open 5, repeat_until_steps_cmplt 6), duration_value(2) uint32 (ms, cm, the first step index; 0xFFFFFFFF for open), target_type(3) enum (speed 0, open 2), target_value(4) uint32 (the repeat count for a repeat, else 0), custom_target_value_low(5) / high(6) uint32 mm/s = round(1e6 / slowSecPerKm) / round(1e6 / fastSecPerKm) (0xFFFFFFFF without a band), intensity(7) enum (active 0, rest 1, warmup 2, cooldown 3, recovery 4; 0xFF on a repeat step).',
+      "Steps: one per leaf step in order; after each repeat block a repeat_until_steps_cmplt step pointing at the block's first step. Intensity: warmup/cooldown/recovery from the kind, work/steady active, any step with intensity rest is rest. A race is one open step with low = high = round(1e6 / targetPaceSecPerKm) (open target without a pace).",
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -8269,6 +8383,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     routeSplitsFile(),
     routeTrimFile(),
     metricTilesFile(now),
+    fitWorkoutFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

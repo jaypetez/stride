@@ -769,6 +769,76 @@ const ROUTE_TESTS: Record<
     },
   },
 
+  'GET /plan/workouts/:file': {
+    success: {
+      'demo: a session with steps is a FIT workout download that persists nothing': async () => {
+        const store = await tempStore();
+        const app = buildApp({ config, store, llm: null });
+        const plan = (await (await app.request('/plan?demo=true')).json()) as any;
+        const days = plan.weeks.flatMap((w: any) => w.days);
+        const quality = days.find((d: any) =>
+          d.sessions.some((s: any) => (s.steps?.length ?? 0) > 0),
+        );
+        const res = await app.request(`/plan/workouts/${quality.date}.fit?demo=true`);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toBe('application/vnd.ant.fit');
+        expect(res.headers.get('content-disposition')).toMatch(
+          new RegExp(`attachment; filename="${quality.date}-[a-z0-9-]+\\.fit"`),
+        );
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        expect(Buffer.from(bytes.subarray(8, 12)).toString('latin1')).toBe('.FIT');
+        const again = new Uint8Array(
+          await (await app.request(`/plan/workouts/${quality.date}.fit?demo=true`)).arrayBuffer(),
+        );
+        expect(again).toEqual(bytes);
+        expect(await store.loadPlan()).toBeNull();
+      },
+      'live: encodes a session of the saved plan': async () => {
+        const { app } = await seededApp();
+        const posted = (await (await app.request('/plan', json({ weeks: 8 }))).json()) as any;
+        const day = posted.plan.weeks
+          .flatMap((w: any) => w.days)
+          .find((d: any) => d.sessions.some((s: any) => (s.steps?.length ?? 0) > 0));
+        const res = await app.request(`/plan/workouts/${day.date}.fit`);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toBe('application/vnd.ant.fit');
+      },
+    },
+    failure: {
+      'demo: a rest day is a 404 envelope': async () => {
+        const app = await emptyApp();
+        const plan = (await (await app.request('/plan?demo=true')).json()) as any;
+        const rest = plan.weeks
+          .flatMap((w: any) => w.days)
+          .find((d: any) => d.sessions.every((s: any) => s.type === 'rest'));
+        await expectEnvelope(
+          await app.request(`/plan/workouts/${rest.date}.fit?demo=true`),
+          404,
+          /No session with steps/,
+        );
+      },
+      'a malformed file name is a 400 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/workouts/2026-02-30.fit?demo=true'),
+          400,
+          /YYYY-MM-DD\.fit/,
+        );
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/workouts/latest.fit'),
+          400,
+          /YYYY-MM-DD\.fit/,
+        );
+      },
+      'no saved plan is a 404 envelope': async () => {
+        await expectEnvelope(
+          await (await emptyApp()).request('/plan/workouts/2026-07-10.fit'),
+          404,
+          /No saved plan/,
+        );
+      },
+    },
+  },
+
   'GET /wellness': {
     success: {
       'demo: the charted window, a normal trend and readiness': async () => {

@@ -58,6 +58,7 @@ import {
   markPlanSession,
   PLAN_RACE_CHOICES,
   PlanPreferencesRequest,
+  planFitWorkouts,
   planToIcs,
   planView,
   profileError,
@@ -922,6 +923,33 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       return view
         ? c.json({ ...view, demo })
         : c.json({ error: 'No saved plan', requestId: c.get('requestId') }, 404);
+    })
+    // PLAN-068: one planned session as a Garmin FIT workout file, for a watch
+    // (copy to GARMIN/NewFiles). `:file` is `YYYY-MM-DD.fit`; the day's first
+    // session with steps (or its race) is encoded, so a rest day, a day without
+    // steps or a date outside the plan is a 404. Read-only: `?demo=true` serves
+    // the demo season (as GET /plan?demo=true), else the saved plan.
+    .get('/plan/workouts/:file', zValidator('query', DemoQuery, onInvalid), async (c) => {
+      const requestId = c.get('requestId');
+      const match = /^(\d{4}-\d{2}-\d{2})\.fit$/.exec(c.req.param('file'));
+      if (!match || !IsoDate.safeParse(match[1]).success) {
+        return c.json({ error: 'Expected /plan/workouts/YYYY-MM-DD.fit', requestId }, 400);
+      }
+      const date = match[1];
+      const plan =
+        c.req.valid('query').demo === 'true'
+          ? (await demoPlanView(demoNow())).plan
+          : await store.loadPlan();
+      if (!plan) return c.json({ error: 'No saved plan', requestId }, 404);
+      const [workout] = planFitWorkouts(plan, { date });
+      if (!workout) {
+        return c.json({ error: `No session with steps on ${date}`, requestId }, 404);
+      }
+      // encodeFitWorkout allocates the file exactly, so its buffer is the file.
+      return c.body(workout.bytes.buffer as ArrayBuffer, 200, {
+        'content-type': 'application/vnd.ant.fit',
+        'content-disposition': `attachment; filename="${workout.fileName}"`,
+      });
     })
     .patch(
       '/plan/progress/:key',
