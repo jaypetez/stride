@@ -27,12 +27,15 @@ import org.stride.app.navigation.TopLevelDestination
 import org.stride.app.navigation.rememberStrideNavigationState
 import org.stride.app.ui.StrideApp
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.navigation.ActivitiesRoute
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MetricDetailRoute
+import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.ProgressPane
 import org.stride.core.navigation.ProgressView
+import org.stride.core.navigation.SettingsRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -50,6 +53,9 @@ class ProgressListDetailTest {
 
     private val installers: Set<EntryProviderInstaller> = setOf({
         entry<TodayRoute> { Text("Today screen") }
+        entry<PlanRoute> { Text("Plan screen") }
+        entry<SettingsRoute> { Text("You screen") }
+        entry<ActivitiesRoute> { Text("Runs screen") }
         entry<FitnessRoute>(metadata = ProgressPane.list()) {
             val navigator = LocalNavigator.current
             Column {

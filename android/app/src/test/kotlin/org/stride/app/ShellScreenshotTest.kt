@@ -11,6 +11,7 @@ import org.stride.app.navigation.TopLevelDestination
 import org.stride.app.navigation.rememberStrideNavigationState
 import org.stride.app.ui.StrideApp
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.navigation.ActivitiesRoute
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
 import org.stride.core.navigation.MetricDetailRoute
@@ -52,6 +53,9 @@ class ShellScreenshotTest {
     fun progressListDetail() = captureScreenshot("src/test/screenshots/shell_progress_list_detail.png") {
         val panes: Set<EntryProviderInstaller> = setOf({
             entry<TodayRoute> { Text("Today") }
+            entry<PlanRoute> { Text("Plan") }
+            entry<SettingsRoute> { Text("You") }
+            entry<ActivitiesRoute> { Text("Runs") }
             entry<FitnessRoute>(metadata = ProgressPane.list()) { Text("Progress hub") }
             entry<MetricDetailRoute>(metadata = ProgressPane.detail()) { key -> Text("Metric ${key.metricId}") }
         })
