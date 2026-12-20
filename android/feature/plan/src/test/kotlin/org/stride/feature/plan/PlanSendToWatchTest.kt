@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +35,7 @@ import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.Format
 import org.stride.core.ui.watch.SEND_TO_WATCH_SHARE_TAG
 import org.stride.core.ui.watch.SEND_TO_WATCH_TAG
+import org.stride.core.ui.watch.workoutShare
 
 /** PLAN-069: a plan session with steps can be sent to the watch from its actions; one without steps cannot. */
 @RunWith(AndroidJUnit4::class)
@@ -80,8 +82,22 @@ class PlanSendToWatchTest {
         compose.onNodeWithTag(SEND_TO_WATCH_TAG).performClick()
         compose.onNodeWithText("GARMIN/NewFiles", substring = true).assertIsDisplayed()
         compose.onNodeWithTag(SEND_TO_WATCH_SHARE_TAG).performClick()
-        compose.waitUntil(5_000) { shadowOf(compose.activity).peekNextStartedActivity() != null }
+        val failure = "The file couldn’t be shared"
+        compose.waitUntil(5_000) {
+            shadowOf(compose.activity).peekNextStartedActivity() != null ||
+                compose.onAllNodesWithText(failure, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText(failure, substring = true).assertCountEquals(0)
         val chooser = assertNotNull(shadowOf(compose.activity).nextStartedActivity)
+
+        @Suppress("DEPRECATION")
+        val send = assertNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals("application/vnd.ant.fit", send.type)
+    }
+
+    @Test
+    fun theFileProviderSharesThePlanSession() {
+        val chooser = assertNotNull(workoutShare(compose.activity, tempo, date, "Send"))
 
         @Suppress("DEPRECATION")
         val send = assertNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
