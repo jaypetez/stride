@@ -51,9 +51,16 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('demo Progress', async ({ page }) => {
       await page.goto('/#progress');
-      await expect(page.getByRole('img', { name: /Performance management chart/ })).toBeVisible();
+      await expect(page.getByTestId('progress.tile.form')).toBeVisible();
       await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
       await expect(card(page, 'Shoes').getByRole('progressbar').first()).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('demo metric page (NAV-011)', async ({ page }) => {
+      await page.goto('/#progress/metric/form');
+      await expect(page.getByRole('img', { name: /Performance management chart/ })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Related' })).toBeVisible();
       await expectNoSeriousViolations(page);
     });
 
@@ -133,7 +140,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('race predictions card with the goal gauge (RACE-014)', async ({ page }) => {
-      await page.goto('/#progress');
+      await page.goto('/#progress/metric/racePrediction');
       const predictions = card(page, 'Race predictions');
       await expect(predictions.getByRole('img', { name: 'Goal feasibility gauge' })).toBeVisible();
       await expect(predictions.locator('tbody tr')).toHaveCount(4);
@@ -150,7 +157,7 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     test('training calendar heatmap with a day tooltip (RACE-020)', async ({ page }) => {
-      await page.goto('/#progress');
+      await page.goto('/#progress/metric/streak');
       const cal = card(page, 'Training calendar');
       await cal.locator('td[tabindex="0"]').focus();
       await page.keyboard.press('ArrowUp');
