@@ -197,3 +197,62 @@ describe('goalAssessmentLine', () => {
     ).toBe('Goal 1:00:00: realistic (prediction 43:20, needs VDOT 32.3, now 47.3).');
   });
 });
+
+describe('stride plan --fit-workouts (PLAN-068)', () => {
+  it('demo --week 1 (Phase I: easy and long runs without steps) writes no file', async () => {
+    const out = path.join(dir, 'week1');
+    await planCommand({ demo: true, json: true, week: '1', fitWorkouts: out });
+    expect(lastJson().fitWorkouts).toEqual([]);
+    expect(fs.readdirSync(out)).toEqual([]);
+  });
+
+  it('demo --week 4 writes one FIT file per session with steps and none for rest days', async () => {
+    const out = path.join(dir, 'watch');
+    await planCommand({ demo: true, json: true, week: '4', fitWorkouts: out });
+    const { plan, fitWorkouts } = lastJson() as {
+      plan: {
+        weeks: Array<{
+          weekNumber: number;
+          days: Array<{ date: string; sessions: Array<{ type: string; steps?: unknown[] }> }>;
+        }>;
+      };
+      fitWorkouts: string[];
+    };
+    const week4 = plan.weeks.find((w) => w.weekNumber === 4);
+    const withSteps = (week4?.days ?? []).filter((d) =>
+      d.sessions.some(
+        (s) => s.type === 'race' || (s.type !== 'rest' && (s.steps?.length ?? 0) > 0),
+      ),
+    );
+    const restDays = (week4?.days ?? []).filter((d) => d.sessions.every((s) => s.type === 'rest'));
+    expect(withSteps.length).toBeGreaterThan(0);
+    expect(restDays.length).toBeGreaterThan(0);
+    const files = fs.readdirSync(out).sort();
+    expect(files).toHaveLength(withSteps.length);
+    expect(fitWorkouts.map((f) => path.basename(f)).sort()).toEqual(files);
+    for (const f of files) {
+      expect(f).toMatch(/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.fit$/);
+      const bytes = fs.readFileSync(path.join(out, f));
+      expect(bytes.subarray(8, 12).toString('latin1')).toBe('.FIT');
+    }
+    const dates = new Set(files.map((f) => f.slice(0, 10)));
+    for (const d of restDays) expect(dates.has(d.date)).toBe(false);
+    // Demo is read-only: no plan saved.
+    expect(await new LocalStore(dir).loadPlan()).toBeNull();
+  });
+
+  it('demo files are byte-identical across runs with STRIDE_NOW pinned, and the copy steps are printed', async () => {
+    const a = path.join(dir, 'a');
+    const b = path.join(dir, 'b');
+    await planCommand({ demo: true, week: '7', fitWorkouts: a });
+    await planCommand({ demo: true, week: '7', fitWorkouts: b });
+    const files = fs.readdirSync(a).sort();
+    expect(files.length).toBeGreaterThan(0);
+    expect(fs.readdirSync(b).sort()).toEqual(files);
+    for (const f of files) {
+      expect(fs.readFileSync(path.join(b, f)).equals(fs.readFileSync(path.join(a, f)))).toBe(true);
+    }
+    expect(output()).toContain('Garmin workout file');
+    expect(output()).toContain('GARMIN/NewFiles');
+  });
+});
