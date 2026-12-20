@@ -33,6 +33,10 @@ fun coachUserPrompt(facts: CoachFacts): String {
                 "today's session and its steps, and why its paces are what they are (they come from my VDOT). " +
                 "If the plan was adapted, say why. $DANIELS_NARRATION_RULE\n\nFACTS:\n${facts.toJson()}"
 
+        CoachFacts.SUBJECT_METRIC ->
+            "Explain this metric from my Progress page (FACTS.metric): what its value and status mean for me, " +
+                "how it changed and what its trend over the range shows."
+
         else -> "Explain my current fitness trend: fitness, fatigue, form and how this week compares with last week."
     }
     return "FACTS:\n${facts.toJson()}\n\n$question"
