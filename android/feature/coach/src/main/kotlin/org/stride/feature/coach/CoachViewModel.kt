@@ -21,9 +21,10 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.checkReplyNumbers
+import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.UiText
 
-enum class CoachSubject { ACTIVITY, TREND, PLAN }
+enum class CoachSubject { ACTIVITY, TREND, PLAN, METRIC }
 
 data class CoachUiState(
     val loading: Boolean = true,
@@ -32,6 +33,8 @@ data class CoachUiState(
     val keyInput: String = "",
     val keyVisible: Boolean = false,
     val activityId: Long? = null,
+    /** The Progress metric the coach was opened about (NAV-022); null when opened from anywhere else. */
+    val metric: MetricId? = null,
     val subject: CoachSubject = CoachSubject.TREND,
     val facts: CoachFacts? = null,
     val noData: Boolean = false,
@@ -92,14 +95,25 @@ class CoachViewModel @Inject constructor(
         }
     }
 
-    /** Called with the route's activity: the coach then explains that activity by default. */
-    fun setActivity(activityId: Long?) {
-        if (state.value.activityId == activityId && state.value.facts != null) return
-        state.update {
-            it.copy(activityId = activityId, subject = if (activityId != null) CoachSubject.ACTIVITY else CoachSubject.TREND, answer = null)
+    /**
+     * Called with the route's activity or metric: the coach then explains that activity, or that Progress metric
+     * (NAV-022), by default. An id the engine does not know falls back to the fitness trend.
+     */
+    fun setSubject(activityId: Long?, metricId: String? = null) {
+        val metric = metricId?.let(MetricId::of)
+        val current = state.value
+        if (current.activityId == activityId && current.metric == metric && current.facts != null) return
+        val subject = when {
+            metric != null -> CoachSubject.METRIC
+            activityId != null -> CoachSubject.ACTIVITY
+            else -> CoachSubject.TREND
         }
+        state.update { it.copy(activityId = activityId, metric = metric, subject = subject, answer = null) }
         loadFacts()
     }
+
+    /** [setSubject] for a run. */
+    fun setActivity(activityId: Long?) = setSubject(activityId)
 
     fun onEvent(event: CoachEvent) {
         when (event) {
@@ -166,6 +180,7 @@ class CoachViewModel @Inject constructor(
                     CoachSubject.ACTIVITY -> current.activityId?.let { factsSource.activity(it) }
                     CoachSubject.TREND -> factsSource.trend()
                     CoachSubject.PLAN -> factsSource.plan()
+                    CoachSubject.METRIC -> current.metric?.let { factsSource.metric(it.wire) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

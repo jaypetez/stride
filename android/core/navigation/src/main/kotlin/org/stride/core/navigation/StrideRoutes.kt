@@ -46,8 +46,12 @@ data object ConnectGarminRoute : NavKey
 @Serializable
 data object OnboardingRoute : NavKey
 
+/**
+ * The coach (MVP-019): about [activityId] when opened from a run, about the Progress metric [metricId] (the engine's
+ * metric id, as in [MetricDetailRoute]) when opened from a metric page (NAV-022), else about the fitness trend.
+ */
 @Serializable
-data class CoachRoute(val activityId: Long? = null) : NavKey
+data class CoachRoute(val activityId: Long? = null, val metricId: String? = null) : NavKey
 
 @Serializable
 data object LicencesRoute : NavKey

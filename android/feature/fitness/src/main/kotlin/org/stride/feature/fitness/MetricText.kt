@@ -18,6 +18,7 @@ import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.ui.Format
+import org.stride.core.ui.progress.metricNameRes
 
 /*
  * NAV-020: the words around the engine's numbers. Every value, status, change and empty reason is the engine's
@@ -28,33 +29,11 @@ import org.stride.core.ui.Format
 /** A metric's display name. The race estimate names its distance (the goal race's, else 10K). */
 @Composable
 internal fun metricName(id: MetricId, predictionDistanceM: Double? = null): String = when (id) {
-    MetricId.FORM -> stringResource(R.string.metric_form)
-
-    MetricId.FITNESS -> stringResource(R.string.metric_fitness)
-
-    MetricId.FATIGUE -> stringResource(R.string.metric_fatigue)
-
-    MetricId.LOAD_RATIO -> stringResource(R.string.metric_load_ratio)
-
-    MetricId.RESTING_HR -> stringResource(R.string.metric_resting_hr)
-
-    MetricId.HRV -> stringResource(R.string.metric_hrv)
-
-    MetricId.SLEEP -> stringResource(R.string.metric_sleep)
-
-    MetricId.VDOT -> stringResource(R.string.metric_vdot)
-
     MetricId.RACE_PREDICTION -> predictionDistanceM?.let { raceLabelRes(it) }
         ?.let { stringResource(R.string.metric_race_prediction_at, stringResource(it)) }
-        ?: stringResource(R.string.metric_race_prediction)
+        ?: stringResource(metricNameRes(id))
 
-    MetricId.TRAINING_PACES -> stringResource(R.string.metric_training_paces)
-
-    MetricId.WEEKLY_VOLUME -> stringResource(R.string.metric_weekly_volume)
-
-    MetricId.INTENSITY -> stringResource(R.string.metric_intensity)
-
-    MetricId.STREAK -> stringResource(R.string.metric_streak)
+    else -> stringResource(metricNameRes(id))
 }
 
 /** The group heading. */

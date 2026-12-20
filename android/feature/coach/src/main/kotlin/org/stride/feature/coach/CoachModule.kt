@@ -21,7 +21,7 @@ object CoachEntries {
     @Provides
     @IntoSet
     fun coach(): EntryProviderInstaller = {
-        entry<CoachRoute> { key -> CoachFlow(activityId = key.activityId) }
+        entry<CoachRoute> { key -> CoachFlow(activityId = key.activityId, metricId = key.metricId) }
     }
 }
 
