@@ -83,7 +83,12 @@ test('old links redirect without a Back bounce, unknown ones open Today', async 
 for (const hash of ['today', 'plan', 'progress', 'you']) {
   test(`#${hash} keeps the Strava attribution`, async ({ page }) => {
     await page.goto(`/#${hash}`);
-    await expect(cardTitles(page).first()).toBeVisible();
+    // Progress opens on its Overview (the metric hub, NAV-012), which has no cards.
+    const firstTitle =
+      hash === 'progress'
+        ? page.locator('.progress-hub .metric-group-title').first()
+        : cardTitles(page).first();
+    await expect(firstTitle).toBeVisible();
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Powered by Strava' }),
     ).toBeVisible();
@@ -99,5 +104,5 @@ test('a narrow screen gets a bottom bar that switches sections', async ({ page }
   // Pinned to the bottom of the viewport.
   expect(Math.round(box.y + box.height)).toBe(844);
   await bar.getByRole('link', { name: 'Progress' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Recent activities' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible();
 });

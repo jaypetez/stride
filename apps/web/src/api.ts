@@ -38,6 +38,9 @@ export const api = {
   profile: () => parseResponse(client.profile.$get()),
   pmc: (demo: boolean) => parseResponse(client.pmc.$get({ query: demoQuery(demo) })),
   activities: (demo: boolean) => parseResponse(client.activities.$get({ query: demoQuery(demo) })),
+  /** NAV-012: one run and its route (read-only). */
+  activity: (id: string, demo: boolean) =>
+    parseResponse(client.activities[':id'].$get({ param: { id }, query: demoQuery(demo) })),
   analyze: (id: string, note?: string) =>
     parseResponse(client.analyze[':id'].$get({ param: { id }, query: noteQuery(note) })),
   /**
