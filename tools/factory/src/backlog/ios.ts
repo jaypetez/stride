@@ -1169,7 +1169,7 @@ An agent can draft \`docs/release/install-ios.md\` (install TestFlight, accept t
     },
     {
       key: 'IOS-085',
-      epic: 'IOS-E8',
+      epic: 'IOS-E9',
       title: 'Decide whether to list Stride publicly on the App Store',
       phase: 'Next',
       priority: 'low',
