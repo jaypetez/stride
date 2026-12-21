@@ -8,7 +8,7 @@ import UIKit
 
 /// Snapshots of You (IOS-050): every card, the profile form and the licences, on iPhone and iPad, light and dark,
 /// and at the largest accessibility Dynamic Type size. The state is fixed (a named runner in demo mode, Garmin
-/// connected, the coach on) so every card shows its fullest form.
+/// connected, the coach on, the morning report on with notifications off) so every card shows its fullest form.
 ///
 /// Baselines live in `__Snapshots__/` next to this file and are recorded on CI only (the `iOS` workflow's
 /// `record-snapshots` input), never by hand.
@@ -52,7 +52,8 @@ struct YouSnapshotTests {
         profile.raceGoal = ProfileRaceGoal(distanceM: 10_000, date: "2027-03-14")
         return YouState(
             profile: profile, units: .metric, routeTrimMetres: 0, syncWindowDays: 180, garminConnected: true,
-            garminKeyRejected: false, demoOn: true, coachOn: true, version: "0.3.0")
+            garminKeyRejected: false, demoOn: true, coachOn: true, version: "0.3.0", morningReportOn: true,
+            notificationsDenied: true)
     }
 
     private static func traits(

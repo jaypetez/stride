@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// The Stride app for iPhone and iPad (ADR 0012).
 ///
@@ -14,10 +15,14 @@ struct StrideApp: App {
     /// Garmin sync (IOS-032): on launch and in the daily background refresh; Today and You add pull-to-refresh and
     /// "Sync now" through the same controller.
     @State private var sync = AppServices.liveSync()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Profiles saved by onboarding before #860 move to where the app reads them, before any screen or sync runs.
         OnboardingStore().moveLegacyProfile()
+        // A tap on the morning report opens Today (IOS-105); set before launch finishes, so a cold launch from the
+        // notification still hears about the tap.
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
     }
 
     var body: some Scene {
@@ -27,6 +32,13 @@ struct StrideApp: App {
                 .environment(sync)
                 // A second window's launch sync is refused by the sync lock, so every scene may ask.
                 .task { _ = await sync?.syncOnLaunch() }
+        }
+        // Back in front in the morning: the same morning report check as at launch (IOS-105). Only while one is due,
+        // and a sync already running (the launch's) refuses it.
+        .onChange(of: scenePhase) { old, phase in
+            if ReloadOnDataChange.reloads(from: old, to: phase) {
+                Task { await sync?.checkMorningReportOnResume() }
+            }
         }
         // ⌘1 to ⌘4 and ⌘R on a hardware keyboard (IOS-060).
         .commands { StrideCommands(sync: sync) }

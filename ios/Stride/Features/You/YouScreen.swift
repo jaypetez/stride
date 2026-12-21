@@ -18,15 +18,18 @@ enum YouID {
     static let deleteCancel = "you.deleteCancel"
     static let licences = "you.licences"
     static let methods = "you.methods"
+    static let morningReport = "you.morningReport"
+    static let morningReportTime = "you.morningReportTime"
+    static let notificationSettings = "you.notificationSettings"
 
     static func units(_ units: Units) -> String { "you.units.\(units.rawValue)" }
     static func routeTrim(_ metres: Int) -> String { "you.routeTrim.\(metres)" }
     static func syncWindow(_ days: Int) -> String { "you.syncWindow.\(days)" }
 }
 
-/// You (IOS-050, Android `SettingsScreen`): the profile, units and the route privacy trim, Garmin and sync, demo
-/// mode, the AI coach, export and delete everything, and about with the methods page (NAV-032) and the licences.
-/// Dynamic colour has no iOS equivalent and is left out.
+/// You (IOS-050, Android `SettingsScreen`): the profile, units and the route privacy trim, Garmin and sync with the
+/// morning report (IOS-105), demo mode, the AI coach, export and delete everything, and about with the methods page
+/// (NAV-032) and the licences. Dynamic colour has no iOS equivalent and is left out.
 struct YouScreen: View {
     @Environment(\.youServices) private var services
     @Environment(SyncController.self) private var sync: SyncController?
@@ -104,6 +107,9 @@ struct YouActions {
     var setUnits: (Units) -> Void = { _ in }
     var setRouteTrim: (Int) -> Void = { _ in }
     var setSyncWindow: (Int) -> Void = { _ in }
+    var setMorningReport: (Bool) -> Void = { _ in }
+    var setMorningReportTime: (Int) -> Void = { _ in }
+    var openNotificationSettings: () -> Void = {}
     var enterDemo: () -> Void = {}
     var exitDemo: () -> Void = {}
     var turnOffCoach: () -> Void = {}
@@ -117,6 +123,13 @@ struct YouActions {
         setUnits = { model.setUnits($0) }
         setRouteTrim = { model.setRouteTrim($0) }
         setSyncWindow = { model.setSyncWindow($0, sync: sync) }
+        setMorningReport = { isOn in Task { await model.setMorningReport(isOn) } }
+        setMorningReportTime = { model.setMorningReportTime($0) }
+        openNotificationSettings = {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        }
         enterDemo = { Task { await model.enterDemo() } }
         exitDemo = { Task { await model.exitDemo() } }
         turnOffCoach = { Task { await model.turnOffCoach() } }

@@ -814,6 +814,17 @@
         }
       }
     },
+    "Morning report": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning report"
+          }
+        }
+      }
+    },
     "My fitness trend": {
       "extractionState": "manual",
       "localizations": {
@@ -881,6 +892,17 @@
         }
       }
     },
+    "Notifications are off for Stride. Turn them on in Settings to get your morning report.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off for Stride. Turn them on in Settings to get your morning report."
+          }
+        }
+      }
+    },
     "Off": {},
     "Off. Optional: explains your runs and fitness with your own Anthropic key.": {},
     "Off. Turn it on from the coach on Today.": {
@@ -914,6 +936,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only these computed numbers go to Anthropic."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
           }
         }
       }
@@ -1235,6 +1268,17 @@
         }
       }
     },
+    "Sync from": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync from"
+          }
+        }
+      }
+    },
     "Sync history": {},
     "Sync some runs (or try the demo) and ask again.": {
       "extractionState": "manual",
@@ -1243,6 +1287,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync some runs (or try the demo) and ask again."
+          }
+        }
+      }
+    },
+    "Syncs last night's sleep from this time and tells you when your morning report is ready, with your readiness and today's session. iOS decides exactly when, so it may come a little later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncs last night's sleep from this time and tells you when your morning report is ready, with your readiness and today's session. iOS decides exactly when, so it may come a little later."
           }
         }
       }
