@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,8 +70,10 @@ import org.stride.core.science.plan.SeasonStrip
 import org.stride.core.science.plan.WorkoutGlyph
 import org.stride.core.science.plan.sessionKey as progressKey
 import org.stride.core.science.util.DateKeys
+import org.stride.core.shared.plan.FitWorkout
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
+import org.stride.core.ui.watch.SendToWatchSheet
 
 /*
  * "Lanes and splits" on Android (PLAN-050), mirroring the web plan view (PLAN-043): the season strip, the caps bars,
@@ -381,7 +384,11 @@ private fun SessionLane(
 ) {
     val units = LocalUnitSystem.current
     var menu by remember { mutableStateOf(false) }
-    val longPress = if (onMark != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) } else Modifier
+    // PLAN-069: a session with a structured workout can go to the watch as a FIT file.
+    var sendToWatch by rememberSaveable { mutableStateOf(false) }
+    val watch = date != null && FitWorkout.hasWorkout(s)
+    val hasActions = date != null && (onMark != null || watch)
+    val longPress = if (hasActions) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { menu = true }) } else Modifier
     Column(modifier = longPress, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             visual?.glyph?.let { WorkoutGlyphView(it) }
@@ -392,8 +399,16 @@ private fun SessionLane(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            if (onMark != null && date != null) {
-                SessionActions(s.title, date, status, expanded = menu, onExpanded = { menu = it }, onMark = onMark)
+            if (hasActions && date != null) {
+                SessionActions(
+                    s.title,
+                    date,
+                    status,
+                    expanded = menu,
+                    onExpanded = { menu = it },
+                    onMark = onMark,
+                    onSendToWatch = if (watch) ({ sendToWatch = true }) else null
+                )
             }
         }
         StatusMark(status)
@@ -405,6 +420,7 @@ private fun SessionLane(
             Text(text = details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         visual?.stepsText?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+        if (sendToWatch && date != null) SendToWatchSheet(s, date, onDismiss = { sendToWatch = false })
         val paces = visual?.paces.orEmpty()
         if (paces.isNotEmpty()) {
             FlowRow(

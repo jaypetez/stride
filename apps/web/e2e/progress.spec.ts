@@ -82,3 +82,46 @@ test('an unknown metric says so', async ({ page }) => {
   await page.goto('/#progress/metric/nope');
   await expect(page.getByText('There is no metric called “nope”.')).toBeVisible();
 });
+
+test.describe('Overview, Runs and Records (NAV-012)', () => {
+  const tabs = (page: Page) => page.getByRole('tablist', { name: 'Progress views' });
+
+  test('the switch is a tab list: arrow keys select, the view is in the hash, Back returns', async ({
+    page,
+  }) => {
+    await page.goto('/#progress');
+    const overview = tabs(page).getByRole('tab', { name: 'Overview' });
+    await expect(overview).toHaveAttribute('aria-selected', 'true');
+    await overview.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/#progress\/runs$/);
+    await expect(tabs(page).getByRole('tab', { name: 'Runs' })).toBeFocused();
+    await expect(page.getByRole('tabpanel', { name: 'Runs' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/#progress\/records$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Personal records' })).toBeVisible();
+    await page.reload();
+    await expect(tabs(page).getByRole('tab', { name: 'Records' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(/#progress\/runs$/);
+    await expectNoSeriousViolations(page);
+  });
+
+  test('a run opens its page with the route; an old #runs-<id> link works', async ({ page }) => {
+    await page.goto('/#progress/runs');
+    const first = page.locator('td.name a').first();
+    const href = await first.getAttribute('href');
+    await first.click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await expect(page.locator('.run-stats')).toBeVisible();
+    await page.getByRole('link', { name: '‹ Back to Runs' }).click();
+    await expect(page).toHaveURL(/#progress\/runs$/);
+
+    await page.goto('/#runs-demo-activity');
+    await expect(page).toHaveURL(/#progress\/runs\/demo-activity$/);
+    await expect(page.locator('.run-stats')).toBeVisible();
+  });
+});

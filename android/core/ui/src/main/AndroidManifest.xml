@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- PLAN-069: shares a session's FIT workout file from the cache dir with a read-only URI grant. No permission. -->
+        <provider
+            android:name="org.stride.core.ui.watch.WorkoutFileProvider"
+            android:authorities="${applicationId}.workoutfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/workout_file_paths" />
+        </provider>
+    </application>
+</manifest>
