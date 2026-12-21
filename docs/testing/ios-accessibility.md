@@ -12,7 +12,7 @@ development (ADR 0012), so the run is the proof.
 | Check | Where | Light | Dark |
 |---|---|---|---|
 | `performAccessibilityAudit()` per top-level screen: contrast, element detection, hit region, element description, traits | each feature's UI tests (`TodayUITests`, `PlanUITests`, `FitnessUITests`, `RunsUITests`, `RacesUITests`, `YouUITests`, `CoachUITests`, `MethodsUITests`, `OnboardingUITests`, `ConnectGarminUITests`, `AppShellUITests`) | yes, scrolled screenfuls too | — |
-| The same audit on the top screenful of Today, Plan, Progress (Overview, Runs, Records) and You | `AccessibilityAuditTests` | — | yes |
+| The same audit on the top screenful of Today, Plan, Progress (Overview, Runs, Records) and You | `TopLevelDarkModeAuditTests` | — | yes |
 | Dynamic Type and clipped text (the audit grows the text) | the feature UI tests | yes | not repeated: colour does not change layout |
 | Brand colour pairs meet WCAG contrast | `DesignSystemTests`, `scripts/brand-tokens.test.ts` | yes | yes |
 | Design system at the largest accessibility text size | `DesignSystemSnapshotTests` | yes | yes |
