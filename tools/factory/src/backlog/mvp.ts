@@ -7,7 +7,6 @@ export const backlog: WorkstreamBacklog = {
     area: 'mvp',
     description:
       'A single-user, local-only Android app to share with a few friends. Each person connects their own Garmin Personal API key; activities and wellness data sync straight to the phone, and load, form (CTL/ATL/TSB), zones and a VO2max/VDOT estimate are computed on device by a Kotlin port of the Stride science engine, parity-tested against packages/core. No backend, no accounts, no groups. Shipped as a signed APK on GitHub Releases. See docs/adr/0010-solo-garmin-mvp.md.',
-    includePhases: ['MVP'],
   },
   epics: [
     {

@@ -4,14 +4,22 @@ import { FOCUS_PHASE } from '../src/focus.ts';
 import type { GhClient } from '../src/gh.ts';
 import { type Candidate, isReady, pick, rank } from '../src/next.ts';
 import {
+  ORCHESTRATOR_TITLE,
+  PROJECT_PREFIX,
+  projectTargets,
+  STAGE_PROJECTS,
+  stageFor,
+  staleProjectTitles,
+} from '../src/projects.ts';
+import {
   factoryLabels,
   parseHash,
   parseKey,
   renderIssueBody,
   renderProjectReadme,
 } from '../src/render.ts';
-import { projectFieldSpecs, projectKeys, seed, topoOrder } from '../src/seed.ts';
-import type { Issue, WorkstreamBacklog } from '../src/types.ts';
+import { projectFieldSpecs, seed, topoOrder } from '../src/seed.ts';
+import { type Issue, PHASES, type WorkstreamBacklog } from '../src/types.ts';
 import { ANCHORS, phaseIndex, validateBacklog } from '../src/validate.ts';
 
 const issue = (key: string, extra: Partial<Issue> = {}): Issue => ({
@@ -81,9 +89,10 @@ describe('the real backlog', () => {
     expect(factoryLabels(BACKLOG).flaky?.[1]).toMatch(/flaky-tests\.md/);
   });
 
-  it('declares a Workstream field only on the orchestrator', () => {
-    expect(projectFieldSpecs(BACKLOG, true).map((f) => f.name)).toContain('Workstream');
-    expect(projectFieldSpecs(BACKLOG, false).map((f) => f.name)).not.toContain('Workstream');
+  it('declares a Workstream field (stage Projects span workstreams) and every phase', () => {
+    const specs = projectFieldSpecs(BACKLOG);
+    expect(specs.map((f) => f.name)).toContain('Workstream');
+    expect(specs.find((f) => f.name === 'Phase')!.options.map((o) => o.name)).toEqual([...PHASES]);
   });
 });
 
@@ -133,23 +142,21 @@ describe('render', () => {
 });
 
 describe('renderProjectReadme', () => {
-  const ws = { key: 'AAA', title: 'A', area: 'a', description: 'd' };
-  it('renders title, description and runbook by default', () => {
-    expect(renderProjectReadme(ws, [])).toBe('# A\n\nd\n\nRunbook: `docs/factory/README.md`.');
+  it('lists every stage Project in the Orchestrator README', () => {
+    const readme = renderProjectReadme(null, BACKLOG);
+    for (const s of STAGE_PROJECTS) expect(readme).toContain(s.title);
   });
-  it('uses a custom readme verbatim when it already points at the runbook', () => {
-    const readme = '# Custom\n\nSee `docs/factory/README.md`.\n';
-    expect(renderProjectReadme({ ...ws, readme }, [])).toBe(readme.trim());
-  });
-  it('appends the runbook line to a custom readme that lacks it', () => {
-    expect(renderProjectReadme({ ...ws, readme: '# Custom' }, [])).toBe(
-      '# Custom\n\nRunbook: `docs/factory/README.md`.',
-    );
-  });
-  it('gives every real workstream a README that names the runbook', () => {
-    for (const { workstream } of BACKLOG) {
-      expect(renderProjectReadme(workstream, BACKLOG)).toContain('docs/factory/README.md');
+  it('gives every stage Project a README with its phases and the runbook', () => {
+    for (const stage of STAGE_PROJECTS) {
+      const readme = renderProjectReadme(stage, BACKLOG);
+      expect(readme).toContain('docs/factory/README.md');
+      expect(readme.startsWith(`# ${stage.title.slice(PROJECT_PREFIX.length)}`)).toBe(true);
     }
+  });
+  it('names only the workstreams with work in that stage', () => {
+    const now = renderProjectReadme(stageFor('MVP'), BACKLOG);
+    expect(now).toContain('`area:mvp`');
+    expect(now).not.toContain('`area:chat`');
   });
 });
 
@@ -234,7 +241,7 @@ describe('seed (dry run against an empty repo)', () => {
     const epics = BACKLOG.reduce((n, b) => n + b.epics.length, 0);
     const issues = BACKLOG.reduce((n, b) => n + b.issues.length, 0);
     expect(stats['issue.create']).toBe(epics + issues);
-    expect(stats['project.create']).toBe(BACKLOG.length + 1);
+    expect(stats['project.create']).toBe(STAGE_PROJECTS.length + 1);
     expect(stats['subissue.add']).toBe(issues);
     expect(mutations).toEqual([]);
   });
@@ -261,17 +268,106 @@ describe('MVP focus', () => {
     expect(starters.length).toBeGreaterThan(0);
   });
 
-  it('collects every MVP-phase issue into the MVP Project via includePhases', () => {
-    const mvp = BACKLOG.find((b) => b.workstream.key === 'MVP')!;
-    const keys = new Set(projectKeys(BACKLOG, mvp));
-    for (const i of all.filter((x) => x.phase === 'MVP')) expect(keys.has(i.key), i.key).toBe(true);
-    // ...and nothing from later phases in other workstreams.
-    expect(keys.has('CLOUD-001')).toBe(false);
+  it('puts Next right after MVP and before the parked Groups phases', () => {
+    expect(PHASES.slice(0, 3)).toEqual(['MVP', 'Next', 'P0']);
+    expect(phaseIndex('Next')).toBeLessThan(phaseIndex('P0'));
+    expect(phaseIndex(FOCUS_PHASE)).toBeLessThan(phaseIndex('Next'));
   });
 
-  it('does not pull other phases into ordinary workstream Projects', () => {
-    const cloud = BACKLOG.find((b) => b.workstream.key === 'CLOUD')!;
-    expect(projectKeys(BACKLOG, cloud).every((k) => k.startsWith('CLOUD-'))).toBe(true);
+  it('accepts an MVP or Next dependency from Next, and rejects Next from MVP', () => {
+    const ok = validateBacklog(
+      mini([
+        issue('AAA-001', { phase: 'Next', dependsOn: ['AAA-002', 'AAA-003'] }),
+        issue('AAA-002', { phase: 'MVP' }),
+        issue('AAA-003', { phase: 'Next' }),
+      ]),
+    );
+    expect(noAnchors(ok.errors)).toEqual([]);
+    const bad = validateBacklog(
+      mini([
+        issue('AAA-001', { phase: 'MVP', dependsOn: ['AAA-002'] }),
+        issue('AAA-002', { phase: 'Next' }),
+      ]),
+    );
+    expect(noAnchors(bad.errors)).toEqual(['AAA-001 (MVP) depends on later-phase AAA-002 (Next)']);
+  });
+
+  it('keeps Next issues free of dependencies on the Groups phases', () => {
+    const byKey = new Map(all.map((i) => [i.key, i]));
+    for (const i of all.filter((x) => x.phase === 'Next')) {
+      for (const d of i.dependsOn ?? [])
+        expect(['MVP', 'Next'], `${i.key} -> ${d}`).toContain(byKey.get(d)!.phase);
+    }
+  });
+});
+
+describe('stage Projects', () => {
+  const targets = projectTargets(BACKLOG);
+  const byTitle = new Map(targets.map((t) => [t.title, t]));
+  const issues = BACKLOG.flatMap((b) => b.issues);
+  const epics = BACKLOG.flatMap((b) => b.epics);
+
+  it('are Now (MVP), Next (Next) and Groups (P0–P6, Later), plus the Orchestrator', () => {
+    expect(targets.map((t) => t.title)).toEqual([
+      ORCHESTRATOR_TITLE,
+      'Stride · Now: Solo app v1',
+      'Stride · Next: Solo after v1',
+      'Stride · Groups (parked)',
+    ]);
+    expect(stageFor('MVP').key).toBe('now');
+    expect(stageFor('Next').key).toBe('next');
+    for (const p of ['P0', 'P3', 'P6', 'Later'] as const) expect(stageFor(p).key).toBe('groups');
+  });
+
+  it('cover every phase exactly once', () => {
+    expect(STAGE_PROJECTS.flatMap((s) => s.phases).sort()).toEqual([...PHASES].sort());
+  });
+
+  it('put every issue and epic in exactly one stage Project, by its own phase', () => {
+    const stages = targets.filter((t) => t.stage);
+    for (const x of [...issues, ...epics]) {
+      const holders = stages.filter((t) => t.keys.includes(x.key));
+      expect(
+        holders.map((t) => t.stage!.key),
+        x.key,
+      ).toEqual([stageFor(x.phase).key]);
+    }
+  });
+
+  it('keep the Orchestrator holding everything', () => {
+    expect(byTitle.get(ORCHESTRATOR_TITLE)!.keys.length).toBe(issues.length + epics.length);
+  });
+
+  it('send the re-phased solo work to Next, with its epics', () => {
+    const next = new Set(byTitle.get('Stride · Next: Solo after v1')!.keys);
+    for (const k of [
+      'INTEG-015',
+      'INTEG-016',
+      'IOS-085',
+      'IOS-090',
+      'IOS-091',
+      'IOS-092',
+      'PLAN-070',
+      'INTEG-E4',
+      'IOS-E9',
+      'PLAN-E7',
+    ])
+      expect(next.has(k), k).toBe(true);
+    expect(next.has('LATER-001')).toBe(false);
+  });
+
+  it('list open "Stride · " Projects that are not targets as stale, nothing else', () => {
+    const open = [
+      ORCHESTRATOR_TITLE,
+      'Stride · Now: Solo app v1',
+      'Stride · Cloud backend',
+      'Stride · MVP — Solo Garmin',
+      'Someone else’s board',
+    ];
+    expect(staleProjectTitles(open, targets)).toEqual([
+      'Stride · Cloud backend',
+      'Stride · MVP — Solo Garmin',
+    ]);
   });
 });
 
@@ -354,5 +450,166 @@ describe('seed: stale blocked-by links', () => {
     expect(stats['blockedby.remove']).toBe(1);
     const removals = mutations.filter((m) => m.includes('removeBlockedBy'));
     expect(removals).toHaveLength(1);
+  });
+});
+
+describe('seed: milestones, stage Project items and stale Projects', () => {
+  const backlog: WorkstreamBacklog[] = [
+    {
+      workstream: { key: 'AAA', title: 'A', area: 'a', description: 'd' },
+      epics: [{ key: 'AAA-E1', title: 'E', phase: 'MVP', summary: 's' }],
+      issues: [issue('AAA-001', { phase: 'MVP' }), issue('AAA-002', { phase: 'Next' })],
+    },
+  ];
+  const NOW = 'Stride · Now: Solo app v1';
+
+  interface FakeOpts {
+    milestones?: { title: string; number: number }[];
+    projects?: string[];
+    /** Project title → content ids of its items. */
+    items?: Record<string, string[]>;
+  }
+  const fakeGh = (o: FakeOpts = {}) => {
+    const mutations: string[] = [];
+    const rests: string[] = [];
+    const pid = (title: string) => `P:${title}`;
+    const node = (key: string) => ({
+      id: `N-${key}`,
+      number: 1,
+      title: `[${key}] x`,
+      body: `<!-- factory-key: ${key} -->`,
+      url: '',
+      labels: { nodes: [] },
+      milestone: null,
+      parent: null,
+      blockedBy: { nodes: [] },
+    });
+    const gh: GhClient = {
+      graphql(query: string, vars: Record<string, any> = {}): any {
+        if (/^\s*mutation/.test(query)) {
+          mutations.push(query);
+          if (query.includes('createProjectV2View'))
+            return { createProjectV2View: { projectV2View: { id: 'V' } } };
+          if (query.includes('createProjectV2('))
+            return { createProjectV2: { projectV2: { id: 'P-new', number: 99 } } };
+          return {};
+        }
+        if (query.includes('user(login:$o){ id }'))
+          return { repository: { id: 'R' }, user: { id: 'U' } };
+        if (query.includes('issues(first:100'))
+          return {
+            repository: {
+              issues: {
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: ['AAA-E1', 'AAA-001', 'AAA-002', 'ZZZ-001'].map(node),
+              },
+            },
+          };
+        if (query.includes('projectsV2(first:100)'))
+          return {
+            user: {
+              projectsV2: {
+                nodes: (o.projects ?? []).map((t, n) => ({
+                  id: pid(t),
+                  number: n + 1,
+                  title: t,
+                  closed: false,
+                })),
+              },
+            },
+          };
+        if (query.includes('readme shortDescription public'))
+          return { node: { readme: '', shortDescription: '', public: true } };
+        if (query.includes('fields(first:50)')) return { node: { fields: { nodes: [] } } };
+        if (query.includes('views(first:30)')) return { node: { views: { nodes: [] } } };
+        if (query.includes('items(first:100')) {
+          const title = (o.projects ?? []).find((t) => pid(t) === vars.p);
+          const ids: string[] = (title ? o.items?.[title] : undefined) ?? [];
+          return {
+            node: {
+              items: {
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: ids.map((id) => ({
+                  id: `item:${id}`,
+                  content: { id },
+                  fieldValues: { nodes: [] },
+                })),
+              },
+            },
+          };
+        }
+        throw new Error(`unexpected query: ${query.slice(0, 80)}`);
+      },
+      rest(method: string, path: string): any {
+        if (method !== 'GET') {
+          rests.push(`${method} ${path}`);
+          return {};
+        }
+        if (path.includes('/milestones')) return o.milestones ?? [];
+        return [];
+      },
+    };
+    return { gh, mutations, rests };
+  };
+  const run = (gh: GhClient, extra: Partial<Parameters<typeof seed>[2]> = {}) => {
+    const logs: string[] = [];
+    const stats = seed(gh, backlog, {
+      owner: 'o',
+      repo: 'r',
+      dryRun: false,
+      log: (m) => logs.push(m),
+      ...extra,
+    });
+    return { stats, logs };
+  };
+  const allTargets = [ORCHESTRATOR_TITLE, ...STAGE_PROJECTS.map((s) => s.title)];
+
+  it('renames the legacy MVP milestone instead of creating a second one', () => {
+    const f = fakeGh({ milestones: [{ title: 'MVP — Solo Garmin (local Android)', number: 7 }] });
+    const { stats } = run(f.gh, { skipProjects: true });
+    expect(stats['milestone.rename']).toBe(1);
+    expect(f.rests).toContain('PATCH repos/o/r/milestones/7');
+    expect(stats['milestone.create']).toBe(PHASES.length - 1);
+  });
+
+  it('removes factory issues of another stage from a stage Project, keeps other items', () => {
+    const f = fakeGh({
+      projects: allTargets,
+      items: { [NOW]: ['N-AAA-001', 'N-AAA-002', 'N-ZZZ-001', 'N-human'] },
+    });
+    const { stats } = run(f.gh);
+    expect(stats['project.items.remove']).toBe(1);
+    const removal = f.mutations.filter((m) => m.includes('deleteProjectV2Item'));
+    expect(removal).toHaveLength(1);
+    // AAA-002 is Next; ZZZ-001 left the backlog. The human-added item stays.
+    expect(removal[0]).toContain('item:N-AAA-002');
+    expect(removal[0]).toContain('item:N-ZZZ-001');
+    expect(removal[0]).not.toContain('item:N-AAA-001');
+    expect(removal[0]).not.toContain('item:N-human');
+  });
+
+  it('only lists stale Projects without --close-stale-projects', () => {
+    const f = fakeGh({ projects: [...allTargets, 'Stride · Cloud backend'] });
+    const { stats, logs } = run(f.gh);
+    expect(stats['project.close']).toBeUndefined();
+    expect(logs.some((l) => l.includes('Stride · Cloud backend'))).toBe(true);
+    expect(f.mutations.some((m) => m.includes('closed:true'))).toBe(false);
+  });
+
+  it('plans closing stale Projects on a dry run without mutating', () => {
+    const f = fakeGh({ projects: [...allTargets, 'Stride · Cloud backend', 'Other board'] });
+    const { stats, logs } = run(f.gh, { dryRun: true, closeStaleProjects: true });
+    expect(stats['project.close']).toBe(1);
+    expect(logs).toContain('[dry-run] project.close: Stride · Cloud backend');
+    expect(f.mutations).toEqual([]);
+    expect(f.rests).toEqual([]);
+  });
+
+  it('closes stale Projects, never a target', () => {
+    const f = fakeGh({ projects: [...allTargets, 'Stride · Cloud backend'] });
+    const { stats } = run(f.gh, { closeStaleProjects: true });
+    expect(stats['project.close']).toBe(1);
+    const closes = f.mutations.filter((m) => m.includes('closed:true'));
+    expect(closes).toHaveLength(1);
   });
 });

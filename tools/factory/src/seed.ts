@@ -5,17 +5,19 @@
  * Safe to re-run: everything is keyed by the hidden `factory-key` marker in
  * issue bodies and by exact Project/field/option names. It never deletes issues,
  * never removes human-added labels/links, and never moves an item's Status out
- * of In progress / In review / Done.
+ * of In progress / In review / Done. Project items are converged both ways in
+ * the stage Projects (`projects.ts`): a factory issue that moved to another stage
+ * leaves the old one. Open "Stride · " Projects that are no longer targets are
+ * only closed with `closeStaleProjects` (`--close-stale-projects`).
  */
 import { FOCUS_PHASE } from './focus.ts';
 import type { GhClient } from './gh.ts';
+import { projectTargets, staleProjectTitles } from './projects.ts';
 import {
   epicLabels,
   factoryLabels,
   issueLabels,
   issueTitle,
-  ORCHESTRATOR_TITLE,
-  PROJECT_PREFIX,
   parseHash,
   parseKey,
   renderEpicBody,
@@ -25,6 +27,7 @@ import {
 import {
   type Issue,
   PHASE_DESCRIPTIONS,
+  PHASE_LEGACY_TITLES,
   PHASE_TITLES,
   PHASES,
   type Workstream,
@@ -40,6 +43,8 @@ export interface SeedOptions {
   skipProjects?: boolean;
   /** Make Projects public (the repo is public OSS). */
   publicProjects?: boolean;
+  /** Close open "Stride · " Projects that are not targets (e.g. the old per-workstream ones). */
+  closeStaleProjects?: boolean;
   log?: (msg: string) => void;
 }
 
@@ -73,11 +78,13 @@ export interface FieldSpec {
   options: { name: string; color: string; description?: string }[];
 }
 
-export function projectFieldSpecs(
-  backlogs: WorkstreamBacklog[],
-  orchestrator: boolean,
-): FieldSpec[] {
-  const specs: FieldSpec[] = [
+/** Single-select fields of every managed Project (Status is added by `ensureFields`). */
+export function projectFieldSpecs(backlogs: WorkstreamBacklog[]): FieldSpec[] {
+  return [
+    {
+      name: 'Workstream',
+      options: backlogs.map((b) => ({ name: b.workstream.title, color: 'BLUE' })),
+    },
     {
       name: 'Phase',
       options: PHASES.map((p) => ({
@@ -107,13 +114,6 @@ export function projectFieldSpecs(
       ],
     },
   ];
-  if (orchestrator) {
-    specs.unshift({
-      name: 'Workstream',
-      options: backlogs.map((b) => ({ name: b.workstream.title, color: 'BLUE' })),
-    });
-  }
-  return specs;
 }
 
 export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOptions): SeedStats {
@@ -170,7 +170,17 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
   }
   for (const p of PHASES) {
     const title = PHASE_TITLES[p];
-    if (!milestones.has(title)) {
+    const legacy = (PHASE_LEGACY_TITLES[p] ?? []).find((t) => milestones.has(t));
+    if (!milestones.has(title) && legacy) {
+      const number = milestones.get(legacy)!;
+      act('milestone.rename', `${legacy} → ${title}`, () =>
+        gh.rest('PATCH', `repos/${owner}/${repo}/milestones/${number}`, {
+          title,
+          description: PHASE_DESCRIPTIONS[p],
+        }),
+      );
+      milestones.set(title, number);
+    } else if (!milestones.has(title)) {
       act('milestone.create', title, () => {
         const m = gh.rest('POST', `repos/${owner}/${repo}/milestones`, {
           title,
@@ -369,14 +379,8 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
     for (const i of b.issues) wsByKey.set(i.key, b.workstream);
   }
 
-  const targets: { title: string; ws: Workstream | null; keys: string[] }[] = [
-    { title: ORCHESTRATOR_TITLE, ws: null, keys: entries.map((e) => e.key) },
-    ...backlogs.map((b) => ({
-      title: `${PROJECT_PREFIX}${b.workstream.title}`,
-      ws: b.workstream,
-      keys: projectKeys(backlogs, b),
-    })),
-  ];
+  const targets = projectTargets(backlogs);
+  const factoryIds = new Set([...byKey.values()].map((g) => g.id));
 
   for (const t of targets) {
     let project = projects.get(t.title);
@@ -395,12 +399,14 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
       }
     }
     const pid = project.id;
-    const readme = renderProjectReadme(t.ws, backlogs);
-    const shortDescription = t.ws ? t.ws.description.slice(0, 250) : 'All Stride factory work.';
+    const readme = renderProjectReadme(t.stage, backlogs);
+    const shortDescription = t.stage
+      ? t.stage.description.slice(0, 250)
+      : 'All Stride factory work.';
     syncProjectMeta(gh, pid, readme, shortDescription, opts.publicProjects ?? true, act);
 
-    const fields = ensureFields(gh, pid, projectFieldSpecs(backlogs, t.ws === null), act, dryRun);
-    ensureViews(gh, pid, t.ws === null, act);
+    const fields = ensureFields(gh, pid, projectFieldSpecs(backlogs), act, dryRun);
+    ensureViews(gh, pid, t.stage === null, act);
 
     // Items
     let items = loadItems(gh, pid);
@@ -424,6 +430,26 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
     }
     if (missing.length && !dryRun) items = loadItems(gh, pid);
 
+    // A stage Project drops factory issues that now belong to another stage (or
+    // left the backlog); items that are not factory issues are left alone.
+    if (t.stage) {
+      const wanted = new Set(t.keys.map((k) => byKey.get(k)?.id).filter(Boolean));
+      const stale = [...items].filter(([id]) => factoryIds.has(id) && !wanted.has(id));
+      for (let i = 0; i < stale.length; i += 10) {
+        const chunk = stale.slice(i, i + 10);
+        act('project.items.remove', `${t.title}: -${chunk.length}`, () => {
+          gh.graphql(
+            `mutation{ ${chunk
+              .map(
+                ([, it], j) =>
+                  `r${j}: deleteProjectV2Item(input:{projectId:${JSON.stringify(pid)}, itemId:${JSON.stringify(it.itemId)}}){ deletedItemId }`,
+              )
+              .join('\n')} }`,
+          );
+        });
+      }
+    }
+
     // Field values
     const updates: string[] = [];
     const descs: string[] = [];
@@ -442,7 +468,7 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
         want.Priority = iss.priority;
         want.Size = iss.size;
       }
-      if (t.ws === null) want.Workstream = wsByKey.get(k)!.title;
+      want.Workstream = wsByKey.get(k)!.title;
       const curStatus = item.values.Status;
       if (!curStatus || !PROTECTED_STATUS.has(curStatus)) {
         const blocked = (iss?.dependsOn ?? []).length > 0 && !isEpic;
@@ -470,20 +496,27 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
     }
   }
 
-  return stats;
-}
-
-/** Keys a workstream's Project holds: its own epics/issues plus any `includePhases` issues. */
-export function projectKeys(backlogs: WorkstreamBacklog[], b: WorkstreamBacklog): string[] {
-  const keys = [...b.epics.map((e) => e.key), ...b.issues.map((i) => i.key)];
-  const phases = new Set(b.workstream.includePhases ?? []);
-  if (phases.size) {
-    for (const other of backlogs) {
-      if (other === b) continue;
-      for (const i of other.issues) if (phases.has(i.phase)) keys.push(i.key);
+  // ── Stale Projects (e.g. the old per-workstream ones) ───────────────────────
+  const stale = staleProjectTitles(projects.keys(), targets);
+  if (stale.length && !opts.closeStaleProjects) {
+    log(
+      `${stale.length} open factory Project(s) are not targets; close with --close-stale-projects:`,
+    );
+    for (const title of stale) log(`  ${title}`);
+  }
+  if (opts.closeStaleProjects) {
+    for (const title of stale) {
+      const { id } = projects.get(title)!;
+      act('project.close', title, () =>
+        gh.graphql(
+          `mutation($p:ID!){ updateProjectV2(input:{projectId:$p, closed:true}){ projectV2{ id } } }`,
+          { p: id },
+        ),
+      );
     }
   }
-  return [...new Set(keys)];
+
+  return stats;
 }
 
 /** Stable topological order: every issue appears after the issues it depends on. */
@@ -612,9 +645,11 @@ const ORCH_VIEWS: { name: string; layout: string; filter?: string }[] = [
   { name: 'Human-only', layout: 'TABLE_LAYOUT', filter: 'is:open label:human-only' },
   { name: 'Epics', layout: 'TABLE_LAYOUT', filter: 'label:epic' },
 ];
-const WS_VIEWS: typeof ORCH_VIEWS = [
+const STAGE_VIEWS: typeof ORCH_VIEWS = [
   { name: 'Board', layout: 'BOARD_LAYOUT' },
   { name: 'Open', layout: 'TABLE_LAYOUT', filter: 'is:open -label:epic' },
+  { name: 'Human-only', layout: 'TABLE_LAYOUT', filter: 'is:open label:human-only' },
+  { name: 'Epics', layout: 'TABLE_LAYOUT', filter: 'label:epic' },
 ];
 
 function ensureViews(gh: GhClient, pid: string, orchestrator: boolean, act: Act): void {
@@ -623,7 +658,7 @@ function ensureViews(gh: GhClient, pid: string, orchestrator: boolean, act: Act)
     { p: pid },
   );
   const have = new Set(d.node.views.nodes.map((v: any) => v.name));
-  for (const v of orchestrator ? ORCH_VIEWS : WS_VIEWS) {
+  for (const v of orchestrator ? ORCH_VIEWS : STAGE_VIEWS) {
     if (have.has(v.name)) continue;
     act('project.view.create', v.name, () => {
       const c = gh.graphql(
