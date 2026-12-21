@@ -52,8 +52,24 @@ for (const scheme of ['light', 'dark'] as const) {
     test('demo Progress', async ({ page }) => {
       await page.goto('/#progress');
       await expect(page.getByTestId('progress.tile.form')).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('demo Progress Runs and a run page (NAV-012)', async ({ page }) => {
+      await page.goto('/#progress/runs');
       await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
+      await expectNoSeriousViolations(page);
+      await card(page, 'Recent activities').locator('tbody tr td.name a').first().click();
+      await expect(page).toHaveURL(/#progress\/runs\/[^/]+$/);
+      await expect(page.getByRole('link', { name: '‹ Back to Runs' })).toBeVisible();
+      await expect(page.locator('.run-stats')).toBeVisible();
+      await expectNoSeriousViolations(page);
+    });
+
+    test('demo Progress Records (NAV-012)', async ({ page }) => {
+      await page.goto('/#progress/records');
       await expect(card(page, 'Shoes').getByRole('progressbar').first()).toBeVisible();
+      await expect(card(page, 'Personal records')).toBeVisible();
       await expectNoSeriousViolations(page);
     });
 
@@ -169,6 +185,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/');
       await page.getByRole('button', { name: 'My data' }).click();
       await openSection(page, 'Progress');
+      await page.getByRole('tab', { name: 'Runs' }).click();
       await expect(card(page, 'Recent activities').getByText('No activities.')).toBeVisible();
       await expectNoSeriousViolations(page);
       await openSection(page, 'Plan');

@@ -10,6 +10,8 @@ dependencies {
     // The profile form's rules, shared with iOS (IOS-040).
     implementation(project(":core:shared"))
     api(libs.androidx.compose.material3.adaptive.navigationSuite)
+    // PLAN-069: the FileProvider that shares FIT workout files.
+    implementation(libs.androidx.core.ktx)
     // PLAN-064: Robolectric Compose tests of the shared illness check-in sheet.
     testImplementation(project(":core:testing"))
 }
