@@ -109,6 +109,11 @@ export function hrefFor(path: string): string {
   return `#${path}`;
 }
 
+/** Opens `path` as a new history entry (Back returns), as following a link to it would. */
+export function navigate(path: string): void {
+  if (window.location.hash !== hrefFor(path)) window.location.hash = path;
+}
+
 /**
  * The current route, kept in step with `location.hash`. Aliases and bad links
  * are rewritten with `history.replaceState` so Back doesn't bounce through them.
