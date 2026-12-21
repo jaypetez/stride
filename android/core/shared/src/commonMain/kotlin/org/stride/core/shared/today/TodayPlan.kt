@@ -102,7 +102,7 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
 }
 
 /** What Today's plan card shows from the adaptation's view of today (Android feature:today `planToday`). */
-internal fun planTodayView(view: TodayAdaptation): TodayPlan {
+fun planTodayView(view: TodayAdaptation): TodayPlan {
     val titles = { list: List<WorkoutSuggestion>? -> list.orEmpty().filter { it.type != WorkoutType.REST }.map { it.title } }
     val sessions = titles(view.today)
     val planned = titles(view.planned)

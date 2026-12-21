@@ -1,0 +1,99 @@
+package org.stride.core.data.sync
+
+import java.time.Instant
+import org.stride.core.common.StrideClock
+import org.stride.core.datastore.UserSettings
+import org.stride.core.shared.morning.MorningReport
+
+/** Posts the morning report notification (MVP-028); the app's implementation owns the channel and the icon. */
+interface MorningReportNotifier {
+    /** Notifications are allowed (the Android 13+ permission and the app's notification setting). */
+    fun canNotify(): Boolean
+
+    /** Posts [report]; tapping it opens Today. */
+    fun notify(report: MorningReport)
+}
+
+/** What a morning report run did. */
+enum class MorningRunResult {
+    /** The setting is off: nothing scheduled. */
+    OFF,
+
+    /** Today already had its report: the next morning is scheduled. */
+    ALREADY_NOTIFIED,
+
+    /** Sleep is in and the notification was posted. */
+    NOTIFIED,
+
+    /** Sleep is in but notifications are not allowed: nothing posted. */
+    NOT_ALLOWED,
+
+    /** No sleep yet: another try in 30 minutes. */
+    RETRY,
+
+    /** No sleep by the end of the 3-hour window: nothing posted, the next morning is scheduled. */
+    WINDOW_OVER
+}
+
+/**
+ * One morning report run (MVP-028), apart from WorkManager so it is tested with fakes: sync, check last night's sleep
+ * in the shared report, notify once a day, and schedule what comes next (a retry or the next morning).
+ */
+class MorningReportRunner(
+    private val settings: suspend () -> UserSettings,
+    private val markNotified: suspend (date: String) -> Unit,
+    private val sync: suspend () -> Unit,
+    private val source: MorningReportSource,
+    private val notifier: MorningReportNotifier,
+    private val scheduler: MorningReportScheduling,
+    private val clock: StrideClock
+) {
+    /** Runs the try of the window that started at [windowStart]. */
+    suspend fun run(windowStart: Instant): MorningRunResult {
+        val before = settings()
+        return when {
+            !before.morningReportEnabled -> MorningRunResult.OFF
+            before.morningReportLastDate == clock.today().toString() -> nextMorning(before, MorningRunResult.ALREADY_NOTIFIED)
+            else -> syncAndCheck(windowStart)
+        }
+    }
+
+    private suspend fun syncAndCheck(windowStart: Instant): MorningRunResult {
+        sync()
+        val report = source.report()
+        // The sync may take minutes: read the setting again, so a change made meanwhile wins.
+        val current = settings()
+        val retry = MorningSchedule.nextRetry(windowStart, clock.now())
+        return when {
+            !current.morningReportEnabled -> MorningRunResult.OFF
+
+            !report.sleepArrived && retry != null -> {
+                scheduler.scheduleNext(retry, windowStart)
+                MorningRunResult.RETRY
+            }
+
+            !report.sleepArrived -> nextMorning(current, MorningRunResult.WINDOW_OVER)
+
+            else -> nextMorning(current, notifyOnce(current, report))
+        }
+    }
+
+    private suspend fun notifyOnce(current: UserSettings, report: MorningReport): MorningRunResult = when {
+        current.morningReportLastDate == report.date -> MorningRunResult.ALREADY_NOTIFIED
+
+        !notifier.canNotify() -> MorningRunResult.NOT_ALLOWED
+
+        else -> {
+            notifier.notify(report)
+            markNotified(report.date)
+            MorningRunResult.NOTIFIED
+        }
+    }
+
+    /** Schedules the next occurrence of the chosen time (tomorrow's, as today's has passed) and returns [result]. */
+    suspend fun nextMorning(current: UserSettings, result: MorningRunResult): MorningRunResult {
+        val at = MorningSchedule.nextOccurrence(MorningSchedule.timeOf(current.morningReportMinute), clock.now(), clock.zone())
+        scheduler.scheduleNext(at, at)
+        return result
+    }
+}
