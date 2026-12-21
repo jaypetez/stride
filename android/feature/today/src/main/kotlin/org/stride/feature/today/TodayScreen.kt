@@ -69,6 +69,7 @@ import org.stride.core.ui.color
 import org.stride.core.ui.descriptionRes
 import org.stride.core.ui.labelRes
 import org.stride.core.ui.listContentPadding
+import org.stride.core.ui.watch.SendToWatchButton
 
 @Composable
 fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltViewModel()) {
@@ -135,7 +136,7 @@ fun TodayScreen(
                         else -> {
                             item(key = "form") { FormCard(content.form, content.band) }
                             content.readiness?.let { item(key = "readiness") { ReadinessCard(it) } }
-                            content.nextWorkout?.let { item(key = "next") { NextWorkoutCard(it) } }
+                            content.nextWorkout?.let { item(key = "next") { NextWorkoutCard(it, date = it.date ?: content.today) } }
                             if (state.hasPlan) {
                                 item(key = "plan") {
                                     PlanTodayCard(state.planToday, content.readiness, onCheckIn = { onCheckInOpen(true) })
@@ -341,7 +342,7 @@ private fun ReadinessCard(readiness: Readiness, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NextWorkoutCard(workout: WorkoutSuggestion, modifier: Modifier = Modifier) {
+private fun NextWorkoutCard(workout: WorkoutSuggestion, date: String, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     StrideCard(modifier = modifier, title = stringResource(R.string.today_next_workout), subtitle = workout.type.displayName()) {
         Text(text = workout.title, style = MaterialTheme.typography.titleLarge)
@@ -367,6 +368,8 @@ private fun NextWorkoutCard(workout: WorkoutSuggestion, modifier: Modifier = Mod
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // PLAN-069: only a session with steps (or the race) becomes a workout file.
+        SendToWatchButton(workout, date)
     }
 }
 

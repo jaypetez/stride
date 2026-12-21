@@ -21,11 +21,18 @@ import { PersonalRecordsList } from './components/PersonalRecordsList';
 import { PlanCard } from './components/PlanCard';
 import { PoweredByStrava } from './components/PoweredByStrava';
 import { ProgressHub } from './components/ProgressHub';
+import {
+  PROGRESS_PANEL_ID,
+  ProgressTabs,
+  type ProgressView,
+  progressTabId,
+} from './components/ProgressTabs';
 import { RacePredictionsCard } from './components/RacePredictionsCard';
 import { RacesCard } from './components/RacesCard';
 import { RhrSparkline } from './components/RhrSparkline';
 import { RouteMap } from './components/RouteMap';
 import { RouteThumbnail } from './components/RouteThumbnail';
+import { RunDetail } from './components/RunDetail';
 import { Disclaimer, SafetyFlags } from './components/SafetyFlags';
 import { SectionNav } from './components/SectionNav';
 import { ShoeList } from './components/ShoeList';
@@ -36,7 +43,7 @@ import { TrainingCalendarCard } from './components/TrainingCalendarCard';
 import { VdotCard } from './components/VdotCard';
 import { YouSection } from './components/YouSection';
 import { formatDuration, formatKm, formatPace } from './format';
-import { SECTION_LABELS, useHashRoute } from './routes';
+import { hrefFor, navigate, SECTION_LABELS, useHashRoute } from './routes';
 
 export type Mode = 'demo' | 'live';
 
@@ -47,6 +54,15 @@ export function App() {
   const [ranges, setRanges] = useState<Record<string, MetricRangeOption>>({});
   const mainRef = useRef<HTMLElement>(null);
   const lastPath = useRef<string | null>(null);
+  // NAV-012: Progress's Overview / Runs / Records view (null on a metric or run page).
+  const progressView: ProgressView | null =
+    route.section !== 'progress'
+      ? null
+      : route.rest.length === 0
+        ? 'overview'
+        : route.rest.length === 1 && (route.rest[0] === 'runs' || route.rest[0] === 'records')
+          ? route.rest[0]
+          : null;
   // On a section or page change, move focus to the new content and retitle the
   // tab (not on first load, so the page doesn't jump past the header).
   useEffect(() => {
@@ -55,6 +71,8 @@ export function App() {
     if (lastPath.current === route.path) return;
     lastPath.current = route.path;
     if (first) return;
+    // A tab switch keeps focus on the tab (arrow keys move along the tab list).
+    if (document.activeElement?.getAttribute('role') === 'tab') return;
     mainRef.current?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [route.section, route.path]);
@@ -187,17 +205,33 @@ export function App() {
               cards={metricCards(route.rest[1], demo, note)}
             />
           )}
-          {route.section === 'progress' && route.rest[0] !== 'metric' && (
+          {route.section === 'progress' && progressView && (
             <>
-              <ProgressHub demo={demo} />
-              {/* Runs and Records get their own views in NAV-012. */}
-              <div className="grid">
-                <ActivitiesCard demo={demo} />
-                <PersonalRecordsCard demo={demo} />
-                <ShoesCard demo={demo} />
-                <RacesCard demo={demo} />
+              <ProgressTabs selected={progressView} onSelect={navigate} />
+              <div
+                id={PROGRESS_PANEL_ID}
+                role="tabpanel"
+                aria-labelledby={progressTabId(progressView)}
+                className="progress-panel"
+              >
+                {progressView === 'overview' && <ProgressHub demo={demo} />}
+                {progressView === 'runs' && (
+                  <div className="grid">
+                    <ActivitiesCard demo={demo} />
+                  </div>
+                )}
+                {progressView === 'records' && (
+                  <div className="grid">
+                    <PersonalRecordsCard demo={demo} />
+                    <RacesCard demo={demo} />
+                    <ShoesCard demo={demo} />
+                  </div>
+                )}
               </div>
             </>
+          )}
+          {route.section === 'progress' && route.rest[0] === 'runs' && route.rest[1] && (
+            <RunDetail key={route.rest[1]} id={route.rest[1]} demo={demo} />
           )}
           {route.section === 'you' && <YouSection demo={demo} onMode={setMode} />}
         </main>
@@ -725,14 +759,16 @@ function ActivitiesCard({ demo }: { demo: boolean }) {
             </tr>
           </thead>
           <tbody>
-            {data.slice(0, 8).map((a) => (
+            {data.map((a) => (
               <tr key={a.id}>
                 <td className="num date">{(a.startDateLocal ?? a.startDate).slice(0, 10)}</td>
                 <td className="thumb-cell">
                   {/* MAP-031: offline SVG thumbnail, privacy trim applied; no MapLibre. */}
                   <RouteThumbnail polyline={a.routePolyline} />
                 </td>
-                <td className="name">{a.name}</td>
+                <td className="name">
+                  <a href={hrefFor(`progress/runs/${a.id}`)}>{a.name}</a>
+                </td>
                 <td className="num">{formatKm(a.distance)}</td>
                 <td className="num">{formatDuration(a.movingTime)}</td>
                 <td className="link-cell">

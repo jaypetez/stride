@@ -52,8 +52,8 @@ test('renders real demo data from the API', async ({ page }) => {
   await expect(zones.getByRole('img', { name: /Time in heart-rate zones/ })).toBeVisible();
   await expect(zones.getByText(/80\/20 target|80% easy target/)).toBeVisible();
 
-  // Recent activities table has demo rows.
-  await page.goto('/#progress');
+  // Recent activities table has demo rows (Progress → Runs, NAV-012).
+  await page.goto('/#progress/runs');
   await expect(card(page, 'Recent activities').locator('tbody tr').first()).toBeVisible();
 
   await expect(page.getByText('API unavailable.')).toHaveCount(0);
@@ -174,6 +174,7 @@ test('the data-mode toggle exposes aria-pressed', async ({ page }) => {
     .getByRole('navigation', { name: 'Sections' })
     .getByRole('link', { name: 'Progress' })
     .click();
+  await page.getByRole('tab', { name: 'Runs' }).click();
   await expect(card(page, 'Recent activities').getByText('No activities.')).toBeVisible();
   await expect(live).toHaveAttribute('aria-pressed', 'true');
 });

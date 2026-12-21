@@ -32,6 +32,14 @@ curl -o workout.fit 'http://localhost:8720/plan/workouts/2026-07-21.fit?demo=tru
 
 It returns `404` for a day without a session with steps.
 
+On Android (PLAN-069), a session with steps has **Send to watch**: on Today's
+next-workout card, and in the session's actions (⋮, or a long press) on the Plan
+screen. A sheet explains the USB copy below. **Share file** then writes the
+session's `.fit` to the app's cache and opens the share sheet
+(`application/vnd.ant.fit`, a read-only `FileProvider` link; the app asks for no
+permission), so you can save it to a file manager or send it to your computer.
+Sessions without steps don't offer it.
+
 ## Copy them to the watch
 
 1. Connect the watch with its USB cable.
@@ -61,6 +69,8 @@ gives the same bytes:
 
 Every number comes from the plan's own steps. Nothing is recalculated for the
 watch. `contracts/science-golden/fit-workout.json` pins the messages and bytes
-for a set of sessions, and the Android app (PLAN-069) and the iOS app
-reproduce them. In tests, the Garmin FIT SDK's decoder (`@garmin/fitsdk`, a
+for a set of sessions. The Android app's encoder (`FitWorkout` in
+`android/core/shared`, common Kotlin that iOS can share) reproduces them byte
+for byte (`FitWorkoutGoldenTest`), and Garmin's FIT Java SDK decodes its files
+in `core:garmin`'s `FitWorkoutDecodeTest`. In tests, the Garmin FIT SDK's decoder (`@garmin/fitsdk`, a
 dev-only dependency) reads every file and checks its CRC.
