@@ -115,4 +115,15 @@
     <string name="metric_weekly_volume">Weekly volume</string>
     <string name="metric_intensity">Easy running</string>
     <string name="metric_streak">Week streak</string>
+    <!-- PLAN-069: send a session to a Garmin watch as a FIT workout file. -->
+    <string name="watch_send">Send to watch</string>
+    <string name="watch_title">Send “%1$s” to your watch</string>
+    <string name="watch_intro">Stride saves this session as a Garmin workout file (.fit) with every step and pace target. Garmin doesn’t let apps send workouts to your watch, so copy the file over USB.</string>
+    <string name="watch_step_connect">1. Share the file to your computer or a USB file app.</string>
+    <string name="watch_step_copy">2. Connect the watch over USB and copy the file into the GARMIN/NewFiles folder.</string>
+    <string name="watch_step_unplug">3. Unplug the watch: the workout appears under Training, then Workouts.</string>
+    <string name="watch_share">Share file</string>
+    <string name="watch_share_title">Send the workout file</string>
+    <string name="watch_failed">The file couldn’t be shared. Try again, or install a file manager.</string>
+    <string name="watch_close">Close</string>
 </resources>

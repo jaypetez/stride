@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -41,6 +42,8 @@ import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.ui.Format
+import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.watch.SEND_TO_WATCH_TAG
 
 /*
  * The adaptive plan on Android (PLAN-064): each session's status mark and its actions, and the banner that says what
@@ -134,8 +137,9 @@ internal fun SessionActions(
     status: SessionStatus,
     expanded: Boolean,
     onExpanded: (Boolean) -> Unit,
-    onMark: (PlanProgressAction) -> Unit,
-    modifier: Modifier = Modifier
+    onMark: ((PlanProgressAction) -> Unit)?,
+    modifier: Modifier = Modifier,
+    onSendToWatch: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
         IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(48.dp)) {
@@ -147,14 +151,28 @@ internal fun SessionActions(
         DropdownMenu(expanded = expanded, onDismissRequest = { onExpanded(false) }) {
             val choose = { action: PlanProgressAction ->
                 onExpanded(false)
-                onMark(action)
+                onMark?.invoke(action)
             }
-            DropdownMenuItem(text = { Text(stringResource(R.string.plan_mark_done)) }, onClick = { choose(PlanProgressAction.DONE) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.plan_mark_skipped)) }, onClick = { choose(PlanProgressAction.SKIPPED) })
-            if (status != SessionStatus.PENDING) {
+            if (onMark != null) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.plan_mark_done)) }, onClick = { choose(PlanProgressAction.DONE) })
+                DropdownMenuItem(text = {
+                    Text(stringResource(R.string.plan_mark_skipped))
+                }, onClick = { choose(PlanProgressAction.SKIPPED) })
+                if (status != SessionStatus.PENDING) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.plan_mark_unlink)) },
+                        onClick = { choose(PlanProgressAction.UNLINK) }
+                    )
+                }
+            }
+            if (onSendToWatch != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.plan_mark_unlink)) },
-                    onClick = { choose(PlanProgressAction.UNLINK) }
+                    text = { Text(stringResource(CoreUiR.string.watch_send)) },
+                    onClick = {
+                        onExpanded(false)
+                        onSendToWatch()
+                    },
+                    modifier = Modifier.testTag(SEND_TO_WATCH_TAG)
                 )
             }
         }
