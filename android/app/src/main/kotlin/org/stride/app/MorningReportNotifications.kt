@@ -7,11 +7,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -37,7 +37,7 @@ class AndroidMorningReportNotifier @Inject constructor(@ApplicationContext priva
     @Suppress("MissingPermission") // canNotify() is checked first; a revoked permission throws SecurityException, caught below
     override fun notify(report: MorningReport) {
         createChannel()
-        val open = Intent(Intent.ACTION_VIEW, Uri.parse(TODAY_LINK)).setPackage(context.packageName)
+        val open = Intent(Intent.ACTION_VIEW, TODAY_LINK.toUri()).setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
