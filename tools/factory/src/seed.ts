@@ -7,8 +7,8 @@
  * never removes human-added labels/links, and never moves an item's Status out
  * of In progress / In review / Done. Project items are converged both ways in
  * the stage Projects (`projects.ts`): a factory issue that moved to another stage
- * leaves the old one. Open "Stride · " Projects that are no longer targets are
- * only closed with `closeStaleProjects` (`--close-stale-projects`).
+ * leaves the old one. The old per-workstream Projects are listed, and only
+ * closed with `closeStaleProjects` (`--close-stale-projects`).
  */
 import { FOCUS_PHASE } from './focus.ts';
 import type { GhClient } from './gh.ts';
@@ -43,7 +43,7 @@ export interface SeedOptions {
   skipProjects?: boolean;
   /** Make Projects public (the repo is public OSS). */
   publicProjects?: boolean;
-  /** Close open "Stride · " Projects that are not targets (e.g. the old per-workstream ones). */
+  /** Close the old per-workstream Projects (`projects.ts` `staleProjectTitles`). */
   closeStaleProjects?: boolean;
   log?: (msg: string) => void;
 }
@@ -497,10 +497,10 @@ export function seed(gh: GhClient, backlogs: WorkstreamBacklog[], opts: SeedOpti
   }
 
   // ── Stale Projects (e.g. the old per-workstream ones) ───────────────────────
-  const stale = staleProjectTitles(projects.keys(), targets);
+  const stale = staleProjectTitles(projects.keys(), targets, backlogs);
   if (stale.length && !opts.closeStaleProjects) {
     log(
-      `${stale.length} open factory Project(s) are not targets; close with --close-stale-projects:`,
+      `${stale.length} old per-workstream Project(s) are still open; close with --close-stale-projects:`,
     );
     for (const title of stale) log(`  ${title}`);
   }

@@ -86,13 +86,27 @@ export function projectTargets(backlogs: WorkstreamBacklog[]): ProjectTarget[] {
   ];
 }
 
-/** Open factory Projects (title starts with {@link PROJECT_PREFIX}) that are no longer targets. */
+/**
+ * Titles of the Projects the seeder used to make, one per workstream
+ * (`Stride · <Workstream title>`), before the stage Projects replaced them.
+ */
+export function legacyProjectTitles(backlogs: WorkstreamBacklog[]): Set<string> {
+  return new Set(backlogs.map((b) => `${PROJECT_PREFIX}${b.workstream.title}`));
+}
+
+/**
+ * Open Projects the factory made and no longer targets: the old per-workstream
+ * ones. Any other Project, even one titled "Stride · …" by hand (such as a bug
+ * hunt board), is never stale.
+ */
 export function staleProjectTitles(
   openTitles: Iterable<string>,
   targets: ProjectTarget[],
+  backlogs: WorkstreamBacklog[],
 ): string[] {
   const wanted = new Set(targets.map((t) => t.title));
-  return [...openTitles].filter((t) => t.startsWith(PROJECT_PREFIX) && !wanted.has(t)).sort();
+  const legacy = legacyProjectTitles(backlogs);
+  return [...openTitles].filter((t) => legacy.has(t) && !wanted.has(t)).sort();
 }
 
 /** README of a stage Project: what it holds, its phases, and where the runbook is. */

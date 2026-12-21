@@ -356,16 +356,17 @@ describe('stage Projects', () => {
     expect(next.has('LATER-001')).toBe(false);
   });
 
-  it('list open "Stride · " Projects that are not targets as stale, nothing else', () => {
+  it('list only the old per-workstream Projects as stale, never a target or another board', () => {
     const open = [
       ORCHESTRATOR_TITLE,
       'Stride · Now: Solo app v1',
-      'Stride · Cloud backend',
+      'Stride · Cloud Core',
       'Stride · MVP — Solo Garmin',
+      'Stride · Mobile Bug Hunt',
       'Someone else’s board',
     ];
-    expect(staleProjectTitles(open, targets)).toEqual([
-      'Stride · Cloud backend',
+    expect(staleProjectTitles(open, targets, BACKLOG)).toEqual([
+      'Stride · Cloud Core',
       'Stride · MVP — Solo Garmin',
     ]);
   });
@@ -589,24 +590,27 @@ describe('seed: milestones, stage Project items and stale Projects', () => {
   });
 
   it('only lists stale Projects without --close-stale-projects', () => {
-    const f = fakeGh({ projects: [...allTargets, 'Stride · Cloud backend'] });
+    const f = fakeGh({ projects: [...allTargets, 'Stride · A'] });
     const { stats, logs } = run(f.gh);
     expect(stats['project.close']).toBeUndefined();
-    expect(logs.some((l) => l.includes('Stride · Cloud backend'))).toBe(true);
+    expect(logs.some((l) => l.includes('Stride · A'))).toBe(true);
     expect(f.mutations.some((m) => m.includes('closed:true'))).toBe(false);
   });
 
   it('plans closing stale Projects on a dry run without mutating', () => {
-    const f = fakeGh({ projects: [...allTargets, 'Stride · Cloud backend', 'Other board'] });
+    const f = fakeGh({
+      projects: [...allTargets, 'Stride · A', 'Stride · Mobile Bug Hunt', 'Other board'],
+    });
     const { stats, logs } = run(f.gh, { dryRun: true, closeStaleProjects: true });
     expect(stats['project.close']).toBe(1);
-    expect(logs).toContain('[dry-run] project.close: Stride · Cloud backend');
+    expect(logs).toContain('[dry-run] project.close: Stride · A');
+    expect(logs.some((l) => l.includes('Mobile Bug Hunt'))).toBe(false);
     expect(f.mutations).toEqual([]);
     expect(f.rests).toEqual([]);
   });
 
   it('closes stale Projects, never a target', () => {
-    const f = fakeGh({ projects: [...allTargets, 'Stride · Cloud backend'] });
+    const f = fakeGh({ projects: [...allTargets, 'Stride · A'] });
     const { stats } = run(f.gh, { closeStaleProjects: true });
     expect(stats['project.close']).toBe(1);
     const closes = f.mutations.filter((m) => m.includes('closed:true'));

@@ -53,7 +53,7 @@ All planned work, the solo app and the parked Stride Groups (a native Android ap
 | `pnpm factory validate` | Offline check of `tools/factory/src/backlog/*.ts`: anchors, dependencies, cycles, phase order, acceptance criteria and test plans. Also runs in `pnpm test`. |
 | `pnpm -s factory next [--workstream <area\|KEY>] [--all] [--json]` | Next ready issue: open, `agent:ok`, unclaimed, 0 open blockers, no open PR. |
 | `pnpm factory claim <n>` / `release <n> [--needs-human]` / `status <n> "<Status>"` | Claim an issue, give it back, or move its Project Status. |
-| `pnpm factory seed [--dry-run] [--close-stale-projects]` | Make GitHub issues, milestones and the stage Projects match the backlog. Idempotent. `--close-stale-projects` also closes open "Stride · " Projects that are no longer targets. Maintainers only. |
+| `pnpm factory seed [--dry-run] [--close-stale-projects]` | Make GitHub issues, milestones and the stage Projects match the backlog. Idempotent. `--close-stale-projects` also closes the old per-workstream Projects (never any other Project). Maintainers only. |
 
 - **To work an issue,** use the `/factory-next` skill (`.claude/skills/factory-next/SKILL.md`). The runbook is `docs/factory/README.md`.
 - **To change the plan,** edit the backlog files, never the issue bodies; the seeder overwrites managed bodies.

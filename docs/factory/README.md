@@ -44,7 +44,7 @@ tools/factory/src/backlog/*.ts  ──pnpm factory seed──▶  GitHub issues 
 
   Every Project has the fields Status, Workstream, Phase, Priority, Size and Agent. Workstreams are not Projects: filter with the Workstream field or the `area:*` label. The stage Projects' views are Board, Open, Human-only and Epics.
   - When an issue changes phase, the seed moves it to its new stage Project and removes it from the old one.
-  - Open "Stride · " Projects that are no longer targets, such as the old per-workstream ones, are listed by every seed. `--close-stale-projects` closes them; add `--dry-run` to see the list first.
+  - Every seed lists the old per-workstream Projects (`Stride · <Workstream title>`) that are still open. `--close-stale-projects` closes them; add `--dry-run` to see the list first. Any other Project, even one titled "Stride · …" by hand, is never touched.
 - **Milestones:** one per phase: MVP, Next, P0 … P6 and Later. When a phase title changes, its old title goes in `PHASE_LEGACY_TITLES` (`src/types.ts`) and the seed renames the milestone instead of creating a second one.
 - **Labels** (every label, who sets it, and the issue lifecycle: [labels.md](labels.md)):
   - Classification: `area:*`, `phase:*`, `priority:*`, `size:*`, `type:*`.
