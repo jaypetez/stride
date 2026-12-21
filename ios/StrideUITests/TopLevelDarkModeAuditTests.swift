@@ -13,7 +13,7 @@ import XCTest
 /// The name matters: XCTest runs UI suites in alphabetical order, and `AppShellUITests` and `CoachUITests` launch
 /// without `-StrideDemo` and pass only while no suite before them has loaded the demo season (run 50693246233:
 /// with this suite first, both audited a full Today and failed). Sorting after them keeps that order; every suite
-/// after this one launches the demo itself.
+/// after this one launches the demo itself. The proper fix is #975.
 final class TopLevelDarkModeAuditTests: XCTestCase {
     private static let timeout: TimeInterval = 90
 
