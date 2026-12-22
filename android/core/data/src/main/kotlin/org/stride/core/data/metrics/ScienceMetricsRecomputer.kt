@@ -139,7 +139,10 @@ private fun ActivityMetricsValues.toEntity() = ActivityMetricsEntity(
     decouplingPct = decouplingPct,
     vdot = vdot,
     engineVersion = engineVersion,
-    anchorsHash = anchorsHash
+    anchorsHash = anchorsHash,
+    easySec = easySec,
+    moderateSec = moderateSec,
+    hardSec = hardSec
 )
 
 private fun DailyLoadValues.toEntity() = DailyLoadEntity(

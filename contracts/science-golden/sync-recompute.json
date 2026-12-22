@@ -3004,8 +3004,11 @@
             "efficiencyFactor": 1.26,
             "decouplingPct": -9.2,
             "vdot": 31.436066129718483,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2400.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000002,
@@ -3018,8 +3021,11 @@
             "efficiencyFactor": 1.19,
             "decouplingPct": 1.9,
             "vdot": 36.20789647083492,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1480.0,
+            "moderateSec": 515.0,
+            "hardSec": 1065.0
           },
           {
             "activityId": 9000000003,
@@ -3032,8 +3038,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 23.0,
             "vdot": 27.675372512899678,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000004,
@@ -3046,8 +3055,11 @@
             "efficiencyFactor": 1.15,
             "decouplingPct": 4.6,
             "vdot": 31.726997722352312,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3765.0,
+            "moderateSec": 435.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000005,
@@ -3060,8 +3072,11 @@
             "efficiencyFactor": 1.27,
             "decouplingPct": -9.7,
             "vdot": 31.565515783281548,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2400.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000006,
@@ -3074,8 +3089,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -7.8,
             "vdot": 35.56338811357104,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1270.0,
+            "moderateSec": 95.0,
+            "hardSec": 855.0
           },
           {
             "activityId": 9000000007,
@@ -3088,8 +3106,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 22.2,
             "vdot": 27.80566809627355,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000008,
@@ -3102,8 +3123,11 @@
             "efficiencyFactor": 1.16,
             "decouplingPct": 4.5,
             "vdot": 31.874629473165243,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3990.0,
+            "moderateSec": 270.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000009,
@@ -3116,8 +3140,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3120.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000010,
@@ -3130,8 +3157,11 @@
             "efficiencyFactor": 1.27,
             "decouplingPct": -11.0,
             "vdot": 31.78293749781697,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2460.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000011,
@@ -3144,8 +3174,11 @@
             "efficiencyFactor": 1.2,
             "decouplingPct": 2.6,
             "vdot": 36.55418350524297,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1480.0,
+            "moderateSec": 520.0,
+            "hardSec": 1060.0
           },
           {
             "activityId": 9000000012,
@@ -3158,8 +3191,11 @@
             "efficiencyFactor": 1.19,
             "decouplingPct": 21.9,
             "vdot": 27.947517839122824,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000013,
@@ -3172,8 +3208,11 @@
             "efficiencyFactor": 1.17,
             "decouplingPct": 4.5,
             "vdot": 32.14652685816391,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4005.0,
+            "moderateSec": 375.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000014,
@@ -3186,8 +3225,11 @@
             "efficiencyFactor": 1.27,
             "decouplingPct": -11.1,
             "vdot": 31.837538169188484,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2460.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000015,
@@ -3200,8 +3242,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -8.6,
             "vdot": 36.066944341656836,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1245.0,
+            "moderateSec": 135.0,
+            "hardSec": 900.0
           },
           {
             "activityId": 9000000016,
@@ -3214,8 +3259,11 @@
             "efficiencyFactor": 1.25,
             "decouplingPct": 27.9,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1140.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000017,
@@ -3228,8 +3276,11 @@
             "efficiencyFactor": 1.16,
             "decouplingPct": -5.7,
             "vdot": 31.320197864737942,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3075.0,
+            "moderateSec": 45.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000018,
@@ -3242,8 +3293,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3000.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000019,
@@ -3256,8 +3310,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -11.0,
             "vdot": 32.06630665207882,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2520.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000020,
@@ -3270,8 +3327,11 @@
             "efficiencyFactor": 1.2,
             "decouplingPct": 3.2,
             "vdot": 36.89224417912994,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1485.0,
+            "moderateSec": 510.0,
+            "hardSec": 1065.0
           },
           {
             "activityId": 9000000021,
@@ -3284,8 +3344,11 @@
             "efficiencyFactor": 1.2,
             "decouplingPct": 22.0,
             "vdot": 28.2101229769301,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000022,
@@ -3298,8 +3361,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 5.4,
             "vdot": 32.47579713443191,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4095.0,
+            "moderateSec": 525.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000023,
@@ -3312,8 +3378,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -11.7,
             "vdot": 32.213415425467154,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2580.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000024,
@@ -3326,8 +3395,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": -9.2,
             "vdot": 36.58753184938837,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1230.0,
+            "moderateSec": 145.0,
+            "hardSec": 965.0
           },
           {
             "activityId": 9000000025,
@@ -3340,8 +3412,11 @@
             "efficiencyFactor": 1.2,
             "decouplingPct": 22.1,
             "vdot": 28.330854733450526,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000026,
@@ -3354,8 +3429,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 6.4,
             "vdot": 32.66062529733397,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4195.0,
+            "moderateSec": 545.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000027,
@@ -3368,8 +3446,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3720.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000028,
@@ -3382,8 +3463,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -11.7,
             "vdot": 32.400945513878526,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2580.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000029,
@@ -3396,8 +3480,11 @@
             "efficiencyFactor": 1.21,
             "decouplingPct": 3.0,
             "vdot": 37.254419497731,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1490.0,
+            "moderateSec": 510.0,
+            "hardSec": 1060.0
           },
           {
             "activityId": 9000000030,
@@ -3410,8 +3497,11 @@
             "efficiencyFactor": 1.21,
             "decouplingPct": 21.6,
             "vdot": 28.523988808383102,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000031,
@@ -3424,8 +3514,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 7.0,
             "vdot": 32.84473256188439,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4190.0,
+            "moderateSec": 610.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000032,
@@ -3438,8 +3531,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": -11.7,
             "vdot": 32.50093855910687,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2520.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000033,
@@ -3452,8 +3548,11 @@
             "efficiencyFactor": 1.26,
             "decouplingPct": 28.2,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1140.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000034,
@@ -3466,8 +3565,11 @@
             "efficiencyFactor": 1.16,
             "decouplingPct": -0.2,
             "vdot": 32.14126443767171,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3335.0,
+            "moderateSec": 85.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000035,
@@ -3480,8 +3582,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3240.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000036,
@@ -3494,8 +3599,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": -11.1,
             "vdot": 32.71669449421525,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2640.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000037,
@@ -3508,8 +3616,11 @@
             "efficiencyFactor": 1.22,
             "decouplingPct": 4.1,
             "vdot": 37.642259399177945,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1480.0,
+            "moderateSec": 530.0,
+            "hardSec": 1050.0
           },
           {
             "activityId": 9000000038,
@@ -3522,8 +3633,11 @@
             "efficiencyFactor": 1.22,
             "decouplingPct": 20.9,
             "vdot": 28.74772713057987,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000039,
@@ -3536,8 +3650,11 @@
             "efficiencyFactor": 1.17,
             "decouplingPct": 9.4,
             "vdot": 33.27894311615066,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4130.0,
+            "moderateSec": 910.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000040,
@@ -3550,8 +3667,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -10.0,
             "vdot": 32.8698615602872,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2700.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000041,
@@ -3564,8 +3684,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": -8.5,
             "vdot": 37.45464946663663,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1265.0,
+            "moderateSec": 110.0,
+            "hardSec": 1025.0
           },
           {
             "activityId": 9000000042,
@@ -3578,8 +3701,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": 21.6,
             "vdot": 28.87202553874758,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000043,
@@ -3592,8 +3718,11 @@
             "efficiencyFactor": 1.17,
             "decouplingPct": 10.0,
             "vdot": 33.488834660109184,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4060.0,
+            "moderateSec": 1100.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000044,
@@ -3606,8 +3735,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3420.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000045,
@@ -3620,8 +3752,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -9.3,
             "vdot": 33.07280751606263,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2760.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000046,
@@ -3634,8 +3769,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": 4.0,
             "vdot": 37.96961135286307,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1485.0,
+            "moderateSec": 495.0,
+            "hardSec": 1080.0
           },
           {
             "activityId": 9000000047,
@@ -3648,8 +3786,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": 20.4,
             "vdot": 29.022752160068354,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000048,
@@ -3662,8 +3803,11 @@
             "efficiencyFactor": 1.17,
             "decouplingPct": 10.0,
             "vdot": 33.74661299999908,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4080.0,
+            "moderateSec": 1200.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000049,
@@ -3676,8 +3820,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": -10.3,
             "vdot": 33.121738286834656,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2640.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000050,
@@ -3690,8 +3837,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": -7.7,
             "vdot": 37.96735201615912,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1255.0,
+            "moderateSec": 130.0,
+            "hardSec": 1075.0
           },
           {
             "activityId": 9000000051,
@@ -3704,8 +3854,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": 27.8,
             "vdot": 28.227446959966695,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1140.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000052,
@@ -3718,8 +3871,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 3.8,
             "vdot": 33.00665338293105,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3600.0,
+            "moderateSec": 120.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000053,
@@ -3732,8 +3888,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2820.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000054,
@@ -3746,8 +3905,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -8.3,
             "vdot": 33.432135439516074,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2820.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000055,
@@ -3760,8 +3922,11 @@
             "efficiencyFactor": 1.24,
             "decouplingPct": 4.6,
             "vdot": 38.31338037534577,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1470.0,
+            "moderateSec": 530.0,
+            "hardSec": 1060.0
           },
           {
             "activityId": 9000000056,
@@ -3774,8 +3939,11 @@
             "efficiencyFactor": 1.24,
             "decouplingPct": 20.5,
             "vdot": 29.244484782363987,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000057,
@@ -3788,8 +3956,11 @@
             "efficiencyFactor": 1.17,
             "decouplingPct": 9.4,
             "vdot": 34.19365399837499,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4345.0,
+            "moderateSec": 1115.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000058,
@@ -3802,8 +3973,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -7.7,
             "vdot": 33.57149118956387,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2820.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000059,
@@ -3816,8 +3990,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": -5.7,
             "vdot": 38.54150952034049,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1265.0,
+            "moderateSec": 110.0,
+            "hardSec": 1145.0
           },
           {
             "activityId": 9000000060,
@@ -3830,8 +4007,11 @@
             "efficiencyFactor": 1.24,
             "decouplingPct": 19.8,
             "vdot": 29.47137563235264,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000061,
@@ -3844,8 +4024,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 8.5,
             "vdot": 34.39099068524759,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4175.0,
+            "moderateSec": 1405.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000062,
@@ -3858,8 +4041,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3780.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000063,
@@ -3872,8 +4058,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": -6.4,
             "vdot": 33.835292782515495,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2880.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000064,
@@ -3886,8 +4075,11 @@
             "efficiencyFactor": 1.25,
             "decouplingPct": 4.3,
             "vdot": 38.709583538718796,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1475.0,
+            "moderateSec": 520.0,
+            "hardSec": 1065.0
           },
           {
             "activityId": 9000000065,
@@ -3900,8 +4092,11 @@
             "efficiencyFactor": 1.25,
             "decouplingPct": 19.5,
             "vdot": 29.595224839723794,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000066,
@@ -3914,8 +4109,11 @@
             "efficiencyFactor": 1.18,
             "decouplingPct": 6.5,
             "vdot": 34.659953797201474,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4080.0,
+            "moderateSec": 1620.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000067,
@@ -3928,8 +4126,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": -8.0,
             "vdot": 33.854536542486485,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2760.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000068,
@@ -3942,8 +4143,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": 28.5,
             "vdot": 28.76136614649592,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1140.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000069,
@@ -3956,8 +4160,11 @@
             "efficiencyFactor": 1.22,
             "decouplingPct": 4.7,
             "vdot": 33.8594592845424,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3615.0,
+            "moderateSec": 405.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000070,
@@ -3970,8 +4177,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3000.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000071,
@@ -3984,8 +4194,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -5.3,
             "vdot": 34.23090113030176,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2940.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000072,
@@ -3998,8 +4211,11 @@
             "efficiencyFactor": 1.26,
             "decouplingPct": 5.4,
             "vdot": 39.029015901012535,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1475.0,
+            "moderateSec": 510.0,
+            "hardSec": 1075.0
           },
           {
             "activityId": 9000000073,
@@ -4012,8 +4228,11 @@
             "efficiencyFactor": 1.26,
             "decouplingPct": 18.9,
             "vdot": 29.89189685988648,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000074,
@@ -4026,8 +4245,11 @@
             "efficiencyFactor": 1.21,
             "decouplingPct": 3.1,
             "vdot": 35.09648184009404,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4225.0,
+            "moderateSec": 1655.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000075,
@@ -4040,8 +4262,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -3.7,
             "vdot": 34.42454203397737,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3000.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000076,
@@ -4054,8 +4279,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": -4.1,
             "vdot": 39.4308795488285,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1245.0,
+            "moderateSec": 135.0,
+            "hardSec": 1200.0
           },
           {
             "activityId": 9000000077,
@@ -4068,8 +4296,11 @@
             "efficiencyFactor": 1.27,
             "decouplingPct": 18.9,
             "vdot": 29.986181288486748,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000078,
@@ -4082,8 +4313,11 @@
             "efficiencyFactor": 1.22,
             "decouplingPct": 0.9,
             "vdot": 35.309850276044486,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4230.0,
+            "moderateSec": 1770.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000079,
@@ -4096,8 +4330,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2700.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000080,
@@ -4110,8 +4347,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": -2.8,
             "vdot": 34.59552114063393,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3000.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000081,
@@ -4124,8 +4364,11 @@
             "efficiencyFactor": 1.27,
             "decouplingPct": 4.9,
             "vdot": 39.444803440093935,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1475.0,
+            "moderateSec": 520.0,
+            "hardSec": 1065.0
           },
           {
             "activityId": 9000000082,
@@ -4138,8 +4381,11 @@
             "efficiencyFactor": 1.27,
             "decouplingPct": 18.5,
             "vdot": 30.1996981789317,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000083,
@@ -4152,8 +4398,11 @@
             "efficiencyFactor": 1.22,
             "decouplingPct": -0.6,
             "vdot": 35.50355355356203,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4210.0,
+            "moderateSec": 1910.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000084,
@@ -4166,8 +4415,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": -6.4,
             "vdot": 34.602312526158656,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2820.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000085,
@@ -4180,8 +4432,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": -2.3,
             "vdot": 40.00895143254638,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1255.0,
+            "moderateSec": 135.0,
+            "hardSec": 1250.0
           },
           {
             "activityId": 9000000086,
@@ -4194,8 +4449,11 @@
             "efficiencyFactor": 1.32,
             "decouplingPct": 29.1,
             "vdot": 29.327461980787795,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1140.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000087,
@@ -4208,8 +4466,11 @@
             "efficiencyFactor": 1.25,
             "decouplingPct": 5.0,
             "vdot": 34.7232320974725,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3960.0,
+            "moderateSec": 360.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000088,
@@ -4222,8 +4483,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3180.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000089,
@@ -4236,8 +4500,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": -0.9,
             "vdot": 35.08755237887346,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3120.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000090,
@@ -4250,8 +4517,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": 5.0,
             "vdot": 39.878808868684516,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1485.0,
+            "moderateSec": 515.0,
+            "hardSec": 1060.0
           },
           {
             "activityId": 9000000091,
@@ -4264,8 +4534,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": -2.7,
             "vdot": 35.94155485127987,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4290.0,
+            "moderateSec": 2070.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000092,
@@ -4278,8 +4551,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": -0.2,
             "vdot": 35.2099321886815,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3120.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000093,
@@ -4292,8 +4568,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": -0.0,
             "vdot": 40.528413386065345,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1235.0,
+            "moderateSec": 155.0,
+            "hardSec": 1310.0
           },
           {
             "activityId": 9000000094,
@@ -4306,8 +4585,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": 17.8,
             "vdot": 30.67126242869723,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000095,
@@ -4320,8 +4602,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": -2.7,
             "vdot": 36.10561473464008,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4115.0,
+            "moderateSec": 2305.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000096,
@@ -4334,8 +4619,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3840.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000097,
@@ -4348,8 +4636,11 @@
             "efficiencyFactor": 1.29,
             "decouplingPct": 0.9,
             "vdot": 35.417295721442244,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3180.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000098,
@@ -4362,8 +4653,11 @@
             "efficiencyFactor": 1.28,
             "decouplingPct": 5.4,
             "vdot": 40.202087978398104,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1465.0,
+            "moderateSec": 515.0,
+            "hardSec": 1080.0
           },
           {
             "activityId": 9000000099,
@@ -4376,8 +4670,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": 18.1,
             "vdot": 30.828101520523305,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000100,
@@ -4390,8 +4687,11 @@
             "efficiencyFactor": 1.24,
             "decouplingPct": -2.2,
             "vdot": 36.38975906247984,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4130.0,
+            "moderateSec": 2410.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000101,
@@ -4404,8 +4704,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": -3.1,
             "vdot": 35.35111190767097,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 2940.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000102,
@@ -4418,8 +4721,11 @@
             "efficiencyFactor": 1.32,
             "decouplingPct": 1.4,
             "vdot": 41.220076783519524,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1275.0,
+            "moderateSec": 125.0,
+            "hardSec": 1360.0
           },
           {
             "activityId": 9000000103,
@@ -4432,8 +4738,11 @@
             "efficiencyFactor": 1.33,
             "decouplingPct": 28.3,
             "vdot": 29.89611666782824,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1140.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000104,
@@ -4446,8 +4755,11 @@
             "efficiencyFactor": 1.25,
             "decouplingPct": 7.9,
             "vdot": 35.47159648341126,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4055.0,
+            "moderateSec": 565.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000105,
@@ -4460,8 +4772,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3600.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000106,
@@ -4474,8 +4789,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": 2.3,
             "vdot": 35.89386253435887,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3240.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000107,
@@ -4488,8 +4806,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": 5.9,
             "vdot": 40.5590260887351,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1490.0,
+            "moderateSec": 495.0,
+            "hardSec": 1075.0
           },
           {
             "activityId": 9000000108,
@@ -4502,8 +4823,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": 16.6,
             "vdot": 31.088063543895146,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000109,
@@ -4516,8 +4840,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": -0.1,
             "vdot": 36.772204539746994,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4410.0,
+            "moderateSec": 2370.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000110,
@@ -4530,8 +4857,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": 2.5,
             "vdot": 36.138203939972236,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3300.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000111,
@@ -4544,8 +4874,11 @@
             "efficiencyFactor": 1.32,
             "decouplingPct": 3.2,
             "vdot": 41.85349188220459,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1220.0,
+            "moderateSec": 185.0,
+            "hardSec": 1415.0
           },
           {
             "activityId": 9000000112,
@@ -4558,8 +4891,11 @@
             "efficiencyFactor": 1.32,
             "decouplingPct": 16.9,
             "vdot": 31.244340669349267,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1680.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000113,
@@ -4572,8 +4908,11 @@
             "efficiencyFactor": 1.23,
             "decouplingPct": 1.2,
             "vdot": 37.04898774649615,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 4080.0,
+            "moderateSec": 2820.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000114,
@@ -4586,8 +4925,11 @@
             "efficiencyFactor": 3.54,
             "decouplingPct": null,
             "vdot": null,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3000.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000115,
@@ -4600,8 +4942,11 @@
             "efficiencyFactor": 1.3,
             "decouplingPct": 3.2,
             "vdot": 36.12161743783884,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 3300.0,
+            "moderateSec": 0.0,
+            "hardSec": 0.0
           },
           {
             "activityId": 9000000116,
@@ -4614,8 +4959,11 @@
             "efficiencyFactor": 1.31,
             "decouplingPct": 5.7,
             "vdot": 40.84785679797895,
-            "engineVersion": 6,
-            "anchorsHash": "164.0000|182.6000|60.0000|3.3940"
+            "engineVersion": 7,
+            "anchorsHash": "164.0000|182.6000|60.0000|3.3940",
+            "easySec": 1475.0,
+            "moderateSec": 520.0,
+            "hardSec": 1065.0
           }
         ],
         "dailyLoads": [

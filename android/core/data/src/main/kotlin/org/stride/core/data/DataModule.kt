@@ -14,6 +14,10 @@ import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.sync.MorningReportScheduler
+import org.stride.core.data.sync.MorningReportScheduling
+import org.stride.core.data.sync.MorningReportSource
+import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.data.sync.SyncScheduler
@@ -29,6 +33,12 @@ abstract class DataModule {
 
     @Binds
     abstract fun syncScheduler(impl: SyncManager): SyncScheduler
+
+    @Binds
+    abstract fun morningReportScheduling(impl: MorningReportScheduler): MorningReportScheduling
+
+    @Binds
+    abstract fun morningReportSource(impl: RoomMorningReportSource): MorningReportSource
 
     @Binds
     abstract fun demoController(impl: DemoMode): DemoController

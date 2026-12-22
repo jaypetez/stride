@@ -63,4 +63,9 @@
     <string name="settings_profile_save_failed">Couldn\'t save your profile. Please try again.</string>
     <string name="settings_profile_save_note">Saving recalculates your zones, training load and fitness from all your runs.</string>
     <string name="settings_save">Save</string>
+    <string name="settings_morning_report">Morning report</string>
+    <string name="settings_morning_report_subtitle">Sync at this time and tell me when last night\'s sleep is in</string>
+    <string name="settings_morning_report_time">Time</string>
+    <string name="settings_morning_report_time_title">Morning report time</string>
+    <string name="settings_morning_report_denied">Allow notifications for Stride to get the morning report.</string>
 </resources>

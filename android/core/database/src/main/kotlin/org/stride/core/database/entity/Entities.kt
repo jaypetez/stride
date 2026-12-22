@@ -177,7 +177,22 @@ data class ActivityMetricsEntity(
     val vdot: Double?,
     @ColumnInfo(name = "engine_version") val engineVersion: Int,
     /** Hash of the anchors used; a change triggers a full recompute. */
-    @ColumnInfo(name = "anchors_hash") val anchorsHash: String
+    @ColumnInfo(name = "anchors_hash") val anchorsHash: String,
+    /**
+     * Easy / moderate / hard seconds (`activityZoneSeconds`), read by the Progress hub's intensity split so it loads
+     * no streams (NAV-005). NULL on rows from before v6 until the next recompute (engine 7) fills them.
+     */
+    @ColumnInfo(name = "easy_sec") val easySec: Double? = null,
+    @ColumnInfo(name = "moderate_sec") val moderateSec: Double? = null,
+    @ColumnInfo(name = "hard_sec") val hardSec: Double? = null
+)
+
+/** One run's stored intensity split: the Progress hub's small row per run (NAV-005). */
+data class ActivityIntensityRow(
+    @ColumnInfo(name = "activity_id") val activityId: Long,
+    @ColumnInfo(name = "easy_sec") val easySec: Double,
+    @ColumnInfo(name = "moderate_sec") val moderateSec: Double,
+    @ColumnInfo(name = "hard_sec") val hardSec: Double
 )
 
 /** The daily load series with PMC (CTL/ATL/TSB) and ACWR, rebuilt from the earliest changed date. */

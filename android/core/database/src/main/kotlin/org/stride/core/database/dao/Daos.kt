@@ -6,6 +6,7 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import org.stride.core.database.entity.ActivityEntity
+import org.stride.core.database.entity.ActivityIntensityRow
 import org.stride.core.database.entity.ActivityMetricsEntity
 import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
@@ -158,6 +159,13 @@ interface MetricsDao {
 
     @Query("SELECT * FROM activity_metrics WHERE activity_id IN (:activityIds)")
     suspend fun activityMetricsFor(activityIds: List<Long>): List<ActivityMetricsEntity>
+
+    /** Each run's stored intensity split, for the Progress hub (NAV-005); rows from before v6 are not filled yet. */
+    @Query(
+        "SELECT activity_id, easy_sec, moderate_sec, hard_sec FROM activity_metrics " +
+            "WHERE easy_sec IS NOT NULL AND moderate_sec IS NOT NULL AND hard_sec IS NOT NULL"
+    )
+    suspend fun allIntensity(): List<ActivityIntensityRow>
 
     @Upsert
     suspend fun upsertDailyLoads(days: List<DailyLoadEntity>)

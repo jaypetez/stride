@@ -1,8 +1,8 @@
 import GRDB
 
 /// The on-device database schema (IOS-024): the same tables, columns, keys and
-/// indices as Android's Room database, version 5
-/// (`android/core/database/schemas/org.stride.core.database.StrideDatabase/5.json`).
+/// indices as Android's Room database, version 6
+/// (`android/core/database/schemas/org.stride.core.database.StrideDatabase/6.json`).
 ///
 /// Each migration is named after the Room version it reaches and runs the
 /// create statements from that version's exported schema, so a migrated
@@ -13,18 +13,18 @@ import GRDB
 /// paces) are computed by the shared engine, never in SQL (ADR 0012).
 enum StoreSchema {
     /// The Room schema version these tables mirror.
-    static let roomVersion = 5
+    static let roomVersion = 6
 
     /// The migration identifiers, oldest first: `vN` reaches Room version N.
     /// Append, never edit or reorder.
-    static let migrationIdentifiers = ["v1", "v2", "v3", "v4", "v5"]
+    static let migrationIdentifiers = ["v1", "v2", "v3", "v4", "v5", "v6"]
 
     /// iOS-only migrations, run after the Room ones: they change only the
     /// iOS-only tables. Append, never edit or reorder.
     static let iosMigrationIdentifiers = ["ios1"]
 
-    /// Every migration identifier, in the order they run.
-    static var allMigrationIdentifiers: [String] { migrationIdentifiers + iosMigrationIdentifiers }
+    /// Every migration identifier, in the order they run: `ios1` shipped before Room v6, so `v6` runs after it.
+    static let allMigrationIdentifiers = ["v1", "v2", "v3", "v4", "v5", "ios1", "v6"]
 
     /// Tables only iOS has. Android keeps the saved plan in a DataStore
     /// (`PlanRepository`); iOS keeps it in the same protected database.
@@ -39,6 +39,7 @@ enum StoreSchema {
         migrator.registerMigration("v4") { db in try execute(version4, in: db) }
         migrator.registerMigration("v5") { db in try execute(version5, in: db) }
         migrator.registerMigration("ios1") { db in try execute(ios1, in: db) }
+        migrator.registerMigration("v6") { db in try execute(version6, in: db) }
         return migrator
     }
 
@@ -127,4 +128,12 @@ enum StoreSchema {
     /// iOS 1 (IOS-047): the state the adaptation loop keeps with each saved plan revision (the guardrail context it
     /// passed and the loop's log), as the engine's JSON. Android keeps the same in its `StoredPlan`.
     static let ios1 = ["ALTER TABLE saved_plan ADD COLUMN state_json TEXT"]
+
+    /// Room 6.json (NAV-005): each run's easy / moderate / hard seconds in `activity_metrics`, which the Progress hub
+    /// reads instead of streams. Existing rows keep NULL until the next recompute (engine version 7) fills them.
+    static let version6 = [
+        "ALTER TABLE activity_metrics ADD COLUMN `easy_sec` REAL",
+        "ALTER TABLE activity_metrics ADD COLUMN `moderate_sec` REAL",
+        "ALTER TABLE activity_metrics ADD COLUMN `hard_sec` REAL",
+    ]
 }

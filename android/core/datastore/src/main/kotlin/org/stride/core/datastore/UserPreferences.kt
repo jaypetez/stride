@@ -34,12 +34,21 @@ data class UserSettings(
      * The "Hide start and finish" privacy trim in metres (MAP-003): 0 (Off, the default), 200, 500 or 1000.
      * Read it through `Polyline.routeTrimSetting`; it changes what maps draw, never stored routes or totals.
      */
-    val routeTrimM: Int = 0
+    val routeTrimM: Int = 0,
+    /** Settings → Morning report (MVP-028): sync at [morningReportMinute] and notify when last night's sleep is in. */
+    val morningReportEnabled: Boolean = false,
+    /** The morning report's time as minutes after local midnight (default 06:30). */
+    val morningReportMinute: Int = DEFAULT_MORNING_REPORT_MINUTE,
+    /** The last day (YYYY-MM-DD) a morning report was posted: never twice for the same day. */
+    val morningReportLastDate: String? = null
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
     companion object {
         const val DEFAULT_SYNC_WINDOW_DAYS = 180
+
+        /** 06:30. */
+        const val DEFAULT_MORNING_REPORT_MINUTE = 6 * 60 + 30
     }
 }
 
@@ -59,7 +68,10 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             lastSyncEpochSec = p[LAST_SYNC],
             garminKeyRejected = p[KEY_REJECTED] ?: false,
             lastSyncFailure = p[LAST_SYNC_FAILURE],
-            routeTrimM = p[ROUTE_TRIM] ?: 0
+            routeTrimM = p[ROUTE_TRIM] ?: 0,
+            morningReportEnabled = p[MORNING_REPORT] ?: false,
+            morningReportMinute = p[MORNING_REPORT_MINUTE] ?: UserSettings.DEFAULT_MORNING_REPORT_MINUTE,
+            morningReportLastDate = p[MORNING_REPORT_LAST_DATE]
         )
     }
 
@@ -118,6 +130,22 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[ROUTE_TRIM] = metres }
     }
 
+    /** Settings → Morning report on or off (MVP-028). */
+    suspend fun setMorningReportEnabled(enabled: Boolean) {
+        dataStore.edit { it[MORNING_REPORT] = enabled }
+    }
+
+    /** Settings → Morning report's time, minutes after local midnight (0 until 24 h). */
+    suspend fun setMorningReportMinute(minute: Int) {
+        require(minute in 0 until MINUTES_PER_DAY) { "morning report time must be 0..1439 minutes" }
+        dataStore.edit { it[MORNING_REPORT_MINUTE] = minute }
+    }
+
+    /** Records that the morning report for [date] (YYYY-MM-DD) was posted. */
+    suspend fun setMorningReportLastDate(date: String) {
+        dataStore.edit { it[MORNING_REPORT_LAST_DATE] = date }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -137,5 +165,9 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val KEY_REJECTED = booleanPreferencesKey("garmin_key_rejected")
         private val LAST_SYNC_FAILURE = stringPreferencesKey("last_sync_failure")
         private val ROUTE_TRIM = intPreferencesKey("route_trim_m")
+        private val MORNING_REPORT = booleanPreferencesKey("morning_report_enabled")
+        private val MORNING_REPORT_MINUTE = intPreferencesKey("morning_report_minute")
+        private val MORNING_REPORT_LAST_DATE = stringPreferencesKey("morning_report_last_date")
+        private const val MINUTES_PER_DAY = 24 * 60
     }
 }
