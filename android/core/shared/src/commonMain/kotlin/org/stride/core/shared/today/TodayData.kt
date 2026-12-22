@@ -186,6 +186,9 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
         streams[activityStreams.activityId] = activityStreams
     }
 
+    /** The stored wellness rows Today reads (the morning report finds last night's sleep in them, MVP-027). */
+    val wellness: List<DailyWellness> get() = request.wellness
+
     /** Everything Today shows (computed on first use, after the streams are in). */
     val data: TodayData by lazy { compute() }
 
