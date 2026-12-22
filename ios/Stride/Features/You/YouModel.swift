@@ -38,6 +38,20 @@ final class YouModel {
         self.state = state
     }
 
+    /// Back in front, perhaps from Settings: whether notifications are still refused, while the card shows it or the
+    /// morning report is on. Only that flag changes, so a setting changed meanwhile is never undone.
+    func refreshNotificationAccess() async {
+        guard showsNotificationAccess else { return }
+        let allowed = await services.notifier.isAuthorized()
+        // Turned off while waiting: there is nothing to explain any more.
+        guard showsNotificationAccess else { return }
+        state?.notificationsDenied = !allowed
+    }
+
+    private var showsNotificationAccess: Bool {
+        state.map { $0.morningReportOn || $0.notificationsDenied } ?? false
+    }
+
     func setUnits(_ units: Units) {
         services.units.units = units
         // Android keeps the units in the profile; the export and the profile form read them there.

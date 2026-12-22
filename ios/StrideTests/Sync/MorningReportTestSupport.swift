@@ -38,6 +38,11 @@ final class FakeMorningNotifier: MorningNotifying, @unchecked Sendable {
         }
     }
 
+    /// Notifications allowed or refused in Settings.
+    func setAuthorized(_ isAllowed: Bool) {
+        lock.withLock { allowed = isAllowed }
+    }
+
     func isAuthorized() async -> Bool { lock.withLock { allowed } }
 
     func post(title: String, body: String) async throws {

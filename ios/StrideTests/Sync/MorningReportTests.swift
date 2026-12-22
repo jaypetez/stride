@@ -187,6 +187,35 @@ struct MorningReportTests {
         #expect(model.state?.notificationsDenied == true)
     }
 
+    @Test("Back from Settings the card follows what notifications are now allowed to do")
+    func youRefreshesAccess() async throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        var services = harness.services
+        let notifier = FakeMorningNotifier(authorized: false, grants: false)
+        services.notifier = notifier
+        let model = YouModel(services: services)
+        await model.load()
+
+        // Just refused: the prompt closing brings the app back in front, and the explanation stays.
+        await model.setMorningReport(true)
+        await model.refreshNotificationAccess()
+        #expect(model.state?.notificationsDenied == true)
+        // Allowed in Settings: the explanation goes, and the switch is still the runner's to turn on.
+        notifier.setAuthorized(true)
+        await model.refreshNotificationAccess()
+        #expect(model.state?.notificationsDenied == false)
+        #expect(model.state?.morningReportOn == false)
+
+        // On, then refused in Settings.
+        services.morningReport.isOn = true
+        await model.load()
+        #expect(model.state?.notificationsDenied == false)
+        notifier.setAuthorized(false)
+        await model.refreshNotificationAccess()
+        #expect(model.state?.notificationsDenied == true)
+    }
+
     @Test("The time picker's date round-trips to minutes after midnight")
     func timePicker() {
         for minute in [0, 15, 6 * 60 + 30, 23 * 60 + 59] {

@@ -33,6 +33,7 @@ enum YouID {
 struct YouScreen: View {
     @Environment(\.youServices) private var services
     @Environment(SyncController.self) private var sync: SyncController?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: YouModel?
 
     var body: some View {
@@ -53,6 +54,12 @@ struct YouScreen: View {
             let model = model ?? YouModel(services: services)
             self.model = model
             await model.load()
+        }
+        // Notifications may have been allowed or refused in Settings meanwhile.
+        .onChange(of: scenePhase) { old, phase in
+            if ReloadOnDataChange.reloads(from: old, to: phase) {
+                Task { await model?.refreshNotificationAccess() }
+            }
         }
     }
 
