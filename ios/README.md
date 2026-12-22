@@ -336,6 +336,30 @@ A push made with the workflow's token does not start new checks: push again
 to the branch afterwards so CI verifies the new baselines. Review the PNGs in
 the PR diff before merging.
 
+## App Store screenshots
+
+The App Store set (IOS-083) comes from a UI test too, never from a hand-held
+simulator:
+
+```sh
+gh workflow run ios.yml --ref <branch> -f screenshots=true
+```
+
+That run builds as usual but, in place of the test steps, runs only
+`StrideUITests/Screenshots/AppStoreScreenshots` on the iPhone 17 Pro Max
+(6.9", 1320×2868) and the iPad Pro 13-inch (2064×2752), one simulator at a
+time, with the status bar pinned to 9:41 and a full battery. The test walks
+the demo season on the pinned day in light mode, offline: Today, the plan's
+season, the adapted week after a head-cold check-in, the VDOT page, a run with
+its route and, on iPad, the full map beside the run's stats. It saves each
+screen as an opaque PNG (no alpha channel, which App Store Connect refuses)
+and fails if one is not at its device's App Store size.
+`scripts/ios-screenshots.mjs` then checks the whole set (every screen there,
+size, no alpha, 8-bit) and the workflow uploads it as the
+`ios-app-store-screenshots` artifact. Every other run skips the test: it runs
+only when `STRIDE_SCREENSHOTS_DIR` is set. The same set feeds TestFlight's
+"What to test" and the README.
+
 ## Layout
 
 ```
