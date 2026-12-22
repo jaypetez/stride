@@ -16,6 +16,8 @@ development (ADR 0012), so the run is the proof.
 | Dynamic Type and clipped text (the audit grows the text) | the feature UI tests | yes | not repeated: colour does not change layout |
 | Brand colour pairs meet WCAG contrast | `DesignSystemTests`, `scripts/brand-tokens.test.ts` | yes | yes |
 | Design system at the largest accessibility text size | `DesignSystemSnapshotTests` | yes | yes |
+| Design system with Bold Text on | `DesignSystemSnapshotTests` | iPhone | iPad |
+| Bold Text weight steps, and a live change of the setting | `BoldTextTests` | n/a | n/a |
 
 The ignores are all in `ios/StrideUITests/AuditRules.swift`, each with its
 reason and the run that showed it: text under a bar's glass or Progress's
@@ -30,11 +32,17 @@ green (#944, #956).
   Methods page scrolling to a section a link names; with Reduce Motion it
   jumps instead (`MethodsScreenContent`). Charts are drawn without animation,
   and the system's own transitions follow the setting.
-- **Bold Text: not yet honoured.** Every font comes from the bundled Inter and
-  Barlow Condensed by exact face name (`StrideFont`, `Theme.swift`), and
-  SwiftUI does not swap a named face for a heavier one. Honouring it needs
-  `StrideFont` to step each weight up (regular → semi-bold → bold) when
-  `legibilityWeight` is `.bold`, then a Bold Text snapshot. Open item.
+- **Bold Text: honoured.** SwiftUI does not swap a bundled face named with
+  `Font.custom` for a heavier one, so `StrideFont` (`Theme.swift`) returns a
+  `StrideFontStyle` and the matching `.font(_:)` modifier reads
+  `\.legibilityWeight`, which SwiftUI keeps equal to the setting. Each weight
+  steps up once: Inter regular → semi-bold → bold, Barlow Condensed semi-bold →
+  bold. **Text that is already bold does not change**: no heavier face is
+  bundled, and that includes most headlines and stat values, whose default is
+  Barlow Condensed bold. `BoldTextTests` checks the steps and that a running
+  view changes font and keeps its state; `DesignSystemSnapshotTests` has Bold
+  Text snapshots of the showcase. A new view gets this from
+  `.font(StrideFont.…)`; never call `Font.custom` in a view.
 - **Increase Contrast: not yet honoured.** The asset catalog's colours have
   light and dark variants but no high-contrast ones. Adding them is a brand
   decision: `assets/brand/tokens.json` would carry the high-contrast values and
