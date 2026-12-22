@@ -109,11 +109,15 @@ struct WatchWorkoutTests {
                 {
                     problems.append("\(name): alert \(range)")
                 }
+            } else if let target = (alert as? SpeedThresholdAlert)?.target {
+                if target.converted(to: .metersPerSecond).value != step.speedTargetMps {
+                    problems.append("\(name): target \(target)")
+                }
             } else {
-                problems.append("\(name): not a speed range alert")
+                problems.append("\(name): not a speed alert")
             }
-        } else if step.speedLowMps != nil {
-            problems.append("\(name): the pace band has no alert")
+        } else if step.speedLowMps != nil || step.speedTargetMps != nil {
+            problems.append("\(name): the pace has no alert")
         }
         return problems
     }

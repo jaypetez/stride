@@ -166,8 +166,14 @@ final class PlanUITests: XCTestCase {
         }
         XCTAssertTrue(watch.waitForExistence(timeout: Self.timeout))
         watch.tap()
+        // The week's workouts with Send, or the message that the next seven days hold no run.
         let send = app.buttons["watch.send"].firstMatch
-        XCTAssertTrue(send.waitForExistence(timeout: Self.timeout))
+        let empty = element("watch.empty", in: app)
+        let deadline = Date().addingTimeInterval(Self.timeout)
+        while !send.exists && !empty.exists && Date() < deadline {
+            _ = send.waitForExistence(timeout: 1)
+        }
+        XCTAssertTrue(send.exists || empty.exists, "neither the week nor its empty message showed")
         XCTAssertTrue(app.staticTexts["This week on Apple Watch"].firstMatch.exists)
         settle()
         try AuditRules.audit(app)

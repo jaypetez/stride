@@ -28,14 +28,15 @@ public enum WatchFallbackReason: String, Codable, Sendable {
     case noSteps
 }
 
-/// One step: its goal (metres for a distance, seconds for a time) and its pace band as a speed range in m/s (the
-/// slow pace is the low speed), or no pace alert without a band.
+/// One step: its goal (metres for a distance, seconds for a time) and its pace alert in m/s: a pace band as a speed
+/// range (the slow pace is the low speed), a single pace as a target speed, or no alert without a band.
 public struct WatchStep: Codable, Sendable, Equatable {
     public let goal: WatchGoal
     public let distanceM: Double?
     public let durationSec: Double?
     public let speedLowMps: Double?
     public let speedHighMps: Double?
+    public let speedTargetMps: Double?
 }
 
 /// A work or recovery step of a block.

@@ -185,6 +185,18 @@ class WatchWorkoutGoldenTest {
     }
 
     @Test
+    fun aSinglePaceIsATargetSpeed() {
+        val m = assertNotNull(WatchWorkouts.workout(library().toMap().getValue("M-A1 at VDOT 50")))
+        val work = m.blocks.single().steps.single().step
+        assertEquals(1000.0 / 271.0, work.speedTargetMps)
+        assertNull(work.speedLowMps)
+        assertNull(work.speedHighMps)
+        val race = assertNotNull(WatchWorkouts.workout(shapes().toMap().getValue("race"))).blocks.single().steps.single()
+        assertEquals(1000.0 / 278.0, race.step.speedTargetMps)
+        assertNull(race.step.speedLowMps)
+    }
+
+    @Test
     fun extraWarmupsAndCooldownsRunAsWork() {
         val workout = assertNotNull(WatchWorkouts.workout(shapes().toMap().getValue("two warm-ups and a cool-down in the middle")))
         assertEquals(WatchGoal.DISTANCE, workout.warmup?.goal)

@@ -51,13 +51,22 @@ enum WatchWorkoutBuilder {
         }
     }
 
-    /// The step's pace band as a current-speed range alert; nil without a band.
-    static func alert(_ step: WatchStep) -> SpeedRangeAlert? {
-        guard let low = step.speedLowMps, let high = step.speedHighMps, low <= high else { return nil }
-        let range =
-            Measurement(
-                value: low, unit: UnitSpeed.metersPerSecond)...Measurement(
-                value: high, unit: UnitSpeed.metersPerSecond)
-        return SpeedRangeAlert(target: range, metric: .current)
+    /// The step's pace alert on the current speed: the band as a speed range, a single pace as a threshold. An alert
+    /// WorkoutKit does not support for an outdoor run is left out (WorkoutKit stops the app on one).
+    static func alert(_ step: WatchStep) -> (any WorkoutAlert)? {
+        let alert: (any WorkoutAlert)?
+        if let low = step.speedLowMps, let high = step.speedHighMps, low < high {
+            alert = SpeedRangeAlert(target: speed(low)...speed(high), metric: .current)
+        } else if let target = step.speedTargetMps {
+            alert = SpeedThresholdAlert(target: speed(target), metric: .current)
+        } else {
+            alert = nil
+        }
+        guard let alert, CustomWorkout.supportsAlert(alert, activity: activity, location: location) else { return nil }
+        return alert
+    }
+
+    private static func speed(_ metresPerSecond: Double) -> Measurement<UnitSpeed> {
+        Measurement(value: metresPerSecond, unit: UnitSpeed.metersPerSecond)
     }
 }

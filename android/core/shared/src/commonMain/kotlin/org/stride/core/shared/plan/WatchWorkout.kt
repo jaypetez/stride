@@ -59,8 +59,10 @@ enum class WatchFallbackReason {
 }
 
 /**
- * One step on the watch (WorkoutKit's `WorkoutStep`): its goal in metres or seconds, and its pace band as a speed
- * range in m/s (`1000 / secPerKm`, the slow end is the low speed), or no pace alert without a band.
+ * One step on the watch (WorkoutKit's `WorkoutStep`): its goal in metres or seconds and its pace alert in m/s
+ * (`1000 / secPerKm`). A pace band is a speed range ([speedLowMps] from the slow end, [speedHighMps] from the fast
+ * end; WorkoutKit's `SpeedRangeAlert`, which refuses an empty range); a single pace (Daniels' M, R and race pace) is
+ * a target speed ([speedTargetMps], WorkoutKit's `SpeedThresholdAlert`). No band, no alert.
  */
 @Serializable
 data class WatchStep(
@@ -68,7 +70,8 @@ data class WatchStep(
     val distanceM: Double? = null,
     val durationSec: Double? = null,
     val speedLowMps: Double? = null,
-    val speedHighMps: Double? = null
+    val speedHighMps: Double? = null,
+    val speedTargetMps: Double? = null
 )
 
 /** A work or recovery step inside a block (WorkoutKit's `IntervalStep`). */
@@ -169,8 +172,7 @@ object WatchWorkouts {
 
     private fun race(session: WorkoutSuggestion): WatchWorkoutPlan {
         val pace = session.targetPaceSecPerKm?.takeIf { it > 0 }
-        val speed = pace?.let { METRES_PER_KM / it }
-        val step = sessionGoal(session, distanceFirst = true).copy(speedLowMps = speed, speedHighMps = speed)
+        val step = sessionGoal(session, distanceFirst = true).copy(speedTargetMps = pace?.let { METRES_PER_KM / it })
         val fallbacks = if (step.goal == WatchGoal.OPEN) listOf(WatchFallback(WatchFallbackReason.OPEN_GOAL)) else emptyList()
         return WatchWorkoutPlan(
             displayName = session.title,
@@ -248,22 +250,26 @@ object WatchWorkouts {
     private fun leaf(step: SimpleStep, position: Int, fallbacks: MutableList<WatchFallback>): WatchStep {
         val distance = step.distanceM?.takeIf { it > 0 }
         val time = step.durationSec?.takeIf { it > 0 }
-        val (low, high) = speeds(step.paceRange)
-        return when {
-            distance != null -> WatchStep(WatchGoal.DISTANCE, distanceM = distance, speedLowMps = low, speedHighMps = high)
+        val goal = when {
+            distance != null -> WatchStep(WatchGoal.DISTANCE, distanceM = distance)
 
-            time != null -> WatchStep(WatchGoal.TIME, durationSec = time, speedLowMps = low, speedHighMps = high)
+            time != null -> WatchStep(WatchGoal.TIME, durationSec = time)
 
             else -> {
                 fallbacks += WatchFallback(WatchFallbackReason.OPEN_GOAL, position)
-                WatchStep(WatchGoal.OPEN, speedLowMps = low, speedHighMps = high)
+                WatchStep(WatchGoal.OPEN)
             }
         }
+        return withAlert(goal, step.paceRange)
     }
 
-    /** The band as speeds: the slow pace is the low speed. No alert without a band or with a non-positive pace. */
-    private fun speeds(range: StepPaceRange?): Pair<Double?, Double?> {
-        if (range == null || range.fastSecPerKm <= 0 || range.slowSecPerKm <= 0) return null to null
-        return METRES_PER_KM / range.slowSecPerKm to METRES_PER_KM / range.fastSecPerKm
+    /**
+     * [step] with the band's alert: a speed range (the slow pace is the low speed), a target speed for a single pace,
+     * none without a band or with a non-positive pace.
+     */
+    private fun withAlert(step: WatchStep, range: StepPaceRange?): WatchStep {
+        if (range == null || range.fastSecPerKm <= 0 || range.slowSecPerKm <= 0) return step
+        if (range.fastSecPerKm >= range.slowSecPerKm) return step.copy(speedTargetMps = METRES_PER_KM / range.fastSecPerKm)
+        return step.copy(speedLowMps = METRES_PER_KM / range.slowSecPerKm, speedHighMps = METRES_PER_KM / range.fastSecPerKm)
     }
 }

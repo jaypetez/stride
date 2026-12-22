@@ -78,12 +78,15 @@ struct WatchSendSheet: View {
                     ForEach(model.sessions) { session in
                         WatchSessionRow(session: session)
                     }
-                    Button(WatchText.send, systemImage: "applewatch") {
-                        Task { await model.send(key: key) }
+                    // Shown only with something to send: a dimmed button fails the contrast audit.
+                    if !model.sessions.isEmpty {
+                        Button(WatchText.send, systemImage: "applewatch") {
+                            Task { await model.send(key: key) }
+                        }
+                        .buttonStyle(.stridePrimary)
+                        .disabled(model.step == .working)
+                        .accessibilityIdentifier(WatchID.send)
                     }
-                    .buttonStyle(.stridePrimary)
-                    .disabled(model.sessions.isEmpty || model.step == .working)
-                    .accessibilityIdentifier(WatchID.send)
                 }
                 .padding(Spacing.step5)
                 .frame(maxWidth: 700, alignment: .leading)
