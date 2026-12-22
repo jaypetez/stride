@@ -87,6 +87,26 @@ struct MorningReportTests {
         #expect(!report.title.isEmpty && !report.body.isEmpty)
     }
 
+    @Test("Demo mode: nothing is posted, the day stays open and the next morning is still asked for")
+    func demoMode() async throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        try harness.holder.switchTo(.demo)
+        let services = harness.services
+        let setting = services.morningReport
+        setting.isOn = true
+        setting.minuteOfDay = 11 * 60  // The harness's clock is at 12:00 UTC: inside the window.
+        let notifier = FakeMorningNotifier()
+        let reader = StoreMorningReportReader(
+            holder: harness.holder, preferences: services.syncPreferences, units: services.units,
+            clock: services.clock)
+        let reporter = MorningReporter(setting: setting, notifier: notifier, reports: reader, clock: services.clock)
+        #expect(await reporter.check() == .demo)
+        #expect(notifier.posts.isEmpty)
+        #expect(setting.notifiedDay == nil)
+        #expect(reporter.earliestBegin(after: .demo) == (try MorningFixture.instant("2026-12-11T11:00:00Z")))
+    }
+
     // MARK: - The setting in You
 
     @Test("Turning it on asks for permission and asks for the next refresh at the chosen time")

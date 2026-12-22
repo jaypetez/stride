@@ -53,8 +53,12 @@ struct SystemMorningNotifier: MorningNotifying {
 
 /// Reads today's morning report; ``StoreMorningReportReader`` builds it from the database (fakes in tests).
 protocol MorningReportReading: Sendable {
+    /// Throws ``MorningReportUnavailable`` in demo mode.
     func morningReport() throws -> MorningReport
 }
+
+/// Demo mode is on: its season is invented, so there is no real report to post.
+struct MorningReportUnavailable: Error {}
 
 /// The morning report from the stored rows, through the same Today session the Today screen builds (MVP-027): whether
 /// last night's sleep is in, and every word of the notification, are the engine's (ADR 0012).
@@ -66,8 +70,11 @@ struct StoreMorningReportReader: MorningReportReading, @unchecked Sendable {
     let clock: StrideClock
 
     func morningReport() throws -> MorningReport {
-        try TodayLoader(
-            store: holder.current, preferences: preferences, clock: clock, imperial: units.units == .imperial
+        // The mode of the very store that is read: demo mode may be entered or left at any moment.
+        let store = holder.current
+        guard store.mode == .real else { throw MorningReportUnavailable() }
+        return try TodayLoader(
+            store: store, preferences: preferences, clock: clock, imperial: units.units == .imperial
         )
         .morningReport()
     }
@@ -83,6 +90,8 @@ enum MorningReportCheck: Equatable, Sendable {
     case alreadyNotified
     /// Notifications are not allowed; nothing is posted.
     case denied
+    /// Demo mode is on; nothing is read or posted, and the day stays open for the real report.
+    case demo
     /// Last night's sleep is not in yet (or the report could not be read): ask again later.
     case waiting
     /// The notification was posted.
@@ -109,7 +118,15 @@ struct MorningReporter: Sendable {
         let previous = setting.notifiedDay
         guard previous != clock.today else { return .alreadyNotified }
         guard await notifier.isAuthorized() else { return .denied }
-        guard let report = try? reports.morningReport(), report.sleepArrived else { return .waiting }
+        let report: MorningReport
+        do {
+            report = try reports.morningReport()
+        } catch is MorningReportUnavailable {
+            return .demo
+        } catch {
+            return .waiting
+        }
+        guard report.sleepArrived else { return .waiting }
         guard setting.claim(report.date) else { return .alreadyNotified }
         do {
             try await notifier.post(title: report.title, body: report.body)
