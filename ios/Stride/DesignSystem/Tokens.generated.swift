@@ -4,72 +4,77 @@
 
 import CoreGraphics
 
-/// A colour from the brand kit: its asset-catalog name and the sRGB value in each appearance.
+/// A colour from the brand kit: its asset-catalog name and the sRGB value in each appearance,
+/// with and without Increase Contrast (the catalog's High Contrast variants, tokens.json `highContrast`).
 struct ColorToken: Hashable, Sendable {
     let assetName: String
     let light: UInt32
     let dark: UInt32
+    let highContrastLight: UInt32
+    let highContrastDark: UInt32
 }
 
-/// A foreground/background pair that must reach a WCAG contrast ratio in both appearances.
+/// A foreground/background pair that must reach a WCAG contrast ratio in both appearances:
+/// `minimum` with the normal colours, `highContrastMinimum` with Increase Contrast on.
 struct ContrastPair: Hashable, Sendable {
     let foreground: ColorToken
     let background: ColorToken
     let minimum: Double
+    let highContrastMinimum: Double
 }
 
 /// The semantic colours (tokens.json `color.light` / `color.dark`).
 enum BrandColors {
-    static let background = ColorToken(assetName: "bg", light: 0xF6F8FB, dark: 0x0B1220)
-    static let surface = ColorToken(assetName: "surface", light: 0xFFFFFF, dark: 0x131C2E)
-    static let surfaceRaised = ColorToken(assetName: "surfaceRaised", light: 0xE6EDF7, dark: 0x1A2540)
-    static let border = ColorToken(assetName: "border", light: 0xCBD5E1, dark: 0x26324A)
-    static let text = ColorToken(assetName: "text", light: 0x0B1220, dark: 0xE6EDF7)
-    static let textMuted = ColorToken(assetName: "textMuted", light: 0x475569, dark: 0x94A3B8)
-    static let accent = ColorToken(assetName: "accent", light: 0x22D3EE, dark: 0x22D3EE)
-    static let accentText = ColorToken(assetName: "accentText", light: 0x0E7490, dark: 0x22D3EE)
-    static let onAccent = ColorToken(assetName: "onAccent", light: 0x0B1220, dark: 0x0B1220)
-    static let accent2 = ColorToken(assetName: "accent2", light: 0xA3E635, dark: 0xA3E635)
-    static let accent2Text = ColorToken(assetName: "accent2Text", light: 0x3F6212, dark: 0xA3E635)
-    static let onAccent2 = ColorToken(assetName: "onAccent2", light: 0x0B1220, dark: 0x0B1220)
-    static let warn = ColorToken(assetName: "warn", light: 0xF59E0B, dark: 0xF59E0B)
-    static let warnText = ColorToken(assetName: "warnText", light: 0x92400E, dark: 0xFBBF24)
-    static let onWarn = ColorToken(assetName: "onWarn", light: 0x0B1220, dark: 0x0B1220)
-    static let danger = ColorToken(assetName: "danger", light: 0xDC2626, dark: 0xF87171)
-    static let dangerText = ColorToken(assetName: "dangerText", light: 0xB91C1C, dark: 0xFCA5A5)
-    static let onDanger = ColorToken(assetName: "onDanger", light: 0xFFFFFF, dark: 0x0B1220)
-    static let focus = ColorToken(assetName: "focus", light: 0x0E7490, dark: 0x67E8F9)
+    static let background = ColorToken(assetName: "bg", light: 0xF6F8FB, dark: 0x0B1220, highContrastLight: 0xF6F8FB, highContrastDark: 0x0B1220)
+    static let surface = ColorToken(assetName: "surface", light: 0xFFFFFF, dark: 0x131C2E, highContrastLight: 0xFFFFFF, highContrastDark: 0x131C2E)
+    static let surfaceRaised = ColorToken(assetName: "surfaceRaised", light: 0xE6EDF7, dark: 0x1A2540, highContrastLight: 0xE6EDF7, highContrastDark: 0x1A2540)
+    static let border = ColorToken(assetName: "border", light: 0xCBD5E1, dark: 0x26324A, highContrastLight: 0x475569, highContrastDark: 0x94A3B8)
+    static let text = ColorToken(assetName: "text", light: 0x0B1220, dark: 0xE6EDF7, highContrastLight: 0x070C16, highContrastDark: 0xF6F8FB)
+    static let textMuted = ColorToken(assetName: "textMuted", light: 0x475569, dark: 0x94A3B8, highContrastLight: 0x334155, highContrastDark: 0xCBD5E1)
+    static let accent = ColorToken(assetName: "accent", light: 0x22D3EE, dark: 0x22D3EE, highContrastLight: 0x22D3EE, highContrastDark: 0x22D3EE)
+    static let accentText = ColorToken(assetName: "accentText", light: 0x0E7490, dark: 0x22D3EE, highContrastLight: 0x164E63, highContrastDark: 0x67E8F9)
+    static let onAccent = ColorToken(assetName: "onAccent", light: 0x0B1220, dark: 0x0B1220, highContrastLight: 0x0B1220, highContrastDark: 0x0B1220)
+    static let accent2 = ColorToken(assetName: "accent2", light: 0xA3E635, dark: 0xA3E635, highContrastLight: 0xA3E635, highContrastDark: 0xA3E635)
+    static let accent2Text = ColorToken(assetName: "accent2Text", light: 0x3F6212, dark: 0xA3E635, highContrastLight: 0x365314, highContrastDark: 0xBEF264)
+    static let onAccent2 = ColorToken(assetName: "onAccent2", light: 0x0B1220, dark: 0x0B1220, highContrastLight: 0x0B1220, highContrastDark: 0x0B1220)
+    static let warn = ColorToken(assetName: "warn", light: 0xF59E0B, dark: 0xF59E0B, highContrastLight: 0xF59E0B, highContrastDark: 0xF59E0B)
+    static let warnText = ColorToken(assetName: "warnText", light: 0x92400E, dark: 0xFBBF24, highContrastLight: 0x78350F, highContrastDark: 0xFCD34D)
+    static let onWarn = ColorToken(assetName: "onWarn", light: 0x0B1220, dark: 0x0B1220, highContrastLight: 0x0B1220, highContrastDark: 0x0B1220)
+    static let danger = ColorToken(assetName: "danger", light: 0xDC2626, dark: 0xF87171, highContrastLight: 0x991B1B, highContrastDark: 0xFCA5A5)
+    static let dangerText = ColorToken(assetName: "dangerText", light: 0xB91C1C, dark: 0xFCA5A5, highContrastLight: 0x991B1B, highContrastDark: 0xFECACA)
+    static let onDanger = ColorToken(assetName: "onDanger", light: 0xFFFFFF, dark: 0x0B1220, highContrastLight: 0xFFFFFF, highContrastDark: 0x0B1220)
+    static let focus = ColorToken(assetName: "focus", light: 0x0E7490, dark: 0x67E8F9, highContrastLight: 0x155E75, highContrastDark: 0xA5F3FC)
     static let all: [ColorToken] = [background, surface, surfaceRaised, border, text, textMuted, accent, accentText, onAccent, accent2, accent2Text, onAccent2, warn, warnText, onWarn, danger, dangerText, onDanger, focus]
 }
 
 /// The chart colours (tokens.json `chart`): series, PMC lines, the five pace zones, form bands, route pace bands, grid and axis.
 enum ChartColors {
-    static let series1 = ColorToken(assetName: "chartSeries1", light: 0x0891B2, dark: 0x22D3EE)
-    static let series2 = ColorToken(assetName: "chartSeries2", light: 0x4D7C0F, dark: 0xA3E635)
-    static let series3 = ColorToken(assetName: "chartSeries3", light: 0xB45309, dark: 0xF59E0B)
-    static let series4 = ColorToken(assetName: "chartSeries4", light: 0x7C3AED, dark: 0xA78BFA)
-    static let series5 = ColorToken(assetName: "chartSeries5", light: 0xDB2777, dark: 0xF472B6)
-    static let series6 = ColorToken(assetName: "chartSeries6", light: 0x64748B, dark: 0x94A3B8)
-    static let fitness = ColorToken(assetName: "chartFitness", light: 0x0891B2, dark: 0x22D3EE)
-    static let fatigue = ColorToken(assetName: "chartFatigue", light: 0xDB2777, dark: 0xF472B6)
-    static let form = ColorToken(assetName: "chartForm", light: 0x4D7C0F, dark: 0xA3E635)
-    static let zone1 = ColorToken(assetName: "chartZone1", light: 0x64748B, dark: 0x94A3B8)
-    static let zone2 = ColorToken(assetName: "chartZone2", light: 0x0891B2, dark: 0x22D3EE)
-    static let zone3 = ColorToken(assetName: "chartZone3", light: 0x4D7C0F, dark: 0xA3E635)
-    static let zone4 = ColorToken(assetName: "chartZone4", light: 0xB45309, dark: 0xF59E0B)
-    static let zone5 = ColorToken(assetName: "chartZone5", light: 0xDC2626, dark: 0xF87171)
-    static let formBandFresh = ColorToken(assetName: "chartFormBandFresh", light: 0x0891B2, dark: 0x22D3EE)
-    static let formBandOptimal = ColorToken(assetName: "chartFormBandOptimal", light: 0x4D7C0F, dark: 0xA3E635)
-    static let formBandNeutral = ColorToken(assetName: "chartFormBandNeutral", light: 0x64748B, dark: 0x94A3B8)
-    static let formBandOverreaching = ColorToken(assetName: "chartFormBandOverreaching", light: 0xDC2626, dark: 0xF87171)
-    static let routeBandSlow = ColorToken(assetName: "chartRouteBandSlow", light: 0x334155, dark: 0x64748B)
-    static let routeBandE = ColorToken(assetName: "chartRouteBandE", light: 0x64748B, dark: 0x94A3B8)
-    static let routeBandM = ColorToken(assetName: "chartRouteBandM", light: 0x0891B2, dark: 0x22D3EE)
-    static let routeBandT = ColorToken(assetName: "chartRouteBandT", light: 0x4D7C0F, dark: 0xA3E635)
-    static let routeBandI = ColorToken(assetName: "chartRouteBandI", light: 0xB45309, dark: 0xF59E0B)
-    static let routeBandR = ColorToken(assetName: "chartRouteBandR", light: 0xDC2626, dark: 0xF87171)
-    static let grid = ColorToken(assetName: "chartGrid", light: 0xE6EDF7, dark: 0x26324A)
-    static let axis = ColorToken(assetName: "chartAxis", light: 0x475569, dark: 0x94A3B8)
+    static let series1 = ColorToken(assetName: "chartSeries1", light: 0x0891B2, dark: 0x22D3EE, highContrastLight: 0x0E7490, highContrastDark: 0x22D3EE)
+    static let series2 = ColorToken(assetName: "chartSeries2", light: 0x4D7C0F, dark: 0xA3E635, highContrastLight: 0x4D7C0F, highContrastDark: 0xA3E635)
+    static let series3 = ColorToken(assetName: "chartSeries3", light: 0xB45309, dark: 0xF59E0B, highContrastLight: 0xB45309, highContrastDark: 0xF59E0B)
+    static let series4 = ColorToken(assetName: "chartSeries4", light: 0x7C3AED, dark: 0xA78BFA, highContrastLight: 0x7C3AED, highContrastDark: 0xA78BFA)
+    static let series5 = ColorToken(assetName: "chartSeries5", light: 0xDB2777, dark: 0xF472B6, highContrastLight: 0xBE185D, highContrastDark: 0xF472B6)
+    static let series6 = ColorToken(assetName: "chartSeries6", light: 0x64748B, dark: 0x94A3B8, highContrastLight: 0x475569, highContrastDark: 0x94A3B8)
+    static let fitness = ColorToken(assetName: "chartFitness", light: 0x0891B2, dark: 0x22D3EE, highContrastLight: 0x0E7490, highContrastDark: 0x22D3EE)
+    static let fatigue = ColorToken(assetName: "chartFatigue", light: 0xDB2777, dark: 0xF472B6, highContrastLight: 0xBE185D, highContrastDark: 0xF472B6)
+    static let form = ColorToken(assetName: "chartForm", light: 0x4D7C0F, dark: 0xA3E635, highContrastLight: 0x4D7C0F, highContrastDark: 0xA3E635)
+    static let zone1 = ColorToken(assetName: "chartZone1", light: 0x64748B, dark: 0x94A3B8, highContrastLight: 0x475569, highContrastDark: 0xCBD5E1)
+    static let zone2 = ColorToken(assetName: "chartZone2", light: 0x0891B2, dark: 0x22D3EE, highContrastLight: 0x0E7490, highContrastDark: 0x22D3EE)
+    static let zone3 = ColorToken(assetName: "chartZone3", light: 0x4D7C0F, dark: 0xA3E635, highContrastLight: 0x4D7C0F, highContrastDark: 0xA3E635)
+    static let zone4 = ColorToken(assetName: "chartZone4", light: 0xB45309, dark: 0xF59E0B, highContrastLight: 0xB45309, highContrastDark: 0xF59E0B)
+    static let zone5 = ColorToken(assetName: "chartZone5", light: 0xDC2626, dark: 0xF87171, highContrastLight: 0xDC2626, highContrastDark: 0xF87171)
+    static let formBandFresh = ColorToken(assetName: "chartFormBandFresh", light: 0x0891B2, dark: 0x22D3EE, highContrastLight: 0x0E7490, highContrastDark: 0x22D3EE)
+    static let formBandOptimal = ColorToken(assetName: "chartFormBandOptimal", light: 0x4D7C0F, dark: 0xA3E635, highContrastLight: 0x4D7C0F, highContrastDark: 0xA3E635)
+    static let formBandNeutral = ColorToken(assetName: "chartFormBandNeutral", light: 0x64748B, dark: 0x94A3B8, highContrastLight: 0x475569, highContrastDark: 0x94A3B8)
+    static let formBandOverreaching = ColorToken(assetName: "chartFormBandOverreaching", light: 0xDC2626, dark: 0xF87171, highContrastLight: 0xDC2626, highContrastDark: 0xF87171)
+    static let routeBandSlow = ColorToken(assetName: "chartRouteBandSlow", light: 0x334155, dark: 0x64748B, highContrastLight: 0x334155, highContrastDark: 0x94A3B8)
+    static let routeBandE = ColorToken(assetName: "chartRouteBandE", light: 0x64748B, dark: 0x94A3B8, highContrastLight: 0x475569, highContrastDark: 0xCBD5E1)
+    static let routeBandM = ColorToken(assetName: "chartRouteBandM", light: 0x0891B2, dark: 0x22D3EE, highContrastLight: 0x0E7490, highContrastDark: 0x22D3EE)
+    static let routeBandT = ColorToken(assetName: "chartRouteBandT", light: 0x4D7C0F, dark: 0xA3E635, highContrastLight: 0x4D7C0F, highContrastDark: 0xA3E635)
+    static let routeBandI = ColorToken(assetName: "chartRouteBandI", light: 0xB45309, dark: 0xF59E0B, highContrastLight: 0xB45309, highContrastDark: 0xF59E0B)
+    static let routeBandR = ColorToken(assetName: "chartRouteBandR", light: 0xDC2626, dark: 0xF87171, highContrastLight: 0xDC2626, highContrastDark: 0xF87171)
+    static let grid = ColorToken(assetName: "chartGrid", light: 0xE6EDF7, dark: 0x26324A, highContrastLight: 0x64748B, highContrastDark: 0x64748B)
+    static let axis = ColorToken(assetName: "chartAxis", light: 0x475569, dark: 0x94A3B8, highContrastLight: 0x475569, highContrastDark: 0xCBD5E1)
     static let zones: [ColorToken] = [zone1, zone2, zone3, zone4, zone5]
     /// Route pace band colours by the engine band id (`RoutePaceBand.id`: slow, E, M, T, I, R), MAP-002.
     static let routeBands: [String: ColorToken] = ["slow": routeBandSlow, "E": routeBandE, "M": routeBandM, "T": routeBandT, "I": routeBandI, "R": routeBandR]
@@ -78,43 +83,59 @@ enum ChartColors {
 
 /// WCAG pairs: tokens.json `a11y` (4.5:1 body text, 3:1 large text and icons), every chart
 /// colour at 3:1 on bg and surface, and axis labels at 4.5:1, as Android's ContrastTest checks.
+/// With Increase Contrast on (tokens.json `highContrast`): 7:1 body text, 4.5:1 large text and icons,
+/// 4.5:1 for non-text (borders, focus, danger marks) and chart colours, 7:1 axis labels, 3:1 grid.
+/// A `minimum` of 1 means the pair has no requirement with the normal colours.
 enum ContrastPairs {
     static let bodyText: [ContrastPair] = [
-        ContrastPair(foreground: BrandColors.text, background: BrandColors.background, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.text, background: BrandColors.surface, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.text, background: BrandColors.surfaceRaised, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.textMuted, background: BrandColors.background, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.textMuted, background: BrandColors.surface, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.accentText, background: BrandColors.background, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.accentText, background: BrandColors.surface, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.accent2Text, background: BrandColors.background, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.accent2Text, background: BrandColors.surface, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.warnText, background: BrandColors.background, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.warnText, background: BrandColors.surface, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.dangerText, background: BrandColors.background, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.dangerText, background: BrandColors.surface, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.onAccent, background: BrandColors.accent, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.onAccent2, background: BrandColors.accent2, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.onWarn, background: BrandColors.warn, minimum: 4.5),
-        ContrastPair(foreground: BrandColors.onDanger, background: BrandColors.danger, minimum: 4.5),
+        ContrastPair(foreground: BrandColors.text, background: BrandColors.background, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.text, background: BrandColors.surface, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.text, background: BrandColors.surfaceRaised, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.textMuted, background: BrandColors.background, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.textMuted, background: BrandColors.surface, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.accentText, background: BrandColors.background, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.accentText, background: BrandColors.surface, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.accent2Text, background: BrandColors.background, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.accent2Text, background: BrandColors.surface, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.warnText, background: BrandColors.background, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.warnText, background: BrandColors.surface, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.dangerText, background: BrandColors.background, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.dangerText, background: BrandColors.surface, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.onAccent, background: BrandColors.accent, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.onAccent2, background: BrandColors.accent2, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.onWarn, background: BrandColors.warn, minimum: 4.5, highContrastMinimum: 7.0),
+        ContrastPair(foreground: BrandColors.onDanger, background: BrandColors.danger, minimum: 4.5, highContrastMinimum: 7.0),
     ]
     static let largeTextAndIcons: [ContrastPair] = [
-        ContrastPair(foreground: BrandColors.textMuted, background: BrandColors.surfaceRaised, minimum: 3.0),
-        ContrastPair(foreground: BrandColors.accentText, background: BrandColors.surfaceRaised, minimum: 3.0),
-        ContrastPair(foreground: BrandColors.danger, background: BrandColors.background, minimum: 3.0),
-        ContrastPair(foreground: BrandColors.danger, background: BrandColors.surface, minimum: 3.0),
-        ContrastPair(foreground: BrandColors.focus, background: BrandColors.background, minimum: 3.0),
-        ContrastPair(foreground: BrandColors.focus, background: BrandColors.surface, minimum: 3.0),
+        ContrastPair(foreground: BrandColors.textMuted, background: BrandColors.surfaceRaised, minimum: 3.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.accentText, background: BrandColors.surfaceRaised, minimum: 3.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.danger, background: BrandColors.background, minimum: 3.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.danger, background: BrandColors.surface, minimum: 3.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.focus, background: BrandColors.background, minimum: 3.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.focus, background: BrandColors.surface, minimum: 3.0, highContrastMinimum: 4.5),
+    ]
+    static let highContrastNonText: [ContrastPair] = [
+        ContrastPair(foreground: BrandColors.border, background: BrandColors.background, minimum: 1.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.border, background: BrandColors.surface, minimum: 1.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.border, background: BrandColors.surfaceRaised, minimum: 1.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.focus, background: BrandColors.background, minimum: 1.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.focus, background: BrandColors.surface, minimum: 1.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.danger, background: BrandColors.background, minimum: 1.0, highContrastMinimum: 4.5),
+        ContrastPair(foreground: BrandColors.danger, background: BrandColors.surface, minimum: 1.0, highContrastMinimum: 4.5),
     ]
     static let chartMarks: [ContrastPair] = ChartColors.all.filter { $0 != ChartColors.grid }.flatMap { mark in
         [BrandColors.background, BrandColors.surface].map {
-            ContrastPair(foreground: mark, background: $0, minimum: 3.0)
+            ContrastPair(foreground: mark, background: $0, minimum: 3.0, highContrastMinimum: 4.5)
         }
     }
     static let axisLabels: [ContrastPair] = [BrandColors.background, BrandColors.surface].map {
-        ContrastPair(foreground: ChartColors.axis, background: $0, minimum: 4.5)
+        ContrastPair(foreground: ChartColors.axis, background: $0, minimum: 4.5, highContrastMinimum: 7.0)
     }
-    static let all: [ContrastPair] = bodyText + largeTextAndIcons + chartMarks + axisLabels
+    static let chartGrid: [ContrastPair] = [BrandColors.background, BrandColors.surface].map {
+        ContrastPair(foreground: ChartColors.grid, background: $0, minimum: 1.0, highContrastMinimum: 3.0)
+    }
+    static let all: [ContrastPair] =
+        bodyText + largeTextAndIcons + highContrastNonText + chartMarks + axisLabels + chartGrid
 }
 
 /// Spacing in points (tokens.json `spacing`, steps 0...11).

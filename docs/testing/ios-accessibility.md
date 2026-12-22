@@ -18,6 +18,9 @@ development (ADR 0012), so the run is the proof.
 | Design system at the largest accessibility text size | `DesignSystemSnapshotTests` | yes | yes |
 | Design system with Bold Text on | `DesignSystemSnapshotTests` | iPhone | iPad |
 | Bold Text weight steps, and a live change of the setting | `BoldTextTests` | n/a | n/a |
+| High-contrast colour set reaches WCAG AAA | `DesignSystemTests`, `scripts/brand-tokens.test.ts` | yes | yes |
+| Asset catalog has each token's High Contrast value, and SwiftUI picks it | `DesignSystemTests`, `scripts/brand-ios.test.mjs` | yes | yes |
+| Design system with Increase Contrast on | `DesignSystemSnapshotTests` | iPhone | iPhone |
 
 The ignores are all in `ios/StrideUITests/AuditRules.swift`, each with its
 reason and the run that showed it: text under a bar's glass or Progress's
@@ -43,10 +46,33 @@ green (#944, #956).
   view changes font and keeps its state; `DesignSystemSnapshotTests` has Bold
   Text snapshots of the showcase. A new view gets this from
   `.font(StrideFont.…)`; never call `Font.custom` in a view.
-- **Increase Contrast: not yet honoured.** The asset catalog's colours have
-  light and dark variants but no high-contrast ones. Adding them is a brand
-  decision: `assets/brand/tokens.json` would carry the high-contrast values and
-  `scripts/brand-ios.mjs` would write them into the catalog. Open item.
+- **Increase Contrast: honoured.** `assets/brand/tokens.json` carries a
+  second colour set, `highContrast`, with the same keys as the normal light,
+  dark and chart colours. `scripts/brand-ios.mjs` writes it into every asset
+  catalog colour as Xcode's "High Contrast" variant of the light and the dark
+  appearance, so iOS swaps the colours itself while the setting is on: there
+  is no Swift code for it, and a view gets it from `ColorToken.color` /
+  `.uiColor` like any other colour. With the setting off nothing changes.
+  - **What it guarantees** (checked in light and dark by
+    `scripts/brand-tokens.test.ts` and `DesignSystemTests`): every body-text
+    pair in `a11y.bodyText` reaches 7:1 (WCAG AAA); `a11y.largeTextAndIcons`
+    reaches 4.5:1 (AAA for large text); borders, focus and danger marks
+    (`highContrast.a11y.nonText`) and every chart colour reach 4.5:1 on bg and
+    surface; chart axis labels 7:1; the chart grid 3:1.
+  - **How the colours were picked** (the rule is in the token file's
+    `highContrast.description`): each colour keeps its hue and moves along
+    that hue's Tailwind steps away from the background. Backgrounds, the brand
+    fills (cyan, lime, amber) and the text on them stay. Every other UI colour
+    moves at least one step, so the setting is visible, and further until its
+    pairs pass. Chart colours move only as far as their thresholds need.
+  - **Changing a colour:** edit both sets in `tokens.json`, run
+    `pnpm brand:ios`, and keep `scripts/brand-tokens.test.ts` green.
+  - **Not covered:** Android and web do not read `highContrast` yet. Colours
+    the system draws (bars, sheets, SF Symbols in system controls) follow the
+    setting on their own. One UIKit border, on the full-screen map's
+    markers (`RouteFullMap`, `layer.borderColor`), takes its colour when the
+    marker is made, so it changes with the next marker, not the moment the
+    setting changes.
 
 ## Manual VoiceOver pass
 
