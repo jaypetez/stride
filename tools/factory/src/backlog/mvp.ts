@@ -43,7 +43,7 @@ export const backlog: WorkstreamBacklog = {
       title: 'Share with friends',
       phase: 'MVP',
       summary:
-        'Demo mode, settings and data controls, an end-to-end smoke flow and a signed v0.1-mvp APK with a friend install guide.',
+        'Demo mode, settings and data controls, an end-to-end smoke flow and the first signed APK release for friends, with an install guide.',
     },
     {
       key: 'MVP-E6',
@@ -591,22 +591,22 @@ export const backlog: WorkstreamBacklog = {
     {
       key: 'MVP-023',
       epic: 'MVP-E5',
-      title: 'Release v0.1-mvp: signed APK and friend install guide',
+      title: 'Publish the first signed APK release for friends, with an install guide',
       phase: 'MVP',
       priority: 'high',
       size: 'S',
       type: 'task',
       agent: false,
       context:
-        'The human release step: cut the first signed APK via the release workflow, sanity-check it on a real phone with a real key, and send friends an install guide covering sideloading/Obtainium and creating their own Garmin Personal API key.',
+        'The human release step: cut the first signed APK via the release workflow (REL-002) at the current release tag (releases follow the changesets version, at v0.3.0 when this was written; no special MVP version), sanity-check it on a real phone with a real key, and send friends an install guide covering sideloading/Obtainium and creating their own Garmin Personal API key.',
       acceptance: [
-        'A `v0.1-mvp` GitHub Release with a signed APK and build-provenance attestation.',
+        'A GitHub Release at the current version tag (`vX.Y.Z`) with a signed APK and build-provenance attestation, marked as the first friends release in its notes.',
         'Installed and smoke-tested on at least one physical device with a real Garmin key.',
         '`docs/mvp/friends-guide.md` explains install, updates, creating a Garmin key, demo mode and how to delete data.',
         'Shared with at least two friends; feedback captured as new issues.',
       ],
       testPlan: [
-        '`gh release view v0.1-mvp` shows the APK and attestation.',
+        '`gh release view <tag>` shows the APK and attestation.',
         '`gh attestation verify <apk> -R jaypetez/stride` succeeds.',
       ],
       files: ['docs/mvp/friends-guide.md'],

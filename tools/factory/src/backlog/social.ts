@@ -209,15 +209,21 @@ export const backlog: WorkstreamBacklog = {
       size: 'S',
       type: 'feature',
       agent: true,
-      context: `Users must accept the Terms of Service and Community Guidelines (drafted in SEC-002) before posting any user-generated content. Store the accepted version and timestamp; when the Terms version bumps, posting is blocked until re-acceptance. Clients learn the current version from \`/me\`.`,
+      context: `Users must accept the Terms of Service and Community Guidelines (drafted in SEC-002) before posting any user-generated content. Store the accepted version and timestamp; when the Terms version bumps, posting is blocked until re-acceptance. Clients learn the current version from \`/me\`. UGC best practice (and Play policy, for later) requires this. The Android acceptance sheet is ANDX-016. (Merged with the former SEC-011.)`,
       acceptance: [
-        '`POST /me/terms` records `{ version, acceptedAt }`; added to the authz matrix (CLOUD-005).',
+        '`POST /me/terms` records `{ version, acceptedAt }` in a `user_consents` table (user id, document, version, timestamp) for both the Terms and the Community Guidelines; added to the authz matrix (CLOUD-005).',
         '`/me` returns `termsAcceptedVersion` and `currentTermsVersion`.',
-        'Posting comments, reactions and chat messages returns 428 `terms_required` until accepted (reporting and blocking stay available).',
+        'Posting comments, reactions and chat messages, and creating groups, returns 428 `terms_required` until the current version is accepted (reporting and blocking stay available).',
         'Current version is a single constant/env shared by all routes.',
       ],
-      testPlan: ['apps/cloud/test/routes/terms.test.ts'],
-      files: ['apps/cloud/src/routes/me.ts', 'apps/cloud/src/middleware/terms.ts'],
+      testPlan: [
+        'apps/cloud/test/routes/terms.test.ts covers accept, version bump and blocked posting',
+      ],
+      files: [
+        'apps/cloud/src/routes/me.ts',
+        'apps/cloud/src/middleware/terms.ts',
+        'apps/cloud/migrations/*',
+      ],
       dependsOn: ['CLOUD-004', 'SEC-002'],
     },
     {

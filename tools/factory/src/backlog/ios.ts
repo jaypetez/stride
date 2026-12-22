@@ -436,7 +436,7 @@ Requirements from Apple: Xcode 26+ / iOS 26 SDK for uploads; a launch screen; re
 
 Add a \`record-snapshots\` \`workflow_dispatch\` input that re-records snapshot baselines and commits them back to the PR branch (the Android \`record-screenshots\` pattern), since no one can record locally.
 
-The macOS jobs have been flaky in this repo (\`test (macos-latest, 22)\` timeouts): keep the iOS job out of the required \`build\` gate until IOS-073 proves it stable.`,
+The macOS jobs have been flaky in this repo (\`test (macos-latest, 22)\` timeouts): keep the iOS job out of the required \`build\` gate until IOS-072 proves it stable.`,
       acceptance: [
         '`ios.yml` runs on the listed paths and is skipped otherwise; a clean run finishes in under 25 minutes with warm caches.',
         'Failures upload `.xcresult` bundles and snapshot diff images.',
@@ -1347,7 +1347,7 @@ App Review 5.1.3: no health data in iCloud (the database is already excluded fro
       size: 'S',
       type: 'feature',
       agent: true,
-      context: `**Why.** App Review 5.1.1(v): an app that creates accounts must let people delete them inside the app. The iOS twin of ANDX-015 and SEC-014: "Delete account" in You calls the deletion cascade (SEC-007), signs out, wipes local data and, for Sign in with Apple accounts, revokes the Apple token.`,
+      context: `**Why.** App Review 5.1.1(v): an app that creates accounts must let people delete them inside the app. The iOS twin of ANDX-015: "Delete account" in You calls the deletion cascade (SEC-007), signs out, wipes local data and, for Sign in with Apple accounts, revokes the Apple token.`,
       acceptance: [
         'Delete account removes the server account (cascade test), revokes the Apple token, and wipes the device.',
         'Data export downloads the SEC-009 JSON.',
