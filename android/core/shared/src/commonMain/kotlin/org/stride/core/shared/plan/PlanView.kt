@@ -280,6 +280,13 @@ object PlanViews {
         }
     }
 
+    /**
+     * One session as the plan screen shows it, with no status ("pending") and no progress key: the Today widget and the
+     * Siri answer (IOS-092) word today's sessions after the adaptation rules with the plan screen's own text.
+     */
+    fun session(s: WorkoutSuggestion, index: Int, imperial: Boolean): PlanSessionView =
+        sessionView(s, index, if (imperial) Units.IMPERIAL else Units.METRIC, imperial, "pending", null)
+
     @Suppress("LongParameterList") // the session, where it sits and how it is shown
     private fun sessionView(
         s: WorkoutSuggestion,

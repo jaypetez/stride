@@ -19,6 +19,7 @@ import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.CoachContext
 import org.stride.core.science.model.DailyLoad
 import org.stride.core.science.model.LoadMethod
+import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
@@ -40,6 +41,7 @@ import org.stride.core.shared.metrics.StoredRaceOverride
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.metrics.resolveAthleteProfile
+import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
 
@@ -119,7 +121,12 @@ data class TodayPlan(
     val deferredTo: String?,
     /** Why, most important first (plain sentences from core:science). */
     val reasons: List<String>,
-    val halted: Boolean
+    val halted: Boolean,
+    /**
+     * Today's sessions after the rules, rest days left out (empty when halted): what the Today widget and the Siri answer
+     * word with the plan screen's step text (IOS-092). The screen and the morning report read only [sessions].
+     */
+    val todaySessions: List<WorkoutSuggestion> = emptyList()
 )
 
 /** Everything Today shows, computed by the shared engine (Android feature:today `TodayContent` + `PlanTodayUi`). */
@@ -184,6 +191,19 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
     /** Adds one activity's streams for the week's intensity split. */
     fun addStreams(activityStreams: ActivityStreams) {
         streams[activityStreams.activityId] = activityStreams
+    }
+
+    /** The saved plan, if any (the Today widget reads its week, IOS-092). */
+    internal val savedPlan: TrainingPlan? get() = plan
+
+    /** The saved plan's stored progress, as the plan screen reads it (the Today widget's week, IOS-092). */
+    internal fun planProgress(): PlanProgress? = plan?.let { p ->
+        PlanProgress(
+            planId = p.id,
+            updatedAt = "",
+            entries = request.progress.filter { it.planId == p.id }.map { it.toModel() },
+            overrides = request.progressOverrides.filter { it.planId == p.id }.map { it.toModel() }
+        )
     }
 
     /** The stored wellness rows Today reads (the morning report finds last night's sleep in them, MVP-027). */

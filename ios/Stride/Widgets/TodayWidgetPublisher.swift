@@ -1,0 +1,82 @@
+import Foundation
+import StrideEngine
+import WidgetKit
+
+/// Keeps the Today widget's snapshot current (IOS-092): builds the engine's `TodayWidget` from the database through
+/// the same Today session the Today screen builds, writes it to the app group as JSON and asks WidgetKit to reload.
+/// The app calls it after each sync (in the foreground and in the background refresh), after the plan screen loads
+/// (a new plan, a re-plan, an undo or a mark), when it comes back to the foreground and when the day changes. The
+/// widget only reads the file; it never opens the database.
+struct TodayWidgetPublisher: Sendable {
+    /// Today's snapshot from the database (blocking).
+    let snapshot: @Sendable () throws -> TodayWidget
+    let file: TodaySnapshotFile
+    /// Reloads the widget's timelines.
+    var reload: @Sendable () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+
+    /// What a publish did.
+    enum Outcome: Equatable, Sendable {
+        /// The snapshot changed: written, and the widget reloaded.
+        case written
+        /// The file already holds this snapshot: nothing to do.
+        case unchanged
+        /// The database could not be read or the file could not be written: the widget keeps the last snapshot.
+        case failed
+    }
+
+    /// Builds today's snapshot and writes it when it changed. Blocking: call it off the main thread.
+    @discardableResult
+    func publish() -> Outcome {
+        let data: Data
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            data = try encoder.encode(try snapshot())
+        } catch {
+            return .failed
+        }
+        if file.data() == data {
+            return .unchanged
+        }
+        do {
+            try file.write(data)
+        } catch {
+            return .failed
+        }
+        reload()
+        return .written
+    }
+
+    /// Removes the snapshot ("Delete all data") and reloads the widget, which then shows that nothing is planned.
+    func clear() {
+        file.remove()
+        reload()
+    }
+
+    /// The app's publisher: the open database (demo or real) in the display units, and the app group's file. Nil in the
+    /// unit-test host (no database) and when the app group is not available.
+    static func app() -> TodayWidgetPublisher? {
+        guard let holder = AppServices.holder, let file = TodaySnapshotFile.appGroupFile() else { return nil }
+        let clock = AppServices.clock
+        return TodayWidgetPublisher(
+            snapshot: {
+                try TodayLoader(
+                    store: holder.current, preferences: SyncPreferences(), clock: clock,
+                    imperial: UnitsSetting().units == .imperial
+                ).widget()
+            },
+            file: file)
+    }
+
+    /// Publishes the app's snapshot off the main thread; does nothing without a database or an app group.
+    static func refresh() async {
+        guard let publisher = app() else { return }
+        _ = await Task.detached(priority: .utility) { publisher.publish() }.value
+    }
+
+    /// Removes the app group's snapshot ("Delete all data"); not in the unit-test host, whose tests use their own files.
+    static func clearApp() {
+        guard !AppServices.isTestHost, let file = TodaySnapshotFile.appGroupFile() else { return }
+        TodayWidgetPublisher(snapshot: { throw CancellationError() }, file: file).clear()
+    }
+}
