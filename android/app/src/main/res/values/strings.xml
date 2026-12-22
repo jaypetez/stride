@@ -7,4 +7,6 @@
     <string name="nav_you">You</string>
     <string name="nav_tab">%1$s tab</string>
     <string name="demo_exit_failed">Couldn\'t leave demo mode. Please try again.</string>
+    <string name="morning_report_channel">Morning report</string>
+    <string name="morning_report_channel_description">Readiness and today\'s session once last night\'s sleep is in</string>
 </resources>

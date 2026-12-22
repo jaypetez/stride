@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { renderStageReadme, STAGE_PROJECTS, type StageProject } from './projects.ts';
 import {
   type Epic,
   type Issue,
@@ -9,8 +10,7 @@ import {
   type WorkstreamBacklog,
 } from './types.ts';
 
-export const PROJECT_PREFIX = 'Stride · ';
-export const ORCHESTRATOR_TITLE = `${PROJECT_PREFIX}Factory (Orchestrator)`;
+export { ORCHESTRATOR_TITLE, PROJECT_PREFIX } from './projects.ts';
 
 /** Labels the factory owns. `gh label create --force` style: name → [color, description]. */
 export function factoryLabels(backlogs: WorkstreamBacklog[]): Record<string, [string, string]> {
@@ -150,28 +150,26 @@ export function renderEpicBody(
   return stamp(e.key, parts.join('\n'));
 }
 
-const RUNBOOK_PATH = 'docs/factory/README.md';
-const RUNBOOK_LINE = `Runbook: \`${RUNBOOK_PATH}\`.`;
-
-export function renderProjectReadme(ws: Workstream | null, backlogs: WorkstreamBacklog[]): string {
-  if (!ws) {
-    return [
-      '# Stride Factory — Orchestrator',
-      '',
-      'Every factory issue across all workstreams. Agents pull work with `pnpm factory next` / the `/factory-next` skill.',
-      '',
-      '## Phases',
-      ...PHASES.map((p) => `- **${PHASE_TITLES[p]}** — ${PHASE_DESCRIPTIONS[p]}`),
-      '',
-      '## Workstreams',
-      ...backlogs.map((b) => `- **${b.workstream.title}** (\`area:${b.workstream.area}\`)`),
-      '',
-      'Runbook: `docs/factory/README.md` in jaypetez/stride.',
-    ].join('\n');
-  }
-  if (ws.readme) {
-    const readme = ws.readme.trim();
-    return readme.includes(RUNBOOK_PATH) ? readme : `${readme}\n\n${RUNBOOK_LINE}`;
-  }
-  return [`# ${ws.title}`, '', ws.description, '', RUNBOOK_LINE].join('\n');
+/** README of a managed Project: the Orchestrator (`null`) or a stage Project. */
+export function renderProjectReadme(
+  stage: StageProject | null,
+  backlogs: WorkstreamBacklog[],
+): string {
+  if (stage) return renderStageReadme(stage, backlogs);
+  return [
+    '# Stride Factory — Orchestrator',
+    '',
+    'Every factory issue across all workstreams. Agents pull work with `pnpm factory next` / the `/factory-next` skill.',
+    '',
+    '## Phases',
+    ...PHASES.map((p) => `- **${PHASE_TITLES[p]}** — ${PHASE_DESCRIPTIONS[p]}`),
+    '',
+    '## Stage Projects',
+    ...STAGE_PROJECTS.map((s) => `- **${s.title}**: ${s.phases.join(', ')}`),
+    '',
+    '## Workstreams',
+    ...backlogs.map((b) => `- **${b.workstream.title}** (\`area:${b.workstream.area}\`)`),
+    '',
+    'Runbook: `docs/factory/README.md` in jaypetez/stride.',
+  ].join('\n');
 }

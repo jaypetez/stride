@@ -153,11 +153,14 @@ public struct MetricTilesRequest: Encodable, Sendable {
     public var raceResults: [StoredRaceResult]
     /// The user's race verdicts.
     public var raceOverrides: [RaceVerdict]
+    /// Each run's stored intensity split (`activity_metrics` easy / moderate / hard seconds, NAV-005): with these the
+    /// hub reads no streams; only runs without one are left in ``MetricTilesSession/streamIds``.
+    public var intensity: [ActivityIntensity]
 
     public init(
         activities: [RecordedActivity], profile: RunnerProfile, dailyLoads: [StoredDailyLoad],
         wellness: [DailyWellness], today: String, zone: String, raceResults: [StoredRaceResult] = [],
-        raceOverrides: [RaceVerdict] = []
+        raceOverrides: [RaceVerdict] = [], intensity: [ActivityIntensity] = []
     ) {
         self.activities = activities
         self.profile = profile
@@ -167,13 +170,30 @@ public struct MetricTilesRequest: Encodable, Sendable {
         self.zone = zone
         self.raceResults = raceResults
         self.raceOverrides = raceOverrides
+        self.intensity = intensity
     }
 }
 
-/// The hub over one set of stored rows: add the streams of ``streamIds``, then read ``tiles()`` and any detail.
+/// One run's stored intensity split: the `activity_metrics` easy / moderate / hard seconds (NAV-005).
+public struct ActivityIntensity: Encodable, Sendable, Equatable {
+    public var activityId: Int64
+    public var easySec: Double
+    public var moderateSec: Double
+    public var hardSec: Double
+
+    public init(activityId: Int64, easySec: Double, moderateSec: Double, hardSec: Double) {
+        self.activityId = activityId
+        self.easySec = easySec
+        self.moderateSec = moderateSec
+        self.hardSec = hardSec
+    }
+}
+
+/// The hub over one set of stored rows: add the streams of ``streamIds`` (only runs without a stored intensity split;
+/// none after a sync), then read ``tiles()`` and any detail.
 public struct MetricTilesSession: Sendable {
     let ref: KotlinRef<StrideEngineKt.MetricTilesSession>
-    /// Activities whose streams the intensity split reads.
+    /// Activities with streams but no stored intensity split, whose streams the split still reads.
     public let streamIds: [Int64]
 
     /// Adds one activity's streams.

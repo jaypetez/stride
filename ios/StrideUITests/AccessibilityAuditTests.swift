@@ -9,12 +9,7 @@ import XCTest
 /// The checks run one at a time, as `PlanUITests` does on iPad, where all at once can outlast the audit's own time
 /// limit, and contrast reports are measured against the screen's pixels (`measuresContrast`), as the scrolled
 /// Fitness audits do. The text-size checks (Dynamic Type, clipped text) are the light suites' and are not repeated.
-///
-/// The name matters: XCTest runs UI suites in alphabetical order, and `AppShellUITests` and `CoachUITests` launch
-/// without `-StrideDemo` and pass only while no suite before them has loaded the demo season (run 50693246233:
-/// with this suite first, both audited a full Today and failed). Sorting after them keeps that order; every suite
-/// after this one launches the demo itself. The proper fix is #975.
-final class TopLevelDarkModeAuditTests: XCTestCase {
+final class AccessibilityAuditTests: XCTestCase {
     private static let timeout: TimeInterval = 90
 
     private static let restingChecks: [XCUIAccessibilityAuditType] = [

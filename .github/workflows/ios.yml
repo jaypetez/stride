@@ -8,7 +8,7 @@ name: iOS
 # is no Mac in development (ADR 0012), so this run is the proof for every iOS claim.
 #
 # Not part of the required `build` gate in ci.yml: macOS jobs have been flaky
-# here, and IOS-073 decides when this one joins it. Every PR runs the cheap
+# here, and IOS-072 decides when this one joins it. Every PR runs the cheap
 # `changes` job; the macOS `ios` job runs only when scripts/ci-changes.mjs says
 # the iOS surface changed (ios/**, android/core/**, android/build-logic/**, the
 # Gradle version catalog, contracts/science-golden/**, contracts/fit-golden/**,
@@ -27,6 +27,12 @@ name: iOS
 # baselines on the simulators and a separate job commits them back to that
 # branch with a signed-off commit. Only that job can write to the repository;
 # the macOS job that runs the build keeps `contents: read`.
+#
+# `screenshots` (workflow_dispatch, IOS-083) takes the App Store screenshots
+# instead of running the tests: the `AppStoreScreenshots` UI test walks the demo
+# season on the 6.9" iPhone and the 13" iPad, scripts/ios-screenshots.mjs checks
+# every screen's pixel size and that it has no alpha channel, and the set is
+# uploaded as the `ios-app-store-screenshots` artifact (light mode, offline).
 on:
   pull_request:
     branches: [main]
@@ -49,6 +55,10 @@ on:
         description: "Re-record the snapshot baselines and commit them to this branch (run it on a PR branch, never main; see ios/README.md)"
         type: boolean
         default: false
+      screenshots:
+        description: "Take the App Store screenshots (iPhone 6.9\", iPad 13\") instead of running the tests, and upload them as the ios-app-store-screenshots artifact"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,6 +73,9 @@ env:
   XCODE_APP: /Applications/Xcode_26.6.app
   IPHONE_SIMULATOR: iPhone 17 Pro
   IPAD_SIMULATOR: iPad Pro 13-inch (M5)
+  # The App Store screenshot sizes (IOS-083): 1320×2868 and 2064×2752.
+  SCREENSHOT_IPHONE_SIMULATOR: iPhone 17 Pro Max
+  SCREENSHOT_IPAD_SIMULATOR: iPad Pro 13-inch (M5)
   XCODEGEN_VERSION: "2.49.1"
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   SWIFTLINT_VERSION: "0.65.1"
@@ -119,6 +132,12 @@ jobs:
         working-directory: .
         run: |
           echo "::error::record-snapshots commits to the branch it runs on: dispatch it on a PR branch, not ${GITHUB_REF}."
+          exit 1
+      - name: Refuse to record and take screenshots together
+        if: ${{ inputs.record-snapshots == true && inputs.screenshots == true }}
+        working-directory: .
+        run: |
+          echo "::error::record-snapshots and screenshots are separate runs: dispatch one, then the other."
           exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -273,10 +292,10 @@ jobs:
       # The simulator build for the Maestro smoke job below (IOS-070). A tar keeps
       # the bundle's executable bits and symlinks, which an artifact's zip drops.
       - name: Pack the app for Maestro
-        if: ${{ inputs.record-snapshots != true }}
+        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         run: tar -cf "$RUNNER_TEMP/Stride.app.tar" -C "$DERIVED_DATA/Build/Products/Debug-iphonesimulator" Stride.app
       - name: Upload the app for Maestro
-        if: ${{ inputs.record-snapshots != true }}
+        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-simulator-app
@@ -286,6 +305,7 @@ jobs:
       # In record mode the snapshot assertions record and then fail by design,
       # so the test steps may fail; the next normal run verifies the baselines.
       - name: Test on iPhone
+        if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
           # A simulator still busy starting up can lose a touch (the coach's switch, run 49773449433).
@@ -298,6 +318,7 @@ jobs:
             -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
       - name: Test on iPad
+        if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
           # The iPhone simulator stayed booted while the iPad one started (#944): the iPad's settle screenshots took up
@@ -311,12 +332,45 @@ jobs:
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
             -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+      # App Store screenshots (IOS-083): only the AppStoreScreenshots UI test, which
+      # skips itself unless STRIDE_SCREENSHOTS_DIR is set (xcodebuild passes
+      # TEST_RUNNER_<NAME> to the tests as <NAME>), one simulator at a time as in
+      # the iPad step, with the status bar pinned to Apple's marketing values.
+      - name: Take the App Store screenshots
+        if: ${{ inputs.screenshots == true }}
+        env:
+          TEST_RUNNER_STRIDE_SCREENSHOTS_DIR: ${{ runner.temp }}/app-store-screenshots
+        run: |
+          mkdir -p "$TEST_RUNNER_STRIDE_SCREENSHOTS_DIR"
+          for sim in "$SCREENSHOT_IPHONE_SIMULATOR" "$SCREENSHOT_IPAD_SIMULATOR"; do
+            xcrun simctl shutdown all || true
+            ./settle-simulator.sh "$sim"
+            xcrun simctl status_bar booted override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+              --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+            slug=$(echo "$sim" | tr -c 'A-Za-z0-9\n' '-')
+            xcodebuild test-without-building \
+              -project Stride.xcodeproj -scheme Stride \
+              -destination "platform=iOS Simulator,name=$sim" \
+              -derivedDataPath "$DERIVED_DATA" \
+              -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+              -only-testing:StrideUITests/AppStoreScreenshots \
+              -resultBundlePath "$RUNNER_TEMP/screenshots-$slug.xcresult"
+          done
+          node ../scripts/ios-screenshots.mjs "$TEST_RUNNER_STRIDE_SCREENSHOTS_DIR"
+      - name: Upload the App Store screenshots
+        if: ${{ !cancelled() && inputs.screenshots == true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-app-store-screenshots
+          path: ${{ runner.temp }}/app-store-screenshots/
+          if-no-files-found: error
+          retention-days: 30
       # Coverage floors (IOS-071): merge the iPhone and iPad results (code only
       # one layout reaches still counts), have xccov report them as JSON and let
       # scripts/ios-coverage.mjs fail below a floor and write the job summary.
       # Skipped when recording snapshots (those test runs fail by design).
       - name: Coverage floors
-        if: ${{ inputs.record-snapshots != true }}
+        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
           result="$RUNNER_TEMP/coverage.xcresult"
           if ! xcrun xcresulttool merge "$RUNNER_TEMP/iphone.xcresult" "$RUNNER_TEMP/ipad.xcresult" --output-path "$result"; then
@@ -326,7 +380,7 @@ jobs:
           xcrun xccov view --report --json "$result" > "$RUNNER_TEMP/ios-coverage.json"
           node ../scripts/ios-coverage.mjs "$RUNNER_TEMP/ios-coverage.json"
       - name: Upload the coverage report
-        if: ${{ !cancelled() && inputs.record-snapshots != true }}
+        if: ${{ !cancelled() && inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-coverage
@@ -394,7 +448,7 @@ jobs:
   maestro-smoke:
     name: ios-maestro-smoke
     needs: ios
-    if: ${{ inputs.record-snapshots != true }}
+    if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
     runs-on: macos-26
     # Takes 10 to 25 minutes: run.sh waits up to 8 for the simulator to settle first.
     timeout-minutes: 45

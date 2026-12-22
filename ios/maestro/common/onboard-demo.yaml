@@ -19,6 +19,7 @@ appId: org.stride.app
       "-StrideNow": "2026-12-10T12:00:00Z"
 # A previous flow may have left the simulator rotated; every flow starts in portrait.
 - setOrientation: PORTRAIT
+- runFlow: dismiss-link-prompt.yaml
 - extendedWaitUntil:
     visible:
       id: "onboarding.getStarted"

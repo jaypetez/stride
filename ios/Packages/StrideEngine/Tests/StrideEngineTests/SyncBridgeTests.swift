@@ -41,7 +41,8 @@ import Testing
             "activityId": m.activityId, "load": m.load, "loadMethod": m.loadMethod, "ngpMps": tree(m.ngpMps),
             "intensityFactor": tree(m.intensityFactor), "trimp": tree(m.trimp), "hrZoneSeconds": tree(m.hrZoneSeconds),
             "efficiencyFactor": tree(m.efficiencyFactor), "decouplingPct": tree(m.decouplingPct), "vdot": tree(m.vdot),
-            "engineVersion": m.engineVersion, "anchorsHash": m.anchorsHash,
+            "engineVersion": m.engineVersion, "anchorsHash": m.anchorsHash, "easySec": m.easySec,
+            "moderateSec": m.moderateSec, "hardSec": m.hardSec,
         ]
     }
 

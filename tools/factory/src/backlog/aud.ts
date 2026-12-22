@@ -336,7 +336,7 @@ export const backlog: WorkstreamBacklog = {
       agent: true,
       context: `CORS (\`apps/api/src/app.ts:103\`) only stops reading responses; a cross-site simple \`POST /sync\` still runs and burns Strava quota, and there is no Host allowlist, so DNS rebinding can drive the API. No \`secureHeaders\`, \`bodyLimit\` or rate limiter exists in \`apps/api/src\`.
 
-Fix (common pattern for local servers): reject requests whose \`Host\` is not a loopback name, require \`Content-Type: application/json\` (forces a CORS preflight) on state-changing routes, add \`hono/secure-headers\` and \`hono/body-limit\` (keep Hono at or above 4.12.25 for the body-limit bypass fix), and a simple limiter on \`/sync\` and LLM routes. See ${HONO_BODY}. (The cloud API's limiter is SEC-013 and out of scope here.)`,
+Fix (common pattern for local servers): reject requests whose \`Host\` is not a loopback name, require \`Content-Type: application/json\` (forces a CORS preflight) on state-changing routes, add \`hono/secure-headers\` and \`hono/body-limit\` (keep Hono at or above 4.12.25 for the body-limit bypass fix), and a simple limiter on \`/sync\` and LLM routes. See ${HONO_BODY}. (The cloud API's limiter is CLOUD-008 and out of scope here.)`,
       acceptance: [
         'A request with `Host: evil.example` gets 403.',
         'A `text/plain` or form-encoded POST to a state-changing route gets 415.',
@@ -465,13 +465,13 @@ Fix (common pattern for local servers): reject requests whose \`Host\` is not a 
       size: 'S',
       type: 'chore',
       agent: true,
-      context: `Coverage is collected but never enforced: no package has \`coverage.thresholds\` and CI only uploads the artifact. QA-006 covers this for the cloud app but is blocked on CLOUD-005; this issue does it now for \`packages/*\`, \`apps/{cli,api,mcp,web}\` and \`scripts\`.
+      context: `Coverage is collected but never enforced: no package has \`coverage.thresholds\` and CI only uploads the artifact. The cloud app gets its thresholds with CLOUD-005; this issue does it now for \`packages/*\`, \`apps/{cli,api,mcp,web}\` and \`scripts\`.
 
 Set per-package thresholds at current coverage rounded down (core higher, e.g. 85% lines), enable \`thresholds.autoUpdate\` ratcheting or a documented manual ratchet, include root \`scripts/**/*.test.ts\`, and write a coverage summary to \`$GITHUB_STEP_SUMMARY\`. See ${VITEST_COV}.`,
       acceptance: [
         'Each TS package has `coverage.thresholds`; `pnpm coverage` fails below them.',
         'CI `coverage` job fails on a threshold miss and posts a summary table.',
-        'Thresholds and the ratchet rule are documented (shared with QA-006 when it lands).',
+        'Thresholds and the ratchet rule are documented in `docs/testing/coverage.md`.',
       ],
       testPlan: ['`pnpm coverage`'],
       files: ['**/vitest.config.ts', '.github/workflows/ci.yml', 'docs/testing/coverage.md'],
@@ -953,7 +953,7 @@ Fix the above, add 1.5x/2x font-scale and RTL screenshot variants, and enable \`
       type: 'test',
       agent: true,
       context:
-        '`SettingsViewModel` (delete-all, export, demo enter/exit, busy guard, sync window) is covered only by screenshots. `ProfileEditViewModel`, `MainActivityViewModel`, `SyncManager`, `RepositoryCoachFactsSource` and `DocumentWriter` have 0 test references. `MigrationTest.kt` only covers schema v1 with no guard that a version bump ships a migration.\n\nFix: ViewModel tests with fakes; `work-testing` tests for constraints and unique-work policies; a test that fails if the Room `version` exceeds the highest tested migration. Also add per-module Kover floors (e.g. `core:*` 80%, `feature:*` 50%) alongside the global 60% (complements QA-006).',
+        '`SettingsViewModel` (delete-all, export, demo enter/exit, busy guard, sync window) is covered only by screenshots. `ProfileEditViewModel`, `MainActivityViewModel`, `SyncManager`, `RepositoryCoachFactsSource` and `DocumentWriter` have 0 test references. `MigrationTest.kt` only covers schema v1 with no guard that a version bump ships a migration.\n\nFix: ViewModel tests with fakes; `work-testing` tests for constraints and unique-work policies; a test that fails if the Room `version` exceeds the highest tested migration. Also add per-module Kover floors (e.g. `core:*` 80%, `feature:*` 50%) alongside the global 60% (complements the ANDF-007 Kover gate).',
       acceptance: [
         'Each listed class has unit tests covering its public actions and failure paths.',
         'SyncManager tests assert constraints and unique-work names/policies.',
