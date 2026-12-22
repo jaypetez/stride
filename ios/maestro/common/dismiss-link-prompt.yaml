@@ -1,0 +1,10 @@
+# Shared subflow: closes the system's "Open in “Stride”?" question if an earlier flow
+# failed with it on screen. It belongs to the system, so `clearState` does not remove
+# it, and it hides the app from every flow after it (nightly run 50787032223).
+appId: org.stride.app
+---
+- runFlow:
+    when:
+      visible: "Open in .*Stride.*"
+    commands:
+      - tapOn: "Cancel"

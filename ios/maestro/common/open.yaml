@@ -7,14 +7,20 @@ appId: org.stride.app
 ---
 - openLink: "stride://${LINK}"
 # The simulator may ask before it hands a custom-scheme link to the app. "Open" is
-# the system's button, not the app's copy.
+# the system's button, not the app's copy. On a busy CI simulator the tap can be lost
+# or the question can come late (nightly run 50787032223), so ask again until the
+# screen is there.
 - waitForAnimationToEnd:
     timeout: 3000
-- runFlow:
-    when:
-      visible: "Open"
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "${SCREEN}"
     commands:
-      - tapOn: "Open"
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible:
       id: "${SCREEN}"

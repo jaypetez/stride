@@ -4,7 +4,7 @@ Every TypeScript test suite enforces Vitest v8 **coverage thresholds**. The
 Swift app has its own floors, in the [iOS section](#ios-swift) below. A drop
 below any threshold fails `pnpm coverage` locally and the `coverage` job in CI
 (which is part of the required `gate` check). Added for AUD-017; the cloud app
-(`apps/cloud`, QA-006) follows the same policy when it lands.
+(`apps/cloud`, CLOUD-005) follows the same policy when it lands.
 
 ## Commands
 
