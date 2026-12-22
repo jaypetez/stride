@@ -183,7 +183,7 @@ class HealthConnectSyncer @Inject constructor(
                 // A read that stopped partway has stored some runs: compute those too, as they will not be read again.
                 if (finished || session.changedFrom != null) {
                     status.update(SyncProgress.Running(SyncPhase.COMPUTING, 0, 1))
-                    withContext(if (finished) io else NonCancellable + io) { compute(session) }
+                    withContext(NonCancellable) { compute(session) }
                 }
             }
         } finally {
@@ -220,7 +220,7 @@ class HealthConnectSyncer @Inject constructor(
         val scope = scopeOf(session.granted, RUN_PERMISSIONS)
         val changes = session.changesSince(cursor, scope)
         if (changes == null) {
-            // Different permissions: the runs already stored may gain or lose heart rate, distance or speed.
+            // Different permissions: the runs already stored may gain heart rate, distance or speed.
             readAllRuns(session, scope, again = cursor.scope != null && cursor.scope != scope)
         } else {
             readChangedRuns(session, changes)
@@ -272,8 +272,15 @@ class HealthConnectSyncer @Inject constructor(
             status.update(SyncProgress.Running(SyncPhase.IMPORTING, i, found.size))
             val stored = dao.get(HealthImport.activityId(run.recordId))
             val complete = !again && run.startMs < recent && stored != null && unchanged(stored, run)
-            if (!complete) importRun(session, run, stored)
+            if (!complete && stored?.usesDenied(session.granted) != true) importRun(session, run, stored)
         }
+    }
+
+    /** It holds data that may no longer be read: reading it again would lose that, so it stays as it was read. */
+    private fun ActivityEntity.usesDenied(granted: Set<HealthConnectPermission>): Boolean = when {
+        distanceM > 0 && HealthConnectPermission.DISTANCE !in granted -> true
+        avgHr != null && HealthConnectPermission.HEART_RATE !in granted -> true
+        else -> maxSpeedMps != null && HealthConnectPermission.SPEED !in granted
     }
 
     private fun unchanged(stored: ActivityEntity, run: HealthSession): Boolean {

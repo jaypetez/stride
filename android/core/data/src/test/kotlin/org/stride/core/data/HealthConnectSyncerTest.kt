@@ -443,11 +443,17 @@ class HealthConnectSyncerTest {
 
     @Test
     fun aRevokedPermissionKeepsWhatWasRead() = test { env, client ->
+        val yesterday = Instant.parse("2026-10-31T06:00:00Z")
+        client.putRun(yesterday)
         client.put(restingHr("r", "2026-10-31", 48), sleep("s", "2026-10-31", 7))
         env.read()
-        client.granted -= HealthConnectPermission.SLEEP
-        env.read()
+        val stored = env.runs()
+        client.granted -= setOf(HealthConnectPermission.SLEEP, HealthConnectPermission.HEART_RATE, HealthConnectPermission.DISTANCE)
+        // Once for the new permissions, once more because recent runs are always read again.
+        repeat(2) { env.read() }
         assertEquals(7 * 3600, env.day("2026-10-31")!!.sleepSec)
+        assertEquals(stored, env.runs(), "the run keeps its distance and heart rate")
+        assertNotNull(env.db.streamDao().get(run)?.heartRate)
     }
 
     @Test
