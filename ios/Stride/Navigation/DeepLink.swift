@@ -24,7 +24,7 @@ struct NavigationTarget: Equatable, Sendable {
 /// |---|---|
 /// | `stride://today` | Today |
 /// | `stride://coach`, `coach/<activityId>` | Today → Coach (about that run) |
-/// | `stride://coach/metric/<metricId>` | Today → Coach (it has no metric context yet) |
+/// | `stride://coach/metric/<metricId>` | Today → Coach about that metric (NAV-033) |
 /// | `stride://plan` | Plan |
 /// | `stride://plan/day/<yyyy-MM-dd>` | Plan, at this week (no plan-day screen yet, #928) |
 /// | `stride://plan/methods`, `stride://plan/methods/<anchor>` | Plan → Methods |
@@ -90,9 +90,10 @@ enum DeepLink {
             guard let id = activityID(segments[0]) else { return nil }
             return NavigationTarget(destination: .today, path: [.coach(activityId: id)])
         case 2:
-            // The coach reads its own engine facts; like Android's, it has no per-metric context yet.
+            // The coach about one Progress metric, with that metric's engine facts (NAV-033, Android NAV-022), over
+            // the metric page's default range.
             guard segments[0] == "metric", metricIds.contains(segments[1]) else { return nil }
-            return NavigationTarget(destination: .today, path: [.coach(activityId: nil)])
+            return NavigationTarget(destination: .today, path: [.coach(metric: segments[1])])
         default:
             return nil
         }
