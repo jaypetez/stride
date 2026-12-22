@@ -158,7 +158,7 @@ struct MetricTileView: View {
 /// The value in the display face with its unit after it in the muted body face; it wraps rather than truncates.
 struct MetricValueLine: View {
     let value: MetricValueText?
-    let valueFont: Font
+    let valueFont: StrideFontStyle
     var unitFont = StrideFont.body(TypeScale.small)
 
     var body: some View {
