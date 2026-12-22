@@ -1,0 +1,33 @@
+# Shared subflow: read a run's detail down to its last card (`run.attribution`).
+# `scrollUntilVisible` swipes from the middle of the display. On an iPad the runs list
+# is there (the split view, IOS-060), so the list scrolls and the detail beside it
+# never does: swipe from the detail's own middle instead. The sidebar row tells an
+# iPad from an iPhone, as in tab.yaml.
+appId: org.stride.app
+---
+- runFlow:
+    when:
+      visible:
+        id: "nav\\.progress"
+    commands:
+      - repeat:
+          times: 12
+          while:
+            notVisible:
+              id: "run.attribution"
+          commands:
+            - swipe:
+                from:
+                  id: "screen.run"
+                direction: UP
+- runFlow:
+    when:
+      notVisible:
+        id: "nav\\.progress"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "run.attribution"
+          timeout: 30000
+- assertVisible:
+    id: "run.attribution"
