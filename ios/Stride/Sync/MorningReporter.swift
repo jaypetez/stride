@@ -84,8 +84,8 @@ struct StoreMorningReportReader: MorningReportReading, @unchecked Sendable {
 enum MorningReportCheck: Equatable, Sendable {
     /// The setting is off.
     case off
-    /// It is not within 3 hours after the chosen time.
-    case outsideWindow
+    /// The chosen time has not come yet today.
+    case tooEarly
     /// Today already had its notification.
     case alreadyNotified
     /// Notifications are not allowed; nothing is posted.
@@ -98,23 +98,22 @@ enum MorningReportCheck: Equatable, Sendable {
     case notified
 }
 
-/// The morning check, after a sync (a background refresh, the launch or a return to the foreground): within 3 hours
-/// after the chosen time, once last night's sleep is in, it posts the engine's title and body once for the day.
+/// The morning check, after a sync (a background refresh, the launch or a return to the foreground): from the chosen
+/// time on, once last night's sleep is in, it posts the engine's title and body once for the day. iOS may run the
+/// refresh hours late, and that day's report is still posted then.
 struct MorningReporter: Sendable {
     let setting: MorningReportSetting
     let notifier: any MorningNotifying
     let reports: any MorningReportReading
     let clock: StrideClock
 
-    /// On, within the window and today not yet notified: a check now could post, so it is worth a sync first.
+    /// On, within the window and today not yet notified: a return to the foreground is worth a sync and a check.
     var isDue: Bool { setting.isDue(clock: clock) }
 
     /// Checks the report and posts it when it is due and last night's sleep is in.
     func check() async -> MorningReportCheck {
         guard let minute = setting.chosenMinute else { return .off }
-        guard MorningReportSchedule.window(containing: clock.now, minute: minute, zone: clock.zone) != nil else {
-            return .outsideWindow
-        }
+        guard MorningReportSchedule.canPost(at: clock.now, minute: minute, zone: clock.zone) else { return .tooEarly }
         let previous = setting.notifiedDay
         guard previous != clock.today else { return .alreadyNotified }
         guard await notifier.isAuthorized() else { return .denied }

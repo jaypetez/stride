@@ -157,7 +157,35 @@ struct MorningReportScheduleTests {
         #expect(notifier.posts.count == 1)
     }
 
-    @Test("No notification while off, outside the window, or when permission is denied")
+    @Test("A refresh iOS runs hours late still posts that day's report, once, and the next is tomorrow's")
+    func lateRefresh() async throws {
+        let store = MorningFixture.Defaults()
+        defer { store.remove() }
+        store.setting.isOn = true
+        let notifier = FakeMorningNotifier()
+        let reports = FakeMorningReports(MorningFixture.report(sleep: false))
+        // Past 09:30, when the 30-minute retries end.
+        let late = try MorningFixture.reporter(
+            store.setting, at: "2026-12-10T14:00:00Z", notifier: notifier, reports: reports)
+        #expect(!late.isDue)
+        #expect(await late.check() == .waiting)
+        #expect(late.earliestBegin(after: .waiting) == (try MorningFixture.instant("2026-12-11T06:30:00Z")))
+
+        reports.set(MorningFixture.report(sleep: true))
+        let evening = try MorningFixture.reporter(
+            store.setting, at: "2026-12-10T23:59:00Z", notifier: notifier, reports: reports)
+        #expect(await evening.check() == .notified)
+        #expect(await evening.check() == .alreadyNotified)
+        #expect(notifier.posts.count == 1)
+        #expect(evening.earliestBegin(after: .notified) == (try MorningFixture.instant("2026-12-11T06:30:00Z")))
+
+        // Past midnight it is a new day, whose time has not come.
+        let night = try MorningFixture.reporter(
+            store.setting, at: "2026-12-11T00:10:00Z", notifier: notifier, reports: reports)
+        #expect(await night.check() == .tooEarly)
+    }
+
+    @Test("No notification while off, before the chosen time, or when permission is denied")
     func noNotification() async throws {
         let store = MorningFixture.Defaults()
         defer { store.remove() }
@@ -172,11 +200,7 @@ struct MorningReportScheduleTests {
         store.setting.isOn = true
         let early = try MorningFixture.reporter(
             store.setting, at: "2026-12-10T06:00:00Z", notifier: notifier, reports: reports)
-        #expect(await early.check() == .outsideWindow)
-        // Sleep never arrived in the window: past 09:30 the check gives up for the day.
-        let late = try MorningFixture.reporter(
-            store.setting, at: "2026-12-10T09:31:00Z", notifier: notifier, reports: reports)
-        #expect(await late.check() == .outsideWindow)
+        #expect(await early.check() == .tooEarly)
 
         let denied = FakeMorningNotifier(authorized: false)
         let refused = try MorningFixture.reporter(

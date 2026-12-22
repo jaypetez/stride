@@ -72,7 +72,7 @@ extension MorningReportSetting {
     /// The chosen time while the setting is on.
     var chosenMinute: Int? { isOn ? minuteOfDay : nil }
 
-    /// On, within 3 hours after the chosen time, and today not yet notified: a check now could post.
+    /// On, within 3 hours after the chosen time, and today not yet notified: worth asking for the report again soon.
     func isDue(clock: StrideClock) -> Bool {
         guard let minute = chosenMinute, notifiedDay != clock.today else { return false }
         return MorningReportSchedule.window(containing: clock.now, minute: minute, zone: clock.zone) != nil
@@ -140,6 +140,15 @@ enum MorningReportSchedule {
         guard let start = lastOccurrence(atOrBefore: now, minute: minute, zone: zone) else { return nil }
         let end = start.addingTimeInterval(window)
         return now <= end ? start...end : nil
+    }
+
+    /// Whether a report may be posted at `now`: any time from the chosen time to the end of that day, however late iOS
+    /// runs the refresh, and in the window that a late evening time carries past midnight.
+    static func canPost(at now: Date, minute: Int, zone: TimeZone) -> Bool {
+        if let today = occurrence(onDayOf: now, minute: minute, zone: zone), today <= now {
+            return true
+        }
+        return window(containing: now, minute: minute, zone: zone) != nil
     }
 
     /// The next refresh's earliest start. Off (`minute` nil): a day after `now`, the normal daily sync. On: 30 minutes

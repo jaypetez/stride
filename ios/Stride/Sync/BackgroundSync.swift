@@ -29,7 +29,8 @@ struct SystemBackgroundScheduler: BackgroundTaskSubmitting {
 ///
 /// With the Morning report on (IOS-105) the same task is asked for no earlier than the chosen time instead, and each
 /// refresh then checks the report (``MorningReporter``): until last night's sleep is in it asks again 30 minutes later,
-/// for up to 3 hours; once it has posted, or the window is over, it asks for the next morning.
+/// for up to 3 hours; once it has posted, or the window is over, it asks for the next morning. A refresh iOS runs
+/// after the window still posts that day's report.
 ///
 /// The task is registered by the app scene's `.backgroundTask(.appRefresh(taskIdentifier))`, which calls
 /// ``handleAppRefresh()``; the identifier is in Info.plist's `BGTaskSchedulerPermittedIdentifiers`.
