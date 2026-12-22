@@ -201,7 +201,7 @@ export const backlog: WorkstreamBacklog = {
       size: 'S',
       type: 'feature',
       agent: true,
-      context: `Android registers its FCM registration token after sign-in and whenever it rotates. Tokens are stored per user per device (installation id) and removed on sign-out, account deletion (CLOUD-012 hook) or when FCM reports \`UNREGISTERED\`.`,
+      context: `Android registers its FCM registration token after sign-in and whenever it rotates. Tokens are stored per user per device (installation id) and removed on sign-out, account deletion (SEC-007 purge hook) or when FCM reports \`UNREGISTERED\`.`,
       acceptance: [
         '`PUT /me/devices/:installationId` with `{ fcmToken, platform: "android", appVersion }` and `DELETE /me/devices/:installationId`; added to the authz matrix (CLOUD-005).',
         "Sign-out deletes the current device's token.",

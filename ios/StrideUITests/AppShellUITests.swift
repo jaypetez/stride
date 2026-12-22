@@ -24,8 +24,10 @@ final class AppShellUITests: XCTestCase {
     /// `NavigationStore.key`; the UI test target cannot import the app.
     private static let navigationKey = "navigation"
 
+    /// Demo mode is off whatever an earlier suite saved (`DemoPreferences`' key): the shell is tested on the real
+    /// store, which is empty, so no test depends on the suites before it (#975).
     private static func arguments(onboardingComplete: Bool) -> [String] {
-        ["-onboardingComplete", onboardingComplete ? "YES" : "NO"]
+        ["-onboardingComplete", onboardingComplete ? "YES" : "NO", "-demoMode", "NO"]
     }
 
     @MainActor
