@@ -6,7 +6,7 @@ import UIKit
 @testable import Stride
 
 /// Snapshots of the design-system showcase on iPhone and iPad, light and dark,
-/// and at the largest accessibility Dynamic Type size (IOS-022).
+/// at the largest accessibility Dynamic Type size (IOS-022), and with Bold Text on (IOS-061).
 ///
 /// Baselines live in `__Snapshots__/` next to this file. They are recorded on
 /// CI only (the `iOS` workflow's `record-snapshots` input), never by hand: the
@@ -22,6 +22,7 @@ struct DesignSystemSnapshotTests {
         on config: ViewImageConfig,
         style: UIUserInterfaceStyle,
         size: DynamicTypeSize = .large,
+        boldText: Bool = false,
         testName: String = #function
     ) {
         // An iPhone configuration rendered in an iPad-hosted test run places text a little
@@ -41,6 +42,7 @@ struct DesignSystemSnapshotTests {
             .ignoresSafeArea()
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
+            .environment(\.legibilityWeight, boldText ? .bold : .regular)
         assertSnapshot(
             of: UIHostingController(rootView: view),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
@@ -76,5 +78,15 @@ struct DesignSystemSnapshotTests {
     @Test("iPhone, dark, largest accessibility text size")
     func iPhoneDarkAccessibility5() {
         Self.assertShowcase(on: .iPhone13Pro, style: .dark, size: .accessibility5)
+    }
+
+    @Test("iPhone, light, Bold Text")
+    func iPhoneLightBoldText() {
+        Self.assertShowcase(on: .iPhone13Pro, style: .light, boldText: true)
+    }
+
+    @Test("iPad, dark, Bold Text")
+    func iPadDarkBoldText() {
+        Self.assertShowcase(on: .iPadPro12_9(.portrait), style: .dark, boldText: true)
     }
 }

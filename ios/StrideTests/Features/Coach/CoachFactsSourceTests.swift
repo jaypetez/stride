@@ -78,4 +78,25 @@ struct CoachFactsSourceTests {
             _ = try await source.facts(for: .activity, activityId: 1)
         }
     }
+
+    @Test("A metric page's facts: that page's numbers over its range, named by its metric (NAV-033)")
+    func metric() async throws {
+        let holder = try StoreHolder(mode: .real, directory: directory)
+        let source = StoreCoachFactsSource(
+            holder: holder, clock: FitnessFixture.clock, progress: try FitnessFixture.syncedSource())
+        let snapshot = try FitnessFixture.syncedSource().snapshot()
+        let page = try snapshot.metrics.detail(.form, range: .fourWeeks)
+        let facts = try #require(try await source.facts(for: CoachMetric(id: .form, range: .fourWeeks)))
+        #expect(facts.json.contains("\"subject\":\"metric\""))
+        #expect(facts.json.contains("\"metric\":\"form\""))
+        #expect(facts.json.contains("\"range\":\"4w\""))
+        let value = try #require(page.headline.value)
+        #expect(facts.lines.contains(CoachFactLine(key: "metric_value", values: ["\(value)", "tssPerDay"])))
+        #expect(facts.lines == (try StrideEngine.shared.coachFactLines(factsJson: facts.json)))
+        // No store rows behind the metric pages: nothing to explain.
+        let empty = StoreCoachFactsSource(
+            holder: holder, clock: FitnessFixture.clock, progress: FitnessFixture.source(nil))
+        #expect(try await empty.facts(for: CoachMetric(id: .form)) == nil)
+        #expect(try await source.facts(for: .metric, activityId: nil) == nil)
+    }
 }

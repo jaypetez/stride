@@ -27,7 +27,8 @@ struct RouteTests {
         .metric(id: "form"),
     ]
 
-    static let allRoutes: [Route] = oneOfEach + [.coach(activityId: 7), .methods(anchor: "vdot")]
+    static let allRoutes: [Route] =
+        oneOfEach + [.coach(activityId: 7), .coach(metric: "form", range: "4w"), .methods(anchor: "vdot")]
 
     private static func json(_ value: some Encodable) throws -> String? {
         let encoder = JSONEncoder()
@@ -47,6 +48,10 @@ struct RouteTests {
         #expect(try Self.json(Route.today) == #"{"today":{}}"#)
         #expect(try Self.json(Route.activityDetail(activityId: 42)) == #"{"activityDetail":{"activityId":42}}"#)
         #expect(try Self.json(Route.coach(activityId: nil)) == #"{"coach":{}}"#)
+        #expect(try Self.json(Route.coach(metric: "form", range: "4w")) == #"{"coach":{"metric":"form","range":"4w"}}"#)
+        // A coach saved before NAV-033 still decodes.
+        let saved = Data(#"{"coach":{"activityId":7}}"#.utf8)
+        #expect(try JSONDecoder().decode(Route.self, from: saved) == .coach(activityId: 7))
         #expect(try Self.json(Route.methods(anchor: "caps")) == #"{"methods":{"anchor":"caps"}}"#)
         #expect(try Self.json(Route.planDay(date: "2026-12-14")) == #"{"planDay":{"date":"2026-12-14"}}"#)
         #expect(try Self.json(Route.metric(id: "loadRatio")) == #"{"metric":{"id":"loadRatio"}}"#)

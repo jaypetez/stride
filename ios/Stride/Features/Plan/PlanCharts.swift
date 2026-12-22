@@ -121,9 +121,11 @@ struct StripLetters: View {
 
     var body: some View {
         Canvas { context, size in
+            // `resolve` takes a Text, so the canvas picks the Bold Text face itself.
+            let font = StrideFont.body(TypeScale.xSmall, weight: .bold)
             let label = context.resolve(
                 Text(letters)
-                    .font(StrideFont.body(TypeScale.xSmall, weight: .bold))
+                    .font(font.font(for: context.environment.legibilityWeight))
                     .foregroundStyle(BrandColors.text.color))
             let measured = label.measure(in: size)
             let width = min(measured.width, size.width)

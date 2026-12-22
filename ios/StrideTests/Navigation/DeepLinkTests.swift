@@ -64,7 +64,12 @@ struct DeepLinkTests {
         #expect(try Self.target("stride://coach/7").path == [.coach(activityId: 7)])
         #expect(
             try Self.target("stride://coach/metric/form")
-                == NavigationTarget(destination: .today, path: [.coach(activityId: nil)]))
+                == NavigationTarget(destination: .today, path: [.coach(metric: "form")]))
+        // The coach it opens explains form over the metric page's default range (NAV-033).
+        #expect(CoachMetric(id: "form", range: nil) == CoachMetric(id: .form, range: .threeMonths))
+        #expect(CoachMetric(id: "form", range: "1y") == CoachMetric(id: .form, range: .oneYear))
+        #expect(CoachMetric(id: "unknown", range: "1y") == nil)
+        #expect(CoachMetric(id: nil, range: nil) == nil)
         #expect(try Self.target("stride://you/profile").path == [.profileEdit])
         #expect(try Self.target("stride://you/licences").path == [.licences])
         #expect(try Self.target("stride://you/garmin").path == [.connectGarmin])
