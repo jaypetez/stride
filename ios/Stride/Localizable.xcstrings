@@ -79,6 +79,52 @@
         }
       }
     },
+    "%@ to %@: first %@, last %@, low %@, high %@": {
+      "comment": "What Stride sends: the range's first and last day, then its first, last, lowest and highest values, all from the engine (Android coach_fact_metric_series_value).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ to %2$@: first %3$@, last %4$@, low %5$@, high %6$@"
+          }
+        }
+      }
+    },
+    "%@ → %@ over %lld days": {
+      "comment": "What Stride sends: the metric's change from, to and over how many days, all from the engine (Android plurals coach_fact_metric_change_value).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ over %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg day"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld days": {},
     "%lld sentences removed because they quoted numbers Stride didn't compute.": {
       "comment": "Under a coach answer: how many sentences the number check removed (Android plurals coach_removed).",
@@ -140,6 +186,18 @@
       }
     },
     "About": {},
+    "About %@": {
+      "comment": "The coach's metric subject chip: the metric's name (Android coach_subject_metric, NAV-033).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@"
+          }
+        }
+      }
+    },
     "About you": {
       "extractionState": "manual",
       "localizations": {
@@ -336,6 +394,18 @@
     },
     "Born %@": {},
     "Cancel": {},
+    "Change": {
+      "comment": "What Stride sends: the metric's change (Android coach_fact_metric_change).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
     "Coach": {
       "extractionState": "manual",
       "localizations": {
@@ -532,6 +602,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Explain this activity"
+          }
+        }
+      }
+    },
+    "Explain this metric": {
+      "comment": "The coach's ask button about a Progress metric (Android coach_explain_metric).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explain this metric"
           }
         }
       }
@@ -808,6 +890,18 @@
         }
       }
     },
+    "Metric": {
+      "comment": "What Stride sends: the metric's name (Android coach_fact_metric).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metric"
+          }
+        }
+      }
+    },
     "Miles": {
       "extractionState": "manual",
       "localizations": {
@@ -848,6 +942,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "No"
+          }
+        }
+      }
+    },
+    "No value": {
+      "comment": "What Stride sends: why the metric has no value (Android coach_fact_metric_no_data).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No value"
           }
         }
       }
@@ -1060,6 +1166,18 @@
         }
       }
     },
+    "Range": {
+      "comment": "What Stride sends: the metric page's series summary (Android coach_fact_metric_series).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range"
+          }
+        }
+      }
+    },
     "Read and accept the note above first.": {
       "extractionState": "manual",
       "localizations": {
@@ -1171,6 +1289,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sport"
+          }
+        }
+      }
+    },
+    "Status": {
+      "comment": "What Stride sends: the metric's status word (Android coach_fact_metric_status).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
           }
         }
       }
@@ -1344,6 +1474,18 @@
       }
     },
     "This deletes your runs, health data, metrics, profile, settings, Garmin key and Anthropic key from this device. It can't be undone. Your data in Garmin Connect is not affected.": {},
+    "This metric": {
+      "comment": "The coach's metric subject chip when the metric's name is unknown (NAV-033).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This metric"
+          }
+        }
+      }
+    },
     "This week": {
       "extractionState": "manual",
       "localizations": {
@@ -1511,6 +1653,18 @@
         }
       }
     },
+    "Value": {
+      "comment": "What Stride sends: the metric's value and unit (Android coach_fact_metric_value).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        }
+      }
+    },
     "Welcome to Stride": {
       "extractionState": "manual",
       "localizations": {
@@ -1529,6 +1683,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "What Stride sends"
+          }
+        }
+      }
+    },
+    "What it means": {
+      "comment": "What Stride sends: the metric page's explanation (Android coach_fact_metric_meaning).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it means"
           }
         }
       }

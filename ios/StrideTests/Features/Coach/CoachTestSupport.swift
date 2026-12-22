@@ -25,6 +25,12 @@ enum CoachFixtures {
         return try CoachFacts(json: engine.coachTrendFacts(inputsJson: inputs, vdot: 48.3, units: .metric))
     }
 
+    /// The coach's facts for the synced demo season's form page over four weeks (NAV-033), from the engine.
+    static func formFacts(_ metric: CoachMetric) throws -> CoachFacts {
+        let snapshot = try FitnessFixture.syncedSource().snapshot()
+        return try CoachFacts(json: snapshot.metrics.coachFacts(metric.id, range: metric.range, units: .metric))
+    }
+
     /// A Messages API reply with `text`.
     static func reply(_ text: String) throws -> String {
         let body: [String: Any] = [
@@ -51,12 +57,17 @@ enum CoachFixtures {
     }
 }
 
-/// A fact source with fixed answers per subject.
+/// A fact source with fixed answers per subject; the metric subject's answer is only for `metric`'s page.
 struct FixedCoachFacts: CoachFactsSource {
     var facts: [CoachSubject: CoachFacts] = [:]
+    var metric: CoachMetric?
 
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts? {
         facts[subject]
+    }
+
+    func facts(for metric: CoachMetric) async throws -> CoachFacts? {
+        metric == self.metric ? facts[.metric] : nil
     }
 }
 
@@ -69,7 +80,7 @@ struct CoachTestbed {
     let secrets = InMemorySecretStore()
     let model: CoachModel
 
-    init(facts: [CoachSubject: CoachFacts] = [:], llm: (any CoachLLM)? = nil) {
+    init(facts: [CoachSubject: CoachFacts] = [:], metric: CoachMetric? = nil, llm: (any CoachLLM)? = nil) {
         let suite = "coach-tests-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.removePersistentDomain(forName: suite)
@@ -78,7 +89,8 @@ struct CoachTestbed {
         let client = AnthropicClient(
             session: server.session, baseURL: server.baseURL, hasConsent: { preferences.hasAIConsent })
         model = CoachModel(
-            preferences: preferences, secrets: secrets, source: FixedCoachFacts(facts: facts), llm: llm ?? client)
+            preferences: preferences, secrets: secrets, source: FixedCoachFacts(facts: facts, metric: metric),
+            llm: llm ?? client)
     }
 
     /// The requests that reached the stubbed Anthropic host.

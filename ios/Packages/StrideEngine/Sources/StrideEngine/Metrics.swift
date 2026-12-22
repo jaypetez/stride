@@ -221,6 +221,16 @@ public struct MetricTilesSession: Sendable {
         return try MetricsJSON.decode(MetricDetail.self, json, "metric detail")
     }
 
+    /// The coach's FACTS JSON for metric `id`'s page over `range` (core:shared `buildMetricFacts`, NAV-033): the page's
+    /// own numbers, distances and paces in `units`. Pass it to ``StrideEngine/coachFactLines(factsJson:)`` and the
+    /// coach's prompt as any other FACTS.
+    public func coachFacts(_ id: MetricId, range: MetricRange, units: Units) throws -> String {
+        try Bridge.call {
+            try MetricsBridge.shared.coachFacts(
+                session: ref.value, id: id.rawValue, range: range.rawValue, imperial: units == .imperial)
+        }
+    }
+
     /// The detail's explanation with its numbers filled in; nil when the detail has none.
     public func explanation(of detail: MetricDetail) throws -> String? {
         guard let key = detail.explanationKey else { return nil }

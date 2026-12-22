@@ -149,4 +149,42 @@ class MetricFactsTest {
         assertTrue("Explain this metric" in prompt)
         assertEquals(MetricCadence.DAILY, form.cadence)
     }
+
+    @Test
+    fun theWhatStrideSendsLinesShowTheMetricsFacts() {
+        val facts = buildMetricFacts(form, UnitSystem.METRIC)
+        assertEquals(
+            listOf(
+                CoachFactLine("metric", listOf("form")),
+                CoachFactLine("date", listOf("2026-12-14")),
+                CoachFactLine("metric_value", listOf("-8.7", "tssPerDay")),
+                CoachFactLine("metric_status", listOf("Building")),
+                CoachFactLine("metric_change", listOf("-3.1", "-8.7", "7")),
+                CoachFactLine("metric_series", listOf("2026-12-10", "2026-12-14", "-3.1", "-8.7", "-12.4", "4.2")),
+                CoachFactLine("metric_meaning", listOf(assertNotNull(facts.metric?.explanation)))
+            ),
+            coachFactLines(facts)
+        )
+        val prediction = detail(MetricId.RACE_PREDICTION, value = 2490.0, statusKey = "high", change = null, series = listOf(2490.0))
+        assertEquals(
+            listOf("41:30", "seconds"),
+            coachFactLines(buildMetricFacts(prediction, UnitSystem.METRIC)).first { it.key == "metric_value" }.values
+        )
+        val hrv = detail(
+            MetricId.HRV,
+            value = null,
+            statusKey = null,
+            change = null,
+            series = emptyList(),
+            empty = MetricEmptyReason.NO_READINGS
+        )
+        assertEquals(
+            listOf(
+                CoachFactLine("metric", listOf("hrv")),
+                CoachFactLine("date", listOf("2026-12-19")),
+                CoachFactLine("metric_no_data", listOf("noReadings"))
+            ),
+            coachFactLines(buildMetricFacts(hrv, UnitSystem.METRIC))
+        )
+    }
 }

@@ -12,7 +12,8 @@ enum CoachLive {
         // The app's one database (demo or real, `AppServices.holder`); none in the unit-test host.
         let source: any CoachFactsSource
         if let holder = AppServices.holder {
-            source = StoreCoachFactsSource(holder: holder, clock: AppServices.clock, units: { UnitsSetting().units })
+            source = StoreCoachFactsSource(
+                holder: holder, clock: AppServices.clock, units: { UnitsSetting().units }, progress: .live)
         } else {
             source = NoCoachFacts()
         }
