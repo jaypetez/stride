@@ -270,7 +270,8 @@ the failing assertion in the step log.
 **plan-adapt**, **wipe**, **rotation** and **dark**, with shared subflows in
 `maestro/common/` (onboarding into the demo, launching straight into demo mode,
 opening a screen by its `stride://` link, picking a Progress view with its switch,
-the back button, creating and deleting a plan). Maestro drives iOS simulators only, never a device. Every flow is
+the back button, reading a run down to its last card, closing a leftover system
+link prompt, creating and deleting a plan). Maestro drives iOS simulators only, never a device. Every flow is
 offline, in demo mode, on a pinned clock (`-StrideNow`), and selects by
 accessibility identifier (`screen.<name>`, `onboarding.*`, `runs.row.<id>`,
 `plan.*`, `you.*`), never by copy, so a wording change does not break a flow.

@@ -36,18 +36,23 @@ tags:
     visible:
       id: "screen.run"
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      id: "run.attribution"
-    timeout: 30000
+- runFlow: common/run-attribution.yaml
 - takeScreenshot: activity-detail
-- runFlow: common/back.yaml
+# On a wide iPad window the detail sits beside the list; elsewhere it is pushed, so go back.
+- runFlow:
+    when:
+      visible:
+        id: "BackButton"
+    commands:
+      - runFlow: common/back.yaml
+      - extendedWaitUntil:
+          notVisible:
+            id: "screen.run"
+          timeout: 10000
 - extendedWaitUntil:
     visible:
       id: "runs\\.row\\..*"
     timeout: 10000
-- assertNotVisible:
-    id: "screen.run"
 
 # Overview: the Progress hub of metric tiles (NAV-031) → the Form page. On a wide
 # iPad window the page sits beside the hub; elsewhere it is pushed, so go back.
