@@ -12,6 +12,7 @@ appId: org.stride.app
       "-StrideDemo": "YES"
       "-StrideNow": "2026-12-10T12:00:00Z"
 - setOrientation: PORTRAIT
+- runFlow: dismiss-link-prompt.yaml
 - extendedWaitUntil:
     visible:
       id: "screen.today"

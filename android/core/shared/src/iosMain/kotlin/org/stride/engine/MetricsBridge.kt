@@ -4,7 +4,9 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import org.stride.core.model.ActivityStreams
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.metrics.METRIC_CATALOGUE
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.METRIC_EXPLANATIONS
@@ -46,6 +48,17 @@ object MetricsBridge {
         val metric = requireNotNull(MetricId.of(id)) { "unknown metric id: $id" }
         val span = requireNotNull(MetricRange.of(range)) { "unknown metric range: $range" }
         return wireJson.encodeToString(MetricDetail.serializer(), session.detail(metric, span))
+    }
+
+    /**
+     * The coach's FACTS JSON for metric [id]'s page over [range] (NAV-033, `buildMetricFacts`): the page's own numbers,
+     * with distances and paces in miles when [imperial].
+     */
+    @Throws(Throwable::class)
+    fun coachFacts(session: MetricTilesSession, id: String, range: String, imperial: Boolean): String {
+        val metric = requireNotNull(MetricId.of(id)) { "unknown metric id: $id" }
+        val span = requireNotNull(MetricRange.of(range)) { "unknown metric range: $range" }
+        return buildMetricFacts(session.detail(metric, span), if (imperial) UnitSystem.IMPERIAL else UnitSystem.METRIC).toJson()
     }
 
     /** The catalogue, in hub order, as a [MetricDefinition] JSON array. */

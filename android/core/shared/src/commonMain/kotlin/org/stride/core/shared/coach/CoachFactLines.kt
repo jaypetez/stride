@@ -70,6 +70,27 @@ object CoachFactKey {
 
     /** values: one per adaptation. */
     const val ADAPTATIONS = "adaptations"
+
+    /** values: the metric id (`form`, `loadRatio`…); each app shows the metric's own name (NAV-033). */
+    const val METRIC = "metric"
+
+    /** values: the value (a time or pace as m:ss), then its unit key. */
+    const val METRIC_VALUE = "metric_value"
+
+    /** values: the status word ("Building"). */
+    const val METRIC_STATUS = "metric_status"
+
+    /** values: from, to, days. */
+    const val METRIC_CHANGE = "metric_change"
+
+    /** values: first day, last day, then the series' first, last, lowest and highest values. */
+    const val METRIC_SERIES = "metric_series"
+
+    /** values: why there is no value (`noReadings`…). */
+    const val METRIC_NO_DATA = "metric_no_data"
+
+    /** values: the page's "What it means" text. */
+    const val METRIC_MEANING = "metric_meaning"
 }
 
 /** The lines of [facts], in the order Android's "What Stride sends" card shows them. */
@@ -118,5 +139,18 @@ fun coachFactLines(facts: CoachFacts): List<CoachFactLine> = buildList {
         }
         p.today.forEach { s -> line(CoachFactKey.TODAY, s.title, s.steps) }
         if (p.adaptations.isNotEmpty()) add(CoachFactLine(CoachFactKey.ADAPTATIONS, p.adaptations))
+    }
+    facts.metric?.let { m ->
+        line(CoachFactKey.METRIC, m.metric)
+        line(CoachFactKey.DATE, m.asOf)
+        m.value?.let { v -> line(CoachFactKey.METRIC_VALUE, m.valueText ?: v, m.unit) }
+        line(CoachFactKey.METRIC_STATUS, m.statusWord)
+        m.change?.let { c -> line(CoachFactKey.METRIC_CHANGE, c.from, c.to, c.days) }
+        // A series with points has all four values; one without has none to show.
+        m.series?.takeIf { it.points > 0 }?.let { s ->
+            line(CoachFactKey.METRIC_SERIES, s.from, s.to, s.first, s.last, s.lowest, s.highest)
+        }
+        line(CoachFactKey.METRIC_NO_DATA, m.noDataReason)
+        line(CoachFactKey.METRIC_MEANING, m.explanation)
     }
 }

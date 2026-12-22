@@ -10,7 +10,7 @@ Read `AGENTS.md` first. Its conventions and stop conditions are binding.
 Do **one** issue per invocation.
 
 ## 1. Pick
-The dispatcher only returns issues up to the current focus phase (`tools/factory/src/focus.ts`, currently `MVP`: the Solo Garmin local-only Android app, ADR 0010). Don't work on later-phase issues unless the user explicitly asks.
+The dispatcher only returns issues up to the current focus phase (`tools/factory/src/focus.ts`, currently `MVP`: the solo app on Android, iOS and web, ADR 0010; `Next` holds solo work after v1, and the Groups phases P0–P6 are parked). Don't work on later-phase issues unless the user explicitly asks.
 
 - **No argument:** run `pnpm -s factory next --json`. The `-s` keeps pnpm's banner out of the JSON.
 - **Workstream argument:** run `pnpm -s factory next --workstream <arg> --json`.

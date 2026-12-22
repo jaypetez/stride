@@ -4,7 +4,7 @@
 // (IOS-012, ADR 0012) runs the shared Kotlin engine's tests on the iOS simulator (macOS)
 // when the engine (android/core/**, including core:shared since IOS-013), its Gradle
 // build or the goldens change. ci.yml reads android, cloud, web and engine; ios.yml
-// reads `ios` (IOS-021), which stays out of the required `build` gate until IOS-073
+// reads `ios` (IOS-021), which stays out of the required `build` gate until IOS-072
 // proves the macOS job stable. codeql.yml reads `kotlin` (GOV-003) to add its
 // java-kotlin leg. Non-PR events (push to main, workflow_dispatch) mark every
 // surface as changed. Dependabot PRs (AUTHOR=dependabot[bot]) keep off macOS: their

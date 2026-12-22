@@ -4,7 +4,8 @@
  *
  *   pnpm factory validate                       # check the backlog (offline)
  *   pnpm factory stats                          # counts by workstream / phase (offline)
- *   pnpm factory seed [--dry-run] [--skip-projects] [--private]
+ *   pnpm factory seed [--dry-run] [--skip-projects] [--private] [--close-stale-projects]
+ *     (--close-stale-projects closes the old per-workstream Projects; other Projects are never touched)
  *   pnpm factory next [--workstream cloud] [--max-phase P1 | --any-phase] [--all] [--json] [--include-human]
  *     (defaults to --max-phase FOCUS_PHASE from src/focus.ts)
  *   pnpm factory claim <issue#>
@@ -79,6 +80,7 @@ switch (cmd) {
       dryRun: flag('dry-run'),
       skipProjects: flag('skip-projects'),
       publicProjects: !flag('private'),
+      closeStaleProjects: flag('close-stale-projects'),
     });
     out(JSON.stringify(stats, null, 2));
     break;
