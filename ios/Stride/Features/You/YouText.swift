@@ -25,6 +25,16 @@ enum YouText {
     static let statusOn = String(localized: "On")
     static let statusOff = String(localized: "Off")
     static let syncHistory = String(localized: "Sync history")
+    static let morningReport = String(localized: "Morning report")
+    static let morningReportTime = String(localized: "Sync from")
+    static let morningReportSubtitle = String(
+        localized: """
+            Syncs last night's sleep from this time and tells you when your morning report is ready, with your \
+            readiness and today's session. iOS decides exactly when, so it may come a little later.
+            """)
+    static let notificationsDenied = String(
+        localized: "Notifications are off for Stride. Turn them on in Settings to get your morning report.")
+    static let openSettings = String(localized: "Open Settings")
     static let demoMode = String(localized: "Demo mode")
     static let demoOn = String(
         localized: """

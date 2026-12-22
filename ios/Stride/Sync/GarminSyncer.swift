@@ -28,7 +28,8 @@ actor GarminSyncer {
     private let demo: DemoPreferences
     private let clock: StrideClock
     private let status: SyncStatus
-    private let lock: SyncLock
+    /// Also held by ``BackgroundSync`` for the morning report check.
+    nonisolated let lock: SyncLock
     private let adapter: any PlanAdapting
     private let engine: StrideEngine
     private let log = Logger(subsystem: "org.stride.app", category: "sync")
