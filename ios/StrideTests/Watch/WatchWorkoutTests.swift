@@ -223,7 +223,10 @@ struct WatchWorkoutTests {
         let sessions = model.sessions
         #expect(scheduler.requestCount == 1)
         #expect(model.step == .sent(count: sessions.count))
-        #expect(scheduler.plans.map(\.date) == sessions.map(WatchWorkoutBuilder.dateComponents))
+        // ScheduledWorkoutPlan fills in the rest of the components (calendar, midnight): the day is what was sent.
+        #expect(
+            scheduler.plans.map { [$0.date.year, $0.date.month, $0.date.day] }
+                == sessions.map { [$0.year, $0.month, $0.day] })
         #expect(scheduler.plans.count == sessions.count)
         for (scheduled, session) in zip(scheduler.plans, sessions) {
             #expect(scheduled.plan == WatchWorkoutBuilder.workoutPlan(session.workout, id: scheduled.plan.id))
