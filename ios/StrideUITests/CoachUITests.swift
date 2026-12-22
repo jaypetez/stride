@@ -9,9 +9,15 @@ final class CoachUITests: XCTestCase {
     @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        // Onboarding done, a fresh navigation (`NavigationStore.key`) and no consent to send anything.
-        app.launchArguments =
-            ["-onboardingComplete", "YES", "-navigation", "<data></data>", "-coachAIConsent", "NO"] + extra
+        // Onboarding done, a fresh navigation (`NavigationStore.key`) and no consent to send anything. Demo mode is
+        // off whatever an earlier suite saved, so the store is the real, empty one in any suite order (#975).
+        let base = [
+            "-onboardingComplete", "YES",
+            "-navigation", "<data></data>",
+            "-coachAIConsent", "NO",
+            "-demoMode", "NO",
+        ]
+        app.launchArguments = base + extra
         app.launch()
         return app
     }

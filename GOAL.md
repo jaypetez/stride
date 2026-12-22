@@ -264,12 +264,21 @@ Each milestone is independently useful and shippable. **Do M0 and M1 before any 
 - **FIT/GPX upload ingestion** as the *compliance-safe durable store* (removes the 7-day-cache and AI-data-restriction dependence on Strava for long-term history).
 - Multisport, Critical-Speed D′, precise VDOT race prediction, Garmin/Apple ingestion, hosted multi-user mode (with the full compliance surface from §4).
 
-### Stride Groups roadmap (2026-11)
-Stride Groups is tracked as **backlog-as-code** in `tools/factory/src/backlog/`
-and seeded into GitHub Projects. Its phases are:
-- **MVP:** Solo Garmin. A single-user, local-only Android app on the Garmin
-  Personal API, with science computed on the device. No backend and no groups.
-  This is the current focus; see [ADR 0010](docs/adr/0010-solo-garmin-mvp.md).
+### Factory roadmap (2026-12)
+The solo app and Stride Groups are tracked as **backlog-as-code** in
+`tools/factory/src/backlog/` and seeded into GitHub Projects, one Project per
+roadmap stage. The phases are:
+- **MVP** (Project *Now: Solo app v1*): the solo app v1. Single-user,
+  local-first Android and iOS apps on the Garmin Personal API, with science
+  computed on the device, plus the web, CLI, API and MCP surfaces. No backend
+  and no groups. This is the current focus; see
+  [ADR 0010](docs/adr/0010-solo-garmin-mvp.md) and
+  [ADR 0012](docs/adr/0012-ios-app-architecture.md).
+- **Next** (Project *Next: Solo after v1*): solo work after v1, such as Health
+  Connect, Apple Health and Strava on the phones, watch and widget surfaces,
+  and the App Store listing decision.
+
+Stride Groups is parked in the Project *Groups (parked)*, with these phases:
 - **P0:** Foundations
 - **P1:** Walking skeleton
 - **P2:** Activities and integrations
@@ -278,7 +287,7 @@ and seeded into GitHub Projects. Its phases are:
 - **P5:** AI coach
 - **P6:** Hardening and the v0.1 APK
 - **Later:** parked work (photos in chat, Play Store publication, direct
-  Garmin API, iOS in Swift)
+  Garmin API for group mode)
 
 See [`docs/factory/README.md`](docs/factory/README.md).
 

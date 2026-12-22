@@ -7,12 +7,17 @@
  * back to pick the next unblocked issue for an agent.
  */
 
-/** Delivery phases. Each maps to a GitHub milestone and ends in a demoable slice. */
-export const PHASES = ['MVP', 'P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'Later'] as const;
+/**
+ * Delivery phases, in dispatch order. Each maps to a GitHub milestone and ends in
+ * a demoable slice. `MVP` is the solo app v1 and `Next` the solo work after it;
+ * `P0`–`P6` and `Later` are Stride Groups, parked (see `projects.ts`).
+ */
+export const PHASES = ['MVP', 'Next', 'P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'Later'] as const;
 export type Phase = (typeof PHASES)[number];
 
 export const PHASE_TITLES: Record<Phase, string> = {
-  MVP: 'MVP — Solo Garmin (local Android)',
+  MVP: 'MVP — Solo app (Android, iOS, web)',
+  Next: 'Next — Solo after v1',
   P0: 'P0 — Foundations',
   P1: 'P1 — Walking skeleton',
   P2: 'P2 — Activities & integrations',
@@ -24,7 +29,8 @@ export const PHASE_TITLES: Record<Phase, string> = {
 };
 
 export const PHASE_DESCRIPTIONS: Record<Phase, string> = {
-  MVP: 'Single-user, local-only Android app: connect your own Garmin Personal API key, sync on device, see load/form/VO2max/zones computed on device. No backend, no groups (ADR 0010).',
+  MVP: 'Solo app v1: single-user, local-first Android and iOS apps (your own Garmin Personal API key, sync and the engine on device) plus the web dashboard, CLI, API and MCP server. No backend, no groups (ADR 0010, ADR 0012).',
+  Next: 'Solo work after v1, before the parked Groups phases: more data sources on the phones (Health Connect, Apple Health, Strava), watch and widget surfaces, and the App Store listing decision.',
   P0: 'Docs, ADRs, CI gate, scaffolds (cloud Worker, Android project), auth spike, human-only account setup.',
   P1: 'Sign in on Android → create a group → invite a friend → see the member list, against local `wrangler dev`.',
   P2: 'Strava, Health Connect (Garmin) and FIT/GPX activities flow into a group feed with comments and reactions.',
@@ -33,6 +39,14 @@ export const PHASE_DESCRIPTIONS: Record<Phase, string> = {
   P5: 'The AI coach explains workouts and plans and answers @coach in group chat.',
   P6: 'Security hardening, legal pages, observability, and a signed v0.1 APK on GitHub Releases.',
   Later: 'Parked: photos in chat, Play Store publication, direct Garmin API.',
+};
+
+/**
+ * Earlier milestone titles of a phase. The seeder renames a milestone found under
+ * one of these instead of creating a second milestone for the phase.
+ */
+export const PHASE_LEGACY_TITLES: Partial<Record<Phase, string[]>> = {
+  MVP: ['MVP — Solo Garmin (local Android)'],
 };
 
 export const PRIORITIES = ['high', 'medium', 'low'] as const;
@@ -44,27 +58,25 @@ export type Size = (typeof SIZES)[number];
 export const ISSUE_TYPES = ['feature', 'task', 'spike', 'docs', 'test', 'chore'] as const;
 export type IssueType = (typeof ISSUE_TYPES)[number];
 
-/** A workstream becomes one GitHub Project and one `area:*` label. */
+/**
+ * A workstream is one `area:*` label, one option of the Projects' Workstream field
+ * and one backlog file. (Projects are per roadmap stage, see `projects.ts`.)
+ */
 export interface Workstream {
   /** Short uppercase key, prefix of every epic/issue key in it (e.g. `CLOUD`). */
   key: string;
-  /** GitHub Project title (prefixed with "Stride · " by the seeder). */
+  /** Display name: the Workstream field option and the `area:*` label description. */
   title: string;
   /** `area:<area>` label. */
   area: string;
-  /** One-paragraph Project README / short description. */
+  /** One-paragraph summary of the workstream. */
   description: string;
   /**
-   * Full markdown README for the workstream's GitHub Project. Overrides the
-   * default (`# title`, description, runbook). The runbook pointer is appended
-   * when the text does not already mention `docs/factory/README.md`.
+   * Long-form markdown overview of the workstream. It was the README of the
+   * workstream's own GitHub Project; since the stage Projects replaced those it is
+   * not published, and is kept as the workstream's reference overview.
    */
   readme?: string;
-  /**
-   * Also add every issue (from any workstream) in these phases to this
-   * workstream's Project — e.g. the MVP Project collects re-phased ANDF/GOV work.
-   */
-  includePhases?: Phase[];
 }
 
 /** An epic is a parent GitHub issue; its issues are attached as sub-issues. */

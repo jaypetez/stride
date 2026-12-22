@@ -34,7 +34,7 @@ export const backlog: WorkstreamBacklog = {
     {
       key: 'INTEG-E4',
       title: 'More sources for the phone apps',
-      phase: 'Later',
+      phase: 'Next',
       summary:
         'The solo Android and iOS apps read Garmin with a personal key and FIT files. Add Health Connect as an on-device source on Android (Apple Health is IOS-090) and Strava as an optional source on both phones, deduplicated against Garmin.',
     },
@@ -162,28 +162,6 @@ export const backlog: WorkstreamBacklog = {
       dependsOn: ['INTEG-003'],
     },
     {
-      key: 'INTEG-006',
-      epic: 'INTEG-E2',
-      title: 'Enforce STRAVA_VISIBILITY and STRAVA_AI flags at read time',
-      phase: 'P2',
-      priority: 'high',
-      size: 'M',
-      type: 'feature',
-      agent: true,
-      context: `Showing one member's Strava data to the group and feeding it to the AI coach are accepted risks (${ADR6}). Two server flags switch to strict mode without code changes: \`STRAVA_VISIBILITY=group|owner\` and \`STRAVA_AI=on|off\`. Enforcement lives in one place so every read path (feed, stats, coach context) obeys it.`,
-      acceptance: [
-        'A single `stravaPolicy` helper decides visibility per (viewer, activity) and AI eligibility per activity',
-        "With `STRAVA_VISIBILITY=owner`, Strava-sourced activities are omitted from feeds, group stats and other members' views",
-        'With `STRAVA_AI=off`, Strava-sourced data is excluded from any coach context builder',
-        'Flags default to `group` / `on` and are documented in `wrangler.jsonc` and ADR 0006',
-      ],
-      testPlan: [
-        '`apps/cloud/test/strava.flags.test.ts`: matrix of both flags × owner/other viewer × source',
-      ],
-      files: ['apps/cloud/src/strava/policy.ts'],
-      dependsOn: ['INTEG-001', 'CLOUD-005'],
-    },
-    {
       key: 'INTEG-007',
       epic: 'INTEG-E2',
       title: 'Strava disconnect, deauthorization and deletion',
@@ -235,7 +213,7 @@ export const backlog: WorkstreamBacklog = {
       type: 'feature',
       agent: true,
       context:
-        "Garmin Connect and Strava both write to Android Health Connect, which is how Garmin data reaches Stride while Garmin's developer program is paused. Read exercise sessions plus HR, distance and speed series, request `READ_HEALTH_DATA_HISTORY` for data older than 30 days and `READ_HEALTH_DATA_IN_BACKGROUND` for WorkManager sync, and upload via INTEG-001.",
+        "Group mode (ADR 0005) needs runs from every member's watch. Garmin Connect, Strava and most other watch apps write to Android Health Connect, so it is a key-free, compliance-safe source for group members. Garmin reopened its developer program on 2026-10-21: the solo app already reads Garmin with each runner's own Personal API key (ADR 0010, MVP), the solo app's own Health Connect source is INTEG-015, and a direct Garmin Connect integration for group mode (Starter tier) is LATER-006. Read exercise sessions plus HR, distance and speed series, request `READ_HEALTH_DATA_HISTORY` for data older than 30 days and `READ_HEALTH_DATA_IN_BACKGROUND` for WorkManager sync, and upload via INTEG-001.",
       acceptance: [
         'A `HealthConnectRepository` reads `ExerciseSessionRecord` (running types), `HeartRateRecord`, `DistanceRecord`, `SpeedRecord` with a changes token for incremental sync',
         'A periodic WorkManager job uploads new sessions as normalized activities with `source=health_connect` and a stable external id',
@@ -283,7 +261,7 @@ export const backlog: WorkstreamBacklog = {
       type: 'feature',
       agent: true,
       context:
-        'Garmin writes sessions, HR, distance, speed, elevation and cadence to Health Connect; Strava writes only time, distance and calories. Map each origin package to the fields it actually provides so metrics use the best available fallback (rTSS → TRIMP → duration, GOAL.md §7).',
+        'In group mode, members whose Garmin data reaches the cloud through Health Connect (INTEG-010) need it mapped per origin app: Garmin writes sessions, HR, distance, speed, elevation and cadence to Health Connect; Strava writes only time, distance and calories. (The solo app reads Garmin directly with a Personal API key, and LATER-006 adds a direct Garmin Connect integration for groups; Health Connect stays the path for members without one.) Map each origin package to the fields it actually provides so metrics use the best available fallback (rTSS → TRIMP → duration, GOAL.md §7).',
       acceptance: [
         'Mapping keyed by `dataOrigin.packageName` (Garmin Connect, Strava, others) documented in code',
         'Activities record the origin app so attribution and dedupe can use it',
@@ -351,14 +329,14 @@ export const backlog: WorkstreamBacklog = {
       key: 'INTEG-015',
       epic: 'INTEG-E4',
       title: 'Read runs and wellness from Health Connect in the solo Android app',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'medium',
       size: 'L',
       type: 'feature',
       agent: true,
-      context: `**Why.** INTEG-010 reads Health Connect to upload to the group cloud. The solo app (ADR 0010) can read it on the device instead: no key, works with any watch whose app writes there (Garmin Connect, Coros, Samsung, Pixel Watch), and brings resting HR, HRV and sleep for readiness. Apple Health on iOS is IOS-090.
+      context: `**Why.** The solo app (ADR 0010) can read Health Connect on the device: no key, works with any watch whose app writes there (Garmin Connect, Coros, Samsung, Pixel Watch), and brings resting HR, HRV and sleep for readiness. Apple Health on iOS is IOS-090.
 
-**Build:** a Health Connect source in \`android/core/data\` that reuses INTEG-010's reader (\`ExerciseSessionRecord\` running types, HR, distance, speed, plus \`RestingHeartRateRecord\`, \`HeartRateVariabilityRmssdRecord\`, \`SleepSessionRecord\`), writes Room rows like the Garmin sync and runs the same recompute. Runs from both Garmin and Health Connect are deduplicated by start time and distance (Garmin wins: it has the FIT file). Choose sources in You → Connections.`,
+**Build:** a Health Connect source in \`android/core/data\` (\`ExerciseSessionRecord\` running types, HR, distance, speed, plus \`RestingHeartRateRecord\`, \`HeartRateVariabilityRmssdRecord\`, \`SleepSessionRecord\`), writes Room rows like the Garmin sync and runs the same recompute. Runs from both Garmin and Health Connect are deduplicated by start time and distance (Garmin wins: it has the FIT file). Choose sources in You → Connections. Keep the reader independent of the group cloud so the parked group-mode upload (INTEG-010) can reuse it later, not the other way round.`,
       acceptance: [
         'Only the record types used are requested; a denied permission disables that part with a message (test)',
         'A run present in Garmin and Health Connect is stored once (test)',
@@ -371,13 +349,12 @@ export const backlog: WorkstreamBacklog = {
         'android/feature/settings/**',
         'android/app/src/main/AndroidManifest.xml',
       ],
-      dependsOn: ['INTEG-010'],
     },
     {
       key: 'INTEG-016',
       epic: 'INTEG-E4',
       title: 'Add Strava as an optional source in the Android and iOS apps',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'low',
       size: 'L',
       type: 'feature',
