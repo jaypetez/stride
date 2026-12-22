@@ -8,6 +8,10 @@
 #
 # A tab has no identifier, so it is the one place selected by its label: the last
 # match from the top of the screen is the tab, not a title with the same word.
+#
+# A busy CI simulator can drop the tap: Maestro reports it done while the tab stays
+# where it was (run 51077643232, You after Plan), so a screen that has not appeared
+# after 20 s gets a second tap. Tapping the tab that is already selected is harmless.
 appId: org.stride.app
 ---
 - runFlow:
@@ -25,6 +29,31 @@ appId: org.stride.app
       - tapOn:
           text: "${LABEL}"
           index: -1
+- extendedWaitUntil:
+    visible:
+      id: "screen\\.${NAME}"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "screen\\.${NAME}"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "nav\\.${NAME}"
+          commands:
+            - tapOn:
+                id: "nav\\.${NAME}"
+      - runFlow:
+          when:
+            notVisible:
+              id: "nav\\.${NAME}"
+          commands:
+            - tapOn:
+                text: "${LABEL}"
+                index: -1
 - extendedWaitUntil:
     visible:
       id: "screen\\.${NAME}"
