@@ -23,11 +23,13 @@ import org.stride.core.common.StrideClock
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.DataEraser
+import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.data.sync.orLastFailure
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.datastore.UserSettings
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.Polyline
@@ -50,6 +52,10 @@ data class SettingsUiState(
     val garminConnected: Boolean = false,
     val garminKeyRejected: Boolean = false,
     val coachEnabled: Boolean = false,
+    /** Morning report (MVP-028): sync at [morningReportMinute] and notify when last night's sleep is in. */
+    val morningReportEnabled: Boolean = false,
+    /** Minutes after local midnight (default 06:30). */
+    val morningReportMinute: Int = UserSettings.DEFAULT_MORNING_REPORT_MINUTE,
     val syncing: Boolean = false,
     val syncStatus: UiText? = null,
     val version: String = "",
@@ -72,6 +78,15 @@ sealed interface SettingsEvent {
     data class SyncWindowChanged(val days: Int) : SettingsEvent
 
     data object SyncNow : SettingsEvent
+
+    /** Morning report on or off; on comes after the notification permission was granted (Android 13+). */
+    data class MorningReportChanged(val enabled: Boolean) : SettingsEvent
+
+    /** The morning report's time, minutes after local midnight. */
+    data class MorningReportTimeChanged(val minuteOfDay: Int) : SettingsEvent
+
+    /** The notification permission was refused: the morning report stays off. */
+    data object MorningReportPermissionDenied : SettingsEvent
 
     data object EnterDemo : SettingsEvent
 
@@ -102,6 +117,7 @@ class SettingsViewModel @Inject constructor(
     private val prefs: UserPreferences,
     private val secrets: SecretStore,
     private val sync: SyncScheduler,
+    private val morningReport: MorningReportScheduling,
     private val demo: DemoController,
     private val exporter: DataExporter,
     private val eraser: DataEraser,
@@ -148,6 +164,8 @@ class SettingsViewModel @Inject constructor(
                         garminConnected = garmin.connected,
                         garminKeyRejected = settings.garminKeyRejected,
                         coachEnabled = settings.coachEnabled,
+                        morningReportEnabled = settings.morningReportEnabled,
+                        morningReportMinute = settings.morningReportMinute,
                         syncing = progress is SyncProgress.Running,
                         syncStatus = progress.describe()
                     )
@@ -172,6 +190,10 @@ class SettingsViewModel @Inject constructor(
             }
 
             SettingsEvent.SyncNow -> sync.syncNow()
+
+            is SettingsEvent.MorningReportChanged,
+            is SettingsEvent.MorningReportTimeChanged,
+            SettingsEvent.MorningReportPermissionDenied -> onMorningReport(event)
 
             SettingsEvent.EnterDemo -> busy(UiText(R.string.settings_demo_loaded)) { demo.enter() }
 
@@ -200,6 +222,23 @@ class SettingsViewModel @Inject constructor(
                 state.update { it.copy(loading = true, loadFailed = false) }
                 retryable.retry()
             }
+        }
+    }
+
+    /** Morning report (MVP-028): store the setting, then schedule, reschedule or cancel the job. */
+    private fun onMorningReport(event: SettingsEvent) {
+        when (event) {
+            is SettingsEvent.MorningReportChanged -> launch {
+                prefs.setMorningReportEnabled(event.enabled)
+                if (event.enabled) morningReport.schedule(prefs.current().morningReportMinute) else morningReport.cancel()
+            }
+
+            is SettingsEvent.MorningReportTimeChanged -> launch {
+                prefs.setMorningReportMinute(event.minuteOfDay)
+                if (prefs.current().morningReportEnabled) morningReport.schedule(event.minuteOfDay)
+            }
+
+            else -> state.update { it.copy(message = UiText(R.string.settings_morning_report_denied)) }
         }
     }
 

@@ -32,7 +32,7 @@ enum StoreSamples {
     static let metrics = ActivityMetricsRecord(
         activityId: 100, load: 88.5, loadMethod: "hr_trimp", ngpMps: 3.3, intensityFactor: 0.875, trimp: 91.5,
         hrZoneSeconds: "[0,600,1200,600,0]", efficiencyFactor: 1.25, decouplingPct: 3.5, vdot: 49.5,
-        engineVersion: 3, anchorsHash: "abc123")
+        engineVersion: 3, anchorsHash: "abc123", easySec: 1800.5, moderateSec: 420, hardSec: 180)
 
     static let dailyLoad = DailyLoadRecord(
         date: "2026-12-02", load: 88.5, ctl: 50.5, atl: 60.25, tsb: 5.5, acuteLoad: 400.5, chronicLoad: 380.25,

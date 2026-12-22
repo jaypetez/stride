@@ -23,8 +23,12 @@ object MetricTilesScreenGolden {
     /** The detail range the golden pins for every metric. */
     val DETAIL_RANGE = MetricRange.THREE_MONTHS
 
-    /** The session over the synced demo season, every activity's streams added. */
-    fun session(): MetricTilesSession {
+    /**
+     * The session over the synced demo season: each run's stored intensity split, no streams (NAV-005). For the
+     * tests, [storedSplits] false reads every run's streams instead (the pre-NAV-005 path), and [dropSplitOf] leaves out
+     * that many runs' stored splits so their streams are read.
+     */
+    fun session(storedSplits: Boolean = true, dropSplitOf: Int = 0): MetricTilesSession {
         val tables = SyncRecomputeGolden.compute()
         val data = DemoDataGenerator.generate(LocalDate.parse(SyncRecomputeGolden.TODAY))
         val anchors = tables.anchors
@@ -62,6 +66,13 @@ object MetricTilesScreenGolden {
                         it.reasons,
                         it.detectedAt
                     )
+                },
+                intensity = if (storedSplits) {
+                    val withStreams = data.activities.filter { it.streams != null }.map { it.activity.id }.take(dropSplitOf).toSet()
+                    tables.metrics.filter { it.activityId !in withStreams }
+                        .map { ActivityIntensity(it.activityId, it.easySec, it.moderateSec, it.hardSec) }
+                } else {
+                    emptyList()
                 }
             ),
             SyncRecomputeGolden.plan

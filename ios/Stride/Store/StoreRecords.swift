@@ -119,6 +119,10 @@ struct ActivityMetricsRecord: StoreRecord {
     var vdot: Double?
     var engineVersion: Int
     var anchorsHash: String
+    /// Easy / moderate / hard seconds (NAV-005): the Progress hub's intensity split reads these, not streams.
+    var easySec: Double?
+    var moderateSec: Double?
+    var hardSec: Double?
 }
 
 /// The engine's daily load row (`daily_load`; Android `DailyLoadEntity`).

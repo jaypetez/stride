@@ -28,6 +28,18 @@ extension StrideStore {
         }
     }
 
+    /// Each run's stored easy / moderate / hard seconds (Android `MetricsDao.allIntensity`, NAV-005): the
+    /// intensity tile reads them instead of every run's streams. A row stored before the split has none.
+    func intensitySplits() throws -> [ActivityIntensity] {
+        try read { db in
+            try ActivityMetricsRecord.fetchAll(db).compactMap { row in
+                guard let easy = row.easySec, let moderate = row.moderateSec, let hard = row.hardSec else { return nil }
+                return ActivityIntensity(
+                    activityId: row.activityId, easySec: easy, moderateSec: moderate, hardSec: hard)
+            }
+        }
+    }
+
     /// The scorer's race results and the user's verdicts (Android `RaceDao.allResults`, `allOverrides`): the VDOT
     /// history's races (IOS-045).
     func raceRows() throws -> (results: [StoredRaceResult], overrides: [RaceVerdict]) {
@@ -81,7 +93,7 @@ struct FitnessSource: Sendable {
             MetricTilesRequest(
                 activities: rows.activities, profile: profile, dailyLoads: rows.dailyLoads, wellness: rows.wellness,
                 today: clock.today, zone: clock.zone.identifier, raceResults: rows.raceResults,
-                raceOverrides: rows.raceOverrides),
+                raceOverrides: rows.raceOverrides, intensity: rows.intensity),
             plan: rows.plan)
         let fitness = try engine.fitnessSession(
             FitnessRequest(
@@ -119,6 +131,7 @@ private struct StoredRows {
     var wellness: [DailyWellness] = []
     var raceResults: [StoredRaceResult] = []
     var raceOverrides: [RaceVerdict] = []
+    var intensity: [ActivityIntensity] = []
     var plan: TrainingPlan?
     var importingHistory = false
 
@@ -132,6 +145,7 @@ private struct StoredRows {
         let races = try store.raceRows()
         raceResults = races.results
         raceOverrides = races.overrides
+        intensity = try store.intensitySplits()
         // The saved plan's goal and checkpoints feed the VDOT history and the race estimate, as Android's
         // InsightsRepository reads them; a plan the engine cannot read only leaves them without a goal.
         plan = try store.savedPlan().flatMap { try? TrainingPlan(json: $0.planJson) }

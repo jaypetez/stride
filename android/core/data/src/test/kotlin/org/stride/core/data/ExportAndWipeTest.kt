@@ -2,6 +2,7 @@ package org.stride.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -25,12 +26,15 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.RoomDataEraser
+import org.stride.core.data.sync.MorningReportNotifier
+import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.garmin.AccessToken
 import org.stride.core.model.AthleteProfile
+import org.stride.core.shared.morning.MorningReport
 
 /** Settings → Export (no key material, everything else present) and Delete all data (MVP-021). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,6 +49,34 @@ class ExportAndWipeTest {
         override fun encrypt(plaintext: String, associatedData: String) = "enc:" + plaintext.reversed()
 
         override fun decrypt(ciphertext: String, associatedData: String) = ciphertext.removePrefix("enc:").reversed()
+    }
+
+    /** The morning report's job and its notification (MVP-028). */
+    private class FakeMorning {
+        var jobsCancelled = 0
+        var notificationsCancelled = 0
+
+        val scheduling = object : MorningReportScheduling {
+            override fun schedule(minuteOfDay: Int) = Unit
+
+            override fun ensureScheduled(minuteOfDay: Int) = Unit
+
+            override fun scheduleNext(at: Instant, windowStart: Instant) = Unit
+
+            override fun cancel() {
+                jobsCancelled++
+            }
+        }
+
+        val notifier = object : MorningReportNotifier {
+            override fun canNotify() = true
+
+            override fun notify(report: MorningReport) = Unit
+
+            override fun cancel() {
+                notificationsCancelled++
+            }
+        }
     }
 
     private class FakeSync : SyncScheduler {
@@ -109,7 +141,19 @@ class ExportAndWipeTest {
             env.recomputer,
             dispatcher
         )
-        RoomDataEraser(env.context, env.holder, env.prefs, secrets, sync, plans, env.lock, dispatcher).wipeEverything()
+        val morning = FakeMorning()
+        RoomDataEraser(
+            env.context,
+            env.holder,
+            env.prefs,
+            secrets,
+            sync,
+            morning.scheduling,
+            morning.notifier,
+            plans,
+            env.lock,
+            dispatcher
+        ).wipeEverything()
         kotlin.test.assertNull(plans.plan.first())
 
         val db = env.db
@@ -127,6 +171,8 @@ class ExportAndWipeTest {
         assertNull(secrets.anthropicKey())
         assertNull(secrets.get())
         assertEquals(1, sync.cancelled)
+        assertEquals(1, morning.jobsCancelled)
+        assertEquals(1, morning.notificationsCancelled)
     }
 
     /**
@@ -169,7 +215,18 @@ class ExportAndWipeTest {
         val client = FakeGarminClient(listOf(run)).apply { this.gate = gate }
         val syncing = async { env.syncer(client).sync() }
         client.entered.await()
-        val eraser = RoomDataEraser(env.context, env.holder, env.prefs, secrets, FakeSync(), plans, env.lock, dispatcher)
+        val eraser = RoomDataEraser(
+            env.context,
+            env.holder,
+            env.prefs,
+            secrets,
+            FakeSync(),
+            FakeMorning().scheduling,
+            FakeMorning().notifier,
+            plans,
+            env.lock,
+            dispatcher
+        )
         val wiping = async { eraser.wipeEverything() }
         // The wipe is queued behind the sync; now let Garmin answer and the sync write its rows.
         assertFalse(wiping.isCompleted)
@@ -196,6 +253,8 @@ class ExportAndWipeTest {
             env.prefs,
             secrets,
             FakeSync(),
+            FakeMorning().scheduling,
+            FakeMorning().notifier,
             org.stride.core.data.plan.PlanRepository(
                 PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "plan2.preferences_pb") },
                 env.holder,

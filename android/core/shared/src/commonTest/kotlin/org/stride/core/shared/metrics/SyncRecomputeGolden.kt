@@ -118,6 +118,9 @@ object SyncRecomputeGolden {
         put("vdot", m.vdot)
         put("engineVersion", m.engineVersion)
         put("anchorsHash", m.anchorsHash)
+        put("easySec", m.easySec)
+        put("moderateSec", m.moderateSec)
+        put("hardSec", m.hardSec)
     }
 
     fun dailyLoadJson(d: DailyLoadValues) = buildJsonObject {
