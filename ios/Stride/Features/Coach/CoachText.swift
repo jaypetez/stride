@@ -61,11 +61,14 @@ enum CoachText {
         }
     }
 
-    static func subject(_ subject: CoachSubject) -> String {
+    /// A subject chip's words; the metric chip names the metric it was opened from (Android `coach_subject_metric`).
+    static func subject(_ subject: CoachSubject, metric: CoachMetric? = nil) -> String {
         switch subject {
         case .activity: String(localized: "This activity")
         case .trend: String(localized: "My fitness trend")
         case .plan: String(localized: "Today in my plan")
+        case .metric:
+            metric.map { String(localized: "About \(ProgressText.name($0.id))") } ?? String(localized: "This metric")
         }
     }
 
@@ -74,6 +77,7 @@ enum CoachText {
         case .activity: String(localized: "Explain this activity")
         case .trend: String(localized: "Explain my fitness trend")
         case .plan: String(localized: "Explain today's session")
+        case .metric: String(localized: "Explain this metric")
         }
     }
 
@@ -114,6 +118,13 @@ extension CoachFactLine {
         case "paces": String(localized: "Paces")
         case "today": String(localized: "Today")
         case "adaptations": String(localized: "Plan changes")
+        case "metric": String(localized: "Metric")
+        case "metric_value": String(localized: "Value")
+        case "metric_status": String(localized: "Status")
+        case "metric_change": String(localized: "Change")
+        case "metric_series": String(localized: "Range")
+        case "metric_no_data": String(localized: "No value")
+        case "metric_meaning": String(localized: "What it means")
         default: key
         }
     }
@@ -139,6 +150,14 @@ extension CoachFactLine {
         case "paces": return values.dropLast().joined(separator: " · ") + " " + part(values.count - 1)
         case "today": return values.joined(separator: ": ")
         case "adaptations": return values.joined(separator: "; ")
+        // The metric's own name; an id this app does not know is shown as sent.
+        case "metric": return MetricId(rawValue: part(0)).map { ProgressText.name($0) } ?? part(0)
+        case "metric_change":
+            let days = Int(part(2)) ?? 0
+            return String(localized: "\(part(0)) → \(part(1)) over \(days) days")
+        case "metric_series":
+            let (first, last, low, high) = (part(2), part(3), part(4), part(5))
+            return String(localized: "\(part(0)) to \(part(1)): first \(first), last \(last), low \(low), high \(high)")
         default: return values.joined(separator: " ")
         }
     }
