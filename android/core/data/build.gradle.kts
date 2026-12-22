@@ -34,4 +34,5 @@ tasks.withType<Test>().configureEach {
     systemProperty("stride.goldenDir", goldenDir.absolutePath)
     inputs.file(File(goldenDir, "sync-recompute.json")).withPropertyName("syncRecomputeGolden")
     inputs.file(File(goldenDir, "plan-calendar.json")).withPropertyName("planCalendarGolden")
+    inputs.file(File(goldenDir, "morning-report.json")).withPropertyName("morningReportGolden")
 }
