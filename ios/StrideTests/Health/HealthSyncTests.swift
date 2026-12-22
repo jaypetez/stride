@@ -110,7 +110,8 @@ struct HealthSyncTests {
         ])
 
         #expect(try await syncer(harness, source).sync() == .success(newRuns: 0))
-        let rows = try harness.store.wellnessDays()
+        // The rows Today reads for readiness.
+        let rows: [TodayWellnessRow] = try harness.store.wellnessDays()
         #expect(rows.map(\.date) == ["2026-12-07", "2026-12-08", "2026-12-09"])
         #expect(rows.map(\.restingHr) == [50, 52, 49], "Garmin's value stays; Apple Health fills the gaps")
         #expect(rows.map(\.source) == ["GARMIN", "GARMIN", StrideStore.healthSource])
@@ -119,7 +120,7 @@ struct HealthSyncTests {
         // A Garmin sync of the day Apple Health filled replaces the row; its resting HR stays while Garmin has none.
         let later = [Self.garminDay("2026-12-09", restingHr: nil)]
         _ = try harness.store.upsertWindow([], wellness: later, fallbackZone: .gmt)
-        let refilled = try harness.store.wellnessDays()
+        let refilled: [TodayWellnessRow] = try harness.store.wellnessDays()
         #expect(refilled.last?.restingHr == 49 && refilled.last?.source == "GARMIN")
     }
 
