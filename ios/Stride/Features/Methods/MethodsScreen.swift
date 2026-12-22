@@ -85,6 +85,8 @@ struct MethodsScreenContent: View {
     let document: MethodsDocument
     let anchor: String?
     @State private var target: Int?
+    /// Reduce Motion (IOS-061): a link within the page jumps to its section instead of scrolling there.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -110,7 +112,7 @@ struct MethodsScreenContent: View {
             }
             .onChange(of: target) { _, index in
                 guard let index else { return }
-                withAnimation {
+                withAnimation(reduceMotion ? nil : .default) {
                     proxy.scrollTo(index, anchor: .top)
                 }
                 target = nil
