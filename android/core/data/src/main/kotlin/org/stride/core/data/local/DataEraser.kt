@@ -9,6 +9,8 @@ import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.sync.MorningReportNotifier
+import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.DatabaseHolder
@@ -23,18 +25,22 @@ interface DataEraser {
 
     /**
      * Deletes everything Stride stores: both databases, preferences (so onboarding
-     * runs again) and every secret, and cancels sync.
+     * runs again) and every secret, and cancels sync and the
+     * morning report (its job and a posted notification).
      */
     suspend fun wipeEverything()
 }
 
 @Singleton
+@Suppress("LongParameterList") // everything a wipe clears or cancels
 class RoomDataEraser @Inject constructor(
     @ApplicationContext private val context: Context,
     private val holder: DatabaseHolder,
     private val prefs: UserPreferences,
     private val secrets: SecretStore,
     private val sync: SyncScheduler,
+    private val morningReport: MorningReportScheduling,
+    private val morningNotifier: MorningReportNotifier,
     private val plans: PlanRepository,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
@@ -60,6 +66,7 @@ class RoomDataEraser @Inject constructor(
     override suspend fun wipeEverything() {
         // Cancel first so a running sync stops at its next suspension point instead of finishing.
         sync.cancelAll()
+        morningReport.cancel()
         lock.withLock {
             withContext(io) {
                 holder.switchTo(false)
@@ -71,5 +78,7 @@ class RoomDataEraser @Inject constructor(
                 prefs.wipe()
             }
         }
+        // Last, so a report posted while the wipe waited for the lock goes too.
+        morningNotifier.cancel()
     }
 }
