@@ -16,6 +16,7 @@ import org.stride.core.science.vdot.VdotHistory
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.VdotSource
 import org.stride.core.science.vdot.predictionRangeAt
+import org.stride.core.science.zones.PolarizedSeconds
 import org.stride.core.science.zones.activityZoneSeconds
 
 /*
@@ -70,11 +71,16 @@ data class MetricInput(
  * Each day's easy/moderate/hard seconds, oldest first: every activity, as the coach's weekly intensity split
  * (`zoneDistribution`) counts them. Mirrors input.ts#intensityDays.
  */
-fun metricIntensityDays(activities: List<Activity>, profile: AthleteProfile): List<MetricIntensityDay> {
+fun metricIntensityDays(activities: List<Activity>, profile: AthleteProfile): List<MetricIntensityDay> =
+    metricIntensityDays(activities.map { DateKeys.toDateKey(it.startDateLocal ?: it.startDate) to activityZoneSeconds(it, profile) })
+
+/**
+ * Each day's easy/moderate/hard seconds from each activity's local date and split, oldest first: the per-day sums
+ * rounded once, as [metricIntensityDays] over the activities. The Progress hub feeds it the stored splits (NAV-005).
+ */
+fun metricIntensityDays(splits: List<Pair<String, PolarizedSeconds>>): List<MetricIntensityDay> {
     val byDate = LinkedHashMap<String, DoubleArray>()
-    for (a in activities) {
-        val z = activityZoneSeconds(a, profile)
-        val date = DateKeys.toDateKey(a.startDateLocal ?: a.startDate)
+    for ((date, z) in splits) {
         val day = byDate.getOrPut(date) { DoubleArray(INTENSITY_BUCKETS) }
         day[0] += z.easy
         day[1] += z.moderate
@@ -120,11 +126,12 @@ fun buildMetricInput(
     vdotHistory: VdotHistory?,
     vdotResolution: VdotResolution?,
     predictions: RacePredictions?,
-    goalDistanceM: Double
+    goalDistanceM: Double,
+    intensity: List<MetricIntensityDay> = metricIntensityDays(activities, profile)
 ): MetricInput = MetricInput(
     dailyLoads = dailyLoads,
     wellness = wellness,
-    intensity = metricIntensityDays(activities, profile),
+    intensity = intensity,
     experienceLevel = profile.experienceLevel,
     vdotSteps = vdotHistory?.steps.orEmpty().map { MetricVdotStep(it.date, it.vdot) },
     vdotNow = metricVdotNow(vdotResolution),

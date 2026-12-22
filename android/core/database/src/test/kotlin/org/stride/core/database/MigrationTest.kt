@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * Migration harness (ANDF-004 / MVP-006). It proves the exported v1 schema creates
  * a valid database and that every migration reaches the next exported schema
  * (v2: RACE-010 race flag; v3: RACE-016 race results, overrides and the PR ledger; v4: PLAN-062 plan progress;
- * v5: MAP-010 GPS routes). Each future version adds a `migrate{N-1}To{N}` test here using `helper.runMigrationsAndValidate` and
+ * v5: MAP-010 GPS routes; v6: NAV-005 each run's stored intensity split). Each future version adds a `migrate{N-1}To{N}` test here using `helper.runMigrationsAndValidate` and
  * raises [HIGHEST_TESTED_VERSION]. [everyVersionBumpShipsATestedMigration] fails
  * the build when `@Database(version = …)` is bumped without that (AUD-038).
  */
@@ -225,6 +225,39 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate5To6() {
+        helper.createDatabase(DB_5_6, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO activity (id, name, sport, start_epoch_sec, local_date, duration_sec, distance_m, source, has_streams, " +
+                    "is_race_flagged) VALUES (12, 'Park loop', 'RUN', 1793772300, '2026-11-04', 1800, 5600, 'GARMIN', 1, 0)"
+            )
+            db.execSQL(
+                "INSERT INTO activity_metrics (activity_id, load, load_method, hr_zone_seconds, engine_version, anchors_hash) " +
+                    "VALUES (12, 42.5, 'rtss', '60.0,1200.0', 6, 'h')"
+            )
+        }
+        // Validates the migrated schema (the three new columns) against 6.json.
+        helper.runMigrationsAndValidate(DB_5_6, 6, true, StrideDatabase.MIGRATION_5_6).use { db ->
+            db.query(
+                "SELECT load, hr_zone_seconds, engine_version, easy_sec IS NULL, moderate_sec IS NULL, hard_sec IS NULL " +
+                    "FROM activity_metrics WHERE activity_id = 12"
+            ).use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(42.5, c.getDouble(0), "existing rows survive the migration")
+                assertEquals("60.0,1200.0", c.getString(1))
+                assertEquals(6, c.getInt(2), "the old engine version makes the next recompute a full one")
+                assertEquals(listOf(1, 1, 1), listOf(c.getInt(3), c.getInt(4), c.getInt(5)), "the split starts empty")
+            }
+            db.execSQL("UPDATE activity_metrics SET easy_sec = 1500.5, moderate_sec = 240, hard_sec = 60 WHERE activity_id = 12")
+            db.query("SELECT easy_sec, moderate_sec, hard_sec FROM activity_metrics WHERE activity_id = 12").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf(1500.5, 240.0, 60.0), listOf(c.getDouble(0), c.getDouble(1), c.getDouble(2)))
+            }
+            assertEquals(6, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -253,7 +286,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 5
+        const val HIGHEST_TESTED_VERSION = 6
 
         const val DB = "migration-test-1-2"
 
@@ -262,5 +295,7 @@ class MigrationTest {
         const val DB_3_4 = "migration-test-3-4"
 
         const val DB_4_5 = "migration-test-4-5"
+
+        const val DB_5_6 = "migration-test-5-6"
     }
 }
