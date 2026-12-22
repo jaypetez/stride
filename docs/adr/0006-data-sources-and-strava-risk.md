@@ -65,3 +65,14 @@ personal-use only. The Solo Garmin MVP uses it directly from the device
 (ADR 0010). Group mode serves multiple users, so it would need the
 **Starter** tier rather than Personal keys. Until then, Health Connect and FIT
 import remain the group-mode Garmin path.
+
+## Addendum (2026-12-21): Health Connect in the solo Android app
+The solo app reads Health Connect on the phone (INTEG-015, #884), for watches Garmin doesn't cover. Nothing is
+uploaded: the group-mode upload (#245) is separate and not started. The rules:
+- Off by default and read-only, with a permission for each type Stride reads and no others. Garmin stays the main
+  source (ADR 0010).
+- A run in both is stored once, in either arrival order, and Garmin's wins because it has the FIT file. Of two apps'
+  records of one run, the one with more data wins. The matching is `HealthImport` in `core:shared`.
+- Resting HR, HRV and sleep fill only the values Garmin has none for. `daily_wellness.health_connect_fields` (schema
+  v7) lists them, so later edits and deletions never touch Garmin's.
+- A changes token makes reads incremental. An expired one (30 days) means a full read of the sync window.

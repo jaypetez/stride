@@ -14,12 +14,13 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.common.StrideResult
+import org.stride.core.data.healthconnect.orStored
+import org.stride.core.data.healthconnect.replaceHealthRuns
 import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
-import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -30,6 +31,7 @@ import org.stride.core.garmin.GarminError
 import org.stride.core.garmin.dateWindows
 import org.stride.core.garmin.fit.FitParser
 import org.stride.core.model.Activity
+import org.stride.core.model.DataSource
 import org.stride.core.shared.fit.FitRoutes
 
 /** What the worker should do next. */
@@ -54,7 +56,8 @@ sealed interface SyncOutcome {
  * Metrics are recomputed after the incremental week and after each backfill window from
  * summary-level load (MVP-024), so Fitness fills in while the sync is still running; a final
  * recompute after the FIT downloads refines them with streams.
- * Every write is an idempotent upsert, so re-running a window never duplicates.
+ * Every write is an idempotent upsert, so re-running a window never duplicates. A run already read from Health Connect
+ * (INTEG-015) is replaced by Garmin's, which has the FIT file.
  *
  * After the final recompute the saved plan's progress is re-matched (PLAN-062), then the plan adaptation loop runs
  * (PLAN-063: VDOT checkpoint, breaks, today's readiness). Both steps are idempotent and best effort.
@@ -147,11 +150,11 @@ class GarminSyncer @Inject constructor(
         val lastSuccessDay = state.lastSuccessEpochSec
             ?.let { Instant.ofEpochSecond(it).atZone(clock.zone()).toLocalDate() }
         // A sync that never finished stored no success, yet its incremental week reached its own day, after which the
-        // backfill only goes further back (#920). Its newest stored activity bounds that day from below; none: the window.
+        // backfill only goes further back (#920). Its newest Garmin activity bounds that day from below; none: the window.
         val lastFetchedDay = when {
             lastSuccessDay != null -> lastSuccessDay
             stored == null -> null
-            else -> db.activityDao().page(1, 0).firstOrNull()?.localDate?.let(LocalDate::parse) ?: target
+            else -> db.activityDao().newestFrom(DataSource.GARMIN.name)?.localDate?.let(LocalDate::parse) ?: target
         }
         val sinceLastSync = lastFetchedDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
@@ -251,16 +254,17 @@ class GarminSyncer @Inject constructor(
         val entities = withStreamFlag.map { it.toEntity(clock.zone()) }
         // A stored activity edited on Garmin since (time, distance, HR, sport, name) is recomputed too (#919).
         val edited = entities.mapNotNull { e -> stored[e.id]?.takeIf { it != e } }
-        db.withTransaction {
+        val replaced = db.withTransaction {
             db.activityDao().upsert(entities)
             // A day re-fetched while one Health endpoint failed (and was skipped) has nulls for that endpoint's
             // fields; keep what an earlier sync stored for them instead of erasing it (#918).
             val storedWellness = db.wellnessDao().between(start.toString(), end.toString()).associateBy { it.date }
             db.wellnessDao().upsert(wellness.map { it.toEntity().orStored(storedWellness[it.date]) })
+            db.replaceHealthRuns(activities)
         }
         changes.note(
             // The day an edited activity moved from is rewritten too.
-            activities + edited.map { it.toModel() },
+            activities + edited.map { it.toModel() } + replaced,
             newIds = activities.map { it.id }.filterNot { it in existing }.toSet(),
             editedIds = edited.map { it.id }.toSet()
         )
@@ -368,25 +372,6 @@ class GarminSyncer @Inject constructor(
         prefs.setLastSyncFailure(reason.name)
         status.update(SyncProgress.Failed(reason))
         return outcome
-    }
-
-    /** This day's fields, each falling back to the [stored] row's value where this fetch has none. */
-    private fun DailyWellnessEntity.orStored(stored: DailyWellnessEntity?): DailyWellnessEntity = if (stored == null) {
-        this
-    } else {
-        copy(
-            restingHr = restingHr ?: stored.restingHr,
-            hrvLastNightMs = hrvLastNightMs ?: stored.hrvLastNightMs,
-            hrvWeeklyAvgMs = hrvWeeklyAvgMs ?: stored.hrvWeeklyAvgMs,
-            hrvStatus = hrvStatus ?: stored.hrvStatus,
-            sleepSec = sleepSec ?: stored.sleepSec,
-            sleepScore = sleepScore ?: stored.sleepScore,
-            stressAvg = stressAvg ?: stored.stressAvg,
-            bodyBatteryHigh = bodyBatteryHigh ?: stored.bodyBatteryHigh,
-            bodyBatteryLow = bodyBatteryLow ?: stored.bodyBatteryLow,
-            steps = steps ?: stored.steps,
-            weightKg = weightKg ?: stored.weightKg
-        )
     }
 
     private fun GarminError.isFatal() = this == GarminError.KeyInvalid || this == GarminError.KeyMissing || this is GarminError.RateLimited

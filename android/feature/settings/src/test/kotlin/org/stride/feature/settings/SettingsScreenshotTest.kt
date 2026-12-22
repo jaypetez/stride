@@ -1,5 +1,9 @@
 package org.stride.feature.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Instant
 import java.time.LocalDate
@@ -8,6 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.healthconnect.HealthConnectAccess
+import org.stride.core.data.healthconnect.HealthConnectAvailability
+import org.stride.core.data.healthconnect.HealthConnectFailure
+import org.stride.core.data.healthconnect.HealthConnectPermission
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.RaceGoal
@@ -35,7 +43,11 @@ class SettingsScreenshotTest {
         version = "0.1.0-mvp"
     )
 
-    @Test fun connected() = snap("settings_connected", false) { SettingsScreen(state, onEvent = {}, onNavigate = {}, onExport = {}) }
+    @Test fun connected() = snap("settings_connected", false) {
+        SettingsScreen(state, onEvent = {}, onNavigate = {}, onExport = {}, healthConnect = {
+            HealthConnectCard(HealthConnectUiState(loaded = true, access = access()), onToggle = {}, onOpen = {}, onGet = {})
+        })
+    }
 
     @Test
     fun demoAndCoach() = snap("settings_demo", true) {
@@ -75,6 +87,49 @@ class SettingsScreenshotTest {
 
     @Test fun connectedRtl() = snap("settings_connected_rtl", false, ScreenshotVariant.RTL) {
         SettingsScreen(state, onEvent = {}, onNavigate = {}, onExport = {})
+    }
+
+    /** INTEG-015: Health Connect in You: everything allowed, some parts refused, missing, and off after a refusal. */
+    @Test fun healthConnectOn() = healthSnap("health_connect_on", health)
+
+    @Test fun healthConnectPartlyAllowed() = healthSnap(
+        "health_connect_partly_allowed",
+        health.copy(access = access(HealthConnectPermission.RUNS, HealthConnectPermission.DISTANCE, HealthConnectPermission.RESTING_HR))
+    )
+
+    /** An older Health Connect: no past data or background access to allow. */
+    @Test fun healthConnectWithoutExtras() = healthSnap(
+        "health_connect_without_extras",
+        health.copy(access = health.access.let { it.copy(requested = it.requested - extras, granted = it.granted - extras) })
+    )
+
+    private val extras = setOf(HealthConnectPermission.HISTORY, HealthConnectPermission.BACKGROUND)
+
+    @Test fun healthConnectUpdate() = healthSnap(
+        "health_connect_update",
+        HealthConnectUiState(loaded = true, access = HealthConnectAccess(HealthConnectAvailability.UPDATE_REQUIRED))
+    )
+
+    @Test fun healthConnectRefused() = healthSnap(
+        "health_connect_refused",
+        HealthConnectUiState(loaded = true, access = access(), noticeRes = R.string.health_connect_nothing_allowed)
+    )
+
+    @Test fun healthConnectFailed() = healthSnap("health_connect_failed", health.copy(failure = HealthConnectFailure.UNEXPECTED))
+
+    private val health = HealthConnectUiState(
+        loaded = true,
+        enabled = true,
+        access = access(*HealthConnectPermission.entries.toTypedArray()),
+        lastRead = Instant.parse("2026-11-01T07:00:00Z"),
+        zone = ZoneOffset.UTC
+    )
+
+    private fun access(vararg granted: HealthConnectPermission) =
+        HealthConnectAccess(HealthConnectAvailability.AVAILABLE, HealthConnectPermission.entries.toSet(), granted.toSet())
+
+    private fun healthSnap(name: String, health: HealthConnectUiState) = snap(name, false) {
+        Box(Modifier.padding(16.dp)) { HealthConnectCard(health, onToggle = {}, onOpen = {}, onGet = {}) }
     }
 
     @Test fun licences() = snap("licences", false) { LicencesScreen(onBack = {}) }

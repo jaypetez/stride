@@ -63,6 +63,8 @@ apksigner verify --print-certs stride-android-v<version>.apk
    walks you through creating one) or **Try demo** to explore with synthetic data.
 3. With Garmin connected, the first sync imports up to 180 days of history. It runs
    in the background; pull down on **Today** to refresh any time.
+4. To read runs and health data other apps saved on the phone, turn on **You → Connections → Health Connect**
+   (off by default, read-only). Android 13 and lower need the Health Connect app from the Play Store.
 
 ## Uninstalling
 Uninstalling removes all Stride data from the phone. To keep a copy first, use

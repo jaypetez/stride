@@ -44,7 +44,7 @@ import org.stride.core.database.entity.SyncStateEntity
         PlanProgressOverrideEntity::class,
         RouteEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -122,6 +122,13 @@ abstract class StrideDatabase : RoomDatabase() {
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 listOf("easy_sec", "moderate_sec", "hard_sec").forEach { db.execSQL("ALTER TABLE activity_metrics ADD COLUMN `$it` REAL") }
+            }
+        }
+
+        /** v6 → v7 (INTEG-015): which of a day's wellness values came from Health Connect. Existing rows are all Garmin's. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE daily_wellness ADD COLUMN `health_connect_fields` TEXT")
             }
         }
 

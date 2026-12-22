@@ -28,6 +28,7 @@ val LICENCES = listOf(
     OpenSourceLicence("AndroidX and Jetpack Compose", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
     OpenSourceLicence("Room, WorkManager and DataStore (AndroidX)", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
     OpenSourceLicence("Navigation 3 and Lifecycle (AndroidX)", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
+    OpenSourceLicence("Health Connect client (AndroidX)", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
     OpenSourceLicence("Material Components and Material Icons", "Apache License 2.0", "https://m3.material.io/"),
     OpenSourceLicence("Kotlin standard library", "Apache License 2.0", "https://github.com/JetBrains/kotlin"),
     OpenSourceLicence("kotlinx.coroutines", "Apache License 2.0", "https://github.com/Kotlin/kotlinx.coroutines"),

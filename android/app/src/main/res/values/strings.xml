@@ -9,4 +9,11 @@
     <string name="demo_exit_failed">Couldn\'t leave demo mode. Please try again.</string>
     <string name="morning_report_channel">Morning report</string>
     <string name="morning_report_channel_description">Readiness and today\'s session once last night\'s sleep is in</string>
+    <!-- Opened from Health Connect's permission screens (INTEG-015). -->
+    <string name="health_rationale_title">How Stride uses health data</string>
+    <string name="health_rationale_runs">Runs, distance, heart rate and speed: to show your runs and work out your training load, fitness, zones and paces.</string>
+    <string name="health_rationale_wellness">Resting HR, HRV and sleep: to work out how ready you are to train today.</string>
+    <string name="health_rationale_extras">Past data and background access are optional. They let Stride read more than the last 30 days, and read while it is closed.</string>
+    <string name="health_rationale_private">Stride only reads, and never writes to Health Connect. What it reads is stored on this phone. If you turn on the AI coach, the numbers behind a question you ask it are sent to Anthropic, HRV and sleep included when you ask about those.</string>
+    <string name="health_rationale_control">Turn Health Connect off, or delete everything Stride stored, in the You tab. You can change each permission in Health Connect at any time.</string>
 </resources>

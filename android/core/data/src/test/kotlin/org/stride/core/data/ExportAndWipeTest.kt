@@ -30,6 +30,8 @@ import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
+import org.stride.core.datastore.HealthConnectCursor
+import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.garmin.AccessToken
@@ -127,6 +129,9 @@ class ExportAndWipeTest {
         val secrets =
             SecretStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "s.preferences_pb") }, ReversingCipher)
         val sync = FakeSync()
+        val health = FakeHealthScheduling()
+        env.prefs.setHealthConnectEnabled(true)
+        env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = true)
         env.prefs.setCoachEnabled(true)
@@ -148,6 +153,7 @@ class ExportAndWipeTest {
             env.prefs,
             secrets,
             sync,
+            health,
             morning.scheduling,
             morning.notifier,
             plans,
@@ -171,6 +177,9 @@ class ExportAndWipeTest {
         assertNull(secrets.anthropicKey())
         assertNull(secrets.get())
         assertEquals(1, sync.cancelled)
+        assertEquals(1, health.cancelled)
+        assertFalse(settings.healthConnectEnabled)
+        assertEquals(HealthConnectCursor(), env.prefs.healthConnectCursor(HealthConnectData.RUNS))
         assertEquals(1, morning.jobsCancelled)
         assertEquals(1, morning.notificationsCancelled)
     }
@@ -221,6 +230,7 @@ class ExportAndWipeTest {
             env.prefs,
             secrets,
             FakeSync(),
+            FakeHealthScheduling(),
             FakeMorning().scheduling,
             FakeMorning().notifier,
             plans,
@@ -247,12 +257,16 @@ class ExportAndWipeTest {
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = false)
 
+        val health = FakeHealthScheduling()
+        env.prefs.setHealthConnectEnabled(true)
+        env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         RoomDataEraser(
             env.context,
             env.holder,
             env.prefs,
             secrets,
             FakeSync(),
+            health,
             FakeMorning().scheduling,
             FakeMorning().notifier,
             org.stride.core.data.plan.PlanRepository(
@@ -268,6 +282,9 @@ class ExportAndWipeTest {
         ).clearSyncedData()
 
         assertEquals(0, env.db.activityDao().count())
+        // INTEG-015: while Health Connect is on, its data is read again from the start.
+        assertEquals(HealthConnectCursor(), env.prefs.healthConnectCursor(HealthConnectData.RUNS))
+        assertEquals(1, health.now)
         assertTrue(env.prefs.current().onboardingComplete)
     }
 

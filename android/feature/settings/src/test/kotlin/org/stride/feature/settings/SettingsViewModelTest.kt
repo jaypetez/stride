@@ -278,6 +278,11 @@ class SettingsViewModelTest {
         vm.uiState.first { it.syncWindowDays == 90 }
         assertEquals(1, env.sync.syncNowCalls)
 
+        // INTEG-015: Health Connect alone is a source too.
+        env.secrets.clearGarminKey()
+        env.fx.prefs.setHealthConnectEnabled(true)
+        assertTrue(vm.uiState.first { !it.garminConnected && it.healthConnectOn }.canSync)
+
         vm.onEvent(SettingsEvent.SyncNow)
         assertEquals(2, env.sync.syncNowCalls)
     }

@@ -32,7 +32,7 @@ class MainActivityViewModelTest {
     fun loadingUntilDataStoreEmitsThenReadyWithEveryChange() = runTest {
         val store = InMemoryDataStore(startReady = false)
         val prefs = UserPreferences(store)
-        val vm = MainActivityViewModel(prefs, FakeDemo())
+        val vm = MainActivityViewModel(prefs, FakeDemo(), FakeHealthConnect())
         vm.uiState.test {
             assertEquals(MainUiState.Loading, awaitItem())
             store.ready.complete(Unit)
@@ -47,14 +47,14 @@ class MainActivityViewModelTest {
 
     @Test
     fun staysLoadingWithoutSubscribers() = runTest {
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo())
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect())
         assertEquals(MainUiState.Loading, vm.uiState.value, "WhileSubscribed: nothing is read until the UI collects")
     }
 
     @Test
     fun exitDemoDelegatesToTheController() = runTest {
         val demo = FakeDemo()
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), demo)
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), demo, FakeHealthConnect())
         vm.exitDemo()
         assertEquals(1, demo.exits)
     }
@@ -64,7 +64,7 @@ class MainActivityViewModelTest {
         val demo = FakeDemo(failure = IllegalStateException("wipe failed"))
         val prefs = UserPreferences(InMemoryDataStore())
         prefs.setDemoMode(true)
-        val vm = MainActivityViewModel(prefs, demo)
+        val vm = MainActivityViewModel(prefs, demo, FakeHealthConnect())
         vm.messages.test {
             vm.exitDemo()
             assertEquals(R.string.demo_exit_failed, awaitItem())
@@ -79,9 +79,19 @@ class MainActivityViewModelTest {
         assertEquals(2, demo.exits)
     }
 
+    /** INTEG-015: every time the app comes on screen, Health Connect may be read. */
+    @Test
+    fun openingTheAppReadsHealthConnect() = runTest {
+        val health = FakeHealthConnect()
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), health)
+        vm.onOpened()
+        vm.onOpened()
+        assertEquals(2, health.opened)
+    }
+
     @Test
     fun exitDemoSuccessSendsNoMessage() = runTest {
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo())
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect())
         vm.messages.test {
             vm.exitDemo()
             expectNoEvents()

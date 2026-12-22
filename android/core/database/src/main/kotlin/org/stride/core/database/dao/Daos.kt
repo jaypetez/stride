@@ -55,11 +55,31 @@ interface ActivityDao {
     @Query("SELECT id FROM activity WHERE id IN (:ids)")
     suspend fun existingIds(ids: List<Long>): List<Long>
 
-    @Query("SELECT id FROM activity WHERE has_streams = 0 AND sport IN (:sports) ORDER BY start_epoch_sec DESC")
+    /** Garmin runs whose FIT file is not imported yet; runs from Health Connect have none to download. */
+    @Query("SELECT id FROM activity WHERE has_streams = 0 AND source = 'GARMIN' AND sport IN (:sports) ORDER BY start_epoch_sec DESC")
     suspend fun idsMissingStreams(sports: List<String>): List<Long>
 
     @Query("UPDATE activity SET has_streams = 1 WHERE id = :id")
     suspend fun markHasStreams(id: Long)
+
+    /** The newest activity from [source] (a `DataSource` name). */
+    @Query("SELECT * FROM activity WHERE source = :source ORDER BY start_epoch_sec DESC LIMIT 1")
+    suspend fun newestFrom(source: String): ActivityEntity?
+
+    /** Activities from [source] that started in [fromEpochSec]..[toEpochSec], oldest first. */
+    @Query(
+        "SELECT * FROM activity WHERE source = :source AND start_epoch_sec BETWEEN :fromEpochSec AND :toEpochSec " +
+            "ORDER BY start_epoch_sec"
+    )
+    suspend fun startedBetween(source: String, fromEpochSec: Long, toEpochSec: Long): List<ActivityEntity>
+
+    /** Activities from any source that started in [fromEpochSec]..[toEpochSec], oldest first. */
+    @Query("SELECT * FROM activity WHERE start_epoch_sec BETWEEN :fromEpochSec AND :toEpochSec ORDER BY start_epoch_sec")
+    suspend fun startedBetween(fromEpochSec: Long, toEpochSec: Long): List<ActivityEntity>
+
+    /** Deletes an activity with its laps, streams, route, metrics, efforts and race result (foreign keys cascade). */
+    @Query("DELETE FROM activity WHERE id = :id")
+    suspend fun delete(id: Long)
 
     @Query("SELECT COUNT(*) FROM activity")
     suspend fun count(): Int
@@ -94,6 +114,9 @@ interface StreamDao {
     @Upsert
     suspend fun upsert(stream: StreamEntity)
 
+    @Query("DELETE FROM stream WHERE activity_id = :activityId")
+    suspend fun delete(activityId: Long)
+
     @Query("SELECT * FROM stream WHERE activity_id = :activityId")
     suspend fun get(activityId: Long): StreamEntity?
 
@@ -125,6 +148,9 @@ interface RouteDao {
 interface WellnessDao {
     @Upsert
     suspend fun upsert(days: List<DailyWellnessEntity>)
+
+    @Query("DELETE FROM daily_wellness WHERE date = :date")
+    suspend fun delete(date: String)
 
     @Query("SELECT * FROM daily_wellness WHERE date BETWEEN :from AND :to ORDER BY date")
     fun observeBetween(from: String, to: String): Flow<List<DailyWellnessEntity>>
@@ -234,6 +260,10 @@ interface RaceDao {
 
     @Query("DELETE FROM race_override WHERE activity_id = :activityId")
     suspend fun deleteOverride(activityId: Long)
+
+    /** Keeps the user's verdict when another record of the same run replaces [fromId]; one on [toId] itself wins. */
+    @Query("UPDATE OR IGNORE race_override SET activity_id = :toId WHERE activity_id = :fromId")
+    suspend fun moveOverride(fromId: Long, toId: Long)
 }
 
 /** The PR ledger of per-activity segment efforts (RACE-016). */
