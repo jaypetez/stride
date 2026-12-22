@@ -95,6 +95,7 @@ struct RunsLoaderTests {
         #expect(RunsText.attribution(source: detail.source) == "Synthetic demo data — not from Garmin")
         #expect(RunsText.attribution(source: "GARMIN") == "Data from Garmin Connect")
         #expect(RunsText.attribution(source: "FIT_IMPORT") == "Imported from a FIT file")
+        #expect(RunsText.attribution(source: "APPLE_HEALTH") == "Read from Apple Health")
     }
 
     @Test("Stored metrics fill the load, zones and efficiency cards")

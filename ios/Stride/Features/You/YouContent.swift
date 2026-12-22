@@ -43,6 +43,7 @@ struct YouCards: View {
             displayCard
             YouSectionHeader(title: YouText.garminAndSync)
             garminCard
+            healthCard
             syncCard
             if let sync {
                 SyncStatusBanner(
@@ -128,6 +129,34 @@ struct YouCards: View {
     private var garminStatus: String {
         if state.garminKeyRejected { return YouText.garminRejected }
         return state.garminConnected ? YouText.garminConnected : YouText.garminNotConnected
+    }
+
+    /// Apple Health as a second source (IOS-090): a switch, off by default, and what it reads.
+    private var healthCard: some View {
+        StrideCard {
+            Toggle(isOn: Binding(get: { state.healthOn }, set: { actions.setHealth($0) })) {
+                VStack(alignment: .leading, spacing: Spacing.step1) {
+                    Text(YouText.appleHealth)
+                        .font(StrideFont.body(TypeScale.medium, weight: .semiBold))
+                        .foregroundStyle(BrandColors.text.color)
+                    Text(healthStatus)
+                        .font(StrideFont.body(TypeScale.small))
+                        .foregroundStyle(BrandColors.textMuted.color)
+                }
+            }
+            .tint(BrandColors.accentText.color)
+            .frame(minHeight: Spacing.step10)
+            // Not disabled in demo mode or without HealthKit: a tap says why it stays off (a dimmed switch would
+            // fail the contrast audit and explain nothing).
+            .disabled(busy)
+            .accessibilityIdentifier(YouID.appleHealth)
+        }
+    }
+
+    private var healthStatus: String {
+        if !state.healthAvailable { return YouText.healthUnavailable }
+        if state.demoOn { return YouText.healthDemo }
+        return state.healthOn ? YouText.healthOnSubtitle : YouText.healthOffSubtitle
     }
 
     private var syncCard: some View {

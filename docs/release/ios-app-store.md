@@ -105,6 +105,14 @@ issues these keys only to the account owner for their own data, so we
 cannot provide a review key; demo mode shows the same screens with
 synthetic data.
 
+ABOUT APPLE HEALTH (guideline 5.1.3)
+Apple Health is off by default. When the user turns it on in You, the app
+asks to READ running workouts, their routes, heart rate, walking and running
+distance, resting heart rate and VO2max. It never writes to Apple Health.
+What it reads stays on the device in the app's database, which is excluded
+from iCloud and device backups; it is never used for advertising or
+marketing. In demo mode the switch stays off and explains why.
+
 ABOUT THE OPTIONAL AI COACH (guideline 5.1.2(i))
 The coach is off by default and uses the user's own Anthropic API key.
 Before the first request a consent screen names Anthropic, lists exactly

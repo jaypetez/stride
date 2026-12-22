@@ -16,6 +16,8 @@ struct YouServices: @unchecked Sendable {
     var scheduler: any BackgroundTaskSubmitting
     var lock: SyncLock
     var engine: StrideEngine = .shared
+    /// HealthKit (IOS-090); tests pass a fake.
+    var health: any HealthStoreReading = HealthKitStore.shared
 
     static var live: YouServices {
         YouServices(
@@ -29,6 +31,16 @@ struct YouServices: @unchecked Sendable {
     var units: UnitsSetting { UnitsSetting(defaults: defaults) }
     var routeTrim: RouteTrimSetting { RouteTrimSetting(defaults: defaults) }
     var coach: CoachSetting { CoachSetting(defaults: defaults) }
+    var healthSetting: HealthSetting { HealthSetting(defaults: defaults) }
+
+    /// The Apple Health reader on these services; nil without a database.
+    func healthSyncer() -> HealthSyncer? {
+        holder.map {
+            HealthSyncer(
+                source: health, holder: $0, preferences: syncPreferences, setting: healthSetting, clock: clock,
+                lock: lock, engine: engine)
+        }
+    }
 
     /// The app's version, as `Info.plist` reports it.
     static var appVersion: String {
@@ -47,7 +59,9 @@ struct YouServices: @unchecked Sendable {
             garminKeyRejected: preferences.garminKeyRejected,
             demoOn: demoPreferences.isOn,
             coachOn: coach.isOn,
-            version: Self.appVersion)
+            version: Self.appVersion,
+            healthOn: healthSetting.isOn,
+            healthAvailable: health.isAvailable)
     }
 }
 
@@ -62,9 +76,16 @@ struct YouState: Equatable, Sendable {
     var demoOn: Bool
     var coachOn: Bool
     var version: String
+    /// Apple Health is a source (IOS-090).
+    var healthOn = false
+    /// HealthKit is on this device (not on an iPad before iPadOS 17).
+    var healthAvailable = true
 
     /// "Sync now" needs a Garmin key and the real data, as on Android.
     var canSyncNow: Bool { garminConnected && !demoOn }
+
+    /// Apple Health needs HealthKit and the real data: demo mode never reads it.
+    var canUseHealth: Bool { healthAvailable && !demoOn }
 }
 
 extension EnvironmentValues {

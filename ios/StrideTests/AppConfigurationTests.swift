@@ -88,6 +88,14 @@ struct AppConfigurationTests {
         #expect(schemes == [DeepLink.scheme])
     }
 
+    @Test("Apple Health is only read, with a usage string that says what (IOS-090)")
+    func healthUsageString() throws {
+        let info = try Self.loadInfo()
+        let usage = try #require(info["NSHealthShareUsageDescription"] as? String)
+        #expect(usage.contains("running workouts") && usage.contains("resting heart rate"))
+        #expect(info["NSHealthUpdateUsageDescription"] == nil, "Stride never writes to Apple Health")
+    }
+
     @Test("Stride opens .fit files, so it is in the share sheet and \"Open in\" for them (IOS-034)")
     func fitDocumentType() throws {
         let info = try Self.loadInfo()

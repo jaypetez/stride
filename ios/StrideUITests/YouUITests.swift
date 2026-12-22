@@ -72,6 +72,28 @@ final class YouUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["you.content"].firstMatch.exists)
     }
 
+    /// IOS-090: the Apple Health switch is in You, off by default. Demo mode never reads Apple Health, so a tap says
+    /// why and leaves it off, without HealthKit's permission sheet; the card passes the audit.
+    @MainActor
+    func testAppleHealthSwitchStaysOffInDemoMode() throws {
+        let app = launch()
+        openYou(in: app)
+        let toggle = app.switches["you.appleHealth"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout), "the Apple Health switch is in You")
+        for _ in 0..<4 where !toggle.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        try AuditRules.audit(app)
+        // A SwiftUI toggle's label does not flip it: tap the switch itself.
+        let control = toggle.switches.firstMatch
+        (control.exists ? control : toggle).tap()
+        let message = app.staticTexts["you.message"]
+        XCTAssertTrue(message.waitForExistence(timeout: Self.timeout), "the tap says why it stays off")
+        XCTAssertTrue(message.label.localizedCaseInsensitiveContains("demo"))
+        XCTAssertEqual(toggle.value as? String, "0", "demo mode leaves it off")
+    }
+
     @MainActor
     func testProfileEditPassesTheAccessibilityAudit() throws {
         let app = launch()

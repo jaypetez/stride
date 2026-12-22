@@ -12,6 +12,7 @@ are in [`ios-app-store.md`](ios-app-store.md).
 | Bundle ID | `org.stride.app` |
 | Team ID | _to be recorded when the Apple Developer Program membership is active (IOS-002, human task)_ |
 | Privacy Policy URL | <https://github.com/jaypetez/stride/blob/main/docs/legal/ios-privacy.md> |
+| App ID capabilities | **HealthKit**, with background delivery (IOS-090, `ios/Stride/Stride.entitlements`). No clinical records. The App Store provisioning profile must include it. |
 
 The privacy policy is [`docs/legal/ios-privacy.md`](../legal/ios-privacy.md),
 served from `main` by GitHub, so the URL is stable and needs no sign-in. The

@@ -37,9 +37,10 @@ struct ImportReport: Equatable, Sendable {
 ///
 /// Platform I/O only, as Garmin sync: ``FitArchive`` unpacks a ZIP, ``FitReader`` reads the messages with the FIT
 /// SDK, and the engine turns them into the activity, laps, streams and route to store (`FitImport.read`) and decides
-/// whether a file is a run already stored (`FitImport.duplicateOf`). A new run is written in one transaction and
-/// then the sync's recompute (IOS-032) gives it its metrics and re-matches the plan. Importing a file again, or one
-/// Garmin already synced, adds nothing; a later Garmin sync of an imported run replaces it (``GarminSyncer``).
+/// whether a file is a run already stored (`FitImport.duplicateOf`); an Apple Health copy of the run gives way to the
+/// file (IOS-090). A new run is written in one transaction and then the sync's recompute (IOS-032) gives it its
+/// metrics and re-matches the plan. Importing a file again, or one Garmin already synced, adds nothing; a later Garmin
+/// sync of an imported run replaces it (``GarminSyncer``).
 struct FitImporter: Sendable {
     /// The largest file read: a ZIP of a few hundred activities. One FIT file is capped by ``FitArchive``.
     static let maxFileBytes = 200 * 1_024 * 1_024
@@ -104,12 +105,19 @@ struct FitImporter: Sendable {
         var report = ImportReport(unreadable: skipped)
         var stored = try store.activitiesChronological().map(RecordedActivity.init)
         var added: [FitImportedRun] = []
+        var replaced: [Int64] = []
         var earliest: String?
         for run in runs {
-            if let existing = try engine.fitImportDuplicate(of: run.activity, among: stored) {
+            // A run read from Apple Health (IOS-090) gives way to the watch's own file, as to its Garmin copy.
+            let health = stored.filter { $0.source == StrideStore.healthSource }
+            let healthCopies = try health.isEmpty ? [] : engine.healthRunsReplaced(by: [run.activity], stored: health)
+            let others = stored.filter { !healthCopies.contains($0.id) }
+            if let existing = try engine.fitImportDuplicate(of: run.activity, among: others) {
                 report.duplicates.append(existing)
                 continue
             }
+            stored = others
+            replaced += healthCopies
             added.append(run)
             stored.append(run.activity)
             report.added.append(run.activity.id)
@@ -119,7 +127,7 @@ struct FitImporter: Sendable {
         }
         guard let earliest else { return report }
         // Every new run in one transaction, so a failure really stores nothing (#880).
-        try store.saveImports(added, fallbackZone: clock.zone)
+        try store.saveImports(added, replacing: replaced, fallbackZone: clock.zone)
         // The sync's recompute: the new runs' metrics, the daily load from their first day, races and best efforts,
         // then the plan's progress. Best effort, as after a sync: the runs are stored either way, and the next sync
         // or import computes what failed here.

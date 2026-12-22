@@ -68,6 +68,9 @@ object HealthImport {
     /** Further from zero than any start time in seconds, so never [FitImport.importId]. */
     private const val ID_BASE = 1L shl 40
 
+    /** The sources a phone health store writes: Health Connect, and Apple Health on iOS (IOS-090). */
+    val HEALTH_SOURCES = setOf(DataSource.HEALTH_CONNECT, DataSource.APPLE_HEALTH)
+
     /**
      * The id a record is stored under, from its record id alone: the same on every sync, and findable when the store
      * only reports that the record was deleted. Negative, so it never collides with a Garmin activity id.
@@ -140,13 +143,16 @@ object HealthImport {
      * the FIT file), and of two health records the one with more data, the stored one when they are equal.
      */
     fun keepsStored(stored: Activity, candidate: Activity): Boolean =
-        stored.source != DataSource.HEALTH_CONNECT || richness(stored) >= richness(candidate)
+        !isHealth(stored) || richness(stored) >= richness(candidate)
 
     /** The [stored] health runs that [synced] activities from another source replace. */
     fun replacedBy(synced: List<Activity>, stored: List<Activity>): Map<Long, Long> =
-        stored.filter { it.source == DataSource.HEALTH_CONNECT }.mapNotNull { health ->
-            synced.firstOrNull { it.source != DataSource.HEALTH_CONNECT && isSameRun(it, health) }?.let { health.id to it.id }
+        stored.filter(::isHealth).mapNotNull { health ->
+            synced.firstOrNull { !isHealth(it) && isSameRun(it, health) }?.let { health.id to it.id }
         }.toMap()
+
+    /** Whether [activity] was read from a phone health store: Health Connect, or Apple Health on iOS (IOS-090). */
+    fun isHealth(activity: Activity): Boolean = activity.source in HEALTH_SOURCES
 
     /**
      * Resting HR, HRV and sleep per local date: the last resting HR of the day, the main sleep that ended on it, and the
