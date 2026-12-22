@@ -201,8 +201,10 @@ struct RouteLayersDrawingView: View {
             for (marker, centre) in zip(layers.markers, centres) {
                 context.fill(Path.dot(at: centre, radius: 10.5), with: .color(BrandColors.text.color))
                 context.fill(Path.dot(at: centre, radius: 9), with: .color(RouteColors.ring.color))
+                // `draw` takes a Text, so the canvas picks the Bold Text face itself.
+                let labelFont = StrideFont.body(TypeScale.xSmall, weight: .semiBold)
                 let label = Text(marker.label)
-                    .font(StrideFont.body(TypeScale.xSmall, weight: .semiBold))
+                    .font(labelFont.font(for: context.environment.legibilityWeight))
                     .foregroundStyle(BrandColors.text.color)
                 context.draw(label, at: centre)
             }
