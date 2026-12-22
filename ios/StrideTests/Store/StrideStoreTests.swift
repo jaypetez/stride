@@ -5,7 +5,7 @@ import Testing
 
 @testable import Stride
 
-/// The on-device database (IOS-024): the schema mirrors Room v5, migrations
+/// The on-device database (IOS-024): the schema mirrors Room v6, migrations
 /// run from empty and from every earlier version, the file is protected and
 /// kept out of backup, and demo and real data never mix.
 @Suite("StrideStore")
@@ -28,11 +28,12 @@ struct StrideStoreTests {
         }
     }
 
-    @Test("The migrations are v1 to v5, one per Room version, then the iOS-only ones")
+    @Test("The migrations are v1 to v6, one per Room version, with the iOS-only ones in the order they shipped")
     func migrationIdentifiers() throws {
         let store = try StrideStore.inMemory()
         let applied = try store.read { db in try StoreSchema.migrator().completedMigrations(db) }
         #expect(applied == StoreSchema.allMigrationIdentifiers)
+        #expect(Set(applied) == Set(StoreSchema.migrationIdentifiers + StoreSchema.iosMigrationIdentifiers))
         #expect(StoreSchema.migrationIdentifiers.count == StoreSchema.roomVersion)
         #expect(applied.count == StoreSchema.roomVersion + StoreSchema.iosMigrationIdentifiers.count)
     }
@@ -72,7 +73,7 @@ struct StrideStoreTests {
 
     // MARK: - Migrations from every earlier version
 
-    @Test("Migrating from an earlier version keeps rows and ends at Room v5", arguments: 1..<StoreSchema.roomVersion)
+    @Test("Migrating from an earlier version keeps rows and ends at Room v6", arguments: 1..<StoreSchema.roomVersion)
     func migrateFromEarlierVersion(version: Int) throws {
         let queue = try DatabaseQueue()
         let migrator = StoreSchema.migrator()

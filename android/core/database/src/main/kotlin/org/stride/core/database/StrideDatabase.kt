@@ -44,7 +44,7 @@ import org.stride.core.database.entity.SyncStateEntity
         PlanProgressOverrideEntity::class,
         RouteEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -112,6 +112,16 @@ abstract class StrideDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 MIGRATION_4_5_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /**
+         * v5 → v6 (NAV-005): each run's easy / moderate / hard seconds in `activity_metrics`. Existing rows keep NULL
+         * until the next recompute, which engine version 7 makes a full one; until then the hub reads those runs' streams.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf("easy_sec", "moderate_sec", "hard_sec").forEach { db.execSQL("ALTER TABLE activity_metrics ADD COLUMN `$it` REAL") }
             }
         }
 

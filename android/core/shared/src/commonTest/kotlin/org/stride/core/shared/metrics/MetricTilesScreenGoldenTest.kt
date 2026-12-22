@@ -44,6 +44,26 @@ class MetricTilesScreenGoldenTest {
         }
     }
 
+    /** NAV-005: the stored splits give the same intensity days as reading every run's streams, and load none. */
+    @Test
+    fun theStoredSplitsMatchTheStreams() {
+        val stored = MetricTilesScreenGolden.session()
+        assertTrue(stored.streamIds.isEmpty(), "no stream is loaded to build the tiles")
+        val fromStreams = MetricTilesScreenGolden.session(storedSplits = false)
+        assertTrue(fromStreams.streamIds.isNotEmpty())
+        assertEquals(fromStreams.input.intensity, stored.input.intensity)
+        assertEquals(fromStreams.tiles(), stored.tiles())
+    }
+
+    /** A run with streams but no stored split (a sync that stopped before computing it) still counts, from its streams. */
+    @Test
+    fun aRunWithoutAStoredSplitFallsBackToItsStreams() {
+        val all = MetricTilesScreenGolden.session()
+        val missing = MetricTilesScreenGolden.session(dropSplitOf = 1)
+        assertEquals(1, missing.streamIds.size)
+        assertEquals(all.input.intensity, missing.input.intensity)
+    }
+
     @Test
     fun anEmptyDatabaseHasEmptyTiles() {
         val session = MetricTilesSession(MetricTilesRequest(today = "2026-12-10", zone = "UTC"))

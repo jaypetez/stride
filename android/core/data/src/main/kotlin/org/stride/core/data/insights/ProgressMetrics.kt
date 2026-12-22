@@ -22,7 +22,9 @@ class ProgressMetrics internal constructor(
     /** Every tile as of today, in catalogue (hub) order. */
     val tiles: MetricTiles,
     /** A daily load row is stored: without one while runs exist, the recompute has not caught up yet. */
-    val hasDailyLoads: Boolean
+    val hasDailyLoads: Boolean,
+    /** How many runs' streams building the tiles read: 0 once every run's split is stored (NAV-005). */
+    internal val streamsLoaded: Int = 0
 ) {
     /** The race-prediction tile's distance (the goal race's, else 10 km); null without a prediction. */
     val predictionDistanceM: Double? get() = session.input.prediction?.distanceM
