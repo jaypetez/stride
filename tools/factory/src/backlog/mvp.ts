@@ -7,7 +7,6 @@ export const backlog: WorkstreamBacklog = {
     area: 'mvp',
     description:
       'A single-user, local-only Android app to share with a few friends. Each person connects their own Garmin Personal API key; activities and wellness data sync straight to the phone, and load, form (CTL/ATL/TSB), zones and a VO2max/VDOT estimate are computed on device by a Kotlin port of the Stride science engine, parity-tested against packages/core. No backend, no accounts, no groups. Shipped as a signed APK on GitHub Releases. See docs/adr/0010-solo-garmin-mvp.md.',
-    includePhases: ['MVP'],
   },
   epics: [
     {
@@ -51,6 +50,13 @@ export const backlog: WorkstreamBacklog = {
       phase: 'MVP',
       summary:
         'Fitness appears as soon as runs import, and plans start from where you are: race plans seeded from the last 4 weeks, plus a no-race "build my fitness" mode. Science changes ship in TypeScript and Kotlin with golden parity.',
+    },
+    {
+      key: 'MVP-E7',
+      title: 'Morning report',
+      phase: 'MVP',
+      summary:
+        "Last night's sleep is in Stride when you wake up: the phone apps sync at a morning time you choose, wait until Garmin has last night's sleep, and send a \"your morning report is ready\" notification with readiness and today's session that opens Today.",
     },
   ],
   issues: [
@@ -705,6 +711,58 @@ export const backlog: WorkstreamBacklog = {
         'android/feature/plan/src/**',
       ],
       dependsOn: ['MVP-025'],
+    },
+    {
+      key: 'MVP-027',
+      epic: 'MVP-E7',
+      title: "Build the morning report's text in the shared engine",
+      phase: 'MVP',
+      priority: 'high',
+      size: 'S',
+      type: 'feature',
+      agent: true,
+      context:
+        "Both phone apps will notify when last night's sleep has synced (MVP-028, IOS-105). What the notification says, and whether last night's sleep has arrived, must be the same on both and must not be worked out in Swift (ADR 0012).\n\nAdd `MorningReport` to `core:shared` (commonMain): from the stored rows (wellness with sleep, HRV and resting HR, the Today screen's readiness and today's session after the plan's adaptation rules) and the local date, decide `sleepArrived` (a sleep record for the night ending on that date) and build the notification's title and body (e.g. \"Readiness 82 · High\" / \"7 h 12 min sleep. Today: Easy run (45 min).\"), formatted as the Today screen formats them, in metric or imperial. Add a facade entry for iOS (`MorningReportBridge` in iosMain and the StrideEngine Swift wrapper) and a golden `morning-report.json` written by core:shared's golden test, which the iOS facade test replays.",
+      acceptance: [
+        '`sleepArrived` is true only when a sleep record exists for the night ending on the given date.',
+        "Title and body are built from the Today screen's readiness and today's session (a rest day says so), and the sleep duration, in metric or imperial.",
+        "A golden `morning-report.json` pins the demo season's morning report, sleep arrived and not, and the iOS facade test replays it.",
+      ],
+      testPlan: [
+        '`./android/gradlew -p android :core:shared:jvmTest` (goldens)',
+        "The `iOS` workflow's StrideEngine bridge tests",
+      ],
+      files: [
+        'android/core/shared/src/commonMain/kotlin/org/stride/core/shared/**',
+        'android/core/shared/src/iosMain/kotlin/org/stride/engine/**',
+        'ios/Packages/StrideEngine/**',
+        'contracts/**',
+      ],
+    },
+    {
+      key: 'MVP-028',
+      epic: 'MVP-E7',
+      title: 'Android: sync at a chosen morning time and notify when the morning report is ready',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context:
+        "The daily background sync (`SyncManager`, a 1-day `PeriodicWorkRequest`) runs whenever WorkManager likes, so last night's sleep may not be in Stride in the morning, and nothing tells the user it is.\n\nAdd a **Morning report** setting (off by default; a time, default 06:30): turning it on asks for the notification permission (Android 13+). While on, a unique WorkManager job runs at the next occurrence of that time (network required), syncs, and checks `MorningReport.sleepArrived` (MVP-027). Until sleep has arrived it tries again every 30 minutes, for up to 3 hours; then it posts one notification with the report's title and body, which opens Today, and schedules the next morning. It never notifies twice for the same day, and changing or turning off the setting reschedules or cancels it. The existing daily sync stays as it is.",
+      acceptance: [
+        'You has a Morning report switch and time; on asks for the notification permission and schedules the job, off cancels it.',
+        "The job runs at the chosen time, retries every 30 min for up to 3 h until last night's sleep is in, notifies once a day with the shared report text, and opens Today when tapped.",
+        'No notification when sleep never arrives in the window, when notifications are denied, or on a day that already had one.',
+        'Unit tests cover the scheduling (next occurrence, retries, once a day) with a fake clock and WorkManager test helpers.',
+      ],
+      testPlan: ['`./gradlew -p android check`'],
+      files: [
+        'android/core/data/src/main/kotlin/org/stride/core/data/sync/**',
+        'android/feature/settings/src/**',
+        'android/app/src/main/**',
+      ],
+      dependsOn: ['MVP-027'],
     },
   ],
 };

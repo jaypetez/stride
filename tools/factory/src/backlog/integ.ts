@@ -34,7 +34,7 @@ export const backlog: WorkstreamBacklog = {
     {
       key: 'INTEG-E4',
       title: 'More sources for the phone apps',
-      phase: 'Later',
+      phase: 'Next',
       summary:
         'The solo Android and iOS apps read Garmin with a personal key and FIT files. Add Health Connect as an on-device source on Android (Apple Health is IOS-090) and Strava as an optional source on both phones, deduplicated against Garmin.',
     },
@@ -329,7 +329,7 @@ export const backlog: WorkstreamBacklog = {
       key: 'INTEG-015',
       epic: 'INTEG-E4',
       title: 'Read runs and wellness from Health Connect in the solo Android app',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'medium',
       size: 'L',
       type: 'feature',
@@ -354,7 +354,7 @@ export const backlog: WorkstreamBacklog = {
       key: 'INTEG-016',
       epic: 'INTEG-E4',
       title: 'Add Strava as an optional source in the Android and iOS apps',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'low',
       size: 'L',
       type: 'feature',

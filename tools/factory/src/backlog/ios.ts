@@ -120,7 +120,7 @@ export const backlog: WorkstreamBacklog = {
     {
       key: 'IOS-E9',
       title: 'Apple Health & Apple Watch',
-      phase: 'Later',
+      phase: 'Next',
       summary:
         'The Apple-only wins: read Apple Watch runs (with route and heart rate) and resting HR from Apple Health, send Daniels structured workouts to the Watch with WorkoutKit so intervals run with pace alerts, a Today widget, and a Siri / Shortcuts answer to "what\'s my run today?".',
     },
@@ -130,6 +130,13 @@ export const backlog: WorkstreamBacklog = {
       phase: 'P1',
       summary:
         'When the Cloudflare backend lands, iOS joins the groups: Sign in with Apple next to Google (App Review 4.8), groups and universal-link invites, the feed with comments and reactions, chat, push through APNs, and in-app account deletion (5.1.1(v)). Each issue waits for its cloud counterpart.',
+    },
+    {
+      key: 'IOS-E11',
+      title: 'Morning report on iPhone and iPad',
+      phase: 'MVP',
+      summary:
+        "The iOS side of MVP-E7: ask iOS to sync from a chosen morning time, and notify when last night's sleep is in with the shared morning report.",
     },
   ],
   issues: [
@@ -1169,9 +1176,9 @@ An agent can draft \`docs/release/install-ios.md\` (install TestFlight, accept t
     },
     {
       key: 'IOS-085',
-      epic: 'IOS-E8',
+      epic: 'IOS-E9',
       title: 'Decide whether to list Stride publicly on the App Store',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'low',
       size: 'XS',
       type: 'task',
@@ -1187,7 +1194,7 @@ An agent can draft \`docs/release/install-ios.md\` (install TestFlight, accept t
       key: 'IOS-090',
       epic: 'IOS-E9',
       title: 'Read runs and resting heart rate from Apple Health',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'medium',
       size: 'L',
       type: 'feature',
@@ -1214,7 +1221,7 @@ App Review 5.1.3: no health data in iCloud (the database is already excluded fro
       key: 'IOS-091',
       epic: 'IOS-E9',
       title: 'Send Daniels structured workouts to Apple Watch with WorkoutKit',
-      phase: 'Later',
+      phase: 'Next',
       priority: 'medium',
       size: 'M',
       type: 'feature',
@@ -1237,7 +1244,7 @@ App Review 5.1.3: no health data in iCloud (the database is already excluded fro
       key: 'IOS-092',
       epic: 'IOS-E9',
       title: "Add a Today widget and a Siri answer for today's run",
-      phase: 'Later',
+      phase: 'Next',
       priority: 'low',
       size: 'M',
       type: 'feature',
@@ -1355,6 +1362,34 @@ App Review 5.1.3: no health data in iCloud (the database is already excluded fro
       testPlan: ['iOS tests against the seeded backend in CI.'],
       files: ['ios/Stride/Features/You/Account/**'],
       dependsOn: ['IOS-100', 'SEC-007'],
+    },
+    {
+      key: 'IOS-105',
+      epic: 'IOS-E11',
+      title: 'iOS: sync from a chosen morning time and notify when the morning report is ready',
+      phase: 'MVP',
+      priority: 'high',
+      size: 'M',
+      type: 'feature',
+      agent: true,
+      context:
+        "The daily background refresh (`BackgroundSync`, IOS-032) asks for a `BGAppRefreshTask` about 24 h after the last one, so iOS may run it at any hour. iOS never guarantees a time, but an app may ask for a refresh no earlier than one.\n\nAdd a **Morning report** setting in You (off by default; a time, default 06:30). Turning it on asks for notification permission (`UNUserNotificationCenter`). While on, the next refresh's `earliestBeginDate` is the next occurrence of that time. When the refresh runs it syncs and checks `MorningReport.sleepArrived` through the facade (MVP-027). Until sleep is in, it asks for another refresh 30 min later, for up to 3 hours. Then it posts one local notification with the report's title and body, which opens Today, and goes back to the next morning. The app also checks on launch and foreground, so opening Stride in the morning notifies only if that day has had none yet. The UI says plainly that iOS decides the exact time. Never notify twice for the same day.",
+      acceptance: [
+        'You has a Morning report switch and time; on asks for notification permission, off cancels the scheduled request and pending notification.',
+        "The next refresh asks for the chosen time; a refresh before sleep arrives asks again 30 min later, up to 3 h; once it's in, one notification per day with the shared text, opening Today.",
+        'No notification when permission is denied, sleep never arrives in the window, or the day already had one.',
+        'Unit tests cover the request dates, retries and once-a-day rule with a fake clock and scheduler; UI copy says iOS picks the exact time.',
+      ],
+      testPlan: [
+        "The `iOS` workflow (unit tests; the You screen's UI test and accessibility audit)",
+      ],
+      files: [
+        'ios/Stride/Sync/**',
+        'ios/Stride/Features/You/**',
+        'ios/Stride/App/**',
+        'ios/StrideTests/**',
+      ],
+      dependsOn: ['MVP-027'],
     },
   ],
 };

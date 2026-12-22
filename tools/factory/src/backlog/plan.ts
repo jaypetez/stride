@@ -102,6 +102,13 @@ export const backlog: WorkstreamBacklog = {
       summary:
         'Everything the web gets, the Solo Garmin Android app gets too, computed on device. Kotlin ports (golden-exact) of activity matching, re-planning, VDOT checkpoints and disruption handling; durable plan progress in Room filled at Garmin sync; checkpoints, gaps and Garmin resting-HR readiness evaluated after every sync and applied through re-plan with one-level undo; day statuses, mark done/skipped, re-plan banner, illness check-in and deferred sessions in the UI; the VDOT progression chart with a prediction band; Daniels-aware coach facts and "why this pace?"; and calendar export with structured steps.',
     },
+    {
+      key: 'PLAN-E7',
+      title: 'Sessions on the watch without a cable',
+      phase: 'Next',
+      summary:
+        "Solo work after v1: get the day's Daniels session onto a Garmin watch with no USB copy. Starts with the PLAN-070 spike, a Connect IQ watch app fed by the Stride phone app over the Connect IQ Mobile SDK; the FIT workout files (PLAN-068/069) stay the fallback.",
+    },
   ],
   issues: [
     // ── PLAN-E1 Daniels engine ───────────────────────────────────────────────
@@ -2151,9 +2158,9 @@ Local Windows Android checks are unreliable for Room \`MigrationTest\`; trust Ub
     },
     {
       key: 'PLAN-070',
-      epic: 'PLAN-E2',
+      epic: 'PLAN-E7',
       title: "Spike: a Connect IQ watch app that gets today's session from the Stride phone app",
-      phase: 'Later',
+      phase: 'Next',
       priority: 'low',
       size: 'M',
       type: 'spike',

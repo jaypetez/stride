@@ -44,16 +44,16 @@ run/verify → observe — locally with **no secrets and no network**.
 
 Prefer `pnpm check` + `pnpm verify` as the two commands that gate a change.
 
-## Stride Groups and the software factory
+## The software factory
 
-Stride Groups is a native Android app (`android/`) backed by Cloudflare (`apps/cloud`). See ADRs 0005–0009 and `GOAL.md` §2/§4. The work is tracked as backlog-as-code and pulled by agents.
+All planned work, the solo app and the parked Stride Groups (a native Android app backed by Cloudflare, `apps/cloud`; ADRs 0005–0009 and `GOAL.md` §2/§4), is tracked as backlog-as-code and pulled by agents. Phases run `MVP` (solo app v1, the focus) → `Next` (solo work after v1) → `P0`–`P6` and `Later` (Groups, parked). GitHub has one Project per roadmap stage (`tools/factory/src/projects.ts`): *Now: Solo app v1*, *Next: Solo after v1* and *Groups (parked)*, plus the all-issues *Factory (Orchestrator)*. Filter by workstream with the `area:*` label or the Workstream field.
 
 | Command | What it does |
 |---|---|
 | `pnpm factory validate` | Offline check of `tools/factory/src/backlog/*.ts`: anchors, dependencies, cycles, phase order, acceptance criteria and test plans. Also runs in `pnpm test`. |
 | `pnpm -s factory next [--workstream <area\|KEY>] [--all] [--json]` | Next ready issue: open, `agent:ok`, unclaimed, 0 open blockers, no open PR. |
 | `pnpm factory claim <n>` / `release <n> [--needs-human]` / `status <n> "<Status>"` | Claim an issue, give it back, or move its Project Status. |
-| `pnpm factory seed [--dry-run]` | Make GitHub issues and Projects match the backlog. Idempotent. Maintainers only. |
+| `pnpm factory seed [--dry-run] [--close-stale-projects]` | Make GitHub issues, milestones and the stage Projects match the backlog. Idempotent. `--close-stale-projects` also closes the old per-workstream Projects (never any other Project). Maintainers only. |
 
 - **To work an issue,** use the `/factory-next` skill (`.claude/skills/factory-next/SKILL.md`). The runbook is `docs/factory/README.md`.
 - **To change the plan,** edit the backlog files, never the issue bodies; the seeder overwrites managed bodies.
