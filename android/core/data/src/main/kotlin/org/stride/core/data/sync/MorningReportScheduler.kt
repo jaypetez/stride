@@ -6,6 +6,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -47,8 +48,13 @@ class MorningReportScheduler @Inject constructor(
 
     override fun ensureScheduled(minuteOfDay: Int) = enqueueMorning(minuteOfDay, ExistingWorkPolicy.KEEP)
 
+    // A run that WorkManager restarts, or one that a new time replaced, may find its next run already queued. A second
+    // one would stay in the chain for good and hold every 30-minute retry back behind the next morning's run.
     // APPEND_OR_REPLACE: the new run waits for the running one to finish (it always succeeds), then its delay starts.
     override fun scheduleNext(at: Instant, windowStart: Instant) {
+        val queued = workManager.getWorkInfosForUniqueWork(NAME).get()
+            .any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+        if (queued) return
         workManager.enqueueUniqueWork(NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request(at, windowStart))
     }
 

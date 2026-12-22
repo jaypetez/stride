@@ -18,6 +18,9 @@ class MorningReportRunnerTest {
     private var settings = UserSettings(morningReportEnabled = true)
     private var sleepArrived = false
     private var syncs = 0
+    private var reads = 0
+    private var demoDatabase = false
+    private var onSync: () -> Unit = {}
 
     private val scheduler = object : MorningReportScheduling {
         val next = mutableListOf<Pair<Instant, Instant>>()
@@ -45,16 +48,25 @@ class MorningReportRunnerTest {
         override fun notify(report: MorningReport) {
             posted += report
         }
+
+        override fun cancel() = posted.clear()
     }
 
     private val runner = MorningReportRunner(
         settings = { settings },
         markNotified = { settings = settings.copy(morningReportLastDate = it) },
-        sync = { syncs++ },
-        source = { MorningReport(clock.today().toString(), sleepArrived, "Readiness 82 · High", "7h 12m sleep. Today: rest day.") },
+        sync = {
+            syncs++
+            onSync()
+        },
+        source = {
+            reads++
+            MorningReport(clock.today().toString(), sleepArrived, "Readiness 82 · High", "7h 12m sleep. Today: rest day.")
+        },
         notifier = notifier,
         scheduler = scheduler,
-        clock = clock
+        clock = clock,
+        isDemo = { demoDatabase }
     )
 
     private val tomorrow0630 = Instant.parse("2026-12-21T06:30:00Z")
@@ -133,11 +145,34 @@ class MorningReportRunnerTest {
             source = { MorningReport("2026-12-20", true, "t", "b") },
             notifier = notifier,
             scheduler = scheduler,
-            clock = clock
+            clock = clock,
+            isDemo = { demoDatabase }
         )
         assertEquals(MorningRunResult.OFF, switchedOff.run(windowStart))
         assertTrue(notifier.posted.isEmpty())
         assertTrue(scheduler.next.isEmpty())
+    }
+
+    @Test
+    fun demoModeIsNeverReadPostedOrMarkedAndKeepsTheChain() = runTest {
+        sleepArrived = true
+        settings = settings.copy(demoMode = true)
+        assertEquals(MorningRunResult.DEMO, runner.run(windowStart))
+        settings = settings.copy(demoMode = false)
+        demoDatabase = true
+        assertEquals(MorningRunResult.DEMO, runner.run(windowStart))
+        assertEquals(0, syncs)
+
+        // Entered while the sync ran.
+        demoDatabase = false
+        onSync = { settings = settings.copy(demoMode = true) }
+        assertEquals(MorningRunResult.DEMO, runner.run(windowStart))
+        assertEquals(1, syncs)
+
+        assertEquals(0, reads, "the demo database is not read")
+        assertTrue(notifier.posted.isEmpty())
+        assertNull(settings.morningReportLastDate, "the real report of the day can still be posted")
+        assertEquals(List(3) { tomorrow0630 to tomorrow0630 }, scheduler.next)
     }
 
     @Test

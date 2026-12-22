@@ -45,6 +45,10 @@ class MorningReportSchedulerTest {
 
     private fun pending(): List<WorkInfo> = infos().filter { !it.state.isFinished }
 
+    private fun markRunning(info: WorkInfo) {
+        WorkManagerImpl.getInstance(context).workDatabase.workSpecDao().setState(WorkInfo.State.RUNNING, info.id.toString())
+    }
+
     private fun spec(info: WorkInfo) =
         assertNotNull(WorkManagerImpl.getInstance(context).workDatabase.workSpecDao().getWorkSpec(info.id.toString()))
 
@@ -80,14 +84,28 @@ class MorningReportSchedulerTest {
     @Test
     fun aRunAppendsTheNextOneAndOffCancelsTheChain() {
         scheduler.schedule(390)
-        scheduler.scheduleNext(Instant.parse("2026-12-20T07:00:00Z"), Instant.parse("2026-12-20T06:30:00Z"))
+        markRunning(pending().single())
+        val retry = Instant.parse("2026-12-20T07:00:00Z")
+        scheduler.scheduleNext(retry, Instant.parse("2026-12-20T06:30:00Z"))
         // The appended try waits for the scheduled one: one chain, never two runs at once.
         val states = pending().map { it.state }.sorted()
-        assertEquals(listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED), states)
+        assertEquals(listOf(WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED), states)
+
+        // The run is killed before it finishes and WorkManager starts it again: still only one next run.
+        scheduler.scheduleNext(retry, Instant.parse("2026-12-20T06:30:00Z"))
+        assertEquals(1, pending().count { it.state == WorkInfo.State.BLOCKED })
 
         scheduler.cancel()
         assertTrue(pending().isEmpty())
         assertTrue(infos().all { it.state == WorkInfo.State.CANCELLED })
+    }
+
+    @Test
+    fun aRunReplacedByANewTimeAddsNothingToTheChain() {
+        scheduler.schedule(7 * 60)
+        val moved = pending().single()
+        scheduler.scheduleNext(Instant.parse("2026-12-20T06:30:00Z"), Instant.parse("2026-12-20T06:30:00Z"))
+        assertEquals(moved.id, pending().single().id)
     }
 
     @Test

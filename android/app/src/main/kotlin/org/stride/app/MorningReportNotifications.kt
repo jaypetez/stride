@@ -56,6 +56,8 @@ class AndroidMorningReportNotifier @Inject constructor(@ApplicationContext priva
         }
     }
 
+    override fun cancel() = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,

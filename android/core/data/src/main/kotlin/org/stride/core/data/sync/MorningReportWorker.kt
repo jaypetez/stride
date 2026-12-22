@@ -10,6 +10,7 @@ import java.time.Instant
 import kotlin.coroutines.cancellation.CancellationException
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
+import org.stride.core.database.DatabaseHolder
 import org.stride.core.datastore.UserPreferences
 
 /**
@@ -26,7 +27,8 @@ class MorningReportWorker @AssistedInject constructor(
     private val source: MorningReportSource,
     private val notifier: MorningReportNotifier,
     private val scheduler: MorningReportScheduling,
-    private val clock: StrideClock
+    private val clock: StrideClock,
+    private val holder: DatabaseHolder
 ) : CoroutineWorker(context, params) {
     @Suppress("TooGenericExceptionCaught") // the chain must go on; cancellation is rethrown
     override suspend fun doWork(): Result {
@@ -40,7 +42,8 @@ class MorningReportWorker @AssistedInject constructor(
             source = source,
             notifier = notifier,
             scheduler = scheduler,
-            clock = clock
+            clock = clock,
+            isDemo = { holder.isDemo }
         )
         try {
             val result = runner.run(windowStart)

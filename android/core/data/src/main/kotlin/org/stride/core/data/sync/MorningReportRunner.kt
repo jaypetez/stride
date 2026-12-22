@@ -12,12 +12,18 @@ interface MorningReportNotifier {
 
     /** Posts [report]; tapping it opens Today. */
     fun notify(report: MorningReport)
+
+    /** Removes a posted report ("Delete all data"). */
+    fun cancel()
 }
 
 /** What a morning report run did. */
 enum class MorningRunResult {
     /** The setting is off: nothing scheduled. */
     OFF,
+
+    /** Demo mode is on: its invented data is never read or posted, and the next morning is scheduled. */
+    DEMO,
 
     /** Today already had its report: the next morning is scheduled. */
     ALREADY_NOTIFIED,
@@ -46,13 +52,15 @@ class MorningReportRunner(
     private val source: MorningReportSource,
     private val notifier: MorningReportNotifier,
     private val scheduler: MorningReportScheduling,
-    private val clock: StrideClock
+    private val clock: StrideClock,
+    private val isDemo: () -> Boolean
 ) {
     /** Runs the try of the window that started at [windowStart]. */
     suspend fun run(windowStart: Instant): MorningRunResult {
         val before = settings()
         return when {
             !before.morningReportEnabled -> MorningRunResult.OFF
+            demo(before) -> nextMorning(before, MorningRunResult.DEMO)
             before.morningReportLastDate == clock.today().toString() -> nextMorning(before, MorningRunResult.ALREADY_NOTIFIED)
             else -> syncAndCheck(windowStart)
         }
@@ -60,12 +68,20 @@ class MorningReportRunner(
 
     private suspend fun syncAndCheck(windowStart: Instant): MorningRunResult {
         sync()
+        // Demo mode may have been entered during the sync: its database must not be read as the user's.
+        val synced = settings()
+        return if (synced.morningReportEnabled && demo(synced)) nextMorning(synced, MorningRunResult.DEMO) else check(windowStart)
+    }
+
+    private suspend fun check(windowStart: Instant): MorningRunResult {
         val report = source.report()
         // The sync may take minutes: read the setting again, so a change made meanwhile wins.
         val current = settings()
         val retry = MorningSchedule.nextRetry(windowStart, clock.now())
         return when {
             !current.morningReportEnabled -> MorningRunResult.OFF
+
+            demo(current) -> nextMorning(current, MorningRunResult.DEMO)
 
             !report.sleepArrived && retry != null -> {
                 scheduler.scheduleNext(retry, windowStart)
@@ -77,6 +93,8 @@ class MorningReportRunner(
             else -> nextMorning(current, notifyOnce(current, report))
         }
     }
+
+    private fun demo(settings: UserSettings) = settings.demoMode || isDemo()
 
     private suspend fun notifyOnce(current: UserSettings, report: MorningReport): MorningRunResult = when {
         current.morningReportLastDate == report.date -> MorningRunResult.ALREADY_NOTIFIED
