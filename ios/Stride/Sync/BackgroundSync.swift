@@ -70,13 +70,26 @@ struct BackgroundSync: Sendable {
     }
 
     /// Syncs, then checks the morning report and asks for the next refresh from what it found. A sync refused because
-    /// another is running leaves both to that one's caller.
+    /// another is running does neither.
     func syncAndCheck() async -> SyncOutcome {
         let outcome = await syncer.sync()
         if let morning, outcome != .alreadyRunning {
-            schedule(after: await morning.check())
+            await check(morning)
         }
         return outcome
+    }
+
+    /// The morning report check, holding the sync lock so "Delete all data" cannot run in the middle of it and find
+    /// the day, the notification or the refresh written back afterwards. When the lock is taken, the refresh already
+    /// asked for checks again.
+    private func check(_ morning: MorningReporter) async {
+        guard syncer.lock.tryAcquire() else { return }
+        defer { syncer.lock.release() }
+        let result = await morning.check()
+        // Off: the daily refresh is already asked for, or everything was just deleted and nothing should be.
+        if result != .off {
+            schedule(after: result)
+        }
     }
 
     /// The refresh task's handler: schedules the next refresh first (so one failed run never ends the chain),

@@ -60,12 +60,18 @@ final class FakeMorningReports: MorningReportReading, @unchecked Sendable {
     private let lock = NSLock()
     private var report: MorningReport?
     private var reads = 0
+    private var ranOnRead: (@Sendable () -> Void)?
 
     init(_ report: MorningReport?) {
         self.report = report
     }
 
     var readCount: Int { lock.withLock { reads } }
+
+    /// Runs `action` at every read, as something happening in the middle of a check.
+    func onRead(_ action: @escaping @Sendable () -> Void) {
+        lock.withLock { ranOnRead = action }
+    }
 
     func set(_ report: MorningReport?) {
         lock.withLock { self.report = report }
@@ -74,6 +80,7 @@ final class FakeMorningReports: MorningReportReading, @unchecked Sendable {
     func morningReport() throws -> MorningReport {
         try lock.withLock {
             reads += 1
+            ranOnRead?()
             guard let report else { throw URLError(.fileDoesNotExist) }
             return report
         }

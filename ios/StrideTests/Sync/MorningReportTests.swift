@@ -51,6 +51,34 @@ struct MorningReportTests {
         #expect(notifier.posts.count == 1)
     }
 
+    @Test("The check holds the sync lock, so Delete all data cannot run in the middle of it")
+    func checkHoldsLock() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let store = MorningFixture.Defaults()
+        defer { store.remove() }
+        store.setting.isOn = true
+        store.setting.minuteOfDay = 11 * 60
+        let reports = FakeMorningReports(MorningFixture.report(sleep: true))
+        let syncLock = harness.lock
+        reports.onRead { #expect(syncLock.isHeld) }
+        let scheduler = RecordingScheduler()
+        let background = BackgroundSync(
+            syncer: harness.syncer, scheduler: scheduler, clock: harness.clock,
+            morning: MorningReporter(
+                setting: store.setting, notifier: FakeMorningNotifier(), reports: reports, clock: harness.clock))
+        _ = await background.syncAndCheck()
+        #expect(reports.readCount == 1)
+        #expect(!syncLock.isHeld)
+        #expect(scheduler.requests.count == 1)
+
+        // Everything deleted between the sync and the check: no refresh is asked for again.
+        store.remove()
+        _ = await background.syncAndCheck()
+        #expect(reports.readCount == 1)
+        #expect(scheduler.requests.count == 1)
+    }
+
     @Test("The launch syncs and checks once")
     func launchCheck() async throws {
         let harness = try SyncHarness()
