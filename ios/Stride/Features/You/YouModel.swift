@@ -26,10 +26,30 @@ final class YouModel {
         self.services = services
     }
 
-    /// Reads the state (the Keychain off the main actor).
+    /// Reads the state (the Keychain off the main actor), and whether notifications are still allowed while the
+    /// morning report is on: they can be turned off in Settings at any time.
     func load() async {
         let services = services
-        state = await Task.detached { services.state() }.value
+        var state = await Task.detached { services.state() }.value
+        if state.morningReportOn {
+            let allowed = await services.notifier.isAuthorized()
+            state.notificationsDenied = !allowed
+        }
+        self.state = state
+    }
+
+    /// Back in front, perhaps from Settings: whether notifications are still refused, while the card shows it or the
+    /// morning report is on. Only that flag changes, so a setting changed meanwhile is never undone.
+    func refreshNotificationAccess() async {
+        guard showsNotificationAccess else { return }
+        let allowed = await services.notifier.isAuthorized()
+        // Turned off while waiting: there is nothing to explain any more.
+        guard showsNotificationAccess else { return }
+        state?.notificationsDenied = !allowed
+    }
+
+    private var showsNotificationAccess: Bool {
+        state.map { $0.morningReportOn || $0.notificationsDenied } ?? false
     }
 
     func setUnits(_ units: Units) {
@@ -46,6 +66,39 @@ final class YouModel {
     func setRouteTrim(_ metres: Int) {
         services.routeTrim.metres = metres
         state?.routeTrimMetres = services.routeTrim.metres
+    }
+
+    /// The Morning report switch (IOS-105). On asks for notification permission first and stays off when it is
+    /// refused (the card then explains and links to Settings); off removes the pending and delivered notification.
+    /// Either way the next background refresh is asked for again: at the chosen time, or the daily one.
+    func setMorningReport(_ isOn: Bool) async {
+        let setting = services.morningReport
+        if isOn {
+            let allowed = await services.notifier.requestAuthorization()
+            setting.isOn = allowed
+            state?.morningReportOn = allowed
+            state?.notificationsDenied = !allowed
+        } else {
+            setting.isOn = false
+            services.notifier.cancel()
+            state?.morningReportOn = false
+            state?.notificationsDenied = false
+        }
+        scheduleBackgroundRefresh()
+    }
+
+    /// The morning report's time, in minutes after local midnight; the next refresh moves with it.
+    func setMorningReportTime(_ minute: Int) {
+        let setting = services.morningReport
+        setting.minuteOfDay = minute
+        state?.morningReportMinute = setting.minuteOfDay
+        scheduleBackgroundRefresh()
+    }
+
+    /// A new request replaces the one iOS holds for the same task.
+    private func scheduleBackgroundRefresh() {
+        let begin = services.morningReport.earliestBegin(clock: services.clock)
+        try? services.scheduler.submit(BackgroundSync.request(earliest: begin))
     }
 
     /// A longer window back-fills on the next sync; start it now when Garmin is connected, as Android does.
