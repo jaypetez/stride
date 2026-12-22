@@ -50,4 +50,22 @@ class UserPreferencesTest {
         prefs.wipe()
         assertEquals(0, prefs.current().routeTrimM)
     }
+
+    @Test
+    fun morningReportIsOffAt0630UntilSet() = runTest(UnconfinedTestDispatcher()) {
+        val file = tmp.newFile("morning.preferences_pb").also { it.delete() }
+        val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
+        val defaults = prefs.current()
+        assertFalse(defaults.morningReportEnabled)
+        assertEquals(390, defaults.morningReportMinute)
+        assertEquals(null, defaults.morningReportLastDate)
+        prefs.setMorningReportEnabled(true)
+        prefs.setMorningReportMinute(7 * 60 + 15)
+        prefs.setMorningReportLastDate("2026-12-20")
+        val s = prefs.current()
+        assertTrue(s.morningReportEnabled)
+        assertEquals(435, s.morningReportMinute)
+        assertEquals("2026-12-20", s.morningReportLastDate)
+        kotlin.test.assertFailsWith<IllegalArgumentException> { prefs.setMorningReportMinute(24 * 60) }
+    }
 }

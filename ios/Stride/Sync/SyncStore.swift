@@ -212,7 +212,8 @@ extension ActivityMetricsRecord {
             activityId: row.activityId, load: row.load, loadMethod: row.loadMethod, ngpMps: row.ngpMps,
             intensityFactor: row.intensityFactor, trimp: row.trimp, hrZoneSeconds: row.hrZoneSeconds,
             efficiencyFactor: row.efficiencyFactor, decouplingPct: row.decouplingPct, vdot: row.vdot,
-            engineVersion: row.engineVersion, anchorsHash: row.anchorsHash)
+            engineVersion: row.engineVersion, anchorsHash: row.anchorsHash, easySec: row.easySec,
+            moderateSec: row.moderateSec, hardSec: row.hardSec)
     }
 }
 

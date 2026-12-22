@@ -12,8 +12,10 @@ import org.stride.core.common.ApplicationScope
 import org.stride.core.common.StrideLog
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.UserPreferences
 
 @HiltAndroidApp
 class StrideApplication :
@@ -28,6 +30,10 @@ class StrideApplication :
     @Inject lateinit var secretStore: SecretStore
 
     @Inject lateinit var planAdaptation: PlanAdaptation
+
+    @Inject lateinit var morningReport: MorningReportScheduling
+
+    @Inject lateinit var prefs: UserPreferences
 
     @Inject @ApplicationScope
     lateinit var appScope: CoroutineScope
@@ -46,6 +52,8 @@ class StrideApplication :
             // the daily Garmin sync scheduled while a key is stored (MVP-008).
             demoMode.restore()
             if (secretStore.apiKey() != null) syncManager.schedulePeriodic()
+            // MVP-028: keep the morning report's chain alive while it is on (a run that died schedules nothing).
+            prefs.current().takeIf { it.morningReportEnabled }?.let { morningReport.ensureScheduled(it.morningReportMinute) }
             // PLAN-063: the first open of a new day runs the plan adaptation loop (best effort, off the main thread).
             adaptPlanOnOpen()
         }

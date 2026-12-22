@@ -130,6 +130,10 @@ public struct ActivityMetricsRow: Sendable, Equatable {
     public let vdot: Double?
     public let engineVersion: Int
     public let anchorsHash: String
+    /// Easy / moderate / hard seconds (NAV-005), read by the Progress hub's intensity split instead of streams.
+    public let easySec: Double
+    public let moderateSec: Double
+    public let hardSec: Double
 }
 
 /// One `best_effort` row.
@@ -425,7 +429,8 @@ extension ActivityMetricsRow {
             ngpMps: m.ngpMps.double, intensityFactor: m.intensityFactor.double, trimp: m.trimp.double,
             hrZoneSeconds: m.hrZoneSeconds, efficiencyFactor: m.efficiencyFactor.double,
             decouplingPct: m.decouplingPct.double, vdot: m.vdot.double,
-            engineVersion: Int(m.engineVersion), anchorsHash: m.anchorsHash)
+            engineVersion: Int(m.engineVersion), anchorsHash: m.anchorsHash, easySec: m.easySec,
+            moderateSec: m.moderateSec, hardSec: m.hardSec)
     }
 }
 

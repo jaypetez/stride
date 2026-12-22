@@ -29,6 +29,7 @@ import org.stride.core.common.AppInfo
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.DataEraser
+import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -78,6 +79,27 @@ class SettingsViewModelTest {
         }
     }
 
+    /** Records the morning report's scheduling calls ("schedule 390", "cancel"). */
+    private class FakeMorningReport : MorningReportScheduling {
+        val calls = MutableStateFlow<List<String>>(emptyList())
+
+        override fun schedule(minuteOfDay: Int) {
+            calls.value += "schedule $minuteOfDay"
+        }
+
+        override fun ensureScheduled(minuteOfDay: Int) {
+            calls.value += "ensure $minuteOfDay"
+        }
+
+        override fun scheduleNext(at: Instant, windowStart: Instant) {
+            calls.value += "next $at"
+        }
+
+        override fun cancel() {
+            calls.value += "cancel"
+        }
+    }
+
     private class FakeDemo : DemoController {
         var enters = 0
         var exits = 0
@@ -112,6 +134,7 @@ class SettingsViewModelTest {
         val fx = DemoDataFixture(scope, tmp.root)
         val secrets = SecretStore(InMemoryPreferences(), Cipher)
         val sync = FakeScheduler()
+        val morning = FakeMorningReport()
         val demo = FakeDemo()
         val eraser = FakeEraser()
         val exporter = DataExporter(fx.holder, fx.prefs, fx.clock, fx.dispatcher)
@@ -121,6 +144,7 @@ class SettingsViewModelTest {
             prefs,
             secrets,
             sync,
+            morning,
             demo,
             exporter,
             eraser,
@@ -199,6 +223,44 @@ class SettingsViewModelTest {
         assertEquals(500, env.fx.prefs.current().routeTrimM)
         env.fx.prefs.setRouteTrimM(300)
         assertEquals(0, vm.uiState.first { it.routeTrimM == 0 }.routeTrimM)
+    }
+
+    @Test
+    fun morningReportIsOffAt0630AndSchedulesCancelsAndReschedules() = runTest {
+        val env = Env(this)
+        val vm = env.vm()
+        val initial = vm.loaded()
+        assertFalse(initial.morningReportEnabled)
+        assertEquals(390, initial.morningReportMinute)
+
+        // Changing the time while off only stores it.
+        vm.onEvent(SettingsEvent.MorningReportTimeChanged(7 * 60))
+        vm.uiState.first { it.morningReportMinute == 420 }
+        assertEquals(emptyList(), env.morning.calls.value)
+
+        vm.onEvent(SettingsEvent.MorningReportChanged(true))
+        assertEquals(listOf("schedule 420"), env.morning.calls.first { it.size == 1 })
+        assertTrue(vm.uiState.first { it.morningReportEnabled }.morningReportEnabled)
+
+        vm.onEvent(SettingsEvent.MorningReportTimeChanged(6 * 60 + 45))
+        assertEquals("schedule 405", env.morning.calls.first { it.size == 2 }.last())
+
+        vm.onEvent(SettingsEvent.MorningReportChanged(false))
+        assertEquals("cancel", env.morning.calls.first { it.size == 3 }.last())
+        assertFalse(vm.uiState.first { !it.morningReportEnabled }.morningReportEnabled)
+        assertFalse(env.fx.prefs.current().morningReportEnabled)
+        assertEquals(405, env.fx.prefs.current().morningReportMinute)
+    }
+
+    @Test
+    fun aRefusedNotificationPermissionKeepsTheMorningReportOff() = runTest {
+        val env = Env(this)
+        val vm = env.vm()
+        vm.loaded()
+        vm.onEvent(SettingsEvent.MorningReportPermissionDenied)
+        assertEquals(UiText(R.string.settings_morning_report_denied), vm.uiState.first { it.message != null }.message)
+        assertFalse(env.fx.prefs.current().morningReportEnabled)
+        assertEquals(emptyList(), env.morning.calls.value)
     }
 
     @Test
