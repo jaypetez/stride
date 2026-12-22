@@ -1454,11 +1454,18 @@ const ROUTE_TESTS: Record<
   },
 };
 
+// Several routes build, re-plan or match a whole season in one test. They are deterministic but slow on a busy
+// runner: "restores the plan the last re-plan replaced" took 1.0 s on Windows/Node 24 and passed 5 s, vitest's
+// default, on Windows/Node 22 (run 51149794021). So the registry gives each test an explicit limit.
+const ROUTE_TEST_TIMEOUT_MS = 30_000;
+
 describe('API routes (registry)', () => {
   for (const [route, { success, failure }] of Object.entries(ROUTE_TESTS)) {
     describe(route, () => {
-      for (const [name, run] of Object.entries(success)) it(`success: ${name}`, run);
-      for (const [name, run] of Object.entries(failure)) it(`failure: ${name}`, run);
+      for (const [name, run] of Object.entries(success))
+        it(`success: ${name}`, run, ROUTE_TEST_TIMEOUT_MS);
+      for (const [name, run] of Object.entries(failure))
+        it(`failure: ${name}`, run, ROUTE_TEST_TIMEOUT_MS);
     });
   }
 
