@@ -40,7 +40,9 @@ struct WatchSendPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: key) { await model.resendIfNeeded(key: key) }
-            .sheet(isPresented: $open) {
+            // A full-screen cover, as the check-in: an iPad form sheet leaves the dimmed plan around it, whose text is
+            // out of VoiceOver's reach (the audit's "potentially inaccessible text").
+            .fullScreenCover(isPresented: $open) {
                 WatchSendSheet(model: model, key: key) { open = false }
             }
     }
