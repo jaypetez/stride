@@ -23,7 +23,10 @@ enum Route: Codable, Hashable, Sendable {
     case activityDetail(activityId: Int64)
     case connectGarmin
     case onboarding
-    case coach(activityId: Int64?)
+    /// The coach, about a run (`activityId`) or a Progress metric's page (NAV-033: `metric` is the engine's metric id,
+    /// `range` the page's range, both as text like ``metric(id:)``). Nil values are left out of the stored shape, so
+    /// `{"coach":{}}` saved before NAV-033 still decodes.
+    case coach(activityId: Int64? = nil, metric: String? = nil, range: String? = nil)
     case licences
     /// Races & records (RACE-016): pushed from Runs until NAV-032, now Progress's Records view. Kept so a saved state
     /// decodes.

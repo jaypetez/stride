@@ -79,6 +79,38 @@ struct CoachModelTests {
         #expect(bed.model.answer?.removed.isEmpty == true)
     }
 
+    @Test("Opened from a metric page, the coach explains that metric and sends its facts (NAV-033)")
+    func metricPage() async throws {
+        let metric = CoachMetric(id: .form, range: .fourWeeks)
+        let facts = try CoachFixtures.formFacts(metric)
+        let trend = try CoachFixtures.trendFacts()
+        let bed = CoachTestbed(facts: [.trend: trend, .metric: facts], metric: metric)
+        bed.server.route("v1/messages", .ok(try CoachFixtures.reply("Your form is where it should be.")))
+        bed.turnOn()
+        await bed.model.load(activityId: nil, metric: metric)
+        #expect(bed.model.subject == .metric)
+        #expect(bed.model.facts == facts)
+        // The chip and the first "What Stride sends" row name the metric.
+        #expect(CoachText.subject(.metric, metric: metric) == "About \(ProgressText.name(.form))")
+        #expect(facts.lines.first?.label == "Metric")
+        #expect(facts.lines.first?.text == ProgressText.name(.form))
+        bed.model.ask()
+        bed.model.allowAI()
+        await bed.model.pending?.value
+        let request = try #require(bed.messages.first)
+        let body = try JSONDecoder().decode(MessagesRequest.self, from: CoachFixtures.body(of: request))
+        let user = try #require(body.messages.first?.content)
+        #expect(user == (try StrideEngine.shared.coachUserPrompt(factsJson: facts.json)))
+        #expect(user.contains("\"subject\":\"metric\""))
+        #expect(user.contains("\"metric\":\"form\""))
+        // The other subjects stay a tap away; a page with nothing to explain says so.
+        await bed.model.choose(.trend)
+        #expect(bed.model.facts == trend)
+        await bed.model.load(activityId: nil, metric: CoachMetric(id: .form, range: .oneYear))
+        #expect(bed.model.subject == .metric)
+        #expect(bed.model.noData)
+    }
+
     @Test("Replies pass the number check: invented numbers are removed, or the reply is hidden")
     func numberCheck() async throws {
         let bed = CoachTestbed(facts: [.trend: try CoachFixtures.trendFacts()])

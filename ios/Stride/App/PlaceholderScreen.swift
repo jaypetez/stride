@@ -58,7 +58,7 @@ struct PlaceholderScreen<Extra: View>: View {
     private var detail: String? {
         switch route {
         case .activityDetail(let activityId): "Activity \(activityId)"
-        case .coach(let activityId?): "About activity \(activityId)"
+        case .coach(let activityId?, _, _): "About activity \(activityId)"
         case .methods(let anchor?): "Section: \(anchor)"
         case .planDay(let date): date
         default: nil

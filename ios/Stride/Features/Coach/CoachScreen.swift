@@ -2,17 +2,28 @@ import StrideEngine
 import SwiftUI
 
 /// The AI coach (IOS-051, Android `CoachScreen`): off by default; turned on with the user's own Anthropic key and the
-/// Garmin-terms note; then it explains an activity, the fitness trend or today's plan session from the engine's facts,
-/// after the user allows sending them to Anthropic (``CoachConsentView``).
+/// Garmin-terms note; then it explains an activity, the fitness trend, today's plan session or the Progress metric it
+/// was opened from (NAV-033) from the engine's facts, after the user allows sending them to Anthropic
+/// (``CoachConsentView``).
 struct CoachScreen: View {
     let activityId: Int64?
+    let metric: CoachMetric?
     @State private var model: CoachModel
     /// Consent withdrawn in You stops the coach here too.
     @AppStorage(CoachPreferences.Key.aiConsent) private var storedConsent = false
 
-    init(activityId: Int64?, model: @autoclosure () -> CoachModel = CoachLive.model()) {
+    init(
+        activityId: Int64?, metric: CoachMetric? = nil, model: @autoclosure () -> CoachModel = CoachLive.model()
+    ) {
         self.activityId = activityId
+        self.metric = metric
         _model = State(initialValue: model())
+    }
+
+    /// What the screen is about: a new one reloads the facts.
+    private struct Topic: Hashable {
+        let activityId: Int64?
+        let metric: CoachMetric?
     }
 
     var body: some View {
@@ -39,8 +50,8 @@ struct CoachScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(Route.coach(activityId: activityId).screenID)
-        .task(id: activityId) {
-            await model.load(activityId: activityId)
+        .task(id: Topic(activityId: activityId, metric: metric)) {
+            await model.load(activityId: activityId, metric: metric)
         }
         .onChange(of: storedConsent) { _, allowed in
             if !allowed { model.withdrawConsent() }
@@ -181,7 +192,13 @@ struct CoachContent: View {
     }
 
     private var subjects: some View {
-        let subjects = CoachSubject.allCases.filter { $0 != .activity || model.activityId != nil }
+        let subjects = CoachSubject.allCases.filter { subject in
+            switch subject {
+            case .activity: model.activityId != nil
+            case .metric: model.metric != nil
+            case .trend, .plan: true
+            }
+        }
         // One chip per row at every text size: the text wraps and grows with Dynamic Type instead of switching
         // layouts or truncating.
         return VStack(alignment: .leading, spacing: Spacing.step3) { subjectButtons(subjects) }
@@ -193,7 +210,7 @@ struct CoachContent: View {
             Button {
                 Task { await model.choose(subject) }
             } label: {
-                Text(CoachText.subject(subject))
+                Text(CoachText.subject(subject, metric: model.metric))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: Spacing.step10)
                     .contentShape(Capsule())

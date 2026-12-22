@@ -7,6 +7,26 @@ enum CoachSubject: String, CaseIterable, Sendable {
     case activity
     case trend
     case plan
+    /// One Progress metric's page (NAV-033), only offered when the coach was opened from one.
+    case metric
+}
+
+/// The Progress metric page the coach explains (NAV-033): the metric and the range the page shows.
+struct CoachMetric: Hashable, Sendable {
+    let id: MetricId
+    let range: MetricRange
+
+    /// `range` defaults to the metric page's own default (`ProgressModel.defaultRange`).
+    init(id: MetricId, range: MetricRange = .threeMonths) {
+        self.id = id
+        self.range = range
+    }
+
+    /// From a route's text: nil without an id or for one the engine does not know; an unknown range is the default.
+    init?(id: String?, range: String?) {
+        guard let metric = id.flatMap(MetricId.init(rawValue:)) else { return nil }
+        self.init(id: metric, range: range.flatMap(MetricRange.init(rawValue:)) ?? .threeMonths)
+    }
 }
 
 /// The FACTS for one subject: the JSON that is sent, and the "What Stride sends" lines the engine made from that same
@@ -25,6 +45,12 @@ struct CoachFacts: Equatable, Sendable {
 protocol CoachFactsSource: Sendable {
     /// The facts for `subject`, or nil when there is nothing to explain yet.
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts?
+    /// The facts of one metric's page, or nil when the metric has no value to explain yet.
+    func facts(for metric: CoachMetric) async throws -> CoachFacts?
+}
+
+extension CoachFactsSource {
+    func facts(for metric: CoachMetric) async throws -> CoachFacts? { nil }
 }
 
 /// The facts from the on-device store (the demo season or synced Garmin data): the engine builds every value.
@@ -36,6 +62,8 @@ struct StoreCoachFactsSource: CoachFactsSource {
     let clock: StrideClock
     var engine: StrideEngine = .shared
     var units: @Sendable () -> Units = { .metric }
+    /// The rows the metric pages read (NAV-033); without it the coach has no metric facts.
+    var progress: FitnessSource?
 
     func facts(for subject: CoachSubject, activityId: Int64?) async throws -> CoachFacts? {
         let json: String?
@@ -46,8 +74,20 @@ struct StoreCoachFactsSource: CoachFactsSource {
             json = try trendFacts()
         case .plan:
             json = try planFacts()
+        case .metric:
+            json = nil  // a metric's facts need the metric: `facts(for: CoachMetric)`
         }
         return try json.map { try CoachFacts(json: $0, engine: engine) }
+    }
+
+    /// The page's own numbers (core:shared `buildMetricFacts`), in the units the page shows them in.
+    func facts(for metric: CoachMetric) async throws -> CoachFacts? {
+        guard let progress else { return nil }
+        let snapshot = try progress.snapshot()
+        let detail = try snapshot.metrics.detail(metric.id, range: metric.range)
+        guard detail.headline.value != nil else { return nil }
+        let json = try snapshot.metrics.coachFacts(metric.id, range: metric.range, units: snapshot.units)
+        return try CoachFacts(json: json, engine: engine)
     }
 
     private func activityFacts(_ id: Int64) throws -> String? {
