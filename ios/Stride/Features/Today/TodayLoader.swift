@@ -65,6 +65,16 @@ struct TodayLoader: Sendable {
 
     /// Today's report, in the display units. Blocking: call it off the main thread.
     func load() throws -> TodayReport {
+        try session().report(imperial: imperial)
+    }
+
+    /// The morning notification's report for today (IOS-105, MVP-027), from the same session. Blocking.
+    func morningReport() throws -> MorningReport {
+        try session().morningReport(imperial: imperial)
+    }
+
+    /// The engine's Today session for the stored rows, with the week's streams added.
+    private func session() throws -> TodayEngineSession {
         var inputs = TodayInputs(today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)
         inputs.activities = try store.activitiesChronological().map(RecordedActivity.init)
         inputs.loads = try store.activityLoads()
@@ -86,6 +96,6 @@ struct TodayLoader: Sendable {
                 session.addStreams(streams)
             }
         }
-        return try session.report(imperial: imperial)
+        return session
     }
 }
