@@ -40,18 +40,28 @@ enum AuditRules {
         _ app: XCUIApplication, for types: XCUIAccessibilityAuditType = .all, skipUnattributedText: Bool = false,
         measuresContrast: Bool = false
     ) throws {
-        let layout = Layout(app)
+        var layout = Layout(app)
         var failures: [String] = []
         var contrastReports: [ContrastReport] = []
-        try app.performAccessibilityAudit(for: types) { issue in
-            if skipUnattributedText, isUnattributedText(issue) { return true }
-            guard let failure = layout.failure(for: issue) else { return true }
-            if measuresContrast, issue.auditType == .contrast, let frame = layout.unmovedFrame(of: issue) {
-                contrastReports.append(ContrastReport(failure: failure, frame: frame))
-            } else {
-                failures.append(failure)
+        for attempt in 1...attempts {
+            failures = []
+            contrastReports = []
+            do {
+                try app.performAccessibilityAudit(for: types) { issue in
+                    if skipUnattributedText, isUnattributedText(issue) { return true }
+                    guard let failure = layout.failure(for: issue) else { return true }
+                    if measuresContrast, issue.auditType == .contrast, let frame = layout.unmovedFrame(of: issue) {
+                        contrastReports.append(ContrastReport(failure: failure, frame: frame))
+                    } else {
+                        failures.append(failure)
+                    }
+                    return true
+                }
+                break
+            } catch let error as NSError where isTimeout(error) && attempt < attempts {
+                XCTContext.runActivity(named: "The audit timed out; attempt \(attempt + 1) of \(attempts)") { _ in }
+                layout = Layout(app)
             }
-            return true
         }
         guard !failures.isEmpty || !contrastReports.isEmpty else { return }
         let screen = app.screenshot()
@@ -64,6 +74,16 @@ enum AuditRules {
         for failure in failures {
             XCTFail(failure)
         }
+    }
+
+    /// How many times an audit runs when it times out. On a busy CI simulator the audit can fail with "Audit failed
+    /// to complete in time" (Runs' run detail in run 51044926952, Fitness in run 51045033083) on a screen that passes
+    /// when it is run again. Only that error is retried: every issue the audit reports still fails the test.
+    static let attempts = 3
+
+    /// True for the audit's own time limit, `com.apple.xcode.xctest.accessibilityAudit` code -56.
+    private static func isTimeout(_ error: NSError) -> Bool {
+        error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 
     /// A contrast issue on text that is still where it was when the audit began, so the screen shows what it measured.
