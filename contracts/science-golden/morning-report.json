@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "generator": "android/core/shared MorningReportGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The morning report notification (MVP-027) for the demo season after a full sync: whether last night's sleep is in, and the title and body both phone apps post (Android MVP-028, iOS IOS-105), in km and in miles. The iOS facade (MorningReportBridgeTests) must build the same."
+  },
+  "cases": [
+    {
+      "name": "last night's sleep is in, with the coach-facts Daniels half plan saved",
+      "fn": "morningReport",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "sleep": "arrived",
+        "plan": true
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Readiness 100 · High",
+          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Readiness 100 · High",
+          "body": "7h 3m sleep. Today: 7-8 × 2 min H w/1 min jg."
+        }
+      }
+    },
+    {
+      "name": "last night's sleep is not in yet, with the plan saved",
+      "fn": "morningReport",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "sleep": "missing",
+        "plan": true
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "sleepArrived": false,
+          "title": "Readiness 100 · High",
+          "body": "Last night's sleep isn't in yet. Today: 7-8 × 2 min H w/1 min jg."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "sleepArrived": false,
+          "title": "Readiness 100 · High",
+          "body": "Last night's sleep isn't in yet. Today: 7-8 × 2 min H w/1 min jg."
+        }
+      }
+    },
+    {
+      "name": "last night's sleep is in, without a plan (the suggested workout)",
+      "fn": "morningReport",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "sleep": "arrived",
+        "plan": false
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Readiness 100 · High",
+          "body": "7h 3m sleep. Today: Easy run (45 min)."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "sleepArrived": true,
+          "title": "Readiness 100 · High",
+          "body": "7h 3m sleep. Today: Easy run (45 min)."
+        }
+      }
+    }
+  ]
+}
