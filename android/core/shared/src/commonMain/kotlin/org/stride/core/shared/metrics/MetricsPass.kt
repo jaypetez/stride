@@ -38,6 +38,7 @@ import org.stride.core.science.race.recalibrateAnchorsFromRaces
 import org.stride.core.science.race.resolveRaceResults
 import org.stride.core.science.vdot.toTrainingDay
 import org.stride.core.science.vdot.vdotFromEffort
+import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.timeInHrZones
 
@@ -76,7 +77,14 @@ data class ActivityMetricsValues(
     val decouplingPct: Double?,
     val vdot: Double?,
     val engineVersion: Int,
-    val anchorsHash: String
+    val anchorsHash: String,
+    /**
+     * Easy / moderate / hard seconds (`activityZoneSeconds` at the pass's profile, unrounded): what the Progress hub's
+     * intensity split reads, so it never loads streams (NAV-005).
+     */
+    val easySec: Double = 0.0,
+    val moderateSec: Double = 0.0,
+    val hardSec: Double = 0.0
 )
 
 /** One `best_effort` row (the PR ledger). */
@@ -254,6 +262,7 @@ class MetricsPass(
         } else {
             null
         }
+        val split = activityZoneSeconds(sci, profile)
         val metrics = ActivityMetricsValues(
             activityId = activity.id,
             load = load.tss,
@@ -274,7 +283,10 @@ class MetricsPass(
                 null
             },
             engineVersion = Science.ENGINE_VERSION,
-            anchorsHash = anchorsHash
+            anchorsHash = anchorsHash,
+            easySec = split.easy,
+            moderateSec = split.moderate,
+            hardSec = split.hard
         )
         return ComputedActivity(metrics, efforts)
     }

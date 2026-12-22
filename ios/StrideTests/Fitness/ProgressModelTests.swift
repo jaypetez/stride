@@ -25,6 +25,16 @@ struct ProgressModelTests {
         #expect(mismatches.isEmpty, "\(mismatches.prefix(20).joined(separator: "\n"))")
     }
 
+    @Test("After a sync the hub reads each run's stored intensity split, not its streams (NAV-005)")
+    func storedSplitsLoadNoStreams() throws {
+        let season = try FitnessFixture.synced.get()
+        let splits = try season.store.intensitySplits()
+        #expect(!splits.isEmpty)
+        let snapshot = try FitnessFixture.syncedSource().snapshot()
+        #expect(snapshot.metrics.streamIds.isEmpty)
+        #expect(snapshot.tiles.tiles.first { $0.id == .intensity }?.value != nil)
+    }
+
     @Test("The tiles sit in the four groups, in order, each with its words from the engine")
     func groupsAndWords() throws {
         let model = try FitnessFixture.syncedModel()

@@ -4,6 +4,7 @@ import java.io.File
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,6 +35,7 @@ import org.stride.core.model.AthleteProfile
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.RecentRun
+import org.stride.core.shared.metrics.MetricId
 
 /**
  * The Room path against contracts/science-golden/sync-recompute.json (IOS-032): the demo season loaded into Room,
@@ -72,6 +74,12 @@ class SyncRecomputeParityTest {
         val actual = tables(env.db, plan.id, env.prefs.current().profile.takeIf { it.anchorsUpdatedAt != null })
         val mismatches = diff(case["output"]!!, actual, "$")
         assertTrue(mismatches.isEmpty(), "Room stored different rows:\n" + mismatches.take(20).joinToString("\n"))
+
+        // NAV-005: the hub reads each run's stored split, so building it loads no stream.
+        val hub = env.insights().metrics(env.db)
+        assertEquals(0, hub.streamsLoaded)
+        val intensity = hub.tiles.tiles.single { it.id == MetricId.INTENSITY }
+        assertTrue(intensity.value != null, "the intensity split comes from the stored splits")
     }
 
     /** Every derived table in the golden's shape. */
@@ -94,6 +102,9 @@ class SyncRecomputeParityTest {
                             put("vdot", m.vdot)
                             put("engineVersion", m.engineVersion)
                             put("anchorsHash", m.anchorsHash)
+                            put("easySec", m.easySec)
+                            put("moderateSec", m.moderateSec)
+                            put("hardSec", m.hardSec)
                         }
                     }
                 )

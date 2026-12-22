@@ -13,6 +13,7 @@ object Science {
      * 4: plans come from the Daniels season builder (PLAN-049); stored legacy plans still load.
      * 5: Daniels easy, recovery and long runs are paced from the E range, not legacy ratios (PLAN-028).
      * 6: a race week's targetDistanceKm counts the race, whether or not a guardrail repair re-totalled it (PLAN-029).
+     * 7: each run's easy / moderate / hard seconds are stored for the Progress hub (NAV-005).
      */
-    const val ENGINE_VERSION = 6
+    const val ENGINE_VERSION = 7
 }

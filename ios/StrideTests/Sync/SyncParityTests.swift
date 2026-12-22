@@ -40,6 +40,7 @@ struct SyncParityTests {
                     "trimp": value(row.trimp), "hrZoneSeconds": value(row.hrZoneSeconds),
                     "efficiencyFactor": value(row.efficiencyFactor), "decouplingPct": value(row.decouplingPct),
                     "vdot": value(row.vdot), "engineVersion": row.engineVersion, "anchorsHash": row.anchorsHash,
+                    "easySec": value(row.easySec), "moderateSec": value(row.moderateSec), "hardSec": value(row.hardSec),
                 ]
             }
             let loads = try DailyLoadRecord.order(Column("date")).fetchAll(db).map { row -> Any in
