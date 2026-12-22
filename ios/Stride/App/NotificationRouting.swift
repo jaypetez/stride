@@ -17,8 +17,10 @@ final class NotificationLinks {
         pending = url
     }
 
-    /// The waiting link, once: the first window to ask opens it.
-    func take() -> URL? {
+    /// The waiting link, once, for a window that is in front: on iPad a window in the background leaves it for the one
+    /// the tap brings up.
+    func take(isActive: Bool) -> URL? {
+        guard isActive else { return nil }
         defer { pending = nil }
         return pending
     }

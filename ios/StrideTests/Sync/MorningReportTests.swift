@@ -194,3 +194,20 @@ struct MorningReportTests {
         }
     }
 }
+
+/// A tapped notification's link and the window that opens it (IOS-105).
+@MainActor
+@Suite("Notification links")
+struct NotificationLinksTests {
+    @Test("A window in the background leaves the link for the one in front, which opens it once")
+    func activeWindowTakesTheLink() throws {
+        let links = NotificationLinks()
+        let today = try #require(URL(string: SystemMorningNotifier.link))
+        links.open(today)
+        #expect(links.take(isActive: false) == nil)
+        #expect(links.pending == today)
+        #expect(links.take(isActive: true) == today)
+        #expect(links.pending == nil)
+        #expect(links.take(isActive: true) == nil)
+    }
+}

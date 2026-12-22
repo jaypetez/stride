@@ -20,6 +20,8 @@ enum SceneStorageKey {
 struct AppRoot: View {
     @AppStorage(PreferenceKey.onboardingComplete) private var onboardingComplete = false
     @SceneStorage(SceneStorageKey.windowID) private var windowID = ""
+    /// This window's phase, not the app's.
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigation = AppNavigation()
     @State private var hasRestored = false
     /// FIT files picked in Runs, shared to Stride or opened in it (IOS-034).
@@ -57,11 +59,16 @@ struct AppRoot: View {
                 navigation.open(url: url)
             }
         }
-        .onChange(of: notificationLinks.pending, initial: true) { _, pending in
-            guard pending != nil, let url = notificationLinks.take() else { return }
-            restoreOnce()
-            navigation.open(url: url)
-        }
+        // A tap may arrive before its window is in front, or after.
+        .onChange(of: notificationLinks.pending, initial: true) { openNotificationLink(in: scenePhase) }
+        .onChange(of: scenePhase) { _, phase in openNotificationLink(in: phase) }
+    }
+
+    /// Opens a tapped notification's link here when this window is in front.
+    private func openNotificationLink(in phase: ScenePhase) {
+        guard let url = notificationLinks.take(isActive: phase == .active) else { return }
+        restoreOnce()
+        navigation.open(url: url)
     }
 
     /// Restores the saved navigation once per window, before anything else changes it.
