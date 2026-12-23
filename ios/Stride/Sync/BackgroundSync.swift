@@ -44,6 +44,8 @@ struct BackgroundSync: Sendable {
     let clock: StrideClock
     /// The morning report check; nil where there is none (tests of the daily sync alone).
     var morning: MorningReporter?
+    /// Writes the Today widget's snapshot after a sync (IOS-092); nil where there is none (tests).
+    var widget: (@Sendable () async -> Void)?
 
     /// A refresh request no earlier than `date`.
     static func request(earliest date: Date) -> BGAppRefreshTaskRequest {
@@ -74,6 +76,10 @@ struct BackgroundSync: Sendable {
     /// another is running does neither.
     func syncAndCheck() async -> SyncOutcome {
         let outcome = await syncer.sync()
+        if outcome != .alreadyRunning {
+            // The Today widget shows what this sync stored, also when the app is not on screen (IOS-092).
+            await widget?()
+        }
         if let morning, outcome != .alreadyRunning {
             await check(morning)
         }

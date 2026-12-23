@@ -48,7 +48,8 @@ enum AppServices {
                 holder: holder, preferences: preferences, units: UnitsSetting(), clock: clock),
             clock: clock)
         let background = BackgroundSync(
-            syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning)
+            syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning,
+            widget: { await TodayWidgetPublisher.refresh() })
         return SyncController(status: status, syncer: syncer, background: background, preferences: preferences)
     }
 }

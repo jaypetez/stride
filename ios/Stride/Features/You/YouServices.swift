@@ -18,6 +18,8 @@ struct YouServices: @unchecked Sendable {
     var lock: SyncLock
     /// The morning report's notifications (IOS-105).
     var notifier: any MorningNotifying = SystemMorningNotifier()
+    /// Removes the Today widget's snapshot (IOS-092).
+    var clearWidget: @Sendable () -> Void = { TodayWidgetPublisher.clearApp() }
     var engine: StrideEngine = .shared
 
     static var live: YouServices {

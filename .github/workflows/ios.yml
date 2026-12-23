@@ -262,7 +262,7 @@ jobs:
       - name: swift-format
         run: |
           xcrun swift-format --version
-          xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests
+          xcrun swift-format lint --strict --recursive Stride StrideWidgets StrideTests StrideUITests
 
       # Build once for the simulator, then run the same products on both devices
       # (the app is universal), so the iPad step does not rebuild.

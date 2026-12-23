@@ -5,7 +5,10 @@ Android app. The architecture is [ADR 0012](../docs/adr/0012-ios-app-architectur
 
 - SwiftUI, **iOS and iPadOS 18.0** minimum, Swift 6 language mode with
   complete strict concurrency (warnings are errors).
-- Bundle ID `org.stride.app`, one universal target for iPhone and iPad.
+- Bundle ID `org.stride.app`, one universal target for iPhone and iPad, with
+  the Today widget extension `org.stride.app.widgets` (IOS-092). Both share the
+  app group `group.org.stride.app`; simulator builds sign ad hoc, so the
+  entitlement needs no team or provisioning profile there.
 - The Xcode project is **generated** from [`project.yml`](project.yml) with
   [XcodeGen](https://github.com/yonaskolb/XcodeGen). `Stride.xcodeproj` is
   git-ignored: change `project.yml`, never `project.pbxproj`.
@@ -203,8 +206,8 @@ Run them from `ios/` on a Mac with the pinned Xcode selected
 | Signing | Simulator builds sign ad hoc (`CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -`, no team). Don't pass `CODE_SIGNING_ALLOWED=NO`: the Keychain refuses an unsigned app (`-34018`) and the Keychain tests fail. |
 | `xcodebuild test ... -only-testing:StrideTests` | Only the unit tests (any destination above). |
 | `swiftlint lint --strict` | SwiftLint ([`.swiftlint.yml`](.swiftlint.yml)); any warning fails. |
-| `xcrun swift-format lint --strict --recursive Stride StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
-| `xcrun swift-format format --in-place --recursive Stride StrideTests StrideUITests` | Apply swift-format. |
+| `xcrun swift-format lint --strict --recursive Stride StrideWidgets StrideTests StrideUITests` | swift-format check ([`.swift-format`](.swift-format)); any finding fails. |
+| `xcrun swift-format format --in-place --recursive Stride StrideWidgets StrideTests StrideUITests` | Apply swift-format. |
 | `cd Packages/StrideEngine && xcodebuild test -scheme StrideEngine -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` | The engine's Swift bridge tests: the facade replays the science goldens. |
 | Snapshots | `StrideTests/DesignSystem/DesignSystemSnapshotTests.swift` ([swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing), pinned in `project.yml`). Never recorded locally: CI records and commits the baselines (see [Snapshot baselines](#snapshot-baselines)). iPhone snapshots are compared on the iPhone simulator only (an iPad host draws their text slightly differently); iPad snapshots are compared on both. The app shell snapshots (`StrideTests/Navigation`) compare every configuration on its own simulator only. |
 
@@ -388,6 +391,10 @@ Stride/                the app target
                        disclaimer come from the engine, the PAR-Q flag and profile are saved as on Android
   Sync/                Garmin sync, the engine recompute, the background refresh and the status card (IOS-032)
   Import/              FIT file import from the Files app and the share sheet, with dedupe (IOS-034)
+  Widgets/             TodayWidgetPublisher (IOS-092): writes the engine's Today widget snapshot to the app group
+                       after a sync, a plan change, a return to the foreground and a new day, then reloads the widget
+  Intents/             "What's my run today?" for Siri and Shortcuts (IOS-092): the engine's answer in the plan
+                       screen's words, from the database or today's widget snapshot
   Features/Fitness/    Progress (NAV-032): the Overview / Runs / Records switch; Overview is the hub (NAV-031):
                        the engine's metric tiles in four groups and a page
                        per metric (range switch, chart, explanation, related tiles; beside the hub on a wide iPad),
@@ -406,6 +413,10 @@ Stride/                the app target
   Localizable.xcstrings  the String Catalog: user-facing text, matching Android's copy
   Info.plist           launch screen, orientations, scene manifest, export compliance
   PrivacyInfo.xcprivacy  the app's privacy manifest
+StrideWidgets/         the Today widget extension (IOS-092): small and medium on the Home Screen, rectangular and
+                       inline on the Lock Screen. It reads only the snapshot in the app group (no database, no
+                       engine) and shares the design system's tokens, theme, colours and fonts with the app
+  Shared/              the snapshot, its file, the widget's views and Widgets.xcstrings, also compiled into the app
 Packages/StrideEngine/ the engine facade package (IOS-014): see its README
 maestro/               Maestro journeys on the simulators (IOS-070), shared subflows in common/, run.sh
 StrideTests/           unit tests (Swift Testing), hosted in the app
@@ -415,6 +426,9 @@ StrideTests/           unit tests (Swift Testing), hosted in the app
   Fitness/             ProgressModelTests (metric-tiles-screen.json and fitness-screen.json parity, empty tiles,
                        ranges, related pages, every state), VdotCardTests, snapshots in __Snapshots__/
   Features/Today/      TodayParityTests (today-screen.json), the model, snapshots in __Snapshots__/
+  Widgets/             the widget's snapshot (written, read back, rewritten on change, the plan screen's words) and
+                       its snapshots per family in __Snapshots__/
+  Intents/             the Siri answer equals the plan screen's text; the snapshot fallback
   Garmin/              GarminClientTests: Android's Garmin fixtures through a URLProtocol stub, no network
     Fit/               FitParserTests: contracts/fit-golden parity, corrupted files, multi-file downloads
   Navigation/          route encoding, deep links, shell snapshots in __Snapshots__/

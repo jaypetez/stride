@@ -49,6 +49,9 @@ struct AppRoot: View {
             restoreOnce()
             store.save(state, window: windowID)
         }
+        // The Today widget's snapshot (IOS-092): at launch, after a sync or an import, back in front and on a new day.
+        .task { await TodayWidgetPublisher.refresh() }
+        .reloadsOnDataChange { await TodayWidgetPublisher.refresh() }
         .modifier(ImportHost(center: imports, navigation: navigation))
         .onOpenURL { url in
             restoreOnce()
