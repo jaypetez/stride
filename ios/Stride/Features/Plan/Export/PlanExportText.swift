@@ -1,13 +1,13 @@
 import Foundation
 
 /// The calendar export's words (IOS-049), from the `PlanExport` String Catalog: Android's `plan_add_to_calendar`
-/// strings plus the EventKit flow's. Session text inside the events is engine text, never these.
+/// strings plus the EventKit flow's; the menu also holds "Send to Apple Watch" (IOS-091), so it is "Export plan". Session text inside the events is engine text, never these.
 enum PlanExportText {
     private static func text(_ value: String.LocalizationValue) -> String {
         String(localized: value, table: "PlanExport")
     }
 
-    static var menu: String { text("Add to calendar") }
+    static var menu: String { text("Export plan") }
     static var share: String { text("Share calendar file") }
     static var addToCalendar: String { text("Add to a calendar…") }
     static var preview: String { text("Stride training plan") }
