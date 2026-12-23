@@ -21,6 +21,8 @@ struct YouServices: @unchecked Sendable {
     /// Removes the Today widget's snapshot (IOS-092).
     var clearWidget: @Sendable () -> Void = { TodayWidgetPublisher.clearApp() }
     var engine: StrideEngine = .shared
+    /// HealthKit (IOS-090); tests pass a fake.
+    var health: any HealthStoreReading = HealthKitStore.shared
 
     static var live: YouServices {
         YouServices(
@@ -34,6 +36,16 @@ struct YouServices: @unchecked Sendable {
     var units: UnitsSetting { UnitsSetting(defaults: defaults) }
     var routeTrim: RouteTrimSetting { RouteTrimSetting(defaults: defaults) }
     var coach: CoachSetting { CoachSetting(defaults: defaults) }
+    var healthSetting: HealthSetting { HealthSetting(defaults: defaults) }
+
+    /// The Apple Health reader on these services; nil without a database.
+    func healthSyncer() -> HealthSyncer? {
+        holder.map {
+            HealthSyncer(
+                source: health, holder: $0, preferences: syncPreferences, setting: healthSetting, clock: clock,
+                lock: lock, engine: engine)
+        }
+    }
     var morningReport: MorningReportSetting { MorningReportSetting(defaults: defaults) }
 
     /// The app's version, as `Info.plist` reports it.
@@ -54,6 +66,8 @@ struct YouServices: @unchecked Sendable {
             demoOn: demoPreferences.isOn,
             coachOn: coach.isOn,
             version: Self.appVersion,
+            healthOn: healthSetting.isOn,
+            healthAvailable: health.isAvailable,
             morningReportOn: morningReport.isOn,
             morningReportMinute: morningReport.minuteOfDay)
     }
@@ -70,6 +84,10 @@ struct YouState: Equatable, Sendable {
     var demoOn: Bool
     var coachOn: Bool
     var version: String
+    /// Apple Health is a source (IOS-090).
+    var healthOn = false
+    /// HealthKit is on this device (not on an iPad before iPadOS 17).
+    var healthAvailable = true
     /// The Morning report setting (IOS-105): on, and its time in minutes after local midnight.
     var morningReportOn = false
     var morningReportMinute = MorningReportSetting.defaultMinuteOfDay
@@ -78,6 +96,9 @@ struct YouState: Equatable, Sendable {
 
     /// "Sync now" needs a Garmin key and the real data, as on Android.
     var canSyncNow: Bool { garminConnected && !demoOn }
+
+    /// Apple Health needs HealthKit and the real data: demo mode never reads it.
+    var canUseHealth: Bool { healthAvailable && !demoOn }
 }
 
 extension EnvironmentValues {

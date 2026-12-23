@@ -181,11 +181,14 @@ actor GarminSyncer {
     ) async throws {
         let activities = try await client.activities(from: start, to: end)
         let wellness = try await client.wellness(from: start, to: end)
-        // A run imported from a FIT file (IOS-034) gives way to its Garmin copy, so it is never stored twice.
+        // A run imported from a FIT file (IOS-034) or read from Apple Health (IOS-090) gives way to its Garmin copy,
+        // so it is never stored twice.
         let imports = try store.importedActivities().map(RecordedActivity.init)
         let replaced = try imports.isEmpty ? [] : engine.fitImportsReplaced(by: activities, stored: imports)
+        let health = try store.healthActivities().map(RecordedActivity.init)
+        let healthReplaced = try health.isEmpty ? [] : engine.healthRunsReplaced(by: activities, stored: health)
         let upsert = try store.upsertWindow(
-            activities, wellness: wellness, fallbackZone: clock.zone, replacing: Set(replaced))
+            activities, wellness: wellness, fallbackZone: clock.zone, replacing: Set(replaced + healthReplaced))
         // An edited activity is computed again too, and its daily load rebuilt from the earlier of its days (#934).
         changes.note(
             dates: activities.map {

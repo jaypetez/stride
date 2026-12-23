@@ -135,14 +135,16 @@ enum RunsText {
         return rows
     }
 
-    /// The source line under the detail (Garmin brand guidelines): Garmin data is attributed, an imported file says
-    /// so (IOS-034), demo data says it is synthetic.
+    /// The source line under the detail (Garmin brand guidelines): Garmin data is attributed, an imported file
+    /// (IOS-034) and Apple Health (IOS-090) say so, demo data says it is synthetic.
     static func attribution(source: String) -> String {
         switch source {
         case "GARMIN":
             "Data from Garmin Connect"
         case StrideStore.importSource:
             "Imported from a FIT file"
+        case StrideStore.healthSource:
+            "Read from Apple Health"
         default:
             "Synthetic demo data — not from Garmin"
         }

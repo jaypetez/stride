@@ -3,7 +3,7 @@
 > **Template, not legal advice.** The maintainer fills in the values in angle
 > brackets before this policy is used for TestFlight or the App Store.
 
-- **Version:** 1.0
+- **Version:** 1.1
 - **Effective date:** `<effective date>`
 - **Who runs Stride:** `<developer name>` ("we")
 - **Contact:** `<contact email>`
@@ -20,6 +20,8 @@ be updated first and the app will tell you before anything changes.
 - Stride has **no servers** of its own. We never receive your data.
 - If you connect Garmin, your device downloads **your own** data from Garmin
   with **your own** Garmin key.
+- If you turn on Apple Health, the app **reads** your runs and resting heart
+  rate from Apple Health on your device. It never writes to Apple Health.
 - If you turn on the optional AI coach **and allow it**, the app sends a short
   list of computed training numbers to **Anthropic**, with **your own**
   Anthropic API key. Nothing is sent until you allow it.
@@ -29,9 +31,9 @@ be updated first and the app will tell you before anything changes.
 
 | What | Where on the device | In iCloud or device backups? |
 |---|---|---|
-| Runs and their details (date, distance, time, pace, heart rate, cadence, elevation, laps, sample streams), the simplified GPS route of each run, daily readings from Garmin (resting heart rate, heart-rate variability, sleep, stress, Body Battery, steps, weight), training load, fitness and race results, and your training plan | The app's database, in the app's private storage, protected by iOS Data Protection | **No.** The database is excluded from iCloud Backup and from device backups. A new device downloads your runs again from Garmin. |
+| Runs and their details (date, distance, time, pace, heart rate, cadence, elevation, laps, sample streams), the simplified GPS route of each run, daily readings from Garmin (resting heart rate, heart-rate variability, sleep, stress, Body Battery, steps, weight), runs and resting heart rate read from Apple Health if you turn it on, training load, fitness and race results, and your training plan | The app's database, in the app's private storage, protected by iOS Data Protection | **No.** The database is excluded from iCloud Backup and from device backups. A new device downloads your runs again from Garmin and reads them again from Apple Health. |
 | Your Garmin Personal API key, its expiry date and the short-lived access token Garmin returns, and your Anthropic API key if you add one | The iOS Keychain, "this device only" | Not synced to iCloud Keychain and never restored to a different device. |
-| Your profile (name, birth year, sex, units, and the maximum and resting heart rate you enter), whether any health-screening (PAR-Q) answer was "yes", that you accepted the health disclaimer, and settings such as units, sync window, demo mode and the AI coach switches | The app's preferences (iOS `UserDefaults`) | **Yes.** iOS includes app preferences in your device backup (and in iCloud Backup if you use it). |
+| Your profile (name, birth year, sex, units, and the maximum and resting heart rate you enter), whether any health-screening (PAR-Q) answer was "yes", that you accepted the health disclaimer, and settings such as units, sync window, demo mode, the Apple Health switch and the AI coach switches | The app's preferences (iOS `UserDefaults`) | **Yes.** iOS includes app preferences in your device backup (and in iCloud Backup if you use it). |
 | The demo season, if you try the demo | A separate demo database | No. It is deleted when you leave demo mode. |
 
 The app may also keep a temporary network cache of Garmin responses, which iOS
@@ -61,6 +63,30 @@ and then to download new runs the same way.
 You can stop this at any time by removing or revoking the key in your Garmin
 account.
 
+### Apple Health (only if you turn it on)
+
+Apple Health is **off by default**. When you turn it on in You, iOS asks you
+which of these the app may **read**; you can allow any of them, or none:
+
+- **Workouts:** your running workouts (start, end, duration, distance and
+  whether it was indoors), so they show up as runs.
+- **Workout routes:** the GPS route of each run.
+- **Heart rate:** your heart rate during a run.
+- **Walking and running distance:** how far you went during a run.
+- **Resting heart rate:** used for your readiness on days Garmin has none.
+- **VO2max:** asked for with the rest, not yet used by the app.
+
+The app reads these on your device and stores the runs and daily resting heart
+rate in its database, like runs from Garmin. A run Garmin also recorded is
+stored once (Garmin's copy is kept). Nothing read from Apple Health leaves your
+device, nothing is stored in iCloud, and none of it is used for advertising or
+marketing. The app **never writes** to Apple Health.
+
+You can turn Apple Health off in You at any time: the app stops reading, and
+the runs it already read stay until you delete them with "Delete all data".
+You can also change what the app may read in the Health app (Sharing → Apps →
+Stride) or in Settings → Privacy & Security → Health.
+
 ### Anthropic (only if you turn on the AI coach and allow it)
 
 The AI coach is **off by default**. To use it you must:
@@ -88,8 +114,8 @@ and the numbers Stride has already computed for that one question:
   and recent plan changes with their reasons.
 
 The app **never** sends your name or any other profile field, GPS positions or
-routes, sample streams, laps, FIT files, raw Garmin data, your Garmin key or
-your device identifiers. Strava data is never sent: the iPhone and iPad app
+routes, sample streams, laps, FIT files, raw Garmin data, Apple Health samples,
+your Garmin key or your device identifiers. Strava data is never sent: the iPhone and iPad app
 does not connect to Strava at all.
 
 Anthropic handles what it receives under
@@ -118,8 +144,11 @@ do not sell or share your data, and we cannot see it.
 
 - Health and fitness data is used only to show you your training and build
   your plan. It is never used for advertising or marketing and never sold.
-- The app's database, where your runs and Garmin readings live, is not stored
-  in iCloud and is excluded from backups.
+- The app's database, where your runs, Garmin readings and anything read from
+  Apple Health live, is not stored in iCloud and is excluded from backups.
+- Data read from Apple Health is never shared with anyone, never used for
+  advertising, marketing or data mining, and never written back to Apple
+  Health.
 - The maximum and resting heart rate you type into your profile, and whether a
   PAR-Q answer was "yes", are kept in the app's preferences, which iOS includes
   in device backups (see the table above).
@@ -137,6 +166,8 @@ do not sell or share your data, and we cannot see it.
   account, and delete the Anthropic API key in your Anthropic Console. A
   revoked key stops working everywhere, including any copy left on a device.
 - **Data held by others:** your data in Garmin Connect is governed by Garmin.
+  Your data in Apple Health stays there and is yours to manage in the Health
+  app; deleting Stride's data does not touch it.
   Anything the coach sent to Anthropic is governed by Anthropic's policy and
   your Anthropic account settings. We hold no copy of your data, so there is
   nothing for us to delete.

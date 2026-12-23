@@ -331,6 +331,11 @@
         }
       }
     },
+    "Apple Health": {},
+    "Apple Health could not ask for access. Please try again.": {},
+    "Apple Health is not available on this device.": {},
+    "Apple Health is off. Runs already read stay.": {},
+    "Apple Health is on. Reading your runs…": {},
     "Ask the coach": {},
     "Average HR": {
       "extractionState": "manual",
@@ -976,6 +981,7 @@
       }
     },
     "Not connected": {},
+    "Not in demo mode: Apple Health is read only into your own data.": {},
     "Not now": {
       "extractionState": "manual",
       "localizations": {
@@ -1022,7 +1028,9 @@
         }
       }
     },
+    "Off. Turn on to read runs, heart rate, resting heart rate and VO2max from Apple Health.": {},
     "On": {},
+    "On. Reads runs with their route and heart rate, and resting heart rate. Stride never writes to it.": {},
     "On. Uses your own Anthropic API key.": {
       "extractionState": "manual",
       "localizations": {

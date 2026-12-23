@@ -60,6 +60,8 @@
 	<false/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Stride adds your training plan's sessions to the calendar you choose, and replaces the ones it added before when you add the plan again.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Stride reads your running workouts with their route and heart rate, your resting heart rate and VO2max from Apple Health to show your training and build your plan. The data stays on this device, is never used for advertising and is never written back.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Inter-Regular.ttf</string>

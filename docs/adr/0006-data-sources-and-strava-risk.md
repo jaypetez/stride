@@ -77,6 +77,21 @@ uploaded: the group-mode upload (#245) is separate and not started. The rules:
   v7) lists them, so later edits and deletions never touch Garmin's.
 - A changes token makes reads incremental. An expired one (30 days) means a full read of the sync window.
 
+## Addendum (2026-12-22): Apple Health in the solo iOS app
+The iPhone and iPad app reads Apple Health (HealthKit) on the device (IOS-090, #737), for Apple Watch runs, which
+reach Apple Health with their GPS route and heart rate. Garmin Connect writes its workouts to Apple Health without the
+route and the full heart-rate series, so Apple Health is a second source, not a Garmin replacement. The rules follow
+the Health Connect addendum:
+- Off by default and read-only: workouts, workout routes, heart rate, walking and running distance, resting heart rate
+  and VO2max, asked for only when the runner turns it on in You. No health data in iCloud (the database is excluded
+  from backups) and none used for ads (App Review 5.1.3).
+- Runs are matched by `AppleHealthImport` in `core:shared`, on top of `HealthImport`: Garmin's and an imported FIT
+  file's copy win, in either arrival order, and of two health copies the richer one. Source `APPLE_HEALTH`.
+- Resting HR fills only the days Garmin has none for. iOS keeps Room schema v6 for now: a day only Apple Health has
+  is its own `daily_wellness` row (source `APPLE_HEALTH`), and a Garmin value is never overwritten.
+- Reads are incremental from two days before the last read; HealthKit background delivery (hourly at best) starts a
+  read.
+
 ## Addendum (2026-12-23): Strava in the solo apps
 The solo Android app reads Strava directly from the phone (INTEG-016, #885); iOS follows. Stride has no server, so
 each runner uses their **own** Strava API app. The rules:
@@ -92,8 +107,9 @@ each runner uses their **own** Strava API app. The rules:
   are withheld while any Strava run or swept Strava load is stored. Disconnecting restores the coach.
 - **Disconnect** revokes the grant (`/oauth/deauthorize`, best effort) and deletes every Strava run, swept load and plan
   match to one, then rebuilds the daily series.
-- **Dedup.** Any other source wins over Strava: a Strava run within 2 minutes and 5% (at least 100 m) of the distance of a stored
-  Garmin, Health Connect or FIT run is not stored, and a later Garmin or Health Connect copy replaces a stored Strava one
+- **Dedup.** Any other source wins over Strava: a Strava run within 2 minutes and 5% (at least 100 m) of the distance of a
+  stored Garmin, Health Connect, Apple Health or FIT run is not stored, and a later Garmin or health-store copy
+  replaces a stored Strava one
   (`StravaImport` and `HealthImport` in `core:shared`).
 - "View on Strava" (per run) and "Powered by Strava" are shown on every screen that shows Strava data: run detail, the
   runs list, Today's last run and You → Strava.

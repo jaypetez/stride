@@ -25,6 +25,16 @@ enum YouText {
     static let statusOn = String(localized: "On")
     static let statusOff = String(localized: "Off")
     static let syncHistory = String(localized: "Sync history")
+    static let appleHealth = String(localized: "Apple Health")
+    static let healthOffSubtitle = String(
+        localized: "Off. Turn on to read runs, heart rate, resting heart rate and VO2max from Apple Health.")
+    static let healthOnSubtitle = String(
+        localized: "On. Reads runs with their route and heart rate, and resting heart rate. Stride never writes to it.")
+    static let healthDemo = String(localized: "Not in demo mode: Apple Health is read only into your own data.")
+    static let healthUnavailable = String(localized: "Apple Health is not available on this device.")
+    static let healthTurnedOn = String(localized: "Apple Health is on. Reading your runs…")
+    static let healthTurnedOff = String(localized: "Apple Health is off. Runs already read stay.")
+    static let healthNotAllowed = String(localized: "Apple Health could not ask for access. Please try again.")
     static let morningReport = String(localized: "Morning report")
     static let morningReportTime = String(localized: "Sync from")
     static let morningReportSubtitle = String(
