@@ -54,16 +54,19 @@ import org.stride.core.model.ActivityWithMetrics
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
+import org.stride.core.model.DataSource
 import org.stride.core.model.FormBand
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.shared.strava.StravaImport
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.StravaAttribution
 import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.color
 import org.stride.core.ui.descriptionRes
@@ -389,6 +392,8 @@ private fun LastRunCard(run: ActivityWithMetrics, onOpenActivity: (Long) -> Unit
             LabelledValue(stringResource(R.string.today_pace), Format.paceWithUnit(a.avgSpeedMps, units))
             run.metrics?.let { LabelledValue(stringResource(R.string.today_load), Format.number(it.load, 0)) }
         }
+        // INTEG-016: a run from Strava carries Strava's attribution.
+        if (a.source == DataSource.STRAVA) StravaAttribution(StravaImport.viewOnStravaUrl(a))
     }
 }
 

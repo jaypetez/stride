@@ -3,6 +3,7 @@ package org.stride.core.datastore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -36,6 +37,29 @@ class UserPreferencesTest {
         assertTrue(s.onboardingComplete && s.disclaimerAccepted && s.parqFlagged)
         assertEquals(profile.copy(unitSystem = UnitSystem.IMPERIAL), s.profile)
         prefs.wipe()
+        assertEquals(UserSettings(), prefs.current())
+    }
+
+    /** INTEG-016: the Strava sync's cursor, failure, name and consent state, and disconnect forgetting them. */
+    @Test
+    fun stravaSettings() = runTest(UnconfinedTestDispatcher()) {
+        val file = tmp.newFile("prefs.preferences_pb").also { it.delete() }
+        val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
+        assertNull(prefs.stravaCursor())
+        prefs.setStravaAuthState("state-1")
+        prefs.setStravaAthleteName("Ana")
+        prefs.setStravaFailure("RATE_LIMITED")
+        assertEquals("RATE_LIMITED", prefs.current().stravaFailure)
+        prefs.setStravaSynced(1_000, cursorEpochSec = 900)
+        assertEquals("state-1", prefs.stravaAuthState())
+        assertEquals(900L, prefs.stravaCursor())
+        val s = prefs.current()
+        assertEquals(1_000L, s.stravaLastSyncEpochSec)
+        assertNull(s.stravaFailure)
+        assertEquals("Ana", s.stravaAthleteName)
+        prefs.clearStrava()
+        assertNull(prefs.stravaAuthState())
+        assertNull(prefs.stravaCursor())
         assertEquals(UserSettings(), prefs.current())
     }
 

@@ -76,3 +76,32 @@ uploaded: the group-mode upload (#245) is separate and not started. The rules:
 - Resting HR, HRV and sleep fill only the values Garmin has none for. `daily_wellness.health_connect_fields` (schema
   v7) lists them, so later edits and deletions never touch Garmin's.
 - A changes token makes reads incremental. An expired one (30 days) means a full read of the sync window.
+
+## Addendum (2026-12-23): Strava in the solo apps
+The solo Android app reads Strava directly from the phone (INTEG-016, #885); iOS follows. Stride has no server, so
+each runner uses their **own** Strava API app. The rules:
+- Optional and read-only: OAuth with the runner's client id and secret and a custom-scheme redirect
+  (`stride://localhost/strava`, callback domain `localhost`), scope `read,activity:read_all` (`activity:read` is
+  accepted). Tokens refresh an hour before they expire. The secret and the tokens are stored encrypted (Tink AEAD with
+  a Keystore key on Android, the Keychain on iOS) and never logged.
+- **7-day raw cache.** Every Strava sync sweeps the raw activities (and their streams) that started more than 7 days
+  ago, even when Strava can't be reached or is no longer connected. Before a raw run goes, its day's load is kept
+  (`strava_swept_load`, schema v8) so CTL/ATL/TSB stay continuous (ADR 0002). The first sync reads the whole sync
+  window for those loads but stores only the last 7 days' runs, with streams.
+- **Never to the coach (API Policy §5.3).** A Strava run gives no coach facts. History-wide facts (trend, plan, metric)
+  are withheld while any Strava run or swept Strava load is stored. Disconnecting restores the coach.
+- **Disconnect** revokes the grant (`/oauth/deauthorize`, best effort) and deletes every Strava run, swept load and plan
+  match to one, then rebuilds the daily series.
+- **Dedup.** Any other source wins over Strava: a Strava run within 2 minutes and 5% (at least 100 m) of the distance of a stored
+  Garmin, Health Connect or FIT run is not stored, and a later Garmin or Health Connect copy replaces a stored Strava one
+  (`StravaImport` and `HealthImport` in `core:shared`).
+- "View on Strava" (per run) and "Powered by Strava" are shown on every screen that shows Strava data: run detail, the
+  runs list, Today's last run and You → Strava.
+
+**Open question for the maintainer (2026-12-23 terms check).** The live API Policy (effective 2026-06-01) says in §6.2
+that raw data may stay in a cache for at most 7 days, and in §5.5 that Strava data "or any data derived from" it may
+not be stored in a "Persistent Index" (described as vector stores, search indexes, knowledge graphs and the like). It
+has no explicit exception for derived aggregates such as a daily training load. This addendum keeps the ADR 0002
+daily-load series because the issue asks for it and a per-day number in the runner's own training log is not an index
+of Strava data, but that reading needs confirming with Strava before a wider launch. Removing it is a one-line change:
+stop writing `strava_swept_load`.

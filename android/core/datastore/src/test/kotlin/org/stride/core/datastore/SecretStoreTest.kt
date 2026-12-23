@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.garmin.AccessToken
+import org.stride.core.shared.strava.StravaTokens
 
 /**
  * Round-trip, clear and expiry-flow tests (MVP-004). Robolectric has no Android
@@ -57,6 +58,38 @@ class SecretStoreTest {
         assertEquals("gpk-live-ABCDEF123456", store.apiKey())
         val onDisk = file.readBytes().toString(Charsets.ISO_8859_1)
         assertFalse(onDisk.contains("gpk-live-ABCDEF123456"), "key must not be stored in plaintext")
+    }
+
+    /** INTEG-016: the runner's Strava app and tokens are encrypted, and a different app drops the old tokens. */
+    @Test
+    fun stravaAppAndTokensRoundTripEncrypted() = runTest(UnconfinedTestDispatcher()) {
+        val (store, file) = store()
+        store.stravaConnection.test {
+            assertEquals(StravaConnection(), awaitItem())
+            store.saveStravaApp(StravaApp(" 12345 ", " secret-abcdef0123456789abcdef "))
+            assertEquals(StravaConnection(hasApp = true, connected = false, clientId = "12345"), awaitItem())
+            store.saveStravaTokens(StravaTokens("access-xyz", "refresh-xyz", 1_800_000_000))
+            assertEquals(StravaConnection(hasApp = true, connected = true, clientId = "12345"), awaitItem())
+            assertEquals(StravaApp("12345", "secret-abcdef0123456789abcdef"), store.stravaApp())
+            assertEquals(StravaTokens("access-xyz", "refresh-xyz", 1_800_000_000), store.stravaTokens())
+            val onDisk = file.readBytes().toString(Charsets.ISO_8859_1)
+            listOf("secret-abcdef", "access-xyz", "refresh-xyz").forEach { assertFalse(onDisk.contains(it), "$it is stored in plaintext") }
+
+            // The same app again keeps the tokens; another one drops them.
+            store.saveStravaApp(StravaApp("12345", "secret-abcdef0123456789abcdef"))
+            assertEquals(StravaTokens("access-xyz", "refresh-xyz", 1_800_000_000), store.stravaTokens())
+            store.saveStravaApp(StravaApp("999", "other-secret-0123456789abcdef"))
+            assertEquals(StravaConnection(hasApp = true, connected = false, clientId = "999"), awaitItem())
+            assertNull(store.stravaTokens())
+
+            store.saveStravaTokens(StravaTokens("a", "r", 1))
+            awaitItem()
+            store.clearStrava(forgetApp = false)
+            assertEquals(StravaConnection(hasApp = true, connected = false, clientId = "999"), awaitItem())
+            store.clearStrava(forgetApp = true)
+            assertEquals(StravaConnection(), awaitItem())
+            assertNull(store.stravaApp())
+        }
     }
 
     @Test

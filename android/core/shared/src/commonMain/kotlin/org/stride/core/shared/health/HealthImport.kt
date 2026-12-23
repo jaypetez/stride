@@ -137,15 +137,22 @@ object HealthImport {
 
     /**
      * Whether [stored] stays and [candidate] is left out when both are the same run: any other source wins (Garmin has
-     * the FIT file), and of two health records the one with more data, the stored one when they are equal.
+     * the FIT file) except Strava, whose copy a health record replaces (INTEG-016: Strava data is kept 7 days and never
+     * goes to the coach), and of two health records the one with more data, the stored one when they are equal.
      */
-    fun keepsStored(stored: Activity, candidate: Activity): Boolean =
-        stored.source != DataSource.HEALTH_CONNECT || richness(stored) >= richness(candidate)
+    fun keepsStored(stored: Activity, candidate: Activity): Boolean = when (stored.source) {
+        DataSource.HEALTH_CONNECT -> richness(stored) >= richness(candidate)
+        DataSource.STRAVA -> false
+        else -> true
+    }
 
-    /** The [stored] health runs that [synced] activities from another source replace. */
+    /** Whether [other], the same run as a health record, means the health record need not be read in full. */
+    fun winsOver(other: Activity): Boolean = other.source != DataSource.HEALTH_CONNECT && other.source != DataSource.STRAVA
+
+    /** The [stored] health runs that [synced] activities from another source (Strava aside) replace. */
     fun replacedBy(synced: List<Activity>, stored: List<Activity>): Map<Long, Long> =
         stored.filter { it.source == DataSource.HEALTH_CONNECT }.mapNotNull { health ->
-            synced.firstOrNull { it.source != DataSource.HEALTH_CONNECT && isSameRun(it, health) }?.let { health.id to it.id }
+            synced.firstOrNull { winsOver(it) && isSameRun(it, health) }?.let { health.id to it.id }
         }.toMap()
 
     /**

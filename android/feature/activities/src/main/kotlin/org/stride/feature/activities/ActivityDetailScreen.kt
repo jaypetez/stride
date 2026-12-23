@@ -50,10 +50,12 @@ import org.stride.core.model.Lap
 import org.stride.core.navigation.ActivityRouteMapRoute
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.shared.strava.StravaImport
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.StravaAttribution
 import org.stride.core.ui.labelRes
 
 @Composable
@@ -122,13 +124,23 @@ fun ActivityDetailScreen(
                     if (state.zoneShares.isNotEmpty()) HrZonesCard(state.zoneShares, detail.metrics?.hrZoneSeconds.orEmpty())
                     if (detail.laps.isNotEmpty()) SplitsCard(detail.laps)
                     detail.metrics?.let { EfficiencyCard(it) }
-                    StrideButton(
-                        text = stringResource(R.string.run_ask_coach),
-                        onClick = onAskCoach,
-                        leadingIcon = Icons.AutoMirrored.Outlined.Chat,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Attribution(detail.activity.source)
+                    if (detail.activity.source == DataSource.STRAVA) {
+                        // INTEG-016: Strava's API terms keep its data away from the coach.
+                        Text(
+                            text = stringResource(R.string.run_coach_not_strava),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        StravaAttribution(StravaImport.viewOnStravaUrl(detail.activity))
+                    } else {
+                        StrideButton(
+                            text = stringResource(R.string.run_ask_coach),
+                            onClick = onAskCoach,
+                            leadingIcon = Icons.AutoMirrored.Outlined.Chat,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Attribution(detail.activity.source)
+                    }
                 }
             }
         }

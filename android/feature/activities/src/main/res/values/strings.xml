@@ -118,5 +118,6 @@
     <string name="run_percent">%1$s %%</string>
     <string name="run_attribution_garmin">Data from Garmin Connect</string>
     <string name="run_attribution_health_connect">Data from Health Connect</string>
+    <string name="run_coach_not_strava">Runs from Strava can\'t be sent to the AI coach: Strava\'s API terms don\'t allow it. Stride keeps Strava runs for 7 days; their training load stays.</string>
     <string name="run_attribution_demo">Synthetic demo data — not from Garmin</string>
 </resources>

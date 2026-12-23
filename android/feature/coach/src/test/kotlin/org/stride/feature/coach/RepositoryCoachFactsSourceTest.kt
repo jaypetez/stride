@@ -16,14 +16,20 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.strava.StravaCoachGate
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.database.entity.StravaSweptLoadEntity
+import org.stride.core.database.toEntity
+import org.stride.core.model.DataSource
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.CoachWithheld
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.planVdot
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.strava.StravaImport
 
 /** The coach's facts come from the real repositories over the demo pipeline (AUD-038). */
 @RunWith(RobolectricTestRunner::class)
@@ -34,7 +40,16 @@ class RepositoryCoachFactsSourceTest {
 
     private val ranges = MetricRangeStore()
 
-    private fun DemoDataFixture.source() = RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges)
+    private fun DemoDataFixture.source() = RepositoryCoachFactsSource(
+        activities,
+        insights,
+        prefs,
+        clock,
+        plans,
+        recomputer,
+        ranges,
+        StravaCoachGate(holder)
+    )
 
     @Test
     fun noDataMeansNoFacts() = runTest {
@@ -42,6 +57,42 @@ class RepositoryCoachFactsSourceTest {
         assertNull(fx.source().trend())
         assertNull(fx.source().activity(123L))
         assertNull(fx.source().plan(), "no saved plan")
+    }
+
+    /** INTEG-016 (Strava API Policy §5.3): Strava data never reaches the coach, as a run or through the history. */
+    @Test
+    fun stravaDataNeverReachesTheCoach() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28")))
+        val source = fx.source()
+        assertNotNull(source.trend())
+        assertNull(source.withheld(CoachSubject.TREND, null))
+        val garmin = fx.activities.observeActivities().first().first { it.activity.sport.isRun }.activity
+        val strava = garmin.copy(
+            id = StravaImport.activityId(42),
+            source = DataSource.STRAVA,
+            startEpochSec = garmin.startEpochSec + 86_400
+        )
+        fx.holder.db.activityDao().upsert(listOf(strava.toEntity()))
+
+        assertNull(source.activity(strava.id), "a Strava run gives no facts")
+        assertEquals(CoachWithheld.STRAVA_RUN, source.withheld(CoachSubject.ACTIVITY, strava.id))
+        assertNotNull(source.activity(garmin.id), "a Garmin run still does")
+        assertNull(source.withheld(CoachSubject.ACTIVITY, garmin.id))
+        CoachSubject.entries.filter { it != CoachSubject.ACTIVITY }.forEach {
+            assertEquals(CoachWithheld.STRAVA_HISTORY, source.withheld(it, null), "$it")
+        }
+        assertNull(source.trend())
+        assertNull(source.plan())
+        assertNull(source.metric(MetricId.entries.first().wire))
+
+        // Only the loads swept from Strava runs are left: still withheld, as they were computed from Strava data.
+        fx.holder.db.activityDao().delete(strava.id)
+        fx.holder.db.stravaDao().upsertSweptLoads(listOf(StravaSweptLoadEntity("2026-01-01", 40.0, 3_000.0, 9_000.0, "trimp")))
+        assertNull(source.trend())
+        fx.holder.db.stravaDao().deleteSweptLoads()
+        assertNotNull(source.trend())
     }
 
     @Test

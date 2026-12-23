@@ -17,6 +17,9 @@
 
     <!-- Contract text (MVP-013/021) -->
     <string name="privacy_note">Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach.</string>
+    <!-- Strava's required attribution (INTEG-016): the exact link text and mark Strava's brand guidelines ask for. -->
+    <string name="strava_view_on" translatable="false">View on Strava</string>
+    <string name="strava_powered_by" translatable="false">Powered by Strava</string>
     <string name="garmin_attribution">Activity and health data provided by Garmin Connect. Garmin and Garmin Connect are trademarks of Garmin Ltd. or its subsidiaries.</string>
 
     <!-- Model labels -->

@@ -8,11 +8,14 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.ActivityRepository
+import org.stride.core.data.strava.StravaCoachGate
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.CoachSources
+import org.stride.core.shared.coach.CoachWithheld
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.metrics.MetricId
@@ -30,6 +33,12 @@ interface CoachFactsSource {
 
     /** Facts for one Progress metric's page (NAV-022), or null when the engine does not know [metricId]. */
     suspend fun metric(metricId: String): CoachFacts? = null
+
+    /**
+     * Why [subject] (about [activityId]) may not go to the coach, or null when it may (INTEG-016: Strava data never
+     * reaches the coach). The facts builders return null in that case too; this says why.
+     */
+    suspend fun withheld(subject: CoachSubject, activityId: Long?): CoachWithheld? = null
 }
 
 class RepositoryCoachFactsSource @Inject constructor(
@@ -39,14 +48,23 @@ class RepositoryCoachFactsSource @Inject constructor(
     private val clock: StrideClock,
     private val plans: PlanRepository,
     private val recomputer: ScienceMetricsRecomputer,
-    private val metricRanges: MetricRangeStore
+    private val metricRanges: MetricRangeStore,
+    private val strava: StravaCoachGate
 ) : CoachFactsSource {
     override suspend fun activity(activityId: Long): CoachFacts? {
         val detail = activities.observeDetail(activityId).first() ?: return null
+        // Strava's API Policy §5.3: a Strava run never becomes coach facts.
+        if (CoachSources.activityWithheld(detail.activity) != null) return null
         return buildActivityFacts(detail, prefs.current().unitSystem, clock.zone())
     }
 
+    override suspend fun withheld(subject: CoachSubject, activityId: Long?): CoachWithheld? = when (subject) {
+        CoachSubject.ACTIVITY -> activityId?.let { activities.observeDetail(it).first() }?.activity?.let(CoachSources::activityWithheld)
+        CoachSubject.TREND, CoachSubject.PLAN, CoachSubject.METRIC -> strava.historyWithheld()
+    }
+
     override suspend fun trend(): CoachFacts? {
+        if (strava.historyWithheld() != null) return null
         val today = insights.today()
         if (today.form == null && today.thisWeek.runs == 0 && today.lastWeek.runs == 0) return null
         return buildTrendFacts(today, insights.fitness().currentVdot, prefs.current().unitSystem)
@@ -57,6 +75,7 @@ class RepositoryCoachFactsSource @Inject constructor(
      * tile, change and series the runner just read. The coach never gets a number the page did not compute.
      */
     override suspend fun metric(metricId: String): CoachFacts? {
+        if (strava.historyWithheld() != null) return null
         val id = MetricId.of(metricId) ?: return null
         val detail = insights.metricDetail(insights.metrics(), id, metricRanges.current(id))
         return buildMetricFacts(detail, prefs.current().unitSystem)
@@ -68,6 +87,7 @@ class RepositoryCoachFactsSource @Inject constructor(
      * adds the rest.
      */
     override suspend fun plan(): CoachFacts? {
+        if (strava.historyWithheld() != null) return null
         val plan = plans.plan.first() ?: return null
         val today = clock.today().toString()
         val profile = recomputer.resolvedProfile()

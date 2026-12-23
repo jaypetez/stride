@@ -274,6 +274,25 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate7To8() {
+        helper.createDatabase(DB_7_8, 7).use { db ->
+            db.execSQL("INSERT INTO daily_load (date, load, ctl, atl, tsb) VALUES ('2026-12-01', 50.0, 40.0, 45.0, -5.0)")
+        }
+        // Validates the migrated schema (strava_swept_load) against 8.json.
+        helper.runMigrationsAndValidate(DB_7_8, 8, true, StrideDatabase.MIGRATION_7_8).use { db ->
+            db.query("SELECT load FROM daily_load WHERE date = '2026-12-01'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(50.0, c.getDouble(0), "the daily loads stay")
+            }
+            db.query("SELECT COUNT(*) FROM strava_swept_load").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0), "nothing was swept before Strava existed")
+            }
+            assertEquals(8, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -302,7 +321,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 7
+        const val HIGHEST_TESTED_VERSION = 8
 
         const val DB = "migration-test-1-2"
 
@@ -315,5 +334,7 @@ class MigrationTest {
         const val DB_5_6 = "migration-test-5-6"
 
         const val DB_6_7 = "migration-test-6-7"
+
+        const val DB_7_8 = "migration-test-7-8"
     }
 }

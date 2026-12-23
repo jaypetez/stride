@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.stride.core.data.demo.DemoController
+import org.stride.core.data.testing.FakeStravaController
 import org.stride.core.data.testing.InMemoryDataStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.testing.MainDispatcherRule
@@ -32,7 +33,7 @@ class MainActivityViewModelTest {
     fun loadingUntilDataStoreEmitsThenReadyWithEveryChange() = runTest {
         val store = InMemoryDataStore(startReady = false)
         val prefs = UserPreferences(store)
-        val vm = MainActivityViewModel(prefs, FakeDemo(), FakeHealthConnect())
+        val vm = MainActivityViewModel(prefs, FakeDemo(), FakeHealthConnect(), FakeStravaController())
         vm.uiState.test {
             assertEquals(MainUiState.Loading, awaitItem())
             store.ready.complete(Unit)
@@ -47,14 +48,14 @@ class MainActivityViewModelTest {
 
     @Test
     fun staysLoadingWithoutSubscribers() = runTest {
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect())
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect(), FakeStravaController())
         assertEquals(MainUiState.Loading, vm.uiState.value, "WhileSubscribed: nothing is read until the UI collects")
     }
 
     @Test
     fun exitDemoDelegatesToTheController() = runTest {
         val demo = FakeDemo()
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), demo, FakeHealthConnect())
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), demo, FakeHealthConnect(), FakeStravaController())
         vm.exitDemo()
         assertEquals(1, demo.exits)
     }
@@ -64,7 +65,7 @@ class MainActivityViewModelTest {
         val demo = FakeDemo(failure = IllegalStateException("wipe failed"))
         val prefs = UserPreferences(InMemoryDataStore())
         prefs.setDemoMode(true)
-        val vm = MainActivityViewModel(prefs, demo, FakeHealthConnect())
+        val vm = MainActivityViewModel(prefs, demo, FakeHealthConnect(), FakeStravaController())
         vm.messages.test {
             vm.exitDemo()
             assertEquals(R.string.demo_exit_failed, awaitItem())
@@ -83,15 +84,26 @@ class MainActivityViewModelTest {
     @Test
     fun openingTheAppReadsHealthConnect() = runTest {
         val health = FakeHealthConnect()
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), health)
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), health, FakeStravaController())
         vm.onOpened()
         vm.onOpened()
         assertEquals(2, health.opened)
     }
 
+    /** INTEG-016: opening the app syncs Strava, and its OAuth redirect is handed to the Strava controller. */
+    @Test
+    fun openingTheAppSyncsStravaAndTheRedirectFinishesConnecting() = runTest {
+        val strava = FakeStravaController()
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect(), strava)
+        vm.onOpened()
+        vm.stravaRedirect("stride://localhost/strava?state=s&code=c&scope=activity:read_all")
+        assertEquals(1, strava.opened)
+        assertEquals(listOf("stride://localhost/strava?state=s&code=c&scope=activity:read_all"), strava.redirects)
+    }
+
     @Test
     fun exitDemoSuccessSendsNoMessage() = runTest {
-        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect())
+        val vm = MainActivityViewModel(UserPreferences(InMemoryDataStore()), FakeDemo(), FakeHealthConnect(), FakeStravaController())
         vm.messages.test {
             vm.exitDemo()
             expectNoEvents()

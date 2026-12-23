@@ -305,7 +305,7 @@ class HealthConnectSyncer @Inject constructor(
             summary.startEpochSec + FitImport.SAME_START_TOLERANCE_SEC
         ).filter { it.id != summary.id }
         val same = others.map { it.toModel() }.filter { HealthImport.isSameRun(it, summary) }
-        val other = same.firstOrNull { it.source != DataSource.HEALTH_CONNECT }
+        val other = same.firstOrNull(HealthImport::winsOver)
         val full = if (other == null) HealthImport.read(run, distances, reader.heartRate(run), reader.speed(run)) else null
         ensureStillOn(session.db)
         if (full == null || same.any { HealthImport.keepsStored(it, full.activity) }) {

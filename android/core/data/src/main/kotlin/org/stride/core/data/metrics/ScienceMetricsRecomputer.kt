@@ -12,6 +12,7 @@ import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.strava.sweptStravaLoads
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.entity.ActivityMetricsEntity
 import org.stride.core.database.entity.BestEffortEntity
@@ -75,7 +76,9 @@ class ScienceMetricsRecomputer @Inject constructor(
     private suspend fun run(changedActivityIds: Set<Long>?, fromDate: String?): Boolean {
         val db = holder.db
         val activities = db.activityDao().allChronological().map { it.toModel() }
-        if (activities.isEmpty()) {
+        // The loads kept from swept Strava runs (INTEG-016): the series stands on them when no raw run is left.
+        val swept = db.sweptStravaLoads()
+        if (activities.isEmpty() && swept.isEmpty()) {
             db.metricsDao().replaceDailyLoadsFrom(FULL_REBUILD_FROM, emptyList())
             return false
         }
@@ -90,7 +93,8 @@ class ScienceMetricsRecomputer @Inject constructor(
             fromDate = fromDate,
             today = clock.today().toKotlinLocalDate(),
             nowIso = clock.now().toString(),
-            zone = clock.zone().toKotlinTimeZone()
+            zone = clock.zone().toKotlinTimeZone(),
+            swept = swept
         )
         // One activity's streams at a time, so a full rebuild never holds every stream in memory.
         val computed = pass.toCompute.map { activity ->

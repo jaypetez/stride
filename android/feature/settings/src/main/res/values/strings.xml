@@ -90,4 +90,30 @@
     <string name="health_connect_part_resting_hr">resting HR</string>
     <string name="health_connect_part_hrv">HRV</string>
     <string name="health_connect_part_sleep">sleep</string>
+
+    <!-- Strava (INTEG-016) -->
+    <string name="strava_title">Strava</string>
+    <string name="strava_subtitle">Your runs from Strava, read-only.</string>
+    <string name="strava_subtitle_connected">Syncing your runs from Strava, read-only.</string>
+    <string name="strava_demo">Turn off demo mode to connect Strava.</string>
+    <string name="strava_rules">Strava\'s API terms apply: Stride keeps Strava runs for 7 days and then only their daily training load, never sends Strava data to the AI coach, and shows it to you alone. A run Garmin or Health Connect also has is kept from there instead.</string>
+    <string name="strava_app_steps">Stride has no server, so Strava needs your own API app. Create one at %1$s with \"%2$s\" as its Authorization Callback Domain, then paste its Client ID and Client Secret here. They stay encrypted on this phone.</string>
+    <string name="strava_client_id">Client ID</string>
+    <string name="strava_client_secret">Client Secret</string>
+    <string name="strava_app_invalid">That isn\'t a Strava Client ID and Client Secret. Copy both from your API app\'s page.</string>
+    <string name="strava_save_app">Save app</string>
+    <string name="strava_app_saved">Your API app %1$s is saved. Connect to allow Stride to read your activities.</string>
+    <string name="strava_connect">Connect Strava</string>
+    <string name="strava_forget_app">Forget app</string>
+    <string name="strava_connected_as">Connected as %1$s</string>
+    <string name="strava_last_sync">Last synced: %1$s</string>
+    <string name="strava_disconnect">Disconnect Strava</string>
+    <string name="strava_disconnect_title">Disconnect Strava?</string>
+    <string name="strava_disconnect_text">Stride asks Strava to end its access and deletes every Strava run and the training load kept from them. Your app\'s Client ID and Secret stay, so you can connect again.</string>
+    <string name="strava_disconnected">Strava is disconnected and its data deleted.</string>
+    <string name="strava_connected_notice">Strava is connected. Your runs are syncing.</string>
+    <string name="strava_denied">Strava wasn\'t connected: access was cancelled.</string>
+    <string name="strava_missing_scope">Strava wasn\'t connected: Stride needs to read your activities. Connect again and leave that box ticked.</string>
+    <string name="strava_rejected">Strava refused your API app. Check its Client ID and Secret, and its Authorization Callback Domain.</string>
+    <string name="strava_connect_failed">Couldn\'t reach Strava. Try again.</string>
 </resources>

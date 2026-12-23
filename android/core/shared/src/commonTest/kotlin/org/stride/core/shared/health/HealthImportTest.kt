@@ -110,6 +110,17 @@ class HealthImportTest {
         assertEquals(emptyMap(), HealthImport.replacedBy(listOf(garmin.copy(distanceM = 9_000.0)), listOf(bare)))
     }
 
+    /** INTEG-016: a health record replaces Strava's copy of the run, and a Strava sync never replaces a health record. */
+    @Test
+    fun aHealthRecordWinsOverStrava() {
+        val bare = HealthImport.read(session, listOf(distance(0, 1800, 5_000.0)), emptyList(), emptyList()).activity
+        val strava = bare.copy(id = -(1L shl 52) - 1, source = DataSource.STRAVA, avgHr = 150.0)
+        assertFalse(HealthImport.keepsStored(strava, bare))
+        assertFalse(HealthImport.winsOver(strava))
+        assertTrue(HealthImport.winsOver(bare.copy(source = DataSource.GARMIN)))
+        assertEquals(emptyMap(), HealthImport.replacedBy(listOf(strava), listOf(bare)))
+    }
+
     @Test
     fun daysTakeTheLatestRestingHrTheMainSleepAndItsHrv() {
         fun reading(hour: Int, value: Double, origin: String = "ring") =

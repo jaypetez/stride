@@ -20,6 +20,10 @@ import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.strava.StravaController
+import org.stride.core.data.strava.StravaScheduler
+import org.stride.core.data.strava.StravaScheduling
+import org.stride.core.data.strava.StravaSettings
 import org.stride.core.data.sync.MorningReportScheduler
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.MorningReportSource
@@ -57,6 +61,12 @@ abstract class DataModule {
 
     @Binds
     abstract fun healthConnectController(impl: HealthConnectSettings): HealthConnectController
+
+    @Binds
+    abstract fun stravaScheduling(impl: StravaScheduler): StravaScheduling
+
+    @Binds
+    abstract fun stravaController(impl: StravaSettings): StravaController
 
     @Binds
     abstract fun dataEraser(impl: RoomDataEraser): DataEraser

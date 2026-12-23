@@ -15,6 +15,9 @@
     <string name="coach_subject_plan">Today in my plan</string>
     <string name="coach_subject_metric">About %1$s</string>
     <string name="coach_no_data_title">Nothing to explain yet</string>
+    <string name="coach_strava_title">Strava data stays out of the coach</string>
+    <string name="coach_strava_run_message">This run came from Strava. Strava\'s API terms don\'t allow its data to be sent to an AI, so the coach can\'t look at it.</string>
+    <string name="coach_strava_history_message">Your training history includes runs from Strava, and Strava\'s API terms don\'t allow its data to be sent to an AI. Runs from Garmin, Health Connect or FIT files work. Disconnecting Strava deletes its data and turns this back on.</string>
     <string name="coach_no_data_message">Sync some runs (or try the demo) and ask again.</string>
     <string name="coach_no_plan_message">Create a training plan on the Plan tab and ask again.</string>
     <string name="coach_sends_title">What Stride sends</string>

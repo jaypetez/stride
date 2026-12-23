@@ -40,6 +40,19 @@ without Garmin:
 Stride only reads, never writes. A run that is also in Garmin is kept once, as Garmin's. Turning it off keeps what was
 already read. Android 13 and lower need the Health Connect app from the Play Store.
 
+## Runs from Strava (optional)
+Stride can read your runs from Strava too, read-only. Stride has no server, so Strava needs your own (free) API app:
+1. On a computer, open [strava.com/settings/api](https://www.strava.com/settings/api) and create an app. Any name and
+   website will do; set **Authorization Callback Domain** to `localhost`.
+2. In Stride, open **You → Connections → Strava**, paste the app's **Client ID** and **Client Secret**, and tap
+   **Save app**. Both are encrypted on the phone.
+3. Tap **Connect Strava** and allow Stride to read your activities.
+
+Strava's rules apply: Stride keeps Strava runs for 7 days and then only their daily training load, never sends Strava
+data to the AI coach (the coach is paused while Strava data is stored), and shows it to you alone. A run Garmin or
+Health Connect also has is kept from there instead. **Disconnect Strava** ends Stride's access and deletes every Strava
+run and the load kept from them.
+
 ## What you'll see
 - **Today:** your form (TSB) and what it means, fitness (CTL) and fatigue (ATL),
   your last run, this week vs last week, sleep / HRV / resting HR, and a
@@ -61,6 +74,7 @@ talk to a doctor before increasing your training.
 ## Delete your data
 - **You → Garmin → Disconnect** removes your key (and optionally all synced data, Health Connect's too; while Health
   Connect is on, it is read again).
+- **You → Strava → Disconnect Strava** ends Stride's access on Strava and deletes all Strava data.
 - **You → Delete all data** wipes everything Stride stored on the phone.
 - Uninstalling the app also removes everything.
 

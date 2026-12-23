@@ -12,7 +12,13 @@ enum class DataSource {
     FIT_IMPORT,
 
     /** Read from Android Health Connect (INTEG-015): any watch or app that writes there. */
-    HEALTH_CONNECT
+    HEALTH_CONNECT,
+
+    /**
+     * Synced from the runner's own Strava API app (INTEG-016). Strava's terms bind it: kept at most 7 days (only the
+     * daily loads stay), never sent to the coach, and shown with "View on Strava" / "Powered by Strava".
+     */
+    STRAVA
 }
 
 /** Activity types Stride distinguishes. Only runs feed run-specific metrics (VDOT, pace zones). */
