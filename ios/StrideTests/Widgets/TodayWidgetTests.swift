@@ -1,0 +1,174 @@
+import Foundation
+import StrideEngine
+import Testing
+
+@testable import Stride
+
+/// The Today widget's snapshot (IOS-092): what the app writes to the app group after a sync, what the widget reads
+/// back, when it rewrites it, and what each state of the day says.
+@Suite("Today widget")
+struct TodayWidgetTests {
+    @Test("The snapshot the app writes reads back in the widget with every engine string")
+    func snapshotRoundTrip() throws {
+        let widget = try TodayWidgetFixture.demoWidget()
+        let snapshot = try TodayWidgetFixture.snapshot(widget)
+        #expect(snapshot.date == widget.date)
+        #expect(snapshot.kind.rawValue == widget.kind)
+        #expect(snapshot.answer == widget.answer)
+        #expect(snapshot.planned == widget.planned)
+        #expect(snapshot.note == widget.note)
+        #expect(snapshot.sessions.map(\.title) == widget.sessions.map(\.title))
+        #expect(snapshot.sessions.map(\.detailsText) == widget.sessions.map(\.detailsText))
+        #expect(snapshot.sessions.map(\.stepsText) == widget.sessions.map(\.stepsText))
+        #expect(snapshot.sessions.map(\.paceText) == widget.sessions.map(\.paceText))
+        #expect(snapshot.sessions.flatMap(\.paces).map(\.label) == widget.sessions.flatMap(\.paces).map(\.label))
+        #expect(snapshot.week.doneText == widget.week.doneText)
+        #expect(snapshot.week.plannedText == widget.week.plannedText)
+        #expect(snapshot.week.weekNumber == widget.week.weekNumber)
+        #expect(snapshot.week.fraction == widget.week.fraction)
+    }
+
+    @Test("The demo day's snapshot is today's plan session in the plan screen's words")
+    func demoDayMatchesThePlanScreen() throws {
+        let fixture = try TodayFixture.demoAfterSync()
+        defer { fixture.cleanUp() }
+        let widget = try TodayLoader(store: fixture.store, preferences: fixture.preferences, clock: fixture.clock)
+            .widget()
+        var context = PlanContext(store: { fixture.store }, clock: fixture.clock, units: { .metric })
+        context.preferences = fixture.preferences
+        let view = try #require(try PlanLoader.load(context: context).saved?.view)
+        let today = try #require(view.weeks.flatMap(\.days).first { $0.isToday })
+        let sessions = today.sessions.filter { !$0.rest }
+
+        #expect(widget.kind == "session")
+        #expect(widget.date == fixture.clock.today)
+        #expect(widget.planned.isEmpty)
+        #expect(widget.sessions.map(\.title) == sessions.map(\.title))
+        #expect(widget.sessions.map(\.stepsText) == sessions.map(\.stepsText))
+        #expect(widget.sessions.map(\.detailsText) == sessions.map(\.detailsText))
+        #expect(widget.sessions.flatMap(\.paces).map(\.label) == sessions.flatMap(\.paces).map(\.label))
+        #expect(widget.week.weekNumber == view.weeks[try #require(view.currentWeekIndex)].weekNumber)
+    }
+
+    @Test("Publishing writes the snapshot and reloads the widget once, then only when it changes")
+    func publishWritesOnChange() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let widget = try TodayWidgetFixture.demoWidget()
+        let reloads = ReloadCounter()
+        let publisher = TodayWidgetPublisher(snapshot: { widget }, file: file, reload: reloads.reload)
+
+        #expect(publisher.publish() == .written)
+        #expect(reloads.count == 1)
+        #expect(file.read() == (try TodayWidgetFixture.snapshot(widget)))
+        #expect(publisher.publish() == .unchanged)
+        #expect(reloads.count == 1)
+
+        let imperial = try TodayWidgetFixture.demoWidget(imperial: true)
+        let miles = TodayWidgetPublisher(snapshot: { imperial }, file: file, reload: reloads.reload)
+        #expect(miles.publish() == .written)
+        #expect(reloads.count == 2)
+        #expect(file.read()?.week.doneText == imperial.week.doneText)
+    }
+
+    @Test("A database that cannot be read keeps the last snapshot")
+    func failedReadKeepsTheSnapshot() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        let widget = try TodayWidgetFixture.demoWidget()
+        let reloads = ReloadCounter()
+        _ = TodayWidgetPublisher(snapshot: { widget }, file: file, reload: reloads.reload).publish()
+
+        let broken = TodayWidgetPublisher(snapshot: { throw CancellationError() }, file: file, reload: reloads.reload)
+        #expect(broken.publish() == .failed)
+        #expect(reloads.count == 1)
+        #expect(file.read()?.answer == widget.answer)
+
+        broken.clear()
+        #expect(file.read() == nil)
+        #expect(reloads.count == 2)
+    }
+
+    @Test("A file the widget cannot read is no snapshot")
+    func unreadableFile() throws {
+        let file = try TodayWidgetFixture.scratchFile()
+        defer { TodayWidgetFixture.remove(file) }
+        #expect(file.read() == nil)
+        try file.write(Data("{}".utf8))
+        #expect(file.read() == nil)
+    }
+
+    @Test("Deleting all data in You removes the widget's snapshot")
+    func deleteAllDataClearsTheWidget() throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        let cleared = ReloadCounter()
+        var services = harness.services
+        services.clearWidget = cleared.reload
+        try YouDataEraser.wipeEverything(services: services)
+        #expect(cleared.count == 1)
+    }
+
+    @Test("Days for the timeline: today's key and the next midnight in the zone")
+    func days() throws {
+        let zone = try #require(TimeZone(identifier: "America/New_York"))
+        // 2026-12-11 03:00 UTC is still 10 December in New York.
+        let instant = Date(timeIntervalSince1970: 1_796_958_000)
+        #expect(TodaySnapshotDay.key(of: instant, in: .gmt) == "2026-12-11")
+        #expect(TodaySnapshotDay.key(of: instant, in: zone) == "2026-12-10")
+        let next = TodaySnapshotDay.nextDay(after: instant, in: zone)
+        #expect(TodaySnapshotDay.key(of: next, in: zone) == "2026-12-11")
+        #expect(TodaySnapshotDay.key(of: next.addingTimeInterval(-1), in: zone) == "2026-12-10")
+    }
+
+    @Test("Each state of the day has its own words")
+    func contentByKind() throws {
+        let demo = try TodayWidgetFixture.demoSnapshot()
+        let session = TodayWidgetContent(snapshot: demo, isCurrent: true)
+        let week = try #require(demo.week.weekNumber)
+        #expect(session.header == WidgetText.todayInWeek(week))
+        #expect(session.title == demo.sessions.first?.title)
+        #expect(session.session == demo.sessions.first)
+        #expect(session.inline == WidgetText.inlineRun(session.title))
+        let done = demo.week.doneText
+        #expect(session.weekLine == WidgetText.weekProgress(done, of: try #require(demo.week.plannedText)))
+
+        let rest = TodayWidgetContent(snapshot: try TodayWidgetFixture.snapshot(kind: .rest), isCurrent: true)
+        #expect(rest.title == WidgetText.restDay)
+        #expect(rest.session == nil)
+
+        let halted = TodayWidgetContent(
+            snapshot: try TodayWidgetFixture.snapshot(kind: .halted, note: "See a doctor."), isCurrent: true)
+        #expect(halted.title == WidgetText.paused)
+        #expect(halted.message == "See a doctor.")
+
+        let empty = TodayWidgetContent(snapshot: try TodayWidgetFixture.snapshot(kind: .empty), isCurrent: true)
+        #expect(empty.title == WidgetText.nothingPlanned)
+
+        let stale = TodayWidgetContent(snapshot: demo, isCurrent: false)
+        #expect(stale.title == WidgetText.stale)
+        #expect(stale.week == nil)
+
+        let none = TodayWidgetContent(snapshot: nil, isCurrent: true)
+        #expect(none.title == WidgetText.nothingPlanned)
+        #expect(none.weekLine == nil)
+    }
+
+    @Test("Without a plan the widget shows the suggested workout and this week's distance")
+    func suggestedWorkout() throws {
+        let store = try StrideStore.inMemory(.real)
+        let clock = StrideClock.pinned(at: SyncHarnessClock.now, zone: .gmt)
+        try DemoMode.load(into: store, today: clock.today, fallbackZone: .gmt)
+        let suite = "TodayWidget-\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let preferences = SyncPreferences(defaults: try #require(UserDefaults(suiteName: suite)))
+        try MetricsRecomputer(store: store, preferences: preferences, clock: clock).recompute(changed: nil, from: nil)
+        let widget = try TodayLoader(store: store, preferences: preferences, clock: clock).widget()
+        let content = TodayWidgetContent(snapshot: try TodayWidgetFixture.snapshot(widget), isCurrent: true)
+
+        #expect(widget.kind == "suggested")
+        #expect(widget.week.plannedText == nil)
+        #expect(content.header == WidgetText.suggested)
+        #expect(content.weekLine == WidgetText.weekDone(widget.week.doneText))
+    }
+}

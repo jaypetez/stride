@@ -73,6 +73,11 @@ struct TodayLoader: Sendable {
         try session().morningReport(imperial: imperial)
     }
 
+    /// The Today widget's snapshot and the Siri answer for today (IOS-092), from the same session. Blocking.
+    func widget() throws -> TodayWidget {
+        try session().widget(imperial: imperial)
+    }
+
     /// The engine's Today session for the stored rows, with the week's streams added.
     private func session() throws -> TodayEngineSession {
         var inputs = TodayInputs(today: clock.today, now: clock.nowISO, zone: clock.zone.identifier)

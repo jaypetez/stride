@@ -98,6 +98,8 @@ final class PlanModel {
             form.buildWeeks = result.defaults.defaultBuildWeeks
         }
         phase = .loaded(result)
+        // A new plan, a re-plan, an undo or a mark changes today's session: the Today widget follows (IOS-092).
+        await TodayWidgetPublisher.refresh()
     }
 
     // MARK: - Form
