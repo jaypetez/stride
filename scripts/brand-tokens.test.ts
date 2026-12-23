@@ -1,6 +1,7 @@
 // Brand kit contract (RACE-001): assets/brand/tokens.json is well formed and
-// accessible in both themes, and every file under assets/brand/ is accounted
-// for by assets/brand/manifest.json and THIRD_PARTY_NOTICES.md.
+// accessible in both themes, its high-contrast set (IOS-061) reaches WCAG AAA,
+// and every file under assets/brand/ is accounted for by
+// assets/brand/manifest.json and THIRD_PARTY_NOTICES.md.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -76,8 +77,8 @@ const SEMANTIC_KEYS = [
 const isPositiveNumber = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
 /** Every hex colour in a theme's chart block (series, zones, bands, named lines). */
-function chartColours(theme: (typeof THEMES)[number]): [string, string][] {
-  const c = tokens.chart[theme];
+function chartColours(theme: (typeof THEMES)[number], chart = tokens.chart): [string, string][] {
+  const c = chart[theme];
   return [
     ...c.series.map((v: string, i: number) => [`series[${i}]`, v]),
     ...c.zones.map((v: string, i: number) => [`zones[${i}]`, v]),
@@ -242,6 +243,97 @@ describe('WCAG contrast (both themes)', () => {
 
   it('fails a pair that is below AA (the check is live)', () => {
     expect(contrast('#22D3EE', tokens.color.light.bg)).toBeLessThan(3);
+  });
+});
+
+// ------------------------------------------------------- high contrast
+
+describe('high-contrast set (Increase Contrast, IOS-061)', () => {
+  const hc = tokens.highContrast;
+  const body: [string, string][] = tokens.a11y.bodyText;
+  const large: [string, string][] = tokens.a11y.largeTextAndIcons;
+  const nonText: [string, string][] = hc.a11y.nonText;
+  /** Backgrounds and brand fills stay; so does the text on a fill while it passes. */
+  const KEPT = ['bg', 'surface', 'surfaceRaised', 'accent', 'accent2', 'warn'];
+  const ON_FILL = ['onAccent', 'onAccent2', 'onWarn', 'onDanger'];
+  const chartShape = (c: any) => ({
+    keys: Object.keys(c),
+    series: c.series.length,
+    zones: c.zones.length,
+    formBands: Object.keys(c.formBands),
+    routeBands: Object.keys(c.routeBands),
+  });
+
+  it.each(THEMES)('%s has the same semantic and chart keys as the normal set', (theme) => {
+    const c = hc.color[theme];
+    expect(Object.keys(c)).toEqual(Object.keys(tokens.color[theme]));
+    for (const key of SEMANTIC_KEYS) expect(c[key], `${theme}.${key}`).toMatch(HEX);
+    expect(chartShape(hc.chart[theme])).toEqual(chartShape(tokens.chart[theme]));
+    for (const [name, v] of chartColours(theme, hc.chart)) expect(v, name).toMatch(HEX);
+    expect(hc.chart[theme].grid).toMatch(HEX);
+  });
+
+  it.each(THEMES)(
+    '%s keeps the backgrounds and brand fills, and moves every other UI colour',
+    (theme) => {
+      const c = hc.color[theme];
+      const normal = tokens.color[theme];
+      for (const key of KEPT) expect(c[key], `${theme}.${key}`).toBe(normal[key]);
+      for (const key of SEMANTIC_KEYS.filter((k) => !KEPT.includes(k) && !ON_FILL.includes(k))) {
+        expect(c[key], `${theme}.${key} moves at least one step`).not.toBe(normal[key]);
+      }
+    },
+  );
+
+  it.each(THEMES)('%s route pace bands: slow, then E-R in the zone colours', (theme) => {
+    const c = hc.chart[theme];
+    const { slow, ...zones } = c.routeBands;
+    expect(Object.values(zones)).toEqual(c.zones);
+    expect(c.zones).not.toContain(slow);
+    expect(new Set(c.series).size, 'series colours are distinct').toBe(c.series.length);
+  });
+
+  it('lists non-text pairs of known tokens', () => {
+    expect(nonText.length).toBeGreaterThanOrEqual(4);
+    for (const [fg, bg] of nonText) {
+      expect(SEMANTIC_KEYS, fg).toContain(fg);
+      expect(SEMANTIC_KEYS, bg).toContain(bg);
+    }
+    expect(nonText.map(([fg]) => fg)).toEqual(expect.arrayContaining(['border', 'focus']));
+  });
+
+  for (const theme of THEMES) {
+    const c = hc.color[theme];
+    it.each(body)(`${theme}: body text %s on %s reaches 7:1 (AAA)`, (fg, bg) => {
+      expect(contrast(c[fg], c[bg])).toBeGreaterThanOrEqual(7);
+    });
+    it.each(large)(`${theme}: large text / icon %s on %s reaches 4.5:1 (AAA)`, (fg, bg) => {
+      expect(contrast(c[fg], c[bg])).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(nonText)(`${theme}: non-text %s on %s reaches 4.5:1`, (fg, bg) => {
+      expect(contrast(c[fg], c[bg])).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${theme}: chart colours reach 4.5:1, the axis 7:1 and the grid 3:1 on bg and surface`, () => {
+      const chart = hc.chart[theme];
+      const rows: [string, string, number][] = [
+        ...chartColours(theme, hc.chart).map(([n, v]): [string, string, number] => [n, v, 4.5]),
+        ['axis', chart.axis, 7],
+        ['grid', chart.grid, 3],
+      ];
+      const failures = rows.flatMap(([name, v, min]) =>
+        (['bg', 'surface'] as const)
+          .filter((bg) => contrast(v, c[bg]) < min)
+          .map((bg) => `${name} ${v} on ${bg} ${c[bg]}: ${contrast(v, c[bg]).toFixed(2)} < ${min}`),
+      );
+      expect(failures).toEqual([]);
+    });
+  }
+
+  it('is needed: the normal set misses AAA (the check is live)', () => {
+    const { light, dark } = tokens.color;
+    expect(contrast(light.accentText, light.bg)).toBeLessThan(7);
+    expect(contrast(dark.textMuted, dark.surface)).toBeLessThan(7);
+    expect(contrast(light.border, light.bg)).toBeLessThan(4.5);
   });
 });
 

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import UIKit
 
@@ -6,17 +7,25 @@ import UIKit
 
 /// The Night track design system (IOS-022): the asset catalog holds every
 /// token from `assets/brand/tokens.json` with the right value in both
-/// appearances, every text/background pair reaches WCAG AA, and the fonts,
-/// icons and launch screen are bundled.
+/// appearances, with and without Increase Contrast (IOS-061), every
+/// text/background pair reaches WCAG AA (AAA with Increase Contrast), and the
+/// fonts, icons and launch screen are bundled.
 @MainActor
 @Suite("Design system")
 struct DesignSystemTests {
     private static let appearances: [UIUserInterfaceStyle] = [.light, .dark]
+    private static let contrasts: [UIAccessibilityContrast] = [.normal, .high]
     private static let allTokens = BrandColors.all + ChartColors.all
 
-    /// The sRGB channels (0...255) of an asset-catalog colour in an appearance.
-    private static func channels(_ token: ColorToken, _ style: UIUserInterfaceStyle) throws -> [Int] {
-        let traits = UITraitCollection(userInterfaceStyle: style)
+    /// The sRGB channels (0...255) of an asset-catalog colour in an appearance,
+    /// with Increase Contrast off (`.normal`) or on (`.high`).
+    private static func channels(
+        _ token: ColorToken, _ style: UIUserInterfaceStyle, _ contrast: UIAccessibilityContrast = .normal
+    ) throws -> [Int] {
+        let traits = UITraitCollection { traits in
+            traits.userInterfaceStyle = style
+            traits.accessibilityContrast = contrast
+        }
         // The catalog colour is dynamic: resolve it, or getRed reads the current appearance.
         let named = try #require(UIColor(named: token.assetName, in: .main, compatibleWith: traits))
         let color = named.resolvedColor(with: traits)
@@ -56,28 +65,52 @@ struct DesignSystemTests {
         #expect(Self.contrast(Self.channels(hex: 0x777777), [255, 255, 255]) < 4.5)
     }
 
-    @Test("Every colour token is in the asset catalog with its light and dark value")
+    @Test("Every colour token is in the asset catalog with its light, dark and High Contrast values")
     func assetCatalogMatchesTokens() throws {
         for token in Self.allTokens {
             let light = try Self.channels(token, .light)
             let dark = try Self.channels(token, .dark)
+            let highContrastLight = try Self.channels(token, .light, .high)
+            let highContrastDark = try Self.channels(token, .dark, .high)
             #expect(light == Self.channels(hex: token.light), "\(token.assetName) light")
             #expect(dark == Self.channels(hex: token.dark), "\(token.assetName) dark")
+            #expect(highContrastLight == Self.channels(hex: token.highContrastLight), "\(token.assetName) light, high")
+            #expect(highContrastDark == Self.channels(hex: token.highContrastDark), "\(token.assetName) dark, high")
         }
     }
 
-    @Test("Every text/background pair reaches WCAG AA in both appearances")
+    @Test("Every pair reaches WCAG AA, and AAA with Increase Contrast, in both appearances")
     func contrastPairs() throws {
         #expect(ContrastPairs.bodyText.count >= 17)
         #expect(ContrastPairs.largeTextAndIcons.count >= 6)
+        #expect(ContrastPairs.highContrastNonText.count >= 4)
         #expect(ContrastPairs.chartMarks.count == (ChartColors.all.count - 1) * 2)
         for style in Self.appearances {
-            for pair in ContrastPairs.all {
-                let foreground = try Self.channels(pair.foreground, style)
-                let background = try Self.channels(pair.background, style)
-                let ratio = Self.contrast(foreground, background)
-                let name = "\(pair.foreground.assetName)/\(pair.background.assetName)"
-                #expect(ratio >= pair.minimum, "\(style == .dark ? "dark" : "light") \(name): \(ratio)")
+            for contrast in Self.contrasts {
+                for pair in ContrastPairs.all {
+                    let foreground = try Self.channels(pair.foreground, style, contrast)
+                    let background = try Self.channels(pair.background, style, contrast)
+                    let ratio = Self.contrast(foreground, background)
+                    let minimum = contrast == .high ? pair.highContrastMinimum : pair.minimum
+                    let name = "\(pair.foreground.assetName)/\(pair.background.assetName)"
+                    let label = "\(style == .dark ? "dark" : "light")\(contrast == .high ? ", high" : "")"
+                    #expect(ratio >= minimum, "\(label) \(name): \(ratio)")
+                }
+            }
+        }
+    }
+
+    @Test("SwiftUI picks the High Contrast colour by itself when Increase Contrast is on")
+    func swiftUIFollowsIncreaseContrast() {
+        for scheme in [ColorScheme.light, .dark] {
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            environment._colorSchemeContrast = .increased
+            for token in [BrandColors.textMuted, BrandColors.border, ChartColors.axis] {
+                let resolved = token.color.resolve(in: environment)
+                let channels = [resolved.red, resolved.green, resolved.blue].map { Int(($0 * 255).rounded()) }
+                let expected = scheme == .dark ? token.highContrastDark : token.highContrastLight
+                #expect(channels == Self.channels(hex: expected), "\(token.assetName) \(scheme)")
             }
         }
     }
