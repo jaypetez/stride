@@ -76,7 +76,64 @@ test('every token, icon and font reaches the generated Swift and asset catalog',
   for (const rel of FONTS)
     assert.ok(plist.includes(`<string>${rel.split('/').pop()}</string>`), rel);
   assert.match(plist, /<key>UIColorName<\/key>\s*<string>LaunchBackground<\/string>/);
-  assert.equal(tokens.a11y.bodyText.length, swift.match(/minimum: 4\.5\),/g).length);
+  assert.equal(
+    tokens.a11y.bodyText.length,
+    swift.match(/minimum: 4\.5, highContrastMinimum: 7\.0\),/g).length,
+  );
+});
+
+test('every colour set has High Contrast variants from tokens.json highContrast (IOS-061)', () => {
+  const tokens = JSON.parse(readFileSync(join(ROOT, 'assets/brand/tokens.json'), 'utf8'));
+  const out = generate(ROOT);
+  const swift = out.get(SWIFT);
+  const red = (hex) => `0x${hex.slice(1, 3)}`;
+  /** The colour of the entry whose appearances are exactly `want` (luminosity first, as Xcode writes). */
+  const entry = (set, want) =>
+    set.colors.find(
+      (c) => JSON.stringify((c.appearances ?? []).map((a) => a.value)) === JSON.stringify(want),
+    );
+  const sets = Object.keys(tokens.color.light).map((key) => [
+    key,
+    tokens.highContrast.color.light[key],
+    tokens.highContrast.color.dark[key],
+  ]);
+  sets.push([
+    'chartAxis',
+    tokens.highContrast.chart.light.axis,
+    tokens.highContrast.chart.dark.axis,
+  ]);
+  sets.push([
+    'chartZone1',
+    tokens.highContrast.chart.light.zones[0],
+    tokens.highContrast.chart.dark.zones[0],
+  ]);
+  for (const [asset, light, dark] of sets) {
+    const set = JSON.parse(
+      out.get(`ios/Stride/Assets.xcassets/Colors/${asset}.colorset/Contents.json`),
+    );
+    assert.equal(set.colors.length, 4, asset);
+    assert.equal(entry(set, ['high']).color.components.red, red(light), `${asset} high contrast`);
+    assert.equal(
+      entry(set, ['dark', 'high']).color.components.red,
+      red(dark),
+      `${asset} dark high contrast`,
+    );
+    assert.match(
+      swift,
+      new RegExp(
+        `assetName: "${asset}", .*highContrastLight: 0x${light.slice(1)}, highContrastDark: 0x${dark.slice(1)}\\)`,
+      ),
+    );
+  }
+  // Every colour set, chart ones included, carries the two variants.
+  for (const [rel, content] of out) {
+    if (!rel.includes('/Colors/') || !rel.endsWith('.colorset/Contents.json')) continue;
+    assert.equal(JSON.parse(content).colors.length, 4, rel);
+  }
+  assert.equal(
+    tokens.highContrast.a11y.nonText.length,
+    swift.match(/minimum: 1\.0, highContrastMinimum: 4\.5\),/g).length,
+  );
 });
 
 test('reads PostScript names from the vendored TTFs', () => {
