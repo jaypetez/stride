@@ -50,6 +50,7 @@ struct YouCards: View {
                     progress: sync.progress, lastSync: sync.lastSync,
                     syncNow: state.canSyncNow ? sync.syncNow : nil)
             }
+            YouMorningReportCard(state: state, actions: actions, locale: locale)
             YouSectionHeader(title: YouText.demoMode)
             demoCard
             YouSectionHeader(title: YouText.aiCoach)

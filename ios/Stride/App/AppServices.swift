@@ -50,7 +50,14 @@ enum AppServices {
             client: URLSessionGarminClient(secrets: KeychainSecretStore()), holder: holder, preferences: preferences,
             demo: DemoPreferences(), clock: clock, status: status, lock: syncLock,
             adapter: PlanAdaptationRunner(preferences: preferences, clock: clock))
-        let background = BackgroundSync(syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock)
+        // The morning report (IOS-105) reads the same database through the Today session.
+        let morning = MorningReporter(
+            setting: MorningReportSetting(), notifier: SystemMorningNotifier(),
+            reports: StoreMorningReportReader(
+                holder: holder, preferences: preferences, units: UnitsSetting(), clock: clock),
+            clock: clock)
+        let background = BackgroundSync(
+            syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning)
         let health = healthSyncer()
         // New workouts in Apple Health wake the app (background delivery) and are read at once.
         if let health, health.setting.isOn {

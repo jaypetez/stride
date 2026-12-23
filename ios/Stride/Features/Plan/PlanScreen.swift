@@ -72,9 +72,10 @@ struct PlanScreenContent: View {
             .navigationTitle(PlanText.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let saved = model.snapshot?.saved {
+                if let snapshot = model.snapshot, let saved = snapshot.saved {
                     ToolbarItem(placement: .primaryAction) {
-                        PlanExportMenu(planId: saved.planId, revision: saved.revision, context: context)
+                        PlanExportMenu(
+                            planId: saved.planId, revision: saved.revision, today: snapshot.today, context: context)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button(PlanText.delete, systemImage: "trash") { confirmDelete = true }

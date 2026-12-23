@@ -35,6 +35,16 @@ enum YouText {
     static let healthTurnedOn = String(localized: "Apple Health is on. Reading your runs…")
     static let healthTurnedOff = String(localized: "Apple Health is off. Runs already read stay.")
     static let healthNotAllowed = String(localized: "Apple Health could not ask for access. Please try again.")
+    static let morningReport = String(localized: "Morning report")
+    static let morningReportTime = String(localized: "Sync from")
+    static let morningReportSubtitle = String(
+        localized: """
+            Syncs last night's sleep from this time and tells you when your morning report is ready, with your \
+            readiness and today's session. iOS decides exactly when, so it may come a little later.
+            """)
+    static let notificationsDenied = String(
+        localized: "Notifications are off for Stride. Turn them on in Settings to get your morning report.")
+    static let openSettings = String(localized: "Open Settings")
     static let demoMode = String(localized: "Demo mode")
     static let demoOn = String(
         localized: """

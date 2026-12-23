@@ -27,6 +27,11 @@ struct SystemBackgroundScheduler: BackgroundTaskSubmitting {
 /// The daily background sync (IOS-032): a `BGAppRefreshTask` asked for about once a day. iOS decides the exact time
 /// (and may skip days when the app is rarely used), so the UI says so instead of promising a time.
 ///
+/// With the Morning report on (IOS-105) the same task is asked for no earlier than the chosen time instead, and each
+/// refresh then checks the report (``MorningReporter``): until last night's sleep is in it asks again 30 minutes later,
+/// for up to 3 hours; once it has posted, or the window is over, it asks for the next morning. A refresh iOS runs
+/// after the window still posts that day's report.
+///
 /// The task is registered by the app scene's `.backgroundTask(.appRefresh(taskIdentifier))`, which calls
 /// ``handleAppRefresh()``; the identifier is in Info.plist's `BGTaskSchedulerPermittedIdentifiers`.
 struct BackgroundSync: Sendable {
@@ -37,30 +42,63 @@ struct BackgroundSync: Sendable {
     let syncer: GarminSyncer
     let scheduler: any BackgroundTaskSubmitting
     let clock: StrideClock
+    /// The morning report check; nil where there is none (tests of the daily sync alone).
+    var morning: MorningReporter?
 
-    /// The next refresh's request: about a day from now.
-    func nextRequest() -> BGAppRefreshTaskRequest {
-        let request = BGAppRefreshTaskRequest(identifier: Self.taskIdentifier)
-        request.earliestBeginDate = clock.now.addingTimeInterval(Self.interval)
+    /// A refresh request no earlier than `date`.
+    static func request(earliest date: Date) -> BGAppRefreshTaskRequest {
+        let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
+        request.earliestBeginDate = date
         return request
+    }
+
+    /// The next refresh's request: about a day from now, or the morning report's next time while it is on. A new
+    /// request with the same identifier replaces the one iOS holds.
+    func nextRequest(after check: MorningReportCheck? = nil) -> BGAppRefreshTaskRequest {
+        guard let morning else { return Self.request(earliest: clock.now.addingTimeInterval(Self.interval)) }
+        return Self.request(earliest: check.map(morning.earliestBegin(after:)) ?? morning.earliestBegin())
     }
 
     /// Asks iOS for the next refresh; false when it refused (simulator, Background App Refresh off).
     @discardableResult
-    func schedule() -> Bool {
+    func schedule(after check: MorningReportCheck? = nil) -> Bool {
         do {
-            try scheduler.submit(nextRequest())
+            try scheduler.submit(nextRequest(after: check))
             return true
         } catch {
             return false
         }
     }
 
+    /// Syncs, then checks the morning report and asks for the next refresh from what it found. A sync refused because
+    /// another is running does neither.
+    func syncAndCheck() async -> SyncOutcome {
+        let outcome = await syncer.sync()
+        if let morning, outcome != .alreadyRunning {
+            await check(morning)
+        }
+        return outcome
+    }
+
+    /// The morning report check, holding the sync lock so "Delete all data" cannot run in the middle of it and find
+    /// the day, the notification or the refresh written back afterwards. When the lock is taken, the refresh already
+    /// asked for checks again.
+    private func check(_ morning: MorningReporter) async {
+        guard syncer.lock.tryAcquire() else { return }
+        defer { syncer.lock.release() }
+        let result = await morning.check()
+        // Off: the daily refresh is already asked for, or everything was just deleted and nothing should be.
+        if result != .off {
+            schedule(after: result)
+        }
+    }
+
     /// The refresh task's handler: schedules the next refresh first (so one failed run never ends the chain),
-    /// then syncs. When iOS expires the task it cancels this task and the sync stops between steps.
+    /// then syncs and checks the morning report. When iOS expires the task it cancels this task and the sync stops
+    /// between steps.
     func handleAppRefresh() async -> SyncOutcome {
         schedule()
-        return await syncer.sync()
+        return await syncAndCheck()
     }
 }
 
@@ -93,11 +131,18 @@ final class SyncController {
     /// When the last sync succeeded.
     var lastSyncEpochSec: Int64? { preferences.lastSyncEpochSec }
 
-    /// At launch: makes sure a background refresh is scheduled, then syncs.
+    /// At launch: makes sure a background refresh is scheduled, then syncs and checks the morning report, so opening
+    /// Stride in the morning notifies once if that day had none (IOS-105).
     @discardableResult
     func syncOnLaunch() async -> SyncOutcome {
         background.schedule()
-        return await syncNow()
+        return await background.syncAndCheck()
+    }
+
+    /// Back in the foreground: while the morning report is due, sync and check it as at launch.
+    func checkMorningReportOnResume() async {
+        guard background.morning?.isDue == true else { return }
+        _ = await background.syncAndCheck()
     }
 
     /// Pull-to-refresh and "Sync now".

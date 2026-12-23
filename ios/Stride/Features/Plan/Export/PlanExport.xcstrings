@@ -23,17 +23,6 @@
         }
       }
     },
-    "Add to calendar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add to calendar"
-          }
-        }
-      }
-    },
     "Added %lld sessions to %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -107,6 +96,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Each session becomes an all-day event. Adding the plan again replaces the sessions Stride added before."
+          }
+        }
+      }
+    },
+    "Export plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export plan"
           }
         }
       }

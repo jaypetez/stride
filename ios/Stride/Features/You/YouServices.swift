@@ -3,8 +3,9 @@ import StrideEngine
 import SwiftUI
 
 /// What You reads and changes (IOS-050, Android `SettingsViewModel`'s collaborators): the database holder, the plain
-/// preferences, the Keychain, the clock, the background scheduler and the sync lock. The app uses ``live``; tests
-/// pass a scratch directory, a `UserDefaults` suite and an in-memory or scratch Keychain service.
+/// preferences, the Keychain, the clock, the background scheduler, the sync lock and the notification centre. The app
+/// uses ``live``; tests pass a scratch directory, a `UserDefaults` suite, an in-memory or scratch Keychain service and
+/// a fake notification centre.
 struct YouServices: @unchecked Sendable {
     // UserDefaults is thread-safe; every other member is Sendable.
     var holder: StoreHolder?
@@ -15,6 +16,8 @@ struct YouServices: @unchecked Sendable {
     var clock: StrideClock
     var scheduler: any BackgroundTaskSubmitting
     var lock: SyncLock
+    /// The morning report's notifications (IOS-105).
+    var notifier: any MorningNotifying = SystemMorningNotifier()
     var engine: StrideEngine = .shared
     /// HealthKit (IOS-090); tests pass a fake.
     var health: any HealthStoreReading = HealthKitStore.shared
@@ -41,6 +44,7 @@ struct YouServices: @unchecked Sendable {
                 lock: lock, engine: engine)
         }
     }
+    var morningReport: MorningReportSetting { MorningReportSetting(defaults: defaults) }
 
     /// The app's version, as `Info.plist` reports it.
     static var appVersion: String {
@@ -61,7 +65,9 @@ struct YouServices: @unchecked Sendable {
             coachOn: coach.isOn,
             version: Self.appVersion,
             healthOn: healthSetting.isOn,
-            healthAvailable: health.isAvailable)
+            healthAvailable: health.isAvailable,
+            morningReportOn: morningReport.isOn,
+            morningReportMinute: morningReport.minuteOfDay)
     }
 }
 
@@ -80,6 +86,11 @@ struct YouState: Equatable, Sendable {
     var healthOn = false
     /// HealthKit is on this device (not on an iPad before iPadOS 17).
     var healthAvailable = true
+    /// The Morning report setting (IOS-105): on, and its time in minutes after local midnight.
+    var morningReportOn = false
+    var morningReportMinute = MorningReportSetting.defaultMinuteOfDay
+    /// The morning report is on (or was just turned on) but Stride may not show notifications.
+    var notificationsDenied = false
 
     /// "Sync now" needs a Garmin key and the real data, as on Android.
     var canSyncNow: Bool { garminConnected && !demoOn }

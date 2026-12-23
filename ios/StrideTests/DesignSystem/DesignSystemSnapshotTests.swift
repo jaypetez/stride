@@ -6,7 +6,8 @@ import UIKit
 @testable import Stride
 
 /// Snapshots of the design-system showcase on iPhone and iPad, light and dark,
-/// at the largest accessibility Dynamic Type size (IOS-022), and with Bold Text on (IOS-061).
+/// at the largest accessibility Dynamic Type size (IOS-022), and with Bold Text
+/// or Increase Contrast on (IOS-061).
 ///
 /// Baselines live in `__Snapshots__/` next to this file. They are recorded on
 /// CI only (the `iOS` workflow's `record-snapshots` input), never by hand: the
@@ -23,6 +24,7 @@ struct DesignSystemSnapshotTests {
         style: UIUserInterfaceStyle,
         size: DynamicTypeSize = .large,
         boldText: Bool = false,
+        increaseContrast: Bool = false,
         testName: String = #function
     ) {
         // An iPhone configuration rendered in an iPad-hosted test run places text a little
@@ -35,6 +37,8 @@ struct DesignSystemSnapshotTests {
             traits.userInterfaceStyle = style
             traits.preferredContentSizeCategory = UIContentSizeCategory(size)
             traits.displayScale = displayScale
+            // The asset catalog's High Contrast variants follow this trait.
+            traits.accessibilityContrast = increaseContrast ? .high : .normal
         }
         // The host simulator's own window safe area differs between iPhone and iPad; ignoring it
         // makes the image depend only on the device configuration.
@@ -43,6 +47,7 @@ struct DesignSystemSnapshotTests {
             .environment(\.colorScheme, style == .dark ? .dark : .light)
             .environment(\.dynamicTypeSize, size)
             .environment(\.legibilityWeight, boldText ? .bold : .regular)
+            .environment(\._colorSchemeContrast, increaseContrast ? .increased : .standard)
         assertSnapshot(
             of: UIHostingController(rootView: view),
             as: .image(on: config, precision: 0.99, perceptualPrecision: 0.98, traits: traits),
@@ -88,5 +93,15 @@ struct DesignSystemSnapshotTests {
     @Test("iPad, dark, Bold Text")
     func iPadDarkBoldText() {
         Self.assertShowcase(on: .iPadPro12_9(.portrait), style: .dark, boldText: true)
+    }
+
+    @Test("iPhone, light, Increase Contrast")
+    func iPhoneLightIncreaseContrast() {
+        Self.assertShowcase(on: .iPhone13Pro, style: .light, increaseContrast: true)
+    }
+
+    @Test("iPhone, dark, Increase Contrast")
+    func iPhoneDarkIncreaseContrast() {
+        Self.assertShowcase(on: .iPhone13Pro, style: .dark, increaseContrast: true)
     }
 }

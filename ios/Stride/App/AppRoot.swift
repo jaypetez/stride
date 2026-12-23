@@ -15,14 +15,19 @@ enum SceneStorageKey {
 /// The root of one window (IOS-023): onboarding on its own flow until it is done, then the
 /// navigation shell. It owns the window's navigation, restores it from `NavigationStore` on
 /// launch (keyed by the window ID in the scene's storage), saves every change back as it
-/// happens, routes `stride://` links into it, and imports the FIT files shared to Stride (IOS-034).
+/// happens, routes `stride://` links and tapped notifications' links (IOS-105) into it, and
+/// imports the FIT files shared to Stride (IOS-034).
 struct AppRoot: View {
     @AppStorage(PreferenceKey.onboardingComplete) private var onboardingComplete = false
     @SceneStorage(SceneStorageKey.windowID) private var windowID = ""
+    /// This window's phase, not the app's.
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigation = AppNavigation()
     @State private var hasRestored = false
     /// FIT files picked in Runs, shared to Stride or opened in it (IOS-034).
     @State private var imports = ImportCenter()
+    /// Links from tapped notifications (IOS-105): the morning report opens Today.
+    @State private var notificationLinks = NotificationLinks.shared
     private let store = NavigationStore()
 
     var body: some View {
@@ -54,6 +59,16 @@ struct AppRoot: View {
                 navigation.open(url: url)
             }
         }
+        // A tap may arrive before its window is in front, or after.
+        .onChange(of: notificationLinks.pending, initial: true) { openNotificationLink(in: scenePhase) }
+        .onChange(of: scenePhase) { _, phase in openNotificationLink(in: phase) }
+    }
+
+    /// Opens a tapped notification's link here when this window is in front.
+    private func openNotificationLink(in phase: ScenePhase) {
+        guard let url = notificationLinks.take(isActive: phase == .active) else { return }
+        restoreOnce()
+        navigation.open(url: url)
     }
 
     /// Restores the saved navigation once per window, before anything else changes it.

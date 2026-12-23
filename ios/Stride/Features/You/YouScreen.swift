@@ -19,18 +19,22 @@ enum YouID {
     static let deleteCancel = "you.deleteCancel"
     static let licences = "you.licences"
     static let methods = "you.methods"
+    static let morningReport = "you.morningReport"
+    static let morningReportTime = "you.morningReportTime"
+    static let notificationSettings = "you.notificationSettings"
 
     static func units(_ units: Units) -> String { "you.units.\(units.rawValue)" }
     static func routeTrim(_ metres: Int) -> String { "you.routeTrim.\(metres)" }
     static func syncWindow(_ days: Int) -> String { "you.syncWindow.\(days)" }
 }
 
-/// You (IOS-050, Android `SettingsScreen`): the profile, units and the route privacy trim, Garmin and sync, demo
-/// mode, the AI coach, export and delete everything, and about with the methods page (NAV-032) and the licences.
-/// Dynamic colour has no iOS equivalent and is left out.
+/// You (IOS-050, Android `SettingsScreen`): the profile, units and the route privacy trim, Garmin and sync with the
+/// morning report (IOS-105), demo mode, the AI coach, export and delete everything, and about with the methods page
+/// (NAV-032) and the licences. Dynamic colour has no iOS equivalent and is left out.
 struct YouScreen: View {
     @Environment(\.youServices) private var services
     @Environment(SyncController.self) private var sync: SyncController?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var model: YouModel?
 
     var body: some View {
@@ -51,6 +55,12 @@ struct YouScreen: View {
             let model = model ?? YouModel(services: services)
             self.model = model
             await model.load()
+        }
+        // Notifications may have been allowed or refused in Settings meanwhile.
+        .onChange(of: scenePhase) { old, phase in
+            if ReloadOnDataChange.reloads(from: old, to: phase) {
+                Task { await model?.refreshNotificationAccess() }
+            }
         }
     }
 
@@ -106,6 +116,9 @@ struct YouActions {
     var setRouteTrim: (Int) -> Void = { _ in }
     var setSyncWindow: (Int) -> Void = { _ in }
     var setHealth: (Bool) -> Void = { _ in }
+    var setMorningReport: (Bool) -> Void = { _ in }
+    var setMorningReportTime: (Int) -> Void = { _ in }
+    var openNotificationSettings: () -> Void = {}
     var enterDemo: () -> Void = {}
     var exitDemo: () -> Void = {}
     var turnOffCoach: () -> Void = {}
@@ -120,6 +133,13 @@ struct YouActions {
         setRouteTrim = { model.setRouteTrim($0) }
         setSyncWindow = { model.setSyncWindow($0, sync: sync) }
         setHealth = { isOn in Task { await model.setHealth(isOn) } }
+        setMorningReport = { isOn in Task { await model.setMorningReport(isOn) } }
+        setMorningReportTime = { model.setMorningReportTime($0) }
+        openNotificationSettings = {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        }
         enterDemo = { Task { await model.enterDemo() } }
         exitDemo = { Task { await model.exitDemo() } }
         turnOffCoach = { Task { await model.turnOffCoach() } }

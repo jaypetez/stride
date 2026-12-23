@@ -180,6 +180,52 @@ class DaoTest {
         assertNull(db.routeDao().get(8))
     }
 
+    /** INTEG-015: Health Connect runs are found by source and time, skipped for FIT downloads, and deleted with their rows. */
+    @Test
+    fun healthConnectActivitiesAreQueriedBySourceAndDeletedWithTheirRows() = runTest {
+        val dao = db.activityDao()
+        val hc = activity(2, 2_000).copy(source = DataSource.HEALTH_CONNECT)
+        dao.upsert(listOf(activity(1, 1_000), hc, activity(3, 3_000)).map { it.toEntity() })
+
+        assertEquals(listOf(1L, 3L), dao.idsMissingStreams(listOf("RUN")).sorted(), "only Garmin runs have a FIT file to fetch")
+        assertEquals(2L, dao.newestFrom("HEALTH_CONNECT")!!.id)
+        assertNull(dao.newestFrom("FIT_IMPORT"))
+        assertEquals(listOf(2L), dao.startedBetween("HEALTH_CONNECT", 0, 5_000).map { it.id })
+        assertTrue(dao.startedBetween("HEALTH_CONNECT", 2_001, 5_000).isEmpty())
+        assertEquals(listOf(1L, 2L), dao.startedBetween(0, 2_000).map { it.id })
+
+        db.streamDao().upsert(ActivityStreams(activityId = 2, timeSec = doubleArrayOf(0.0, 1.0)).toEntity())
+        db.streamDao().delete(2)
+        assertNull(db.streamDao().get(2))
+
+        db.raceDao().upsertOverride(RaceOverrideEntity(2, "confirmed", "2026-11-09T00:00:00Z"))
+        db.raceDao().moveOverride(fromId = 2, toId = 3)
+        assertEquals(listOf(3L), db.raceDao().allOverrides().map { it.activityId }, "the verdict follows the run's other record")
+        db.raceDao().upsertOverride(RaceOverrideEntity(1, "rejected", "2026-11-09T00:00:00Z"))
+        db.raceDao().moveOverride(fromId = 1, toId = 3)
+        assertEquals("confirmed", db.raceDao().allOverrides().single { it.activityId == 3L }.verdict, "one already on the target wins")
+
+        dao.delete(2)
+        assertNull(dao.get(2))
+        assertEquals(2, dao.count())
+    }
+
+    /** INTEG-015: a day's Health Connect fields round-trip, and a day can be deleted. */
+    @Test
+    fun wellnessHealthConnectFieldsRoundTripAndDayDeletes() = runTest {
+        val dao = db.wellnessDao()
+        dao.upsert(
+            listOf(
+                DailyWellness(date = "2026-11-01", restingHr = 50).toEntity().copy(healthConnectFields = "resting_hr,sleep"),
+                DailyWellness(date = "2026-11-02", restingHr = 49).toEntity()
+            )
+        )
+        assertEquals("resting_hr,sleep", dao.all().single { it.date == "2026-11-01" }.healthConnectFields)
+        assertNull(dao.all().single { it.date == "2026-11-02" }.healthConnectFields)
+        dao.delete("2026-11-01")
+        assertEquals(listOf("2026-11-02"), dao.all().map { it.date })
+    }
+
     @Test
     fun wellnessUpsertByDate() = runTest {
         val dao = db.wellnessDao()

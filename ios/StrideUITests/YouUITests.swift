@@ -52,12 +52,29 @@ final class YouUITests: XCTestCase {
         XCTAssertTrue(app.buttons["you.units.metric"].isSelected)
     }
 
+    /// The Morning report switch (IOS-105) is off until turned on, and its card says iOS picks the exact time. Not
+    /// switched on here: that would raise the system's notification prompt.
+    @MainActor
+    func testMorningReportSwitchIsOffAndSaysIOSDecides() {
+        let app = launch()
+        openYou(in: app)
+        let toggle = app.switches["you.morningReport"].firstMatch
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: Self.timeout), "the Morning report switch is in You")
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        XCTAssertFalse(app.descendants(matching: .any)["you.morningReportTime"].exists, "no time while off")
+        let note = NSPredicate(format: "label CONTAINS %@", "iOS decides exactly when")
+        XCTAssertTrue(app.staticTexts.matching(note).firstMatch.exists, "the card says iOS picks the time")
+    }
+
     @MainActor
     func testDeleteAllDataAsksFirst() {
         let app = launch()
         openYou(in: app)
         let delete = app.buttons["you.delete"]
-        for _ in 0..<6 where !delete.isHittable {
+        for _ in 0..<8 where !delete.isHittable {
             app.swipeUp()
         }
         delete.tap()
