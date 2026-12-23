@@ -1062,6 +1062,36 @@ Navigation is value-based (\`NavigationStack(path:)\`) with \`Codable\` routes m
       files: ['scripts/ci-gate.mjs', 'scripts/ci-gate.test.mjs', '.github/workflows/ci.yml'],
       dependsOn: ['IOS-070'],
     },
+    {
+      key: 'IOS-106',
+      epic: 'IOS-E7',
+      title: 'Profile the iOS workflow and cut its run time',
+      phase: 'MVP',
+      priority: 'medium',
+      size: 'S',
+      type: 'chore',
+      agent: true,
+      context: `**Why.** The \`ios\` job in \`.github/workflows/ios.yml\` takes about 2 hours, and every merge from \`main\` into an iOS PR restarts it. On #994 (job 158587270846) it took 2h02m: **Test on iPad 61 min** and **Test on iPhone 45 min**, run one after the other on the same runner. Building the StrideEngine XCFramework took 6 min, the bridge tests 5 min and the build for testing 2 min. Then \`ios-maestro-smoke\` adds about 14 min. GitHub's \`macos-26\` arm64 pool is also short ("not acquired by Runner of type hosted"), so a long job holds a scarce runner, and each retry costs another 2 hours.
+
+**What.** Measure first: from the \`.xcresult\` bundles of a few recent runs, list the slowest test classes and tests on each device, and how much is simulator boot, settling (\`settle-simulator.sh\`), snapshot tests, UI tests and accessibility audits. Then cut the time without dropping coverage. Candidates to weigh with that data:
+- Run the iPhone and iPad tests as two parallel jobs from one build. Upload the built products, as the Maestro job already does.
+- Run only the unit and snapshot tests on the iPad, and the full UI suite on the iPhone. Keep the iPad checks that matter, such as layout and split view.
+- Use \`-parallel-testing-enabled\` for the unit test target where the tests are independent.
+- Cache the XCFramework when \`android/core/**\` hasn't changed.
+
+Write the numbers before and after into the PR, and the chosen layout into \`ios/README.md\`.`,
+      acceptance: [
+        'The PR has a per-step and per-test-class timing breakdown from at least 3 recent `ios` runs.',
+        'The time from the first iOS job start to the `ios` check result drops by at least 40% on a typical PR, measured on 3 runs.',
+        'No test is dropped without a stated replacement; the snapshot, accessibility audit and Maestro coverage are unchanged.',
+        'Recording snapshots (`record-snapshots=true`) and screenshots (`screenshots=true`) still work.',
+      ],
+      testPlan: [
+        'Run the `iOS` workflow on the PR; compare its timings with the baseline runs; `pnpm test:scripts` passes if `scripts/ci-changes.mjs` or the CI gate changes.',
+      ],
+      files: ['.github/workflows/ios.yml', 'ios/README.md', 'ios/project.yml'],
+      dependsOn: [],
+    },
 
     // ── IOS-E8 TestFlight release ──────────────────────────────────────────────────────────
     {
