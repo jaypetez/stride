@@ -19,6 +19,7 @@ import org.stride.core.science.vdot.PredictionRace
 import org.stride.core.shared.metrics.PlanOverrideRow
 import org.stride.core.shared.metrics.PlanProgressRow
 import org.stride.core.shared.metrics.StoredActivityMetrics
+import org.stride.core.shared.strava.SweptDayLoad
 
 /*
  * The request shapes the Swift facade sends (ADR 0012, IOS-014). Inputs cross the bridge as JSON in the engine's own
@@ -97,7 +98,9 @@ internal data class MetricsPassRequest(
     val today: String,
     val now: String,
     /** The phone's zone: dates an activity without one. */
-    val zone: String
+    val zone: String,
+    /** Daily loads kept from Strava runs swept after 7 days (INTEG-016, ADR 0002). */
+    val swept: List<SweptDayLoad> = emptyList()
 )
 
 /** A plan matcher's inputs: every stored activity (for the profile) and the user's profile. */
