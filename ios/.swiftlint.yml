@@ -3,6 +3,7 @@
 # (.swift-format); rules that would fight it are disabled here.
 included:
   - Stride
+  - StrideWidgets
   - StrideTests
   - StrideUITests
 excluded:

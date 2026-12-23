@@ -57,7 +57,8 @@ enum AppServices {
                 holder: holder, preferences: preferences, units: UnitsSetting(), clock: clock),
             clock: clock)
         let background = BackgroundSync(
-            syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning)
+            syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning,
+            widget: { await TodayWidgetPublisher.refresh() })
         let health = healthSyncer()
         // New workouts in Apple Health wake the app (background delivery) and are read at once.
         if let health, health.setting.isOn {

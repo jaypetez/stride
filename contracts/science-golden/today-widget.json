@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "generator": "android/core/shared TodayWidgetGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The Today widget's snapshot and the Siri answer (IOS-092) for the demo season after a full sync: today's sessions after the adaptation rules in the plan screen's own words (title, totals, step text, pace ranges), the plan week's progress and what Siri says, in km and in miles. The iOS facade (TodayWidgetBridgeTests) must build the same."
+  },
+  "cases": [
+    {
+      "name": "the demo day, with the coach-facts Daniels half plan saved",
+      "fn": "todayWidget",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "plan": true
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "kind": "session",
+          "sessions": [
+            {
+              "title": "7-8 × 2 min H w/1 min jg",
+              "detailsText": "39m · 7.5 km",
+              "stepsText": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+              "paceText": "E 6:03–5:23 · I 4:16 · R 3:55 /km",
+              "paces": [
+                {
+                  "letter": "E",
+                  "zoneIndex": 0,
+                  "label": "6:03–5:23"
+                },
+                {
+                  "letter": "I",
+                  "zoneIndex": 3,
+                  "label": "4:16"
+                },
+                {
+                  "letter": "R",
+                  "zoneIndex": 4,
+                  "label": "3:55"
+                }
+              ]
+            }
+          ],
+          "planned": [],
+          "note": null,
+          "week": {
+            "weekNumber": 5,
+            "doneText": "20.4 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.425
+          },
+          "answer": "Today: 7-8 × 2 min H w/1 min jg (39m · 7.5 km): 10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "kind": "session",
+          "sessions": [
+            {
+              "title": "7-8 × 2 min H w/1 min jg",
+              "detailsText": "39m · 4.7 mi",
+              "stepsText": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E",
+              "paceText": "E 9:44–8:40 · I 6:52 · R 6:18 /mi",
+              "paces": [
+                {
+                  "letter": "E",
+                  "zoneIndex": 0,
+                  "label": "9:44–8:40"
+                },
+                {
+                  "letter": "I",
+                  "zoneIndex": 3,
+                  "label": "6:52"
+                },
+                {
+                  "letter": "R",
+                  "zoneIndex": 4,
+                  "label": "6:18"
+                }
+              ]
+            }
+          ],
+          "planned": [],
+          "note": null,
+          "week": {
+            "weekNumber": 5,
+            "doneText": "12.7 mi",
+            "plannedText": "29.8 mi",
+            "fraction": 0.425
+          },
+          "answer": "Today: 7-8 × 2 min H w/1 min jg (39m · 4.7 mi): 10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E."
+        }
+      }
+    },
+    {
+      "name": "a rest day of the plan",
+      "fn": "todayWidget",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-12",
+        "now": "2026-12-12T12:00:00Z",
+        "zone": "UTC",
+        "plan": true
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-12",
+          "kind": "rest",
+          "sessions": [],
+          "planned": [],
+          "note": null,
+          "week": {
+            "weekNumber": 5,
+            "doneText": "20.4 km",
+            "plannedText": "48.0 km",
+            "fraction": 0.425
+          },
+          "answer": "Today is a rest day."
+        },
+        "imperial": {
+          "date": "2026-12-12",
+          "kind": "rest",
+          "sessions": [],
+          "planned": [],
+          "note": null,
+          "week": {
+            "weekNumber": 5,
+            "doneText": "12.7 mi",
+            "plannedText": "29.8 mi",
+            "fraction": 0.425
+          },
+          "answer": "Today is a rest day."
+        }
+      }
+    },
+    {
+      "name": "the demo day without a plan (the suggested workout)",
+      "fn": "todayWidget",
+      "input": {
+        "rows": "sync-recompute.json (activities, loads, daily series, races and plan progress) and the demo wellness",
+        "today": "2026-12-10",
+        "now": "2026-12-10T12:00:00Z",
+        "zone": "UTC",
+        "plan": false
+      },
+      "output": {
+        "metric": {
+          "date": "2026-12-10",
+          "kind": "suggested",
+          "sessions": [
+            {
+              "title": "Easy run (45 min)",
+              "detailsText": "45m · 6.9 km",
+              "stepsText": "45 min at a conversational, aerobic pace.",
+              "paceText": "6:33 /km",
+              "paces": []
+            }
+          ],
+          "planned": [],
+          "note": null,
+          "week": {
+            "weekNumber": null,
+            "doneText": "20.4 km",
+            "plannedText": null,
+            "fraction": null
+          },
+          "answer": "No plan today. Suggested: Easy run (45 min). 45 min at a conversational, aerobic pace."
+        },
+        "imperial": {
+          "date": "2026-12-10",
+          "kind": "suggested",
+          "sessions": [
+            {
+              "title": "Easy run (45 min)",
+              "detailsText": "45m · 4.3 mi",
+              "stepsText": "45 min at a conversational, aerobic pace.",
+              "paceText": "10:32 /mi",
+              "paces": []
+            }
+          ],
+          "planned": [],
+          "note": null,
+          "week": {
+            "weekNumber": null,
+            "doneText": "12.7 mi",
+            "plannedText": null,
+            "fraction": null
+          },
+          "answer": "No plan today. Suggested: Easy run (45 min). 45 min at a conversational, aerobic pace."
+        }
+      }
+    }
+  ]
+}
