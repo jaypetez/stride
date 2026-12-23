@@ -124,7 +124,7 @@ final class FitnessUITests: XCTestCase {
     /// checks that grow the text run on the top screenful only. A swipe that no longer moves the top tile means the
     /// page is at its end, already audited.
     @MainActor
-    func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() throws {
+    func testFitnessScrolledScreenfulsPassTheAccessibilityAudit() {
         let app = launchFitness()
         let top = hubTile("form", in: app)
         XCTAssertTrue(top.waitForExistence(timeout: Self.timeout))
@@ -135,9 +135,28 @@ final class FitnessUITests: XCTestCase {
             settle()
             let next = top.frame.minY
             guard next < position - 1 else { break }
-            position = next
-            try AuditRules.audit(
-                app, for: Self.restingChecks, skipUnattributedText: Self.isPad, measuresContrast: true)
+            auditRestingScreenful(app)
+            position = top.frame.minY
+        }
+    }
+
+    /// Audits a scrolled screenful's resting checks. At a few exact scroll positions an audit never finishes ("Audit
+    /// failed to complete in time", PR #980's run 51045033083 on the hub), so one with no result runs again a few points
+    /// further down (``XCUIApplication/nudgePage()``), at up to `positions` places, as ``auditEachType`` does.
+    @MainActor
+    private func auditRestingScreenful(_ app: XCUIApplication, positions: Int = 3) {
+        for position in 1...positions {
+            do {
+                try AuditRules.audit(
+                    app, for: Self.restingChecks, skipUnattributedText: Self.isPad, measuresContrast: true)
+                return
+            } catch {
+                if position == positions {
+                    XCTFail("The audit did not complete: \(error.localizedDescription)")
+                } else {
+                    app.nudgePage()
+                }
+            }
         }
     }
 
