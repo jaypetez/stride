@@ -13,10 +13,11 @@
 //
 // Outputs (committed):
 // - ios/Stride/DesignSystem/Tokens.generated.swift: colour tokens (asset names
-//   and both hex values), chart colours, the WCAG pairs, spacing, radius, the
-//   type scale, font PostScript names and the icon names.
+//   and its hex value in each appearance), chart colours, the WCAG pairs, spacing,
+//   radius, the type scale, font PostScript names and the icon names.
 // - ios/Stride/Assets.xcassets/Colors/*.colorset: every semantic and chart
-//   colour with a light (any) and a dark appearance.
+//   colour with a light (any) and a dark appearance, each with a High Contrast
+//   variant from tokens.json `highContrast` (the Increase Contrast setting, IOS-061).
 // - ios/Stride/Assets.xcassets/Icons/ph-*.imageset: Phosphor icons as vector
 //   template images.
 // - ios/Stride/Assets.xcassets/Art/art-*.imageset: the full-colour Fluent Emoji
@@ -187,19 +188,25 @@ function srgb(h) {
   };
 }
 
-/** A colour set: light is the "any" appearance, dark the dark one. */
-function colorSet(light, dark) {
-  return json({
-    colors: [
-      { color: srgb(light), idiom: 'universal' },
-      {
-        appearances: [{ appearance: 'luminosity', value: 'dark' }],
-        color: srgb(dark),
-        idiom: 'universal',
-      },
-    ],
-    info: XCASSETS_INFO,
-  });
+const DARK = { appearance: 'luminosity', value: 'dark' };
+const HIGH_CONTRAST = { appearance: 'contrast', value: 'high' };
+
+/**
+ * A colour set: light is the "any" appearance, dark the dark one. With high-contrast values it also has
+ * Xcode's "High Contrast" variant of each, which iOS picks while Increase Contrast is on.
+ */
+function colorSet(light, dark, highContrast) {
+  const colors = [
+    { color: srgb(light), idiom: 'universal' },
+    { appearances: [DARK], color: srgb(dark), idiom: 'universal' },
+  ];
+  if (highContrast) {
+    colors.push(
+      { appearances: [HIGH_CONTRAST], color: srgb(highContrast.light), idiom: 'universal' },
+      { appearances: [DARK, HIGH_CONTRAST], color: srgb(highContrast.dark), idiom: 'universal' },
+    );
+  }
+  return json({ colors, info: XCASSETS_INFO });
 }
 
 /** A Phosphor icon reduced to its one path, painted black: a template image takes its tint from the view. */
@@ -242,34 +249,44 @@ function appIconContents() {
 
 // ------------------------------------------------------------------ Swift
 
-/** Chart colours in a stable order: [asset name, Swift name, light, dark]. */
+/**
+ * Chart colours in a stable order: [asset name, Swift name, light, dark, { light, dark } high contrast].
+ * The high-contrast block has the same shape as the normal one (brand-tokens.test.ts checks it).
+ */
 function chartColors(tokens) {
-  const { light, dark } = tokens.chart;
+  const blocks = [tokens.chart.light, tokens.chart.dark];
+  const hcBlocks = [tokens.highContrast.chart.light, tokens.highContrast.chart.dark];
   const rows = [];
-  const add = (asset, name, l, d) => {
-    rows.push([asset, name, l, d]);
+  // `get` reads one colour out of a chart block, the same place in all four.
+  const add = (asset, name, get) => {
+    const [l, d] = blocks.map(get);
+    const [hl, hd] = hcBlocks.map(get);
+    if (!hl || !hd) throw new Error(`highContrast.chart has no ${name}`);
+    rows.push([asset, name, l, d, { light: hl, dark: hd }]);
   };
-  for (const [i, l] of light.series.entries()) {
-    add(`chartSeries${i + 1}`, `series${i + 1}`, l, dark.series[i]);
-  }
-  for (const key of ['fitness', 'fatigue', 'form']) {
-    add(`chart${key[0].toUpperCase()}${key.slice(1)}`, key, light[key], dark[key]);
-  }
-  for (const [i, l] of light.zones.entries()) {
-    add(`chartZone${i + 1}`, `zone${i + 1}`, l, dark.zones[i]);
-  }
+  const cap = (key) => `${key[0].toUpperCase()}${key.slice(1)}`;
+  const light = tokens.chart.light;
+  for (const i of light.series.keys())
+    add(`chartSeries${i + 1}`, `series${i + 1}`, (c) => c.series[i]);
+  for (const key of ['fitness', 'fatigue', 'form']) add(`chart${cap(key)}`, key, (c) => c[key]);
+  for (const i of light.zones.keys()) add(`chartZone${i + 1}`, `zone${i + 1}`, (c) => c.zones[i]);
   for (const key of Object.keys(light.formBands)) {
-    const cap = `${key[0].toUpperCase()}${key.slice(1)}`;
-    add(`chartFormBand${cap}`, `formBand${cap}`, light.formBands[key], dark.formBands[key]);
+    add(`chartFormBand${cap(key)}`, `formBand${cap(key)}`, (c) => c.formBands[key]);
   }
   // Route pace bands (MAP-002), keyed by the engine band id: slow, E, M, T, I, R.
   for (const key of Object.keys(light.routeBands)) {
-    const cap = `${key[0].toUpperCase()}${key.slice(1)}`;
-    add(`chartRouteBand${cap}`, `routeBand${cap}`, light.routeBands[key], dark.routeBands[key]);
+    add(`chartRouteBand${cap(key)}`, `routeBand${cap(key)}`, (c) => c.routeBands[key]);
   }
-  add('chartGrid', 'grid', light.grid, dark.grid);
-  add('chartAxis', 'axis', light.axis, dark.axis);
+  add('chartGrid', 'grid', (c) => c.grid);
+  add('chartAxis', 'axis', (c) => c.axis);
   return rows;
+}
+
+/** A semantic colour's high-contrast values (tokens.json `highContrast.color`). */
+function highContrastColor(tokens, key) {
+  const { light, dark } = tokens.highContrast.color;
+  if (!light[key] || !dark[key]) throw new Error(`highContrast.color has no ${key}`);
+  return { light: light[key], dark: dark[key] };
 }
 
 function swiftTokens(tokens, fontNames) {
@@ -277,12 +294,12 @@ function swiftTokens(tokens, fontNames) {
   const semantic = Object.keys(light);
   const chart = chartColors(tokens);
   const L = [];
-  const token = (asset, l, d) =>
-    `ColorToken(assetName: "${asset}", light: ${hex(l)}, dark: ${hex(d)})`;
-  const pairs = (list, min) =>
+  const token = (asset, l, d, hc) =>
+    `ColorToken(assetName: "${asset}", light: ${hex(l)}, dark: ${hex(d)}, highContrastLight: ${hex(hc.light)}, highContrastDark: ${hex(hc.dark)})`;
+  const pairs = (list, min, hcMin) =>
     list.map(
       ([fg, bg]) =>
-        `        ContrastPair(foreground: BrandColors.${swiftName(fg)}, background: BrandColors.${swiftName(bg)}, minimum: ${min}),`,
+        `        ContrastPair(foreground: BrandColors.${swiftName(fg)}, background: BrandColors.${swiftName(bg)}, minimum: ${min}, highContrastMinimum: ${hcMin}),`,
     );
 
   L.push(`// ${GENERATED_NOTE}`);
@@ -292,27 +309,36 @@ function swiftTokens(tokens, fontNames) {
   L.push('import CoreGraphics');
   L.push('');
   L.push(
-    '/// A colour from the brand kit: its asset-catalog name and the sRGB value in each appearance.',
+    '/// A colour from the brand kit: its asset-catalog name and the sRGB value in each appearance,',
+  );
+  L.push(
+    "/// with and without Increase Contrast (the catalog's High Contrast variants, tokens.json `highContrast`).",
   );
   L.push('struct ColorToken: Hashable, Sendable {');
   L.push('    let assetName: String');
   L.push('    let light: UInt32');
   L.push('    let dark: UInt32');
+  L.push('    let highContrastLight: UInt32');
+  L.push('    let highContrastDark: UInt32');
   L.push('}');
   L.push('');
   L.push(
-    '/// A foreground/background pair that must reach a WCAG contrast ratio in both appearances.',
+    '/// A foreground/background pair that must reach a WCAG contrast ratio in both appearances:',
   );
+  L.push('/// `minimum` with the normal colours, `highContrastMinimum` with Increase Contrast on.');
   L.push('struct ContrastPair: Hashable, Sendable {');
   L.push('    let foreground: ColorToken');
   L.push('    let background: ColorToken');
   L.push('    let minimum: Double');
+  L.push('    let highContrastMinimum: Double');
   L.push('}');
   L.push('');
   L.push('/// The semantic colours (tokens.json `color.light` / `color.dark`).');
   L.push('enum BrandColors {');
   for (const key of semantic) {
-    L.push(`    static let ${swiftName(key)} = ${token(key, light[key], dark[key])}`);
+    L.push(
+      `    static let ${swiftName(key)} = ${token(key, light[key], dark[key], highContrastColor(tokens, key))}`,
+    );
   }
   L.push(`    static let all: [ColorToken] = [${semantic.map(swiftName).join(', ')}]`);
   L.push('}');
@@ -321,7 +347,9 @@ function swiftTokens(tokens, fontNames) {
     '/// The chart colours (tokens.json `chart`): series, PMC lines, the five pace zones, form bands, route pace bands, grid and axis.',
   );
   L.push('enum ChartColors {');
-  for (const [asset, name, l, d] of chart) L.push(`    static let ${name} = ${token(asset, l, d)}`);
+  for (const [asset, name, l, d, hc] of chart) {
+    L.push(`    static let ${name} = ${token(asset, l, d, hc)}`);
+  }
   L.push(
     `    static let zones: [ColorToken] = [${chart
       .filter(([a]) => a.startsWith('chartZone'))
@@ -345,27 +373,49 @@ function swiftTokens(tokens, fontNames) {
   L.push(
     "/// colour at 3:1 on bg and surface, and axis labels at 4.5:1, as Android's ContrastTest checks.",
   );
+  L.push(
+    '/// With Increase Contrast on (tokens.json `highContrast`): 7:1 body text, 4.5:1 large text and icons,',
+  );
+  L.push(
+    '/// 4.5:1 for non-text (borders, focus, danger marks) and chart colours, 7:1 axis labels, 3:1 grid.',
+  );
+  L.push('/// A `minimum` of 1 means the pair has no requirement with the normal colours.');
   L.push('enum ContrastPairs {');
   L.push('    static let bodyText: [ContrastPair] = [');
-  L.push(...pairs(tokens.a11y.bodyText, '4.5'));
+  L.push(...pairs(tokens.a11y.bodyText, '4.5', '7.0'));
   L.push('    ]');
   L.push('    static let largeTextAndIcons: [ContrastPair] = [');
-  L.push(...pairs(tokens.a11y.largeTextAndIcons, '3.0'));
+  L.push(...pairs(tokens.a11y.largeTextAndIcons, '3.0', '4.5'));
+  L.push('    ]');
+  L.push('    static let highContrastNonText: [ContrastPair] = [');
+  L.push(...pairs(tokens.highContrast.a11y.nonText, '1.0', '4.5'));
   L.push('    ]');
   L.push(
     '    static let chartMarks: [ContrastPair] = ChartColors.all.filter { $0 != ChartColors.grid }.flatMap { mark in',
   );
   L.push('        [BrandColors.background, BrandColors.surface].map {');
-  L.push('            ContrastPair(foreground: mark, background: $0, minimum: 3.0)');
+  L.push(
+    '            ContrastPair(foreground: mark, background: $0, minimum: 3.0, highContrastMinimum: 4.5)',
+  );
   L.push('        }');
   L.push('    }');
   L.push(
     '    static let axisLabels: [ContrastPair] = [BrandColors.background, BrandColors.surface].map {',
   );
-  L.push('        ContrastPair(foreground: ChartColors.axis, background: $0, minimum: 4.5)');
+  L.push(
+    '        ContrastPair(foreground: ChartColors.axis, background: $0, minimum: 4.5, highContrastMinimum: 7.0)',
+  );
   L.push('    }');
   L.push(
-    '    static let all: [ContrastPair] = bodyText + largeTextAndIcons + chartMarks + axisLabels',
+    '    static let chartGrid: [ContrastPair] = [BrandColors.background, BrandColors.surface].map {',
+  );
+  L.push(
+    '        ContrastPair(foreground: ChartColors.grid, background: $0, minimum: 1.0, highContrastMinimum: 3.0)',
+  );
+  L.push('    }');
+  L.push('    static let all: [ContrastPair] =');
+  L.push(
+    '        bodyText + largeTextAndIcons + highContrastNonText + chartMarks + axisLabels + chartGrid',
   );
   L.push('}');
   L.push('');
@@ -494,11 +544,11 @@ export function generate(root) {
   for (const key of Object.keys(tokens.color.light)) {
     out.set(
       `${xc}/Colors/${key}.colorset/Contents.json`,
-      colorSet(tokens.color.light[key], tokens.color.dark[key]),
+      colorSet(tokens.color.light[key], tokens.color.dark[key], highContrastColor(tokens, key)),
     );
   }
-  for (const [asset, , l, d] of chartColors(tokens)) {
-    out.set(`${xc}/Colors/${asset}.colorset/Contents.json`, colorSet(l, d));
+  for (const [asset, , l, d, hc] of chartColors(tokens)) {
+    out.set(`${xc}/Colors/${asset}.colorset/Contents.json`, colorSet(l, d, hc));
   }
 
   out.set(`${xc}/Icons/Contents.json`, json({ info: XCASSETS_INFO }));
