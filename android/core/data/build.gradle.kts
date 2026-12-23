@@ -15,6 +15,8 @@ dependencies {
     api(project(":core:science"))
     // The demo season, shared with iOS (IOS-013, ADR 0012).
     api(project(":core:shared"))
+    // Runs and wellness from other apps on the phone (INTEG-015).
+    api(libs.androidx.health.connect.client)
     implementation(libs.androidx.work.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)

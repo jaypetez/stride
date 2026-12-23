@@ -30,6 +30,16 @@ Stride uses Garmin's free **Personal API**, which needs a key that only you can 
 Your key is encrypted on the phone and only ever sent to Garmin. Stride warns you
 two weeks before it expires; then create a new key and connect again.
 
+## Runs from another watch: Health Connect
+If your watch or running app saves to Android's **Health Connect**, Stride can read it from there, with or
+without Garmin:
+1. In Stride, open **You → Connections** and turn on **Health Connect**.
+2. Choose what Stride may read: runs, distance, heart rate, speed, resting HR, HRV and sleep. Anything you refuse is
+   left out; the rest still works. Past data (older than 30 days) and background access are optional.
+
+Stride only reads, never writes. A run that is also in Garmin is kept once, as Garmin's. Turning it off keeps what was
+already read. Android 13 and lower need the Health Connect app from the Play Store.
+
 ## What you'll see
 - **Today:** your form (TSB) and what it means, fitness (CTL) and fatigue (ATL),
   your last run, this week vs last week, sleep / HRV / resting HR, and a
@@ -49,7 +59,8 @@ Stride is not medical advice. If anything in the health screening applies to you
 talk to a doctor before increasing your training.
 
 ## Delete your data
-- **You → Garmin → Disconnect** removes your key (and optionally all synced data).
+- **You → Garmin → Disconnect** removes your key (and optionally all synced data, Health Connect's too; while Health
+  Connect is on, it is read again).
 - **You → Delete all data** wipes everything Stride stored on the phone.
 - Uninstalling the app also removes everything.
 

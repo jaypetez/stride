@@ -8,6 +8,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
+import org.stride.core.data.healthconnect.HealthConnectSyncer
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
@@ -15,9 +16,12 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncLock
+import org.stride.core.data.sync.SyncSources
 import org.stride.core.data.sync.SyncStatus
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
+import org.stride.core.datastore.SecretCipher
+import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.garmin.GarminClient
 import org.stride.core.testing.FakeStrideClock
@@ -54,6 +58,20 @@ class TestEnv(
 
     fun syncer(client: GarminClient) =
         GarminSyncer(client, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+
+    /** The Health Connect side (INTEG-015), over [FakeHealthConnectClient]. */
+    val health = FakeHealthGateway()
+    val healthSyncer = HealthConnectSyncer(health, holder, prefs, clock, status, recomputer, progress, adaptation, lock, dispatcher)
+    val secrets = SecretStore(
+        PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "env-secrets.preferences_pb") },
+        object : SecretCipher {
+            override fun encrypt(plaintext: String, associatedData: String) = plaintext.reversed()
+
+            override fun decrypt(ciphertext: String, associatedData: String) = ciphertext.reversed()
+        }
+    )
+
+    fun sources(client: GarminClient) = SyncSources(syncer(client), healthSyncer, secrets, prefs)
 
     val db: StrideDatabase get() = holder.db
 

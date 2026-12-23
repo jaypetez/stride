@@ -6,6 +6,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.healthconnect.AndroidHealthConnectGateway
+import org.stride.core.data.healthconnect.HealthConnectController
+import org.stride.core.data.healthconnect.HealthConnectGateway
+import org.stride.core.data.healthconnect.HealthConnectScheduler
+import org.stride.core.data.healthconnect.HealthConnectScheduling
+import org.stride.core.data.healthconnect.HealthConnectSettings
 import org.stride.core.data.local.DataEraser
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.metrics.MetricsRecomputer
@@ -42,6 +48,15 @@ abstract class DataModule {
 
     @Binds
     abstract fun demoController(impl: DemoMode): DemoController
+
+    @Binds
+    abstract fun healthConnectGateway(impl: AndroidHealthConnectGateway): HealthConnectGateway
+
+    @Binds
+    abstract fun healthConnectScheduling(impl: HealthConnectScheduler): HealthConnectScheduling
+
+    @Binds
+    abstract fun healthConnectController(impl: HealthConnectSettings): HealthConnectController
 
     @Binds
     abstract fun dataEraser(impl: RoomDataEraser): DataEraser

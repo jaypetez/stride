@@ -3,7 +3,7 @@
     <string name="today_title">Today</string>
     <string name="today_loading">Loading your training…</string>
     <string name="today_empty_title">No runs yet</string>
-    <string name="today_empty_message">Pull down to sync from Garmin, or try the demo from settings.</string>
+    <string name="today_empty_message">Pull down to sync, or try the demo from settings.</string>
     <string name="today_sync_now">Sync now</string>
     <string name="today_syncing_progress">Syncing · %1$s · %2$d/%3$d</string>
     <string name="today_syncing">Syncing · %1$s…</string>

@@ -59,7 +59,10 @@ We chose Roborazzi over Paparazzi, which can't interact with UI or run alongside
   - By default an app can read **30 days** of history before the first grant. Reading further back needs `READ_HEALTH_DATA_HISTORY`.
   - Background reads need `READ_HEALTH_DATA_IN_BACKGROUND`.
   - Routes go through `ExerciseRouteRequestContract`.
+  - Declare a rationale activity (`ACTION_SHOW_PERMISSIONS_RATIONALE`, and a `VIEW_PERMISSION_USAGE` alias for Android 14+), or the permission sheet does not open.
   - (https://developer.android.com/health-and-fitness/guides/health-connect/develop/read-data)
+
+- The solo app reads it through `core/data`'s `healthconnect` package (INTEG-015; rules in ADR 0006). Tests use our own `FakeHealthConnectClient`: `connect-testing` has no stable release and is pinned to alpha clients.
 
 ## Security
 - Use **Credential Manager** for Sign in with Google and passkeys. Legacy `play-services-auth` sign-in is deprecated. (https://developer.android.com/identity/sign-in/legacy-gsi-migration)

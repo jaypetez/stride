@@ -40,7 +40,12 @@ data class UserSettings(
     /** The morning report's time as minutes after local midnight (default 06:30). */
     val morningReportMinute: Int = DEFAULT_MORNING_REPORT_MINUTE,
     /** The last day (YYYY-MM-DD) a morning report was posted: never twice for the same day. */
-    val morningReportLastDate: String? = null
+    val morningReportLastDate: String? = null,
+    /** You → Health Connect (INTEG-015): read runs, resting HR, HRV and sleep from this phone. Off by default. */
+    val healthConnectEnabled: Boolean = false,
+    val healthConnectLastSyncEpochSec: Long? = null,
+    /** Name of the last Health Connect failure (HealthConnectFailure); null after a successful read. */
+    val healthConnectFailure: String? = null
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
@@ -51,6 +56,19 @@ data class UserSettings(
         const val DEFAULT_MORNING_REPORT_MINUTE = 6 * 60 + 30
     }
 }
+
+/** The two things read from Health Connect, each with its own changes token, so losing one never disturbs the other. */
+enum class HealthConnectData { RUNS, WELLNESS }
+
+/** How far a Health Connect read got (INTEG-015). Empty until the first full read. */
+data class HealthConnectCursor(
+    /** The changes token the next read continues from; null asks for a full read. */
+    val token: String? = null,
+    /** The permissions the last full read had: a change asks for a new one. */
+    val scope: String? = null,
+    /** The first day (YYYY-MM-DD) the last full read covered. */
+    val from: String? = null
+)
 
 class UserPreferences(private val dataStore: DataStore<Preferences>) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -71,7 +89,10 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             routeTrimM = p[ROUTE_TRIM] ?: 0,
             morningReportEnabled = p[MORNING_REPORT] ?: false,
             morningReportMinute = p[MORNING_REPORT_MINUTE] ?: UserSettings.DEFAULT_MORNING_REPORT_MINUTE,
-            morningReportLastDate = p[MORNING_REPORT_LAST_DATE]
+            morningReportLastDate = p[MORNING_REPORT_LAST_DATE],
+            healthConnectEnabled = p[HEALTH_CONNECT] ?: false,
+            healthConnectLastSyncEpochSec = p[HEALTH_CONNECT_LAST_SYNC],
+            healthConnectFailure = p[HEALTH_CONNECT_FAILURE]
         )
     }
 
@@ -146,6 +167,44 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[MORNING_REPORT_LAST_DATE] = date }
     }
 
+    /** You → Health Connect on or off (INTEG-015). Off forgets the changes tokens, so turning it on reads everything again. */
+    suspend fun setHealthConnectEnabled(enabled: Boolean) {
+        dataStore.edit {
+            it[HEALTH_CONNECT] = enabled
+            it.remove(HEALTH_CONNECT_FAILURE)
+            if (!enabled) HealthConnectData.entries.forEach { data -> it.remove(cursorKey(data, CURSOR_TOKEN)) }
+        }
+    }
+
+    suspend fun setHealthConnectSynced(epochSec: Long) {
+        dataStore.edit {
+            it[HEALTH_CONNECT_LAST_SYNC] = epochSec
+            it.remove(HEALTH_CONNECT_FAILURE)
+        }
+    }
+
+    suspend fun setHealthConnectFailure(reason: String) {
+        dataStore.edit { it[HEALTH_CONNECT_FAILURE] = reason }
+    }
+
+    suspend fun healthConnectCursor(data: HealthConnectData): HealthConnectCursor {
+        val p = dataStore.data.first()
+        return HealthConnectCursor(
+            token = p[cursorKey(data, CURSOR_TOKEN)],
+            scope = p[cursorKey(data, CURSOR_SCOPE)],
+            from = p[cursorKey(data, CURSOR_FROM)]
+        )
+    }
+
+    suspend fun setHealthConnectCursor(data: HealthConnectData, cursor: HealthConnectCursor) {
+        dataStore.edit { p ->
+            listOf(CURSOR_TOKEN to cursor.token, CURSOR_SCOPE to cursor.scope, CURSOR_FROM to cursor.from).forEach { (field, value) ->
+                val key = cursorKey(data, field)
+                if (value == null) p.remove(key) else p[key] = value
+            }
+        }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -168,6 +227,16 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val MORNING_REPORT = booleanPreferencesKey("morning_report_enabled")
         private val MORNING_REPORT_MINUTE = intPreferencesKey("morning_report_minute")
         private val MORNING_REPORT_LAST_DATE = stringPreferencesKey("morning_report_last_date")
+        private val HEALTH_CONNECT = booleanPreferencesKey("health_connect_enabled")
+        private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
+        private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
+        private const val CURSOR_TOKEN = "token"
+        private const val CURSOR_SCOPE = "scope"
+        private const val CURSOR_FROM = "from"
+
+        private fun cursorKey(data: HealthConnectData, field: String) =
+            stringPreferencesKey("health_connect_${data.name.lowercase()}_$field")
+
         private const val MINUTES_PER_DAY = 24 * 60
     }
 }

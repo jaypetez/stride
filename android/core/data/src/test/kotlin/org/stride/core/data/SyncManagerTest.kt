@@ -32,7 +32,8 @@ import org.stride.core.data.sync.SyncWorker
 class SyncManagerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val status = SyncStatus()
-    private val manager = SyncManager(context, status)
+    private val health = FakeHealthScheduling()
+    private val manager = SyncManager(context, status, health)
     private lateinit var workManager: WorkManager
 
     @Before
@@ -82,6 +83,7 @@ class SyncManagerTest {
         manager.syncNow()
         assertEquals(first.id, infos(SyncManager.NOW).single().id)
         assertTrue(infos(SyncManager.PERIODIC).isEmpty(), "sync now does not create the daily schedule")
+        assertEquals(2, health.now, "Health Connect is read too, as its own job")
     }
 
     @Test
@@ -93,6 +95,7 @@ class SyncManagerTest {
         assertEquals(WorkInfo.State.CANCELLED, infos(SyncManager.PERIODIC).single().state)
         assertEquals(WorkInfo.State.CANCELLED, infos(SyncManager.NOW).single().state)
         assertEquals(SyncProgress.Idle, manager.progress.value)
+        assertEquals(0, health.cancelled, "disconnecting Garmin leaves the Health Connect read scheduled")
     }
 
     @Test

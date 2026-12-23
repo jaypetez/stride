@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="runs_empty_title">No runs yet</string>
-    <string name="runs_empty_message">Your Garmin activities appear here after the first sync.</string>
+    <string name="runs_empty_message">Your runs appear here after the first sync.</string>
     <string name="runs_open_run">Open run</string>
     <string name="runs_load">Load %1$s</string>
 
@@ -117,5 +117,6 @@
     <string name="run_decoupling_text">How far pace and heart rate drifted apart from the first half to the second. Under 5 % is good; over 10 % suggests building more base before adding intensity.</string>
     <string name="run_percent">%1$s %%</string>
     <string name="run_attribution_garmin">Data from Garmin Connect</string>
+    <string name="run_attribution_health_connect">Data from Health Connect</string>
     <string name="run_attribution_demo">Synthetic demo data — not from Garmin</string>
 </resources>

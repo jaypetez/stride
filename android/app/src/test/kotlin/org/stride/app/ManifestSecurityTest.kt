@@ -13,6 +13,7 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.stride.core.data.healthconnect.HealthConnectPermission
 import org.stride.core.testing.ScreenshotDefaults
 import org.w3c.dom.Element
 
@@ -115,6 +116,39 @@ class ManifestSecurityTest {
         assertEquals("androidx.core.content.FileProvider", files.androidAttr("name"))
         assertEquals("false", files.androidAttr("exported"))
         assertEquals("true", files.androidAttr("grantUriPermissions"))
+    }
+
+    /** INTEG-015: Health Connect is read-only, and only the types Stride reads are declared. */
+    @Test
+    fun healthPermissionsAreExactlyTheOnesRead() {
+        val manifest = releaseApplication.ownerDocument.documentElement
+        val declared = manifest.getElementsByTagName("uses-permission").let { list ->
+            (0 until list.length).mapNotNull { (list.item(it) as Element).androidAttr("name") }
+        }.filter { it.startsWith("android.permission.health.") }
+        assertEquals(HealthConnectPermission.entries.map { it.id }.toSet(), declared.toSet())
+        assertTrue(declared.none { "WRITE" in it })
+    }
+
+    /** Health Connect's permission screens open the rationale: one action up to Android 13, an alias from 14 on. */
+    @Test
+    fun onlyTheLauncherAndTheHealthRationaleAreExported() {
+        fun elements(tag: String) = releaseApplication.getElementsByTagName(tag).let { list ->
+            (0 until list.length).map { list.item(it) as Element }
+        }
+        val stride = (elements("activity") + elements("activity-alias") + elements("service") + elements("receiver") + elements("provider"))
+            .filter { it.androidAttr("exported") == "true" && it.androidAttr("name")!!.startsWith("org.stride.") }
+            .associate { it.androidAttr("name") to it.androidAttr("permission") }
+        assertEquals(
+            mapOf<String?, String?>(
+                "org.stride.app.MainActivity" to null,
+                "org.stride.app.PermissionsRationaleActivity" to null,
+                "org.stride.app.ViewPermissionUsageActivity" to "android.permission.START_VIEW_PERMISSION_USAGE"
+            ),
+            stride
+        )
+        val actions = elements("action").mapNotNull { it.androidAttr("name") }
+        assertTrue("androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" in actions)
+        assertTrue("android.intent.action.VIEW_PERMISSION_USAGE" in actions)
     }
 
     private companion object {

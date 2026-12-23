@@ -9,7 +9,10 @@ enum class DataSource {
     DEMO,
 
     /** A FIT file the runner imported by hand (IOS-034). */
-    FIT_IMPORT
+    FIT_IMPORT,
+
+    /** Read from Android Health Connect (INTEG-015): any watch or app that writes there. */
+    HEALTH_CONNECT
 }
 
 /** Activity types Stride distinguishes. Only runs feed run-specific metrics (VDOT, pace zones). */
