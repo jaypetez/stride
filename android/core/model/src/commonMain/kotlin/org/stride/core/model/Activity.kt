@@ -19,6 +19,7 @@ enum class DataSource {
      * daily loads stay), never sent to the coach, and shown with "View on Strava" / "Powered by Strava".
      */
     STRAVA,
+
     /** Read from Apple Health on iPhone and iPad (IOS-090): Apple Watch runs, with their route and heart rate. */
     APPLE_HEALTH
 }
