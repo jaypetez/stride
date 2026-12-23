@@ -146,6 +146,39 @@ final class PlanUITests: XCTestCase {
         menu.tap()
         XCTAssertTrue(app.buttons["Share calendar file"].firstMatch.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.buttons["Add to a calendar…"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["plan.watch"].firstMatch.exists)
+    }
+
+    /// IOS-091: "Send to Apple Watch" in the export menu opens the coming week's workouts, which pass the audit.
+    /// Send is not tapped: the permission prompt and the scheduler are the system's.
+    @MainActor
+    func testSendToAppleWatchShowsTheWeek() throws {
+        let app = launch()
+        showForm(in: app)
+        createPlan(in: app)
+        let menu = app.buttons["plan.export"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout))
+        menu.tap()
+        let watch = app.buttons["plan.watch"].firstMatch
+        if !watch.waitForExistence(timeout: 5) {
+            // The first tap after launch can be lost on CI: open the menu again.
+            menu.tap()
+        }
+        XCTAssertTrue(watch.waitForExistence(timeout: Self.timeout))
+        watch.tap()
+        // The week's workouts with Send, or the message that the next seven days hold no run.
+        let send = app.buttons["watch.send"].firstMatch
+        let empty = element("watch.empty", in: app)
+        let deadline = Date().addingTimeInterval(Self.timeout)
+        while !send.exists && !empty.exists && Date() < deadline {
+            _ = send.waitForExistence(timeout: 1)
+        }
+        XCTAssertTrue(send.exists || empty.exists, "neither the week nor its empty message showed")
+        XCTAssertTrue(app.staticTexts["This week on Apple Watch"].firstMatch.exists)
+        settle()
+        try AuditRules.audit(app)
+        app.buttons["watch.close"].firstMatch.tap()
+        XCTAssertTrue(element("plan.summary", in: app).waitForExistence(timeout: Self.timeout))
     }
 
     @MainActor

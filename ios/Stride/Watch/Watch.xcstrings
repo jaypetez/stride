@@ -1,0 +1,237 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Apple Watch isn't available": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch isn't available"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "No distance or time: runs as an open workout.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No distance or time: runs as an open workout."
+          }
+        }
+      }
+    },
+    "No structured steps: one step for the whole run, without pace alerts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No structured steps: one step for the whole run, without pace alerts."
+          }
+        }
+      }
+    },
+    "OK": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
+    "Preview %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview %@"
+          }
+        }
+      }
+    },
+    "Send to Apple Watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to Apple Watch"
+          }
+        }
+      }
+    },
+    "Sent %lld workouts. Find them in the Workout app on your Apple Watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent %lld workouts. Find them in the Workout app on your Apple Watch."
+          }
+        }
+      }
+    },
+    "Sent to Apple Watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to Apple Watch"
+          }
+        }
+      }
+    },
+    "Step %lld has no distance or time: it runs as an open step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld has no distance or time: it runs as an open step."
+          }
+        }
+      }
+    },
+    "Step %lld is a cool-down before the end: it runs as a work step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld is a cool-down before the end: it runs as a work step."
+          }
+        }
+      }
+    },
+    "Step %lld is a second warm-up: it runs as a work step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld is a second warm-up: it runs as a work step."
+          }
+        }
+      }
+    },
+    "Stride can only send workouts with permission to schedule them. Turn it on in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stride can only send workouts with permission to schedule them. Turn it on in Settings."
+          }
+        }
+      }
+    },
+    "The next seven days of your plan go to the Workout app on your Apple Watch, with each step's distance or time and pace alerts. Sending again, or a re-plan, replaces the workouts Stride sent before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next seven days of your plan go to the Workout app on your Apple Watch, with each step's distance or time and pace alerts. Sending again, or a re-plan, replaces the workouts Stride sent before."
+          }
+        }
+      }
+    },
+    "There are no runs in your plan in the next seven days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no runs in your plan in the next seven days."
+          }
+        }
+      }
+    },
+    "This device can't schedule workouts on an Apple Watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device can't schedule workouts on an Apple Watch."
+          }
+        }
+      }
+    },
+    "This week on Apple Watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week on Apple Watch"
+          }
+        }
+      }
+    },
+    "Workout scheduling is off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout scheduling is off"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
