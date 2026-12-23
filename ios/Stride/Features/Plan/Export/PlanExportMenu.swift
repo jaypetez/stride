@@ -8,22 +8,27 @@ enum PlanExportID {
     static let add = "plan.export.add"
 }
 
-/// "Add to calendar" (IOS-049, Android's calendar action on the plan screen): share the engine's `.ics` with
-/// `ShareLink`, or add the sessions straight to a calendar the user picks (EventKit, which asks for access only
-/// here).
+/// The plan's export menu: "Add to calendar" (IOS-049, Android's calendar action on the plan screen) shares the
+/// engine's `.ics` with `ShareLink` or adds the sessions straight to a calendar the user picks (EventKit, which asks
+/// for access only here); "Send to Apple Watch" (IOS-091) schedules the coming week in the Workout app.
 struct PlanExportMenu: View {
     /// The saved plan's id and revision: a new plan, a re-plan or an undo writes the file again.
     let planId: String
     let revision: Int
+    let today: String
+    let context: PlanContext
     @State private var model: PlanExportModel
+    @State private var watchOpen = false
     @Environment(\.openURL) private var openURL
 
     init(
-        planId: String, revision: Int, context: PlanContext,
+        planId: String, revision: Int, today: String, context: PlanContext,
         access: any PlanCalendarAccess = EventKitPlanCalendarAccess()
     ) {
         self.planId = planId
         self.revision = revision
+        self.today = today
+        self.context = context
         _model = State(wrappedValue: PlanExportModel(context: context, access: access))
     }
 
@@ -42,11 +47,13 @@ struct PlanExportMenu: View {
                 Task { await model.startAdding() }
             }
             .accessibilityIdentifier(PlanExportID.add)
+            WatchSendMenuItem(open: $watchOpen)
         } label: {
             Label(PlanExportText.menu, systemImage: "calendar")
         }
         .accessibilityIdentifier(PlanExportID.menu)
         .task(id: Self.fileKey(planId: planId, revision: revision)) { await model.prepare() }
+        .watchSend(planId: planId, revision: revision, today: today, open: $watchOpen, context: context)
         .confirmationDialog(
             PlanExportText.chooseTitle, isPresented: choosing, titleVisibility: .visible, presenting: calendars
         ) { calendars in
