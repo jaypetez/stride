@@ -54,12 +54,13 @@ struct TodayRunAnswer: Sendable {
     /// The app's answer: its database (demo or real) in the display units, then the widget's snapshot.
     static func app() -> TodayRunAnswer {
         let clock = AppServices.clock
-        let live: (@Sendable () throws -> TodayWidget)? = AppServices.holder.map { holder in
-            {
-                try TodayLoader(
+        var live: (@Sendable () throws -> TodayWidget)?
+        if let holder = AppServices.holder {
+            live = { @Sendable () throws -> TodayWidget in
+                let loader = TodayLoader(
                     store: holder.current, preferences: SyncPreferences(), clock: clock,
-                    imperial: UnitsSetting().units == .imperial
-                ).widget()
+                    imperial: UnitsSetting().units == .imperial)
+                return try loader.widget()
             }
         }
         return TodayRunAnswer(live: live, file: TodaySnapshotFile.appGroupFile(), today: { clock.today })
