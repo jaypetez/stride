@@ -15,12 +15,13 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.StateFlow
+import org.stride.core.data.healthconnect.HealthConnectScheduling
 
 /** What screens need from sync: progress plus "sync now" (pull-to-refresh). Lets ViewModels be tested without WorkManager. */
 interface SyncController {
     val progress: StateFlow<SyncProgress>
 
-    /** Pull-to-refresh / after connecting: run now. */
+    /** Pull-to-refresh / after connecting: sync every source now. */
     fun syncNow()
 }
 
@@ -29,7 +30,7 @@ interface SyncScheduler : SyncController {
     /** Idempotent: keeps an existing schedule. */
     fun schedulePeriodic()
 
-    /** Cancels the periodic and one-off jobs (disconnect / delete all data). */
+    /** Cancels the Garmin sync's periodic and one-off jobs (disconnect / delete all data). */
     fun cancelAll()
 }
 
@@ -41,7 +42,8 @@ interface SyncScheduler : SyncController {
 @Singleton
 class SyncManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val status: SyncStatus
+    private val status: SyncStatus,
+    private val healthConnect: HealthConnectScheduling
 ) : SyncScheduler {
     override val progress: StateFlow<SyncProgress> = status.progress
 
@@ -63,6 +65,8 @@ class SyncManager @Inject constructor(
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SEC, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
+        // Its own job: it needs no network and does nothing while Health Connect is off (INTEG-015).
+        healthConnect.syncNow()
     }
 
     override fun cancelAll() {

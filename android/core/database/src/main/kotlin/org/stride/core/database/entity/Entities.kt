@@ -131,7 +131,7 @@ data class RouteEntity(
 /** An activity's stored route line only ([RouteEntity] without the timing BLOBs), for the runs-list thumbnails (MAP-012). */
 data class RoutePolylineRow(@ColumnInfo(name = "activity_id") val activityId: Long, val polyline: String)
 
-/** One calendar day of Garmin Health data, keyed by ISO date. */
+/** One calendar day of wellness data from Garmin, with gaps filled from Health Connect, keyed by ISO date. */
 @Entity(tableName = "daily_wellness")
 data class DailyWellnessEntity(
     @PrimaryKey val date: String,
@@ -146,7 +146,13 @@ data class DailyWellnessEntity(
     @ColumnInfo(name = "body_battery_low") val bodyBatteryLow: Int?,
     val steps: Int?,
     @ColumnInfo(name = "weight_kg") val weightKg: Double?,
-    val source: String
+    val source: String,
+    /**
+     * Which of this day's values came from Health Connect (INTEG-015, schema v7), as a comma-separated list of
+     * `resting_hr`, `hrv` and `sleep`; NULL when none did. Garmin's values are never overwritten by Health Connect,
+     * and only the listed ones follow its later edits and deletions.
+     */
+    @ColumnInfo(name = "health_connect_fields") val healthConnectFields: String? = null
 )
 
 /** Everything core:science computed for one activity (MVP-012). Screens only read this. */

@@ -51,6 +51,8 @@ data class SettingsUiState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val garminConnected: Boolean = false,
     val garminKeyRejected: Boolean = false,
+    /** Health Connect is on (INTEG-015); its own card is [HealthConnectUiState]. */
+    val healthConnectOn: Boolean = false,
     val coachEnabled: Boolean = false,
     /** Morning report (MVP-028): sync at [morningReportMinute] and notify when last night's sleep is in. */
     val morningReportEnabled: Boolean = false,
@@ -66,6 +68,9 @@ data class SettingsUiState(
     val loadFailed: Boolean = false
 ) {
     val units: UnitSystem get() = profile.unitSystem
+
+    /** There is something to sync from. */
+    val canSync: Boolean get() = garminConnected || healthConnectOn
 }
 
 sealed interface SettingsEvent {
@@ -163,6 +168,7 @@ class SettingsViewModel @Inject constructor(
                         zone = clock.zone(),
                         garminConnected = garmin.connected,
                         garminKeyRejected = settings.garminKeyRejected,
+                        healthConnectOn = settings.healthConnectEnabled,
                         coachEnabled = settings.coachEnabled,
                         morningReportEnabled = settings.morningReportEnabled,
                         morningReportMinute = settings.morningReportMinute,
@@ -185,8 +191,8 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsEvent.SyncWindowChanged -> launch {
                 prefs.setSyncWindowDays(event.days)
-                // A longer window back-fills on the next sync; start it now when connected.
-                if (state.value.garminConnected) sync.syncNow()
+                // A longer window back-fills on the next sync; start it now when there is a source.
+                if (state.value.canSync) sync.syncNow()
             }
 
             SettingsEvent.SyncNow -> sync.syncNow()

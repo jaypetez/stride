@@ -12,7 +12,7 @@
     <string name="settings_route_trim_subtitle">Leaves this much off each end of every route map, so home stays private. Stored runs and distances do not change.</string>
     <string name="settings_dynamic_colour">Dynamic colour</string>
     <string name="settings_dynamic_colour_subtitle">Use colours from your wallpaper (Android 12+)</string>
-    <string name="settings_garmin_sync">Garmin and sync</string>
+    <string name="settings_connections">Connections</string>
     <string name="settings_garmin_connect">Garmin Connect</string>
     <string name="settings_garmin_rejected">Garmin rejected your key. Tap to reconnect.</string>
     <string name="settings_garmin_connected">Connected</string>
@@ -52,7 +52,7 @@
     <string name="settings_delete">Delete all data</string>
     <string name="settings_delete_subtitle">Remove everything Stride stores on this phone</string>
     <string name="settings_delete_title">Delete all data?</string>
-    <string name="settings_delete_text">This deletes your runs, health data, metrics, profile, settings, Garmin key and Anthropic key from this phone. It can\'t be undone. Your data in Garmin Connect is not affected.</string>
+    <string name="settings_delete_text">This deletes your runs, health data, metrics, profile, settings, Garmin key and Anthropic key from this phone. It can\'t be undone. Your data in Garmin Connect and Health Connect is not affected.</string>
     <string name="settings_delete_confirm">Delete everything</string>
     <string name="settings_failed">Something went wrong. Please try again.</string>
     <string name="settings_about">About</string>
@@ -68,4 +68,26 @@
     <string name="settings_morning_report_time">Time</string>
     <string name="settings_morning_report_time_title">Morning report time</string>
     <string name="settings_morning_report_denied">Allow notifications for Stride to get the morning report.</string>
+    <string name="health_connect_title">Health Connect</string>
+    <string name="health_connect_subtitle">Read runs, resting HR, HRV and sleep that other apps saved on this phone. Stride never writes to it.</string>
+    <string name="health_connect_demo">Not used in demo mode.</string>
+    <string name="health_connect_unavailable">Health Connect isn\'t available on this phone.</string>
+    <string name="health_connect_update_needed">Health Connect is missing or needs an update.</string>
+    <string name="health_connect_update">Get Health Connect</string>
+    <string name="health_connect_open">Open Health Connect</string>
+    <string name="health_connect_nothing_allowed">Nothing is allowed yet, so Health Connect stays off. If no permission sheet opens, allow Stride in Health Connect.</string>
+    <string name="health_connect_not_allowed">Not allowed: %1$s. Everything else still works.</string>
+    <string name="health_connect_last_30_days">Only the last 30 days are read.</string>
+    <string name="health_connect_allow_past_data">To read further back, allow past data in Health Connect.</string>
+    <string name="health_connect_only_open">Read only while Stride is open, so the daily sync and the morning report leave it out.</string>
+    <string name="health_connect_allow_background">To change that, allow background access in Health Connect.</string>
+    <string name="health_connect_last_read">Last read: %1$s</string>
+    <string name="health_connect_turned_off">Turned off. Runs and health data already read stay in Stride.</string>
+    <string name="health_connect_part_runs">runs</string>
+    <string name="health_connect_part_distance">distance</string>
+    <string name="health_connect_part_heart_rate">heart rate</string>
+    <string name="health_connect_part_speed">speed</string>
+    <string name="health_connect_part_resting_hr">resting HR</string>
+    <string name="health_connect_part_hrv">HRV</string>
+    <string name="health_connect_part_sleep">sleep</string>
 </resources>

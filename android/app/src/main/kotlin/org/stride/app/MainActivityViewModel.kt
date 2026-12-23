@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.stride.core.data.demo.DemoController
+import org.stride.core.data.healthconnect.HealthConnectController
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
 
@@ -25,7 +26,11 @@ sealed interface MainUiState {
 }
 
 @HiltViewModel
-class MainActivityViewModel @Inject constructor(prefs: UserPreferences, private val demo: DemoController) : ViewModel() {
+class MainActivityViewModel @Inject constructor(
+    prefs: UserPreferences,
+    private val demo: DemoController,
+    private val healthConnect: HealthConnectController
+) : ViewModel() {
     val uiState: StateFlow<MainUiState> = prefs.settings
         .map<UserSettings, MainUiState> { MainUiState.Ready(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState.Loading)
@@ -39,6 +44,11 @@ class MainActivityViewModel @Inject constructor(prefs: UserPreferences, private 
     val messages: Flow<Int> = messageChannel.receiveAsFlow()
 
     private var exiting = false
+
+    /** The app came on screen: read what is new in Health Connect, while it may (INTEG-015). */
+    fun onOpened() {
+        viewModelScope.launch { healthConnect.onAppOpened() }
+    }
 
     /**
      * Leaves demo mode from the banner. A failure (the wipe or the DataStore write threw) must not

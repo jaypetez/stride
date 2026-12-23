@@ -117,7 +117,8 @@ fun SettingsFlow(modifier: Modifier = Modifier, viewModel: SettingsViewModel = h
         onEvent = onEvent,
         onNavigate = navigator::navigate,
         onExport = { exportLauncher.launch(viewModel.exportFileName()) },
-        modifier = modifier
+        modifier = modifier,
+        healthConnect = { HealthConnectSection() }
     )
 }
 
@@ -128,7 +129,9 @@ fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
     onNavigate: (NavKey) -> Unit,
     onExport: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The Health Connect card (INTEG-015), which has its own state: [HealthConnectSection]. */
+    healthConnect: @Composable () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.resolve()
@@ -228,7 +231,7 @@ fun SettingsScreen(
                 )
             }
 
-            SectionHeader(stringResource(R.string.settings_garmin_sync))
+            SectionHeader(stringResource(R.string.settings_connections))
             StrideCard(
                 title = stringResource(R.string.settings_garmin_connect),
                 subtitle = when {
@@ -252,6 +255,7 @@ fun SettingsScreen(
                     )
                 }
             ) {}
+            healthConnect()
             StrideCard {
                 Text(stringResource(R.string.settings_sync_history), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -274,16 +278,19 @@ fun SettingsScreen(
                     }
                 }
                 val lastSync = state.lastSync?.let { Format.dateTime(it, state.zone, LocalIs24HourClock.current) }
-                Text(
-                    stringResource(R.string.settings_last_sync, lastSync ?: stringResource(R.string.settings_never)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                // Garmin's: Health Connect's card shows its own last read.
+                if (lastSync != null || !state.healthConnectOn || state.garminConnected) {
+                    Text(
+                        stringResource(R.string.settings_last_sync, lastSync ?: stringResource(R.string.settings_never)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 state.syncStatus?.let { Text(it.resolve(), style = MaterialTheme.typography.bodySmall) }
                 StrideOutlinedButton(
                     text = stringResource(R.string.settings_sync_now),
                     onClick = { onEvent(SettingsEvent.SyncNow) },
-                    enabled = state.garminConnected && !state.syncing && !state.demoMode,
+                    enabled = state.canSync && !state.syncing && !state.demoMode,
                     leadingIcon = Icons.Outlined.Sync
                 )
             }
@@ -437,13 +444,20 @@ private fun profileSummary(res: Resources, state: SettingsUiState): String {
  * not separately focusable (onCheckedChange = null).
  */
 @Composable
-internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+        modifier = modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
     )
 }
 

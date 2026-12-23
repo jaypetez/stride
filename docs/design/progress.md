@@ -403,7 +403,7 @@ Android. Identifiers `nav.today`, `nav.plan`, `nav.progress`, `nav.you`.
 | (new) HRV, sleep (NAV-030 syncs them) | `hrv`, `sleep` tiles |
 | `PlanScreen` (header, season strip, caps, pace ladder, adapt banner, agenda, export) | **Plan**, unchanged |
 | `MethodsScreen` | pushed on the current stack; plus a Methods row in **You** |
-| `YouScreen` sections (Display, Garmin and sync, Demo mode, AI coach, Your data, About), profile edit, licences, Garmin connect | **You**, unchanged (+ Methods row in About) |
+| `YouScreen` sections (Display, Connections, Demo mode, AI coach, Your data, About), profile edit, licences, Garmin connect | **You**, unchanged (+ Methods row in About) |
 
 iPad (regular width): sidebar | Progress content | detail. Overview: the hub
 in the content column (its columns follow the content column's width) and the

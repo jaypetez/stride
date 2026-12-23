@@ -19,7 +19,7 @@ table in the same PR that changes a control.
 | **MASVS-AUTH-3** | Additional auth for sensitive operations | n/a | No server-side sensitive operations; destructive local actions (disconnect, delete all data) require explicit confirmation. |
 | **MASVS-NETWORK-1** | Secure network traffic | met | `network_security_config.xml` forbids cleartext; all endpoints are HTTPS (Garmin, Anthropic). `ManifestSecurityTest.cleartextTrafficIsNotPermitted`. |
 | **MASVS-NETWORK-2** | Identity pinning for critical endpoints | n/a | Google discourages hard pinning (rotation breaks apps); system trust store only (see `docs/android/best-practices.md`). |
-| **MASVS-PLATFORM-1** | IPC used securely | met | Only `MainActivity` is exported (launcher). No content providers, services or broadcast receivers are exported. |
+| **MASVS-PLATFORM-1** | IPC used securely | met | Stride exports `MainActivity` (launcher and `stride://` links) and `PermissionsRationaleActivity`, which Health Connect's permission screens open: fixed text that reads nothing, not even the intent. Its Android 14+ alias needs the system-only `START_VIEW_PERMISSION_USAGE`. Stride exports no content providers, services or broadcast receivers (`ManifestSecurityTest`); libraries add their own, such as the Health Connect client's `HealthDataSdkService`. |
 | **MASVS-PLATFORM-2** | WebViews used securely | n/a | No WebView; Garmin Connect opens in Custom Tabs / the browser. |
 | **MASVS-PLATFORM-3** | UI used securely | met | API key fields use password masking; no secrets in notifications or screenshots of the connect form beyond the masked field. |
 | **MASVS-CODE-1** | Up-to-date platform version | met | targetSdk 36, minSdk 28 (`StrideSdk.kt`). |
@@ -27,7 +27,7 @@ table in the same PR that changes a control.
 | **MASVS-CODE-3** | No known-vulnerable components | met | Dependabot for Gradle (`.github/dependabot.yml`), dependency review and CodeQL in CI. |
 | **MASVS-CODE-4** | Untrusted input is validated | met | Garmin JSON parsed leniently with typed failures (`GarminError.Parse`); FIT decoding returns `FitError` on corrupt/partial files (`FitParserTest`). |
 | **MASVS-RESILIENCE-1..4** | Anti-tampering / reverse-engineering | n/a | L2/R only; out of scope for L1. R8 minification is enabled for release. |
-| **MASVS-PRIVACY-1** | Minimal access to sensitive data | met | Only `INTERNET` and `ACCESS_NETWORK_STATE` permissions; no location, no Health Connect in the MVP. |
+| **MASVS-PRIVACY-1** | Minimal access to sensitive data | met | `INTERNET`, `ACCESS_NETWORK_STATE` and `POST_NOTIFICATIONS` (morning report); no location. Health Connect (INTEG-015) is off by default and read-only: exactly the types Stride reads, plus optional past data and background access (`ManifestSecurityTest.healthPermissionsAreExactlyTheOnesRead`). A refused type only leaves that part out. |
 | **MASVS-PRIVACY-2** | Prevent identification of the user | met | No analytics, telemetry, crash reporting or accounts. Data stays on the device. |
 | **MASVS-PRIVACY-3** | Transparency about data collection | met | Settings → About explains: "your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach" (MVP-021). |
 | **MASVS-PRIVACY-4** | User control over their data | met | Disconnect (optionally deleting synced data), export as JSON, and "Delete all data" wiping Room, DataStore, keys and token (MVP-021). |

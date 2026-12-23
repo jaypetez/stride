@@ -354,7 +354,13 @@ private fun Explained(label: String, value: String, text: String, modifier: Modi
 @Composable
 private fun Attribution(source: DataSource, modifier: Modifier = Modifier) {
     Text(
-        text = stringResource(if (source == DataSource.GARMIN) R.string.run_attribution_garmin else R.string.run_attribution_demo),
+        text = stringResource(
+            when (source) {
+                DataSource.GARMIN -> R.string.run_attribution_garmin
+                DataSource.HEALTH_CONNECT -> R.string.run_attribution_health_connect
+                else -> R.string.run_attribution_demo
+            }
+        ),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)

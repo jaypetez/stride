@@ -41,7 +41,7 @@ class SplashScreenTest {
     @Test
     fun splashStaysUntilSettingsLoad() = runTest(main.testDispatcher) {
         val release = CompletableDeferred<Unit>()
-        val vm = MainActivityViewModel(UserPreferences(SlowStore(release)), NoDemo)
+        val vm = MainActivityViewModel(UserPreferences(SlowStore(release)), NoDemo, FakeHealthConnect())
         val collector = backgroundScope.launch { vm.uiState.collect {} }
         runCurrent()
         assertTrue(vm.keepSplashOnScreen, "settings not loaded yet: keep the splash")

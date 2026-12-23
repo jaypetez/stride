@@ -258,6 +258,22 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate6To7() {
+        helper.createDatabase(DB_6_7, 6).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, sleep_sec, source) VALUES ('2026-11-04', 48, 27000, 'GARMIN')")
+        }
+        // Validates the migrated schema (health_connect_fields) against 7.json.
+        helper.runMigrationsAndValidate(DB_6_7, 7, true, StrideDatabase.MIGRATION_6_7).use { db ->
+            db.query("SELECT resting_hr, sleep_sec, health_connect_fields IS NULL FROM daily_wellness WHERE date = '2026-11-04'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf(48, 27_000, 1), listOf(c.getInt(0), c.getInt(1), c.getInt(2)), "existing days stay Garmin's")
+            }
+            db.execSQL("UPDATE daily_wellness SET health_connect_fields = 'sleep' WHERE date = '2026-11-04'")
+            assertEquals(7, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -286,7 +302,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 6
+        const val HIGHEST_TESTED_VERSION = 7
 
         const val DB = "migration-test-1-2"
 
@@ -297,5 +313,7 @@ class MigrationTest {
         const val DB_4_5 = "migration-test-4-5"
 
         const val DB_5_6 = "migration-test-5-6"
+
+        const val DB_6_7 = "migration-test-6-7"
     }
 }

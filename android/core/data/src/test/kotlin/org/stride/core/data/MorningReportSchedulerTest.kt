@@ -110,7 +110,7 @@ class MorningReportSchedulerTest {
 
     @Test
     fun theDailySyncIsLeftAlone() {
-        val sync = SyncManager(context, org.stride.core.data.sync.SyncStatus())
+        val sync = SyncManager(context, org.stride.core.data.sync.SyncStatus(), FakeHealthScheduling())
         sync.schedulePeriodic()
         scheduler.schedule(390)
         scheduler.cancel()

@@ -48,7 +48,7 @@ class SyncWorkerTest {
             .setWorkerFactory(
                 object : WorkerFactory() {
                     override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
-                        SyncWorker(appContext, workerParameters, env.syncer(keyInvalid))
+                        SyncWorker(appContext, workerParameters, env.sources(keyInvalid))
                 }
             )
             .build()

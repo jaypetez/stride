@@ -11,4 +11,9 @@
     <string name="sync_failure_rate_limited">Garmin is busy. Sync will retry shortly.</string>
     <string name="sync_failure_server">Garmin had a problem. Sync will retry shortly.</string>
     <string name="sync_failure_unexpected">Sync failed unexpectedly. Try again later.</string>
+
+    <string name="health_connect_failure_unavailable">Health Connect isn\'t available on this phone.</string>
+    <string name="health_connect_failure_update">Health Connect is missing or needs an update.</string>
+    <string name="health_connect_failure_permission">Stride isn\'t allowed to read Health Connect any more. Allow it in Health Connect, or turn this off.</string>
+    <string name="health_connect_failure_unexpected">Couldn\'t read Health Connect. Stride will try again.</string>
 </resources>

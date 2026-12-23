@@ -14,7 +14,7 @@ import org.stride.core.database.DatabaseHolder
 import org.stride.core.datastore.UserPreferences
 
 /**
- * One morning report run (MVP-028): syncs through [GarminSyncer], then [MorningReportRunner] decides. It always
+ * One morning report run (MVP-028): syncs every source ([SyncSources]), then [MorningReportRunner] decides. It always
  * succeeds, so the run it appended to the chain (a retry or the next morning) goes ahead; on an error it still
  * schedules the next morning.
  */
@@ -22,7 +22,7 @@ import org.stride.core.datastore.UserPreferences
 class MorningReportWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val syncer: GarminSyncer,
+    private val sources: SyncSources,
     private val prefs: UserPreferences,
     private val source: MorningReportSource,
     private val notifier: MorningReportNotifier,
@@ -38,7 +38,7 @@ class MorningReportWorker @AssistedInject constructor(
             settings = prefs::current,
             markNotified = prefs::setMorningReportLastDate,
             // Whatever the sync's outcome, the report reads what is stored.
-            sync = { syncer.sync() },
+            sync = sources::all,
             source = source,
             notifier = notifier,
             scheduler = scheduler,
