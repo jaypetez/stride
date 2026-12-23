@@ -117,12 +117,18 @@ final class SyncController {
     private let syncer: GarminSyncer
     private let background: BackgroundSync
     private let preferences: SyncPreferences
+    /// Apple Health (IOS-090), read after each Garmin sync when it is on.
+    private let health: HealthSyncer?
 
-    init(status: SyncStatus, syncer: GarminSyncer, background: BackgroundSync, preferences: SyncPreferences) {
+    init(
+        status: SyncStatus, syncer: GarminSyncer, background: BackgroundSync, preferences: SyncPreferences,
+        health: HealthSyncer? = nil
+    ) {
         self.status = status
         self.syncer = syncer
         self.background = background
         self.preferences = preferences
+        self.health = health
     }
 
     /// What Today and You show: live progress, or the last stored failure after a relaunch.
@@ -148,12 +154,16 @@ final class SyncController {
     /// Pull-to-refresh and "Sync now".
     @discardableResult
     func syncNow() async -> SyncOutcome {
-        await syncer.sync()
+        let outcome = await syncer.sync()
+        await health?.sync()
+        return outcome
     }
 
     /// The background refresh task.
     @discardableResult
     func handleAppRefresh() async -> SyncOutcome {
-        await background.handleAppRefresh()
+        let outcome = await background.handleAppRefresh()
+        await health?.sync()
+        return outcome
     }
 }

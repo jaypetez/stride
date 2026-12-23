@@ -23,13 +23,20 @@ extension StrideStore {
         try read { db in try StreamRecord.fetchOne(db, key: activityId) }.map(ActivityStreams.init)
     }
 
-    /// Ids of runs whose FIT file has not been decoded yet, newest first.
+    /// The `source` of an activity synced from Garmin (core:model `DataSource.GARMIN`).
+    static let garminSource = "GARMIN"
+
+    /// Ids of Garmin runs whose FIT file has not been decoded yet, newest first. Runs from Apple Health (IOS-090) have
+    /// no FIT file to download.
     func idsMissingStreams(sports: [String]) throws -> [Int64] {
         try read { db in
             try Int64.fetchAll(
                 db,
                 ActivityRecord.select(Column("id"))
-                    .filter(Column("has_streams") == false && sports.contains(Column("sport")))
+                    .filter(
+                        Column("has_streams") == false && Column("source") == StrideStore.garminSource
+                            && sports.contains(Column("sport"))
+                    )
                     .order(Column("start_epoch_sec").desc))
         }
     }
@@ -44,9 +51,9 @@ extension StrideStore {
 
     /// Upserts a window's activities and wellness in one transaction. An activity already stored keeps its
     /// `has_streams` (its FIT file was decoded); a day already stored keeps the wellness fields the new one lacks
-    /// (#931). `replacing` are imported runs (IOS-034) the window's Garmin copies replace: they are deleted with
-    /// their laps, streams, route and metrics. Returns the ids that were new, and the stored ones whose summary
-    /// changed (an edit in Garmin Connect, #934) with the day each was on before.
+    /// (#931). `replacing` are imported runs (IOS-034) and Apple Health runs (IOS-090) the window's Garmin copies
+    /// replace: they are deleted with their laps, streams, route and metrics. Returns the ids that were new, and the
+    /// stored ones whose summary changed (an edit in Garmin Connect, #934) with the day each was on before.
     func upsertWindow(
         _ activities: [RecordedActivity], wellness: [DailyWellness], fallbackZone: TimeZone,
         replacing imports: Set<Int64> = []
@@ -96,8 +103,10 @@ extension StrideStore {
     }
 
     /// Stores a FIT file the runner imported (IOS-034) in one transaction: its activity row, laps, streams and route.
-    func saveImports(_ runs: [FitImportedRun], fallbackZone: TimeZone) throws {
+    /// `replacing` are Apple Health copies of the same runs (IOS-090), deleted in the same transaction.
+    func saveImports(_ runs: [FitImportedRun], replacing: [Int64] = [], fallbackZone: TimeZone) throws {
         try write { db in
+            _ = try ActivityRecord.deleteAll(db, keys: replacing)
             for run in runs {
                 try ActivityRecord(run.activity, fallbackZone: fallbackZone).save(db)
                 try Self.saveFit(run.fit, activityId: run.activity.id, in: db)

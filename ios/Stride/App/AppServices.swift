@@ -33,6 +33,15 @@ enum AppServices {
     /// The one lock for everything that writes synced data: sync, and "Delete all data" in You (IOS-050).
     nonisolated static let syncLock = SyncLock()
 
+    /// The Apple Health reader (IOS-090) on the app's database and HealthKit; nil when the database cannot be opened.
+    nonisolated static func healthSyncer(setting: HealthSetting = HealthSetting()) -> HealthSyncer? {
+        holder.map {
+            HealthSyncer(
+                source: HealthKitStore.shared, holder: $0, preferences: SyncPreferences(), setting: setting,
+                clock: clock, lock: syncLock)
+        }
+    }
+
     static func liveSync() -> SyncController? {
         guard let holder else { return nil }
         let status = SyncStatus()
@@ -50,6 +59,12 @@ enum AppServices {
         let background = BackgroundSync(
             syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning,
             widget: { await TodayWidgetPublisher.refresh() })
-        return SyncController(status: status, syncer: syncer, background: background, preferences: preferences)
+        let health = healthSyncer()
+        // New workouts in Apple Health wake the app (background delivery) and are read at once.
+        if let health, health.setting.isOn {
+            health.source.startObserving { _ = await health.sync() }
+        }
+        return SyncController(
+            status: status, syncer: syncer, background: background, preferences: preferences, health: health)
     }
 }

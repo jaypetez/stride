@@ -111,6 +111,43 @@ final class YouModel {
         }
     }
 
+    /// Turns Apple Health on or off (IOS-090). On: HealthKit asks for exactly ``HealthReadType/all``, then the
+    /// sync window is read and new workouts are watched for. Off: nothing more is read; the runs and readings already
+    /// imported stay.
+    func setHealth(_ isOn: Bool) async {
+        guard !busy else { return }
+        let services = services
+        let setting = services.healthSetting
+        guard isOn else {
+            setting.isOn = false
+            services.health.stopObserving()
+            state?.healthOn = false
+            show(YouText.healthTurnedOff)
+            return
+        }
+        guard state?.canUseHealth ?? false else {
+            state?.healthOn = false
+            show(services.health.isAvailable ? YouText.healthDemo : YouText.healthUnavailable)
+            return
+        }
+        busy = true
+        do {
+            try await services.health.requestReadAccess(to: HealthReadType.all)
+        } catch {
+            busy = false
+            state?.healthOn = false
+            show(YouText.healthNotAllowed)
+            return
+        }
+        setting.isOn = true
+        state?.healthOn = true
+        busy = false
+        show(YouText.healthTurnedOn)
+        guard let syncer = services.healthSyncer() else { return }
+        services.health.startObserving { _ = await syncer.sync() }
+        await syncer.sync()
+    }
+
     func turnOffCoach() async {
         let services = services
         try? await Task.detached { try services.secrets.removeSecret(for: .anthropicAPIKey) }.value

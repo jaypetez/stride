@@ -8,6 +8,7 @@ enum YouID {
     static let profile = "you.profile"
     static let message = "you.message"
     static let garmin = "you.garmin"
+    static let appleHealth = "you.appleHealth"
     static let tryDemo = "you.tryDemo"
     static let exitDemo = "you.exitDemo"
     static let askCoach = "you.askCoach"
@@ -114,6 +115,7 @@ struct YouActions {
     var setUnits: (Units) -> Void = { _ in }
     var setRouteTrim: (Int) -> Void = { _ in }
     var setSyncWindow: (Int) -> Void = { _ in }
+    var setHealth: (Bool) -> Void = { _ in }
     var setMorningReport: (Bool) -> Void = { _ in }
     var setMorningReportTime: (Int) -> Void = { _ in }
     var openNotificationSettings: () -> Void = {}
@@ -130,6 +132,7 @@ struct YouActions {
         setUnits = { model.setUnits($0) }
         setRouteTrim = { model.setRouteTrim($0) }
         setSyncWindow = { model.setSyncWindow($0, sync: sync) }
+        setHealth = { isOn in Task { await model.setHealth(isOn) } }
         setMorningReport = { isOn in Task { await model.setMorningReport(isOn) } }
         setMorningReportTime = { model.setMorningReportTime($0) }
         openNotificationSettings = {

@@ -84,6 +84,12 @@ import org.stride.core.shared.fitness.FitnessSession
 import org.stride.core.shared.garmin.GarminActivityPage
 import org.stride.core.shared.garmin.GarminDecoder
 import org.stride.core.shared.garmin.GarminWellness
+import org.stride.core.shared.health.AppleHealthImport
+import org.stride.core.shared.health.AppleHealthReading
+import org.stride.core.shared.health.AppleHealthRun
+import org.stride.core.shared.health.AppleHealthWorkout
+import org.stride.core.shared.health.HealthDecision
+import org.stride.core.shared.health.HealthRestingDay
 import org.stride.core.shared.metrics.ActivityMetricsValues
 import org.stride.core.shared.metrics.ComputedActivity
 import org.stride.core.shared.metrics.DailyLoadValues
@@ -389,6 +395,37 @@ object EngineBridge {
             decode(ListSerializer(Activity.serializer()), incomingJson),
             decode(ListSerializer(Activity.serializer()), storedJson)
         )
+
+    // ---- Apple Health (IOS-090) ----------------------------------------------------------------------------------
+
+    /** The id a HealthKit workout is stored under ([AppleHealthImport.activityId]), known before it is read. */
+    @Throws(Throwable::class)
+    fun healthActivityId(uuid: String): Long = AppleHealthImport.activityId(uuid)
+
+    /**
+     * What a HealthKit workout is stored as ([workoutJson] is an [AppleHealthWorkout]): its summary, source
+     * APPLE_HEALTH, its streams and its route ([AppleHealthImport.read]).
+     */
+    @Throws(Throwable::class)
+    fun appleHealthRun(workoutJson: String): AppleHealthRun = AppleHealthImport.read(decode(AppleHealthWorkout.serializer(), workoutJson))
+
+    /** Whether a workout read as [candidateJson] is stored, and which poorer health copies it replaces ([AppleHealthImport.decide]). */
+    @Throws(Throwable::class)
+    fun healthDecision(candidateJson: String, storedJson: String): HealthDecision =
+        AppleHealthImport.decide(decode(Activity.serializer(), candidateJson), decode(ListSerializer(Activity.serializer()), storedJson))
+
+    /** Ids of stored health runs that synced or imported runs replace ([AppleHealthImport.replacedBy]). */
+    @Throws(Throwable::class)
+    fun healthRunsReplaced(incomingJson: String, storedJson: String): List<Long> =
+        AppleHealthImport.replacedBy(
+            decode(ListSerializer(Activity.serializer()), incomingJson),
+            decode(ListSerializer(Activity.serializer()), storedJson)
+        )
+
+    /** Resting heart rate per day ([readingsJson] is a list of [AppleHealthReading]; [AppleHealthImport.restingHr]). */
+    @Throws(Throwable::class)
+    fun healthRestingHr(readingsJson: String): List<HealthRestingDay> =
+        AppleHealthImport.restingHr(decode(ListSerializer(AppleHealthReading.serializer()), readingsJson))
 
     // ---- Sync recompute (IOS-032) ---------------------------------------------------------------------------------
 
