@@ -138,6 +138,10 @@ class GarminSyncer @Inject constructor(
             stored.backfillTargetDate?.let(LocalDate::parse)?.isAfter(target) == true ->
                 stored.copy(backfillTargetDate = target.toString(), backfillComplete = false)
 
+            // Still importing: aim for today's window. After a shorter one was chosen, the older target would read as reached
+            // once the backfill completes, and widening the window again would fetch nothing.
+            !stored.backfillComplete -> stored.copy(backfillTargetDate = target.toString())
+
             else -> stored
         }
         db.syncStateDao().upsert(state)
