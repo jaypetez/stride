@@ -6,11 +6,11 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanProgressSource
 import org.stride.core.science.model.PlanSessionStatus
-import org.stride.core.science.model.RaceDecider
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.race.RaceDecider
 import org.stride.core.science.vdot.PredictionContext
 import org.stride.core.science.vdot.PredictionRace
 import org.stride.core.science.vdot.RacePredictions

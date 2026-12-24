@@ -110,7 +110,8 @@ class RaceCockpitRepository @Inject constructor(
         val prediction = predictionRangeAt(predictions(db, activities(db), stored), resolveRaceDistanceM(goal))
         val target = targetSec ?: goal.goalTimeSec ?: prediction?.medianSec ?: return@withContext null
         val today = clock.today().toString()
-        val form = db.metricsDao().allDailyLoads().lastOrNull { it.date <= today }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
+        val latest = db.metricsDao().allDailyLoads().lastOrNull { it.date <= today }
+        val form = latest?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
         RaceDays.build(
             RaceDayRequest(
                 goal = goal,
@@ -126,7 +127,7 @@ class RaceCockpitRepository @Inject constructor(
         )
     }
 
-    private suspend fun imperial(): Boolean = prefs.current().profile.units == UnitSystem.IMPERIAL
+    private suspend fun imperial(): Boolean = prefs.current().unitSystem == UnitSystem.IMPERIAL
 
     private suspend fun activities(db: StrideDatabase): List<Activity> =
         db.activityDao().allChronological().map { it.toModel().toScience(null, clock.zone()) }

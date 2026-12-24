@@ -222,10 +222,14 @@ object RaceCockpits {
             },
             summary = when {
                 time == null -> "Set a goal time to see how it compares with your prediction."
+
                 rating == "realistic" -> "Your goal fits your current fitness."
+
                 rating == "stretch" -> "You would need to get a little fitter by race day. Training paces stay at your current fitness."
+
                 rating == "unrealistic" ->
                     "Your goal is well ahead of your current fitness. Training paces stay where they are; plan a slower time for race day."
+
                 else -> "There is not enough to go on yet to rate your goal."
             },
             gapSec = gap,
@@ -361,8 +365,10 @@ private class Checklist(
 
     private fun goalTime() = when {
         goal.timeText == null -> item("goal_time", "Goal time", CockpitStatus.TO_DO, "Set the time you are aiming for.")
+
         goal.rating == "unrealistic" ->
             item("goal_time", "Goal time", CockpitStatus.ATTENTION, "${goal.timeText} looks too fast for now. Consider a slower goal.")
+
         else -> item("goal_time", "Goal time", CockpitStatus.DONE, "Aiming for ${goal.timeText}.")
     }
 
@@ -374,7 +380,9 @@ private class Checklist(
         val title = "Recent race or time trial"
         return when {
             latest != null -> item("fitness_check", title, CockpitStatus.DONE, "Last one on ${RaceText.shortDate(latest)}.")
+
             taper?.started == true || daysToRace < RaceCockpits.PACING_PLAN_DAYS -> null
+
             else -> item(
                 "fitness_check",
                 title,
@@ -419,8 +427,10 @@ private class Checklist(
 
     private fun pacing() = when {
         r.hasPacingPlan -> item("pacing_plan", "Pacing plan", CockpitStatus.DONE, "Your splits are ready.")
+
         daysToRace <= RaceCockpits.PACING_PLAN_DAYS ->
             item("pacing_plan", "Pacing plan", CockpitStatus.TO_DO, "Choose how you will pace the race and save your splits.")
+
         else -> item("pacing_plan", "Pacing plan", CockpitStatus.LATER, "Make your splits about two weeks before the race.")
     }
 

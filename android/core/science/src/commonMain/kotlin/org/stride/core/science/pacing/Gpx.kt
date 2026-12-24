@@ -47,7 +47,7 @@ private fun attribute(tag: String, name: String): String? {
     while (at >= 0) {
         var i = at + name.length
         while (i < tag.length && tag[i].isWhitespace()) i++
-        if (at > 0 && tag[at - 1].isWhitespace() && i < tag.length && tag[i] == '=') {
+        if (tag.getOrNull(i) == '=' && tag.getOrNull(at - 1)?.isWhitespace() == true) {
             i++
             while (i < tag.length && tag[i].isWhitespace()) i++
             val quote = tag.getOrNull(i)
@@ -62,7 +62,8 @@ private fun attribute(tag: String, name: String): String? {
 private fun point(tag: String, track: Boolean): GpxPoint? {
     val lat = attribute(tag, "lat")?.let(::decimal)
     val lon = attribute(tag, "lon")?.let(::decimal)
-    return if (lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) GpxPoint(lat, lon, track) else null
+    if (lat == null || lon == null) return null
+    return if (lat in -90.0..90.0 && lon in -180.0..180.0) GpxPoint(lat, lon, track) else null
 }
 
 /** The file's track and route points in order. */

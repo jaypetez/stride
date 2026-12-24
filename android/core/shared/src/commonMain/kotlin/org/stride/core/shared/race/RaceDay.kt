@@ -190,9 +190,8 @@ object RaceDays {
     }
 
     private fun form(r: RaceDayRequest): RaceDayForm? {
-        val plan = r.plan ?: return null
-        val today = r.form ?: return null
-        val p = raceDayReadiness(plan, listOf(today))
+        if (r.plan == null || r.form == null) return null
+        val p = raceDayReadiness(r.plan, listOf(r.form))
         val tsb = p.projectedTsb ?: return null
         val (status, word, note) = when (p.verdict) {
             RaceDayVerdict.IN_WINDOW ->
@@ -225,7 +224,9 @@ object RaceDays {
             plan.notRecommended ->
                 add(CockpitNote("too_hot", "It is too hot to race for a time. Run by feel, walk when you need to, and stay cool."))
 
-            added >= 1 -> add(CockpitNote("slowed_for_heat", "The splits are ${RaceText.time(added)} slower than your goal to allow for the heat."))
+            added >= 1 -> add(
+                CockpitNote("slowed_for_heat", "The splits are ${RaceText.time(added)} slower than your goal to allow for the heat.")
+            )
         }
         add(CockpitNote("general", "General information, not medical advice. Slow down or stop if you feel unwell."))
     }

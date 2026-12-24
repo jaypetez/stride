@@ -88,11 +88,13 @@ fun raceDayReadiness(plan: TrainingPlan, pmc: List<PmcPoint>): RaceDayReadiness 
     val tsb = toFixed(series.last().tsb, 1)
     val form = "Projected race-day form ${jsString(tsb)} is"
     val (verdict, message) = when {
-        tsb < TAPER_TSB_MIN -> RaceDayVerdict.TOO_FATIGUED to
-            "$form below +$TAPER_TSB_MIN: you may still be tired on race day. Consider a longer or deeper taper."
+        tsb < TAPER_TSB_MIN ->
+            RaceDayVerdict.TOO_FATIGUED to
+                "$form below +$TAPER_TSB_MIN: you may still be tired on race day. Consider a longer or deeper taper."
 
-        tsb > TAPER_TSB_MAX -> RaceDayVerdict.TOO_FRESH to
-            "$form above +$TAPER_TSB_MAX: the taper may be too long and cost fitness. Consider keeping a little more volume."
+        tsb > TAPER_TSB_MAX ->
+            RaceDayVerdict.TOO_FRESH to
+                "$form above +$TAPER_TSB_MAX: the taper may be too long and cost fitness. Consider keeping a little more volume."
 
         else -> RaceDayVerdict.IN_WINDOW to "$form inside the +$TAPER_TSB_MIN to +$TAPER_TSB_MAX taper window."
     }
