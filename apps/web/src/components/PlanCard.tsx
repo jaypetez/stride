@@ -96,7 +96,10 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
     },
     // A live plan is saved: the next load (and a reload) reads it back.
     onSuccess: (_data, p) => {
-      if (!p.demo) void queryClient.invalidateQueries({ queryKey: ['plan', false] });
+      if (p.demo) return;
+      void queryClient.invalidateQueries({ queryKey: ['plan', false] });
+      // The pacing card reads the saved goal race and plan (#1039).
+      void queryClient.invalidateQueries({ queryKey: ['pace-plan', false] });
     },
   });
 
