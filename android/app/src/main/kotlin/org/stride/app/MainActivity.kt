@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +29,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
+import org.stride.core.ui.checkin.CheckInSheet
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -35,6 +37,7 @@ class MainActivity : ComponentActivity() {
     lateinit var entryProviderInstallers: Set<@JvmSuppressWildcards EntryProviderInstaller>
 
     private val viewModel: MainActivityViewModel by viewModels()
+    private val checkIn: CheckInViewModel by viewModels()
 
     /** A `stride://` link still to open (NAV-021); cleared once the shell has opened it. */
     private var deepLink by mutableStateOf<NavigationTarget?>(null)
@@ -51,6 +54,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             LaunchedEffect(viewModel) {
                 viewModel.messages.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_LONG).show() }
+            }
+            LaunchedEffect(checkIn) {
+                checkIn.messages.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_LONG).show() }
             }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             when (val current = state) {
@@ -71,8 +77,11 @@ class MainActivity : ComponentActivity() {
                                 demoMode = settings.demoMode,
                                 onExitDemo = viewModel::exitDemo,
                                 deepLink = deepLink,
-                                onDeepLinkHandled = { deepLink = null }
+                                onDeepLinkHandled = { deepLink = null },
+                                onCheckIn = checkIn::open
                             )
+                            val sheet by checkIn.state.collectAsStateWithLifecycle()
+                            CheckInSheet(state = sheet, onCheckIn = checkIn::checkIn, onDismiss = checkIn::close)
                         }
                     }
                 }
@@ -93,6 +102,10 @@ class MainActivity : ComponentActivity() {
     /** The target of a `stride://` VIEW intent, or null for any other launch. */
     private fun linkTarget(intent: Intent?): NavigationTarget? {
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return null
+        // A notification's buttons, unlike a tap on it, leave it in the shade.
+        if (intent.getBooleanExtra(AndroidMorningReportNotifier.EXTRA_DISMISS, false)) {
+            NotificationManagerCompat.from(this).cancel(AndroidMorningReportNotifier.NOTIFICATION_ID)
+        }
         return DeepLink.target(data.toString())
     }
 }

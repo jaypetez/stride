@@ -1,12 +1,16 @@
 package org.stride.core.shared.widget
 
 import kotlinx.serialization.Serializable
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.plan.PlanSessionView
 import org.stride.core.shared.plan.PlanViews
 import org.stride.core.shared.plan.SessionPaceView
+import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayScreenModel
 import org.stride.core.shared.today.TodaySession
 import org.stride.core.shared.today.TodayWorkoutCard
+import org.stride.core.shared.today.todayScreen
 
 /*
  * The Today widget and the Siri answer (IOS-092): today's planned session after the adaptation rules, its pace and the
@@ -83,9 +87,16 @@ data class TodayWidget(
 /** Builds the widget's snapshot from a Today session. */
 object TodayWidgets {
     /** The snapshot for [session]'s day in the user's units; add the session's streams first, as for its screen. */
-    fun build(session: TodaySession, imperial: Boolean): TodayWidget {
-        val screen = session.screen(imperial)
-        val plan = session.data.plan
+    fun build(session: TodaySession, imperial: Boolean): TodayWidget =
+        build(session.data, session.savedPlan, session.planProgress(), imperial)
+
+    /**
+     * The snapshot for [data]'s day (Android, which reads Today from Room rather than a [TodaySession]); [savedPlan] and
+     * its [progress] fill in the plan week.
+     */
+    fun build(data: TodayData, savedPlan: TrainingPlan?, progress: PlanProgress?, imperial: Boolean): TodayWidget {
+        val screen = todayScreen(data, imperial)
+        val plan = data.plan
         val paceUnit = if (imperial) "/mi" else "/km"
         val workout = screen.nextWorkout
         val kind = when {
@@ -113,7 +124,7 @@ object TodayWidgets {
             sessions = sessions,
             planned = planned,
             note = note,
-            week = week(session, screen, imperial),
+            week = week(savedPlan, progress, screen, imperial),
             answer = answer(kind, sessions, planned)
         )
     }
@@ -144,10 +155,9 @@ object TodayWidgets {
     }
 
     /** The plan week holding today (completed against planned, as the plan screen's strip), else this week's runs. */
-    private fun week(session: TodaySession, screen: TodayScreenModel, imperial: Boolean): TodayWidgetWeek {
-        val plan = session.savedPlan
+    private fun week(plan: TrainingPlan?, progress: PlanProgress?, screen: TodayScreenModel, imperial: Boolean): TodayWidgetWeek {
         if (plan != null) {
-            val view = PlanViews.build(plan, screen.today, imperial, session.planProgress())
+            val view = PlanViews.build(plan, screen.today, imperial, progress)
             val column = view.strip.todayIndex?.let { view.strip.columns.getOrNull(it) }
             if (column != null) {
                 return TodayWidgetWeek(

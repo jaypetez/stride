@@ -3,6 +3,8 @@ package org.stride.core.navigation
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** A feature's contribution to the app's entry provider (bound `@IntoSet` with Hilt). */
 typealias EntryProviderInstaller = EntryProviderScope<NavKey>.() -> Unit
@@ -29,3 +31,9 @@ object NoOpNavigator : StrideNavigator {
 }
 
 val LocalNavigator = staticCompositionLocalOf<StrideNavigator> { NoOpNavigator }
+
+/**
+ * Second taps on the tab already shown, at its root (RVP): the shown screen scrolls to the top. The shell provides it;
+ * screens opt in with `ScrollToTopOnReselect(listState)` (core:ui) rather than collecting it themselves.
+ */
+val LocalTabReselected = staticCompositionLocalOf<Flow<Unit>> { emptyFlow() }
