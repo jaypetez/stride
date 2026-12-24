@@ -122,7 +122,8 @@ describe('GET /metrics/:id', () => {
         expect(res.status, `${id} ${range}`).toBe(200);
       }
     }
-  });
+    // Every metric × 4 ranges: about 4.5 s under coverage in CI, too close to the 5 s default.
+  }, 30_000);
 
   it('rejects an unknown metric (404) and a bad range (400)', async () => {
     const { store } = await tempStore();
