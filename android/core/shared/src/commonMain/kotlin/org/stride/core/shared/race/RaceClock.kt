@@ -1,0 +1,84 @@
+package org.stride.core.shared.race
+
+import kotlinx.serialization.Serializable
+import org.stride.core.science.fuel.FuelIntake
+import org.stride.core.science.fuel.FuelSchedule
+import org.stride.core.shared.today.TodayFormat
+
+enum class RaceClockPhase {
+    /** No start time yet. */
+    UNSET,
+    BEFORE,
+    RUNNING,
+
+    /** Long past the target: the screen stops counting. */
+    OVER
+}
+
+/**
+ * What the plan says for this moment, read from the phone's clock alone: nothing here knows where the runner is, so
+ * the words say "by the plan", never "you are".
+ */
+@Serializable
+data class RaceClock(
+    val phase: RaceClockPhase,
+    /** "1h 12m" until the start; only [RaceClockPhase.BEFORE]. */
+    val toStartText: String? = null,
+    /** "1:04:31" since the start; only [RaceClockPhase.RUNNING]. */
+    val elapsedText: String? = null,
+    /** The next serving, and "12 min" until it ("now" within the minute). Null when none is left. */
+    val nextFuel: FuelIntake? = null,
+    val nextFuelInText: String? = null,
+    /** "0:45": when it is due on the race clock. */
+    val nextFuelAtText: String? = null,
+    /** The next split mark of the pacing plan by its own time. Null past the finish. */
+    val nextSplit: RaceDaySplit? = null
+)
+
+object RaceClocks {
+    /** Engineering default: an intake stays on screen this long after it was due. */
+    const val FUEL_GRACE_SEC = 90
+
+    /** Engineering default: the clock stops counting at this many times the target. */
+    const val OVER_FACTOR = 2.0
+
+    /** Engineering default: with no target, after this long. */
+    const val OVER_WITHOUT_TARGET_SEC = 8 * 3600.0
+
+    private const val MINUTE = 60
+
+    /** The state at [nowEpochSec] of a race that started, or starts, at [startEpochSec]. */
+    fun at(startEpochSec: Long?, nowEpochSec: Long, pacing: RaceDayModel?, fuel: FuelSchedule?): RaceClock {
+        if (startEpochSec == null) return RaceClock(RaceClockPhase.UNSET)
+        val elapsed = nowEpochSec - startEpochSec
+        val over = pacing?.let { it.targetSec * OVER_FACTOR } ?: OVER_WITHOUT_TARGET_SEC
+        return when {
+            elapsed < 0 -> RaceClock(RaceClockPhase.BEFORE, toStartText = untilStart(-elapsed))
+            elapsed > over -> RaceClock(RaceClockPhase.OVER)
+            else -> running(elapsed, pacing, fuel)
+        }
+    }
+
+    private fun running(elapsed: Long, pacing: RaceDayModel?, fuel: FuelSchedule?): RaceClock {
+        val intake = fuel?.intakes?.firstOrNull { it.atMin * MINUTE + FUEL_GRACE_SEC > elapsed }
+        return RaceClock(
+            phase = RaceClockPhase.RUNNING,
+            elapsedText = TodayFormat.duration(elapsed.toDouble()),
+            nextFuel = intake,
+            nextFuelInText = intake?.let { until(it.atMin * MINUTE - elapsed) },
+            nextFuelAtText = intake?.let { atText(it.atMin) },
+            nextSplit = pacing?.splits?.firstOrNull { it.cumulativeSec > elapsed }
+        )
+    }
+
+    /** A race minute as "0:45" or "2:10" (hours and minutes). */
+    fun atText(minute: Int): String = "${minute / MINUTE}:${(minute % MINUTE).toString().padStart(2, '0')}"
+
+    /** Whole minutes, rounded up: "in 1 min" is never late. */
+    private fun until(seconds: Long): String = if (seconds <= 0) "now" else "${(seconds + MINUTE - 1) / MINUTE} min"
+
+    private fun untilStart(seconds: Long): String {
+        val minutes = (seconds + MINUTE - 1) / MINUTE
+        return if (minutes < MINUTE) "$minutes min" else "${minutes / MINUTE}h ${minutes % MINUTE}m"
+    }
+}

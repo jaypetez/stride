@@ -1,0 +1,269 @@
+package org.stride.feature.race
+
+import androidx.compose.runtime.Composable
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Instant
+import kotlin.test.assertIs
+import kotlinx.coroutines.flow.first
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.race.RaceHub
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.model.AthleteProfile
+import org.stride.core.shared.race.ExpectedConditions
+import org.stride.core.shared.race.RaceClocks
+import org.stride.core.shared.race.RaceOutcome
+import org.stride.core.testing.ScreenshotDefaults
+import org.stride.core.testing.ScreenshotVariant
+import org.stride.core.testing.captureScreenshot
+import org.stride.core.testing.variantPath
+
+private const val TALL = "en-rGB-w411dp-h2300dp-xxhdpi"
+private const val TALL_LARGE_TEXT = "en-rGB-w411dp-h4200dp-xxhdpi"
+
+/** Every race screen and state, from a real marathon season on the demo store. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = TALL)
+class RaceScreenshotTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private fun snap(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, content: @Composable () -> Unit) {
+        for (dark in listOf(false, true)) {
+            captureScreenshot(
+                variantPath("src/test/screenshots/race_$name", variant, if (dark) "dark" else "light"),
+                variant = variant,
+                accessibilityChecks = !dark
+            ) { StrideTheme(darkTheme = dark) { content() } }
+        }
+    }
+
+    /** Six weeks out, with three practice runs logged. */
+    private fun midway(block: suspend RaceSeason.() -> Unit = {}): RaceHub = season(tmp.root) {
+        marathon()
+        products()
+        practice("2026-11-22" to 60.0, "2026-12-06" to 70.0, "2026-12-13" to 80.0)
+        until("2026-12-20")
+        block()
+        hub()
+    }
+
+    private fun race(name: String, hub: RaceHub, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap(name, variant) { RaceScreen(RaceUiState(isLoading = false, hub = hub), RaceActions(), onBack = {}) }
+
+    @Test
+    fun page() = race("page", midway())
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun pageFont200() = race("page", midway(), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun pageRtl() = race("page", midway(), ScreenshotVariant.RTL)
+
+    @Test
+    fun pageNoGoal() = race(
+        "page_no_goal",
+        season(tmp.root) {
+            marathon(goalSec = null)
+            hub()
+        }
+    )
+
+    @Test
+    fun pageUnrealistic() = race(
+        "page_unrealistic",
+        season(tmp.root) {
+            marathon(goalSec = 9_000.0)
+            hub()
+        }
+    )
+
+    /** Too few runs to predict from: the cockpit without a prediction. */
+    @Test
+    fun pageNoPrediction() {
+        val hub = assertIs<RaceHub.Ahead>(midway())
+        val goal = hub.cockpit.goal.copy(
+            rating = null,
+            ratingText = "Not rated yet",
+            summary = "There is not enough to go on yet to rate your goal.",
+            gapText = null
+        )
+        race("page_no_prediction", hub.copy(cockpit = hub.cockpit.copy(prediction = null, goal = goal)))
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pageNoRace() = race("page_no_race", RaceHub.NoRace(hasPlan = false))
+
+    private fun after(day: String, raceSec: Double?, block: suspend RaceSeason.() -> Unit = {}): RaceHub = season(tmp.root) {
+        marathon()
+        until(day, raceSec = raceSec)
+        block()
+        hub()
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun afterAsk() = race("after_ask", after("2027-02-01", raceSec = null))
+
+    @Test
+    fun afterFinished() = race("after_finished", after("2027-02-05", raceSec = 12_521.0))
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun afterFinishedFont200() = race("after_finished", after("2027-02-05", raceSec = 12_521.0), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun afterFinishedRtl() = race("after_finished", after("2027-02-05", raceSec = 12_521.0), ScreenshotVariant.RTL)
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun afterNotFinished() = race(
+        "after_dnf",
+        after("2027-02-01", raceSec = null) { data.racePlans.update(RACE_DATE) { it.copy(outcome = RaceOutcome.NOT_FINISHED) } }
+    )
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun afterRecovered() = race("after_recovered", after("2027-03-15", raceSec = 12_700.0))
+
+    private fun pacing(name: String, hub: RaceHub, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) = snap(name, variant) {
+        PacingScreen(PacingUiState(RaceUiState(isLoading = false, hub = hub)), PacingActions(), onBack = {})
+    }
+
+    private suspend fun RaceSeason.course() = data.racePlans.update(RACE_DATE) {
+        it.copy(course = RaceSeason.HILLS, courseName = "city-marathon.gpx", conditions = ExpectedConditions(18.0, 12.0))
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    fun pacing() = pacing("pacing", midway { course() })
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h5200dp-xhdpi")
+    fun pacingFont200() = pacing("pacing", midway { course() }, ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h3000dp-xxhdpi")
+    fun pacingRtl() = pacing("pacing", midway { course() }, ScreenshotVariant.RTL)
+
+    @Test
+    fun pacingFlat() = pacing("pacing_flat", midway())
+
+    @Test
+    fun pacingTooHot() = pacing(
+        "pacing_too_hot",
+        midway { data.racePlans.update(RACE_DATE) { it.copy(conditions = ExpectedConditions(33.0, 28.0)) } }
+    )
+
+    private fun raceDay(name: String, state: RaceDayUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap(name, variant) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+
+    private fun week(): RaceDayUiState {
+        val hub = season(tmp.root) {
+            marathon()
+            products()
+            until("2027-01-28")
+            listOf("race_details", "travel", "pace_plan", "kit_check").forEach { data.fuel.setDone(RACE_DATE, it, true) }
+            data.fuel.addItem(RACE_DATE, "Meet the running club at the statue", 0)
+            data.racePlans.update(RACE_DATE) { it.copy(startTime = "09:30") }
+            hub()
+        }
+        return RaceDayUiState(RaceUiState(isLoading = false, hub = hub))
+    }
+
+    @Test
+    fun raceWeek() = raceDay("week", week())
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun raceWeekFont200() = raceDay("week", week(), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun raceWeekRtl() = raceDay("week", week(), ScreenshotVariant.RTL)
+
+    /** Race day at [time] UTC with the gun at 09:30. */
+    private fun live(time: String): RaceDayUiState {
+        val hub = season(tmp.root) {
+            marathon()
+            products()
+            practice("2026-12-27" to 90.0, "2027-01-03" to 100.0)
+            until(RACE_DATE)
+            data.racePlans.update(RACE_DATE) { it.copy(startTime = "09:30") }
+            hub()
+        }
+        val ahead = assertIs<RaceHub.Ahead>(hub)
+        val gun = Instant.parse("${RACE_DATE}T09:30:00Z").epochSecond
+        val now = Instant.parse("${RACE_DATE}T$time:00Z").epochSecond
+        return RaceDayUiState(RaceUiState(isLoading = false, hub = hub), RaceClocks.at(gun, now, ahead.pacing, ahead.week.fuel))
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1500dp-xxhdpi")
+    fun raceDayBefore() = raceDay("day_before", live("08:18"))
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun raceDayRunning() = raceDay("day_running", live("10:41"))
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1300dp-xxhdpi")
+    fun raceDayRunningFont200() = raceDay("day_running", live("10:41"), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun raceDayRunningRtl() = raceDay("day_running", live("10:41"), ScreenshotVariant.RTL)
+
+    private fun fuel(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, block: suspend RaceSeason.() -> Unit) {
+        val hub = season(tmp.root) {
+            block()
+            data.fuelHub.observe().first()
+        }
+        snap(name, variant) { FuelScreen(FuelUiState(isLoading = false, hub = hub), FuelActions(), onBack = {}) }
+    }
+
+    /** Monday after a long run that is not logged yet. */
+    private val practised: suspend RaceSeason.() -> Unit = {
+        marathon()
+        products()
+        practice("2026-11-22" to 60.0, "2026-12-06" to 70.0)
+        until("2026-12-21")
+    }
+
+    @Test
+    fun fuel() = fuel("fuel", block = practised)
+
+    @Test
+    @Config(qualifiers = TALL_LARGE_TEXT)
+    fun fuelFont200() = fuel("fuel", ScreenshotVariant.FONT_200, practised)
+
+    @Test
+    fun fuelRtl() = fuel("fuel", ScreenshotVariant.RTL, practised)
+
+    @Test
+    fun fuelNoProducts() = fuel("fuel_no_products") {
+        marathon()
+        hub()
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun fuelNoRace() = fuel("fuel_no_race") {}
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun fuelHidden() = fuel("fuel_hidden") {
+        marathon()
+        practice("2026-10-25" to 40.0)
+        data.prefs.flagHealth()
+    }
+
+    private suspend fun UserPreferences.flagHealth() = completeOnboarding(AthleteProfile(), parqFlagged = true)
+}

@@ -1,0 +1,81 @@
+package org.stride.core.shared.fuel
+
+import kotlin.math.floor
+import kotlinx.serialization.Serializable
+import org.stride.core.science.fuel.GUT_MIN_RUN_MIN
+import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.science.util.DateKeys
+
+/** Fuel practice so far: "4 of 6 runs", counted from logged runs only. */
+@Serializable
+data class FuelPracticeCount(val done: Int, val total: Int)
+
+/** A run long enough for fuel practice that the runner has done. */
+@Serializable
+data class FuelledRun(
+    /** YYYY-MM-DD. */
+    val date: String,
+    val durationMin: Double,
+    val activityId: Long,
+    /** The planned session it was matched to, when known. */
+    val sessionKey: String? = null
+)
+
+/** What the two-tap log fills in before the runner says how it felt. Everything can be changed afterwards. */
+@Serializable
+data class FuelLogDraft(val run: FuelledRun, val plannedG: Double) {
+    /** The planned amount as taken; the runner corrects it when it was not. */
+    fun toEntry(comfort: StomachComfort) = FuelLogEntry(
+        id = "",
+        date = run.date,
+        durationMin = run.durationMin,
+        plannedG = plannedG,
+        takenG = plannedG,
+        comfort = comfort,
+        activityId = run.activityId,
+        sessionKey = run.sessionKey
+    )
+}
+
+object FuelLogs {
+    /** Engineering default: a run older than this is no longer offered; memory of what was taken fades. */
+    const val OFFER_DAYS = 7
+
+    /**
+     * Practice runs done since the plan began against those plus the ones still planned; null without practice in the
+     * plan. A run without carbohydrate, or too short to prove anything, does not count.
+     */
+    fun practice(inputs: FuelInputs, model: FuelScreenModel): FuelPracticeCount? {
+        val plan = inputs.plan ?: return null
+        val left = model.training?.steps?.size ?: return null
+        val start = DateKeys.toDateKey(plan.startDate)
+        val done = inputs.logs.count { it.date in start..inputs.today && it.takenG > 0 && it.durationMin >= GUT_MIN_RUN_MIN }
+        return if (done + left == 0) null else FuelPracticeCount(done, done + left)
+    }
+
+    /**
+     * The newest long run of the last week that has no log yet, with the amount that was planned for it: the engine's
+     * rate as it stood that morning. Null when there is none, or when fuel numbers are hidden.
+     */
+    fun draft(inputs: FuelInputs, runs: List<FuelledRun>): FuelLogDraft? {
+        if (FuelScreens.build(inputs).seeProfessional) return null
+        val from = DateKeys.addDays(inputs.today, -OFFER_DAYS)
+        val logged = inputs.logs.mapNotNull { it.activityId }.toSet()
+        val loggedKeys = inputs.logs.mapNotNull { it.sessionKey }.toSet()
+        val run = runs
+            .filter { it.durationMin >= GUT_MIN_RUN_MIN && it.date in from..inputs.today }
+            .filter { it.activityId !in logged && it.sessionKey !in loggedKeys }
+            .maxByOrNull { it.date } ?: return null
+        val then = FuelScreens.build(inputs.copy(today = run.date, logs = inputs.logs.filter { it.date < run.date }))
+        val step = then.nextRun ?: return FuelLogDraft(run, 0.0)
+        val planned = if (step.step.date == run.date && step.schedule.plannedG > 0) {
+            step.schedule.plannedG
+        } else {
+            // An unplanned long run: whole grams at the rate practice had reached.
+            floor(step.step.gPerHour * run.durationMin / MINUTES_PER_HOUR)
+        }
+        return FuelLogDraft(run, planned)
+    }
+
+    private const val MINUTES_PER_HOUR = 60
+}

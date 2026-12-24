@@ -333,6 +333,25 @@ class MigrationTest {
         }
     }
 
+    /** The runner's race plan: a new empty table, nothing else touched. */
+    @Test
+    fun migrate9To10() {
+        helper.createDatabase(DB_9_10, 9).use { db ->
+            db.execSQL("INSERT INTO race_checklist (race_date, item_id, hidden) VALUES ('2026-11-08', 'bib', 0)")
+        }
+        // Validates the migrated schema against 10.json.
+        helper.runMigrationsAndValidate(DB_9_10, 10, true, RACE_PLAN_MIGRATION_9_10).use { db ->
+            db.execSQL("INSERT INTO race_plan (race_date, negative_split, splits_ready) VALUES ('2026-11-08', 1, 0)")
+            for (table in listOf("race_checklist", "race_plan")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(1, c.getInt(0), table)
+                }
+            }
+            assertEquals(10, db.version)
+        }
+    }
+
     @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -362,7 +381,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 9
+        const val HIGHEST_TESTED_VERSION = 10
 
         const val DB = "migration-test-1-2"
 
@@ -379,5 +398,7 @@ class MigrationTest {
         const val DB_7_8 = "migration-test-7-8"
 
         const val DB_8_9 = "migration-test-8-9"
+
+        const val DB_9_10 = "migration-test-9-10"
     }
 }

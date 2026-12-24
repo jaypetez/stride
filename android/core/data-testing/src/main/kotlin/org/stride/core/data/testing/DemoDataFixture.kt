@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,10 +24,21 @@ import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.database.DatabaseHolder
+import org.stride.core.data.fuel.FuelRepository
+import org.stride.core.data.race.FuelHubRepository
+import org.stride.core.data.race.RaceHubRepository
+import org.stride.core.data.repository.RaceCockpitRepository
+import org.stride.core.data.repository.RaceInputsRepository
+import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
+import org.stride.core.model.DataSource
+import org.stride.core.model.SportType
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.planSessions
 import org.stride.core.testing.FakeStrideClock
 
 /**
@@ -60,6 +73,24 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
     val sync = FakeSyncController()
+    val fuel = FuelRepository(holder, clock, dispatcher)
+    val racePlans = RacePlanRepository(holder, dispatcher)
+    val raceInputs = RaceInputsRepository(holder, clock, dispatcher)
+    val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, dispatcher)
+    val raceHub = RaceHubRepository(
+        holder,
+        prefs,
+        clock,
+        plans,
+        planProgress,
+        RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher),
+        racePlans,
+        races,
+        insights,
+        fuel,
+        fuelHub,
+        dispatcher
+    )
 
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */
     fun flakyPrefs(failures: Int = 1): Pair<UserPreferences, FlakyDataStore> = flakyPreferences(prefsStore, failures)
@@ -67,6 +98,44 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     suspend fun loadDemo() {
         DemoMode(context, holder, prefs, clock, recomputer, dispatcher).load(holder.db)
         prefs.setDemoMode(true)
+    }
+
+    /**
+     * Runs every planned session dated before [today] (YYYY-MM-DD) as written, sets the clock to [now] and matches the
+     * plan, so race screens can be tested deep into a season. The race itself is run in [raceSec] when it is before
+     * [today] and [raceSec] is given.
+     */
+    suspend fun runPlanUntil(now: Instant, raceSec: Double? = null) {
+        val plan = checkNotNull(plans.current()).plan
+        clock.instant = now
+        val today = clock.today().toString()
+        val runs = planSessions(plan).filter { it.date < today }.mapIndexedNotNull { i, s ->
+            val race = s.session.type == WorkoutType.RACE
+            val metres = s.session.targetDistanceM ?: return@mapIndexedNotNull null
+            val seconds = if (race) raceSec ?: return@mapIndexedNotNull null else s.session.targetDurationSec ?: (metres * EASY_SEC_PER_M)
+            Activity(
+                id = FIRST_PLAN_RUN + i,
+                name = if (race) "Race" else s.session.title,
+                sport = SportType.RUN,
+                startEpochSec = LocalDate.parse(s.date).atTime(8, 0).atZone(clock.zone()).toEpochSecond(),
+                timeZone = null,
+                durationSec = seconds,
+                movingTimeSec = seconds,
+                distanceM = metres,
+                elevationGainM = null,
+                avgHr = null,
+                maxHr = null,
+                avgSpeedMps = metres / seconds,
+                maxSpeedMps = null,
+                avgCadenceSpm = null,
+                calories = null,
+                source = DataSource.GARMIN,
+                isRaceFlagged = race
+            ).toEntity(clock.zone())
+        }
+        holder.db.activityDao().upsert(runs)
+        recomputer.recompute(null, null)
+        planProgress.refresh()
     }
 
     /**
@@ -84,6 +153,8 @@ class DemoDataFixture(scope: TestScope, dir: File) {
 
     companion object {
         const val ELEVATED_RESTING_HR = 64
+        private const val FIRST_PLAN_RUN = 900_000L
+        private const val EASY_SEC_PER_M = 0.36
     }
 }
 

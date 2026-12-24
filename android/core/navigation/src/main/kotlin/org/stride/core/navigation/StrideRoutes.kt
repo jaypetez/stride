@@ -94,6 +94,10 @@ data object RaceRoute : NavKey
 @Serializable
 data object RaceDayRoute : NavKey
 
+/** Race-day pacing (RVP): target, course file, weather, splits and a pace band to share. */
+@Serializable
+data object RacePacingRoute : NavKey
+
 /** Edit the saved plan (RVP): move sessions, block days, change race date, goal or run days. */
 @Serializable
 data object PlanEditRoute : NavKey

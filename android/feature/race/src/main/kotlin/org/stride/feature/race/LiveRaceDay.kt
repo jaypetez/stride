@@ -1,0 +1,231 @@
+package org.stride.feature.race
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.stride.core.data.race.RaceHub
+import org.stride.core.designsystem.component.HeroButton
+import org.stride.core.designsystem.component.LeanTag
+import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.shrinkToFit
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.rememberStrideHaptics
+import org.stride.core.science.fuel.FuelIntake
+import org.stride.core.shared.race.RaceClock
+import org.stride.core.shared.race.RaceClockPhase
+import org.stride.core.shared.race.RaceClocks
+
+/**
+ * Race day: black in both themes, a few very large numbers, read at arm's length. It counts from the phone's clock and
+ * the plan alone: no location, no coaching, and the words say so.
+ */
+@Composable
+internal fun LiveRaceDay(
+    hub: RaceHub.Ahead,
+    clock: RaceClock,
+    actions: RaceDayActions,
+    onPickTime: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var screenOn by rememberSaveable { mutableStateOf(true) }
+    KeepScreenOn(screenOn)
+    StrideTheme(darkTheme = true) {
+        Surface(modifier = modifier.fillMaxSize().testTag(RaceTags.DAY_LIVE), color = Color.Black, contentColor = Color.White) {
+            Column(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = StrideTheme.spacing.screen)
+                    .padding(bottom = StrideTheme.spacing.section),
+                verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.xl)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.race_back))
+                    }
+                    LeanTag(text = stringResource(R.string.race_today))
+                }
+                when (clock.phase) {
+                    RaceClockPhase.RUNNING -> Running(clock, actions)
+                    else -> BeforeStart(hub, clock, actions, onPickTime)
+                }
+                ScreenOnRow(screenOn) { screenOn = it }
+                Text(
+                    text = stringResource(R.string.raceday_not_live),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (clock.phase != RaceClockPhase.RUNNING) {
+                    DayCard(hub.week.week.days.last(), actions.onTick)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, actions: RaceDayActions, onPickTime: () -> Unit) {
+    val start = startTimeText(hub.inputs.startTime)
+    if (start == null) {
+        Big(label = stringResource(R.string.raceday_start_time), value = stringResource(R.string.raceday_not_set))
+        HeroButton(text = stringResource(R.string.raceday_set_time), onClick = onPickTime, quiet = false, modifier = Modifier.testTag(RaceTags.DAY_START_TIME))
+    } else {
+        Big(
+            label = clock.toStartText?.let { stringResource(R.string.raceday_starts_in, it) } ?: stringResource(R.string.raceday_start_time),
+            value = start
+        )
+    }
+    val pacing = hub.pacing
+    when {
+        pacing == null -> Unit
+
+        pacing.byEffort -> Medium(stringResource(R.string.raceday_target), stringResource(R.string.raceday_by_feel), stringResource(R.string.pacing_too_hot))
+
+        else -> {
+            val first = pacing.splits.firstOrNull { it.index == FIRST_SPLIT } ?: pacing.splits.first()
+            Medium(stringResource(R.string.raceday_target), pacing.targetText, pacing.averagePaceText)
+            Medium(
+                stringResource(R.string.raceday_split_by, first.label, paceUnit(pacing.averagePaceText)),
+                first.cumulativeText,
+                stringResource(R.string.raceday_start_calm)
+            )
+        }
+    }
+    hub.week.fuel?.intakes?.firstOrNull()?.let { intake ->
+        Medium(stringResource(R.string.raceday_first_fuel), RaceClocks.atText(intake.atMin), servings(intake))
+    }
+    val haptics = rememberStrideHaptics()
+    HeroButton(
+        text = stringResource(R.string.raceday_start),
+        onClick = {
+            haptics.confirm()
+            actions.onStart()
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag(RaceTags.DAY_START)
+    )
+    if (start != null) StrideTextButton(text = stringResource(R.string.raceday_change_time), onClick = onPickTime)
+}
+
+private const val FIRST_SPLIT = 5
+
+/** "km" or "mi" from the engine's "4:59 /km", so the split label follows the splits' own unit. */
+private fun paceUnit(pace: String): String = pace.substringAfterLast('/')
+
+@Composable
+private fun ColumnScope.Running(clock: RaceClock, actions: RaceDayActions) {
+    Big(label = stringResource(R.string.raceday_elapsed), value = clock.elapsedText.orEmpty())
+    val fuel = clock.nextFuel
+    if (fuel != null) {
+        val at = clock.nextFuelAtText.orEmpty()
+        val due = clock.nextFuelInText.orEmpty()
+        Medium(stringResource(R.string.raceday_next_fuel), due, stringResource(R.string.raceday_fuel_at, servings(fuel), at), lime = true)
+    }
+    clock.nextSplit?.let { split ->
+        Medium(stringResource(R.string.raceday_next_split, split.label, paceUnit(split.paceText)), split.cumulativeText, split.paceText)
+    }
+    HeroButton(
+        text = stringResource(R.string.raceday_finish),
+        onClick = actions.onFinish,
+        quiet = false,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag(RaceTags.DAY_FINISH)
+    )
+    StrideTextButton(
+        text = stringResource(R.string.raceday_undo_start),
+        onClick = actions.onUndoStart,
+        modifier = Modifier.testTag(RaceTags.DAY_UNDO_START)
+    )
+}
+
+@Composable
+internal fun servings(intake: FuelIntake): String =
+    if (intake.servings == 1) intake.name else stringResource(R.string.fuel_servings, intake.servings, intake.name)
+
+/** The one number of race day, as wide as the screen; it does not follow the font scale because it already fills it. */
+@Composable
+private fun Big(label: String, value: String) {
+    Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Text(text = label, style = MaterialTheme.typography.titleLarge)
+        FixedNumber(value, sizeDp = 136, color = Color.White)
+    }
+}
+
+@Composable
+private fun Medium(label: String, value: String, detail: String, lime: Boolean = false) {
+    Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text(text = label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FixedNumber(value, sizeDp = 72, color = if (lime) StrideTheme.colors.achievement else Color.White)
+        Text(text = detail, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun FixedNumber(value: String, sizeDp: Int, color: Color) {
+    val size = with(LocalDensity.current) { sizeDp.dp.toSp() }
+    Text(
+        text = value,
+        modifier = Modifier.shrinkToFit(),
+        style = StrideTheme.numerals.hero.copy(fontSize = size, lineHeight = size),
+        color = color,
+        maxLines = 1,
+        softWrap = false
+    )
+}
+
+@Composable
+private fun ScreenOnRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .testTag(RaceTags.DAY_SCREEN_ON),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = stringResource(R.string.raceday_screen_on), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null)
+    }
+}
+
+/** Holds the screen on while this is shown and [on]; the window flag is cleared when the runner leaves. */
+@Composable
+private fun KeepScreenOn(on: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, on) {
+        view.keepScreenOn = on
+        onDispose { view.keepScreenOn = false }
+    }
+}

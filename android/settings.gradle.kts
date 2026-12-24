@@ -51,6 +51,7 @@ include(":feature:today")
 include(":feature:activities")
 include(":feature:fitness")
 include(":feature:plan")
+include(":feature:race")
 
 include(":feature:onboarding")
 include(":feature:connect")

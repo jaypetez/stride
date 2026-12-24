@@ -1,0 +1,84 @@
+package org.stride.core.shared.race
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.stride.core.science.fuel.FuelIntake
+import org.stride.core.science.fuel.FuelSchedule
+import org.stride.core.science.pacing.ElevationPoint
+
+/** Race day by the phone's clock, the finished race and the course check. */
+class RaceClockTest {
+    private val plan = RaceFixtures.built(RaceFixtures.MARATHON).plan
+    private val pacing = assertIs<RaceDayOutcome.Ready>(RaceDays.build(RaceDayRequest(plan.goal, 12_600.0, imperial = false))).model
+    private val fuel = FuelSchedule(
+        targetG = 50,
+        plannedG = 50.0,
+        plannedGPerHour = 25.0,
+        intakes = listOf(30, 60).map { FuelIntake(it, null, "gel", "Gel", 1, 25.0, 25.0) },
+        servingsTooLarge = false
+    )
+
+    private fun at(elapsedSec: Long) = RaceClocks.at(START, START + elapsedSec, pacing, fuel)
+
+    @Test
+    fun countsDownThenUpThenStops() {
+        assertEquals(RaceClockPhase.UNSET, RaceClocks.at(null, START, pacing, fuel).phase)
+        assertEquals("1h 12m", at(-72 * 60).toStartText)
+        assertEquals("1 min", at(-1).toStartText)
+        assertEquals("0:00", at(0).elapsedText)
+        assertEquals("1:04:31", at(3871).elapsedText)
+        assertEquals(RaceClockPhase.OVER, at(12_600 * 2 + 1).phase)
+    }
+
+    @Test
+    fun theNextFuelAndSplitComeFromThePlan() {
+        assertEquals("30 min", at(0).nextFuelInText)
+        assertEquals("0:30", at(0).nextFuelAtText)
+        assertEquals("now", at(30 * 60 + 60).nextFuelInText, "a serving stays up for a moment after it was due")
+        assertEquals("1:00", at(32 * 60).nextFuelAtText)
+        assertNull(at(63 * 60).nextFuel)
+        assertEquals("1", assertNotNull(at(0).nextSplit).label)
+        assertEquals("2", assertNotNull(at(pacing.splits[0].cumulativeSec.toLong() + 1).nextSplit).label)
+        assertNull(at(12_601).nextSplit)
+    }
+
+    @Test
+    fun withoutSplitsOrFuelItOnlyCounts() {
+        val clock = RaceClocks.at(START, START + 60, null, null)
+        assertEquals("1:00", clock.elapsedText)
+        assertNull(clock.nextFuel)
+        assertNull(clock.nextSplit)
+    }
+
+    @Test
+    fun aFinishIsComparedWithTheGoalOnlyOverTheWholeDistance() {
+        val fast = assertNotNull(RaceFinishes.build(plan, 12_521.0, 42_400.0, false))
+        assertTrue(fast.goalMet)
+        assertEquals("1:19 faster than your goal", fast.goalText)
+        assertEquals("3:28:41", fast.timeText)
+        val slow = assertNotNull(RaceFinishes.build(plan, 12_660.0, 42_195.0, false))
+        assertEquals("1:00 slower than your goal" to false, slow.goalText to slow.goalMet)
+        assertEquals("Exactly your goal time", RaceFinishes.build(plan, 12_600.0, 42_195.0, false)?.goalText)
+        assertNull(assertNotNull(RaceFinishes.build(plan, 6000.0, 20_000.0, false)).goalText, "half of it says nothing about the goal")
+        assertNull(RaceFinishes.build(plan, 0.0, 42_195.0, false))
+    }
+
+    @Test
+    fun aCourseOfAnotherLengthIsRefusedInWords() {
+        fun course(metres: Double) = listOf(ElevationPoint(0.0, 10.0), ElevationPoint(metres, 20.0))
+        assertNull(RaceCourses.problem(course(42_600.0), 42_195.0, false))
+        assertEquals(
+            "This course is 21.1 km long and your race is 42.2 km. Pick the file for your race.",
+            RaceCourses.problem(course(21_097.0), 42_195.0, false)
+        )
+        assertNotNull(RaceCourses.problem(emptyList(), 42_195.0, false))
+    }
+
+    private companion object {
+        const val START = 1_800_000_000L
+    }
+}

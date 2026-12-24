@@ -75,7 +75,8 @@ class DatabaseHolder(
                         StrideDatabase.MIGRATION_5_6,
                         StrideDatabase.MIGRATION_6_7,
                         StrideDatabase.MIGRATION_7_8,
-                        FUEL_MIGRATION_8_9
+                        FUEL_MIGRATION_8_9,
+                        RACE_PLAN_MIGRATION_9_10
                     )
                     .build()
             },

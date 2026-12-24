@@ -1,0 +1,530 @@
+package org.stride.feature.race
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.stride.core.data.race.FuelHub
+import org.stride.core.designsystem.component.HeroButton
+import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.SegmentedSwitch
+import org.stride.core.designsystem.component.StrideButton
+import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.theme.HeroTone
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.StrideTone
+import org.stride.core.designsystem.theme.markColor
+import org.stride.core.designsystem.theme.rememberStrideHaptics
+import org.stride.core.navigation.LocalNavigator
+import org.stride.core.navigation.PlanRoute
+import org.stride.core.science.fuel.FUEL_PRODUCT_MAX_CARBS_G
+import org.stride.core.science.fuel.FUEL_PRODUCT_MIN_CARBS_G
+import org.stride.core.science.fuel.FuelIntake
+import org.stride.core.science.fuel.FuelProduct
+import org.stride.core.science.fuel.FuelSchedule
+import org.stride.core.science.fuel.GutChange
+import org.stride.core.science.fuel.RaceFuel
+import org.stride.core.science.fuel.StomachComfort
+import org.stride.core.shared.fuel.FuelLogDraft
+import org.stride.core.shared.fuel.FuelLogEntry
+import org.stride.core.shared.fuel.FuelSessionModel
+import org.stride.core.shared.race.RaceClocks
+import org.stride.core.ui.Format
+import org.stride.core.ui.LocalUnitSystem
+import org.stride.core.ui.R as CoreUiR
+
+class FuelActions(
+    val onRetry: () -> Unit = {},
+    val onPlan: () -> Unit = {},
+    val onLog: (StomachComfort) -> Unit = {},
+    val onLoggedShown: () -> Unit = {},
+    val onSaveEntry: (FuelLogEntry) -> Unit = {},
+    val onDeleteEntry: (String) -> Unit = {},
+    val onSaveProduct: (String, Double, String?) -> Unit = { _, _, _ -> },
+    val onDeleteProduct: (String) -> Unit = {},
+    val onRate: (Double) -> Unit = {}
+)
+
+@Composable
+internal fun FuelFlow(modifier: Modifier = Modifier, viewModel: FuelViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    FuelScreen(
+        state = state,
+        actions = FuelActions(
+            onRetry = viewModel::retry,
+            onPlan = { navigator.navigate(PlanRoute) },
+            onLog = viewModel::log,
+            onLoggedShown = viewModel::loggedShown,
+            onSaveEntry = viewModel::saveEntry,
+            onDeleteEntry = viewModel::deleteEntry,
+            onSaveProduct = viewModel::saveProduct,
+            onDeleteProduct = viewModel::deleteProduct,
+            onRate = viewModel::setRate
+        ),
+        onBack = { navigator.goBack() },
+        modifier = modifier
+    )
+}
+
+/** What a product dialog is open for: a new one, or an existing one. */
+private data class ProductEdit(val product: FuelProduct?)
+
+@Composable
+fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val snackbar = remember { SnackbarHostState() }
+    var entry by remember { mutableStateOf<FuelLogEntry?>(null) }
+    var product by remember { mutableStateOf<ProductEdit?>(null) }
+    LoggedMessage(state.justLogged, snackbar, onEdit = { entry = it }, onShown = actions.onLoggedShown)
+    RacePage(
+        title = stringResource(R.string.fuel_title),
+        onBack = onBack,
+        modifier = modifier,
+        isLoading = state.isLoading,
+        loadFailed = state.loadFailed,
+        onRetry = actions.onRetry,
+        snackbar = snackbar
+    ) {
+        val hub = state.hub ?: return@RacePage
+        val model = hub.model
+        when {
+            model.seeProfessional -> StrideHero(
+                modifier = Modifier.testTag(RaceTags.FUEL_HERO),
+                tone = HeroTone.Calm,
+                title = stringResource(R.string.fuel_hidden_title),
+                supporting = stringResource(R.string.fuel_hidden_message)
+            )
+
+            model.race == null -> StrideHero(
+                modifier = Modifier.testTag(RaceTags.FUEL_HERO),
+                tone = HeroTone.Calm,
+                title = stringResource(if (hub.hasRace) R.string.fuel_no_time_title else R.string.fuel_no_race_title),
+                supporting = stringResource(if (hub.hasRace) R.string.fuel_no_time_message else R.string.fuel_no_race_message),
+                actions = { HeroButton(text = stringResource(R.string.race_none_open_plan), onClick = actions.onPlan) }
+            )
+
+            else -> NextRunHero(model.nextRun, model.products.isEmpty())
+        }
+        if (!model.seeProfessional) {
+            hub.draft?.let { LogCard(it, actions.onLog) }
+            Progression(hub)
+            model.race?.let { RaceCard(it, model.raceSchedule, actions.onRate) }
+            ProductsCard(model.products, onOpen = { product = ProductEdit(it) })
+        }
+        LogHistory(hub, onOpen = { entry = it })
+        DrinkCard(model.hydration.ceilingMlPerHour)
+        Footnote(stringResource(R.string.race_not_medical))
+    }
+    entry?.let { open ->
+        EntryDialog(
+            entry = open,
+            onSave = actions.onSaveEntry,
+            onDelete = if (open.id.isBlank()) null else ({ actions.onDeleteEntry(open.id) }),
+            onDismiss = { entry = null }
+        )
+    }
+    product?.let { edit ->
+        ProductDialog(edit.product, actions.onSaveProduct, actions.onDeleteProduct, onDismiss = { product = null })
+    }
+}
+
+@Composable
+private fun LoggedMessage(logged: FuelLogEntry?, snackbar: SnackbarHostState, onEdit: (FuelLogEntry) -> Unit, onShown: () -> Unit) {
+    val message = logged?.let { stringResource(R.string.fuel_logged, Format.number(it.takenG, 0)) }
+    val edit = stringResource(R.string.fuel_edit)
+    LaunchedEffect(logged) {
+        if (logged == null || message == null) return@LaunchedEffect
+        val result = snackbar.showSnackbar(message, actionLabel = edit, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) onEdit(logged)
+        onShown()
+    }
+}
+
+@Composable
+private fun NextRunHero(next: FuelSessionModel?, noProducts: Boolean) {
+    if (next == null) {
+        StrideHero(
+            modifier = Modifier.testTag(RaceTags.FUEL_HERO),
+            tone = HeroTone.Calm,
+            title = stringResource(R.string.fuel_none_title),
+            supporting = stringResource(R.string.fuel_none_message)
+        )
+        return
+    }
+    val step = next.step
+    val schedule = next.schedule
+    val planned = if (schedule.plannedG > 0) schedule.plannedG else step.totalG.toDouble()
+    StrideHero(
+        modifier = Modifier.testTag(RaceTags.FUEL_HERO),
+        tag = stringResource(R.string.fuel_next_run),
+        number = {
+            HeroNumber(
+                value = Format.number(planned, 0),
+                unit = stringResource(R.string.fuel_unit),
+                contentDescription = stringResource(R.string.fuel_carbs_spoken, Format.number(planned, 0))
+            )
+        },
+        title = stringResource(R.string.fuel_run_title, Format.day(step.date), Format.durationShort(step.durationMin * SECONDS_PER_MINUTE)),
+        supporting = listOf(stringResource(R.string.fuel_rate_carbs, Format.number(step.gPerHour, 0)), changeText(step.change)).joinToString(". ")
+    ) {
+        if (schedule.intakes.isEmpty()) {
+            if (noProducts) {
+                Text(text = stringResource(R.string.fuel_no_products), style = MaterialTheme.typography.bodyMedium, color = StrideTheme.colors.onHeroMuted)
+            }
+        } else {
+            FuelLane(
+                marks = schedule.intakes.map { (it.atMin / step.durationMin).toFloat() },
+                description = stringResource(R.string.fuel_lane_spoken, schedule.intakes.size),
+                track = Color.Black.copy(alpha = 0.24f),
+                dot = StrideTheme.colors.achievement
+            )
+            Intakes(schedule.intakes)
+        }
+    }
+}
+
+private const val SECONDS_PER_MINUTE = 60
+
+@Composable
+private fun changeText(change: GutChange): String = stringResource(
+    when (change) {
+        GutChange.START -> R.string.fuel_change_start
+        GutChange.UP -> R.string.fuel_change_up
+        GutChange.HOLD -> R.string.fuel_change_hold
+        GutChange.DOWN -> R.string.fuel_change_down
+    }
+)
+
+/** "0:30  Gel", one line per serving; with a distance in a race. */
+@Composable
+private fun Intakes(intakes: List<FuelIntake>) {
+    val units = LocalUnitSystem.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        intakes.forEach { intake ->
+            Row(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = RaceClocks.atText(intake.atMin), style = StrideTheme.numerals.row)
+                Text(text = servings(intake), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                intake.atDistanceM?.let { Text(text = Format.distanceWithUnit(it, units, 1), style = StrideTheme.numerals.row) }
+            }
+        }
+    }
+}
+
+/** Tap one opens the three answers, tap two saves the planned amount. */
+@Composable
+private fun LogCard(draft: FuelLogDraft, onLog: (StomachComfort) -> Unit) {
+    var asking by rememberSaveable(draft.run.activityId) { mutableStateOf(false) }
+    val haptics = rememberStrideHaptics()
+    StrideCard(
+        title = stringResource(R.string.fuel_log_title, Format.day(draft.run.date)),
+        subtitle = stringResource(R.string.fuel_log_amount, Format.number(draft.plannedG, 0))
+    ) {
+        if (!asking) {
+            BodyText(stringResource(R.string.fuel_log_help))
+            StrideButton(
+                text = stringResource(R.string.fuel_log_action),
+                onClick = { asking = true },
+                modifier = Modifier.testTag(RaceTags.FUEL_LOG)
+            )
+        } else {
+            Text(text = stringResource(R.string.fuel_log_question), style = MaterialTheme.typography.bodyLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StomachComfort.entries.forEach { comfort ->
+                    StrideOutlinedButton(
+                        text = comfortText(comfort),
+                        onClick = {
+                            haptics.confirm()
+                            onLog(comfort)
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag(RaceTags.comfort(comfort.wire))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun comfortText(comfort: StomachComfort): String = stringResource(
+    when (comfort) {
+        StomachComfort.GOOD -> R.string.fuel_comfort_good
+        StomachComfort.MILD -> R.string.fuel_comfort_mild
+        StomachComfort.BAD -> R.string.fuel_comfort_bad
+    }
+)
+
+private const val STEPS_SHOWN = 6
+
+@Composable
+private fun Progression(hub: FuelHub) {
+    val training = hub.model.training ?: return
+    if (training.steps.isEmpty() || training.goalGPerHour <= 0) return
+    StrideCard(
+        title = stringResource(R.string.fuel_progress_title),
+        subtitle = hub.practice?.let { stringResource(R.string.fuel_progress_count, it.done, it.total) }
+    ) {
+        BodyText(stringResource(R.string.fuel_progress_help, Format.number(training.goalGPerHour, 0)))
+        training.steps.take(STEPS_SHOWN).forEach { step ->
+            FactRow(
+                label = Format.day(step.date),
+                value = stringResource(R.string.fuel_rate, Format.number(step.gPerHour, 0)),
+                caption = changeText(step.change),
+                fraction = (step.gPerHour / training.goalGPerHour).toFloat()
+            )
+        }
+        val more = training.steps.size - STEPS_SHOWN
+        if (more > 0) Footnote(stringResource(R.string.fuel_progress_more, more))
+    }
+}
+
+/** Engineering default: the race rate moves in steps the gut plan also uses. */
+private const val RATE_STEP = 5
+
+@Composable
+private fun RaceCard(race: RaceFuel, schedule: FuelSchedule?, onRate: (Double) -> Unit) {
+    val range = race.range
+    StrideCard(title = stringResource(R.string.fuel_race_title), subtitle = stringResource(R.string.fuel_race_target, Format.number(race.raceGPerHour, 0))) {
+        if (range.highGPerHour == 0) {
+            BodyText(stringResource(R.string.fuel_race_none))
+            return@StrideCard
+        }
+        Stepper(
+            label = stringResource(R.string.fuel_race_goal),
+            value = stringResource(R.string.fuel_rate, Format.number(race.goalGPerHour, 0)),
+            lessLabel = stringResource(R.string.fuel_rate_less),
+            moreLabel = stringResource(R.string.fuel_rate_more),
+            onLess = { onRate((race.goalGPerHour - RATE_STEP).coerceAtLeast(range.lowGPerHour.toDouble())) },
+            onMore = { onRate((race.goalGPerHour + RATE_STEP).coerceAtMost(range.highGPerHour.toDouble())) },
+            lessEnabled = race.goalGPerHour > range.lowGPerHour,
+            moreEnabled = race.goalGPerHour < range.highGPerHour,
+            tag = "fuel.rate"
+        )
+        BodyText(stringResource(R.string.fuel_race_range, range.lowGPerHour, range.highGPerHour))
+        if (race.limitedByPractice) BodyText(stringResource(R.string.fuel_race_limited, Format.number(race.raceGPerHour, 0)), muted = false)
+        if (range.needsMixedSources) BodyText(stringResource(R.string.fuel_race_mixed))
+        when {
+            schedule == null -> Unit
+            schedule.intakes.isEmpty() -> BodyText(stringResource(R.string.fuel_race_no_products, schedule.targetG))
+            else -> Intakes(schedule.intakes)
+        }
+        if (schedule?.servingsTooLarge == true) Footnote(stringResource(R.string.fuel_servings_large))
+    }
+}
+
+@Composable
+private fun ProductsCard(products: List<FuelProduct>, onOpen: (FuelProduct?) -> Unit) {
+    StrideCard(title = stringResource(R.string.fuel_products)) {
+        if (products.isEmpty()) BodyText(stringResource(R.string.fuel_products_none))
+        products.forEach { product ->
+            FactRow(
+                label = product.name,
+                value = stringResource(R.string.fuel_grams_exact, Format.number(product.carbsG, 0)),
+                onClick = { onOpen(product) },
+                modifier = Modifier.testTag("fuel.product.${product.id}")
+            )
+        }
+        StrideOutlinedButton(
+            text = stringResource(R.string.fuel_product_add),
+            onClick = { onOpen(null) },
+            modifier = Modifier.testTag(RaceTags.FUEL_ADD_PRODUCT)
+        )
+    }
+}
+
+private const val LOG_SHOWN = 8
+private const val MANUAL_MINUTES = 90.0
+
+@Composable
+private fun LogHistory(hub: FuelHub, onOpen: (FuelLogEntry) -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    val log = hub.model.log
+    // Hidden targets leave the log as it was, but ask for nothing new.
+    if (log.isEmpty() && hub.model.seeProfessional) return
+    StrideCard(title = stringResource(R.string.fuel_history)) {
+        if (log.isEmpty()) BodyText(stringResource(R.string.fuel_history_none))
+        (if (all) log else log.take(LOG_SHOWN)).forEach { entry ->
+            FactRow(
+                label = Format.day(entry.date),
+                value = stringResource(R.string.fuel_grams_exact, Format.number(entry.takenG, 0)),
+                caption = "${Format.durationShort(entry.durationMin * SECONDS_PER_MINUTE)} · ${comfortText(entry.comfort)}",
+                onClick = { onOpen(entry) },
+                modifier = Modifier.testTag("fuel.entry")
+            )
+        }
+        if (!all && log.size > LOG_SHOWN) StrideTextButton(text = stringResource(R.string.fuel_history_all, log.size), onClick = { all = true })
+        if (!hub.model.seeProfessional) {
+            StrideTextButton(
+                text = stringResource(R.string.fuel_history_add),
+                onClick = { onOpen(FuelLogEntry("", hub.today, MANUAL_MINUTES, 0.0, 0.0, StomachComfort.GOOD)) },
+                modifier = Modifier.testTag("fuel.log.manual")
+            )
+        }
+    }
+}
+
+/** Always shown: drinking too much is the danger here, more than drinking too little. */
+@Composable
+private fun DrinkCard(ceilingMlPerHour: Double?) {
+    StrideCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(imageVector = Icons.Outlined.WarningAmber, contentDescription = null, tint = StrideTone.Caution.markColor())
+            Text(text = stringResource(R.string.fuel_drink_title), style = MaterialTheme.typography.titleMedium)
+        }
+        BodyText(stringResource(R.string.fuel_drink_message), muted = false)
+        if (ceilingMlPerHour != null) BodyText(stringResource(R.string.fuel_drink_ceiling, Format.number(ceilingMlPerHour, 0)))
+    }
+}
+
+private const val TAKEN_STEP = 5.0
+private const val MINUTES_STEP = 5.0
+
+@Composable
+private fun EntryDialog(entry: FuelLogEntry, onSave: (FuelLogEntry) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+    var taken by remember { mutableStateOf(entry.takenG) }
+    var minutes by remember { mutableStateOf(entry.durationMin) }
+    var comfort by remember { mutableStateOf(entry.comfort) }
+    AlertDialog(
+        modifier = Modifier.dialogTags(),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fuel_entry_title, Format.day(entry.date))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Stepper(
+                    label = stringResource(R.string.fuel_entry_taken),
+                    value = stringResource(R.string.fuel_grams_exact, Format.number(taken, 0)),
+                    lessLabel = stringResource(R.string.fuel_entry_taken_less),
+                    moreLabel = stringResource(R.string.fuel_entry_taken_more),
+                    onLess = { taken = (taken - TAKEN_STEP).coerceAtLeast(0.0) },
+                    onMore = { taken += TAKEN_STEP },
+                    lessEnabled = taken > 0,
+                    tag = "fuel.entry.taken"
+                )
+                // A run from the watch already knows how long it took.
+                if (entry.activityId == null) {
+                    Stepper(
+                        label = stringResource(R.string.fuel_entry_minutes),
+                        value = Format.durationShort(minutes * SECONDS_PER_MINUTE),
+                        lessLabel = stringResource(R.string.fuel_entry_minutes_less),
+                        moreLabel = stringResource(R.string.fuel_entry_minutes_more),
+                        onLess = { minutes = (minutes - MINUTES_STEP).coerceAtLeast(MINUTES_STEP) },
+                        onMore = { minutes += MINUTES_STEP },
+                        lessEnabled = minutes > MINUTES_STEP
+                    )
+                }
+                Text(text = stringResource(R.string.fuel_log_question), style = MaterialTheme.typography.bodyLarge)
+                SegmentedSwitch(
+                    options = StomachComfort.entries,
+                    selected = comfort,
+                    onSelect = { comfort = it },
+                    label = { comfortText(it) }
+                )
+                if (onDelete != null) {
+                    StrideTextButton(
+                        text = stringResource(R.string.fuel_delete),
+                        onClick = {
+                            onDelete()
+                            onDismiss()
+                        }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            StrideTextButton(
+                text = stringResource(R.string.race_save),
+                modifier = Modifier.testTag(RaceTags.FUEL_SAVE_AMOUNT),
+                onClick = {
+                    onSave(entry.copy(takenG = taken, durationMin = minutes, comfort = comfort))
+                    onDismiss()
+                }
+            )
+        },
+        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    )
+}
+
+@Composable
+private fun ProductDialog(product: FuelProduct?, onSave: (String, Double, String?) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(product?.name.orEmpty()) }
+    var grams by remember { mutableStateOf(product?.carbsG?.let { Format.number(it, 0) }.orEmpty()) }
+    val carbs = grams.trim().replace(',', '.').toDoubleOrNull()
+    val valid = name.isNotBlank() && carbs != null && carbs in FUEL_PRODUCT_MIN_CARBS_G..FUEL_PRODUCT_MAX_CARBS_G
+    AlertDialog(
+        modifier = Modifier.dialogTags(),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (product == null) R.string.fuel_product_add else R.string.fuel_product_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.fuel_product_name)) },
+                    modifier = Modifier.fillMaxWidth().testTag("fuel.product.name")
+                )
+                OutlinedTextField(
+                    value = grams,
+                    onValueChange = { grams = it },
+                    singleLine = true,
+                    isError = grams.isNotBlank() && !valid && name.isNotBlank(),
+                    label = { Text(stringResource(R.string.fuel_product_carbs)) },
+                    supportingText = { Text(stringResource(R.string.fuel_product_carbs_help)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().testTag("fuel.product.carbs")
+                )
+                if (product != null) {
+                    StrideTextButton(
+                        text = stringResource(R.string.fuel_delete),
+                        onClick = {
+                            onDelete(product.id)
+                            onDismiss()
+                        }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            StrideTextButton(
+                text = stringResource(R.string.race_save),
+                enabled = valid,
+                modifier = Modifier.testTag("fuel.product.save"),
+                onClick = {
+                    if (carbs != null) onSave(name, carbs, product?.id)
+                    onDismiss()
+                }
+            )
+        },
+        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    )
+}

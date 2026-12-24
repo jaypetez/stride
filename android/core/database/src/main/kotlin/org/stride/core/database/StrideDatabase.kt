@@ -12,6 +12,7 @@ import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
 import org.stride.core.database.dao.RaceInputDao
+import org.stride.core.database.dao.RacePlanDao
 import org.stride.core.database.dao.RouteDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
@@ -30,6 +31,7 @@ import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceChecklistEntity
 import org.stride.core.database.entity.RaceConditionsEntity
 import org.stride.core.database.entity.RaceOverrideEntity
+import org.stride.core.database.entity.RacePlanEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.StreamEntity
@@ -56,9 +58,10 @@ import org.stride.core.database.entity.TimeTrialEntity
         FuelProductEntity::class,
         FuelLogEntity::class,
         FuelSettingsEntity::class,
-        RaceChecklistEntity::class
+        RaceChecklistEntity::class,
+        RacePlanEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -83,7 +86,10 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun routeDao(): RouteDao
 
     abstract fun raceInputDao(): RaceInputDao
+
     abstract fun fuelDao(): FuelDao
+
+    abstract fun racePlanDao(): RacePlanDao
 
     companion object {
         const val NAME = "stride.db"

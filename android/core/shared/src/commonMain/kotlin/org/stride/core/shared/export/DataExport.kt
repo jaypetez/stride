@@ -13,6 +13,7 @@ import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.race.RaceConditions
+import org.stride.core.shared.race.RacePlanInputs
 
 /**
  * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
@@ -39,7 +40,10 @@ data class StrideExport(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val raceConditions: List<ExportedRaceConditions> = emptyList(),
     /** The runner's fuel products, practice log and race checklist (Android); null when an app has none to export. */
-    val fuel: ExportedFuel? = null
+    val fuel: ExportedFuel? = null,
+    /** Target, forecast, course and outcome per race; left out when there are none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val racePlans: List<RacePlanInputs> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
