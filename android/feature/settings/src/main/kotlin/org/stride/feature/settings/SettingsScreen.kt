@@ -79,6 +79,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.TodayRoute
+import org.stride.core.navigation.YouEntry
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.science.route.Polyline
 import org.stride.core.ui.Format
@@ -87,7 +88,11 @@ import org.stride.core.ui.R as CoreUiR
 
 /** Stateful "You" tab. */
 @Composable
-fun SettingsFlow(modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsFlow(
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    extras: YouEntriesViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -118,7 +123,8 @@ fun SettingsFlow(modifier: Modifier = Modifier, viewModel: SettingsViewModel = h
         onNavigate = navigator::navigate,
         onExport = { exportLauncher.launch(viewModel.exportFileName()) },
         modifier = modifier,
-        healthConnect = { HealthConnectSection() }
+        healthConnect = { HealthConnectSection() },
+        extraEntries = extras.entries
     )
 }
 
@@ -131,7 +137,9 @@ fun SettingsScreen(
     onExport: () -> Unit,
     modifier: Modifier = Modifier,
     /** The Health Connect card (INTEG-015), which has its own state: [HealthConnectSection]. */
-    healthConnect: @Composable () -> Unit = {}
+    healthConnect: @Composable () -> Unit = {},
+    /** Rows other modules add below the profile; none in release builds. */
+    extraEntries: List<YouEntry> = emptyList()
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.resolve()
@@ -180,6 +188,14 @@ fun SettingsScreen(
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
+            }
+            extraEntries.forEach { entry ->
+                StrideCard(
+                    modifier = Modifier.testTag(entry.testTag),
+                    title = stringResource(entry.title),
+                    subtitle = stringResource(entry.subtitle),
+                    onClick = { onNavigate(entry.route) }
+                ) {}
             }
 
             SectionHeader(stringResource(R.string.settings_display))

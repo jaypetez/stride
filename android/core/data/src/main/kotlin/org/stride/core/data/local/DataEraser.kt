@@ -2,12 +2,14 @@ package org.stride.core.data.local
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.demo.DemoScenarios
 import org.stride.core.data.healthconnect.HealthConnectScheduling
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.MorningReportNotifier
@@ -50,7 +52,8 @@ class RoomDataEraser @Inject constructor(
     private val morningNotifier: MorningReportNotifier,
     private val plans: PlanRepository,
     private val lock: SyncLock,
-    @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
+    @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
+    private val scenarios: Optional<DemoScenarios> = Optional.empty()
 ) : DataEraser {
     // Both erasers hold the sync lock, so a sync in flight finishes (or is cancelled) before
     // the tables are cleared and can never write rows back afterwards (AUD-026).
@@ -82,6 +85,8 @@ class RoomDataEraser @Inject constructor(
         morningReport.cancel()
         lock.withLock {
             withContext(io) {
+                // A debug scenario has its own preferences: leave it first, so the wipe clears the real ones.
+                if (scenarios.isPresent) scenarios.get().leave()
                 holder.switchTo(false)
                 holder.db.clearAllTables()
                 holder.awaitRetired()
