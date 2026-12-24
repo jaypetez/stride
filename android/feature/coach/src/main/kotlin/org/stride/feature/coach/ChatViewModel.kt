@@ -120,6 +120,9 @@ data class ChatUiState(
     val proposalGone: Boolean = false
 ) {
     val busy: Boolean get() = pending != null && pending.error == null
+
+    /** A question would be answered now. */
+    val canAsk: Boolean get() = !loading && !busy && !halted && (demo || enabled)
     val nextQuestionNanoUsd: Long get() = expectedQuestionNanoUsd(spentNanoUsd, questions)
 }
 
@@ -336,8 +339,7 @@ class ChatViewModel @Inject constructor(
 
     private fun ask(text: String, preset: CoachQuestion?) {
         val question = text.trim().take(MAX_QUESTION)
-        val current = state.value
-        if (question.isEmpty() || current.loading || current.busy || current.halted || !(current.demo || current.enabled)) return
+        if (question.isEmpty() || !state.value.canAsk) return
         state.update { it.copy(pending = ChatPending(question, preset), input = "", proposalGone = false) }
         askJob = viewModelScope.launch {
             try {

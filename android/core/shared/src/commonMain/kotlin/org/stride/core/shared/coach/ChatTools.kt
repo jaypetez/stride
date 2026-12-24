@@ -45,7 +45,8 @@ enum class CoachTool(val wire: String, val about: String, private val schema: St
     PLAN_WEEK(
         "get_plan_week",
         "One week of the saved plan, day by day, with each session's steps. Leave week out for the current week.",
-        """{"type":"object","properties":{"week":{"type":"integer","description":"Plan week number, from 1"}},"additionalProperties":false}"""
+        """{"type":"object","properties":{"week":{"type":"integer","description":"Plan week number, from 1"}},""" +
+            """"additionalProperties":false}"""
     ),
     TODAY(
         "get_today",

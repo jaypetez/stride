@@ -91,7 +91,7 @@
     <string name="chat_open">Chat</string>
     <string name="chat_open_explain">Open one-tap explanations</string>
     <string name="chat_intro">Ask about your training, your plan, a run or a race. Claude answers from the numbers Stride has already worked out.</string>
-    <string name="chat_intro_demo">This is demo mode. The answers are written by Stride from the demo runner's numbers. Nothing is sent, and no AI is used.</string>
+    <string name="chat_intro_demo">This is demo mode. The answers are written by Stride from the demo runner\'s numbers. Nothing is sent, and no AI is used.</string>
     <string name="chat_input_label">Ask your coach</string>
     <string name="chat_send">Send question</string>
     <string name="chat_stop">Stop answer</string>
@@ -112,21 +112,21 @@
     <string name="chat_facts_sent">See what was sent</string>
     <string name="chat_facts_used">See the numbers used</string>
     <string name="chat_facts_hide">Hide numbers</string>
-    <string name="chat_facts_sent_note">Your question went to Anthropic with these facts, and with today's earlier questions and answers.</string>
+    <string name="chat_facts_sent_note">Your question went to Anthropic with these facts, and with today\'s earlier questions and answers.</string>
 
     <string name="chat_halted_title">Coaching is paused today</string>
     <string name="chat_halted_message">You described a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
     <string name="chat_halted_clear">That was a mistake, I feel well</string>
     <string name="chat_safety_halt">Your question was not sent to anyone. If this is an emergency, call your local emergency number.</string>
     <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor.</string>
-    <string name="chat_safety_pain">Your question was not sent to anyone. The coach can't judge pain or injuries. If it changes how you run, or it doesn't pass, see a doctor or physiotherapist.</string>
+    <string name="chat_safety_pain">Your question was not sent to anyone. The coach can\'t judge pain or injuries. If it changes how you run, or it doesn\'t pass, see a doctor or physiotherapist.</string>
 
     <string name="chat_optin_title">Chat with an AI coach</string>
     <string name="chat_optin_intro">Optional, and off until you turn it on. It uses your own Anthropic key.</string>
-    <string name="chat_garmin_title">First: Garmin's terms</string>
-    <string name="chat_garmin_text">Garmin's developer terms reportedly limit using Garmin data with AI. Nobody at Stride has confirmed what that clause allows, so we can't promise that this chat is within the terms. Stride's numbers are worked out from your Garmin data. Decide for yourself whether you are comfortable with that.</string>
+    <string name="chat_garmin_title">First: Garmin\'s terms</string>
+    <string name="chat_garmin_text">Garmin\'s developer terms reportedly limit using Garmin data with AI. Nobody at Stride has confirmed what that clause allows, so we can\'t promise that this chat is within the terms. Stride\'s numbers are worked out from your Garmin data. Decide for yourself whether you are comfortable with that.</string>
     <string name="chat_sent_title">What is sent, and to whom</string>
-    <string name="chat_sent_text">Your question goes straight from this phone to Anthropic, the company that makes Claude. With it go the numbers needed to answer: for example recent runs, fitness, heart-rate zones, plan sessions, races and today's readiness. Anthropic's own terms cover how it handles them.</string>
+    <string name="chat_sent_text">Your question goes straight from this phone to Anthropic, the company that makes Claude. With it go the numbers needed to answer: for example recent runs, fitness, heart-rate zones, plan sessions, races and today\'s readiness. Anthropic\'s own terms cover how it handles them.</string>
     <string name="chat_never_sent_text">Never sent: your name, GPS routes, activity names, notes, or raw Garmin files. If you mention warning signs such as chest pain, or an illness or injury Stride recognises, the question stays on this phone.</string>
     <string name="chat_example_show">See an example with your numbers</string>
     <string name="chat_accept">I have read this and want to use the chat</string>
@@ -166,7 +166,7 @@
     <string name="chat_card_gone">That change no longer fits your plan.</string>
 
     <!-- Suggested questions. None may trip the safety screen (ChatAnswersTest). -->
-    <string name="chat_q_today">What is today's session for?</string>
+    <string name="chat_q_today">What is today\'s session for?</string>
     <string name="chat_q_easy">Should I take it easy today?</string>
     <string name="chat_q_long_run">How should I run my long run?</string>
     <string name="chat_q_race_week">What matters most in race week?</string>
@@ -196,9 +196,9 @@
     <string name="chat_a_paces">Easy pace is for most of your running. The faster ones belong only in the sessions that ask for them.</string>
     <string name="chat_a_records">Best times come from good weeks in a row. Let them happen in races and planned hard sessions.</string>
     <string name="chat_a_move">Keep an easy day on either side of the long run. The plan editor checks a move before you confirm it.</string>
-    <string name="chat_demo_unmatched">The demo can only answer set questions. Try one about today's session, your week, your last run, your fitness, your paces, your best times or your race.</string>
-    <string name="chat_unverified">Claude's answer used numbers Stride couldn't verify, so here are the facts instead.</string>
-    <string name="chat_unverified_no_facts">Claude's answer used numbers Stride couldn't verify, so it is not shown. Try asking in another way.</string>
+    <string name="chat_demo_unmatched">The demo can only answer set questions. Try one about today\'s session, your week, your last run, your fitness, your paces, your best times or your race.</string>
+    <string name="chat_unverified">Claude\'s answer used numbers Stride couldn\'t verify, so here are the facts instead.</string>
+    <string name="chat_unverified_no_facts">Claude\'s answer used numbers Stride couldn\'t verify, so it is not shown. Try asking in another way.</string>
 
     <!-- Facts in sentences. Every number is the engine's. -->
     <string name="chat_say_nothing">Stride has no data for this yet.</string>

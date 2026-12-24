@@ -4,18 +4,32 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /*
  * The chat's use of the number check (NumberCheck.kt): a reply may only quote numbers from the facts it was given, and
  * while it streams only finished, checked sentences are shown.
  */
 
-/** Everything the reply may quote, as [checkReplyNumbers] reads it. */
+/**
+ * Everything the reply may quote, as [checkReplyNumbers] reads it. The number check knows what a fact counts from its
+ * key, so the chat's own keys are also listed under the ones it knows ("days", "avg_hr_bpm", "elevation_gain_m").
+ */
 fun chatCheckFacts(facts: List<ChatFacts>): JsonElement = buildJsonObject {
+    // One unit per answer: the runner's. Without it no distance could be quoted with "km".
+    facts.lastOrNull()?.let { put("distance_unit", it.distanceUnit) }
     put("facts", JsonArray(facts.map { FACTS_JSON.encodeToJsonElement(ChatFacts.serializer(), it) }))
     // Readiness reasons are the engine's sentences with the engine's numbers, like the adaptation reasons.
     put("adaptations", JsonArray(facts.flatMap { it.readiness?.reasons.orEmpty() }.map(::JsonPrimitive)))
+    put("days", numbers(facts.mapNotNull { it.goal?.daysToRace }))
+    put("avg_hr_bpm", numbers(facts.flatMap { f -> f.hrZones.orEmpty().flatMap { listOfNotNull(it.fromBpm, it.toBpm) } }))
+    put(
+        "elevation_gain_m",
+        numbers(facts.flatMap { f -> f.records.orEmpty().map { it.distanceM } + f.predictions.orEmpty().map { it.distanceM } })
+    )
 }
+
+private fun numbers(values: List<Number>) = JsonArray(values.map(::JsonPrimitive))
 
 fun checkChatReply(reply: String, facts: List<ChatFacts>): CheckedReply = checkReplyNumbers(reply, chatCheckFacts(facts))
 
