@@ -27,6 +27,7 @@ import type {
   WorkoutSuggestion,
   WorkoutType,
 } from '@stride/schemas';
+import { danielsPaces } from '../science/daniels';
 import type { RunConditions } from '../science/durability';
 import { heatAdjustmentPct } from '../science/heat';
 import {
@@ -55,6 +56,11 @@ export const EXECUTION_MIN_PACE_SEC = 30;
  * no bigger than what a watch's altitude gets wrong.
  */
 export const EXECUTION_GRADE_SHARE = 0.03;
+/**
+ * The fast end of an easy range as a share of its slow end, for an easy session that names only one pace and no VDOT:
+ * about the width of Daniels' easy range (DRF4 Table 5.2).
+ */
+export const EXECUTION_EASY_BAND = 0.89;
 /** Climb per km from which the steps are searched for on grade-adjusted speed. */
 const ALIGN_HILLY_M_PER_KM = 10;
 /** A single-step run longer than the plan by more than this share is said to be longer than planned. */
@@ -199,6 +205,15 @@ const TYPE_INTENSITY: Partial<Record<WorkoutType, StepIntensity>> = {
   repetition: 'R',
 };
 
+/** An easy session names the slow end of its range; the whole easy range counts as easy. */
+function wholeRange(session: WorkoutSuggestion, intensity: StepIntensity, pace: number) {
+  if (intensity !== 'E') return { fastSecPerKm: pace, slowSecPerKm: pace };
+  const fast = session.vdot
+    ? danielsPaces(session.vdot).easy.fast.secPerKm
+    : pace * EXECUTION_EASY_BAND;
+  return { fastSecPerKm: Math.min(pace, Math.round(fast)), slowSecPerKm: pace };
+}
+
 /** The session's leaf steps; a session without steps is one step from its targets. Empty when it asks for nothing. */
 function sessionLeaves(session: WorkoutSuggestion, byTimeOnly: boolean): Leaf[] {
   const flat: Array<{ step: SimpleStep; rep?: number; reps?: number }> = [];
@@ -226,7 +241,7 @@ function sessionLeaves(session: WorkoutSuggestion, byTimeOnly: boolean): Leaf[] 
         kind: 'steady',
         intensity,
         ...(distanceM ? { distanceM } : { durationSec }),
-        ...(pace ? { paceRange: { fastSecPerKm: pace, slowSecPerKm: pace } } : {}),
+        ...(pace ? { paceRange: wholeRange(session, intensity, pace) } : {}),
       },
     });
   }
@@ -524,7 +539,9 @@ function keySummary(counts: { total: number } & Record<StepStatus, number>, pace
   const rest = STATUSES.slice(1)
     .filter((s) => counts[s] > 0)
     .map((s) => `${counts[s]} ${COUNT_TEXT[s]}`);
-  return `${counts.on_target} of ${total} faster parts on target; ${rest.join(', ')}.`;
+  return counts.on_target > 0
+    ? `${counts.on_target} of ${total} faster parts on target; ${rest.join(', ')}.`
+    : `Of ${total} faster parts: ${rest.join(', ')}.`;
 }
 
 const EASY_SUMMARY: Readonly<Record<StepStatus, string>> = {

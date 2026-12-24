@@ -17,6 +17,7 @@ import org.stride.core.science.run.RunTrack
 import org.stride.core.science.run.valueAt
 import org.stride.core.science.util.jsRound
 import org.stride.core.science.util.truthy
+import org.stride.core.science.vdot.danielsPaces
 
 /*
  * Execution scoring, part 1: the leaf steps of a session, and where in the run each was run. By dynamic programming over
@@ -98,18 +99,27 @@ private fun flatSteps(session: WorkoutSuggestion): List<FlatStep> = session.step
     }
 }
 
+/** An easy session names the slow end of its range; the whole easy range counts as easy. */
+private fun wholeRange(session: WorkoutSuggestion, intensity: StepIntensity, pace: Double): StepPaceRange {
+    if (intensity != StepIntensity.E) return StepPaceRange(pace, pace)
+    val vdot = session.vdot?.takeIf { it.truthy() }
+    val fast = if (vdot != null) danielsPaces(vdot).easy.fast.secPerKm else pace * EXECUTION_EASY_BAND
+    return StepPaceRange(min(pace, jsRound(fast)), pace)
+}
+
 /** A session without steps as one step from its targets; null when it asks for nothing. */
 private fun wholeStep(session: WorkoutSuggestion): FlatStep? {
     val distanceM = session.targetDistanceM?.takeIf { it.truthy() }
     val durationSec = session.targetDurationSec?.takeIf { it.truthy() }
     if (distanceM == null && durationSec == null) return null
+    val intensity = session.label?.toStep() ?: typeIntensity(session.type)
     return FlatStep(
         SimpleStep(
             kind = StepKind.STEADY,
-            intensity = session.label?.toStep() ?: typeIntensity(session.type),
+            intensity = intensity,
             distanceM = distanceM,
             durationSec = if (distanceM == null) durationSec else null,
-            paceRange = session.targetPaceSecPerKm?.takeIf { it.truthy() }?.let { StepPaceRange(it, it) }
+            paceRange = session.targetPaceSecPerKm?.takeIf { it.truthy() }?.let { wholeRange(session, intensity, it) }
         )
     )
 }

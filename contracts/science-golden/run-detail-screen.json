@@ -1,0 +1,838 @@
+{
+  "meta": {
+    "generator": "android/core/shared RunDetailGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The run page's model as text (RVP): headline, planned session, step results, split bars, fade and feel."
+  },
+  "cases": [
+    {
+      "name": "a faster session run step by step, with how it felt",
+      "fn": "runDetailModel",
+      "input": {
+        "activityId": 1,
+        "zone": "UTC",
+        "units": "metric"
+      },
+      "output": {
+        "activityId": 1,
+        "headline": [
+          {
+            "label": "Distance",
+            "valueText": "8.40",
+            "unit": "km"
+          },
+          {
+            "label": "Time",
+            "valueText": "44:00",
+            "unit": ""
+          },
+          {
+            "label": "Average pace",
+            "valueText": "5:14",
+            "unit": "/km"
+          }
+        ],
+        "session": {
+          "key": "2026-12-01.0",
+          "date": "2026-12-01",
+          "title": "20 min steady T",
+          "statusText": "Done"
+        },
+        "execution": {
+          "status": "on_target",
+          "statusText": "On target",
+          "summary": "The faster part was on target.",
+          "steps": [
+            {
+              "label": "Warm-up",
+              "key": false,
+              "plannedText": "10:00",
+              "targetPaceText": "5:23–6:03 /km",
+              "actualText": "10:00",
+              "actualPaceText": "6:03 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 1 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "3:55 /km",
+              "actualText": "0:20",
+              "actualPaceText": "3:55 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 1 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "5:23–6:03 /km",
+              "actualText": "0:40",
+              "actualPaceText": "6:03 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 2 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "3:55 /km",
+              "actualText": "0:20",
+              "actualPaceText": "3:55 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 2 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "5:23–6:03 /km",
+              "actualText": "0:40",
+              "actualPaceText": "6:03 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 3 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "3:55 /km",
+              "actualText": "0:20",
+              "actualPaceText": "3:55 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 3 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "5:23–6:03 /km",
+              "actualText": "0:40",
+              "actualPaceText": "6:03 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 4 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "3:55 /km",
+              "actualText": "0:20",
+              "actualPaceText": "3:55 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 4 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "5:23–6:03 /km",
+              "actualText": "0:40",
+              "actualPaceText": "6:03 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Faster part",
+              "key": true,
+              "plannedText": "20:00",
+              "targetPaceText": "4:38 /km",
+              "actualText": "20:00",
+              "actualPaceText": "4:38 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Cool-down",
+              "key": false,
+              "plannedText": "10:00",
+              "targetPaceText": "5:23–6:03 /km",
+              "actualText": "10:00",
+              "actualPaceText": "6:03 /km",
+              "status": "on_target",
+              "statusText": "On target"
+            }
+          ],
+          "notes": []
+        },
+        "splitUnit": "km",
+        "splits": [
+          {
+            "label": "1",
+            "paceText": "6:03",
+            "fraction": 0.388,
+            "partial": false
+          },
+          {
+            "label": "2",
+            "paceText": "5:41",
+            "fraction": 0.545,
+            "partial": false
+          },
+          {
+            "label": "3",
+            "paceText": "4:53",
+            "fraction": 0.891,
+            "partial": false
+          },
+          {
+            "label": "4",
+            "paceText": "4:38",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "5",
+            "paceText": "4:38",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "6",
+            "paceText": "4:38",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "7",
+            "paceText": "4:59",
+            "fraction": 0.848,
+            "partial": false
+          },
+          {
+            "label": "8",
+            "paceText": "6:03",
+            "fraction": 0.388,
+            "partial": false
+          },
+          {
+            "label": "0.40",
+            "paceText": "6:03",
+            "fraction": 0.388,
+            "partial": true
+          }
+        ],
+        "feel": {
+          "effort": 7,
+          "effortText": "7 of 10, hard",
+          "note": "Heavy legs"
+        }
+      }
+    },
+    {
+      "name": "the same session in miles",
+      "fn": "runDetailModel",
+      "input": {
+        "activityId": 1,
+        "zone": "UTC",
+        "units": "imperial"
+      },
+      "output": {
+        "activityId": 1,
+        "headline": [
+          {
+            "label": "Distance",
+            "valueText": "5.22",
+            "unit": "mi"
+          },
+          {
+            "label": "Time",
+            "valueText": "44:00",
+            "unit": ""
+          },
+          {
+            "label": "Average pace",
+            "valueText": "8:26",
+            "unit": "/mi"
+          }
+        ],
+        "session": {
+          "key": "2026-12-01.0",
+          "date": "2026-12-01",
+          "title": "20 min steady T",
+          "statusText": "Done"
+        },
+        "execution": {
+          "status": "on_target",
+          "statusText": "On target",
+          "summary": "The faster part was on target.",
+          "steps": [
+            {
+              "label": "Warm-up",
+              "key": false,
+              "plannedText": "10:00",
+              "targetPaceText": "8:40–9:44 /mi",
+              "actualText": "10:00",
+              "actualPaceText": "9:44 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 1 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "6:18 /mi",
+              "actualText": "0:20",
+              "actualPaceText": "6:18 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 1 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "8:40–9:44 /mi",
+              "actualText": "0:40",
+              "actualPaceText": "9:44 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 2 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "6:18 /mi",
+              "actualText": "0:20",
+              "actualPaceText": "6:18 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 2 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "8:40–9:44 /mi",
+              "actualText": "0:40",
+              "actualPaceText": "9:44 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 3 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "6:18 /mi",
+              "actualText": "0:20",
+              "actualPaceText": "6:18 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 3 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "8:40–9:44 /mi",
+              "actualText": "0:40",
+              "actualPaceText": "9:44 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Rep 4 of 4",
+              "key": false,
+              "plannedText": "0:20",
+              "targetPaceText": "6:18 /mi",
+              "actualText": "0:20",
+              "actualPaceText": "6:18 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Recovery 4 of 4",
+              "key": false,
+              "plannedText": "0:40",
+              "targetPaceText": "8:40–9:44 /mi",
+              "actualText": "0:40",
+              "actualPaceText": "9:44 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Faster part",
+              "key": true,
+              "plannedText": "20:00",
+              "targetPaceText": "7:27 /mi",
+              "actualText": "20:00",
+              "actualPaceText": "7:27 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            },
+            {
+              "label": "Cool-down",
+              "key": false,
+              "plannedText": "10:00",
+              "targetPaceText": "8:40–9:44 /mi",
+              "actualText": "10:00",
+              "actualPaceText": "9:44 /mi",
+              "status": "on_target",
+              "statusText": "On target"
+            }
+          ],
+          "notes": []
+        },
+        "splitUnit": "mi",
+        "splits": [
+          {
+            "label": "1",
+            "paceText": "9:44",
+            "fraction": 0.388,
+            "partial": false
+          },
+          {
+            "label": "2",
+            "paceText": "7:53",
+            "fraction": 0.881,
+            "partial": false
+          },
+          {
+            "label": "3",
+            "paceText": "7:27",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "4",
+            "paceText": "7:27",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "5",
+            "paceText": "9:17",
+            "fraction": 0.508,
+            "partial": false
+          },
+          {
+            "label": "0.22",
+            "paceText": "9:44",
+            "fraction": 0.388,
+            "partial": true
+          }
+        ],
+        "feel": {
+          "effort": 7,
+          "effortText": "7 of 10, hard",
+          "note": "Heavy legs"
+        }
+      }
+    },
+    {
+      "name": "a demo run matched to the plan",
+      "fn": "runDetailModel",
+      "input": {
+        "activityId": 9000000097,
+        "zone": "UTC",
+        "units": "metric"
+      },
+      "output": {
+        "activityId": 9000000097,
+        "headline": [
+          {
+            "label": "Distance",
+            "valueText": "9.58",
+            "unit": "km"
+          },
+          {
+            "label": "Time",
+            "valueText": "53:00",
+            "unit": ""
+          },
+          {
+            "label": "Average pace",
+            "valueText": "5:32",
+            "unit": "/km"
+          },
+          {
+            "label": "Average heart rate",
+            "valueText": "139",
+            "unit": "bpm"
+          },
+          {
+            "label": "Climb",
+            "valueText": "119 m",
+            "unit": ""
+          },
+          {
+            "label": "Training load",
+            "valueText": "74",
+            "unit": ""
+          }
+        ],
+        "session": {
+          "key": "2026-11-10.0",
+          "date": "2026-11-10",
+          "title": "Easy run (44 min)",
+          "statusText": "Done"
+        },
+        "execution": {
+          "status": "a_little_fast",
+          "statusText": "A little fast",
+          "summary": "A little faster than easy. Slower is fine on easy days.",
+          "steps": [
+            {
+              "label": "Easy running",
+              "key": false,
+              "plannedText": "7.3 km",
+              "targetPaceText": "6:03 /km",
+              "actualText": "9.6 km",
+              "actualPaceText": "5:32 /km",
+              "heartRateText": "139 bpm",
+              "status": "a_little_fast",
+              "statusText": "A little fast"
+            }
+          ],
+          "notes": []
+        },
+        "splitUnit": "km",
+        "splits": [
+          {
+            "label": "1",
+            "paceText": "5:35",
+            "heartRateText": "133 bpm",
+            "fraction": 0.938,
+            "partial": false
+          },
+          {
+            "label": "2",
+            "paceText": "5:37",
+            "heartRateText": "138 bpm",
+            "fraction": 0.924,
+            "partial": false
+          },
+          {
+            "label": "3",
+            "paceText": "5:33",
+            "heartRateText": "138 bpm",
+            "fraction": 0.946,
+            "partial": false
+          },
+          {
+            "label": "4",
+            "paceText": "5:27",
+            "heartRateText": "138 bpm",
+            "fraction": 0.987,
+            "partial": false
+          },
+          {
+            "label": "5",
+            "paceText": "5:25",
+            "heartRateText": "139 bpm",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "6",
+            "paceText": "5:29",
+            "heartRateText": "140 bpm",
+            "fraction": 0.971,
+            "partial": false
+          },
+          {
+            "label": "7",
+            "paceText": "5:36",
+            "heartRateText": "139 bpm",
+            "fraction": 0.927,
+            "partial": false
+          },
+          {
+            "label": "8",
+            "paceText": "5:38",
+            "heartRateText": "141 bpm",
+            "fraction": 0.919,
+            "partial": false
+          },
+          {
+            "label": "9",
+            "paceText": "5:31",
+            "heartRateText": "141 bpm",
+            "fraction": 0.961,
+            "partial": false
+          },
+          {
+            "label": "0.57",
+            "paceText": "5:26",
+            "heartRateText": "141 bpm",
+            "fraction": 0.992,
+            "partial": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "the longest demo run",
+      "fn": "runDetailModel",
+      "input": {
+        "activityId": 9000000113,
+        "zone": "UTC",
+        "units": "metric"
+      },
+      "output": {
+        "activityId": 9000000113,
+        "headline": [
+          {
+            "label": "Distance",
+            "valueText": "20.53",
+            "unit": "km"
+          },
+          {
+            "label": "Time",
+            "valueText": "1:55:00",
+            "unit": ""
+          },
+          {
+            "label": "Average pace",
+            "valueText": "5:36",
+            "unit": "/km"
+          },
+          {
+            "label": "Average heart rate",
+            "valueText": "146",
+            "unit": "bpm"
+          },
+          {
+            "label": "Climb",
+            "valueText": "284 m",
+            "unit": ""
+          },
+          {
+            "label": "Training load",
+            "valueText": "162",
+            "unit": ""
+          }
+        ],
+        "session": {
+          "key": "2026-12-06.0",
+          "date": "2026-12-06",
+          "title": "Long run (80 min)",
+          "statusText": "Done"
+        },
+        "execution": {
+          "status": "a_little_fast",
+          "statusText": "A little fast",
+          "summary": "A little faster than easy. Slower is fine on easy days.",
+          "steps": [
+            {
+              "label": "Easy running",
+              "key": false,
+              "plannedText": "13.2 km",
+              "targetPaceText": "6:03 /km",
+              "actualText": "20.5 km",
+              "actualPaceText": "5:36 /km",
+              "heartRateText": "146 bpm",
+              "status": "a_little_fast",
+              "statusText": "A little fast"
+            }
+          ],
+          "notes": []
+        },
+        "splitUnit": "km",
+        "splits": [
+          {
+            "label": "1",
+            "paceText": "5:39",
+            "heartRateText": "137 bpm",
+            "fraction": 0.941,
+            "partial": false
+          },
+          {
+            "label": "2",
+            "paceText": "5:42",
+            "heartRateText": "141 bpm",
+            "fraction": 0.918,
+            "partial": false
+          },
+          {
+            "label": "3",
+            "paceText": "5:39",
+            "heartRateText": "142 bpm",
+            "fraction": 0.941,
+            "partial": false
+          },
+          {
+            "label": "4",
+            "paceText": "5:31",
+            "heartRateText": "142 bpm",
+            "fraction": 0.988,
+            "partial": false
+          },
+          {
+            "label": "5",
+            "paceText": "5:30",
+            "heartRateText": "144 bpm",
+            "fraction": 0.992,
+            "partial": false
+          },
+          {
+            "label": "6",
+            "paceText": "5:34",
+            "heartRateText": "143 bpm",
+            "fraction": 0.967,
+            "partial": false
+          },
+          {
+            "label": "7",
+            "paceText": "5:40",
+            "heartRateText": "144 bpm",
+            "fraction": 0.931,
+            "partial": false
+          },
+          {
+            "label": "8",
+            "paceText": "5:42",
+            "heartRateText": "145 bpm",
+            "fraction": 0.921,
+            "partial": false
+          },
+          {
+            "label": "9",
+            "paceText": "5:34",
+            "heartRateText": "146 bpm",
+            "fraction": 0.97,
+            "partial": false
+          },
+          {
+            "label": "10",
+            "paceText": "5:29",
+            "heartRateText": "147 bpm",
+            "fraction": 1.0,
+            "partial": false
+          },
+          {
+            "label": "11",
+            "paceText": "5:31",
+            "heartRateText": "147 bpm",
+            "fraction": 0.986,
+            "partial": false
+          },
+          {
+            "label": "12",
+            "paceText": "5:37",
+            "heartRateText": "147 bpm",
+            "fraction": 0.952,
+            "partial": false
+          },
+          {
+            "label": "13",
+            "paceText": "5:41",
+            "heartRateText": "148 bpm",
+            "fraction": 0.929,
+            "partial": false
+          },
+          {
+            "label": "14",
+            "paceText": "5:39",
+            "heartRateText": "149 bpm",
+            "fraction": 0.937,
+            "partial": false
+          },
+          {
+            "label": "15",
+            "paceText": "5:33",
+            "heartRateText": "148 bpm",
+            "fraction": 0.977,
+            "partial": false
+          },
+          {
+            "label": "16",
+            "paceText": "5:29",
+            "heartRateText": "150 bpm",
+            "fraction": 0.999,
+            "partial": false
+          },
+          {
+            "label": "17",
+            "paceText": "5:33",
+            "heartRateText": "149 bpm",
+            "fraction": 0.973,
+            "partial": false
+          },
+          {
+            "label": "18",
+            "paceText": "5:39",
+            "heartRateText": "149 bpm",
+            "fraction": 0.941,
+            "partial": false
+          },
+          {
+            "label": "19",
+            "paceText": "5:43",
+            "heartRateText": "151 bpm",
+            "fraction": 0.917,
+            "partial": false
+          },
+          {
+            "label": "20",
+            "paceText": "5:38",
+            "heartRateText": "152 bpm",
+            "fraction": 0.943,
+            "partial": false
+          },
+          {
+            "label": "0.52",
+            "paceText": "5:33",
+            "heartRateText": "153 bpm",
+            "fraction": 0.974,
+            "partial": true
+          }
+        ],
+        "fade": {
+          "comparable": false,
+          "title": "Early against late",
+          "text": "Not comparable: the pace changed on purpose during this run."
+        }
+      }
+    },
+    {
+      "name": "a run with totals only, outside the plan",
+      "fn": "runDetailModel",
+      "input": {
+        "activityId": 9000000113,
+        "zone": "UTC",
+        "units": "metric"
+      },
+      "output": {
+        "activityId": 9000000113,
+        "headline": [
+          {
+            "label": "Distance",
+            "valueText": "20.53",
+            "unit": "km"
+          },
+          {
+            "label": "Time",
+            "valueText": "1:55:00",
+            "unit": ""
+          },
+          {
+            "label": "Average pace",
+            "valueText": "5:36",
+            "unit": "/km"
+          },
+          {
+            "label": "Average heart rate",
+            "valueText": "146",
+            "unit": "bpm"
+          },
+          {
+            "label": "Climb",
+            "valueText": "284 m",
+            "unit": ""
+          },
+          {
+            "label": "Training load",
+            "valueText": "162",
+            "unit": ""
+          }
+        ],
+        "splitUnit": "km",
+        "splits": [],
+        "fade": {
+          "comparable": false,
+          "title": "Early against late",
+          "text": "Not comparable: this run has no second-by-second data."
+        }
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -47,7 +48,6 @@ import org.stride.core.shared.runs.RunPlanLinks
 @Singleton
 class RunReviewRepository @Inject constructor(
     private val activities: ActivityRepository,
-    private val wellness: WellnessRepository,
     private val races: RaceRepository,
     private val feels: RunFeelRepository,
     private val plans: PlanRepository,
@@ -96,7 +96,7 @@ class RunReviewRepository @Inject constructor(
         val to = monday.plusDays(LAST_DAY).toString()
         return combine(
             activities.observeActivitiesBetween(from, to),
-            wellness.observeBetween(from, to),
+            holder.current.flatMapLatest { it.wellnessDao().observeBetween(from, to) },
             races.observePersonalRecords(),
             savedPlan,
             prefs.settings
@@ -107,7 +107,7 @@ class RunReviewRepository @Inject constructor(
                 zone = zone(),
                 activities = runs.map { it.activity },
                 loads = runs.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
-                wellness = days,
+                wellness = days.map { it.toModel() },
                 records = records,
                 plan = saved.stored?.plan,
                 progress = saved.progress,
