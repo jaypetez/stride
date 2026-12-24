@@ -172,9 +172,7 @@
                 "duration_min": 39.0
               }
             ],
-            "adaptations": [
-              "Low readiness on 2026-12-10: 7-8 × 2 min H w/1 min jg moved to 2026-12-11 (deferral 1 of 2)."
-            ],
+            "adaptations": [],
             "planned_today": [
               {
                 "type": "interval",
@@ -185,6 +183,9 @@
                 "duration_min": 39.0,
                 "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
               }
+            ],
+            "today_reasons": [
+              "Low readiness on 2026-12-10: 7-8 × 2 min H w/1 min jg moved to 2026-12-11 (deferral 1 of 2)."
             ]
           }
         },
@@ -271,9 +272,7 @@
                 "duration_min": 39.0
               }
             ],
-            "adaptations": [
-              "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
-            ],
+            "adaptations": [],
             "planned_today": [
               {
                 "type": "interval",
@@ -286,6 +285,7 @@
               }
             ],
             "today_reasons": [
+              "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.",
               "Check in again when you are symptom-free; until then the next 2 days follow these rules."
             ]
           }

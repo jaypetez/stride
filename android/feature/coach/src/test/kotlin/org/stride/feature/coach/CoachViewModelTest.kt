@@ -178,6 +178,7 @@ class CoachViewModelTest {
         val vm = env.vm(object : Facts() {
             override suspend fun safetyStop() = stop
         })
+        vm.setSubject(activityId = null)
         vm.uiState.first { it.enabled && it.facts != null }
 
         // The check-in is answered while the coach is open.
