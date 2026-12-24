@@ -1,11 +1,15 @@
 package org.stride.core.data
 
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.demo.DemoMode
+import org.stride.core.data.demo.DemoRows
+import org.stride.core.data.demo.DemoScenarios
 import org.stride.core.data.healthconnect.AndroidHealthConnectGateway
 import org.stride.core.data.healthconnect.HealthConnectController
 import org.stride.core.data.healthconnect.HealthConnectGateway
@@ -48,6 +52,14 @@ abstract class DataModule {
 
     @Binds
     abstract fun demoController(impl: DemoMode): DemoController
+
+    /** Demo rows other features add (docs/design/revamp/DEMO.md); empty until one does. */
+    @Multibinds
+    abstract fun demoRows(): Set<@JvmSuppressWildcards DemoRows>
+
+    /** The debug build's scenarios; nothing in release builds. */
+    @BindsOptionalOf
+    abstract fun demoScenarios(): DemoScenarios
 
     @Binds
     abstract fun healthConnectGateway(impl: AndroidHealthConnectGateway): HealthConnectGateway
