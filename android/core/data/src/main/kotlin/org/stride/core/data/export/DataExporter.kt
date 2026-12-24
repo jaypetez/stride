@@ -17,6 +17,7 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.export.DataExport
 import org.stride.core.shared.export.ExportedActivity
 import org.stride.core.shared.export.ExportedRaceOverride
+import org.stride.core.shared.export.ExportedSelfReport
 import org.stride.core.shared.export.StrideExport
 
 /**
@@ -53,7 +54,8 @@ class DataExporter @Inject constructor(
             wellness = db.wellnessDao().all().map { it.toModel() },
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
             raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) },
-            fuel = db.exportedFuel()
+            fuel = db.exportedFuel(),
+            selfReports = db.selfReportDao().all().map { ExportedSelfReport(it.date, it.energy, it.soreness, it.stress, it.recordedAt) }
         )
     }
 

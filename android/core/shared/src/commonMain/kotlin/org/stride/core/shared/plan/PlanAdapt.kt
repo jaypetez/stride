@@ -67,7 +67,11 @@ data class AdaptLoadRow(val date: String, val load: Double, val ctl: Double, val
 /**
  * What the loop reads from the store (IOS-047): the resolved profile, every activity oldest first, the stored plan
  * progress, the resolved race results, resting HR for the last [PlanAdapt.WELLNESS_LOOKBACK_DAYS] days and the
- * daily-load series sorted by date.
+ * daily-load series (total load, every sport) sorted by date.
+ *
+ * [readiness] replaces the readiness the plan rules read, by day: Android passes readiness v2
+ * (`RecoveryReadiness.byDate`), iOS nothing and keeps v1. [runningLoads] is the same series from runs alone
+ * (`runningLoadRows`): it seeds the limits on running, which other sports must not raise; null uses [dailyLoads].
  */
 class AdaptSources(
     val profile: AthleteProfile,
@@ -75,7 +79,9 @@ class AdaptSources(
     val progress: PlanProgress?,
     val races: List<ResolvedRaceResult>,
     val wellness: List<WellnessDay>,
-    val dailyLoads: List<AdaptLoadRow>
+    val dailyLoads: List<AdaptLoadRow>,
+    val readiness: Map<String, DayReadiness?>? = null,
+    val runningLoads: List<AdaptLoadRow>? = null
 )
 
 /** Everything the loop reads, derived once as of today ([PlanAdapt.inputs]). */
@@ -88,7 +94,8 @@ class AdaptInputs internal constructor(
     val wellness: List<WellnessDay>,
     val flags: List<CheckpointFlag>,
     val readiness: Map<String, DayReadiness?>,
-    val dailyLoads: List<AdaptLoadRow>
+    /** The series the plan's ramp cap is seeded from. */
+    val rampLoads: List<AdaptLoadRow>
 )
 
 /**
@@ -169,8 +176,9 @@ object PlanAdapt {
             resolved = resolved,
             wellness = wellness,
             flags = readinessFlags(wellness, DateKeys.addDays(today, -CHECKPOINT_FLAG_LOOKBACK_DAYS), today),
-            readiness = readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
-            dailyLoads = sources.dailyLoads
+            // The one switch between readiness v2 (Android) and v1 (iOS).
+            readiness = sources.readiness ?: readinessByDate(wellness, today, todayReadiness(sources.dailyLoads, wellness, today)),
+            rampLoads = sources.runningLoads ?: sources.dailyLoads
         )
     }
 
@@ -311,7 +319,7 @@ object PlanAdapt {
     /** Fitness the day before the rebuilt week, as web seeds a re-plan. */
     private fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
         val seedDay = DateKeys.addDays(replanWeekStart(plan, today), -1)
-        val seed = inputs.dailyLoads.lastOrNull { it.date <= seedDay }
+        val seed = inputs.rampLoads.lastOrNull { it.date <= seedDay }
         return AthleteGuardrailContext(seed?.ctl, seed?.atl, inputs.profile.experienceLevel)
     }
 

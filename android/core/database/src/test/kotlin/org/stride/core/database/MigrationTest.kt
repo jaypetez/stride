@@ -303,6 +303,46 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate8To9() {
+        helper.createDatabase(DB_8_9, 8).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, source) VALUES ('2026-11-04', 48, 'GARMIN')")
+        }
+        // Validates the migrated schema (self_report) against 9.json.
+        helper.runMigrationsAndValidate(DB_8_9, 9, true, StrideDatabase.MIGRATION_8_9).use { db ->
+            db.query("SELECT resting_hr FROM daily_wellness WHERE date = '2026-11-04'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(48, c.getInt(0), "existing data stays")
+            }
+            db.query("SELECT COUNT(*) FROM self_report").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+            db.execSQL(
+                "INSERT INTO self_report (date, energy, soreness, stress, recorded_at) " +
+                    "VALUES ('2026-11-04', 3, 2, 4, '2026-11-04T06:30:00Z')"
+            )
+            assertEquals(9, db.version)
+        }
+    }
+
+    /** An installed v7 app updates straight to the newest version: one database through every later step. */
+    @Test
+    fun migrate7ToNewest() {
+        helper.createDatabase(DB_7_NEWEST, 7).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, source) VALUES ('2026-11-04', 48, 'GARMIN')")
+            db.execSQL("INSERT INTO race_override (activity_id, verdict, set_at) VALUES (9, 'confirmed', '2026-11-05T00:00:00Z')")
+        }
+        helper.runMigrationsAndValidate(DB_7_NEWEST, HIGHEST_TESTED_VERSION, true, *DatabaseHolder.MIGRATIONS).use { db ->
+            db.query("SELECT resting_hr, verdict FROM daily_wellness, race_override").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(48, c.getInt(0), "existing days survive every step")
+                assertEquals("confirmed", c.getString(1))
+            }
+            assertEquals(HIGHEST_TESTED_VERSION, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -331,7 +371,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 8
+        const val HIGHEST_TESTED_VERSION = 9
 
         const val DB = "migration-test-1-2"
 
@@ -346,5 +386,9 @@ class MigrationTest {
         const val DB_6_7 = "migration-test-6-7"
 
         const val DB_7_8 = "migration-test-7-8"
+
+        const val DB_8_9 = "migration-test-8-9"
+
+        const val DB_7_NEWEST = "migration-test-7-newest"
     }
 }
