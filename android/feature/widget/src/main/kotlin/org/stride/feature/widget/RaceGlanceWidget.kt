@@ -16,6 +16,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.padding
@@ -29,7 +30,7 @@ import org.stride.core.ui.R as CoreUiR
 
 /** Days left until the race; a tap opens the race page. */
 class RaceGlanceWidget : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(FLAT, SMALL, WIDE))
+    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(FLAT, SMALL, SQUARE, WIDE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val updater = WidgetEntryPoint.of(context).widgetUpdater()
@@ -43,6 +44,7 @@ class RaceGlanceWidget : GlanceAppWidget() {
     companion object {
         val FLAT = DpSize(110.dp, 60.dp)
         val SMALL = DpSize(110.dp, 110.dp)
+        val SQUARE = DpSize(150.dp, 150.dp)
         val WIDE = DpSize(220.dp, 110.dp)
     }
 }
@@ -68,47 +70,53 @@ internal fun RaceWidgetContent(snapshot: WidgetSnapshot?) {
                 Gap()
             }
             Headline(context.getString(title))
-            if (roomy) Quiet(context.getString(text), maxLines = 3)
+            if (wide || size.height >= RaceGlanceWidget.SQUARE.height) Quiet(context.getString(text), maxLines = 2)
         }
         return
     }
-    val name = race.name ?: context.raceName(race)
+    val name = listOfNotNull(race.name ?: context.raceName(race), context.getString(R.string.widget_demo).takeIf { snapshot.demo })
+    val date = Format.day(race.raceDate)
     val facts = context.facts(race)
-    val spoken = listOf(name, context.countdown(race), Format.day(race.raceDate)) + facts
-    WidgetFrame(WidgetLinks.RACE, spoken.joinToString(". ")) {
-        if (roomy) Eyebrow(if (snapshot.demo) "$name · ${context.getString(R.string.widget_demo)}" else name)
-        Countdown(race, roomy)
-        if (roomy) {
-            // Beside the date on a wide widget; under it there is only room for the one fact that matters most.
-            val shown = if (wide) facts else facts.take(1)
-            Quiet(if (wide) (listOf(Format.day(race.raceDate)) + shown).joinToString(" · ") else Format.day(race.raceDate), maxLines = 2)
-            if (!wide) shown.forEach { Quiet(it, maxLines = 2) }
+    WidgetFrame(WidgetLinks.RACE, (name + context.countdown(race) + date + facts).joinToString(". ")) {
+        if (roomy) Eyebrow((if (wide) name + date else name).joinToString(" · "))
+        Countdown(race, wide, roomy)
+        if (wide) {
+            if (facts.isNotEmpty()) Quiet(facts.joinToString(" · "))
+        } else if (size.height >= RaceGlanceWidget.SQUARE.height) {
+            Quiet(date)
+            facts.firstOrNull()?.let { Quiet(it, maxLines = 2) }
         }
     }
 }
 
-/** The big number and its words; "Race day" on the day, unless coaching is paused. */
+/** The big number and its words, side by side when there is room; "Race day" on the day, unless coaching is paused. */
 @Composable
-private fun Countdown(race: RaceCountdown, roomy: Boolean) {
+private fun Countdown(race: RaceCountdown, wide: Boolean, roomy: Boolean) {
     val context = LocalContext.current
     if (race.daysToGo == 0) {
-        Headline(context.getString(if (race.halted) R.string.widget_paused_title else R.string.widget_race_day), large = !race.halted)
+        Headline(context.getString(if (race.halted) R.string.widget_paused_title else R.string.widget_race_day))
         return
     }
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(
-            text = Format.number(race.daysToGo.toDouble(), 0),
-            style = TextStyle(GlanceTheme.colors.onSurface, if (roomy) 40.sp else 28.sp, FontWeight.Bold),
-            maxLines = 1
-        )
-        Spacer(GlanceModifier.width(6.dp))
-        Text(
-            text = context.resources.getQuantityString(R.plurals.widget_race_days, race.daysToGo),
-            modifier = GlanceModifier.padding(bottom = if (roomy) 7.dp else 4.dp),
-            style = TextStyle(GlanceTheme.colors.onSurface, 14.sp, FontWeight.Medium),
-            maxLines = 1
-        )
+    val days = context.resources.getQuantityString(R.plurals.widget_race_days, race.daysToGo)
+    if (wide) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            BigNumber(race.daysToGo, roomy)
+            Spacer(GlanceModifier.width(6.dp))
+            Column(GlanceModifier.padding(bottom = 6.dp)) { Body(days, strong = true) }
+        }
+    } else {
+        BigNumber(race.daysToGo, roomy)
+        Body(days, strong = true, small = !roomy)
     }
+}
+
+@Composable
+private fun BigNumber(value: Int, roomy: Boolean) {
+    Text(
+        text = Format.number(value.toDouble(), 0),
+        style = TextStyle(GlanceTheme.colors.onSurface, if (roomy) 36.sp else 24.sp, FontWeight.Bold),
+        maxLines = 1
+    )
 }
 
 private fun Context.countdown(race: RaceCountdown): String = when {

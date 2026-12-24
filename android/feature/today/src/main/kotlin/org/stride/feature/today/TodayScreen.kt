@@ -146,7 +146,15 @@ fun TodayScreen(
                             content.readiness?.let { item(key = "readiness") { ReadinessCard(it) } }
                             // Stopped by the safety layer, no workout is suggested: only the plan card's safety message.
                             val next = content.nextWorkout.takeUnless { state.planToday?.halted == true }
-                            next?.let { item(key = "next") { NextWorkoutCard(it, date = it.date ?: content.today, modifier = Modifier.testTag(TestTags.TODAY_SESSION)) } }
+                            next?.let {
+                                item(key = "next") {
+                                    NextWorkoutCard(
+                                        it,
+                                        date = it.date ?: content.today,
+                                        modifier = Modifier.testTag(TestTags.TODAY_SESSION)
+                                    )
+                                }
+                            }
                             if (state.hasPlan) {
                                 item(key = "plan") {
                                     PlanTodayCard(state.planToday, content.readiness, onCheckIn = { onCheckInOpen(true) })

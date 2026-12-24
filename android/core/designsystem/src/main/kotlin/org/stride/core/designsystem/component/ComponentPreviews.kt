@@ -133,8 +133,24 @@ object ComponentShowcase {
         SeasonBars(
             weeks = List(17) { i ->
                 val planned = 30.0 + i * 2 - if (i % 4 == 3) 10 else 0
-                val kind = if (i == 8) SeasonBarKind.Current else if (i == 16) SeasonBarKind.Race else SeasonBarKind.Normal
-                SeasonBar(planned, done = if (i < 8) planned * 0.95 else if (i == 8) planned * 0.5 else 0.0, kind = kind)
+                val kind = if (i == 8) {
+                    SeasonBarKind.Current
+                } else if (i == 16) {
+                    SeasonBarKind.Race
+                } else {
+                    SeasonBarKind.Normal
+                }
+                SeasonBar(
+                    planned,
+                    done = if (i < 8) {
+                        planned * 0.95
+                    } else if (i == 8) {
+                        planned * 0.5
+                    } else {
+                        0.0
+                    },
+                    kind = kind
+                )
             },
             contentDescription = "Week 9 of 17",
             startLabel = "2 Nov",
