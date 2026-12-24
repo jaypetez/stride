@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,6 +46,8 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.ScrollToTopOnReselect
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.listContentPadding
 import org.stride.core.ui.progress.ProgressTopBar
 
@@ -70,6 +74,8 @@ fun ActivitiesScreen(
     onRetry: () -> Unit = {},
     onSelectView: (ProgressView) -> Unit = {}
 ) {
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
             modifier = modifier,
@@ -93,7 +99,8 @@ fun ActivitiesScreen(
                 )
 
                 else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().padding(padding).testTag(TestTags.RUNS_LIST),
                     contentPadding = listContentPadding()
                 ) {
                     state.months.forEach { month ->
@@ -113,7 +120,8 @@ fun ActivitiesScreen(
                                 item = item,
                                 isRace = item.activity.id in state.raceIds,
                                 thumbnail = state.thumbnails[item.activity.id],
-                                onClick = { onOpenActivity(item.activity.id) }
+                                onClick = { onOpenActivity(item.activity.id) },
+                                modifier = Modifier.testTag(TestTags.RUN_ROW)
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }

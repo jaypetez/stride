@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +74,7 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.FitWorkout
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.watch.SendToWatchSheet
 
 /*
@@ -411,7 +413,7 @@ private fun SessionLane(
                 )
             }
         }
-        StatusMark(status)
+        StatusMark(status, date?.let { Modifier.testTag(TestTags.sessionStatus(it, status.name)) } ?: Modifier)
         val details = listOfNotNull(
             s.targetDurationSec?.let { Format.durationShort(it) },
             s.targetDistanceM?.let { Format.distanceWithUnit(it, units, 1) }
