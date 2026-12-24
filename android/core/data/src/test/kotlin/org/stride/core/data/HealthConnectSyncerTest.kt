@@ -179,7 +179,7 @@ class HealthConnectSyncerTest {
     @Test
     fun aRunIsStoredWithItsStreamsAndTheSameMetricsAGarminRunGets() = test { env, client ->
         client.putRun()
-        client.put(session("ride", monday.plusSeconds(7200), type = ExerciseSessionRecord.EXERCISE_TYPE_BIKING))
+        client.put(session("golf", monday.plusSeconds(7200), type = ExerciseSessionRecord.EXERCISE_TYPE_GOLF))
         assertEquals(1, env.read().newRuns)
         val stored = env.runs().single()
         assertEquals(run, stored.id)

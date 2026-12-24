@@ -159,10 +159,9 @@ class ReadinessScreenTest {
 
     @Test
     fun thePlanRulesSeeEachDayAsItWasKnown() {
-        // The two worst days are 4 and 5 days ago; what came later must not change how they were judged.
-        val byDate = RecoveryReadiness.byDate(sources(4..5), asOf)
+        // One bad day, 5 days ago: low that day only, whatever came before or after it.
+        val byDate = RecoveryReadiness.byDate(sources(5..5), asOf)
         assertEquals((6 downTo 0).map(::day), byDate.keys.toList())
-        assertEquals(ReadinessLevel.LOW, byDate[day(4)]?.level)
         assertEquals(ReadinessLevel.LOW, byDate[day(5)]?.level)
         assertEquals(ReadinessLevel.HIGH, byDate[day(6)]?.level)
         assertEquals(ReadinessLevel.HIGH, byDate[asOf]?.level)

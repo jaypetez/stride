@@ -293,7 +293,7 @@ class InsightsRepository @Inject constructor(
         val ready = restingHr(db, today)?.let { readiness(it.trend, tsb = latest?.tsb, acwrFlag = acwr?.flag) }
         // Fatigue comes from total load; the load ratio that limits running comes from the runs alone.
         val sportLoads = db.sportLoads(clock.zone())
-        val load = if (sportLoads.isEmpty()) null else loadOverview(splitLoads(sportLoads), today.toString())
+        val load = loadOverview(sportLoads, today.toString())
         val readinessInput = db.recoverySources(today).input(today.toString())
         val suggested = if (recentNewestFirst.isEmpty()) {
             null
@@ -336,7 +336,7 @@ class InsightsRepository @Inject constructor(
             thisWeek = volume(weekStart, today),
             lastWeek = volume(weekStart.minusWeeks(1), weekStart.minusDays(1)),
             // Readiness v2 only keeps or eases the suggestion.
-            nextWorkout = suggested?.let { easeWorkout(it, readinessV2(readinessInput)) },
+            nextWorkout = eased(suggested, readinessInput),
             readiness = ready,
             readinessInput = readinessInput,
             suggestedWorkout = suggested,
@@ -344,6 +344,12 @@ class InsightsRepository @Inject constructor(
             runSpike = runSpike(sportLoads, profile.units, today.toString())
         )
     }
+
+    private fun loadOverview(loads: List<SportLoad>, today: String): LoadOverview? =
+        loads.takeIf { it.isNotEmpty() }?.let { loadOverview(splitLoads(it), today) }
+
+    private fun eased(suggested: WorkoutSuggestion?, input: ReadinessV2Input): WorkoutSuggestion? =
+        suggested?.let { easeWorkout(it, readinessV2(input)) }
 
     private fun runSpike(loads: List<SportLoad>, units: Units, today: String): RunSpike? =
         recentRunSpike(loads.filter { it.sportType in RUNNING_LOAD_SPORTS }.map { RunDistance(it.date, it.distanceM) }, today, units)
