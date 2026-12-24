@@ -8863,7 +8863,7 @@ function fuellingFile(): GoldenFile {
   return {
     file: 'fuelling.json',
     description:
-      'Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/science/fuelling.md.',
+      'Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/evidence/fuelling.md.',
     functions: {
       carbRange: src,
       fuelVisibility: src,
@@ -9059,7 +9059,7 @@ function recoveryFile(): GoldenFile {
   return {
     file: 'recovery.json',
     description:
-      'The gentle block after a goal race: rest and easy running only, longer after low readiness, pain or illness (Android revamp). A convention, weakly evidenced: docs/science/fuelling.md.',
+      'The gentle block after a goal race: rest and easy running only, longer after low readiness, pain or illness (Android revamp). A convention, weakly evidenced: docs/evidence/fuelling.md.',
     functions: {
       recoveryBlockDays: src,
       usualWeeklyMinutes: src,

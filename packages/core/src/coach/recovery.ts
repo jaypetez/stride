@@ -7,7 +7,7 @@
  * quarters). Blood markers of muscle damage and inflammation stay raised for
  * several days to over a week after a marathon (Bernat-Adell 2021); no trial
  * found tests a return schedule. Every other constant is an engineering
- * default. See docs/science/fuelling.md.
+ * default. See docs/evidence/fuelling.md.
  *
  * Rules, checked by {@link validateRecoveryBlock}: only rest and easy running,
  * and a check-in with pain or illness, or low readiness on a running day,

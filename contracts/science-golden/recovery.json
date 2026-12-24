@@ -1261,7 +1261,7 @@
   ],
   "meta": {
     "caseCount": 29,
-    "description": "The gentle block after a goal race: rest and easy running only, longer after low readiness, pain or illness (Android revamp). A convention, weakly evidenced: docs/science/fuelling.md.",
+    "description": "The gentle block after a goal race: rest and easy running only, longer after low readiness, pain or illness (Android revamp). A convention, weakly evidenced: docs/evidence/fuelling.md.",
     "formatVersion": 1,
     "functions": {
       "recoveryBlock": "packages/core/src/coach/recovery.ts",

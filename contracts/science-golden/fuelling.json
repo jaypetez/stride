@@ -2683,7 +2683,7 @@
   ],
   "meta": {
     "caseCount": 65,
-    "description": "Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/science/fuelling.md.",
+    "description": "Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/evidence/fuelling.md.",
     "formatVersion": 1,
     "functions": {
       "carbRange": "packages/core/src/science/fuelling.ts",
