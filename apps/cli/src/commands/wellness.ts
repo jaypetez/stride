@@ -1,4 +1,4 @@
-import { buildCoachContext, restingHrTrend } from '@stride/core';
+import { buildCoachContext, checkInDateError, restingHrTrend } from '@stride/core';
 import { WellnessDay } from '@stride/schemas';
 import { getProfile, loadApp, todayKey } from '../app';
 import { errorMsg, heading, printReadiness, success } from '../ui';
@@ -42,6 +42,11 @@ export async function wellnessAddCommand(opts: {
   if (!parsed.success) {
     const detail = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     errorMsg(`Invalid check-in — ${detail}`);
+    return;
+  }
+  const dateError = checkInDateError(parsed.data.date, todayKey(app.config));
+  if (dateError) {
+    errorMsg(dateError);
     return;
   }
   await app.store.upsertWellness(parsed.data);

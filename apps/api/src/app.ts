@@ -10,6 +10,7 @@ import {
   buildTimeTrial,
   CALENDAR_MAX_WEEKS,
   CustomDistanceM,
+  checkInDateError,
   computeActivityMetrics,
   computeZones,
   createLogger,
@@ -772,6 +773,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const demo = demoFlag ?? false;
       const asOf = demo ? demoNow() : localNowIso();
       const day = WellnessDay.parse({ ...reading, date: date ?? asOf.slice(0, 10) });
+      const dateError = checkInDateError(day.date, asOf);
+      if (dateError) return c.json({ error: dateError, requestId: c.get('requestId') }, 400);
       // Demo is read-only (like POST /plan {demo:true}): merge in memory only.
       const wellness = demo
         ? upsertWellnessDay(demoWellness(asOf), day)
