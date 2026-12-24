@@ -41,7 +41,7 @@ describe('move and swap', () => {
     const plan = handPlan(HAND);
     const r = edit(plan, { kind: 'move', from: day(8), to: day(7) }, day(7));
     expect(r.status).toBe('ready');
-    expect(r.summary).toBe('Move Threshold session (50 min) from Tue 10 Mar to Mon 9 Mar');
+    expect(r.summary).toBe('Move the threshold run from Tue 10 Mar to Mon 9 Mar');
     expect(on(r.plan, day(7)).sessions[0]).toEqual({
       ...on(plan, day(8)).sessions[0],
       date: day(7),

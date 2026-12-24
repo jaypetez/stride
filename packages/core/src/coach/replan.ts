@@ -295,7 +295,11 @@ export function replan(
     );
   }
   // Tune-up races, time off and pain holds outlive the rebuild (no-op without any).
-  const kept = keepOnReplan(plan, chosen.plan, progress, opts);
+  const kept = keepOnReplan(plan, chosen.plan, progress, {
+    asOf,
+    runs: opts.runs,
+    experienceLevel: opts.athleteContext?.experienceLevel,
+  });
   if (kept && !kept.validation.valid) {
     const errors = kept.validation.violations.filter((v) => v.severity === 'error');
     throw new ReplanError(

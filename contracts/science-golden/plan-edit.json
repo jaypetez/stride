@@ -30,7 +30,7 @@
         "plan": {
           "endDate": "2026-03-29",
           "goal": {"date": "2026-03-29", "distance": "10k", "name": "10k"},
-          "replanReason": "Move Threshold session (50 min) from Tue 10 Mar to Mon 9 Mar",
+          "replanReason": "Move the threshold run from Tue 10 Mar to Mon 9 Mar",
           "replannedFrom": "2026-03-09",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -99,7 +99,7 @@
         },
         "reason": null,
         "status": "ready",
-        "summary": "Move Threshold session (50 min) from Tue 10 Mar to Mon 9 Mar",
+        "summary": "Move the threshold run from Tue 10 Mar to Mon 9 Mar",
         "weeks": []
       }
     },
@@ -145,7 +145,7 @@
         "plan": {
           "endDate": "2026-03-29",
           "goal": {"date": "2026-03-29", "distance": "10k", "name": "10k"},
-          "replanReason": "Move Threshold session (50 min) from Tue 10 Mar to Wed 11 Mar, and Easy run (45 min) to Tue 10 Mar",
+          "replanReason": "Move the threshold run from Tue 10 Mar to Wed 11 Mar, and the easy run to Tue 10 Mar",
           "replannedFrom": "2026-03-09",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -214,7 +214,7 @@
         },
         "reason": null,
         "status": "adjusted",
-        "summary": "Move Threshold session (50 min) from Tue 10 Mar to Wed 11 Mar, and Easy run (45 min) to Tue 10 Mar",
+        "summary": "Move the threshold run from Tue 10 Mar to Wed 11 Mar, and the easy run to Tue 10 Mar",
         "weeks": [
           {"afterKm": 49.8, "beforeKm": 52.3, "weekNumber": 2}
         ]
@@ -237,7 +237,7 @@
         "plan": null,
         "reason": "Tue 10 Mar has passed, and past days stay as they are.",
         "status": "refused",
-        "summary": "Move Threshold session (50 min) from Tue 10 Mar to Wed 11 Mar, and Easy run (45 min) to Tue 10 Mar",
+        "summary": "Move the threshold run from Tue 10 Mar to Wed 11 Mar, and the easy run to Tue 10 Mar",
         "weeks": []
       }
     },
@@ -258,7 +258,7 @@
         "plan": null,
         "reason": "Race day stays where it is.",
         "status": "refused",
-        "summary": "Move Race (40 min) from Sun 29 Mar to Fri 27 Mar, and Easy run (45 min) to Sun 29 Mar",
+        "summary": "Move the race from Sun 29 Mar to Fri 27 Mar, and the easy run to Sun 29 Mar",
         "weeks": []
       }
     },
@@ -279,7 +279,7 @@
         "plan": null,
         "reason": "One of the weeks would hold more running than planned.",
         "status": "refused",
-        "summary": "Move Long run (90 min) from Sun 15 Mar to Mon 16 Mar",
+        "summary": "Move the long run from Sun 15 Mar to Mon 16 Mar",
         "weeks": []
       }
     },
@@ -320,7 +320,7 @@
           "endDate": "2026-05-24",
           "goal": {"date": "2026-05-24", "distance": "10k", "goalTimeSec": 2400, "name": "10k"},
           "methodology": "daniels",
-          "replanReason": "Move 20 min steady T from Thu 26 Mar to Sat 28 Mar",
+          "replanReason": "Move the threshold run from Thu 26 Mar to Sat 28 Mar",
           "replannedFrom": "2026-03-24",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -522,7 +522,7 @@
         },
         "reason": null,
         "status": "adjusted",
-        "summary": "Move 20 min steady T from Thu 26 Mar to Sat 28 Mar",
+        "summary": "Move the threshold run from Thu 26 Mar to Sat 28 Mar",
         "weeks": [
           {"afterKm": 56.5, "beforeKm": 58, "weekNumber": 4}
         ]
@@ -571,7 +571,7 @@
           "endDate": "2026-05-24",
           "goal": {"date": "2026-05-24", "distance": "10k", "goalTimeSec": 2400, "name": "10k"},
           "methodology": "daniels",
-          "replanReason": "Move Long run (92 min) from Sun 29 Mar to Fri 27 Mar, and Easy run + strides (62 min) to Sun 29 Mar",
+          "replanReason": "Move the long run from Sun 29 Mar to Fri 27 Mar, and the easy run to Sun 29 Mar",
           "replannedFrom": "2026-03-24",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -773,7 +773,7 @@
         },
         "reason": null,
         "status": "adjusted",
-        "summary": "Move Long run (92 min) from Sun 29 Mar to Fri 27 Mar, and Easy run + strides (62 min) to Sun 29 Mar",
+        "summary": "Move the long run from Sun 29 Mar to Fri 27 Mar, and the easy run to Sun 29 Mar",
         "weeks": [
           {"afterKm": 56.5, "beforeKm": 58, "weekNumber": 4}
         ]
@@ -821,7 +821,7 @@
         "plan": {
           "endDate": "2026-03-29",
           "goal": {"date": "2026-03-29", "distance": "10k", "name": "10k"},
-          "replanReason": "Swap Threshold session (50 min) on Tue 10 Mar with Easy run (45 min) on Wed 11 Mar",
+          "replanReason": "Swap the threshold run on Tue 10 Mar with the easy run on Wed 11 Mar",
           "replannedFrom": "2026-03-09",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -890,7 +890,7 @@
         },
         "reason": null,
         "status": "adjusted",
-        "summary": "Swap Threshold session (50 min) on Tue 10 Mar with Easy run (45 min) on Wed 11 Mar",
+        "summary": "Swap the threshold run on Tue 10 Mar with the easy run on Wed 11 Mar",
         "weeks": [
           {"afterKm": 49.8, "beforeKm": 52.3, "weekNumber": 2}
         ]
@@ -913,7 +913,7 @@
         "plan": null,
         "reason": "There is no run on Mon 9 Mar.",
         "status": "refused",
-        "summary": "Swap Threshold session (50 min) on Tue 10 Mar with the run on Mon 9 Mar",
+        "summary": "Swap the threshold run on Tue 10 Mar with the run on Mon 9 Mar",
         "weeks": []
       }
     },
@@ -2264,7 +2264,7 @@
           "endDate": "2026-05-24",
           "goal": {"date": "2026-05-24", "distance": "10k", "goalTimeSec": 2400, "name": "10k"},
           "methodology": "daniels",
-          "replanReason": "Skip Easy run + strides (62 min) on Wed 25 Mar",
+          "replanReason": "Skip the easy run on Wed 25 Mar",
           "replannedFrom": "2026-03-24",
           "revision": 2,
           "startDate": "2026-03-02",
@@ -2466,7 +2466,7 @@
         },
         "reason": null,
         "status": "adjusted",
-        "summary": "Skip Easy run + strides (62 min) on Wed 25 Mar",
+        "summary": "Skip the easy run on Wed 25 Mar",
         "weeks": [
           {"afterKm": 41.2, "beforeKm": 58, "weekNumber": 4},
           {"afterKm": 56.8, "beforeKm": 58, "weekNumber": 5}

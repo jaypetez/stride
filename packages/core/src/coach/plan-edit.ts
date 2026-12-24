@@ -48,7 +48,7 @@ import {
 } from './disruptions';
 import { validatePlan } from './guardrail';
 import { holdEdits, holdOn, tuneUpEdits } from './plan-keep';
-import { formatDistanceWords, plainDate } from './plan-words';
+import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
 import { planDayDate, ReplanError, type ReplanOptions, replan } from './replan';
 import { describeSteps, sessionTotals, stepAmount, withSteps } from './steps';
@@ -170,8 +170,8 @@ const isRaceDay = (day: PlanDay) => day.sessions.some((s) => s.type === 'race');
 const titleOf = (day: PlanDay) =>
   day.sessions
     .filter((s) => s.type !== 'rest')
-    .map((s) => s.title)
-    .join(' + ');
+    .map((s) => `the ${sessionWords(s)}`)
+    .join(' and ');
 
 function refused(
   summary: string,
@@ -833,6 +833,9 @@ function changeGoal(c: Ctx, r: GoalRequest): PlanEditResult {
   const { goalTimeSec: oldTime, customDistanceM: oldCustom, name: oldName, ...rest } = old;
   const time = r.goalTimeSec ?? (r.clearGoalTime === true || newDistance ? undefined : oldTime);
   const custom = distance === 'custom' ? (r.customDistanceM ?? oldCustom) : undefined;
+  if (distance === 'custom' && custom === undefined) {
+    return refused('Change your goal', 'Say how long the race is.');
+  }
   const name = r.name ?? (newDistance ? undefined : oldName);
   const date = r.date !== undefined ? toDateKey(r.date) : oldDate;
   const goal: RaceGoal = {
@@ -850,9 +853,6 @@ function changeGoal(c: Ctx, r: GoalRequest): PlanEditResult {
   const summary = `Change your goal: ${parts.join(', ') || 'nothing'}`;
   if (c.plan.kind === 'build') {
     return refused(summary, 'This plan has no race. Make a new plan for a race.');
-  }
-  if (distance === 'custom' && custom === undefined) {
-    return refused(summary, 'Say how long the race is.');
   }
   if (parts.length === 0 && name === oldName) {
     return refused(summary, 'Nothing would change.');
