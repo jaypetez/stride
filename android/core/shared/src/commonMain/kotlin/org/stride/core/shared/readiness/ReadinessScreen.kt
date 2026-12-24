@@ -216,7 +216,7 @@ private fun planChange(a: TodayAdaptation, verdict: ReadinessVerdict): SessionCh
     return when {
         a.halted -> change(SessionChangeKind.STOPPED, a.reasons.firstOrNull() ?: "Do not train today.", planned, null)
 
-        before.isEmpty() -> change(SessionChangeKind.NONE, "Nothing was planned today, so there is nothing to change.", null, today, by = false)
+        before.isEmpty() -> change(SessionChangeKind.NONE, NOTHING_PLANNED, null, today, by = false)
 
         movedTo != null -> {
             val instead = if (today == null) "Today is a rest day instead." else "Today: $today instead."
@@ -251,13 +251,14 @@ private fun suggestionChange(suggested: WorkoutSuggestion?, eased: WorkoutSugges
     val planned = titles(before)
     val today = titles(after)
     return when {
-        before.isEmpty() -> change(SessionChangeKind.NONE, "Nothing is suggested today, so there is nothing to change.", null, today, by = false)
+        before.isEmpty() -> change(SessionChangeKind.NONE, NOTHING_PLANNED, null, today, by = false)
         after.isEmpty() -> change(SessionChangeKind.REST, "$planned became a rest day.", planned, null)
         before == after -> change(SessionChangeKind.KEPT, "$planned stays as suggested.", planned, today, by = false)
         else -> change(SessionChangeKind.EASED, "$planned became $today.", planned, today)
     }
 }
 
+private const val NOTHING_PLANNED = "Nothing is planned today, so there is nothing to change."
 private const val MINUTES_PER_HOUR = 60
 private const val TRACK_STEPS = 1000.0
 private const val HALF = 0.5

@@ -17,8 +17,8 @@ import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
-import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.RoutePolylineRow
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 

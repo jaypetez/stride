@@ -130,7 +130,8 @@ class ReadinessScreenTest {
         val ill = readinessScreen(sources().input(asOf), adaptation(WorkoutType.TEMPO, WorkoutType.REST, illness = IllnessKind.SYSTEMIC))
         assertEquals(ReadinessVerdict.EASE, ill.verdict)
         assertEquals(SessionChangeKind.REST, ill.change.kind)
-        val stopped = readinessScreen(sources().input(asOf), adaptation(WorkoutType.TEMPO, null, illness = IllnessKind.CARDIAC, halted = true))
+        val stopped =
+            readinessScreen(sources().input(asOf), adaptation(WorkoutType.TEMPO, null, illness = IllnessKind.CARDIAC, halted = true))
         assertEquals(SessionChangeKind.STOPPED, stopped.change.kind)
 
         val gap = readinessScreen(sources().input(asOf), adaptation(WorkoutType.TEMPO, WorkoutType.EASY)).change
