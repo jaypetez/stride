@@ -147,6 +147,31 @@ describe('PacingCard', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
+  it('paces the new course when another file has the same name and length (#1030)', async () => {
+    mockApi.pacePlan.mockResolvedValue(view());
+    renderCard();
+    await screen.findByRole('table');
+    const course = (peak: number) => {
+      const pts = [
+        [37, 10],
+        [37.009, peak],
+        [37.018, 10],
+      ].map(([lat, ele]) => `<trkpt lat="${lat}" lon="-122"><ele>${ele}</ele></trkpt>`);
+      return new File([`<gpx><trk><trkseg>${pts.join('')}</trkseg></trk></gpx>`], 'course.gpx');
+    };
+    const highest = () =>
+      Math.max(
+        ...(mockApi.pacePlan.mock.lastCall?.[0].profile ?? []).map(
+          (p: { elevationM: number }) => p.elevationM,
+        ),
+      );
+    const input = screen.getByLabelText('Course GPX');
+    fireEvent.change(input, { target: { files: [course(40)] } });
+    await waitFor(() => expect(highest()).toBeCloseTo(40, 0));
+    fireEvent.change(input, { target: { files: [course(90)] } });
+    await waitFor(() => expect(highest()).toBeCloseTo(90, 0));
+  });
+
   it('parses a GPX in the browser and sends only resampled profile points', async () => {
     mockApi.pacePlan.mockResolvedValue(view());
     renderCard();

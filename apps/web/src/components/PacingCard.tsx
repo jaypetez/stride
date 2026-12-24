@@ -44,6 +44,9 @@ function gradeText(pct: number): string {
   return pct > 0 ? `+${pct}%` : `${pct}%`;
 }
 
+/** Numbers every picked course, so two files never share a cached answer (#1030). */
+let courseCount = 0;
+
 /**
  * Race-day pacing (RACE-015): per-km or per-mile target splits for the goal
  * race (even or negative, hill-adjusted by an optional course GPX), the
@@ -54,12 +57,16 @@ function gradeText(pct: number): string {
 export function PacingCard({ demo }: { demo: boolean }) {
   const [strategy, setStrategy] = useState<PacingStrategyOption>('even');
   const [unit, setUnit] = useState<Unit>('km');
-  const [profile, setProfile] = useState<{ name: string; points: ElevationPoint[] } | null>(null);
+  const [profile, setProfile] = useState<{
+    id: number;
+    name: string;
+    points: ElevationPoint[];
+  } | null>(null);
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [wristband, setWristband] = useState(false);
   const gpxId = useId();
   const { data, isLoading, error } = useQuery({
-    queryKey: ['pace-plan', demo, strategy, profile?.name ?? null, profile?.points.length ?? 0],
+    queryKey: ['pace-plan', demo, strategy, profile?.id ?? null],
     queryFn: () =>
       api.pacePlan({
         ...(demo ? { demo: true } : {}),
@@ -69,11 +76,14 @@ export function PacingCard({ demo }: { demo: boolean }) {
   });
 
   const loadGpx = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
     if (!file) return;
+    // Else the browser reports no change when the same file is picked again (#1030).
+    input.value = '';
     try {
       const points = resampleProfile(parseGpxProfile(await file.text()));
-      setProfile({ name: file.name, points });
+      setProfile({ id: ++courseCount, name: file.name, points });
       setGpxError(null);
     } catch (err) {
       setGpxError(err instanceof Error ? err.message : 'Could not read that GPX file.');
