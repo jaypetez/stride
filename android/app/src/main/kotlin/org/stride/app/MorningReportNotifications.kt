@@ -56,7 +56,9 @@ class AndroidMorningReportNotifier @Inject constructor(
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setContentIntent(open(TODAY_LINK, dismiss = false))
             .setAutoCancel(true)
-            .apply { actions(report, halted).forEach { (label, link) -> addAction(0, context.getString(label), open(link, dismiss = true)) } }
+            .apply {
+                actions(report, halted).forEach { (label, link) -> addAction(0, context.getString(label), open(link, dismiss = true)) }
+            }
             .build()
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)

@@ -9,7 +9,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
@@ -70,13 +69,17 @@ class RoomWidgetSource @Inject constructor(
     }
 
     /** After a cold start in demo mode the demo database is attached a moment later (`DemoMode.restore`). */
-    private suspend fun awaitDatabase(): Boolean = withTimeoutOrNull(DATABASE_WAIT_MS) {
-        while (holder.isDemo != prefs.current().demoMode) delay(DATABASE_POLL_MS)
-        true
-    } ?: false
+    private suspend fun awaitDatabase(): Boolean {
+        repeat(DATABASE_POLLS) {
+            if (holder.isDemo == prefs.current().demoMode) return true
+            delay(DATABASE_POLL_MS)
+        }
+        return false
+    }
 
     private companion object {
-        const val DATABASE_WAIT_MS = 10_000L
+        /** Ten seconds in all. */
+        const val DATABASE_POLLS = 100
         const val DATABASE_POLL_MS = 100L
     }
 }
