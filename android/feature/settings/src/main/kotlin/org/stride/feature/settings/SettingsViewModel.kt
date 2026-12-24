@@ -34,6 +34,7 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.ThemeChoice
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
+import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.route.Polyline
@@ -112,7 +113,17 @@ enum class ConnectionAttention(@StringRes val titleRes: Int, @StringRes val text
     KEY_REJECTED(R.string.you_attention_key_rejected, R.string.you_attention_key_text),
     KEY_EXPIRED(R.string.you_attention_key_expired, R.string.you_attention_key_text),
     KEY_EXPIRING(R.string.you_attention_key_expiring, R.string.you_attention_key_expiring_text),
-    HEALTH_CONNECT(R.string.you_attention_health, R.string.you_attention_health_text)
+    HEALTH_CONNECT(R.string.you_attention_health, R.string.you_attention_health_text);
+
+    /** What the button on the You page says it does. */
+    @get:StringRes
+    val actionRes: Int get() = if (this == HEALTH_CONNECT) R.string.you_attention_health_action else R.string.you_attention_key_action
+
+    /** Still working, but not for long, is a lesser worry than not working. */
+    val tone: StrideTone get() = if (this == KEY_EXPIRING) StrideTone.Caution else StrideTone.Critical
+
+    @get:StringRes
+    val statusRes: Int get() = if (this == KEY_EXPIRING) R.string.you_status_expiring else R.string.you_status_attention
 }
 
 sealed interface SettingsEvent {

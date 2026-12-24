@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.GroupItem
@@ -137,7 +138,7 @@ internal fun WelcomeStep(onNext: () -> Unit) {
             ) {
                 Text(
                     stringResource(R.string.onboarding_welcome_title),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineMedium.copy(lineBreak = LineBreak.Heading),
                     textAlign = TextAlign.Center
                 )
                 Text(
@@ -386,7 +387,15 @@ internal fun ColumnScope.FinishStep(state: OnboardingUiState) {
                 )
             )
         } else {
-            StepTitle(stringResource(if (import is ImportState.Done) R.string.onboarding_found_title else R.string.onboarding_import_title))
+            StepTitle(
+                stringResource(
+                    when {
+                        import !is ImportState.Done -> R.string.onboarding_import_title
+                        import.found.runs == 0 -> R.string.onboarding_found_nothing_title
+                        else -> R.string.onboarding_found_title
+                    }
+                )
+            )
             Column(Modifier.testTag(TestTags.ONBOARDING_IMPORT), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Import(import, state.profile.units)
             }

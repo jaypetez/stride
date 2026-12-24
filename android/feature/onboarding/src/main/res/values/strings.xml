@@ -76,6 +76,7 @@
     <string name="onboarding_found_longest">Longest run</string>
     <string name="onboarding_found_races">Look like races</string>
     <string name="onboarding_found_races_hint">Check them in Progress, Records</string>
-    <string name="onboarding_found_nothing">Connected, but there are no runs yet. The next one shows up here by itself.</string>
+    <string name="onboarding_found_nothing_title">You\'re connected</string>
+    <string name="onboarding_found_nothing">There are no runs yet. The next one shows up here by itself.</string>
     <string name="onboarding_error_finish">Couldn\'t finish setting up. Please try again.</string>
 </resources>

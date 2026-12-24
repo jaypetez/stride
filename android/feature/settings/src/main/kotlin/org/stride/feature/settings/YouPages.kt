@@ -358,7 +358,7 @@ private fun GarminRow(state: SettingsUiState, onClick: () -> Unit) {
         onClick = onClick,
         trailing = {
             when {
-                problem != null -> SourcePill(R.string.you_status_attention, StrideTone.Critical)
+                problem != null -> SourcePill(problem.statusRes, problem.tone)
                 state.garminConnected -> SourcePill(R.string.settings_on, StrideTone.Positive)
                 else -> SourcePill(R.string.settings_off, StrideTone.Neutral)
             }

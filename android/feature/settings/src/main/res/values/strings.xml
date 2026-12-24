@@ -37,7 +37,7 @@
     <string name="settings_demo_removed">Demo data removed.</string>
     <string name="settings_ai_coach">AI coach</string>
     <string name="settings_coach_on">On. Uses your own Anthropic key.</string>
-    <string name="settings_coach_off">Off. Optional: explains your training in plain words.</string>
+    <string name="settings_coach_off">Off. Works without it.</string>
     <string name="settings_your_data">A copy, or a clean slate</string>
     <string name="settings_export">Export all data</string>
     <string name="settings_export_subtitle">Save your runs, health data and metrics as JSON</string>
@@ -84,7 +84,9 @@
     <string name="you_notifications_on">Morning report at %1$s</string>
     <string name="you_notifications_off">Morning report off</string>
     <string name="you_data_text">What is stored, export and delete</string>
-    <string name="you_attention_action">Fix this</string>
+    <string name="you_attention_key_action">Add a new key</string>
+    <string name="you_attention_health_action">See what it needs</string>
+    <string name="you_status_expiring">Expires soon</string>
     <string name="you_attention_key_lost">Your Garmin key is needed again</string>
     <string name="you_attention_key_lost_text">Stride could not unlock the saved key on this phone. Paste it again to go on syncing.</string>
     <string name="you_attention_key_rejected">Garmin rejected your key</string>
@@ -135,5 +137,6 @@
     <string name="settings_zones_range">%1$s to %2$s bpm</string>
     <string name="settings_zones_slower">Slower than %1$s</string>
     <string name="settings_zones_between">%1$s to %2$s</string>
+    <string name="settings_zones_faster">Faster than %1$s</string>
     <string name="settings_zones_below">Below %1$s bpm</string>
 </resources>

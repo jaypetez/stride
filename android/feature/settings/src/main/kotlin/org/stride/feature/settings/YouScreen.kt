@@ -203,8 +203,8 @@ private fun ProfileHeader(state: SettingsUiState, onClick: () -> Unit) {
 
 private fun profileSummary(res: Resources, state: SettingsUiState): String = buildList {
     add(res.getString(R.string.settings_profile_title))
-    state.profile.birthYear?.let { add(res.getString(R.string.settings_born, it)) }
-    state.profile.maxHr?.let { add(res.getString(R.string.settings_max_hr, it)) }
+    val maxHr = state.profile.maxHr?.let { res.getString(R.string.settings_max_hr, it) }
+    (maxHr ?: state.profile.birthYear?.let { res.getString(R.string.settings_born, it) })?.let(::add)
 }.joinToString(" · ")
 
 @Composable
@@ -215,8 +215,8 @@ private fun Attention(attention: ConnectionAttention, onNavigate: (NavKey) -> Un
         text = stringResource(attention.textRes),
         icon = Icons.Outlined.Warning,
         modifier = Modifier.testTag(TestTags.YOU_ATTENTION),
-        tone = if (attention == ConnectionAttention.KEY_EXPIRING) StrideTone.Caution else StrideTone.Critical,
-        actions = { StrideOutlinedButton(stringResource(R.string.you_attention_action), onClick = { onNavigate(route) }) }
+        tone = attention.tone,
+        actions = { StrideOutlinedButton(stringResource(attention.actionRes), onClick = { onNavigate(route) }) }
     )
 }
 
@@ -322,10 +322,10 @@ private fun TrainingRows(state: SettingsUiState, onNavigate: (NavKey) -> Unit) {
 @Composable
 private fun ConnectionPill(state: SettingsUiState) {
     if (state.demoMode || !state.canSync) return
-    val well = state.attention == null
+    val attention = state.attention
     StatusPill(
-        text = stringResource(if (well) R.string.settings_on else R.string.you_status_attention),
-        color = (if (well) StrideTone.Positive else StrideTone.Critical).markColor()
+        text = stringResource(attention?.statusRes ?: R.string.settings_on),
+        color = (attention?.tone ?: StrideTone.Positive).markColor()
     )
 }
 

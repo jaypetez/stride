@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,7 +86,7 @@ internal fun ZoneTable(zones: Zones, units: UnitSystem, modifier: Modifier = Mod
                         stringResource(R.string.settings_zones_pace, Format.paceUnit(units)),
                         style = MaterialTheme.typography.titleSmall
                     )
-                    zones.pace.forEach { ZoneRow(it.label.name, it.name, it.range(units), colors[it.zone - 1]) }
+                    zones.pace.forEach { ZoneRow(it.label.name, it.name, it.range(units, last = it == zones.pace.last()), colors[it.zone - 1]) }
                 }
             }
         }
@@ -100,12 +101,14 @@ private fun HrZone.range(): String = if (minBpm <= 0) {
 }
 
 @Composable
-private fun PaceZone.range(units: UnitSystem): String {
+private fun PaceZone.range(units: UnitSystem, last: Boolean): String {
+    val slow = Format.pace(minSpeedMps, units)
     val fast = Format.pace(maxSpeedMps, units)
-    return if (minSpeedMps <= NO_LOWER_SPEED) {
-        stringResource(R.string.settings_zones_slower, fast)
-    } else {
-        stringResource(R.string.settings_zones_between, Format.pace(minSpeedMps, units), fast)
+    return when {
+        // The engine closes the fastest zone with a speed nobody runs at.
+        last -> stringResource(R.string.settings_zones_faster, slow)
+        minSpeedMps <= NO_LOWER_SPEED -> stringResource(R.string.settings_zones_slower, fast)
+        else -> stringResource(R.string.settings_zones_between, slow, fast)
     }
 }
 
@@ -118,7 +121,7 @@ private fun ZoneRow(tag: String, name: String, range: String, color: Color) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Canvas(Modifier.size(width = 4.dp, height = 24.dp)) { drawRoundRect(color, cornerRadius = CornerRadius(size.width / 2)) }
-        Text(tag, style = StrideTheme.numerals.row)
+        Text(tag, style = StrideTheme.numerals.row, modifier = Modifier.widthIn(min = 14.dp))
         Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(range, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
