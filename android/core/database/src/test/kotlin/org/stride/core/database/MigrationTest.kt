@@ -274,6 +274,37 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate7To8() {
+        helper.createDatabase(DB_7_8, 7).use { db ->
+            db.execSQL("INSERT INTO race_override (activity_id, verdict, set_at) VALUES (9, 'confirmed', '2026-11-05T00:00:00Z')")
+        }
+        // Validates the migrated schema (time trials and race conditions) against 8.json.
+        helper.runMigrationsAndValidate(DB_7_8, 8, true, StrideDatabase.MIGRATION_7_8).use { db ->
+            db.query("SELECT verdict FROM race_override WHERE activity_id = 9").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("confirmed", c.getString(0), "existing rows survive the migration")
+            }
+            for (table in listOf("time_trial", "race_conditions")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertEquals(0, c.getInt(0), "$table starts empty")
+                }
+            }
+            db.execSQL(
+                "INSERT INTO time_trial (id, date, distance_m, time_sec, temp_c, created_at) " +
+                    "VALUES ('tt-2026-11-20-5000m-1200s', '2026-11-20', 5000, 1200, 21.5, '2026-11-20T09:00:00Z')"
+            )
+            db.execSQL("INSERT INTO race_conditions (activity_id, altitude_m, set_at) VALUES (9, 1600, '2026-11-20T09:00:00Z')")
+            db.query("SELECT t.time_sec, t.temp_c, t.altitude_m IS NULL, c.altitude_m FROM time_trial t, race_conditions c").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf(1200.0, 21.5, 1600.0), listOf(c.getDouble(0), c.getDouble(1), c.getDouble(3)))
+                assertEquals(1, c.getInt(2))
+            }
+            assertEquals(8, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -302,7 +333,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 7
+        const val HIGHEST_TESTED_VERSION = 8
 
         const val DB = "migration-test-1-2"
 
@@ -315,5 +346,7 @@ class MigrationTest {
         const val DB_5_6 = "migration-test-5-6"
 
         const val DB_6_7 = "migration-test-6-7"
+
+        const val DB_7_8 = "migration-test-7-8"
     }
 }

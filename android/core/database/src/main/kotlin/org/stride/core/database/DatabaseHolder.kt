@@ -73,7 +73,8 @@ class DatabaseHolder(
                         StrideDatabase.MIGRATION_3_4,
                         StrideDatabase.MIGRATION_4_5,
                         StrideDatabase.MIGRATION_5_6,
-                        StrideDatabase.MIGRATION_6_7
+                        StrideDatabase.MIGRATION_6_7,
+                        StrideDatabase.MIGRATION_7_8
                     )
                     .build()
             },
