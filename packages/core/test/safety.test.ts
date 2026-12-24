@@ -43,6 +43,53 @@ describe('detectRedFlags — STOP keyword table (AUD-005)', () => {
     'my heart kept skipping on the cooldown',
     'irregular heartbeat this morning',
     'severe pain in my knee',
+    // #1062: other wordings of the same symptoms.
+    'chest pains',
+    'chest-pain on the climb',
+    'pain in my chest',
+    'a sharp pain on the left side of my chest',
+    'Pains across the chest when I push',
+    'my chest hurts',
+    'my chest really hurt on the hill',
+    'chest was hurting after the run',
+    'my chest aches',
+    'aching in the middle of my chest',
+    'tight chest',
+    'my chest is really tight',
+    'my chest feels a bit heavy',
+    'chest pressure',
+    'pressure in my chest',
+    'heaviness in my chest',
+    'severe pains in my side',
+    'kept passing out',
+    'thought I was blacking out',
+    'faintness after the last rep',
+    'I lost consciousness for a moment',
+    'brief loss of consciousness at the finish',
+    'I went unconscious',
+    'I collapsed after the race',
+    'collapsed after the run',
+    'I nearly collapsed at the finish',
+    'Hot day. Collapsed during the long run',
+    'heart skipped a beat',
+    'my heart skips beats at night',
+    'heart keeps skipping',
+    'my heart was really racing in bed',
+    'heart fluttered on the sofa',
+    'skipped heartbeats after coffee',
+    'irregular heartbeats',
+    'my heartbeat felt irregular',
+    'difficulty in breathing',
+    'unable to catch my breath',
+    'out of breath at rest',
+    'breathless just walking',
+    'breathlessness out of proportion to the pace',
+    // Typing habits must not hide a symptom.
+    'chest  pain',
+    'chest\npain',
+    'chest\u00a0 pain',
+    'shortness\t of  breath',
+    'can\u2018t breathe',
   ];
 
   // Ordinary training talk that must NOT halt coaching.
@@ -59,6 +106,27 @@ describe('detectRedFlags — STOP keyword table (AUD-005)', () => {
     'great breathwork session after yoga',
     'my heart rate monitor died mid-run',
     'chest-high hurdles drill',
+    // #1062: the wider wordings must not catch these.
+    'chest press and rows at the gym',
+    'chest day, then an easy 5k',
+    'tight chest strap, had to loosen it',
+    'pressure on the chest strap made it slip',
+    'the chest strap hurts my skin',
+    'a chest cold since Monday',
+    'collapsed on the sofa afterwards',
+    'I collapsed after the run on the couch',
+    'I collapsed into bed',
+    'my pace collapsed during the last km',
+    'form collapsed at the finish',
+    'race pressure got to me',
+    'at the heart of racing season',
+    'Heart Race 10k in the park',
+    'heart rate skipped around on the watch',
+    'skipped a beat of the metronome',
+    'volunteered passing out water at the race',
+    'out of breath after the sprint',
+    'aching legs, but the chest strap worked',
+    'pain in my shoulder after chest day',
   ];
 
   it.each(POSITIVE)('STOP: %s', (text) => {
@@ -67,6 +135,54 @@ describe('detectRedFlags — STOP keyword table (AUD-005)', () => {
 
   it.each(NEGATIVE)('no STOP: %s', (text) => {
     expect(stopFor(text)).toBe(false);
+  });
+
+  it('every wording that stopped before #1062 still stops, wherever it stands in a note', () => {
+    // One example of every branch of the original STOP_KEYWORDS table.
+    const before = [
+      ...['chest pain', 'chest tightness', 'tight in my chest', 'tightness across the chest'],
+      ...['feels', 'felt', 'is', 'was', 'got', 'getting', 'going'].flatMap((v) => [
+        `chest ${v} tight`,
+        `chest ${v} heavy`,
+      ]),
+      ...['short of breath', 'shortness of breath'],
+      ...["can't", 'can’t', 'cant', 'cannot', 'can not', "couldn't", 'could not'].flatMap((v) => [
+        `${v} breathe`,
+        `${v} catch my breath`,
+      ]),
+      ...['trouble', 'difficulty', 'struggling', 'struggled'].flatMap((v) => [
+        `${v} breathing`,
+        `${v} to breathe`,
+      ]),
+      ...['dizzy', 'dizziness', 'lightheaded', 'light-headed', 'light headedness'],
+      ...['faint', 'fainted', 'fainting', 'pass out', 'passed out', 'black out', 'blacked out'],
+      ...['palpitation', 'palpitations', 'irregular heartbeat', 'irregular heart beat'],
+      ...['', 'was ', 'is ', 'kept '].flatMap((v) =>
+        ['racing', 'pounding', 'fluttering', 'skipping'].map((s) => `heart ${v}${s}`),
+      ),
+      'severe pain',
+      ...['disproportionate', 'disproportionately', 'unusual', 'unusually', 'unexplained'].flatMap(
+        (v) => [`${v} breathless`, `${v} breathlessness`],
+      ),
+      ...[
+        'at rest',
+        'walking',
+        'when walking',
+        'on stairs',
+        'on the stairs',
+        'climbing stairs',
+      ].map((v) => `breathless ${v}`),
+    ];
+    const missed = before
+      .flatMap((s) => [
+        s,
+        s.toUpperCase(),
+        `ok run, ${s}. Then home`,
+        `(${s})`,
+        `passed out medals; ${s}`,
+      ])
+      .filter((s) => !stopFor(s));
+    expect(missed).toEqual([]);
   });
 
   it('has at least 20 positive and 10 negative phrasings', () => {
@@ -185,6 +301,8 @@ describe('classifyIllness: the neck check after the safety layer (PLAN-033)', ()
     ['chest cold with a chesty cough', 'systemic'],
     ['runny nose and a fever', 'systemic'],
     ['chest pain with a cold', 'cardiac'],
+    ['pain in my chest with a cold', 'cardiac'],
+    ['a chest cold, no pressure to train', 'systemic'],
     ['palpitations', 'cardiac'],
     ['fainted after the run', 'cardiac'],
     ['disproportionate breathlessness on easy runs', 'cardiac'],

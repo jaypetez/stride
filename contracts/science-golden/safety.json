@@ -627,6 +627,1066 @@
     {
       "fn": "detectRedFlags",
       "input": {
+        "input": {"text": "chest pains and pressure in my chest"}
+      },
+      "name": "wording: \"chest pains and pressure in my chest\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"chest pains and pressure in my chest\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "a sharp pain on the left side of my chest"}
+      },
+      "name": "wording: \"a sharp pain on the left side of my chest\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"a sharp pain on the left side of my chest\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my chest really hurt on the hill"}
+      },
+      "name": "wording: \"my chest really hurt on the hill\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"my chest really hurt on the hill\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest was hurting after the run"}
+      },
+      "name": "wording: \"chest was hurting after the run\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"chest was hurting after the run\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "tight chest"}
+      },
+      "name": "wording: \"tight chest\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"tight chest\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my chest feels a bit heavy"}
+      },
+      "name": "wording: \"my chest feels a bit heavy\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"my chest feels a bit heavy\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "severe pains in my side"}
+      },
+      "name": "wording: \"severe pains in my side\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"severe pains in my side\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "kept passing out"}
+      },
+      "name": "wording: \"kept passing out\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"kept passing out\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "thought I was blacking out"}
+      },
+      "name": "wording: \"thought I was blacking out\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"thought I was blacking out\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "faintness after the last rep"}
+      },
+      "name": "wording: \"faintness after the last rep\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"faintness after the last rep\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "I lost consciousness for a moment"}
+      },
+      "name": "wording: \"I lost consciousness for a moment\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"I lost consciousness for a moment\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "I went unconscious"}
+      },
+      "name": "wording: \"I went unconscious\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"I went unconscious\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "collapsed after the run"}
+      },
+      "name": "wording: \"collapsed after the run\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"collapsed after the run\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "I nearly collapsed at the finish"}
+      },
+      "name": "wording: \"I nearly collapsed at the finish\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"I nearly collapsed at the finish\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "heart skipped a beat"}
+      },
+      "name": "wording: \"heart skipped a beat\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"heart skipped a beat\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "heart keeps skipping"}
+      },
+      "name": "wording: \"heart keeps skipping\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"heart keeps skipping\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my heart was really racing in bed"}
+      },
+      "name": "wording: \"my heart was really racing in bed\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"my heart was really racing in bed\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "heart fluttered on the sofa"}
+      },
+      "name": "wording: \"heart fluttered on the sofa\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"heart fluttered on the sofa\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my heart missed a beat"}
+      },
+      "name": "wording: \"my heart missed a beat\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"my heart missed a beat\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "skipped heartbeats after coffee"}
+      },
+      "name": "wording: \"skipped heartbeats after coffee\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"skipped heartbeats after coffee\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "irregular heartbeats"}
+      },
+      "name": "wording: \"irregular heartbeats\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"irregular heartbeats\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my heartbeat felt irregular"}
+      },
+      "name": "wording: \"my heartbeat felt irregular\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"my heartbeat felt irregular\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "difficulty in breathing"}
+      },
+      "name": "wording: \"difficulty in breathing\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"difficulty in breathing\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "unable to catch my breath"}
+      },
+      "name": "wording: \"unable to catch my breath\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"unable to catch my breath\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "out of breath at rest"}
+      },
+      "name": "wording: \"out of breath at rest\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"out of breath at rest\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "breathlessness out of proportion to the pace"}
+      },
+      "name": "wording: \"breathlessness out of proportion to the pace\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"breathlessness out of proportion to the pace\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "unusually out of breath"}
+      },
+      "name": "wording: \"unusually out of breath\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"unusually out of breath\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest  pain"}
+      },
+      "name": "wording: \"chest  pain\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"chest  pain\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest\npain"}
+      },
+      "name": "wording: \"chest\\npain\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"chest\\npain\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest pain"}
+      },
+      "name": "wording: \"chest pain\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"chest pain\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "can‘t breathe"}
+      },
+      "name": "wording: \"can‘t breathe\" -> stop",
+      "output": [
+        {
+          "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+          "severity": "stop",
+          "source": "keyword"
+        }
+      ]
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": [
+          {
+            "message": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+            "severity": "stop",
+            "source": "keyword"
+          }
+        ]
+      },
+      "name": "wording: \"can‘t breathe\" -> stop",
+      "output": true
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest press and rows at the gym"}
+      },
+      "name": "negative wording: \"chest press and rows at the gym\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"chest press and rows at the gym\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "chest day, then an easy 5k"}
+      },
+      "name": "negative wording: \"chest day, then an easy 5k\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"chest day, then an easy 5k\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "tight chest strap, had to loosen it"}
+      },
+      "name": "negative wording: \"tight chest strap, had to loosen it\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"tight chest strap, had to loosen it\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "pressure on the chest strap made it slip"}
+      },
+      "name": "negative wording: \"pressure on the chest strap made it slip\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"pressure on the chest strap made it slip\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "a chest cold since Monday"}
+      },
+      "name": "negative wording: \"a chest cold since Monday\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"a chest cold since Monday\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "collapsed on the sofa afterwards"}
+      },
+      "name": "negative wording: \"collapsed on the sofa afterwards\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"collapsed on the sofa afterwards\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "I collapsed after the run on the couch"}
+      },
+      "name": "negative wording: \"I collapsed after the run on the couch\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"I collapsed after the run on the couch\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "my pace collapsed during the last km"}
+      },
+      "name": "negative wording: \"my pace collapsed during the last km\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"my pace collapsed during the last km\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "race pressure got to me"}
+      },
+      "name": "negative wording: \"race pressure got to me\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"race pressure got to me\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "at the heart of racing season"}
+      },
+      "name": "negative wording: \"at the heart of racing season\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"at the heart of racing season\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "volunteered passing out water at the race"}
+      },
+      "name": "negative wording: \"volunteered passing out water at the race\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"volunteered passing out water at the race\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
+        "input": {"text": "out of breath after the sprint"}
+      },
+      "name": "negative wording: \"out of breath after the sprint\"",
+      "output": []
+    },
+    {
+      "fn": "shouldHalt",
+      "input": {
+        "flags": []
+      },
+      "name": "negative wording: \"out of breath after the sprint\"",
+      "output": false
+    },
+    {
+      "fn": "detectRedFlags",
+      "input": {
         "input": {"text": ""}
       },
       "name": "empty text",
@@ -1044,7 +2104,7 @@
     }
   ],
   "meta": {
-    "caseCount": 78,
+    "caseCount": 164,
     "description": "Safety layer: PAR-Q questions, disclaimer, red-flag detection, readiness screening.",
     "formatVersion": 1,
     "functions": {
