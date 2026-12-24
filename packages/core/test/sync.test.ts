@@ -123,6 +123,8 @@ interface MockOptions {
   /** Return 429 for activity pages with page number greater than this. */
   failPageAfter?: number;
   retryAfter?: string;
+  /** Answer the stream call of this activity id with this HTTP status. */
+  streamStatus?: Record<number, number>;
 }
 
 function mockStrava(opts: MockOptions) {
@@ -156,6 +158,8 @@ function mockStrava(opts: MockOptions) {
     }
     if (u.pathname.includes('/streams')) {
       calls.streams++;
+      const status = opts.streamStatus?.[Number(u.pathname.split('/').at(-2))];
+      if (status) return jsonResponse({ message: 'Record Not Found' }, status, RL_HEADERS);
       return jsonResponse({}, 200, RL_HEADERS);
     }
     if (u.pathname.endsWith('/athlete')) return jsonResponse({ id: 42 }, 200, RL_HEADERS);
@@ -279,6 +283,65 @@ describe('syncStrava — rate-limit degrade', () => {
     const state = await store.loadSyncState();
     expect(state?.backfillComplete).toBe(false);
     expect(state?.backfillCursor).toBeDefined();
+  });
+});
+
+describe('syncStrava — resuming a truncated first backfill (#1014)', () => {
+  it('fetches the runs done between the truncated sync and the resumed one', async () => {
+    const store = await seededStore();
+    const T0 = Date.parse('2026-07-02T00:00:00Z');
+    const raw = history(Date.parse('2026-07-01T06:00:00Z'), 450, 1);
+    const mock: MockOptions = { raw, failPageAfter: 1, retryAfter: '1' };
+    const { fetchImpl } = mockStrava(mock);
+
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+    // A run a day for 5 days, then the rate limit is over and the backfill resumes.
+    mock.failPageAfter = undefined;
+    for (let i = 0; i < 5; i++) raw.push(rawRun(9001 + i, T0 + (i + 0.25) * DAY));
+    const T1 = T0 + 5 * DAY;
+    const resumed = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T1 });
+    expect(resumed.mode).toBe('backfill');
+    const state = await store.loadSyncState();
+    expect(state?.backfillComplete).toBe(true);
+    // The resumed pass looked only at older runs, so the watermark must not move.
+    expect(state?.lastSyncedAt).toBe(new Date(T0).toISOString());
+
+    const next = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T1 + 3_600_000 });
+    expect(next.mode).toBe('incremental');
+    const ids = (await store.loadActivities()).map((a) => a.id);
+    expect(ids).toEqual(expect.arrayContaining(['9001', '9002', '9003', '9004', '9005']));
+    expect(ids).toHaveLength(455);
+    expect((await store.loadSyncState())?.lastSyncedAt).toBe(
+      new Date(T1 + 3_600_000).toISOString(),
+    );
+  });
+});
+
+describe('syncStrava — a run without streams (#1013)', () => {
+  const T0 = Date.parse('2026-07-08T00:00:00Z');
+
+  it('keeps the summary on a 404 and still enriches the other runs', async () => {
+    const store = await seededStore();
+    const raw = [rawRun(1, T0 - 2 * DAY), rawRun(2, T0 - DAY)];
+    const { fetchImpl, calls } = mockStrava({ raw, streamStatus: { 2: 404 } });
+
+    const r = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+
+    expect(calls.streams).toBe(2);
+    expect(r).toMatchObject({ fetched: 2, enriched: 1, total: 2 });
+    const stored = await store.loadActivities();
+    expect(stored.find((a) => a.id === '2')).toMatchObject({ distance: 8000 });
+    expect(stored.find((a) => a.id === '2')?.streams).toBeUndefined();
+    expect(await store.loadDailyLoads()).toHaveLength(2);
+    expect((await store.loadSyncState())?.lastSyncedAt).toBe(new Date(T0).toISOString());
+  });
+
+  it('still fails on any other upstream error', async () => {
+    const store = await seededStore();
+    const { fetchImpl } = mockStrava({ raw: [rawRun(1, T0 - DAY)], streamStatus: { 1: 401 } });
+    await expect(syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 })).rejects.toThrow(
+      /failed \(401\)/,
+    );
   });
 });
 
