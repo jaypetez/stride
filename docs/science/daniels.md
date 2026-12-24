@@ -993,6 +993,7 @@ that its value matches the code.
 | `READINESS_EASY_MAX_MIN` | 40 min | disruptions.ts | The easy run that replaces a deferred Q |
 | `FITNESS_STEADY_PER_WEEK` | 0.5 CTL/week | metrics/catalogue.ts | Fitness tile: a ramp smaller than this either way is steady |
 | `HRV_SD_FLOOR_MS` | 2 ms | metrics/catalogue.ts | Smallest baseline SD the HRV tile's normal band uses |
+| `METRIC_TREND_MIN_VALUES` | 3 values | metrics/trends.ts | Values the 7-day trend line of a Progress chart needs |
 | `RECOVERY_MIN_BASELINE_NIGHTS` | 14 nights | readiness-v2.ts | Baseline nights before HRV and sleep have a normal range |
 | `HRV_LN_BAND_SD` | 1 SD | readiness-v2.ts | Half width of the ln(RMSSD) range |
 | `HRV_LN_SD_FLOOR` | 0.05 | readiness-v2.ts | Smallest SD of ln(RMSSD) the range uses (about 5%) |

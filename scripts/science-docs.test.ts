@@ -22,6 +22,7 @@ import * as runSpike from '../packages/core/src/coach/run-spike.ts';
 import * as season from '../packages/core/src/coach/season.ts';
 import * as taper from '../packages/core/src/coach/taper.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
+import * as metricTrends from '../packages/core/src/metrics/trends.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
@@ -331,6 +332,7 @@ const VALUES: Record<string, string> = {
   READINESS_EASE_SIGNALS: `${readinessV2.READINESS_EASE_SIGNALS} signals`,
   READINESS_MIN_JUDGED: `${readinessV2.READINESS_MIN_JUDGED} signals`,
   RUN_SPIKE_MIN_RUNS: `${runSpike.RUN_SPIKE_MIN_RUNS} runs`,
+  METRIC_TREND_MIN_VALUES: `${metricTrends.METRIC_TREND_MIN_VALUES} values`,
 };
 
 describe('engineering defaults', () => {
