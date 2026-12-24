@@ -1,0 +1,211 @@
+package org.stride.feature.today
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import org.stride.core.designsystem.component.HeroButton
+import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.StrideHero
+import org.stride.core.designsystem.theme.HeroTone
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.strideSharedBounds
+import org.stride.core.shared.today.TodayAnswer
+import org.stride.core.shared.today.TodayAnswerKind
+import org.stride.core.shared.today.TodaySessionView
+import org.stride.core.ui.TestTags
+import org.stride.core.ui.session.SessionBars
+import org.stride.core.ui.session.SessionKeys
+
+/** What the hero's buttons do. */
+internal class TodayHeroActions(
+    val onOpenSession: (date: String, index: Int) -> Unit = { _, _ -> },
+    val onOpenRun: (Long) -> Unit = {},
+    val onOpenPlan: () -> Unit = {},
+    val onAdjust: () -> Unit = {},
+    val onCheckIn: () -> Unit = {}
+)
+
+/** Today's one answer, as the screen's one hero. */
+@Composable
+internal fun TodayHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroActions, modifier: Modifier = Modifier) {
+    val tagged = modifier.testTag(TestTags.TODAY_SESSION)
+    val session = answer.session
+    when {
+        answer.kind == TodayAnswerKind.HALTED -> StopHero(answer.messages, actions.onCheckIn, tagged)
+
+        answer.kind == TodayAnswerKind.WAITING -> StrideHero(
+            modifier = tagged,
+            tone = HeroTone.Calm,
+            tag = stringResource(R.string.today_tag),
+            title = stringResource(R.string.today_waiting_title),
+            supporting = stringResource(R.string.today_waiting_message),
+            actions = { HeroButton(stringResource(R.string.today_open_plan), onClick = actions.onOpenPlan, quiet = true) }
+        )
+
+        session == null -> RestHero(answer, hasPlan, actions, tagged)
+
+        answer.kind == TodayAnswerKind.SKIPPED -> StrideHero(
+            modifier = tagged,
+            tone = HeroTone.Calm,
+            tag = stringResource(R.string.today_tag_skipped),
+            title = session.title,
+            supporting = stringResource(R.string.today_skipped_message),
+            onClick = { actions.onOpenSession(answer.date, session.index) },
+            actions = {
+                HeroButton(
+                    stringResource(R.string.today_open_session),
+                    onClick = { actions.onOpenSession(answer.date, session.index) },
+                    quiet = true,
+                    modifier = Modifier.testTag(OPEN_SESSION_TAG)
+                )
+            }
+        )
+
+        else -> SessionHero(answer, session, hasPlan, actions, tagged)
+    }
+}
+
+@Composable
+private fun SessionHero(
+    answer: TodayAnswer,
+    session: TodaySessionView,
+    hasPlan: Boolean,
+    actions: TodayHeroActions,
+    modifier: Modifier = Modifier
+) {
+    val change = answer.change
+    val tag = when {
+        answer.kind == TodayAnswerKind.DONE -> R.string.today_tag_done
+        change != null -> R.string.today_tag_changed
+        answer.kind == TodayAnswerKind.RACE -> R.string.today_tag_race
+        answer.kind == TodayAnswerKind.SUGGESTED -> R.string.today_tag_suggested
+        else -> R.string.today_tag
+    }
+    val open = { actions.onOpenSession(answer.date, session.index) }
+    val run = session.runId
+    StrideHero(
+        modifier = modifier.strideSharedBounds(SessionKeys.hero(answer.date, session.index)),
+        tone = if (change != null) HeroTone.Caution else HeroTone.Go,
+        tag = stringResource(tag),
+        title = if (session.done) stringResource(R.string.today_done_title, session.title) else session.title,
+        supporting = supporting(session),
+        onClick = open,
+        number = session.number?.let { n -> { HeroNumber(value = n, unit = session.unit) } },
+        visual = session.steps.takeIf { it.isNotEmpty() }?.let { steps -> { SessionBars(steps, spoken = session.description) } },
+        actions = {
+            if (session.done && run != null) {
+                HeroButton(stringResource(R.string.today_see_run), onClick = { actions.onOpenRun(run) }, modifier = Modifier.testTag(OPEN_RUN_TAG))
+            } else {
+                HeroButton(stringResource(R.string.today_open_session), onClick = open, modifier = Modifier.testTag(OPEN_SESSION_TAG))
+                if (hasPlan) {
+                    HeroButton(
+                        stringResource(R.string.today_adjust),
+                        onClick = actions.onAdjust,
+                        quiet = true,
+                        modifier = Modifier.testTag(ADJUST_TAG)
+                    )
+                }
+            }
+        },
+        content = {
+            if (change != null) ChangeLine(planned = change.planned, sentence = change.sentence)
+            answer.others.forEach { other ->
+                Text(
+                    text = stringResource(R.string.today_also, listOfNotNull(other.title, other.number?.let { "$it ${other.unit}" }).joinToString(", ")),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StrideTheme.colors.onHeroMuted
+                )
+            }
+        }
+    )
+}
+
+/** "58m, 4:20–4:12 /km": the time and the pace that matters. */
+@Composable
+private fun supporting(session: TodaySessionView): String? {
+    val time = session.durationText
+    val pace = session.paceText
+    return when {
+        session.done -> listOfNotNull(time, pace).joinToString(", ").ifEmpty { null }
+        time != null && pace != null -> stringResource(R.string.today_supporting, time, pace)
+        time != null -> stringResource(R.string.today_supporting_time, time)
+        pace != null -> stringResource(R.string.today_supporting_pace, pace)
+        else -> null
+    }
+}
+
+/** What was planned, struck through, and what happened to it, in words. */
+@Composable
+private fun ChangeLine(planned: String?, sentence: String) {
+    Column(modifier = Modifier.testTag(CHANGE_TAG), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (planned != null) {
+            Text(
+                text = planned,
+                style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough),
+                color = StrideTheme.colors.onHeroMuted
+            )
+        }
+        Text(text = sentence, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** A rest day, or nothing to suggest: calm, with no number to chase. */
+@Composable
+private fun RestHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroActions, modifier: Modifier = Modifier) {
+    val change = answer.change
+    val rest = answer.kind == TodayAnswerKind.REST
+    StrideHero(
+        modifier = modifier,
+        tone = HeroTone.Calm,
+        tag = stringResource(if (change != null) R.string.today_tag_changed else R.string.today_tag),
+        number = if (rest) {
+            { HeroNumber(value = stringResource(R.string.today_rest_word)) }
+        } else {
+            null
+        },
+        title = stringResource(if (rest) R.string.today_rest_title else R.string.today_none_title),
+        supporting = answer.why ?: stringResource(if (rest) R.string.today_rest_message else R.string.today_none_message),
+        actions = if (hasPlan) {
+            { HeroButton(stringResource(R.string.today_open_plan), onClick = actions.onOpenPlan, quiet = true, modifier = Modifier.testTag(OPEN_PLAN_TAG)) }
+        } else {
+            null
+        },
+        content = change?.let { { ChangeLine(planned = it.planned, sentence = it.sentence) } }
+    )
+}
+
+/** The safety stop: the message and nothing to run. Checking in again is the only way on. */
+@Composable
+private fun StopHero(messages: List<String>, onCheckIn: () -> Unit, modifier: Modifier = Modifier) {
+    StrideHero(
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        tone = HeroTone.Stop,
+        tag = stringResource(R.string.today_tag_stop),
+        title = stringResource(org.stride.core.ui.R.string.checkin_stop_title),
+        actions = {
+            HeroButton(
+                stringResource(R.string.today_check_in_again),
+                onClick = onCheckIn,
+                quiet = true,
+                modifier = Modifier.testTag(TestTags.TODAY_CHECK_IN)
+            )
+        },
+        content = { messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) } }
+    )
+}
+
+internal const val OPEN_SESSION_TAG = "today.session.open"
+internal const val OPEN_RUN_TAG = "today.session.run"
+internal const val OPEN_PLAN_TAG = "today.plan"
+internal const val ADJUST_TAG = "today.adjust"
+internal const val CHANGE_TAG = "today.session.change"

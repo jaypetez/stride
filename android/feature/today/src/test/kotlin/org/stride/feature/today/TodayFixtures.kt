@@ -1,0 +1,27 @@
+package org.stride.feature.today
+
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.data.today.TodaySnapshot
+import org.stride.core.science.coach.QUALITY_TYPES
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.shared.today.TodayAnswerKind
+
+/** Today once its session is worked out. */
+internal suspend fun DemoDataFixture.settled(): TodaySnapshot = today.observe().first { it.answer.kind != TodayAnswerKind.WAITING }
+
+internal fun isQuality(sessions: List<WorkoutSuggestion>) = sessions.any { it.type in QUALITY_TYPES }
+
+/** The real Today over the demo season, after [prepare] put it in the state wanted. */
+internal fun todayState(dir: File, prepare: suspend DemoDataFixture.() -> Unit = { loadDemo() }): TodayUiState {
+    lateinit var state: TodayUiState
+    runTest {
+        val fx = DemoDataFixture(this, dir)
+        fx.prepare()
+        val now = fx.settled()
+        state = TodayUiState(isLoading = false, content = todayContent(now), demoMode = true)
+    }
+    return state
+}
