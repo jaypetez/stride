@@ -99,6 +99,49 @@ object ChartShowcase {
         )
     }
 
+    /** A picked sample, named lanes, a faint raw series and a long series (3,600 samples, thinned for drawing). */
+    @Composable
+    fun Scrub() = Frame {
+        val colors = StrideTheme.colors
+        LineChart(
+            series = listOf(
+                LineSeries("Raw", tsb.mapIndexed { i, v -> v + if (i % 2 == 0) 3 else -3 }, colors.form, faint = true),
+                LineSeries("Form", tsb, colors.form)
+            ),
+            contentDescription = "Form over 6 weeks",
+            xLabels = dates,
+            bands = listOf(HorizontalBand(5.0, 20.0, colors.fresh, "Fresh"), HorizontalBand(-20.0, -10.0, colors.fatigue, "Building")),
+            zeroLine = true,
+            showLegend = false,
+            selectedIndex = 30,
+            onSelectedIndexChange = {},
+            selectionLabel = { "21 Oct" }
+        )
+        LineChart(
+            series = listOf(LineSeries("Heart rate", (0 until 3600).map { 140 + 12 * sin(it / 240.0) + 3 * sin(it / 7.0) }, colors.zone5)),
+            contentDescription = "Heart rate",
+            showLegend = false,
+            height = 140.dp
+        )
+        Sparkline(
+            values = listOf(66.0, 64.0, 67.0, 61.0, 58.0, 63.0),
+            color = colors.fitness,
+            contentDescription = "HRV",
+            band = HorizontalBand(60.0, 70.0, colors.fitness)
+        )
+        Sparkline(values = listOf(66.0), color = colors.fitness, contentDescription = "HRV, not enough data")
+        SeasonStripChart(
+            columns = (1..12).map { StripColumn("$it", 30.0 + it * 2, if (it <= 6) 27.0 + it * 2 else 0.0, listOf("T")) },
+            bands = listOf(StripBand("Phase I", 0, 4), StripBand("Phase II", 5, 11)),
+            maxValue = 54.0,
+            contentDescription = "Season strip",
+            todayIndex = 5,
+            todayLabel = "Today",
+            selectedIndex = 5,
+            onSelectedIndexChange = {}
+        )
+    }
+
     @Composable
     private fun Frame(content: @Composable () -> Unit) {
         Surface {
