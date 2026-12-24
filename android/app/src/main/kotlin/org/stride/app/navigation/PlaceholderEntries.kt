@@ -1,6 +1,8 @@
 package org.stride.app.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -10,7 +12,6 @@ import androidx.navigation3.runtime.NavKey
 import org.stride.app.R
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.StrideTopAppBar
-import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanEditRoute
@@ -20,8 +21,6 @@ import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.StrengthRoute
 import org.stride.core.navigation.WeekRoute
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 
 /*
  * Pages the Android revamp (RVP) links to before their screens exist. The shell uses [placeholderEntry] only for a route
@@ -58,7 +57,6 @@ private fun PlaceholderScreen(@StringRes title: Int, modifier: Modifier = Modifi
         EmptyState(
             title = stringResource(R.string.placeholder_title),
             message = stringResource(R.string.placeholder_message),
-            art = StrideArt.PersonRunning,
             actionLabel = stringResource(R.string.placeholder_back),
             onAction = { navigator.goBack() },
             modifier = Modifier.padding(padding)

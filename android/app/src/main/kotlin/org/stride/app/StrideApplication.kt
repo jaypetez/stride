@@ -7,15 +7,20 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.stride.core.common.ApplicationScope
 import org.stride.core.common.StrideLog
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
+import org.stride.feature.widget.WidgetUpdater
 
 @HiltAndroidApp
 class StrideApplication :
@@ -32,6 +37,10 @@ class StrideApplication :
     @Inject lateinit var planAdaptation: PlanAdaptation
 
     @Inject lateinit var morningReport: MorningReportScheduling
+
+    @Inject lateinit var morningNotifier: MorningReportNotifier
+
+    @Inject lateinit var widgets: WidgetUpdater
 
     @Inject lateinit var prefs: UserPreferences
 
@@ -51,12 +60,20 @@ class StrideApplication :
             // Re-attach the demo database if the app was left in demo mode, and keep
             // the daily Garmin sync scheduled while a key is stored (MVP-008).
             demoMode.restore()
+            // The home-screen widgets follow syncs, the plan, check-ins, the date and demo mode from here on.
+            widgets.start(appScope)
             if (secretStore.apiKey() != null) syncManager.schedulePeriodic()
             // MVP-028: keep the morning report's chain alive while it is on (a run that died schedules nothing).
             prefs.current().takeIf { it.morningReportEnabled }?.let { morningReport.ensureScheduled(it.morningReportMinute) }
             // PLAN-063: the first open of a new day runs the plan adaptation loop (best effort, off the main thread).
             adaptPlanOnOpen()
         }
+        appScope.launch { withdrawReportWhenHalted() }
+    }
+
+    /** A check-in that stops coaching also takes back a morning report that still names today's workout. */
+    private suspend fun withdrawReportWhenHalted() {
+        planAdaptation.state.map { it?.today?.halted == true }.distinctUntilChanged().filter { it }.collect { morningNotifier.cancel() }
     }
 
     @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
