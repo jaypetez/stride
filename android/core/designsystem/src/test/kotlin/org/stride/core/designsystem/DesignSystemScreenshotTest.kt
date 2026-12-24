@@ -26,6 +26,12 @@ class DesignSystemScreenshotTest {
 
     @Test fun iconography() = snap("iconography") { ComponentShowcase.Iconography() }
 
+    @Test fun hero() = snap("hero") { ComponentShowcase.Hero() }
+
+    @Test fun body() = snap("body") { ComponentShowcase.Body() }
+
+    @Test fun controls() = snap("controls") { ComponentShowcase.Controls() }
+
     private fun snap(name: String, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
