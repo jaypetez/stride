@@ -40,8 +40,15 @@ const MS_PER_DAY = 86_400_000;
 const RETENTION_DAYS = 7;
 const RUN_TYPES = new Set(['run', 'trail_run', 'treadmill_run']);
 
-/** Overlap the incremental `after` watermark by ~a day to catch late edits. */
-const INCREMENTAL_OVERLAP_SEC = 24 * 60 * 60;
+/**
+ * An incremental sync lists activities from this long before the watermark, so a
+ * run uploaded days after it was done is still found (#1026). Not longer than
+ * {@link RETENTION_DAYS}: everything in the window is then still cached if an
+ * earlier sync saw it, and no day whose raw has expired is counted again.
+ */
+const INCREMENTAL_OVERLAP_SEC = RETENTION_DAYS * 24 * 60 * 60;
+/** Cached activities this close to the watermark are refreshed, to catch late edits. */
+const REFRESH_OVERLAP_MS = MS_PER_DAY;
 const DEFAULT_BACKFILL_PAGES = 20;
 const DEFAULT_INCREMENTAL_PAGES = 2;
 const DEFAULT_ENRICH_COUNT = 15;
@@ -107,6 +114,11 @@ function resolveMode(params: SyncParams, state: SyncState): SyncMode {
   return 'incremental';
 }
 
+/** Whether Strava can have streams for this activity: a recorded run, not a manual entry. */
+function hasStreams(a: Activity): boolean {
+  return RUN_TYPES.has(a.sportType) && !a.manual;
+}
+
 function oldestStartEpochSec(activities: Activity[]): number | undefined {
   let min: number | undefined;
   for (const a of activities) {
@@ -125,7 +137,8 @@ function oldestStartEpochSec(activities: Activity[]): number | undefined {
  *
  *   1. migration-seed the durable series from existing raw (upgrade safety);
  *   2. fetch (backfill newest→oldest, incremental via `after`, or rebuild);
- *   3. enrich recent runs with streams (run-only, budgeted) and simplify the
+ *   3. enrich recent runs with streams (run-only, budgeted; a run whose streams
+ *      a rate limit skipped is tried again while it is cached) and simplify the
  *      GPS stream into the stored route (MAP-030); fetch the shoe
  *      list from `/athlete` (best-effort);
  *   4. merge into retained raw (preserving prior streams and routes) + prune
@@ -191,9 +204,24 @@ async function runSync(
   // (2) Fetch.
   const fetch = await fetchActivities(client, params, state, mode, fetchedAt);
 
+  // (2b) An incremental list reaches back a week. Of its older part, take only
+  // what is new or still lacks streams (a rate limit skipped them, #1027).
+  const cached = new Map(existingRaw.map((a) => [a.id, a]));
+  const refreshFromMs =
+    mode === 'incremental' && state.lastSyncedAt
+      ? Date.parse(state.lastSyncedAt) - REFRESH_OVERLAP_MS
+      : Number.NEGATIVE_INFINITY;
+  const isSettled = (a: Activity) => Date.parse(a.startDate) <= refreshFromMs && cached.has(a.id);
+  const summaries = fetch.summaries.filter(
+    (a) => !isSettled(a) || (hasStreams(a) && !cached.get(a.id)?.streams),
+  );
+
   // (3) Enrich recent runs with streams (run-only, budgeted). Degrade on limit.
   const enrichCount = params.enrichCount ?? DEFAULT_ENRICH_COUNT;
-  const toEnrich = fetch.summaries.filter((a) => RUN_TYPES.has(a.sportType)).slice(0, enrichCount);
+  const toEnrich = summaries
+    .filter(hasStreams)
+    .sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate))
+    .slice(0, enrichCount);
   let enriched = 0;
   let rateLimited = fetch.rateLimited;
   for (const activity of toEnrich) {
@@ -233,7 +261,9 @@ async function runSync(
   // enforce the 7-day raw cache limit.
   const startRaw = mode === 'rebuild' ? [] : existingRaw;
   const byId = new Map(startRaw.map((a) => [a.id, a]));
-  for (const activity of fetch.summaries) {
+  for (const activity of summaries) {
+    // Still without streams: keep the cached copy, so its 7 days are not extended.
+    if (isSettled(activity) && !activity.streams) continue;
     const prev = byId.get(activity.id);
     byId.set(activity.id, {
       ...activity,
@@ -484,7 +514,7 @@ async function runSync(
   await store.saveSyncState(nextState);
 
   return {
-    fetched: fetch.summaries.length,
+    fetched: summaries.length,
     enriched,
     total: retained.length,
     pruned,

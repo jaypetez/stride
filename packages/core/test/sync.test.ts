@@ -88,6 +88,7 @@ interface RawRun {
   average_speed: number;
   average_heartrate: number;
   has_heartrate: boolean;
+  manual?: boolean;
 }
 
 function rawRun(id: number, startMs: number, speed = 2.8): RawRun {
@@ -128,7 +129,7 @@ interface MockOptions {
 }
 
 function mockStrava(opts: MockOptions) {
-  const calls = { activityQueries: [] as URLSearchParams[], streams: 0 };
+  const calls = { activityQueries: [] as URLSearchParams[], streams: 0, streamIds: [] as string[] };
   const fetchImpl = async (url: string): Promise<Response> => {
     const u = new URL(url);
     if (u.pathname.endsWith('/athlete/activities')) {
@@ -158,6 +159,7 @@ function mockStrava(opts: MockOptions) {
     }
     if (u.pathname.includes('/streams')) {
       calls.streams++;
+      calls.streamIds.push(u.pathname.split('/').at(-2) ?? '');
       const status = opts.streamStatus?.[Number(u.pathname.split('/').at(-2))];
       if (status) return jsonResponse({ message: 'Record Not Found' }, status, RL_HEADERS);
       return jsonResponse({}, 200, RL_HEADERS);
@@ -314,6 +316,86 @@ describe('syncStrava — resuming a truncated first backfill (#1014)', () => {
     expect((await store.loadSyncState())?.lastSyncedAt).toBe(
       new Date(T1 + 3_600_000).toISOString(),
     );
+  });
+});
+
+describe('syncStrava — late uploads (#1026) and skipped streams (#1027)', () => {
+  const T0 = Date.parse('2026-07-08T00:00:00Z');
+  const HOUR = 3_600_000;
+
+  it('finds a run uploaded days after it was done, in one list request', async () => {
+    const store = await seededStore();
+    const raw = [rawRun(1, T0 - 3 * DAY)];
+    const { fetchImpl, calls } = mockStrava({ raw });
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+
+    raw.push(rawRun(2, T0 - 5 * DAY)); // done 5 days ago, uploaded only now
+    calls.activityQueries.length = 0;
+    calls.streamIds.length = 0;
+    const r = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + HOUR });
+
+    expect(r).toMatchObject({ mode: 'incremental', fetched: 1, enriched: 1, total: 2 });
+    expect(calls.activityQueries).toHaveLength(1);
+    expect(calls.streamIds).toEqual(['2']); // the cached run costs no extra request
+    expect((await store.loadDailyLoads()).map((d) => d.date)).toContain('2026-07-03');
+  });
+
+  it('does not keep a cached run past 7 days by listing it again', async () => {
+    const store = await seededStore();
+    const { fetchImpl } = mockStrava({ raw: [rawRun(1, T0 - 2 * DAY)] });
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+    const load = await store.loadDailyLoads();
+    for (let day = 1; day <= 6; day++) {
+      await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + day * DAY });
+      const [run] = await store.loadActivities();
+      expect(run?.fetchedAt).toBe(new Date(T0).toISOString());
+    }
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + 7 * DAY + HOUR });
+    expect(await store.loadActivities()).toEqual([]);
+    expect((await store.loadDailyLoads()).map((d) => d.tss)).toEqual(load.map((d) => d.tss));
+  });
+
+  it('--reconcile keeps the cached runs Strava still lists', async () => {
+    const store = await seededStore();
+    const raw = [4, 3, 2].map((days) => rawRun(days, T0 - days * DAY));
+    const { fetchImpl } = mockStrava({ raw });
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+    raw.splice(1, 1); // run 3 is deleted on Strava
+    const r = await syncStrava({
+      ...baseParams(store, fetchImpl),
+      nowMs: T0 + HOUR,
+      reconcile: true,
+    });
+    expect(r.deleted).toBe(1);
+    expect((await store.loadActivities()).map((a) => a.id).sort()).toEqual(['2', '4']);
+  });
+
+  it('gets streams the rate limit skipped on a later sync, then stops asking', async () => {
+    const store = await seededStore();
+    const raw = [rawRun(1, T0 - 3 * DAY), rawRun(2, T0 - 2 * DAY)];
+    const mock: MockOptions = { raw, streamStatus: { 1: 429, 2: 429 } };
+    const { fetchImpl, calls } = mockStrava(mock);
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+    expect((await store.loadActivities()).some((a) => a.streams)).toBe(false);
+
+    mock.streamStatus = undefined;
+    const r = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + HOUR });
+    expect(r.enriched).toBe(2);
+    expect((await store.loadActivities()).every((a) => a.streams)).toBe(true);
+
+    calls.streams = 0;
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + 2 * HOUR });
+    expect(calls.streams).toBe(0);
+  });
+
+  it('never asks for the streams of a manual entry', async () => {
+    const store = await seededStore();
+    const { fetchImpl, calls } = mockStrava({
+      raw: [{ ...rawRun(1, T0 - DAY / 2), manual: true }],
+    });
+    const r = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+    expect(r).toMatchObject({ fetched: 1, enriched: 0, total: 1 });
+    expect(calls.streams).toBe(0);
   });
 });
 
