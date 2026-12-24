@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_title">Session</string>
+    <string name="session_loading">Loading the session…</string>
+    <string name="session_none_title">No session here</string>
+    <string name="session_none_message">This day is a rest day, or your plan has changed since.</string>
+    <string name="session_open_plan">See the plan</string>
+    <string name="session_waiting_title">Working out today\'s session</string>
+    <string name="session_waiting_message">One moment. Your plan is safe.</string>
+    <string name="session_supporting">About %1$s at %2$s</string>
+    <string name="session_supporting_time">About %1$s</string>
+    <string name="session_supporting_pace">At %1$s</string>
+
+    <string name="session_tag_today">Today</string>
+    <string name="session_tag_planned">Planned</string>
+    <string name="session_tag_changed">Changed</string>
+    <string name="session_tag_race">Race day</string>
+    <string name="session_tag_suggested">Suggested</string>
+    <string name="session_tag_done">Done</string>
+    <string name="session_tag_partial">Partly done</string>
+    <string name="session_tag_missed">Missed</string>
+    <string name="session_tag_skipped">Skipped</string>
+    <string name="session_tag_stop">Stop</string>
+
+    <string name="session_done">Mark done</string>
+    <string name="session_skip">Skip it</string>
+    <string name="session_clear">Clear the mark</string>
+    <string name="session_see_run">See the run</string>
+    <string name="session_mark_failed">That could not be saved. Try again.</string>
+    <string name="session_marked_done">Marked done</string>
+    <string name="session_marked_skipped">Skipped. No need to catch up.</string>
+    <string name="session_marked_cleared">Mark cleared</string>
+
+    <string name="session_steps">What to do</string>
+    <plurals name="session_repeat">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <string name="session_kind_warmup">Warm up</string>
+    <string name="session_kind_cooldown">Cool down</string>
+    <string name="session_effort_e">Easy</string>
+    <string name="session_effort_m">Marathon pace</string>
+    <string name="session_effort_t">Threshold</string>
+    <string name="session_effort_i">Hard interval</string>
+    <string name="session_effort_r">Fast and relaxed</string>
+    <string name="session_effort_jog">Jog</string>
+    <string name="session_effort_walk">Walk</string>
+    <string name="session_effort_rest">Stand still</string>
+
+    <string name="session_why">Why this session</string>
+    <string name="session_week_focus">This week: %1$s</string>
+
+    <string name="session_heat">Hot out there?</string>
+    <string name="session_heat_hint">Enter the weather and your paces adjust. They only ever get slower.</string>
+    <string name="session_heat_temp">Temperature, °C</string>
+    <string name="session_heat_dew">Dew point, °C</string>
+    <string name="session_heat_dew_hint">Your weather app shows it. The higher it is, the stickier the air.</string>
+    <!-- 4:20 /km becomes 4:29 /km -->
+    <string name="session_heat_pace">%1$s becomes %2$s</string>
+    <string name="session_heat_instead">Run this instead: %1$s</string>
+    <string name="session_heat_invalid">Enter two numbers.</string>
+
+    <string name="session_fuel">Plan your fuel</string>
+    <string name="session_fuel_hint">What to eat and drink on the way</string>
+    <string name="session_coach">Ask the coach</string>
+    <string name="session_coach_hint">About this session</string>
+    <string name="session_change">Move or change it</string>
+    <string name="session_change_hint">Another day, shorter, or time off</string>
+</resources>

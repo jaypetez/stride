@@ -107,14 +107,12 @@ class ShellRoutesTest {
     fun pagesWithoutAScreenOpenAPlaceholderAndGoBack() {
         show()
         val pages: List<Pair<NavKey, String>> = listOf(
-            SessionRoute("2026-12-17") to "Session",
             WeekRoute() to "Week",
             RaceRoute to "Race",
             RaceDayRoute to "Race day",
             PlanEditRoute to "Change your plan",
             FuelRoute to "Fuel",
-            StrengthRoute() to "Strength",
-            ReadinessRoute to "Readiness"
+            StrengthRoute() to "Strength"
         )
         for ((route, title) in pages) {
             compose.runOnUiThread { nav.navigate(route) }
