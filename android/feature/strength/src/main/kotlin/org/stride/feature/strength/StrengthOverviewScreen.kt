@@ -136,7 +136,7 @@ fun StrengthOverviewScreen(
                 Hero(strength, actions.onTurnOn, onOpenSession)
                 if (strength.isOn) {
                     SectionHeader(stringResource(R.string.strength_week))
-                    WeekCard(strength.outlook.week, onOpenSession)
+                    WeekCard(strength.outlook.week, saidAbove = strength.outlook.today?.dropReason, onOpenSession)
                     SectionHeader(stringResource(R.string.strength_preferences))
                     PreferencesCard(strength.preferences, actions)
                 }
@@ -217,12 +217,13 @@ private fun NextHero(next: StrengthDay, isToday: Boolean, onOpenSession: (String
 }
 
 @Composable
-private fun WeekCard(week: StrengthWeek, onOpenSession: (String) -> Unit) {
+private fun WeekCard(week: StrengthWeek, saidAbove: StrengthDropReason?, onOpenSession: (String) -> Unit) {
     StrideCard(modifier = Modifier.testTag("strength.week")) {
         if (week.days.isEmpty()) Text(stringResource(R.string.strength_week_empty), style = MaterialTheme.typography.bodyLarge)
         week.days.forEach { DayRow(it, onOpenSession) }
-        // One line for each reason the week holds less than asked for, and why sessions were left out.
-        val lines = week.notes.map { it.textRes } + week.days.mapNotNull { it.dropReason }.distinct().map(StrengthDropReason::textRes)
+        // Why the week holds less than asked for and why sessions were left out, unless the hero says it already.
+        val reasons = week.days.mapNotNull { it.dropReason }.distinct() - setOfNotNull(saidAbove)
+        val lines = week.notes.map { it.textRes } + reasons.map { it.textRes }
         lines.forEach {
             Text(
                 text = stringResource(it),
@@ -309,6 +310,11 @@ private fun PreferencesCard(preferences: StrengthPreferences, actions: StrengthO
                 onSelect = actions.onEquipment,
                 label = { stringResource(it.labelRes) },
                 optionTag = { "strength.equipment.${it.wire}" }
+            )
+            Text(
+                text = stringResource(R.string.strength_equipment_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Setting(stringResource(R.string.strength_days)) {

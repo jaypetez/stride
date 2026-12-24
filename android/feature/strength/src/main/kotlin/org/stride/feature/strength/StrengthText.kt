@@ -1,6 +1,7 @@
 package org.stride.feature.strength
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.science.strength.StrengthDropReason
@@ -57,24 +58,24 @@ internal val StrengthStatus.tone: StrideTone
 @Composable
 internal fun doseText(item: StrengthItem): String {
     val seconds = item.seconds
-    val dose = if (seconds != null) {
-        stringResource(R.string.strength_dose_seconds, item.sets, seconds)
-    } else {
-        stringResource(R.string.strength_dose_reps, item.sets, item.reps ?: 0)
+    val dose = when {
+        seconds == null -> stringResource(R.string.strength_dose_reps, item.sets, item.reps ?: 0)
+        item.sets == 1 -> pluralStringResource(R.plurals.strength_dose_one_set, seconds, seconds)
+        else -> stringResource(R.string.strength_dose_seconds, item.sets, seconds)
     }
     return if (strengthExercise(item.exerciseId).perSide) stringResource(R.string.strength_dose_each_side, dose) else dose
 }
 
-/** "Set 1 of 3 · Left side" */
+/** "Set 1 of 3 · Left side"; only the side when there is one set, and null when there is neither. */
 @Composable
-internal fun setText(step: StrengthStep): String {
-    val set = stringResource(R.string.strength_set, step.set, step.sets)
+internal fun setText(step: StrengthStep): String? {
+    val set = if (step.sets > 1) stringResource(R.string.strength_set, step.set, step.sets) else null
     val side = when (step.side) {
         StrengthSide.LEFT -> stringResource(R.string.strength_side_left)
         StrengthSide.RIGHT -> stringResource(R.string.strength_side_right)
         null -> return set
     }
-    return stringResource(R.string.strength_set_side, set, side)
+    return if (set == null) side else stringResource(R.string.strength_set_side, set, side)
 }
 
 /** The name and cue of the exercise done the chosen way. */

@@ -257,7 +257,7 @@ private fun ActiveStep(session: StrengthSession, state: StrengthSessionUiState, 
                 liveRegion = LiveRegionMode.Polite
             }
         )
-        Text(text = setText(shown), style = MaterialTheme.typography.titleMedium, color = StrideTheme.colors.onHeroMuted)
+        setText(shown)?.let { Text(text = it, style = MaterialTheme.typography.titleMedium, color = StrideTheme.colors.onHeroMuted) }
     }
     Text(text = exercise.cue, style = MaterialTheme.typography.titleLarge)
     Text(text = item.effort, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

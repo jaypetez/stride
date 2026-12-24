@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -49,6 +50,9 @@ class StrengthSessionViewModelTest {
     private fun StrengthSessionViewModel.skipToReps() {
         while (now.step?.reps == null) skip()
     }
+
+    /** Room writes on its own threads, outside virtual time. */
+    private suspend fun StrengthSessionViewModel.awaitClosed() = uiState.first { it.stage == SessionStage.CLOSED }
 
     private suspend fun logs() = fx.holder.db.strengthDao().allLogs()
 
@@ -124,8 +128,7 @@ class StrengthSessionViewModelTest {
         vm.setFeel(StrengthFeel.RIGHT)
         vm.save()
         vm.save()
-        testScheduler.advanceUntilIdle()
-        assertEquals(SessionStage.CLOSED, vm.now.stage)
+        vm.awaitClosed()
         val log = logs().single()
         assertEquals("mobility.hips", log.sessionId)
         assertEquals(300, log.durationSec)
@@ -146,7 +149,7 @@ class StrengthSessionViewModelTest {
         assertNull(vm.now.feel)
         vm.stop(hurts = true)
         vm.save()
-        testScheduler.advanceUntilIdle()
+        vm.awaitClosed()
         val log = logs().single()
         assertEquals("hurt", log.feel)
         assertFalse(log.completed)
