@@ -50,7 +50,7 @@ internal fun WidgetFrame(link: String, spoken: String, content: @Composable Colu
     val context = LocalContext.current
     val size = LocalSize.current
     val padding = when {
-        size.height < SHORT -> 8.dp
+        size.height < SHORT -> 6.dp
         size.width < ROOMY || size.height < ROOMY -> 12.dp
         else -> 16.dp
     }

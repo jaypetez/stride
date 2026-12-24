@@ -7,12 +7,15 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -92,12 +95,12 @@ class WidgetUpdaterTest {
     private fun test(host: FakeHost = FakeHost(), block: suspend TestScope.(Env) -> Unit) =
         runTest(UnconfinedTestDispatcher()) { block(Env(this, host)) }
 
-    /** Runs the virtual clock on while Room answers on its own threads, until [check] holds. */
-    private fun TestScope.eventually(message: String, check: () -> Boolean) {
+    /** Runs the virtual clock on until [check] holds; suspends, so Room's threads and the updater get their turn. */
+    private suspend fun TestScope.eventually(message: String, check: () -> Boolean) {
         repeat(500) {
             if (check()) return
             advanceTimeBy(1_000)
-            Thread.sleep(10)
+            withContext(Dispatchers.Default) { delay(10) }
         }
         assertTrue(check(), message)
     }
