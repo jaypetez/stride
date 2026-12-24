@@ -3,6 +3,7 @@ package org.stride.core.data
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -285,6 +286,24 @@ class GarminSyncerTest {
         assertIs<SyncOutcome.Success>(env.syncer(resumed).sync())
         val backfillCalls = resumed.activityCalls.drop(1)
         assertTrue(backfillCalls.all { it.second < cursor }, "resume must not refetch completed windows")
+    }
+
+    @Test
+    fun aBackfillCutShortByAShorterWindowResumesWhenTheWindowIsWidenedAgain() = runTest(UnconfinedTestDispatcher()) {
+        // The shorter window marked the backfill complete but kept the longer target, so widening it back fetched nothing.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val failing = FakeGarminClient(history, wellness).apply { failActivitiesOnCall = 5 }
+        assertEquals(SyncOutcome.Retry(SyncFailure.OFFLINE), env.syncer(failing).sync())
+        assertFalse(env.db.syncStateDao().get()!!.backfillComplete)
+
+        env.prefs.setSyncWindowDays(90)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        env.prefs.setSyncWindowDays(180)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+
+        val target = today.minusDays(179)
+        val expected = history.count { !LocalDate.ofEpochDay(it.startEpochSec / 86_400).isBefore(target) }
+        assertEquals(expected, env.db.activityDao().count(), "every run in the 180-day window is imported")
     }
 
     @Test
