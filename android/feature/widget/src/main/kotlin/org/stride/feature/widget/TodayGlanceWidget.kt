@@ -150,7 +150,9 @@ private fun Week(week: TodayWidgetWeek, wide: Boolean) {
 
 private fun ReadinessLevel.word(): Int = when (this) {
     ReadinessLevel.HIGH -> R.string.widget_readiness_high
+
     ReadinessLevel.MODERATE -> R.string.widget_readiness_moderate
+
     // UNKNOWN never reaches a snapshot (RoomWidgetSource).
     ReadinessLevel.LOW, ReadinessLevel.UNKNOWN -> R.string.widget_readiness_low
 }

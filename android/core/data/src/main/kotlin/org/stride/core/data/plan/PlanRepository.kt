@@ -33,13 +33,13 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.validatePlan

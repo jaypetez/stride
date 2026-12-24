@@ -89,7 +89,8 @@ class TodayAnswerTest {
     private fun answer(data: TodayData, progress: PlanProgress? = null, change: SessionChange? = null) =
         todayAnswer(data, progress, change, imperial = false)
 
-    private val eased = SessionChange(SessionChangeKind.EASED, "Made easier", "Tempo became easy.", "Threshold 3 × 2 km", "Easy 8 km", null, true)
+    private val eased =
+        SessionChange(SessionChangeKind.EASED, "Made easier", "Tempo became easy.", "Threshold 3 × 2 km", "Easy 8 km", null, true)
 
     @Test
     fun thePlansSessionBeatsTheSuggestion() {
@@ -221,7 +222,19 @@ class TodayAnswerTest {
                 phase = PlanPhase.BASE,
                 focus = "Build the base",
                 days = (1..7).map { d ->
-                    PlanDay(d, "2026-12-${20 + d}", listOf(if (d == 4) tempo else if (d % 2 == 0) easy else rest))
+                    PlanDay(
+                        d,
+                        "2026-12-${20 + d}",
+                        listOf(
+                            if (d == 4) {
+                                tempo
+                            } else if (d % 2 == 0) {
+                                easy
+                            } else {
+                                rest
+                            }
+                        )
+                    )
                 }
             )
         )

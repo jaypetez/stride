@@ -277,9 +277,13 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
 @StringRes
 private fun tag(model: SessionScreenModel): Int = when (model.status) {
     PlanSessionStatus.COMPLETED -> R.string.session_tag_done
+
     PlanSessionStatus.PARTIAL -> R.string.session_tag_partial
+
     PlanSessionStatus.SKIPPED -> R.string.session_tag_skipped
+
     PlanSessionStatus.MISSED -> R.string.session_tag_missed
+
     null -> when {
         model.change != null -> R.string.session_tag_changed
         model.session.session.type == WorkoutType.RACE -> R.string.session_tag_race

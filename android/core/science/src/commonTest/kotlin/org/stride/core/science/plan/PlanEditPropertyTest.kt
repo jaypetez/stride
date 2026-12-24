@@ -104,7 +104,8 @@ class PlanEditPropertyTest {
             val first = s.edit(PlanEditRequest.AddTuneUp(day(n), 5000.0))
             val next = first.plan ?: continue
             // As added, and after a later re-plan.
-            val later = replan(next, s.lived.progress, ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot))
+            val later =
+                replan(next, s.lived.progress, ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot))
             for (p in listOf(next, later.plan)) {
                 val days = dayMap(p)
                 assertEquals(listOf(WorkoutType.RACE), days.getValue(day(n)).sessions.map { it.type }, day(n))

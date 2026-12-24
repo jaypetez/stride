@@ -8,6 +8,7 @@ import org.stride.core.science.model.RedFlagSeverity
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.BrokenRule
+import org.stride.core.science.plan.CheckpointAction
 import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.EditedWeek
 import org.stride.core.science.plan.GivenVdot
@@ -30,7 +31,6 @@ import org.stride.core.science.plan.painLevel
 import org.stride.core.science.plan.plainDate
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.util.DateKeys
-import org.stride.core.science.plan.CheckpointAction
 
 /** One day an edit changes, before and after in plain words ("Threshold run, 52m · 9.6 km"). */
 @Serializable

@@ -48,7 +48,17 @@ class WidgetScreenshotTest(private val theme: String) {
     private fun capture(name: String, shots: List<Shot>) = runTest {
         RuntimeEnvironment.setQualifiers(if (theme == "dark") "+night" else "+notnight")
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val wall = FrameLayout(activity).apply { setBackgroundColor(if (theme == "dark") Color.rgb(40, 44, 52) else Color.rgb(196, 204, 214)) }
+        val wall = FrameLayout(activity).apply {
+            setBackgroundColor(
+                if (theme ==
+                    "dark"
+                ) {
+                    Color.rgb(40, 44, 52)
+                } else {
+                    Color.rgb(196, 204, 214)
+                }
+            )
+        }
         var top = activity.px(CELL_GAP.toFloat())
         val views = shots.map { shot ->
             val remote = GlanceRemoteViews().compose(activity, shot.size, content = shot.content).remoteViews

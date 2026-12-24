@@ -104,7 +104,9 @@ private fun SessionHero(
         visual = session.steps.takeIf { it.isNotEmpty() }?.let { steps -> { SessionBars(steps, spoken = session.description) } },
         actions = {
             if (session.done && run != null) {
-                HeroButton(stringResource(R.string.today_see_run), onClick = { actions.onOpenRun(run) }, modifier = Modifier.testTag(OPEN_RUN_TAG))
+                HeroButton(stringResource(R.string.today_see_run), onClick = {
+                    actions.onOpenRun(run)
+                }, modifier = Modifier.testTag(OPEN_RUN_TAG))
             } else {
                 HeroButton(stringResource(R.string.today_open_session), onClick = open, modifier = Modifier.testTag(OPEN_SESSION_TAG))
                 if (hasPlan) {
@@ -121,7 +123,15 @@ private fun SessionHero(
             if (change != null) ChangeLine(planned = change.planned, sentence = change.sentence)
             answer.others.forEach { other ->
                 Text(
-                    text = stringResource(R.string.today_also, listOfNotNull(other.title, other.number?.let { "$it ${other.unit}" }).joinToString(", ")),
+                    text = stringResource(
+                        R.string.today_also,
+                        listOfNotNull(
+                            other.title,
+                            other.number?.let {
+                                "$it ${other.unit}"
+                            }
+                        ).joinToString(", ")
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = StrideTheme.colors.onHeroMuted
                 )
@@ -176,7 +186,14 @@ private fun RestHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroAc
         title = stringResource(if (rest) R.string.today_rest_title else R.string.today_none_title),
         supporting = answer.why ?: stringResource(if (rest) R.string.today_rest_message else R.string.today_none_message),
         actions = if (hasPlan) {
-            { HeroButton(stringResource(R.string.today_open_plan), onClick = actions.onOpenPlan, quiet = true, modifier = Modifier.testTag(OPEN_PLAN_TAG)) }
+            {
+                HeroButton(
+                    stringResource(R.string.today_open_plan),
+                    onClick = actions.onOpenPlan,
+                    quiet = true,
+                    modifier = Modifier.testTag(OPEN_PLAN_TAG)
+                )
+            }
         } else {
             null
         },

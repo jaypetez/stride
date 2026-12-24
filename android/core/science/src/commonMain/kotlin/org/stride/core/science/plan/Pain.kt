@@ -171,13 +171,18 @@ fun painLevel(report: PainReport, asOf: String): PainVerdict {
     val days = report.since?.let { DateKeys.daysBetween(DateKeys.toDateKey(it), DateKeys.toDateKey(asOf)) } ?: 0
     return when {
         stopFlag(report.note) != null -> PainVerdict(PainLevel.HALT, PainReferral.NOW)
+
         report.severity == PainSeverity.SEVERE || report.changesStride -> PainVerdict(PainLevel.STOP, PainReferral.NOW)
+
         report.severity == PainSeverity.NONE -> PainVerdict(PainLevel.CLEAR, PainReferral.NONE)
+
         report.severity == PainSeverity.MODERATE && days >= PAIN_MODERATE_REFER_DAYS ->
             PainVerdict(PainLevel.STOP, PainReferral.NOW)
 
         report.severity == PainSeverity.MODERATE -> PainVerdict(PainLevel.DEFER, PainReferral.IF_IT_LASTS)
+
         days >= PAIN_MILD_REFER_DAYS -> PainVerdict(PainLevel.DEFER, PainReferral.NOW)
+
         else -> PainVerdict(PainLevel.EASE, PainReferral.IF_IT_LASTS)
     }
 }

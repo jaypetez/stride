@@ -612,7 +612,12 @@ private fun PlanContent(
         visuals.ladder?.let { ladder -> item(key = "ladder") { PaceLadderCard(ladder, onWhy, Modifier.padding(bottom = 12.dp)) } }
         plan.weeks.forEachIndexed { index, week ->
             stickyHeader(key = "week-${week.weekNumber}") {
-                WeekHeader(week, isCurrent = index == state.currentWeekIndex, isRaceWeek = week.weekNumber == raceWeek, modifier = Modifier.testTag(TestTags.planWeek(week.weekNumber)))
+                WeekHeader(
+                    week,
+                    isCurrent = index == state.currentWeekIndex,
+                    isRaceWeek = week.weekNumber == raceWeek,
+                    modifier = Modifier.testTag(TestTags.planWeek(week.weekNumber))
+                )
             }
             if (index == current) item(key = "adapt") { banner() }
             items(week.days, key = { d -> "day-${week.weekNumber}-${d.day}" }) { day ->

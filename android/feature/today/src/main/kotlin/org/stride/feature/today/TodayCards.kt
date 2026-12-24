@@ -299,10 +299,18 @@ private fun DayMark(day: TodayWeekDay, modifier: Modifier = Modifier) {
         Box(modifier = Modifier.size(26.dp), contentAlignment = Alignment.Center) {
             when (day.mark) {
                 TodayDayMark.DONE -> Box(Modifier.size(26.dp).background(done, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = StrideTheme.colors.onAchievement, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Outlined.Check,
+                        contentDescription = null,
+                        tint = StrideTheme.colors.onAchievement,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
 
-                TodayDayMark.PARTIAL -> Box(Modifier.size(26.dp).border(3.dp, StrideTheme.colors.form, CircleShape), contentAlignment = Alignment.Center) {
+                TodayDayMark.PARTIAL -> Box(
+                    Modifier.size(26.dp).border(3.dp, StrideTheme.colors.form, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
                     Box(Modifier.size(10.dp).background(StrideTheme.colors.form, CircleShape))
                 }
 

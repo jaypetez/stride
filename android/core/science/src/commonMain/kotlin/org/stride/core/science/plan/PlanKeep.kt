@@ -58,7 +58,11 @@ private fun planVdotAt(plan: TrainingPlan, date: String): Double {
         for (s in at.day.sessions) {
             if (!isAdaptableRun(s)) continue
             val v = s.vdot ?: vdotFromThresholdSpeed(thresholdFromSession(s))
-            if (d <= date) before = v else if (after == null) after = v
+            if (d <= date) {
+                before = v
+            } else if (after == null) {
+                after = v
+            }
         }
     }
     return min(VDOT_MAX, max(VDOT_MIN, before ?: after ?: VDOT_FALLBACK))

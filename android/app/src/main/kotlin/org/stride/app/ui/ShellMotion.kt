@@ -52,13 +52,18 @@ internal class ShellMotion(val isReduced: Boolean, rtl: Boolean) {
     }
 
     fun push(): ContentTransform = orNone {
-        slideInHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { end * it / SLIDE_FRACTION } + fadeIn(tween(StrideMotion.STANDARD_MILLIS)) togetherWith
-            slideOutHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { -end * it / SLIDE_FRACTION } + fadeOut(tween(StrideMotion.QUICK_MILLIS))
+        slideInHorizontally(tween(StrideMotion.STANDARD_MILLIS)) {
+            end * it / SLIDE_FRACTION
+        } + fadeIn(tween(StrideMotion.STANDARD_MILLIS)) togetherWith
+            slideOutHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { -end * it / SLIDE_FRACTION } +
+            fadeOut(tween(StrideMotion.QUICK_MILLIS))
     }
 
     fun back(): ContentTransform = orNone {
-        slideInHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { -end * it / SLIDE_FRACTION } + fadeIn(tween(StrideMotion.STANDARD_MILLIS)) togetherWith
-            slideOutHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { end * it / SLIDE_FRACTION } + fadeOut(tween(StrideMotion.QUICK_MILLIS))
+        slideInHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { -end * it / SLIDE_FRACTION } +
+            fadeIn(tween(StrideMotion.STANDARD_MILLIS)) togetherWith
+            slideOutHorizontally(tween(StrideMotion.STANDARD_MILLIS)) { end * it / SLIDE_FRACTION } +
+            fadeOut(tween(StrideMotion.QUICK_MILLIS))
     }
 
     /** Follows the finger: [edge] is where the swipe began, and the page moves away from it. */

@@ -3,8 +3,8 @@ package org.stride.core.science.golden
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan

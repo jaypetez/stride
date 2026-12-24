@@ -32,11 +32,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.LeanShape
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.designsystem.theme.StrideTone.Caution
 import org.stride.core.designsystem.theme.StrideTone.Critical
 import org.stride.core.designsystem.theme.StrideTone.Positive
-import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.designsystem.theme.markColor
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.designsystem.theme.textColor
