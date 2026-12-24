@@ -234,6 +234,29 @@ describe('createCliGh (fake gh binary)', () => {
     });
   });
 
+  it('waits and tries again on a rate limit, longer each time', () => {
+    const sleeps: unknown[] = [];
+    const wait = vi.spyOn(Atomics, 'wait').mockImplementation((...args: unknown[]) => {
+      sleeps.push(args[3]);
+      return 'timed-out';
+    });
+    let failures = 2;
+    fakeExec.impl = () => {
+      if (failures-- > 0) {
+        throw Object.assign(new Error('exit 1'), {
+          stderr: 'You have exceeded a secondary rate limit',
+        });
+      }
+      return JSON.stringify({ login: 'me' });
+    };
+    try {
+      expect(createCliGh(quiet).rest('GET', 'user')).toEqual({ login: 'me' });
+      expect(sleeps).toEqual([30_000, 60_000]);
+    } finally {
+      wait.mockRestore();
+    }
+  });
+
   it('fails fast with a trimmed message on a non-retryable error', () => {
     fakeExec.impl = () => {
       throw Object.assign(new Error('exit 1'), { stderr: 'HTTP 404: Not Found' });
