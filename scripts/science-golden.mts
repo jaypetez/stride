@@ -111,6 +111,7 @@ import {
   resolveRaceDistanceM,
   thresholdFromSession,
 } from '../packages/core/src/coach/planner.ts';
+import { easeWorkout } from '../packages/core/src/coach/readiness-workout.ts';
 import {
   planDayDate,
   ReplanError,
@@ -120,6 +121,7 @@ import {
   replanProgress,
   replanWeekStart,
 } from '../packages/core/src/coach/replan.ts';
+import { recentRunSpike, runSpike } from '../packages/core/src/coach/run-spike.ts';
 import {
   classifierWarnings,
   classifyIllness,
@@ -269,6 +271,7 @@ import {
   vdotFromEffort,
   zoneDistribution,
 } from '../packages/core/src/science/index.ts';
+import { loadOverview, splitLoads } from '../packages/core/src/science/load-series.ts';
 import {
   type FusionInput,
   fusePredictions,
@@ -318,6 +321,13 @@ import {
   resolveRaceResults,
   toRaceResult,
 } from '../packages/core/src/science/race.ts';
+import {
+  type LoadDay,
+  type ReadinessV2Input,
+  type RecoveryDay,
+  readinessV2,
+  type SelfReport,
+} from '../packages/core/src/science/readiness-v2.ts';
 import {
   cleanRouteTrack,
   type RouteTrack,
@@ -2762,6 +2772,330 @@ function readinessFile(now: string): GoldenFile {
       'readiness: insufficient_data -> score 50, level unknown, reasons [trend reason, neutral sentence], insufficientData true. Else score = clamp(100 - rhr(elevated 45) - tsb(>= -10: 0, >= -20: 10, >= -30: 20, else 35; absent: 0) - acwr(high 15, very_high 30, else 0), 0, 100); level high >= 75, moderate >= 60, else low. Reasons: trend reason, then a form sentence (or the no-load sentence when tsb is absent), then a workload sentence when acwrFlag is present.',
       'proposeNextWorkout: after the very_high-ACWR / TSB < -25 recovery branch and before every other branch, level low returns recovery 30 min when score < 40, else easy 40 min, with the readiness rationale. Levels high/moderate/unknown change nothing.',
       'validateNextWorkout: with level low, a quality type (tempo, threshold, interval, repetition, race) or long yields one error violation (rule readiness-low-no-hard); otherwise [].',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// readiness-v2.json — five signals and plain rules (revamp)
+// ---------------------------------------------------------------------------
+
+function readinessV2File(now: string): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const asOf = now.slice(0, 10);
+  /** 37 steady days (two alternating readings), then `last` over the newest days (index 0 = asOf). */
+  const days = (last: Array<Partial<RecoveryDay>> = []): RecoveryDay[] =>
+    Array.from({ length: 37 }, (_, n) => ({
+      date: addDays(asOf, -n),
+      restingHr: n % 2 ? 49 : 51,
+      hrvMs: n % 2 ? 58 : 64,
+      sleepHours: n % 2 ? 7.25 : 7.75,
+      ...last[n],
+    }));
+  const bad = (n: number, over: Partial<RecoveryDay>) => Array.from({ length: n }, () => over);
+  /** 50 days of 5 sessions a week; the last 7 finished days scaled by `recent`. */
+  const loads = (recent = 1, history = 49): LoadDay[] =>
+    Array.from({ length: history }, (_, i) => ({
+      date: addDays(asOf, -(i + 1)),
+      load: i % 7 === 2 || i % 7 === 5 ? 0 : (40 + (i % 7) * 5 + (i % 3)) * (i < 7 ? recent : 1),
+    })).filter((l) => l.load > 0);
+  const report = (n: number, energy: number, soreness: number, stress: number): SelfReport => ({
+    date: addDays(asOf, -n),
+    energy,
+    soreness,
+    stress,
+  });
+  const usual = Array.from({ length: 10 }, (_, i) => report(i + 1, 4, 2, i % 2 ? 2 : 3));
+
+  const inputs: Array<[string, ReadinessV2Input]> = [
+    ['everything normal -> ready', { asOf, days: days(), loads: loads() }],
+    [
+      'only resting HR raised, far above the band -> watch, the session stays',
+      { asOf, days: days(bad(3, { restingHr: 66 })), loads: loads() },
+    ],
+    [
+      'resting HR normal today but raised over the week -> the 7-day mean is shown',
+      { asOf, days: days([{ restingHr: 52 }, ...bad(6, { restingHr: 58 })]), loads: loads() },
+    ],
+    ['only HRV low -> watch', { asOf, days: days(bad(7, { hrvMs: 44 })), loads: loads() }],
+    [
+      'HRV above the band is not a strain',
+      { asOf, days: days(bad(7, { hrvMs: 85 })), loads: loads() },
+    ],
+    [
+      'one low HRV night does not move the 7-day mean out of the band',
+      { asOf, days: days([{ hrvMs: 52 }]), loads: loads() },
+    ],
+    ['one short night -> watch', { asOf, days: days([{ sleepHours: 4.4 }]), loads: loads() }],
+    [
+      'a short week with a normal last night -> watch on the week',
+      { asOf, days: days([{ sleepHours: 7 }, ...bad(6, { sleepHours: 6 })]), loads: loads() },
+    ],
+    ['a long night is not a strain', { asOf, days: days([{ sleepHours: 9.6 }]), loads: loads() }],
+    ['only load high -> watch', { asOf, days: days(), loads: loads(1.8) }],
+    ['a light week is not a strain', { asOf, days: days(), loads: loads(0.3) }],
+    [
+      'resting HR raised and HRV low -> ease',
+      { asOf, days: days(bad(7, { restingHr: 60, hrvMs: 44 })), loads: loads() },
+    ],
+    [
+      'load high and a short night -> ease; load counts once',
+      { asOf, days: days([{ sleepHours: 5 }]), loads: loads(1.8) },
+    ],
+    [
+      'all four measured signals out -> ease',
+      { asOf, days: days(bad(7, { restingHr: 60, hrvMs: 40, sleepHours: 5 })), loads: loads(2) },
+    ],
+    [
+      'fine self-report, no history of answers -> ready',
+      { asOf, days: days(), loads: loads(), selfReports: [report(0, 3, 3, 3)] },
+    ],
+    [
+      'self-report below par alone -> watch',
+      { asOf, days: days(), loads: loads(), selfReports: [report(0, 2, 4, 3)] },
+    ],
+    [
+      'worse than the usual answers -> watch',
+      { asOf, days: days(), loads: loads(), selfReports: [...usual, report(0, 3, 3, 4)] },
+    ],
+    [
+      'the same answers as usual -> ready',
+      { asOf, days: days(), loads: loads(), selfReports: [...usual, report(0, 4, 2, 3)] },
+    ],
+    [
+      'no energy -> ease on the self-report alone',
+      { asOf, days: days(), loads: loads(), selfReports: [...usual, report(0, 1, 2, 2)] },
+    ],
+    [
+      'very sore -> ease on the self-report alone',
+      { asOf, days: days(), loads: loads(), selfReports: [report(0, 4, 5, 1)] },
+    ],
+    [
+      'bad all round (9 of 12) -> ease, other strained signals follow',
+      {
+        asOf,
+        days: days([{ sleepHours: 4 }]),
+        loads: loads(),
+        selfReports: [report(0, 2, 4, 4)],
+      },
+    ],
+    [
+      'the last answer of a day wins; an answer after asOf is ignored',
+      {
+        asOf,
+        days: days(),
+        loads: loads(),
+        selfReports: [report(0, 1, 5, 5), report(0, 4, 2, 2), report(-1, 1, 5, 5)],
+      },
+    ],
+    [
+      'illness wins over normal signals',
+      { asOf, days: days(), loads: loads(), illness: 'above_neck' },
+    ],
+    [
+      'systemic illness with raised resting HR',
+      { asOf, days: days(bad(2, { restingHr: 62 })), loads: loads(), illness: 'systemic' },
+    ],
+    ['cardiac symptoms', { asOf, days: days(), loads: loads(), illness: 'cardiac' }],
+    ['no data at all -> unknown', { asOf, days: [], loads: [] }],
+    ['load alone is never "ready"', { asOf, days: [], loads: loads() }],
+    [
+      'a new user: 9 days of readings, 2 weeks of load -> still learning',
+      { asOf, days: days().slice(0, 9), loads: loads(1, 14) },
+    ],
+    [
+      "last night's sleep missing: judged on the week",
+      { asOf, days: days([{ sleepHours: null }]), loads: loads() },
+    ],
+    [
+      'no nights this week -> HRV and sleep have no data',
+      { asOf, days: days(bad(7, { hrvMs: null, sleepHours: null })), loads: loads() },
+    ],
+    [
+      'asOf as a datetime; load on asOf and later is not read',
+      { asOf: now, days: days(), loads: [...loads(), { date: asOf, load: 900 }] },
+    ],
+  ];
+  for (const [name, input] of inputs) {
+    run(cases, name, 'readinessV2', { ...input }, (i) => readinessV2(i as ReadinessV2Input));
+  }
+
+  const ease = readinessV2(inputs[11]?.[1] as ReadinessV2Input);
+  const watch = readinessV2(inputs[1]?.[1] as ReadinessV2Input);
+  const T3 = 3.33;
+  const suggestions: Array<[string, WorkoutSuggestion]> = [
+    ['intervals', makeSession('interval', 50, T3, { date: asOf })],
+    ['a short tempo keeps its 30 minutes', makeSession('tempo', 30, T3, { vdot: 50 })],
+    ['long run', makeSession('long', 100, T3)],
+    [
+      'a 41 min long run: easy pace is quicker, so the time shrinks',
+      makeSession('long', 41, T3, { vdot: 50 }),
+    ],
+    ['easy 60', makeSession('easy', 60, T3)],
+    ['easy 30', makeSession('easy', 30, T3)],
+    ['cross-training 60', makeSession('cross_training', 60, T3)],
+    ['rest', makeSession('rest', 0, T3)],
+  ];
+  for (const [name, suggestion] of suggestions) {
+    run(
+      cases,
+      `ease: ${name}`,
+      'easeWorkout',
+      { suggestion, readiness: ease, illness: 'none' },
+      (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'none'),
+    );
+  }
+  run(
+    cases,
+    'watch: intervals stay',
+    'easeWorkout',
+    { suggestion: makeSession('interval', 50, T3), readiness: watch, illness: 'none' },
+    (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'none'),
+  );
+  run(
+    cases,
+    'systemic illness: rest',
+    'easeWorkout',
+    { suggestion: makeSession('easy', 40, T3), readiness: ease, illness: 'systemic' },
+    (i) => easeWorkout(i.suggestion, i.readiness, i.illness as 'systemic'),
+  );
+
+  return {
+    file: 'readiness-v2.json',
+    description: "Readiness v2: five signals against the runner's own bands, joined by rules.",
+    functions: {
+      readinessV2: 'packages/core/src/science/readiness-v2.ts',
+      easeWorkout: 'packages/core/src/coach/readiness-workout.ts',
+    },
+    notes: [
+      'Windows as restingHrTrend: recent asOf-6..asOf, baseline the 30 days before. HRV: mean of ln(RMSSD), band 1 population SD (floor 0.05), 14 baseline and 3 recent nights. Sleep: last night (dated asOf) or the 7-day mean, band max(1.5 SD, 45 min). Load: the 7 finished days before asOf against up to 6 earlier weeks (at least 4), band max(SD, 20%, 50).',
+      'Self-report strain = (5 - energy) + (soreness - 1) + (stress - 1), 0-12. Alone it eases when energy is 1, soreness is 5 or the strain is 9 or more.',
+      'Rules in order: illness, clear self-report, two or more strained, one strained (watch), all normal with 2 judged and one of them not load (ready), else unknown. Comparisons use unrounded values; every string is part of the contract.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// load-series.json — total and running load, the single-run spike (revamp)
+// ---------------------------------------------------------------------------
+
+function loadSeriesFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const day0 = '2026-05-01';
+  /** Runs on 4 days a week, a ride on Wednesdays, a walk on Sundays. */
+  const rows = Array.from({ length: 60 }, (_, i) => ({ i, w: i % 7 }))
+    .filter(({ w }) => w !== 5)
+    .map(({ i, w }) => {
+      const sportType = (w === 2 ? 'other' : w === 6 ? 'walk' : w === 4 ? 'trail_run' : 'run') as
+        | 'other'
+        | 'walk'
+        | 'trail_run'
+        | 'run';
+      return {
+        id: `a${i}`,
+        date: addDays(day0, i),
+        sportType,
+        tss: 30 + ((i * 7) % 23) + (w === 2 ? 40 : 0),
+        durationSec: 2400 + i * 10,
+        distanceM: sportType === 'other' ? 0 : 7000 + i * 20,
+        method: (w === 2 ? 'hrtss' : w === 6 ? 'duration' : 'rtss') as
+          | 'hrtss'
+          | 'duration'
+          | 'rtss',
+      };
+    });
+  const sameDay = [
+    { ...(rows[0] as (typeof rows)[number]), id: 'ride', sportType: 'other' as const, tss: 55 },
+    rows[0] as (typeof rows)[number],
+  ];
+  const series: Array<[string, typeof rows]> = [
+    ['60 days of runs, rides and walks', rows],
+    ['a ride and a run on one day', sameDay],
+    ['rides only: no running load', rows.filter((r) => r.sportType === 'other')],
+    ['nothing', []],
+  ];
+  for (const [name, r] of series) {
+    run(cases, name, 'splitLoads', { rows: r }, (i) => splitLoads(i.rows));
+    run(cases, name, 'loadOverview', { rows: r, asOf: '2026-06-28' }, (i) =>
+      loadOverview(splitLoads(i.rows), i.asOf),
+    );
+  }
+  run(
+    cases,
+    'runs only this week',
+    'loadOverview',
+    {
+      rows: rows.filter((r) => r.sportType !== 'other' && r.sportType !== 'walk'),
+      asOf: '2026-06-25',
+    },
+    (i) => loadOverview(splitLoads(i.rows), i.asOf),
+  );
+
+  const runs = [
+    { date: '2026-06-01', distanceM: 12000 },
+    { date: '2026-06-05', distanceM: 8000 },
+    { date: '2026-06-10', distanceM: 16000 },
+    { date: '2026-06-14', distanceM: 16000 },
+    { date: '2026-06-20', distanceM: 6000 },
+  ];
+  const spikes: Array<[string, number, string]> = [
+    ['at the limit is usual', 17600, '2026-06-22'],
+    ['12% longer', 18000, '2026-06-22'],
+    ['31% longer', 21000, '2026-06-22'],
+    ['more than double', 33000, '2026-06-22'],
+    ['shorter', 5000, '2026-06-22'],
+    ['the long runs have left the window', 14000, '2026-07-05'],
+    ['30 days before still counts', 16000, '2026-07-01'],
+    ['31 days before does not', 16000, '2026-07-02'],
+  ];
+  for (const [name, distanceM, date] of spikes) {
+    run(
+      cases,
+      name,
+      'runSpike',
+      { run: { date, distanceM }, history: runs, units: 'metric' },
+      (i) => runSpike(i.run, i.history, i.units as Units),
+    );
+  }
+  run(
+    cases,
+    'in miles; a datetime; short runs keep the 1 km floor',
+    'runSpike',
+    {
+      run: { date: '2026-06-22T07:00:00Z', distanceM: 5300 },
+      history: [3000, 4000, 4200].map((distanceM, i) => ({ date: `2026-06-1${i}`, distanceM })),
+      units: 'imperial',
+    },
+    (i) => runSpike(i.run, i.history, i.units as Units),
+  );
+  const week = [
+    ...runs,
+    { date: '2026-06-22', distanceM: 18000 },
+    { date: '2026-06-24', distanceM: 27000 },
+  ];
+  for (const [name, asOf] of [
+    ['the biggest spike of the week', '2026-06-25'],
+    ['none in the last 7 days', '2026-07-05'],
+  ] as const) {
+    run(cases, name, 'recentRunSpike', { runs: week, asOf, units: 'metric' }, (i) =>
+      recentRunSpike(i.runs, i.asOf, i.units as Units),
+    );
+  }
+
+  return {
+    file: 'load-series.json',
+    description: 'Total and running load series, their overview, and the single-run spike check.',
+    functions: {
+      splitLoads: 'packages/core/src/science/load-series.ts',
+      loadOverview: 'packages/core/src/science/load-series.ts',
+      runSpike: 'packages/core/src/coach/run-spike.ts',
+      recentRunSpike: 'packages/core/src/coach/run-spike.ts',
+    },
+    notes: [
+      'splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.',
+      'runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps.',
     ],
     cases,
   };
@@ -8362,6 +8696,8 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     guardrailFile(now),
     safetyFile(),
     readinessFile(now),
+    readinessV2File(now),
+    loadSeriesFile(),
     heatFile(),
     bestEffortsFile(now),
     predictionsFile(now),

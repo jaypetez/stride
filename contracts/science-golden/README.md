@@ -87,6 +87,8 @@ TypeScript engine, so web, Android and iOS draw the same route for the same run.
 | `guardrail.json` | `validatePlan`, `repairPlan` |
 | `safety.json` | `PARQ_QUESTIONS`, `DISCLAIMER`, `detectRedFlags`, `shouldHalt`, `screenReadiness`, `classifierWarnings` |
 | `readiness.json` | `restingHrTrend`, `readiness`, `proposeNextWorkout` (with `context.readiness`), `validateNextWorkout` (RACE-023; ported to Kotlin in RACE-024: `core:science` `wellness/Readiness.kt` and `plan/NextWorkoutGuardrail.kt`) |
+| `readiness-v2.json` | `readinessV2`, `easeWorkout` (revamp: five signals against the runner's own bands, joined by rules; Android only, iOS keeps `readiness`; `core:science` `wellness/ReadinessV2.kt`, `plan/ReadinessWorkout.kt`) |
+| `load-series.json` | `splitLoads`, `loadOverview`, `runSpike`, `recentRunSpike` (revamp: total and running load side by side, and the single-run spike check; `core:science` `pmc/LoadSeries.kt`, `plan/RunSpike.kt`) |
 | `heat.json` | `heatAdjustmentPct`, `heatAdjustPace`, `applyHeatToWorkout`, `validateNextWorkoutHeat`, `detectRedFlags` (with `heat`) (RACE-022; the Android parity test does not read it yet. PLAN-047 ported only `heatAdjustmentPct` (`core:science` `heat/Heat.kt`) and `applyHeatToWorkout`, which `daniels-adjust.json` and `steps.json` exercise) |
 | `predictions.json` | `riegelTimeSec`, `predictRaces`, `assessGoal`, `goalDistanceM` (RACE-014; ported to Kotlin in PLAN-065: `core:science` `vdot/Predictions.kt`, with `predictionRangeAt`, read by `VdotProgressionGoldenTest`) |
 | `marathon.json` | `individualRiegelExponent`, `vickersModel1`, `vickersModel2`, `tandaMarathon`, `fusePredictions`, `marathonTrainingPaceSecPerKm` (PLAN-005; ported to Kotlin in PLAN-049: `core:science` `vdot/Marathon.kt`) |
