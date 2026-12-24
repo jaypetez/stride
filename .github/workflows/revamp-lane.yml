@@ -1,0 +1,138 @@
+name: Revamp lane
+
+# Remote build lane for the Android revamp (docs/design/revamp/BUILD.md). Pushes to
+# revamp/lane-* run only the Gradle tasks named in the head commit's `Lane-Tasks:`
+# trailer, then upload everything Gradle changed (formatting, goldens, screenshot
+# baselines) as one patch to apply locally. Not a merge gate: ci.yml is. No secrets.
+on:
+  push:
+    branches: ["revamp/lane-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revamp-lane-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      emulator: ${{ steps.plan.outputs.emulator }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the lane trailers
+        id: plan
+        run: |
+          tasks="$(git log -1 --format='%(trailers:key=Lane-Tasks,valueonly)' | tr '\n' ' ')"
+          emulator="$(git log -1 --format='%(trailers:key=Lane-Emulator,valueonly)' | tr -d ' \n')"
+          [ -n "${tasks// /}" ] || tasks=":app:assembleDebug"
+          [[ "$tasks" =~ ^[A-Za-z0-9:.=_\ -]+$ ]] || { echo "::error::unexpected characters in Lane-Tasks"; exit 1; }
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          [ "$emulator" = "yes" ] && echo "emulator=yes" >> "$GITHUB_OUTPUT" || echo "emulator=no" >> "$GITHUB_OUTPUT"
+      - name: Setup JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+      - name: Restore Robolectric jars
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/gradle/libs.versions.toml', 'android/build-logic/convention/src/main/kotlin/stride/StrideSdk.kt') }}
+      - name: Format
+        run: ./android/gradlew -p android spotlessApply --continue
+      - name: Run the lane's tasks
+        env:
+          TASKS: ${{ steps.plan.outputs.tasks }}
+        run: |
+          read -ra args <<< "$TASKS"
+          ./android/gradlew -p android "${args[@]}" --continue
+      - name: Collect what Gradle changed
+        if: always()
+        run: |
+          git add -A android contracts
+          git diff --cached --binary > lane.patch
+          git diff --cached --stat | tail -40
+      - name: Upload the patch
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-patch
+          path: lane.patch
+          retention-days: 3
+      - name: Upload the debug APK
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-reports
+          path: |
+            android/**/build/reports/**
+            android/**/build/test-results/**
+          if-no-files-found: ignore
+          retention-days: 3
+
+  emulator:
+    needs: gradle
+    if: needs.gradle.outputs.emulator == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MAESTRO_VERSION: "2.12.1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the debug APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: debug-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" -o install-maestro.sh
+          MAESTRO_VERSION="$MAESTRO_VERSION" bash install-maestro.sh
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Maestro on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r apk/app-debug.apk
+            maestro test android/maestro/ --exclude-tags=dark --format junit --output maestro-report.xml --test-output-dir maestro-output
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-results
+          path: |
+            maestro-report*.xml
+            maestro-output*/
+            ~/.maestro/tests/
+          if-no-files-found: ignore
+          retention-days: 7

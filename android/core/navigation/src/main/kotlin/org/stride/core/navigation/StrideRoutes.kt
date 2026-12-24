@@ -51,7 +51,7 @@ data object OnboardingRoute : NavKey
  * metric id, as in [MetricDetailRoute]) when opened from a metric page (NAV-022), else about the fitness trend.
  */
 @Serializable
-data class CoachRoute(val activityId: Long? = null, val metricId: String? = null) : NavKey
+data class CoachRoute(val activityId: Long? = null, val metricId: String? = null, val sessionDate: String? = null) : NavKey
 
 @Serializable
 data object LicencesRoute : NavKey
@@ -77,6 +77,38 @@ data object ProfileEditRoute : NavKey
  */
 @Serializable
 data class MetricDetailRoute(val metricId: String) : NavKey
+
+/** One planned session's page (RVP): [date] is ISO `yyyy-MM-dd`, [index] its position in that day. */
+@Serializable
+data class SessionRoute(val date: String, val index: Int = 0) : NavKey
+
+/** The weekly review page (RVP); [weekStart] is the ISO Monday, null for the week holding today. */
+@Serializable
+data class WeekRoute(val weekStart: String? = null) : NavKey
+
+/** The goal race page (RVP): countdown, goal rating, prediction band, long-run readiness, taper. */
+@Serializable
+data object RaceRoute : NavKey
+
+/** Race week and race-day mode (RVP): checklist, form, pacing and fuel. */
+@Serializable
+data object RaceDayRoute : NavKey
+
+/** Edit the saved plan (RVP): move sessions, block days, change race date, goal or run days. */
+@Serializable
+data object PlanEditRoute : NavKey
+
+/** Fuelling and gut-training practice (RVP). */
+@Serializable
+data object FuelRoute : NavKey
+
+/** Strength and mobility (RVP); [sessionId] opens one session, null the overview. */
+@Serializable
+data class StrengthRoute(val sessionId: String? = null) : NavKey
+
+/** How today's readiness is made (RVP): each signal against its own normal band. */
+@Serializable
+data object ReadinessRoute : NavKey
 
 /**
  * The views of the Progress tab (NAV-021, docs/design/progress.md §4): the segmented switch at the top of the tab picks
