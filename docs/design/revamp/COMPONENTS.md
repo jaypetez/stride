@@ -10,7 +10,7 @@ Three rules: one `StrideHero` per screen; cyan means "you can press this", lime 
 StrideTheme.spacing   // StrideSpacing: xxs 2, xs 4, sm 8, md 12, lg 16, xl 24, xxl 32, xxxl 48, screen 16, section 24
 StrideTheme.numerals  // StrideNumerals: hero 88, display 64, metric 48, stat 30, row 20 (TextStyle)
 StrideTheme.colors    // StrideColors, now with todayContainer, onToday, onTodayMuted, normalBand,
-                      //   achievement, onAchievement, onHero, onHeroMuted
+                      //   achievement, onAchievement, onHero, onHeroMuted, control
 StrideTheme.motion    // StrideMotion: isReduced, spatial(), spatialFast(), effects(), timed(millis)
 rememberStrideHaptics()  // StrideHaptics: tick(), confirm(), reject(), longPress(), toggle(on)
 ```
@@ -21,7 +21,10 @@ rememberStrideHaptics()  // StrideHaptics: tick(), confirm(), reject(), longPres
 | Tier 1, cards | `surfaceContainerLow` |
 | Tier 2, tiles in cards, sheets | `surfaceContainerHigh` |
 | Tier 3, pressed, tonal buttons, tracks | `surfaceBright`, `surfaceContainerHighest` |
+| Things you press (segment track, action tile) | `StrideTheme.colors.control` |
 | Selected | `secondaryContainer` / `onSecondaryContainer` (teal) |
+
+In light, tier 2 is grey and meant for the inside of a white card; directly on the page use tier 1 or `control`. `StatTile` picks the right one itself.
 
 No borders on cards. Shapes: `small` 12, `medium` 16 (tiles), `large` 24 (cards), `extraLarge` 32 (hero).
 
@@ -79,6 +82,8 @@ StrideHero(
     }
 )
 ```
+
+The tag and the main `HeroButton` take the tone's accent: lime for `Go`, amber for `Caution`, pale red for `Stop`, pale cyan for `Calm`. Leave lime step bars out of the last three.
 
 Text in a hero is white by default; use `StrideTheme.colors.onHeroMuted` for the quiet kind. Never put `onSurfaceVariant`, `primary` or `StrideButton` on the gradient. In tests, `HeroNumber` is one node with the text "26 km", and `LeanTag` keeps the text you passed (only the drawing is in capitals).
 

@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,8 +29,11 @@ import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 
+/** The tone of the hero around the content, so [HeroButton] matches it. */
+internal val LocalHeroTone = staticCompositionLocalOf { HeroTone.Go }
+
 /**
- * The one hero of a screen: the brand gradient with, from the top, a leaning [tag] (and [trailing] at the other end),
+ * The one hero of a screen: the tone's gradient with, from the top, a leaning [tag] (and [trailing] at the other end),
  * the [number], the [title], a [supporting] line, a [visual] (e.g. [StepBars]), free [content] and the [actions]
  * (use [HeroButton]). Every slot is optional. Text inside is white; use `StrideTheme.colors.onHeroMuted` for the quiet
  * kind. [tone] picks the gradient and must agree with the words. Use it once per screen.
@@ -52,7 +56,7 @@ fun StrideHero(
 ) {
     val colors = StrideTheme.colors
     val press = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
-    CompositionLocalProvider(LocalContentColor provides colors.onHero) {
+    CompositionLocalProvider(LocalContentColor provides colors.onHero, LocalHeroTone provides tone) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
@@ -64,13 +68,15 @@ fun StrideHero(
         ) {
             if (tag != null || trailing != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) { if (tag != null) LeanTag(text = tag) }
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (tag != null) LeanTag(text = tag, color = tone.accent, contentColor = colors.onAchievement)
+                    }
                     trailing?.invoke()
                 }
             }
-            number?.invoke()
-            if (title != null || supporting != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (number != null || title != null || supporting != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    number?.invoke()
                     if (title != null) {
                         Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                     }
