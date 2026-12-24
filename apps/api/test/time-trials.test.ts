@@ -55,6 +55,21 @@ describe('POST /time-trials', () => {
     expect(list.vdot.source).toBe('time_trial');
   });
 
+  it('records the result and returns the red flags of its note (#1061)', async () => {
+    const { store } = await tempStore();
+    const app = buildApp({ config, store, llm: null });
+    const trial = { distanceM: 5000, timeSec: 1200 };
+    const flagged = await app.request('/time-trials', post({ ...trial, note: 'chest pain' }));
+    expect(((await flagged.json()) as any).flags).toEqual([
+      expect.stringMatching(/Stop exercising/),
+    ]);
+    expect(await store.loadTimeTrials()).toHaveLength(1);
+    const demo = await app.request('/time-trials', post({ ...trial, demo: true, note: 'fainted' }));
+    expect(((await demo.json()) as any).flags).toHaveLength(1);
+    const fine = await app.request('/time-trials', post({ ...trial, note: 'windy' }));
+    expect(((await fine.json()) as any).flags).toEqual([]);
+  });
+
   it('demo: read-only, nothing is written', async () => {
     const { store, dir } = await tempStore();
     const app = buildApp({ config, store, llm: null });

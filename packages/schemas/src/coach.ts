@@ -404,6 +404,8 @@ export const PlanResult = z.object({
   flags: z.array(z.string()).default([]),
   /** The recent training the plan was seeded from; absent for an unseeded plan. */
   seed: FitnessSeed.optional(),
+  /** A STOP flag: `plan` is a week of rest to show, never to save over a stored plan. */
+  halted: z.literal(true).optional(),
 });
 export type PlanResult = z.infer<typeof PlanResult>;
 
