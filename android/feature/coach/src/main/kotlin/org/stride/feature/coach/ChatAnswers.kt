@@ -169,7 +169,8 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
             null -> text(R.string.chat_say_metric, name, value)
             else -> text(R.string.chat_say_metric_status, name, value, status)
         }
-        return listOfNotNull(headline, m.explanation)
+        // The engine's sentence says it all, except for times and paces: it writes those in plain seconds.
+        return listOf(m.explanation?.takeIf { m.valueText == null } ?: headline)
     }
 
     private fun weekday(date: String): String = LocalDate.parse(date).dayOfWeek.getDisplayName(TextStyle.FULL, res.configuration.locales[0])
