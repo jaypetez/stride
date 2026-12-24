@@ -5,7 +5,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -77,6 +79,9 @@ data class ConnectUiState(
     val keyRejected: Boolean = false,
     /** Saved secrets could not be decrypted (Keystore reset) and must be re-entered (AUD-027). */
     val keyLost: Boolean = false,
+    /** When the last sync succeeded; null before the first. */
+    val lastSync: Instant? = null,
+    val zone: ZoneId = ZoneId.systemDefault(),
     val keyInput: String = "",
     val keyVisible: Boolean = false,
     val lifetime: KeyLifetime = KeyLifetime.DAYS_90,
@@ -137,20 +142,22 @@ class ConnectViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             retryable.flow(onError = { null }) {
-                combine(secrets.garminConnection, prefs.settings) { connection, settings -> connection to settings.garminKeyRejected }
+                combine(secrets.garminConnection, prefs.settings) { connection, settings -> connection to settings }
             }.collect { loaded ->
                 state.update {
                     if (loaded == null) {
                         it.copy(loading = false, loadFailed = true)
                     } else {
-                        val (connection, rejected) = loaded
+                        val (connection, settings) = loaded
                         it.copy(
                             loading = false,
                             loadFailed = false,
                             today = clock.today(),
                             connected = connection.connected,
                             keyExpiry = connection.keyExpiry,
-                            keyRejected = rejected,
+                            keyRejected = settings.garminKeyRejected,
+                            lastSync = settings.lastSyncEpochSec?.let(Instant::ofEpochSecond),
+                            zone = clock.zone(),
                             keyLost = connection.needsReentry
                         )
                     }

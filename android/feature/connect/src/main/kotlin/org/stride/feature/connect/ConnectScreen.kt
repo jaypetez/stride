@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
@@ -40,10 +43,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -52,16 +57,24 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import org.stride.core.designsystem.component.ErrorState
+import org.stride.core.designsystem.component.HeroButton
+import org.stride.core.designsystem.component.HeroNumber
+import org.stride.core.designsystem.component.HeroNumberSize
 import org.stride.core.designsystem.component.LoadingState
-import org.stride.core.designsystem.component.StatusPill
+import org.stride.core.designsystem.component.NoticeCard
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideOutlinedButton
+import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.designsystem.component.ThemePreviews
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.ui.Format
+import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.profile.toUtcDate
@@ -126,116 +139,146 @@ fun ConnectScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (state.keyRejected) RejectedBanner()
             if (state.keyLost && !state.connected) KeyLostBanner()
-            if (state.connected) ConnectedCard(state, onEvent, onBack)
+            if (state.connected) ConnectionHero(state, onBack) else Intro()
             // The key form shows its own errors; otherwise (e.g. a failed disconnect) show it here.
             val error = state.error
             if (error != null && !state.needsNewKey) {
-                Text(error.message.resolve(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                NoticeCard(
+                    title = stringResource(R.string.connect_error_title),
+                    text = error.message.resolve(),
+                    icon = Icons.Outlined.Warning,
+                    tone = StrideTone.Critical
+                )
             }
             if (state.needsNewKey) {
                 SetupSteps(onOpenGarmin)
                 KeyForm(state, onEvent)
             }
-            Text(
-                stringResource(R.string.connect_storage_note, stringResource(CoreUiR.string.garmin_attribution)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            StorageNote()
+            if (state.connected) {
+                StrideTextButton(
+                    text = stringResource(R.string.connect_disconnect),
+                    onClick = { onEvent(ConnectEvent.DisconnectClicked) },
+                    modifier = Modifier.fillMaxWidth().testTag("connect.disconnect")
+                )
+            }
         }
         if (state.showDisconnect) DisconnectDialog(state, onEvent)
     }
 }
 
-@Composable
-private fun RejectedBanner() {
-    StrideCard(title = stringResource(R.string.connect_rejected_title), trailing = {
-        Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error)
-    }) {
-        Text(
-            stringResource(R.string.connect_rejected_text),
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
-}
+/** Test tag of the way out once a source is connected, here and on the Health Connect page. */
+const val CONNECT_DONE_TAG = "connect.done"
 
 /** The Keystore lost the key that protected saved secrets (AUD-027). */
 @Composable
 private fun KeyLostBanner() {
-    StrideCard(title = stringResource(R.string.connect_key_lost_title), trailing = {
-        Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error)
-    }) {
-        Text(
-            stringResource(R.string.connect_key_lost_body),
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
+    NoticeCard(
+        title = stringResource(R.string.connect_key_lost_title),
+        text = stringResource(R.string.connect_key_lost_body),
+        icon = Icons.Outlined.Warning
+    )
 }
 
+/** Before the first key: what a connection brings, and what it can't. */
 @Composable
-private fun ConnectedCard(state: ConnectUiState, onEvent: (ConnectEvent) -> Unit, onDone: () -> Unit) {
-    val warn = state.expired || state.expiringSoon
-    StrideCard(
-        title = stringResource(R.string.connect_garmin_connect),
-        trailing = {
-            // The status is spelled out, never shown by colour alone (AUD-035).
-            StatusPill(
-                text = stringResource(
-                    when {
-                        state.expired -> R.string.connect_status_expired
-                        state.expiringSoon -> R.string.connect_status_expiring_soon
-                        else -> R.string.connect_status_connected
-                    }
-                ),
-                color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
-        }
-    ) {
-        val expiry = state.keyExpiry
-        val days = state.daysLeft
-        Text(
+private fun Intro() {
+    Text(stringResource(R.string.connect_intro), style = MaterialTheme.typography.bodyLarge)
+}
+
+/** How long the key still works is the answer here; a rejected or expired key turns the hero red and says what to do. */
+@Composable
+private fun ConnectionHero(state: ConnectUiState, onDone: () -> Unit) {
+    val expiry = state.keyExpiry
+    val days = state.daysLeft
+    val rejected = state.keyRejected
+    val daysShown = days?.toInt()?.takeIf { !rejected && it > 0 }
+    StrideHero(
+        tone = when {
+            rejected || state.expired -> HeroTone.Stop
+            state.expiringSoon -> HeroTone.Caution
+            else -> HeroTone.Go
+        },
+        // The status is spelled out, never shown by colour alone (AUD-035).
+        tag = stringResource(
             when {
-                expiry == null || days == null -> stringResource(R.string.connect_expiry_unset)
-                state.expired -> stringResource(R.string.connect_expired_on, Format.dayWithYear(expiry))
-                days == 0L -> stringResource(R.string.connect_expires_today)
-                else -> pluralStringResource(R.plurals.connect_expires_on, days.toInt(), Format.dayWithYear(expiry), days.toInt())
-            },
-            style = MaterialTheme.typography.bodyMedium
-        )
-        if (warn && !state.expired) {
-            Text(
-                stringResource(R.string.connect_expiring_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
+                rejected -> R.string.connect_status_rejected
+                state.expired -> R.string.connect_status_expired
+                state.expiringSoon -> R.string.connect_status_expiring_soon
+                else -> R.string.connect_status_connected
+            }
+        ),
+        number = if (daysShown != null) {
+            {
+                HeroNumber(
+                    value = daysShown.toString(),
+                    unit = pluralStringResource(R.plurals.connect_days_left, daysShown),
+                    size = HeroNumberSize.Display
+                )
+            }
+        } else {
+            null
+        },
+        title = when {
+            rejected -> stringResource(R.string.connect_rejected_title)
+            expiry == null || days == null -> stringResource(R.string.connect_expiry_unset)
+            state.expired -> stringResource(R.string.connect_expired_on, Format.dayWithYear(expiry))
+            days == 0L -> stringResource(R.string.connect_expires_today)
+            else -> stringResource(R.string.connect_works_until, Format.dayWithYear(expiry))
+        },
+        supporting = when {
+            rejected -> stringResource(R.string.connect_rejected_text)
+            state.expired -> stringResource(R.string.connect_expired_hint)
+            state.expiringSoon -> stringResource(R.string.connect_expiring_hint)
+            else -> state.lastSync?.let {
+                stringResource(R.string.connect_last_sync, Format.dateTime(it, state.zone, LocalIs24HourClock.current))
+            } ?: stringResource(R.string.connect_first_sync)
+        },
+        actions = if (state.needsNewKey) {
+            null
+        } else {
+            { HeroButton(stringResource(R.string.connect_done), onClick = onDone, modifier = Modifier.testTag(CONNECT_DONE_TAG)) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StrideOutlinedButton(text = stringResource(R.string.connect_disconnect), onClick = { onEvent(ConnectEvent.DisconnectClicked) })
-            if (!state.needsNewKey) StrideButton(text = stringResource(R.string.connect_done), onClick = onDone)
-        }
-    }
+    )
 }
 
 @Composable
 private fun SetupSteps(onOpenGarmin: () -> Unit) {
     StrideCard(title = stringResource(R.string.connect_steps_title)) {
         SETUP_STEPS.forEachIndexed { index, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
                     stringResource(R.string.connect_step_number, index + 1),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = StrideTheme.numerals.row,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.widthIn(min = 16.dp)
                 )
-                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
         StrideOutlinedButton(
             text = stringResource(R.string.connect_open_garmin),
             onClick = onOpenGarmin,
             leadingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("connect.open")
         )
+    }
+}
+
+@Composable
+private fun StorageNote() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(
+            Icons.Outlined.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+        Quiet(stringResource(R.string.connect_storage_note, stringResource(CoreUiR.string.garmin_attribution)))
     }
 }
 
@@ -264,7 +307,7 @@ private fun KeyForm(state: ConnectUiState, onEvent: (ConnectEvent) -> Unit) {
             },
             isError = state.error != null,
             supportingText = state.error?.let { error -> { Text(error.message.resolve()) } },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("connect.key")
         )
         Text(stringResource(R.string.connect_lifetime_title), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -289,7 +332,7 @@ private fun KeyForm(state: ConnectUiState, onEvent: (ConnectEvent) -> Unit) {
             onClick = { onEvent(ConnectEvent.Connect) },
             loading = state.connecting,
             enabled = !state.connecting,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("connect.submit")
         )
         if (pickingDate) {
             ExpiryPicker(
@@ -330,6 +373,8 @@ internal fun ExpiryPicker(initial: LocalDate, today: LocalDate, onPicked: (Local
 private fun DisconnectDialog(state: ConnectUiState, onEvent: (ConnectEvent) -> Unit) {
     AlertDialog(
         onDismissRequest = { onEvent(ConnectEvent.DisconnectDismissed) },
+        // A window of its own: its tags are resource ids only when it says so too.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(stringResource(R.string.connect_disconnect_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -350,7 +395,11 @@ private fun DisconnectDialog(state: ConnectUiState, onEvent: (ConnectEvent) -> U
             }
         },
         confirmButton = {
-            TextButton(onClick = { onEvent(ConnectEvent.DisconnectConfirmed) }, enabled = !state.disconnecting) {
+            TextButton(
+                onClick = { onEvent(ConnectEvent.DisconnectConfirmed) },
+                enabled = !state.disconnecting,
+                modifier = Modifier.testTag("connect.disconnect.confirm")
+            ) {
                 Text(stringResource(R.string.connect_disconnect), color = MaterialTheme.colorScheme.error)
             }
         },

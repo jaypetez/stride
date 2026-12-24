@@ -1,4 +1,4 @@
-package org.stride.feature.settings
+package org.stride.feature.connect
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel

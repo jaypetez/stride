@@ -1,4 +1,4 @@
-package org.stride.feature.settings
+package org.stride.feature.connect
 
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
