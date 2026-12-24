@@ -39,7 +39,8 @@ class ReleaseConfigTest {
     fun theDemoSwitchAndItsLinkAreDebugOnly() {
         assertTrue("debugImplementation(project(\":feature:debug\"))" in buildFile)
         val shipped = File("..").walkTopDown()
-            .onEnter { it.name != "build" }
+            // build-logic is the build itself, not app code: it holds the check that names the module.
+            .onEnter { it.name != "build" && it.name != "build-logic" }
             .filter { it.isFile && it.extension in setOf("kt", "xml") && "/src/main/" in it.invariantSeparatorsPath }
             .filterNot { "/feature/debug/" in it.invariantSeparatorsPath }
             .filter { file -> file.readText().let { "org.stride.feature.debug" in it || "stride://debug" in it } }

@@ -94,9 +94,9 @@ class DemoSwitch @Inject constructor(
             } catch (_: URISyntaxException) {
                 return null
             }
-            if (uri.scheme != "stride" || uri.rawAuthority != "debug" || uri.rawQuery != null || uri.rawFragment != null) return null
-            val path = uri.rawPath.orEmpty().split('/')
-            return path.getOrNull(2)?.takeIf { path.size == 3 && path[0].isEmpty() && path[1] == "demo" && it.isNotEmpty() }
+            // Rebuilding the link from its last part leaves no room for a query, a user or extra path parts.
+            val name = uri.rawPath.orEmpty().substringAfterLast('/')
+            return name.takeIf { it.isNotEmpty() && link == "stride://debug/demo/$it" }
         }
     }
 }
