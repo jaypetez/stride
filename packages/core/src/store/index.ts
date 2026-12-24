@@ -568,20 +568,32 @@ export class LocalStore {
   }
 
   /**
-   * Undo the last re-plan: restore `plan.prev.json` (and its progress) as the
-   * current plan and drop the undo copy. Returns the restored plan, or null
+   * Undo the last re-plan: restore `plan.prev.json` as the current plan, with
+   * the progress `restoreProgress` makes of the copy's and the current one
+   * (#1028), and drop the undo copy. Returns the restored plan, or null
    * when there is nothing to undo: no copy, or the saved plan is not the
    * re-plan of it (a new plan was made since: another id or revision).
    */
-  async undoPlanRevision(): Promise<TrainingPlan | null> {
+  async undoPlanRevision(
+    restoreProgress: (
+      plan: TrainingPlan,
+      prev: PlanProgress | null,
+      current: PlanProgress | null,
+    ) => PlanProgress | null,
+  ): Promise<TrainingPlan | null> {
     return this.enqueueWrite(async () => {
-      const [prev, current] = await Promise.all([this.loadPrevPlan(), this.loadPlan()]);
+      const [prev, current, currentProgress] = await Promise.all([
+        this.loadPrevPlan(),
+        this.loadPlan(),
+        this.loadPlanProgress(),
+      ]);
       if (!prev || !current) return null;
       if (current.id !== prev.plan.id || current.revision !== (prev.plan.revision ?? 1) + 1) {
         return null;
       }
       await this.writeJsonUnqueued('plan.json', prev.plan);
-      if (prev.progress) await this.writeJsonUnqueued('plan-progress.json', prev.progress);
+      const progress = restoreProgress(prev.plan, prev.progress, currentProgress);
+      if (progress) await this.writeJsonUnqueued('plan-progress.json', progress);
       await rm(this.file('plan.prev.json'), { force: true });
       await rm(this.file('plan-progress.prev.json'), { force: true });
       return prev.plan;
