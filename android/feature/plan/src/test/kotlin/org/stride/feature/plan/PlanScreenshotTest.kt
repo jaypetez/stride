@@ -16,9 +16,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.generateLegacyPlan
 import org.stride.core.data.testing.DemoDataFixture
-import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome

@@ -72,6 +72,7 @@ class RepositoryCoachFactsSourceTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"))))
+        fx.clock.instant = java.time.Instant.parse("2026-11-03T07:00:00Z") // the plan's first Tuesday
         val adaptation = fx.adapter()
         assertNotNull(adaptation.checkIn(CheckInSymptom.SYSTEMIC))
         val shown = assertNotNull(adaptation.state.first()?.today?.today).filter { it.type != WorkoutType.REST }.map { it.title }
