@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Boots an iOS simulator and waits for it to settle, for maestro/run.sh and ios.yml's test steps.
 #
-#   ios/settle-simulator.sh "<simulator name>"
+#   ios/settle-simulator.sh [--boot-only] "<simulator name>"
 #
+# --boot-only starts the boot and returns, so the simulator can come up while something else runs (ios.yml's build).
 # Uses the named simulator on the newest runtime that has it. Prints its UDID on stdout, progress on stderr.
 set -euo pipefail
 
+boot_only=false
+if [ "${1:-}" = "--boot-only" ]; then
+  boot_only=true
+  shift
+fi
 if [ "$#" -ne 1 ]; then
-  echo "usage: $0 \"<simulator name>\"" >&2
+  echo "usage: $0 [--boot-only] \"<simulator name>\"" >&2
   exit 2
 fi
 name="$1"
@@ -32,6 +38,10 @@ udid=$(xcrun simctl list devices available -j | node -e '
 echo "Simulator: $name ($udid)" >&2
 
 xcrun simctl boot "$udid" 2>/dev/null || true
+if [ "$boot_only" = true ]; then
+  echo "$udid"
+  exit 0
+fi
 xcrun simctl bootstatus "$udid" -b >&2
 # A simulator that has just booted starts dozens of widgets and services at once. On
 # CI's 3-core Macs that stalls it for most of a minute at a time: Maestro's driver quits
