@@ -10,6 +10,7 @@ import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
+import org.stride.core.database.dao.RaceInputDao
 import org.stride.core.database.dao.RouteDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
@@ -22,11 +23,13 @@ import org.stride.core.database.entity.DailyWellnessEntity
 import org.stride.core.database.entity.LapEntity
 import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
+import org.stride.core.database.entity.RaceConditionsEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
+import org.stride.core.database.entity.TimeTrialEntity
 
 @Database(
     entities = [
@@ -42,9 +45,11 @@ import org.stride.core.database.entity.SyncStateEntity
         BestEffortEntity::class,
         PlanProgressEntity::class,
         PlanProgressOverrideEntity::class,
-        RouteEntity::class
+        RouteEntity::class,
+        TimeTrialEntity::class,
+        RaceConditionsEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -67,6 +72,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun planProgressDao(): PlanProgressDao
 
     abstract fun routeDao(): RouteDao
+
+    abstract fun raceInputDao(): RaceInputDao
 
     companion object {
         const val NAME = "stride.db"
@@ -131,6 +138,22 @@ abstract class StrideDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE daily_wellness ADD COLUMN `health_connect_fields` TEXT")
             }
         }
+
+        /** v7 → v8: the athlete's time trials and race conditions, for the VDOT resolver. Both start empty. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_7_8_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /** The create statements from the exported 8.json, so a migrated schema matches a fresh install. */
+        private val MIGRATION_7_8_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `time_trial` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `distance_m` REAL NOT NULL, " +
+                "`time_sec` REAL NOT NULL, `altitude_m` REAL, `temp_c` REAL, `dew_point_c` REAL, `created_at` TEXT NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+            "CREATE TABLE IF NOT EXISTS `race_conditions` (`activity_id` INTEGER NOT NULL, `altitude_m` REAL, `temp_c` REAL, " +
+                "`dew_point_c` REAL, `set_at` TEXT NOT NULL, PRIMARY KEY(`activity_id`))"
+        )
 
         /** The create statement from the exported 5.json, so a migrated schema matches a fresh install. */
         private val MIGRATION_4_5_SQL = listOf(

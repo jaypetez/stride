@@ -66,6 +66,7 @@ import {
 } from '../packages/core/src/coach/guardrail-daniels.ts';
 import { validateDanielsTaper, validateTaper } from '../packages/core/src/coach/guardrail-taper.ts';
 import { describeIcsSession, planToIcs } from '../packages/core/src/coach/ics.ts';
+import { longRunProgress, longRunThresholdM } from '../packages/core/src/coach/long-runs.ts';
 import {
   marathon2QWeek,
   marathonBaseWeeks,
@@ -384,6 +385,8 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-builder.json',
   'plan-calendar.json',
   'profile-rules.json',
+  'race-cockpit.json',
+  'race-day.json',
   'sync-recompute.json',
   'today-screen.json',
   'today-widget.json',
@@ -3670,6 +3673,180 @@ function pacingFile(now: string): GoldenFile {
       'resampleProfile: x = 0, step, 2*step, ... < span - 1e-6 measured from the first point, plus the span itself; distance and elevation toFixed(2).',
       'parseGpxProfile: trkpt (else rtept) elements, lat/lon attributes in any order; cumulative haversine distance (R = 6371008.8 m) over every point; only points with a numeric <ele> are emitted. Fewer than 2 such points or no distance -> RangeError.',
       "raceDayReadiness: race day = goal.date, else endDate (build plans: none). Seed = last PMC point (ctl, atl). Daily TSS = sum of session targetTss per plan day (date, else startDate + (week - 1) * 7 + day - 1) for each day after the last PMC day up to race day; race day itself is 0. Run buildPmcSeries with the seed; projectedTsb = toFixed(1) of race-day tsb (yesterday's CTL - ATL); projectedCtl/Atl = toFixed(1) of the day before. Verdict: < 5 too-fatigued, > 25 too-fresh, else in-window. Messages are part of the contract.",
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// long-runs.json (RVP race cockpit)
+// ---------------------------------------------------------------------------
+
+function longRunsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  for (const [name, distanceM] of [
+    ['marathon -> 30 km', 42_195],
+    ['half -> 14 km', 21_097.5],
+    ['5k -> 14 km', 5000],
+    ['over 30 km counts as a marathon', 35_000],
+  ] as Array<[string, number]>) {
+    run(cases, name, 'longRunThresholdM', { distanceM }, (i) => longRunThresholdM(i.distanceM));
+  }
+
+  const session = (over: Partial<WorkoutSuggestion>): WorkoutSuggestion => ({
+    type: 'long',
+    title: 'Long run',
+    description: '',
+    rationale: '',
+    ...over,
+  });
+  const mRun = (date: string, mSec: number): WorkoutSuggestion =>
+    session({
+      date,
+      title: 'M run',
+      targetDistanceM: 26_000,
+      steps: [
+        { kind: 'warmup', intensity: 'E', distanceM: 5000, durationSec: 1700 },
+        {
+          kind: 'work',
+          intensity: 'M',
+          durationSec: mSec,
+          paceRange: { fastSecPerKm: 295, slowSecPerKm: 305 },
+        },
+        {
+          repeat: 2,
+          steps: [
+            {
+              kind: 'work',
+              intensity: 'M',
+              distanceM: 1000,
+              paceRange: { fastSecPerKm: 295, slowSecPerKm: 305 },
+            },
+            { kind: 'recovery', intensity: 'jog', durationSec: 60 },
+          ],
+        },
+      ],
+    });
+  const plan = (goal: RaceGoal): TrainingPlan => ({
+    id: 'plan-long',
+    createdAt: '2026-03-01T00:00:00Z',
+    goal,
+    startDate: '2026-03-02',
+    endDate: '2026-04-05',
+    weeks: ['2026-03-08', '2026-03-15', '2026-03-22', '2026-03-29', '2026-04-05'].map(
+      (sunday, w) => ({
+        weekNumber: w + 1,
+        phase: w === 4 ? 'taper' : 'build',
+        focus: '',
+        days: [
+          {
+            day: 1,
+            date: addDays(sunday, -6),
+            sessions: [session({ type: 'rest', title: 'Rest' })],
+          },
+          {
+            day: 7,
+            date: sunday,
+            sessions: [
+              w === 0
+                ? mRun(sunday, 3000)
+                : w === 1
+                  ? session({ targetDistanceM: 30_000 })
+                  : w === 2
+                    ? mRun(sunday, 3600)
+                    : w === 3
+                      ? session({ targetDistanceM: 32_000.4 })
+                      : session({ type: 'race', title: 'Race day', targetDistanceM: 42_195 }),
+            ],
+          },
+        ],
+      }),
+    ),
+  });
+  const progress = (
+    entries: Array<[string, PlanProgressEntry['status']]>,
+    planId = 'plan-long',
+  ): PlanProgress => ({
+    planId,
+    updatedAt: '2026-03-20T00:00:00Z',
+    entries: entries.map(([date, status]) => ({
+      key: `${date}.0`,
+      date,
+      index: 0,
+      status,
+      source: 'matcher',
+    })),
+    overrides: [],
+  });
+  const marathon = RaceGoal.parse({ distance: 'marathon', date: '2026-04-05' });
+  const half = RaceGoal.parse({ distance: 'half', date: '2026-04-05' });
+  const r = (date: string, distanceM: number, sportType = 'run') => ({
+    date,
+    distanceM,
+    sportType,
+  });
+  const runs = [
+    r('2025-12-20', 33_000),
+    r('2025-12-27', 31_000),
+    r('2026-03-08', 26_100.4),
+    r('2026-03-15', 29_800),
+    r('2026-03-17', 40_000, 'ride'),
+    r('2026-03-18', 15_000, 'treadmill_run'),
+    r('2026-03-19', 0),
+    r('2026-03-29', 32_000),
+  ];
+  const inputs: Array<[string, Parameters<typeof longRunProgress>[0]]> = [
+    [
+      'marathon, mid-plan: old, future, ride and empty runs left out; 29.8 km counts as 30',
+      {
+        plan: plan(marathon),
+        runs,
+        progress: progress([
+          ['2026-03-08', 'completed'],
+          ['2026-03-15', 'partial'],
+        ]),
+        asOf: '2026-03-20',
+      },
+    ],
+    [
+      'half: 14 km threshold; a session done today is no longer ahead',
+      {
+        plan: plan(half),
+        runs,
+        progress: progress([['2026-03-22', 'completed']]),
+        asOf: '2026-03-22T18:00:00Z',
+      },
+    ],
+    [
+      'no runs and no progress, before the start',
+      { plan: plan(marathon), runs: [], asOf: '2026-03-01' },
+    ],
+    [
+      'progress of another plan is ignored',
+      {
+        plan: plan(marathon),
+        runs,
+        progress: progress([['2026-03-08', 'completed']], 'old'),
+        asOf: '2026-03-20',
+      },
+    ],
+    ['race day: nothing left', { plan: plan(marathon), runs, progress: null, asOf: '2026-04-05' }],
+  ];
+  for (const [name, input] of inputs) {
+    run(cases, name, 'longRunProgress', { input }, (i) => longRunProgress(i.input));
+  }
+  return {
+    file: 'long-runs.json',
+    description:
+      'Long-run progress toward a goal race: the longest run, runs over the threshold, what the plan still holds, and time at marathon pace.',
+    functions: {
+      longRunThresholdM: 'packages/core/src/coach/long-runs.ts',
+      longRunProgress: 'packages/core/src/coach/long-runs.ts',
+    },
+    notes: [
+      'Threshold: 30000 m for a marathon-class distance (over 30 km), else 14000 m. A run or session counts from 0.99 of it.',
+      'Window: the 84 days ending asOf. Only run, trail_run and treadmill_run. longestM is Math.round; ties take the later date.',
+      'Planned: sessions dated asOf or later without a progress entry; race, rest and cross-training excluded. Marathon-pace seconds come from sessionTotals(steps).byIntensity.M over the whole plan; done = sessions with status completed.',
     ],
     cases,
   };
@@ -8407,6 +8584,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     routeTrimFile(),
     metricTilesFile(now),
     fitWorkoutFile(),
+    longRunsFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

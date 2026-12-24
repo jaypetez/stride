@@ -15,6 +15,8 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.shared.plan.AdaptationLog
+import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.race.RaceConditions
 
 /**
  * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
@@ -37,7 +39,13 @@ data class StrideExport(
     /** The training plan with its progress and adaptation log; left out when there is none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: ExportedPlan? = null,
     /** The raw text of a stored plan the app could not read; left out when there is none. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null,
+    /** The athlete's typed-in time trials; left out when there are none, so an export without them is unchanged. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val timeTrials: List<VdotTimeTrial> = emptyList(),
+    /** Conditions typed in for races; left out when there are none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val raceConditions: List<ExportedRaceConditions> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -58,6 +66,10 @@ data class ExportedPlan(
 /** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
 @Serializable
 data class ExportedRaceOverride(val activityId: Long, val verdict: String, val setAt: String)
+
+/** The altitude and weather recorded for one race, set at [setAt] (ISO). */
+@Serializable
+data class ExportedRaceConditions(val activityId: Long, val conditions: RaceConditions, val setAt: String)
 
 @Serializable
 data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)

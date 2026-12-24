@@ -12,6 +12,8 @@ import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.GivenVdot
+import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.PlanSkeletonParams
@@ -76,7 +78,9 @@ sealed interface PlanResult {
         val plan: TrainingPlan,
         val repairs: List<GuardrailViolation>,
         val seed: FitnessSeed? = null,
-        val context: PlanGuardrailContext = PlanGuardrailContext()
+        val context: PlanGuardrailContext = PlanGuardrailContext(),
+        /** What the marathon builder found (advisories, 30 km runs, volume tier); null for other plans. */
+        val marathon: MarathonPlanInfo? = null
     ) : PlanResult
 
     /** Still violates the guardrails after repair; nothing is saved. */
@@ -112,6 +116,8 @@ fun raceDistanceM(distance: RaceDistance): Double = resolveRaceDistanceM(RaceGoa
  * race-day pace and a marathon's goal VDOT. The builder validates and repairs with the CTL ramp of [ctx] plus the
  * spike baseline; the returned [PlanResult.Created.context] is what the plan passes [validatePlan] with.
  *
+ * [currentVdot] is the VDOT to build at when a time trial is the athlete's current source (`planVdotFrom`).
+ *
  * The plan is aligned to the race: its last week ends on race day with a race session, so for a race that is not on
  * a Sunday the first week starts a few days after the Monday from [planStartDate].
  *
@@ -128,12 +134,14 @@ fun generatePlan(
     planId: String,
     createdAt: String,
     seed: FitnessSeed? = null,
-    runs: List<PlanHistoryRun> = emptyList()
+    runs: List<PlanHistoryRun> = emptyList(),
+    currentVdot: GivenVdot? = null
 ): PlanResult = when (
-    val outcome = PlanBuilder.buildDaniels(request.toForm(), profile, today.toKotlinLocalDate(), ctx, planId, createdAt, seed, runs)
+    val outcome =
+        PlanBuilder.buildDaniels(request.toForm(), profile, today.toKotlinLocalDate(), ctx, planId, createdAt, seed, runs, currentVdot)
 ) {
     is PlanBuildOutcome.Invalid -> PlanResult.Invalid(outcome.message)
-    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context)
+    is PlanBuildOutcome.Built -> PlanResult.Created(outcome.plan, outcome.repairs, seed, outcome.context, outcome.marathon)
     is PlanBuildOutcome.Failed -> generateLegacyPlan(request, profile, today, ctx, planId, createdAt, seed)
 }
 

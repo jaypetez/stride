@@ -20,6 +20,7 @@ import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.model.CheckInOutcome
@@ -280,7 +281,8 @@ class PlanAdaptation @Inject constructor(
             progress = progress.progress.first(),
             races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
             wellness = wellness,
-            dailyLoads = db.metricsDao().allDailyLoads().map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) }
+            dailyLoads = db.metricsDao().allDailyLoads().map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) },
+            vdotInputs = db.vdotUserInputs()
         )
         return PlanAdapt.inputs(plan, sources, today, clock.now().toString())
     }

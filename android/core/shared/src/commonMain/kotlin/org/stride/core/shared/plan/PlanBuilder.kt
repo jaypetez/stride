@@ -27,6 +27,8 @@ import org.stride.core.science.plan.BUILD_MIN_WEEKS
 import org.stride.core.science.plan.DanielsPlanInputs
 import org.stride.core.science.plan.DanielsPlanInputsParams
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.GivenVdot
+import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.PlanHistoryRun
 import org.stride.core.science.plan.buildAthletePlan
@@ -186,6 +188,8 @@ object PlanBuilder {
      * passes `validatePlan` with. A race plan ends on race day; a build plan (MVP-026) starts on [planStartDate] and
      * lasts [PlanFormRequest.weeks] with no taper and no race.
      *
+     * [currentVdot] is the resolver's VDOT when the caller has one to build at (a time trial, `planVdotFrom`).
+     *
      * [PlanBuildOutcome.Failed] when the builder throws (Android then falls back to the legacy skeleton).
      */
     @Suppress("LongParameterList") // the form, the athlete, the clock and the identity of the new plan
@@ -197,14 +201,21 @@ object PlanBuilder {
         planId: String,
         createdAt: String,
         seed: FitnessSeed? = null,
-        runs: List<PlanHistoryRun> = emptyList()
+        runs: List<PlanHistoryRun> = emptyList(),
+        currentVdot: GivenVdot? = null
     ): PlanBuildOutcome {
         requestProblem(request, today)?.let { return PlanBuildOutcome.Invalid(it) }
         val start = planStartDate(today)
         val raceDate = request.raceDate?.let(LocalDate::parse)
         val build = request.kind == PlanKind.BUILD || raceDate == null
         val inputs = danielsPlanInputs(
-            DanielsPlanInputsParams(profile = profile, runs = runs, asOf = today.toString(), trainingVdot = seed?.vdot)
+            DanielsPlanInputsParams(
+                profile = profile,
+                runs = runs,
+                asOf = today.toString(),
+                currentVdot = currentVdot,
+                trainingVdot = seed?.vdot
+            )
         )
         val custom = request.customDistanceM.takeIf { request.distance == RaceDistance.CUSTOM }
         val (goal, weeks) = if (request.kind == PlanKind.BUILD || raceDate == null) {
@@ -238,7 +249,15 @@ object PlanBuilder {
         } catch (e: IllegalStateException) {
             return PlanBuildOutcome.Failed(e.message ?: "The plan could not be built.")
         }
-        return PlanBuildOutcome.Built(built.plan, built.repairs, built.validation, built.guardrailContext, seed, inputs)
+        return PlanBuildOutcome.Built(
+            built.plan,
+            built.repairs,
+            built.validation,
+            built.guardrailContext,
+            seed,
+            inputs,
+            built.marathon
+        )
     }
 
     /**
@@ -349,7 +368,9 @@ sealed interface PlanBuildOutcome {
         val validation: PlanValidation,
         val context: PlanGuardrailContext,
         val seed: FitnessSeed?,
-        val inputs: DanielsPlanInputs
+        val inputs: DanielsPlanInputs,
+        /** What the marathon builder found (its advisories, 30 km runs, volume tier); null for other plans. */
+        val marathon: MarathonPlanInfo? = null
     ) : PlanBuildOutcome
 
     /** The request itself is unusable (e.g. the race is before the plan could start). */
