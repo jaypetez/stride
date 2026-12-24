@@ -37,7 +37,9 @@ data class StrideExport(
     val timeTrials: List<VdotTimeTrial> = emptyList(),
     /** Conditions typed in for races; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val raceConditions: List<ExportedRaceConditions> = emptyList()
+    val raceConditions: List<ExportedRaceConditions> = emptyList(),
+    /** The runner's fuel products, practice log and race checklist (Android); null when an app has none to export. */
+    val fuel: ExportedFuel? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"
