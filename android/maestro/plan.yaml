@@ -1,6 +1,7 @@
 # Plan creation (AUD-039): demo → Plan tab → create the default 10K plan → it
 # passes the guardrails and shows its weeks → delete it → the form is back.
 # Run: maestro test android/maestro/plan.yaml   (debug build installed, offline)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 name: Plan create and delete
 tags:
@@ -8,39 +9,54 @@ tags:
 ---
 - runFlow: common/onboard-demo.yaml
 
-- tapOn: "Plan tab"
+- tapOn:
+    id: "nav.plan"
 - extendedWaitUntil:
-    visible: "Training plan"
+    visible:
+      id: "plan.screen"
     timeout: 10000
 - scrollUntilVisible:
-    element: "Create plan"
+    element:
+      id: "plan.create"
     centerElement: true
-- tapOn: "Create plan"
+- tapOn:
+    id: "plan.create"
 
 # The generated plan is shown week by week; the form is gone.
 - extendedWaitUntil:
-    visible: "Week 1.*"
+    visible:
+      id: "plan.week.1"
     timeout: 30000
-- assertNotVisible: "Create plan"
+- assertNotVisible:
+    id: "plan.create"
 - takeScreenshot: plan
 
 # The plan survives leaving the tab.
-- tapOn: "Today tab"
+- tapOn:
+    id: "nav.today"
 - extendedWaitUntil:
-    visible: "Next workout"
+    visible:
+      id: "today.ready"
     timeout: 10000
-- tapOn: "Plan tab"
+- tapOn:
+    id: "nav.plan"
 - extendedWaitUntil:
-    visible: "Week 1.*"
+    visible:
+      id: "plan.week.1"
     timeout: 10000
 
 # Delete it from the top bar.
-- tapOn: "Delete plan"
+- tapOn:
+    id: "plan.delete"
 - extendedWaitUntil:
-    visible: 'Delete plan\?'
+    visible:
+      id: "plan.delete.confirm"
     timeout: 5000
-- tapOn: "Delete"
+- tapOn:
+    id: "plan.delete.confirm"
 - scrollUntilVisible:
-    element: "Create plan"
+    element:
+      id: "plan.create"
     centerElement: true
-- assertVisible: "Create plan"
+- assertVisible:
+    id: "plan.create"
