@@ -394,7 +394,7 @@ private class Checklist(
 
     private fun longRun(): CockpitItem {
         val longest = longRuns.longestM?.let { RaceText.distance(it, r.imperial) }
-        val soFar = if (longest == null) "No long run yet." else "Longest so far: $longest."
+        val soFar = if (longest == null) "No run in the last 12 weeks." else "Longest in the last 12 weeks: $longest."
         val status = when {
             longRuns.plannedCount > 0 -> CockpitStatus.ON_TRACK
             longRuns.count > 0 -> CockpitStatus.DONE
@@ -403,7 +403,7 @@ private class Checklist(
         val rest = when {
             longRuns.plannedCount > 0 -> "${longRuns.plannedCount} of about $threshold or more still planned."
             longRuns.count > 0 -> "Your long runs are done. No need to add more."
-            else -> "The plan has none of $threshold left. Do not add one late; start the race a little slower."
+            else -> "No run of about $threshold is planned. Do not add one late; start the race a little slower."
         }
         return item("long_runs", "Long runs", status, "$soFar $rest")
     }
