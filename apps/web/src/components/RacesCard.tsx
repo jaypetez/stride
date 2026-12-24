@@ -32,7 +32,11 @@ export function RacesCard({ demo }: { demo: boolean }) {
   const verdict = useMutation({
     mutationFn: ({ id, override }: { id: string; override: RaceVerdictOption }) =>
       api.raceVerdict(id, override),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['races'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['races'] });
+      // A rejected race's time stops counting as a record (#1017).
+      void queryClient.invalidateQueries({ queryKey: ['prs'] });
+    },
   });
   const onVerdict = demo
     ? undefined

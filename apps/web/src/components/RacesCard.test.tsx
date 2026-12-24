@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_VERDICT_NOTE, RacesCard } from './RacesCard';
@@ -35,13 +35,20 @@ vi.mock('../api', async (importOriginal) => ({
   api: mockApi,
 }));
 
-function renderCard(demo: boolean) {
+/** Stands in for the Personal records card, which shares the Records tab. */
+function RecordsProbe({ load }: { load: () => Promise<unknown> }) {
+  useQuery({ queryKey: ['prs', false], queryFn: load });
+  return null;
+}
+
+function renderCard(demo: boolean, loadRecords?: () => Promise<unknown>) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
       <RacesCard demo={demo} />
+      {loadRecords && <RecordsProbe load={loadRecords} />}
     </QueryClientProvider>,
   );
 }
@@ -148,6 +155,15 @@ describe('RacesCard (RACE-012)', () => {
     await waitFor(() =>
       expect(mockApi.raceVerdict).toHaveBeenCalledWith('demo-race-half', 'rejected'),
     );
+  });
+
+  it('live: a verdict also refreshes the personal records on the same tab (#1017)', async () => {
+    mockApi.races.mockResolvedValue({ races: [race()], candidates: [], demo: false });
+    mockApi.raceVerdict.mockResolvedValue({ race: race(), saved: true });
+    const loadRecords = vi.fn().mockResolvedValue({ records: [] });
+    renderCard(false, loadRecords);
+    fireEvent.click(await screen.findByRole('button', { name: 'Not a race: City Half Marathon' }));
+    await waitFor(() => expect(loadRecords).toHaveBeenCalledTimes(2));
   });
 
   it('reflects a user verdict with aria-pressed and a status chip', async () => {
