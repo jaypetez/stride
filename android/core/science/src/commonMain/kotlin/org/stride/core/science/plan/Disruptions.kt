@@ -323,7 +323,7 @@ data class ReadinessAdaptation(val result: DisruptionResult, val deferred: Readi
 // Shared helpers
 // ---------------------------------------------------------------------------------------------------------------
 
-private fun ranEntries(plan: TrainingPlan, progress: PlanProgress?): Map<String, PlanProgressEntry> {
+internal fun ranEntries(plan: TrainingPlan, progress: PlanProgress?): Map<String, PlanProgressEntry> {
     val out = LinkedHashMap<String, PlanProgressEntry>()
     if (progress == null || progress.planId != plan.id) return out
     for (e in progress.entries) if (e.status in RAN) out[e.key] = e
@@ -333,7 +333,7 @@ private fun ranEntries(plan: TrainingPlan, progress: PlanProgress?): Map<String,
 private fun weeksInOrder(plan: TrainingPlan): List<PlanWeek> = plan.weeks.sortedBy { it.weekNumber }
 
 /** A running session that is not the race. */
-private fun isAdaptableRun(s: WorkoutSuggestion): Boolean =
+internal fun isAdaptableRun(s: WorkoutSuggestion): Boolean =
     s.type != WorkoutType.REST && s.type != WorkoutType.RACE && s.type != WorkoutType.CROSS_TRAINING
 
 /** A planned Z2/Z3 session (M/T/I/R work), never the race. Mirrors disruptions.ts#isQualitySession (renamed: Taper.kt has its own). */
@@ -382,7 +382,7 @@ private fun boundedSession(
 }
 
 /** E running instead of [s], at most [maxMin] minutes and [fraction] of its load. */
-private fun easyInstead(
+internal fun easyInstead(
     s: WorkoutSuggestion,
     rationale: String,
     maxMin: Double = Double.POSITIVE_INFINITY,
@@ -393,14 +393,14 @@ private fun easyInstead(
 }
 
 /** [s] at [fraction] of its duration and load (structure dropped); unchanged at 1. */
-private fun scaledSession(s: WorkoutSuggestion, fraction: Double, rationale: String): WorkoutSuggestion {
+internal fun scaledSession(s: WorkoutSuggestion, fraction: Double, rationale: String): WorkoutSuggestion {
     if (!isAdaptableRun(s) || fraction >= 1) return s
     // The rebuilt session has no steps, so its type alone sets its intensity.
     val type = if (isPlannedQuality(s) || TYPE_LEVEL.getValue(s.type) == 0) s.type else WorkoutType.EASY
     return boundedSession(s, type, minutesOf(s) * fraction, fraction, rationale)
 }
 
-private fun restInstead(s: WorkoutSuggestion, rationale: String): WorkoutSuggestion {
+internal fun restInstead(s: WorkoutSuggestion, rationale: String): WorkoutSuggestion {
     if (!isAdaptableRun(s)) return s
     return makeSession(WorkoutType.REST, 0.0, thresholdFromSession(s), date = s.date, rationale = rationale)
 }
@@ -419,24 +419,24 @@ fun describeDay(day: PlanDay?): String {
     }
 }
 
-private class DayAt(val week: PlanWeek, val day: PlanDay)
+internal class DayAt(val week: PlanWeek, val day: PlanDay)
 
 /** The plan's days by date (insertion order: weeks as stored). */
-private fun daysByDate(plan: TrainingPlan): LinkedHashMap<String, DayAt> {
+internal fun daysByDate(plan: TrainingPlan): LinkedHashMap<String, DayAt> {
     val out = LinkedHashMap<String, DayAt>()
     for (week in plan.weeks) for (day in week.days) out[planDayDate(plan, week, day)] = DayAt(week, day)
     return out
 }
 
 /** True when a day may change: on or after asOf and holding no session the athlete ran. */
-private fun editable(date: String, day: PlanDay, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean =
+internal fun editable(date: String, day: PlanDay, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean =
     date >= asOf && day.sessions.indices.none { sessionKey(date, it) in ran }
 
 /** Per-date session edits, with the reason for each. */
-private class Edit(val sessions: List<WorkoutSuggestion>, val reason: String)
+internal class Edit(val sessions: List<WorkoutSuggestion>, val reason: String)
 
 /** Apply [edits] to editable days; recompute the totals of every changed week. */
-private fun applyEdits(
+internal fun applyEdits(
     plan: TrainingPlan,
     edits: Map<String, Edit>,
     asOf: String,
@@ -757,7 +757,7 @@ private fun markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): Traini
     )
 }
 
-private class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
+internal class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
 
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs only touch editable days and are only
@@ -765,7 +765,7 @@ private class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
  * warnings. Mirrors disruptions.ts#finalize.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod", "ReturnCount", "LoopWithTooManyJumpStatements") // mirrors the TS function step for step
-private fun finalize(
+internal fun finalize(
     baseline: TrainingPlan,
     adapted: TrainingPlan,
     progress: PlanProgress?,
@@ -851,7 +851,7 @@ private fun finalize(
 
 /** The per-day changes between [before] and [after] from [asOf] on. */
 @Suppress("LoopWithTooManyJumpStatements") // mirrors the TS loop
-private fun diffChanges(
+internal fun diffChanges(
     before: TrainingPlan,
     after: TrainingPlan,
     asOf: String,
@@ -870,7 +870,7 @@ private fun diffChanges(
 }
 
 /** Stamp a changed plan as a new revision (as replan does), unless replan already did. */
-private fun stampRevision(original: TrainingPlan, plan: TrainingPlan, asOf: String, reason: String): TrainingPlan {
+internal fun stampRevision(original: TrainingPlan, plan: TrainingPlan, asOf: String, reason: String): TrainingPlan {
     if ((plan.revision ?: 1) > (original.revision ?: 1)) return plan
     val start = DateKeys.toDateKey(plan.startDate)
     return plan.copy(
@@ -880,7 +880,7 @@ private fun stampRevision(original: TrainingPlan, plan: TrainingPlan, asOf: Stri
     )
 }
 
-private fun guardCtx(opts: DisruptionOptions, asOf: String) =
+internal fun guardCtx(opts: DisruptionOptions, asOf: String) =
     PlanGuardrailContext(recentRuns = realRuns(opts.runs, asOf), experienceLevel = opts.experienceLevel)
 
 private fun unchanged(plan: TrainingPlan, reasons: List<String> = emptyList()) =

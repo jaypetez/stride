@@ -268,6 +268,31 @@ export const PlanCheckpoint = z.object({
 });
 export type PlanCheckpoint = z.infer<typeof PlanCheckpoint>;
 
+/** A race inside a plan, run before the goal race (never the goal race itself). */
+export const TuneUpRace = z.object({
+  /** Race day (YYYY-MM-DD). */
+  date: z.string(),
+  distanceM: z.number().positive(),
+  name: z.string().optional(),
+});
+export type TuneUpRace = z.infer<typeof TuneUpRace>;
+
+/**
+ * Days a plan must keep off (`rest`), easy only (`easy`) or shorter (`light`),
+ * whatever a later re-plan builds there: time off the athlete asked for, or
+ * the days after a pain check-in. A hold only ever takes running away.
+ */
+export const PlanHold = z.object({
+  /** First and last day (YYYY-MM-DD), both included. */
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum(['rest', 'easy', 'light']),
+  /** The share of each planned run that stays (`easy` and `light`); absent = 1. */
+  share: z.number().positive().max(1).optional(),
+  cause: z.enum(['time_off', 'pain']),
+});
+export type PlanHold = z.infer<typeof PlanHold>;
+
 export const TrainingPlan = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -294,6 +319,10 @@ export const TrainingPlan = z.object({
    */
   checkpoints: z.array(PlanCheckpoint).optional(),
   weeks: z.array(PlanWeek),
+  /** Races inside the plan, oldest first. Optional and additive; every re-plan keeps them. */
+  tuneUps: z.array(TuneUpRace).optional(),
+  /** Days off and easy days a re-plan must keep. Optional and additive. */
+  holds: z.array(PlanHold).optional(),
 });
 export type TrainingPlan = z.infer<typeof TrainingPlan>;
 
