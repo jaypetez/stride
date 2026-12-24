@@ -28,7 +28,9 @@ import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.repository.observeRaceEdits
 import org.stride.core.data.repository.toModel
+import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.localDate
@@ -170,12 +172,12 @@ class InsightsRepository @Inject constructor(
 
     fun observeFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
         // Room re-emits on every write to the table, so the latest-wellness query also catches backfilled days.
-        // Race verdicts and the plan (goal, checkpoints) feed the VDOT history and predictions (PLAN-065).
+        // Race verdicts, typed-in time trials and race conditions, and the plan (goal, checkpoints) feed the VDOT history and predictions (PLAN-065).
         val triggers = combine(
             db.metricsDao().observeLatestDailyLoad(),
             db.wellnessDao().observeLatest(),
             prefs.settings,
-            db.raceDao().observeOverrides(),
+            db.observeRaceEdits(),
             plans.plan
         ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { fitness(db) }
@@ -191,7 +193,7 @@ class InsightsRepository @Inject constructor(
             db.metricsDao().observeLatestDailyLoad(),
             db.wellnessDao().observeLatest(),
             prefs.settings,
-            db.raceDao().observeOverrides(),
+            db.observeRaceEdits(),
             plans.plan
         ) { _, _, _, _, _ -> }
         val triggers = combine(rows, clock.dates()) { _, _ -> }
@@ -214,7 +216,8 @@ class InsightsRepository @Inject constructor(
             zone = clock.zone().id,
             raceResults = db.raceDao().allResults().map { it.toStored() },
             raceOverrides = db.raceDao().allOverrides().map { it.toVerdictRow() },
-            intensity = db.metricsDao().allIntensity().map { ActivityIntensity(it.activityId, it.easySec, it.moderateSec, it.hardSec) }
+            intensity = db.metricsDao().allIntensity().map { ActivityIntensity(it.activityId, it.easySec, it.moderateSec, it.hardSec) },
+            vdotInputs = db.vdotUserInputs()
         )
         val session = MetricTilesSession(request, plans.plan.first())
         session.streamIds.forEach { id -> db.streamDao().get(id)?.toModel()?.let(session::addStreams) }
@@ -370,7 +373,8 @@ class InsightsRepository @Inject constructor(
         races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
         plan = plans.plan.first(),
         profileGoal = prefs.current().profile.raceGoal,
-        asOf = asOf
+        asOf = asOf,
+        user = db.vdotUserInputs()
     )
 
     companion object {

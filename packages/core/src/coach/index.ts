@@ -13,6 +13,7 @@ export * from './guardrail-daniels';
 export * from './guardrail-taper';
 export * from './ics';
 export * from './llm-log';
+export * from './long-runs';
 export * from './marathon-plan';
 export * from './matching';
 export * from './paces';
