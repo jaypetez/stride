@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -26,6 +27,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.RoomDataEraser
+import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
@@ -105,6 +107,8 @@ class ExportAndWipeTest {
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.put(AccessToken(TOKEN, Long.MAX_VALUE))
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
+        val run = env.db.activityDao().allChronological().first().id
+        RunFeelRepository(env.holder, env.clock, dispatcher).save(run, 7, "Heavy legs")
 
         val json = DataExporter(env.holder, env.prefs, env.clock, dispatcher).exportJson()
 
@@ -120,6 +124,8 @@ class ExportAndWipeTest {
         assertTrue(root.getValue("wellness").jsonArray.isNotEmpty())
         assertTrue(root.getValue("dailyLoads").jsonArray.isNotEmpty())
         assertTrue(json.contains("\"Ada\""))
+        val feel = root.getValue("runFeels").jsonArray.single().jsonObject
+        assertEquals(listOf("$run", "7", "Heavy legs"), listOf("activityId", "effort", "note").map { feel.getValue(it).jsonPrimitive.content })
     }
 
     @Test
@@ -134,6 +140,7 @@ class ExportAndWipeTest {
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = true)
+        RunFeelRepository(env.holder, env.clock, dispatcher).save(1, 7, "Heavy legs")
         env.prefs.setCoachEnabled(true)
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
@@ -165,6 +172,7 @@ class ExportAndWipeTest {
         val db = env.db
         assertEquals(0, db.activityDao().count())
         assertTrue(db.wellnessDao().all().isEmpty())
+        assertTrue(db.runFeelDao().all().isEmpty())
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
         assertNull(db.syncStateDao().get())
