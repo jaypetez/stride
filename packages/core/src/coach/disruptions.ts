@@ -45,6 +45,9 @@ import {
 } from './checkpoints';
 import { danielsWeekTotals } from './daniels-plan';
 import {
+  type AcceptedFinding,
+  findingDay,
+  KEPT_HISTORY,
   LONG_RUN_MAX_FRACTION,
   MAX_WEEKLY_RAMP,
   type PlanGuardrailContext,
@@ -715,6 +718,68 @@ function markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): TrainingP
   };
 }
 
+/** Whether a finding is only about days that are over or already run. */
+function aboutHistory(
+  p: TrainingPlan,
+  v: GuardrailViolation,
+  asOf: string,
+  ran: ReturnType<typeof ranEntries>,
+): boolean {
+  if (v.weekNumber === undefined) return false;
+  const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
+  if (!week) return false;
+  const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
+  if (week.days.every(kept)) return true;
+  const at = findingDay(v.message);
+  if (at !== undefined) {
+    const day = week.days.find((d) => d.day === at);
+    return day !== undefined && kept(day);
+  }
+  if (v.rule === 'long_run_cap') {
+    let longest: { sec: number; day: PlanDay } | undefined;
+    for (const d of week.days) {
+      for (const s of d.sessions) {
+        const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
+        if (!longest || sec > longest.sec) longest = { sec, day: d };
+      }
+    }
+    return longest !== undefined && kept(longest.day);
+  }
+  return false;
+}
+
+/**
+ * What a store must accept to keep `plan` under `ctx`: findings about running
+ * already done, and those `before` (the plan it was edited from) already had.
+ * Null when it breaks a limit in days still ahead, so it must not be saved.
+ */
+export function acceptedFindings(
+  plan: TrainingPlan,
+  progress: PlanProgress | null,
+  asOf: string,
+  ctx: PlanGuardrailContext,
+  before?: TrainingPlan,
+): AcceptedFinding[] | null {
+  const today = toDateKey(asOf);
+  const ran = ranEntries(plan, progress);
+  const errors = (p: TrainingPlan) =>
+    validatePlan(p, ctx).violations.filter((v) => v.severity === 'error');
+  const key = (v: GuardrailViolation) => `${v.rule}|${v.weekNumber ?? ''}`;
+  const had = new Set(before ? errors(before).map(key) : []);
+  const out: AcceptedFinding[] = [];
+  for (const v of errors(plan)) {
+    if (v.weekNumber === undefined) return null;
+    if (!had.has(key(v)) && !aboutHistory(plan, v, today, ran)) return null;
+    const day = findingDay(v.message);
+    out.push({
+      rule: v.rule,
+      weekNumber: v.weekNumber,
+      ...(day !== undefined ? { day } : {}),
+    });
+  }
+  return out;
+}
+
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs
  * only touch editable days and are only taken when they do not add load to
@@ -737,30 +802,8 @@ function finalize(
       .violations.filter((v) => v.severity === 'error')
       .map((v) => `${v.rule}|${v.weekNumber ?? ''}`),
   );
-  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean => {
-    if (already.has(`${v.rule}|${v.weekNumber ?? ''}`)) return true;
-    if (v.weekNumber === undefined) return false;
-    const week = p.weeks.find((w) => w.weekNumber === v.weekNumber);
-    if (!week) return false;
-    const kept = (d: PlanDay) => !editable(planDayDate(p, week, d), d, asOf, ran);
-    if (week.days.every(kept)) return true;
-    const at = /^Week \d+ day (\d)\b/.exec(v.message);
-    if (at) {
-      const day = week.days.find((d) => d.day === Number(at[1]));
-      return day !== undefined && kept(day);
-    }
-    if (v.rule === 'long_run_cap') {
-      let longest: { sec: number; day: PlanDay } | undefined;
-      for (const d of week.days) {
-        for (const s of d.sessions) {
-          const sec = s.type === 'rest' || s.type === 'race' ? 0 : (s.targetDurationSec ?? 0);
-          if (!longest || sec > longest.sec) longest = { sec, day: d };
-        }
-      }
-      return longest !== undefined && kept(longest.day);
-    }
-    return false;
-  };
+  const onHistory = (p: TrainingPlan, v: GuardrailViolation): boolean =>
+    already.has(`${v.rule}|${v.weekNumber ?? ''}`) || aboutHistory(p, v, asOf, ran);
   const actionable = (p: TrainingPlan) =>
     validatePlan(p, ctx).violations.filter((v) => v.severity === 'error' && !onHistory(p, v));
 
@@ -803,7 +846,7 @@ function finalize(
   }
   const violations = validatePlan(plan, ctx).violations.map((v) =>
     v.severity === 'error' && onHistory(plan, v)
-      ? { ...v, severity: 'warning' as const, message: `${v.message} (kept history, not adapted)` }
+      ? { ...v, severity: 'warning' as const, message: `${v.message} ${KEPT_HISTORY}` }
       : v,
   );
   return {

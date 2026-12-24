@@ -153,8 +153,8 @@ internal fun tuneUpEdits(
     edits[date] = Edit(listOf(tuneUpSession(race.copy(date = date), planVdotAt(plan, date))), "Tune-up race: $label.")
     // A race on a rest day takes the rest to the day before.
     val eve = DateKeys.addDays(date, -1)
-    val eveAt = days[eve]
-    if (isRestDay(at.day) && eveAt != null && eveAt.week.weekNumber == at.week.weekNumber && editable(eve, eveAt.day, asOf, ran)) {
+    val eveAt = days[eve]?.takeIf { it.week.weekNumber == at.week.weekNumber && editable(eve, it.day, asOf, ran) }
+    if (isRestDay(at.day) && eveAt != null) {
         val reason = "Rest the day before $label."
         edits[eve] = Edit(eveAt.day.sessions.map { restInstead(it, reason) }, reason)
     }
@@ -190,17 +190,9 @@ private fun strictness(kind: PlanHoldKind): Int = when (kind) {
 }
 
 /** The hold that applies on [date]: the strictest kind, then the smallest share. Mirrors plan-keep.ts#holdOn. */
-fun holdOn(holds: List<PlanHold>?, date: String): PlanHold? {
-    var best: PlanHold? = null
-    for (h in holds.orEmpty()) {
-        if (date < h.from || date > h.to) continue
-        val b = best
-        if (b == null || strictness(h.kind) > strictness(b.kind) || (h.kind == b.kind && (h.share ?: 1.0) < (b.share ?: 1.0))) {
-            best = h
-        }
-    }
-    return best
-}
+fun holdOn(holds: List<PlanHold>?, date: String): PlanHold? = holds.orEmpty()
+    .filter { date >= it.from && date <= it.to }
+    .minWithOrNull(compareByDescending<PlanHold> { strictness(it.kind) }.thenBy { it.share ?: 1.0 })
 
 /** Why a held day changed, in plain words. */
 private fun holdReason(h: PlanHold): String {

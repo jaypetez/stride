@@ -4,10 +4,10 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanDay
-import org.stride.core.science.model.PlanHoldKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
@@ -69,6 +69,7 @@ class PlanEditPropertyTest {
                     assertEquals(2, next.revision, label)
                     assertTrue(neverAddsLoad(plan, next, s.lived.progress, s.asOf), "$label adds load")
                     assertPastKept(plan, next, s.asOf, label)
+                    assertStorable(s, next, label)
                 }
                 r.nearest?.let { assertNotEquals(PlanEditStatus.REFUSED, s.edit(it).status, "$label -> $it") }
             }
@@ -118,30 +119,40 @@ class PlanEditPropertyTest {
         }
     }
 
+    /** A store that re-checks the plan on read can keep it. */
+    private fun assertStorable(s: Scene, next: TrainingPlan, label: String) {
+        val ctx = guardCtx(s.opts.disruption, s.asOf)
+        val accepted = assertNotNull(acceptedFindings(next, s.lived.progress, s.asOf, ctx, s.plan), "$label cannot be stored")
+        assertTrue(validatePlan(next, ctx.copy(accepted = accepted)).valid, label)
+    }
+
+    private fun assertReplanKeepsTheRest(s: Scene, next: TrainingPlan, label: String) {
+        val rest = assertNotNull(next.holds, label).first()
+        val opts = ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot)
+        val later = dayMap(replan(next, s.lived.progress, opts).plan).filterKeys { it >= rest.from && it <= rest.to }
+        for ((date, d) in later) {
+            assertTrue(d.sessions.all { it.type == WorkoutType.REST || it.type == WorkoutType.RACE }, "$label $date")
+        }
+    }
+
+    private fun checkPain(s: Scene, severity: PainSeverity, stride: Boolean) {
+        val r = painCheckIn(plan, s.lived.progress, PainReport(PainArea.KNEE, severity, stride), s.opts)
+        val label = "asOf=${s.asOf} $severity stride=$stride"
+        if (stride || severity == PainSeverity.SEVERE) assertEquals(PainLevel.STOP, r.level, label)
+        val next = r.plan ?: return
+        assertTrue(neverAddsLoad(plan, next, s.lived.progress, s.asOf), "$label adds load")
+        assertPastKept(plan, next, s.asOf, label)
+        assertStorable(s, next, label)
+        if (r.level != PainLevel.EASE) assertReplanKeepsTheRest(s, next, label)
+    }
+
     @Test
     fun painOnlyEverReducesAndAReplanKeepsTheRest() {
         for (asOfDay in 1..70 step 6) {
             val s = Scene(plan, day(asOfDay))
             for (severity in PainSeverity.entries) {
-                for (stride in listOf(false, true)) {
-                    val r = painCheckIn(plan, s.lived.progress, PainReport(PainArea.KNEE, severity, stride), s.opts)
-                    val label = "asOf=${s.asOf} $severity stride=$stride"
-                    if (stride || severity == PainSeverity.SEVERE) assertEquals(PainLevel.STOP, r.level, label)
-                    val next = r.plan ?: continue
-                    assertTrue(neverAddsLoad(plan, next, s.lived.progress, s.asOf), "$label adds load")
-                    assertPastKept(plan, next, s.asOf, label)
-                    val rest = next.holds!!.first()
-                    if (rest.kind != PlanHoldKind.REST) continue
-                    val later = replan(
-                        next,
-                        s.lived.progress,
-                        ReplanOptions(s.asOf, AthleteProfile(), s.lived.runs, currentVdot = s.opts.currentVdot)
-                    )
-                    for ((date, d) in dayMap(later.plan)) {
-                        if (date < rest.from || date > rest.to) continue
-                        assertTrue(d.sessions.all { it.type == WorkoutType.REST || it.type == WorkoutType.RACE }, "$label $date")
-                    }
-                }
+                checkPain(s, severity, stride = false)
+                checkPain(s, severity, stride = true)
             }
         }
     }

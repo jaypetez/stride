@@ -124,7 +124,7 @@ object PlanEditor {
             PreviewAlternative(editPlan(stored.plan, inputs.progress, it, opts).summary, it)
         }
         val edited = result.plan ?: return PreparedEdit(preview(stored.plan, result, alternative, imperial), null)
-        val next = PlanAdapt.revision(stored, edited, inputs, today)
+        val next = PlanAdapt.editedRevision(stored, edited, inputs, today, before = stored.plan.takeUnless { rebuilds })
             ?: return PreparedEdit(refusal(result.summary, CANNOT_KEEP).copy(alternative = alternative), null)
         return PreparedEdit(preview(stored.plan, result, alternative, imperial), logged(stored, next, result.summary, today))
     }
@@ -133,7 +133,7 @@ object PlanEditor {
     fun pain(stored: AdaptPlan, inputs: AdaptInputs, report: PainReport, today: String, imperial: Boolean): PreparedPain {
         val r = painCheckIn(stored.plan, inputs.progress, report, options(stored, inputs, today))
         val eased = r.plan
-        val next = eased?.let { PlanAdapt.revision(stored, it, inputs, today) }
+        val next = eased?.let { PlanAdapt.editedRevision(stored, it, inputs, today, before = stored.plan) }
         val lost = eased != null && next == null
         val checkIn = PainCheckIn(
             level = r.level,
@@ -249,7 +249,7 @@ object PlanEditor {
             title = r.summary,
             message = when (r.status) {
                 PlanEditStatus.READY -> "This fits your plan."
-                PlanEditStatus.ADJUSTED -> "On its own this would be too much, so some running is eased to make it safe."
+                PlanEditStatus.ADJUSTED -> "As asked, this would break a training limit, so some other running is eased to keep the plan safe."
                 PlanEditStatus.REFUSED -> r.reason ?: CANNOT_KEEP
             },
             limits = r.broken.map(::limitText),

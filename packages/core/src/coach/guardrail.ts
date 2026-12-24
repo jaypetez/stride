@@ -52,6 +52,44 @@ export interface PlanGuardrailContext extends LoadGuardrailContext {
   seedCtl?: number;
   seedAtl?: number;
   experienceLevel?: ExperienceLevel;
+  /** Findings no edit can change (`acceptedFindings`): reported as warnings. */
+  accepted?: AcceptedFinding[];
+}
+
+/**
+ * A finding a saved plan may keep: a share cap broken by a run already done
+ * because the rest of its week got smaller, or one the plan already had.
+ */
+export interface AcceptedFinding {
+  rule: string;
+  weekNumber: number;
+  /** The day of a session finding (1-7). */
+  day?: number;
+}
+
+/** How a finding kept from history is marked. */
+export const KEPT_HISTORY = '(kept history, not adapted)';
+
+/** The day a session finding is about, from its message. */
+export function findingDay(message: string): number | undefined {
+  const at = /^Week \d+ day (\d)\b/.exec(message);
+  return at ? Number(at[1]) : undefined;
+}
+
+/** `violations` with the accepted ones as warnings. */
+function withAccepted(
+  violations: GuardrailViolation[],
+  accepted: readonly AcceptedFinding[] | undefined,
+): GuardrailViolation[] {
+  if (!accepted?.length) return violations;
+  return violations.map((v) =>
+    v.severity === 'error' &&
+    accepted.some(
+      (a) => a.rule === v.rule && a.weekNumber === v.weekNumber && a.day === findingDay(v.message),
+    )
+      ? { ...v, severity: 'warning' as const, message: `${v.message} ${KEPT_HISTORY}` }
+      : v,
+  );
 }
 
 /** PLAN-013: Daniels plans get the evidence-based load guardrail (guardrail-daniels.ts). */
@@ -285,7 +323,8 @@ export function validatePlan(plan: TrainingPlan, ctx: PlanGuardrailContext = {})
   if (daniels) violations.push(...validateDanielsLoad(plan, ctx));
   violations.push(...validateDanielsCaps(plan));
 
-  return { valid: !violations.some((v) => v.severity === 'error'), violations, repaired: false };
+  const found = withAccepted(violations, ctx.accepted);
+  return { valid: !found.some((v) => v.severity === 'error'), violations: found, repaired: false };
 }
 
 /**

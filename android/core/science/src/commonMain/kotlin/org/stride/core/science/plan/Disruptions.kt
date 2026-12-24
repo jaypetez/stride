@@ -759,6 +759,46 @@ private fun markLighterWeeks(baseline: TrainingPlan, plan: TrainingPlan): Traini
 
 internal class Finalized(val plan: TrainingPlan, val validation: PlanValidation)
 
+/** Whether a finding is only about days that are over or already run. Mirrors disruptions.ts#aboutHistory. */
+private fun aboutHistory(p: TrainingPlan, v: GuardrailViolation, asOf: String, ran: Map<String, PlanProgressEntry>): Boolean {
+    val week = p.weeks.find { it.weekNumber == v.weekNumber } ?: return false
+    fun kept(d: PlanDay) = !editable(planDayDate(p, week, d), d, asOf, ran)
+    val at = findingDay(v.message)
+    val about = when {
+        at != null -> week.days.find { it.day == at }
+
+        // The first of the longest runs, as in the TS loop.
+        v.rule == RULE_LONG -> week.days.flatMap { d -> d.sessions.map { d to it } }
+            .maxByOrNull { (_, s) -> if (s.type == WorkoutType.REST || s.type == WorkoutType.RACE) 0.0 else (s.targetDurationSec ?: 0.0) }
+            ?.first
+
+        else -> null
+    }
+    return week.days.all(::kept) || (about != null && kept(about))
+}
+
+/**
+ * What a store must accept to keep [plan] under [ctx]: findings about running already done, and those [before] (the
+ * plan it was edited from) already had. Null when it breaks a limit in days still ahead, so it must not be saved.
+ * Mirrors disruptions.ts#acceptedFindings.
+ */
+fun acceptedFindings(
+    plan: TrainingPlan,
+    progress: PlanProgress?,
+    asOf: String,
+    ctx: PlanGuardrailContext,
+    before: TrainingPlan? = null
+): List<AcceptedFinding>? {
+    val today = DateKeys.toDateKey(asOf)
+    val ran = ranEntries(plan, progress)
+    fun errors(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR }
+    fun key(v: GuardrailViolation) = v.rule to v.weekNumber
+    val had = before?.let { errors(it).map(::key).toSet() }.orEmpty()
+    val found = errors(plan)
+    if (found.any { it.weekNumber == null || (key(it) !in had && !aboutHistory(plan, it, today, ran)) }) return null
+    return found.mapNotNull { v -> v.weekNumber?.let { AcceptedFinding(v.rule, it, findingDay(v.message)) } }
+}
+
 /**
  * Validate the adapted plan and repair what the adaptation caused. Repairs only touch editable days and are only
  * taken when they do not add load to the day. Findings only about history, or ones the plan already had, are
@@ -779,33 +819,9 @@ internal fun finalize(
         .map { "${it.rule}|${it.weekNumber ?: ""}" }
         .toSet()
 
-    fun onHistory(p: TrainingPlan, v: GuardrailViolation): Boolean {
-        if ("${v.rule}|${v.weekNumber ?: ""}" in already) return true
-        val wn = v.weekNumber ?: return false
-        val week = p.weeks.find { it.weekNumber == wn } ?: return false
-        fun kept(d: PlanDay) = !editable(planDayDate(p, week, d), d, asOf, ran)
-        if (week.days.all(::kept)) return true
-        val at = SESSION_FINDING.find(v.message)
-        if (at != null) {
-            val day = week.days.find { it.day == at.groupValues[1].toInt() }
-            return day != null && kept(day)
-        }
-        if (v.rule == RULE_LONG) {
-            var longestSec: Double? = null
-            var longestDay: PlanDay? = null
-            for (d in week.days) {
-                for (s in d.sessions) {
-                    val sec = if (s.type == WorkoutType.REST || s.type == WorkoutType.RACE) 0.0 else (s.targetDurationSec ?: 0.0)
-                    if (longestSec == null || sec > longestSec) {
-                        longestSec = sec
-                        longestDay = d
-                    }
-                }
-            }
-            return longestDay != null && kept(longestDay)
-        }
-        return false
-    }
+    fun onHistory(p: TrainingPlan, v: GuardrailViolation): Boolean =
+        "${v.rule}|${v.weekNumber ?: ""}" in already || aboutHistory(p, v, asOf, ran)
+
     fun actionable(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR && !onHistory(p, it) }
 
     // Targeted fixes first: each only shrinks or eases one editable session.
@@ -841,7 +857,7 @@ internal fun finalize(
     val final = plan
     val violations = validatePlan(final, ctx).violations.map {
         if (it.severity == ERROR && onHistory(final, it)) {
-            it.copy(severity = WARNING, message = "${it.message} (kept history, not adapted)")
+            it.copy(severity = WARNING, message = "${it.message} $KEPT_HISTORY")
         } else {
             it
         }

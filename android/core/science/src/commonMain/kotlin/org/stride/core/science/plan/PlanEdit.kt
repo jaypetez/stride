@@ -95,9 +95,6 @@ private const val BREAKS_A_LIMIT = "It would break a training limit."
 private const val NO_CHANGE = "Nothing would change."
 private const val PLAN_OVER = "Your plan is over, so there is nothing left to change."
 
-/** How finalize marks a finding about history. */
-private const val KEPT_HISTORY = "(kept history, not adapted)"
-
 /** One edit. Dates are YYYY-MM-DD; a day moves with everything on it. Mirrors plan-edit.ts#PlanEditRequest. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -742,15 +739,16 @@ private fun stepsSec(steps: List<WorkoutStep>): Double = sessionTotals(steps).du
 
 private fun trimEnds(steps: MutableList<WorkoutStep>, kind: StepKind, minSec: Double, maxSec: Double) {
     for (i in steps.indices.reversed()) {
-        val step = steps[i] as? SimpleStep ?: continue
+        val step = (steps[i] as? SimpleStep)?.takeIf { it.kind == kind } ?: continue
         val over = stepsSec(steps) - maxSec
         val has = stepAmount(step).durationSec
-        if (step.kind != kind || over <= 0 || has <= minSec) continue
-        val f = max(minSec, has - over) / has
-        steps[i] = step.copy(
-            distanceM = step.distanceM?.let { max(1.0, floor(it * f)) },
-            durationSec = step.durationSec?.let { max(1.0, floor(it * f)) }
-        )
+        if (over > 0 && has > minSec) {
+            val f = max(minSec, has - over) / has
+            steps[i] = step.copy(
+                distanceM = step.distanceM?.let { max(1.0, floor(it * f)) },
+                durationSec = step.durationSec?.let { max(1.0, floor(it * f)) }
+            )
+        }
     }
 }
 
