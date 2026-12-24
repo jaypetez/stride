@@ -62,6 +62,7 @@ core:ui                 shared Compose helpers: insets, window size classes, for
 core:testing            MainDispatcherRule, HiltTestRunner, fake clock, screenshot qualifiers
 benchmarks              Baseline Profile generator + startup/scroll Macrobenchmarks (com.android.test, device only)
 feature:*               screens; each contributes EntryProviderInstallers via Hilt @IntoSet
+feature:debug           debug builds only: demo scenarios (You → Demo and debug), see ../docs/design/revamp/DEMO.md
 ```
 Convention plugins live in `build-logic/convention` (`stride.android.application`,
 `stride.android.library(.compose)`, `stride.android.feature`, `stride.android.hilt`,
