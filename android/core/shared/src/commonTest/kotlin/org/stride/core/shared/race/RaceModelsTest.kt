@@ -108,7 +108,7 @@ class RaceModelsTest {
         assertFalse(flagged(12_800.0))
         assertIs<RaceDayOutcome.Invalid>(RaceDays.build(RaceDayRequest(marathon.plan.goal, 60.0, false)))
         val tenK = RaceGoal(distance = RaceDistance.TEN_K)
-        val hot = ready(RaceDayRequest(tenK, 2700.0, false, conditions = ExpectedConditions(36.0, 28.0)))
+        val hot = ready(RaceDayRequest(tenK, 2700.0, false, conditions = ExpectedConditions(36.0, 30.0)))
         assertTrue(hot.byEffort && hot.splits.isEmpty() && hot.halves == null)
     }
 
@@ -118,12 +118,12 @@ class RaceModelsTest {
         val warm = HeatViews.session(interval, ExpectedConditions(24.0, 18.0), false)
         assertFalse(warm.swapped)
         assertTrue(warm.session.targetPaceSecPerKm!! > interval.targetPaceSecPerKm!!)
-        val hot = HeatViews.session(interval, ExpectedConditions(36.0, 28.0), false)
+        val hot = HeatViews.session(interval, ExpectedConditions(36.0, 30.0), false)
         assertTrue(hot.swapped)
         assertEquals(WorkoutType.EASY, hot.session.type)
         assertNull(hot.paceText)
         assertTrue(HeatViews.pace(300.0, ExpectedConditions(24.0, 18.0), false).adjustedPaceSecPerKm!! > 300.0)
-        assertNull(HeatViews.pace(300.0, ExpectedConditions(36.0, 28.0), true).adjustedPaceText)
+        assertNull(HeatViews.pace(300.0, ExpectedConditions(36.0, 30.0), true).adjustedPaceText)
     }
 
     @Test
