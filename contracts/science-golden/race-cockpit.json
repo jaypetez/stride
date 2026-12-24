@@ -126,7 +126,7 @@
             "title": "Long runs",
             "status": "attention",
             "statusText": "Needs a look",
-            "text": "Longest so far: 16.6 km. The plan has none of 30 km left. Do not add one late; start the race a little slower."
+            "text": "Longest in the last 12 weeks: 16.6 km. No run of about 30 km is planned. Do not add one late; start the race a little slower."
           },
           {
             "id": "marathon_pace",
@@ -280,7 +280,7 @@
             "title": "Long runs",
             "status": "attention",
             "statusText": "Needs a look",
-            "text": "Longest so far: 11.6 mi. The plan has none of 18.6 mi left. Do not add one late; start the race a little slower."
+            "text": "Longest in the last 12 weeks: 11.6 mi. No run of about 18.6 mi is planned. Do not add one late; start the race a little slower."
           },
           {
             "id": "marathon_pace",
@@ -387,7 +387,7 @@
             "title": "Long runs",
             "status": "on_track",
             "statusText": "On track",
-            "text": "No long run yet. 5 of about 14 km or more still planned."
+            "text": "No run in the last 12 weeks. 5 of about 14 km or more still planned."
           },
           {
             "id": "marathon_pace",
