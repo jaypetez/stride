@@ -28,7 +28,7 @@ enum PlanReplanResult: Sendable, Equatable {
 ///   from re-plans the rest of the plan, at most once a day; demo data is never changed by it.
 /// - "Re-plan now" and undo are the runner's own: they are saved in demo mode too, as a new plan is.
 /// - A mark (done, skipped, unlink) is stored as an override that beats the matcher at every later sync.
-/// - The check-in is read-only: nothing is saved.
+/// - The check-in is read-only: nothing is saved; Today keeps the answer in memory for the day (``CheckInMemory``).
 enum PlanAdaptLoader {
     /// The loop's request for the saved plan as of the clock: every row it reads.
     static func request(
@@ -130,12 +130,14 @@ enum PlanAdaptLoader {
         try refreshProgress(store, preferences: preferences, clock: clock, extra: extra)
     }
 
-    /// The illness check-in: today's plan for `symptom`, read-only. Nil without a plan.
+    /// The illness check-in: today's plan for `symptom`, read-only. The answer is kept in `checkIns` first, so a stop
+    /// holds even when the plan cannot be worked out. Nil without a plan.
     static func checkIn(
         _ symptom: CheckInSymptom, store: StrideStore, preferences: SyncPreferences, clock: StrideClock,
-        engine: StrideEngine = .shared
+        engine: StrideEngine = .shared, checkIns: CheckInMemory? = nil
     ) throws -> CheckInResult? {
         guard let record = try store.savedPlan() else { return nil }
+        checkIns?.remember(symptom, planId: record.planId, date: clock.today)
         let plan = try TrainingPlan(json: record.planJson)
         let request = try request(store, record: record, preferences: preferences, clock: clock)
         return try engine.checkIn(plan, request: request, symptom: symptom)

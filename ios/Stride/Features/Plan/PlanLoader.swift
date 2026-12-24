@@ -11,9 +11,12 @@ struct PlanContext: Sendable {
     var clock: StrideClock
     var units: @Sendable () -> Units
     var preferences = SyncPreferences()
+    /// Where the check-in's answer is kept for Today.
+    var checkIns = CheckInMemory()
 
     static let live = PlanContext(
-        store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units })
+        store: { AppServices.holder?.current }, clock: AppServices.clock, units: { UnitsSetting().units },
+        checkIns: .app)
 
     /// No database, metric, and a clock stopped on Thursday 10 December 2026 (UTC): previews and snapshots of the
     /// form look the same every day.
