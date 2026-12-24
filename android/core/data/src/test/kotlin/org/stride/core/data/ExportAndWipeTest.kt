@@ -31,6 +31,8 @@ import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
+import org.stride.core.database.entity.FuelProductEntity
+import org.stride.core.database.entity.RaceChecklistEntity
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
@@ -147,6 +149,8 @@ class ExportAndWipeTest {
             env.recomputer,
             dispatcher
         )
+        env.holder.db.fuelDao().upsertProduct(FuelProductEntity("p", "Gel", 25.0, "2026-05-06T08:00:00Z"))
+        env.holder.db.fuelDao().upsertChecklistItem(RaceChecklistEntity("2026-06-07", "bib", doneAt = "2026-06-06T08:00:00Z"))
         val morning = FakeMorning()
         var cleaned = 0
         RoomDataEraser(
@@ -172,6 +176,8 @@ class ExportAndWipeTest {
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
         assertNull(db.syncStateDao().get())
+        assertTrue(db.fuelDao().observeProducts().first().isEmpty())
+        assertTrue(db.fuelDao().allChecklists().isEmpty())
         val settings = env.prefs.current()
         assertFalse(settings.onboardingComplete)
         assertFalse(settings.coachEnabled)

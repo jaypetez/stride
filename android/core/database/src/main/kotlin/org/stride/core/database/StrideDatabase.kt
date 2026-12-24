@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.stride.core.database.dao.ActivityDao
 import org.stride.core.database.dao.BestEffortDao
+import org.stride.core.database.dao.FuelDao
 import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
@@ -19,9 +20,13 @@ import org.stride.core.database.entity.ActivityMetricsEntity
 import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.DailyWellnessEntity
+import org.stride.core.database.entity.FuelLogEntity
+import org.stride.core.database.entity.FuelProductEntity
+import org.stride.core.database.entity.FuelSettingsEntity
 import org.stride.core.database.entity.LapEntity
 import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
+import org.stride.core.database.entity.RaceChecklistEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
@@ -42,9 +47,13 @@ import org.stride.core.database.entity.SyncStateEntity
         BestEffortEntity::class,
         PlanProgressEntity::class,
         PlanProgressOverrideEntity::class,
-        RouteEntity::class
+        RouteEntity::class,
+        FuelProductEntity::class,
+        FuelLogEntity::class,
+        FuelSettingsEntity::class,
+        RaceChecklistEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -67,6 +76,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun planProgressDao(): PlanProgressDao
 
     abstract fun routeDao(): RouteDao
+
+    abstract fun fuelDao(): FuelDao
 
     companion object {
         const val NAME = "stride.db"
