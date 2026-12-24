@@ -46,7 +46,7 @@ import {
   neverAddsLoad,
   type PlanDayEdits,
 } from './disruptions';
-import { validatePlan } from './guardrail';
+import { KEPT_HISTORY, validatePlan } from './guardrail';
 import { holdEdits, holdOn, tuneUpEdits } from './plan-keep';
 import { formatDistanceWords, plainDate, sessionWords } from './plan-words';
 import { makeSession, resolveRaceDistanceM, thresholdFromSession, weekDistanceM } from './planner';
@@ -257,9 +257,6 @@ function newlyBroken(c: Ctx, edited: TrainingPlan): BrokenRule[] {
       })),
   );
 }
-
-/** How `finalize` marks a finding about history. */
-const KEPT_HISTORY = '(kept history, not adapted)';
 
 /** Apply `edits`, keep every limit, and describe the result. */
 function settle(

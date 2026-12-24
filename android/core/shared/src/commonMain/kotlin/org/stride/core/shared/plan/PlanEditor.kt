@@ -8,6 +8,7 @@ import org.stride.core.science.model.RedFlagSeverity
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.BrokenRule
+import org.stride.core.science.plan.CheckpointAction
 import org.stride.core.science.plan.DisruptionChange
 import org.stride.core.science.plan.EditedWeek
 import org.stride.core.science.plan.GivenVdot
@@ -30,7 +31,6 @@ import org.stride.core.science.plan.painLevel
 import org.stride.core.science.plan.plainDate
 import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.util.DateKeys
-import org.stride.core.science.plan.CheckpointAction
 
 /** One day an edit changes, before and after in plain words ("Threshold run, 52m · 9.6 km"). */
 @Serializable
@@ -124,7 +124,7 @@ object PlanEditor {
             PreviewAlternative(editPlan(stored.plan, inputs.progress, it, opts).summary, it)
         }
         val edited = result.plan ?: return PreparedEdit(preview(stored.plan, result, alternative, imperial), null)
-        val next = PlanAdapt.revision(stored, edited, inputs, today)
+        val next = PlanAdapt.editedRevision(stored, edited, inputs, today, before = stored.plan.takeUnless { rebuilds })
             ?: return PreparedEdit(refusal(result.summary, CANNOT_KEEP).copy(alternative = alternative), null)
         return PreparedEdit(preview(stored.plan, result, alternative, imperial), logged(stored, next, result.summary, today))
     }
@@ -133,7 +133,7 @@ object PlanEditor {
     fun pain(stored: AdaptPlan, inputs: AdaptInputs, report: PainReport, today: String, imperial: Boolean): PreparedPain {
         val r = painCheckIn(stored.plan, inputs.progress, report, options(stored, inputs, today))
         val eased = r.plan
-        val next = eased?.let { PlanAdapt.revision(stored, it, inputs, today) }
+        val next = eased?.let { PlanAdapt.editedRevision(stored, it, inputs, today, before = stored.plan) }
         val lost = eased != null && next == null
         val checkIn = PainCheckIn(
             level = r.level,

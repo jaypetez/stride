@@ -271,6 +271,7 @@ private class Attempt(
  * Two attempts, in order: rebuild from the current week, else rebuild from the next week and keep the current
  * week's remaining days as planned, re-checked (and repaired) against the real history. Mirrors replan.ts#replan.
  */
+@Suppress("ThrowsCount") // one per error code, as in the TS function
 fun replan(plan: TrainingPlan, progress: PlanProgress?, opts: ReplanOptions): ReplanResult {
     val asOf = DateKeys.toDateKey(opts.asOf)
     val weeks = plan.weeks.sortedBy { it.weekNumber }

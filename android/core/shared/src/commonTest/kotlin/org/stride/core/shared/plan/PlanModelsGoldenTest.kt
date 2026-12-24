@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -28,6 +29,7 @@ import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.science.plan.neverAddsLoad
 import org.stride.core.science.plan.planSessions
+import org.stride.core.science.plan.validatePlan
 import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.demo.DemoDataGenerator
 import org.stride.core.shared.golden.checkKotlinGolden
@@ -186,17 +188,20 @@ class PlanModelsGoldenTest {
             )
         }
         var saved = 0
+        val vague = PlanEditStatus.REFUSED to "It would break a training limit."
         for (request in requests) {
             val r = edit(request)
             assertEquals(r.preview.canApply, r.next != null, "$request")
             assertEquals(r.preview.canApply, r.preview.status != PlanEditStatus.REFUSED, "$request")
             assertTrue(r.preview.message.isNotEmpty(), "$request")
+            if (request !is PlanEditRequest.Move) assertNotEquals(vague, r.preview.status to r.preview.message, "$request")
             val shown = listOf(r.preview.title, r.preview.message) + r.preview.limits + r.preview.notes +
                 r.preview.changes.flatMap { listOf(it.dateText, it.before, it.after, it.reason) }
             assertTrue(shown.none { ISO_DATE.containsMatchIn(it) }, "$request shows an ISO date: $shown")
             val next = r.next ?: continue
             saved++
             assertTrue(neverAddsLoad(plan, next.plan, inputs.progress, TODAY), "$request adds load")
+            assertTrue(validatePlan(next.plan, next.context).valid, "$request would be hidden on read")
             assertEquals(next.plan.revision, next.log?.lastChange?.revision)
         }
         assertTrue(saved > 20, "$saved edits could be saved")
@@ -219,6 +224,7 @@ class PlanModelsGoldenTest {
             for (stride in listOf(false, true)) {
                 val report = PainReport(PainArea.SHIN, severity, stride)
                 val with = PlanEditor.pain(stored, inputs, report, TODAY, imperial = false).checkIn
+                assertEquals(with.canApply, with.level != PainLevel.CLEAR, "$severity $stride: ${with.messages}")
                 val without = PlanEditor.painWithoutPlan(report, TODAY)
                 assertEquals(with.level, without.level)
                 assertEquals(with.referral, without.referral)
