@@ -9,6 +9,16 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.PreviewDay
+import org.stride.core.ui.checkin.BodyCheckIn
+import org.stride.core.ui.checkin.CheckInContent
+import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.CheckInTopic
+import org.stride.core.ui.checkin.PainState
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -156,6 +166,42 @@ class TodayScreenshotTest {
 
     @Test
     fun empty() = today("empty", TodayUiState(isLoading = false, sync = SyncProgress.Failed(SyncFailure.KEY_MISSING)))
+
+    private fun checkIn(name: String, body: BodyCheckIn, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap("today_checkin_$name", variant) {
+            Surface { CheckInContent(CheckInState(open = true), onCheckIn = {}, onClose = {}, body = body) }
+        }
+
+    private fun advice(severity: PainSeverity, note: String? = null) =
+        PlanEditor.painWithoutPlan(PainReport(PainArea.KNEE, severity, changesStride = false, note = note), "2026-12-24")
+
+    @Test
+    fun checkInIllness() = checkIn("illness", BodyCheckIn(hasPlan = true))
+
+    @Test
+    fun checkInPain() = checkIn("pain", BodyCheckIn(hasPlan = true, start = CheckInTopic.PAIN))
+
+    @Test
+    fun checkInPainEased() {
+        val eased = advice(PainSeverity.MILD).copy(
+            changes = listOf(PreviewDay("2026-12-24", "Thu 24 Dec", "Threshold run, 11.2 km", "Easy run, 6.8 km", "Knee pain.")),
+            canApply = true
+        )
+        checkIn("pain_eased", BodyCheckIn(hasPlan = true, pain = PainState(advice = eased), start = CheckInTopic.PAIN))
+    }
+
+    @Test
+    fun checkInPainHalted() {
+        val halt = advice(PainSeverity.MILD, note = "chest pain when I run")
+        checkIn("pain_halted", BodyCheckIn(hasPlan = false, pain = PainState(advice = halt)))
+    }
+
+    @Test
+    fun checkInEnergy() = checkIn("energy", BodyCheckIn(hasPlan = true, start = CheckInTopic.ENERGY))
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun checkInPainFont200() = checkIn("pain", BodyCheckIn(hasPlan = true, start = CheckInTopic.PAIN), ScreenshotVariant.FONT_200)
 
     @Test
     fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }

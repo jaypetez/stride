@@ -5,13 +5,16 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
+import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
@@ -21,16 +24,25 @@ import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.toTodayData
+import org.stride.core.data.plan.PainDraft
+import org.stride.core.data.plan.PlanEditing
+import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
+import org.stride.core.model.CheckInOutcome
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PainLevel
+import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.TodayAdaptation
+import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayLastRun
+import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.todayAnswer
 
 /** Today as one consistent picture: [answer] is what to do, the rest is what it was worked out from. */
@@ -61,10 +73,12 @@ class TodayRepository @Inject constructor(
     private val plans: PlanRepository,
     private val progress: PlanProgressRepository,
     private val readiness: ReadinessRepository,
+    private val editing: PlanEditing,
+    private val clock: StrideClock,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     /** The plan, today's view of it and what is done. */
-    private class PlanNow(val saved: SavedPlan, val today: TodayAdaptation?, val progress: PlanProgress?)
+    private class PlanNow(val saved: SavedPlan, val today: TodayAdaptation?, val progress: PlanProgress?, val pain: Pair<String, PainCheckIn>?)
 
     // PLAN-064: today's adapted session comes from the adaptation loop's last run. Whenever the plan has none for its
     // id, revision and today (a new plan, a re-plan or an undo, a new day), compute it again (#910).
@@ -73,7 +87,10 @@ class TodayRepository @Inject constructor(
         if (s != null && s.today == null) refreshToday()
     }.onStart { emit(null) }
 
-    private val planNow: Flow<PlanNow> = combine(plans.saved, adaptedToday, progress.progress, ::PlanNow)
+    /** Today's pain check-in; it is never stored, so it lasts until the app restarts or the athlete checks in again. */
+    private val pain = MutableStateFlow<Pair<String, PainCheckIn>?>(null)
+
+    private val planNow: Flow<PlanNow> = combine(plans.saved, adaptedToday, progress.progress, pain, ::PlanNow)
 
     /** Today, again whenever the data, the plan, a check-in, the settings or the date changes. */
     fun observe(): Flow<TodaySnapshot> = combine(
@@ -92,15 +109,41 @@ class TodayRepository @Inject constructor(
             lastRun = lastRun?.let { TodayLastRun(it.activity, it.metrics?.load) }
         )
         val ready = readiness.screen(today, adapted)
+        val imperial = settings.unitSystem == UnitSystem.IMPERIAL
+        val painToday = plan.pain?.takeIf { (day, _) -> day == data.today }?.second
         TodaySnapshot(
             data = data,
-            answer = todayAnswer(data, plan.progress, ready.change, settings.unitSystem == UnitSystem.IMPERIAL),
+            answer = answerAfterPain(todayAnswer(data, plan.progress, ready.change, imperial), painToday, imperial),
             readiness = ready,
             saved = plan.saved,
             progress = plan.progress,
             settings = settings
         )
     }.flowOn(dispatcher)
+
+    /**
+     * The illness check-in (PLAN-064), read-only; null without a plan. Any answer without a red flag also lifts a stop
+     * that a pain check-in made, as it lifts its own.
+     */
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? {
+        val outcome = adaptation.checkIn(symptom)
+        if (outcome != null && !outcome.halted) pain.update { p -> p?.takeIf { it.second.level != PainLevel.HALT } }
+        return outcome
+    }
+
+    /**
+     * The pain check-in: today's answer follows it at once ([answerAfterPain]), and the draft holds the eased plan to
+     * confirm. A red flag in the note halts the plan too, so the plan screen, the widget and the coach stop with Today.
+     */
+    suspend fun checkInPain(report: PainReport): PainDraft {
+        val draft = editing.previewPain(report)
+        pain.value = clock.today().toString() to draft.checkIn
+        if (draft.checkIn.level == PainLevel.HALT) adaptation.checkIn(CheckInSymptom.CARDIAC)
+        return draft
+    }
+
+    /** Saves the eased plan of a pain check-in; today's session then comes from it. */
+    suspend fun applyPain(draft: PainDraft): PlanSaveResult = editing.apply(draft)
 
     /**
      * The first open of a new day runs the adaptation loop (a process left alive overnight never re-runs

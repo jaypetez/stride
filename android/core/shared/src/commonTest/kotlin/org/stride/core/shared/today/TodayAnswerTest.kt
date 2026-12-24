@@ -23,6 +23,10 @@ import org.stride.core.science.model.StepPaceRange
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.readiness.SessionChangeKind
@@ -109,6 +113,50 @@ class TodayAnswerTest {
             val page = SessionScreens.build(date, 0, day, a, plan(), null, imperial = false)
             assertEquals(SessionScreenState.Halted(listOf("Stop and see a clinician.")), page)
         }
+    }
+
+    private fun afterPain(answer: TodayAnswer, severity: PainSeverity, note: String? = null, changesStride: Boolean = false) =
+        answerAfterPain(
+            answer,
+            PlanEditor.painWithoutPlan(PainReport(PainArea.KNEE, severity, changesStride, note = note), day),
+            imperial = false
+        )
+
+    /** Stop rules: a red flag beats everything, "do not run" beats any session, and nothing is ever added. */
+    @Test
+    fun painTakesRunningAwayAndNeverAdds() {
+        val suggested = answer(data(plan = null, next = tempo))
+        val planned = answer(data(planned(tempo)))
+        val done = answer(data(planned(tempo)), progress(0 to PlanSessionStatus.COMPLETED))
+        for (before in listOf(suggested, planned, done, answer(data(planned())))) {
+            val halted = afterPain(before, PainSeverity.MILD, note = "chest pain when I run")
+            assertEquals(TodayAnswerKind.HALTED, halted.kind)
+            assertTrue(halted.session == null && halted.others.isEmpty() && halted.messages.isNotEmpty())
+            assertEquals(before, afterPain(before, PainSeverity.NONE))
+        }
+        for (before in listOf(suggested, planned)) {
+            for (rest in listOf(
+                afterPain(before, PainSeverity.SEVERE),
+                afterPain(before, PainSeverity.MODERATE),
+                afterPain(before, PainSeverity.MILD, changesStride = true)
+            )) {
+                assertEquals(TodayAnswerKind.REST, rest.kind)
+                assertNull(rest.session)
+                assertEquals("Tempo run", rest.change?.planned)
+            }
+        }
+        val eased = assertNotNull(afterPain(suggested, PainSeverity.MILD).session)
+        assertFalse(eased.isHard)
+        assertTrue(assertNotNull(eased.session.targetDurationSec) < assertNotNull(tempo.targetDurationSec))
+        // The plan's own session changes only with the plan.
+        assertEquals(planned, afterPain(planned, PainSeverity.MILD))
+    }
+
+    /** A halt from another check-in is never lifted by an answer about pain. */
+    @Test
+    fun painNeverLiftsAHalt() {
+        val halted = answer(data(planned(halted = true)))
+        PainSeverity.entries.forEach { assertEquals(halted, afterPain(halted, it)) }
     }
 
     @Test

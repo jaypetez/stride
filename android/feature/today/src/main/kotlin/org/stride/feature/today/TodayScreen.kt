@@ -54,7 +54,10 @@ import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
+import org.stride.core.science.plan.PainReport
+import org.stride.core.ui.checkin.BodyCheckIn
 import org.stride.core.ui.checkin.CheckInSheet
+import org.stride.core.ui.checkin.PainDuration
 import org.stride.core.ui.listContentPadding
 
 /** Everything Today can do. */
@@ -72,6 +75,8 @@ class TodayActions(
     val onConnect: () -> Unit = {},
     val onCheckInOpen: (Boolean) -> Unit = {},
     val onCheckIn: (CheckInSymptom) -> Unit = {},
+    val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
+    val onApplyPain: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
 )
 
@@ -95,6 +100,8 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onConnect = { navigator.navigate(ConnectGarminRoute) },
             onCheckInOpen = viewModel::setCheckInOpen,
             onCheckIn = viewModel::checkIn,
+            onPain = viewModel::checkInPain,
+            onApplyPain = viewModel::applyPain,
             onSelfReport = viewModel::saveSelfReport
         ),
         modifier = modifier
@@ -175,7 +182,20 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     }
                 }
             }
-            CheckInSheet(state = state.checkIn, onCheckIn = actions.onCheckIn, onDismiss = { actions.onCheckInOpen(false) })
+            CheckInSheet(
+                state = state.checkIn,
+                onCheckIn = actions.onCheckIn,
+                onDismiss = { actions.onCheckInOpen(false) },
+                body = BodyCheckIn(
+                    hasPlan = content?.hasPlan == true,
+                    pain = state.pain,
+                    report = content?.selfReport,
+                    reportFailed = state.selfReportFailed,
+                    onPain = actions.onPain,
+                    onApplyPain = actions.onApplyPain,
+                    onSelfReport = actions.onSelfReport
+                )
+            )
             val session = content?.answer?.session
             if (adjusting && content != null && !content.halted && session != null) {
                 AdjustSheet(
@@ -225,15 +245,13 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
     item(key = "feel") { FeelCard(content.selfReport, failed = state.selfReportFailed, onSave = actions.onSelfReport) }
     item(key = "help") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (content.hasPlan) {
-                ActionTile(
-                    title = stringResource(R.string.today_check_in),
-                    subtitle = stringResource(R.string.today_check_in_hint),
-                    icon = StrideIcon.Thermometer.vector,
-                    onClick = { actions.onCheckInOpen(true) },
-                    modifier = Modifier.weight(1f).testTag(TestTags.TODAY_CHECK_IN)
-                )
-            }
+            ActionTile(
+                title = stringResource(R.string.today_check_in),
+                subtitle = stringResource(R.string.today_check_in_hint),
+                icon = StrideIcon.Thermometer.vector,
+                onClick = { actions.onCheckInOpen(true) },
+                modifier = Modifier.weight(1f).testTag(TestTags.TODAY_CHECK_IN)
+            )
             ActionTile(
                 title = stringResource(R.string.today_ask_coach),
                 subtitle = stringResource(R.string.today_ask_coach_hint),

@@ -22,6 +22,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.ui.TestTags
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
@@ -112,6 +119,37 @@ class CheckInSheetTest {
         )
         compose.onNodeWithText("Close").performClick()
         assertTrue(closed)
+    }
+
+    /** A red flag in the pain note leaves only the message: no tabs, no questions, no advice to run. */
+    @Test
+    fun aPainRedFlagShowsOnlyTheSafetyMessage() {
+        val halt = PlanEditor.painWithoutPlan(
+            PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run"),
+            "2026-12-24"
+        )
+        val body = BodyCheckIn(hasPlan = true, pain = PainState(advice = halt))
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        compose.onNodeWithTag(TestTags.CHECK_IN_STOP).assertIsDisplayed()
+        for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", "checkin.pain.advice", TestTags.CHECK_IN_SUBMIT)) {
+            assertTrue(compose.onAllNodesWithTag(gone).fetchSemanticsNodes().isEmpty(), "$gone is shown")
+        }
+    }
+
+    @Test
+    fun painAsksWhereOnlyWhenItHurtsAndReportsTheAnswers() {
+        var asked: Pair<PainReport, PainDuration>? = null
+        val body = BodyCheckIn(hasPlan = false, onPain = { report, since -> asked = report to since })
+        compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
+        assertTrue(compose.onAllNodesWithTag("checkin.tab.illness").fetchSemanticsNodes().isEmpty(), "illness needs a plan")
+        compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
+        compose.onNodeWithTag("checkin.pain.severity.mild").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
+        compose.onNodeWithTag("checkin.pain.area.knee").performClick()
+        compose.onNodeWithTag("checkin.pain.since.week").performClick()
+        compose.onNodeWithTag("checkin.pain.stride").performClick()
+        compose.onNodeWithTag("checkin.pain.submit").performClick()
+        assertEquals(PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = true) to PainDuration.WEEK, asked)
     }
 
     @Test

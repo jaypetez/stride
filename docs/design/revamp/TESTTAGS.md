@@ -38,7 +38,39 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 |---|---|
 | `today.ready` | The content, **only once it has loaded**. The benchmarks measure start-up up to it |
 | `today.session` | The session card |
-| `today.checkin` | The check-in entry |
+| `today.checkin` | The check-in entry; after a safety stop, the hero's "Check in again" |
+| `today.session.open`, `.run` | The hero's button: open the session, or the run it was done as |
+| `today.session.change` | What a rule changed today, in the hero |
+| `today.adjust`, `today.adjust.sheet`, `.session`, `.checkin`, `.plan` | Adjust, its sheet and the choices |
+| `today.plan`, `today.plan.unreadable` | Open the plan on a rest day; the card for a plan that cannot be read |
+| `today.readiness`, `today.feel`, `today.week`, `today.lastrun`, `today.body.<tile>` | The cards |
+| `today.coach`, `today.coach.ask` | The coach, in the bar and as a tile |
+| `today.sync.failed` | The failed sync; it opens Connect |
+| `feel.energy.<1-5>`, `feel.soreness.<1-5>`, `feel.stress.<1-5>` | The self-report's answers (Today, Readiness and the check-in) |
+
+After a safety stop only `today.session` and `today.checkin` are on the page.
+
+## Session
+
+| Tag | Where |
+|---|---|
+| `session.page` | The content |
+| `session.hero`, `session.steps`, `session.why`, `session.change`, `session.heat`, `session.fuel` | Its parts |
+| `session.heat.temp`, `session.heat.dewpoint` | The two weather fields |
+| `session.done`, `session.skip`, `session.clear`, `session.run` | Mark it, clear the mark, open its run |
+| `session.move`, `session.shorten`, `session.edit` | The two changes, and their sheet |
+| `session.move.<date>`, `session.shorten.<minutes>` | The choices in it |
+| `session.edit.status`, `.apply`, `.alternative`, `.cancel` | The preview and its buttons |
+| `session.coach` | Ask the coach |
+| `session.stop` | The safety message. With it, nothing else of the page may be on screen |
+
+## Readiness
+
+| Tag | Where |
+|---|---|
+| `readiness.page` | The content |
+| `readiness.signal.<id>`, `readiness.change`, `readiness.methods` | One signal, what it changed today, the link to Methods |
+| `readiness.stop` | The safety message, alone |
 
 ## Check-in sheet
 
@@ -47,7 +79,11 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | `checkin.sheet` | The sheet |
 | `checkin.option.none`, `.above_neck`, `.systemic`, `.cardiac` | The answers |
 | `checkin.submit` | Check in |
-| `checkin.stop` | The safety message. With it, no option and no submit may be on screen |
+| `checkin.tab.illness`, `.pain`, `.energy` | The topics (Today only; illness only with a plan) |
+| `checkin.pain.severity.<none, mild, moderate, severe>`, `checkin.pain.area.<area>`, `checkin.pain.since.<today, days, week, longer>` | The pain answers |
+| `checkin.pain.stride`, `checkin.pain.note`, `checkin.pain.submit` | The switch, the note and the button |
+| `checkin.pain.advice`, `checkin.pain.apply` | The advice, and the button that changes the plan |
+| `checkin.stop` | The safety message. With it, no option, no tab and no submit may be on screen |
 | `checkin.close` | Close, on the safety message |
 
 ## Plan

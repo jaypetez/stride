@@ -80,7 +80,19 @@ class DemoDataFixture(scope: TestScope, dir: File) {
 
     /** Today's one answer, reading its settings from [prefs]. */
     fun todayRepository(prefs: UserPreferences = this.prefs) =
-        TodayRepository(insights, activities, wellness, prefs, adaptation, plans, planProgress, readiness, dispatcher)
+        TodayRepository(
+            insights,
+            activities,
+            wellness,
+            prefs,
+            adaptation,
+            plans,
+            planProgress,
+            readiness,
+            planEditing,
+            clock,
+            dispatcher
+        )
 
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */
     fun flakyPrefs(failures: Int = 1): Pair<UserPreferences, FlakyDataStore> = flakyPreferences(prefsStore, failures)

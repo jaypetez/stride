@@ -14,30 +14,37 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
+import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideLog
-import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PainDraft
+import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.orLastFailure
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.plan.PainReport
 import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.PainDuration
+import org.stride.core.ui.checkin.PainState
 
 /** Today (RVP-021): the shared engine's one answer for the day, the sync, the check-in and the self-report. */
 @HiltViewModel
 class TodayViewModel @Inject constructor(
-    today: TodayRepository,
+    private val today: TodayRepository,
     private val sync: SyncController,
-    private val adaptation: PlanAdaptation,
+    private val clock: StrideClock,
     private val readiness: ReadinessRepository
 ) : ViewModel() {
     private val retryable = Retryable()
     private val checkIn = MutableStateFlow(CheckInState())
+    private val pain = MutableStateFlow(PainState())
+    private var painDraft: PainDraft? = null
     private val selfReportFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
         val content = today.observe().map { it.settings to todayContent(it) }
-        combine(content, sync.progress, checkIn, selfReportFailed) { (settings, content), progress, c, failed ->
+        combine(content, sync.progress, checkIn, pain, selfReportFailed) { (settings, content), progress, c, p, failed ->
             TodayUiState(
                 isLoading = false,
                 content = content,
@@ -47,6 +54,7 @@ class TodayViewModel @Inject constructor(
                 units = settings.unitSystem,
                 demoMode = settings.demoMode,
                 checkIn = c,
+                pain = p,
                 selfReportFailed = failed
             )
         }
@@ -59,7 +67,11 @@ class TodayViewModel @Inject constructor(
     fun retry() = retryable.retry()
 
     /** Opens or closes the check-in sheet; closing forgets the last answer. */
-    fun setCheckInOpen(open: Boolean) = checkIn.update { CheckInState(open = open) }
+    fun setCheckInOpen(open: Boolean) {
+        painDraft = null
+        pain.value = PainState()
+        checkIn.value = CheckInState(open = open)
+    }
 
     /**
      * PLAN-064: the illness check-in. Read-only: today's session follows the illness rules on this screen and the plan
@@ -68,8 +80,44 @@ class TodayViewModel @Inject constructor(
     fun checkIn(symptom: CheckInSymptom) {
         viewModelScope.launch {
             checkIn.update { it.copy(running = true, selected = symptom) }
-            val outcome = runCatching { adaptation.checkIn(symptom) }.getOrNull()
+            val outcome = runCatching { today.checkIn(symptom) }.getOrNull()
             checkIn.update { it.copy(running = false, outcome = outcome, failed = outcome == null) }
+        }
+    }
+
+    /** The pain check-in: today follows it at once, and the plan only when the athlete confirms ([applyPain]). */
+    @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
+    fun checkInPain(report: PainReport, since: PainDuration) {
+        viewModelScope.launch {
+            pain.value = PainState(running = true)
+            pain.value = try {
+                val draft = today.checkInPain(report.copy(since = clock.today().minusDays(since.days).toString()))
+                painDraft = draft
+                PainState(advice = draft.checkIn)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the pain check-in failed", e)
+                PainState(failed = true)
+            }
+        }
+    }
+
+    /** Saves the eased plan the advice showed. When the plan changed meanwhile nothing is saved and it is asked again. */
+    @Suppress("TooGenericExceptionCaught") // the sheet says it failed; cancellation is rethrown
+    fun applyPain() {
+        val draft = painDraft ?: return
+        viewModelScope.launch {
+            pain.update { it.copy(applying = true) }
+            val saved = try {
+                today.applyPain(draft) is PlanSaveResult.Saved
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "the plan was not eased", e)
+                false
+            }
+            pain.update { if (saved) it.copy(applying = false, applied = true) else PainState(failed = true) }
         }
     }
 

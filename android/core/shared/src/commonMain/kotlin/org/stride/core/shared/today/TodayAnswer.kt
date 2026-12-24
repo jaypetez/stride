@@ -9,6 +9,9 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.GLYPH_LEVELS
 import org.stride.core.science.plan.GlyphZone
 import org.stride.core.science.util.formatFixed
+import org.stride.core.science.plan.PainLevel
+import org.stride.core.science.plan.easeForPain
+import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanDayView
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanSessionView
@@ -115,6 +118,27 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
         change = changed,
         why = next.rationale.ifBlank { null }
     )
+}
+
+/**
+ * [answer] after today's pain check-in: a red flag leaves only the message, "do not run today" is a rest day whatever was
+ * planned, and "ease" makes a suggested workout easy and shorter. A planned session is eased by changing the plan, which
+ * the athlete confirms. Pain never adds running, and a run already done stays done.
+ */
+fun answerAfterPain(answer: TodayAnswer, pain: PainCheckIn?, imperial: Boolean): TodayAnswer {
+    if (pain == null || answer.kind == TodayAnswerKind.HALTED) return answer
+    if (pain.level == PainLevel.HALT) return TodayAnswer(TodayAnswerKind.HALTED, answer.date, messages = pain.messages)
+    if (answer.kind in SETTLED) return answer
+    val advice = pain.messages.firstOrNull().orEmpty()
+    val session = answer.session
+    if (!pain.runToday) {
+        val change = SessionChange(SessionChangeKind.REST, "Rest today", advice, planned = session?.title)
+        return TodayAnswer(TodayAnswerKind.REST, answer.date, change = change)
+    }
+    if (pain.level != PainLevel.EASE || answer.kind != TodayAnswerKind.SUGGESTED || session == null) return answer
+    val eased = sessionView(easeForPain(session.session, advice), session.index, null, imperial)
+    val change = SessionChange(SessionChangeKind.EASED, "Made easier", advice, planned = session.title, today = eased.title)
+    return answer.copy(session = eased, change = change, why = advice)
 }
 
 private fun planAnswer(plan: TodayPlan, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {
@@ -251,6 +275,9 @@ private fun weekDay(day: PlanDayView, date: String, answer: TodayAnswer): TodayW
 }
 
 private const val SECONDS_PER_MINUTE = 60.0
+
+/** Days with nothing left to run: advice about running today has nothing to change. */
+private val SETTLED = setOf(TodayAnswerKind.DONE, TodayAnswerKind.SKIPPED, TodayAnswerKind.REST, TodayAnswerKind.NONE)
 
 /** What a rule can do to today's session that the hero must say. */
 private val CHANGES = setOf(SessionChangeKind.EASED, SessionChangeKind.MOVED, SessionChangeKind.REST)

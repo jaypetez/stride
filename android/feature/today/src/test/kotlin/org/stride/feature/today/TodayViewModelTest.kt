@@ -27,6 +27,11 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.PainArea
+import org.stride.core.science.plan.PainLevel
+import org.stride.core.science.plan.PainReport
+import org.stride.core.science.plan.PainSeverity
+import org.stride.core.ui.checkin.PainDuration
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.MainDispatcherRule
@@ -40,7 +45,7 @@ class TodayViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, adaptation, readiness)
+    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, clock, readiness)
 
     private suspend fun ReceiveTurbine<TodayUiState>.awaitUntil(done: (TodayUiState) -> Boolean): TodayUiState {
         var state = awaitItem()
@@ -103,6 +108,55 @@ class TodayViewModelTest {
             assertNotNull(answer.change?.planned)
             assertFalse(after.selfReportFailed)
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** "Do not run" is today's answer at once; the plan changes only when the athlete says so. */
+    @Test
+    fun painRestsTodayAndEasesThePlanOnConfirmation() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            awaitUntil { it.content?.answer?.kind == TodayAnswerKind.SESSION }
+            val before = fx.plans.current()?.plan
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.SEVERE, changesStride = false), PainDuration.TODAY)
+            val state = awaitUntil { it.pain.advice != null && it.content?.answer?.kind == TodayAnswerKind.REST }
+            assertNull(assertNotNull(state.content).answer.session)
+            val advice = assertNotNull(state.pain.advice)
+            assertEquals(PainLevel.STOP, advice.level)
+            assertTrue(advice.canApply)
+            assertEquals(before, fx.plans.current()?.plan)
+            vm.applyPain()
+            awaitUntil { it.pain.applied }
+            assertTrue(fx.plans.current()?.plan != before)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A red flag in the note stops everything, with a plan and without one, until the athlete checks in again. */
+    @Test
+    fun aRedFlagInThePainNoteHaltsWithAndWithoutAPlan() = runTest {
+        for ((i, withPlan) in listOf(true, false).withIndex()) {
+            val fx = DemoDataFixture(this, tmp.newFolder("halt$i"))
+            if (withPlan) fx.openPlanDay(::isQuality) else fx.loadDemo()
+            val vm = fx.viewModel()
+            vm.uiState.test {
+                awaitUntil { it.content?.answer?.session != null }
+                val report = PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run")
+                vm.checkInPain(report, PainDuration.TODAY)
+                val state = awaitUntil { it.pain.advice != null && it.content?.halted == true }
+                assertEquals(PainLevel.HALT, state.pain.advice?.level)
+                val answer = assertNotNull(state.content).answer
+                assertNull(answer.session)
+                assertTrue(answer.messages.isNotEmpty())
+                if (withPlan) {
+                    assertTrue(assertNotNull(fx.adaptation.state.first()?.today).halted, "the plan, the widget and the coach stop too")
+                    vm.checkIn(CheckInSymptom.NONE)
+                    awaitUntil { it.content?.answer?.session != null }
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
         }
     }
 

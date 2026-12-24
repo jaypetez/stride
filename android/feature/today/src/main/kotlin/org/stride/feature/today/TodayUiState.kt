@@ -17,6 +17,7 @@ import org.stride.core.shared.today.todayWeek
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.checkin.CheckInState
+import org.stride.core.ui.checkin.PainState
 
 @Immutable
 data class TodayUiState(
@@ -30,6 +31,8 @@ data class TodayUiState(
     val loadFailed: Boolean = false,
     /** The illness check-in sheet. */
     val checkIn: CheckInState = CheckInState(),
+    /** The pain part of the check-in sheet. */
+    val pain: PainState = PainState(),
     /** The self-report could not be saved. */
     val selfReportFailed: Boolean = false
 ) {

@@ -66,7 +66,7 @@
     <string name="session_shorten">Shorten</string>
     <string name="session_shorten_tile_hint">Short on time?</string>
     <string name="session_shorten_title">How long do you have?</string>
-    <string name="session_shorten_hint">The warm-up and cool-down stay; the middle gets shorter.</string>
+    <string name="session_shorten_hint">The key part stays for as long as it fits.</string>
     <string name="session_shorten_to">%1$d minutes</string>
     <string name="session_edit_checking">Checking it against your plan…</string>
     <string name="session_edit_fits">It fits</string>

@@ -52,7 +52,7 @@
     <string name="today_adjust_session">Open the session</string>
     <string name="today_adjust_session_hint">Mark it done, skip it or send it to your watch</string>
     <string name="today_adjust_check_in">Something feels off</string>
-    <string name="today_adjust_check_in_hint">Check in when you are ill</string>
+    <string name="today_adjust_check_in_hint">Illness, pain or no energy</string>
     <string name="today_adjust_plan">Change the plan</string>
     <string name="today_adjust_plan_hint">Days, goal and race</string>
 
@@ -84,8 +84,8 @@
     <string name="today_feel_done">Keep my answers</string>
     <string name="today_feel_failed">Your answers could not be saved. Try again.</string>
 
-    <string name="today_check_in">Feeling ill?</string>
-    <string name="today_check_in_hint">Check in and today adapts</string>
+    <string name="today_check_in">Something off?</string>
+    <string name="today_check_in_hint">Illness, pain or no energy</string>
     <string name="today_ask_coach">Ask the coach</string>
     <string name="today_ask_coach_hint">About today or your plan</string>
 
