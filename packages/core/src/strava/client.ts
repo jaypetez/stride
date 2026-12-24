@@ -219,7 +219,6 @@ export class StravaClient {
   }
 
   private async request<T>(path: string, query?: Record<string, string | number>): Promise<T> {
-    await this.ensureFreshToken();
     await this.throttleIfNeeded();
     const qs = query
       ? `?${new URLSearchParams(
@@ -230,6 +229,8 @@ export class StravaClient {
 
     let attempt = 0;
     while (true) {
+      // After every wait: a rate-limit window can outlast the token (#1025).
+      await this.ensureFreshToken();
       const res = await this.fetchImpl(url, {
         headers: { Authorization: `Bearer ${this.tokens.accessToken}` },
       });
