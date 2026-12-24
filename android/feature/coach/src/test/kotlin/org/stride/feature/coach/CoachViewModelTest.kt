@@ -69,7 +69,7 @@ class CoachViewModelTest {
         }
     }
 
-    private object Facts : CoachFactsSource {
+    private open class Facts : CoachFactsSource {
         override suspend fun activity(activityId: Long) =
             if (activityId == 42L) buildActivityFacts(Samples.detail, UnitSystem.METRIC, java.time.ZoneOffset.UTC) else null
 
@@ -87,7 +87,7 @@ class CoachViewModelTest {
         val llm = FakeLlm(reply)
         val chat = ChatStore(InMemoryPreferences())
 
-        fun vm() = CoachViewModel(prefs, secrets, Facts, llm, chat)
+        fun vm(facts: CoachFactsSource = Facts()) = CoachViewModel(prefs, secrets, facts, llm, chat)
     }
 
     @Test
@@ -167,6 +167,35 @@ class CoachViewModelTest {
         assertEquals(COACH_SYSTEM_PROMPT, system)
         assertEquals(coachUserPrompt(ready.facts!!), user)
         assertTrue(user.contains(DANIELS_NARRATION_RULE))
+    }
+
+    /** A cardiac check-in: the safety message instead of facts and answers, and the model is never asked. */
+    @Test
+    fun aSafetyStopShowsItsMessageAndNeverAsksTheModel() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        var stop: String? = null
+        val vm = env.vm(object : Facts() {
+            override suspend fun safetyStop() = stop
+        })
+        vm.setSubject(activityId = null)
+        vm.uiState.first { it.enabled && it.facts != null }
+
+        // The check-in is answered while the coach is open.
+        stop = "Stop and see a medical professional."
+        vm.onEvent(CoachEvent.Ask)
+        val stopped = vm.uiState.first { it.safetyStop != null }
+        assertEquals(stop, stopped.safetyStop)
+        assertNull(stopped.facts)
+        assertNull(stopped.answer)
+        assertFalse(stopped.asking)
+
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
+        advanceUntilIdle()
+        assertEquals(stop, vm.uiState.value.safetyStop)
+        assertNull(vm.uiState.value.facts)
+        assertTrue(env.llm.calls.isEmpty(), "no workout explanation was asked for")
     }
 
     @Test
@@ -261,7 +290,7 @@ class CoachViewModelTest {
     fun settingsErrorShowsErrorStateAndRetryRecovers() = runTest(main.testDispatcher) {
         val env = Env()
         val (flaky, _) = flakyPreferences(InMemoryPreferences())
-        val vm = CoachViewModel(flaky, env.secrets, Facts, env.llm, env.chat)
+        val vm = CoachViewModel(flaky, env.secrets, Facts(), env.llm, env.chat)
         assertTrue(vm.uiState.first { !it.loading }.loadFailed)
         vm.onEvent(CoachEvent.Retry)
         val state = vm.uiState.first { !it.loading }
@@ -314,10 +343,10 @@ class CoachViewModelTest {
         val slowActivity = object : CoachFactsSource {
             override suspend fun activity(activityId: Long): CoachFacts? {
                 gate.await()
-                return Facts.activity(activityId)
+                return Facts().activity(activityId)
             }
 
-            override suspend fun trend() = Facts.trend()
+            override suspend fun trend() = Facts().trend()
         }
         val env = Env()
         val vm = CoachViewModel(env.prefs, env.secrets, slowActivity, env.llm, env.chat)
@@ -347,7 +376,7 @@ class CoachViewModelTest {
         val env = Env()
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
-        val vm = CoachViewModel(env.prefs, env.secrets, Facts, llm, env.chat)
+        val vm = CoachViewModel(env.prefs, env.secrets, Facts(), llm, env.chat)
         vm.setActivity(null)
         vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
         vm.onEvent(CoachEvent.Ask)
@@ -369,13 +398,13 @@ class CoachViewModelTest {
     fun askRightAfterASubjectChangeNeverSendsTheOldFacts() = runTest(main.testDispatcher) {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val slowPlan = object : CoachFactsSource {
-            override suspend fun activity(activityId: Long) = Facts.activity(activityId)
+            override suspend fun activity(activityId: Long) = Facts().activity(activityId)
 
-            override suspend fun trend() = Facts.trend()
+            override suspend fun trend() = Facts().trend()
 
             override suspend fun plan(): CoachFacts? {
                 gate.await()
-                return Facts.plan()
+                return Facts().plan()
             }
         }
         val env = Env()

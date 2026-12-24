@@ -19,9 +19,6 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.TodayAdaptation
-import org.stride.core.science.vdot.ResolveVdotInput
-import org.stride.core.science.vdot.VdotProfileInput
-import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.coach.ActivityFacts
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatSituation
@@ -175,14 +172,7 @@ class RepositoryChatFactsSource @Inject constructor(
 
     /** The resolver's current VDOT, from the inputs the plan builder reads (as [RepositoryCoachFactsSource.plan]). */
     private suspend fun trainingPaces(base: ChatFacts, today: String, units: UnitSystem): ChatFacts {
-        val profile = recomputer.resolvedProfile()
-        val resolution = resolveCurrentVdot(
-            ResolveVdotInput(
-                asOf = today,
-                profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
-                trainingVdot = plans.fitnessSeed()?.vdot
-            )
-        )
+        val resolution = coachVdot(recomputer, plans, today)
         val vdot = currentVdotFacts(resolution) ?: return base.copy(note = "No current VDOT yet, so there are no training paces.")
         return base.copy(vdot = vdot, paces = paceFactsAt(vdot.value, units))
     }

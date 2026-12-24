@@ -179,12 +179,30 @@ private fun CoachSetup(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
 /** Test tag of the metric subject chip (NAV-022). */
 const val COACH_METRIC_CHIP_TAG = "coach.subject.metric"
 
+/** Test tag of the safety message shown instead of any explanation. */
+const val COACH_SAFETY_STOP_TAG = "coach.safetyStop"
+
 /** The value column of a "What Stride sends" row is wider than its label: step text and paces run long. */
 private const val FACT_VALUE_WEIGHT = 1.6f
+
+/** Nothing about training while the safety layer has stopped it, whatever the coach was opened about. */
+@Composable
+private fun CoachSafetyStop(message: String, onEvent: (CoachEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StrideCard(modifier = Modifier.testTag(COACH_SAFETY_STOP_TAG), title = stringResource(CoreUiR.string.checkin_stop_title)) {
+            Text(message, style = MaterialTheme.typography.bodyLarge)
+        }
+        StrideTextButton(text = stringResource(R.string.coach_turn_off), onClick = { onEvent(CoachEvent.Disable) })
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
+    state.safetyStop?.let {
+        CoachSafetyStop(it, onEvent)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.metric?.let { metric ->
