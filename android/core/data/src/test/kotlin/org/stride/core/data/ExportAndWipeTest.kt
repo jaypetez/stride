@@ -25,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
+import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
@@ -147,6 +148,7 @@ class ExportAndWipeTest {
             dispatcher
         )
         val morning = FakeMorning()
+        var cleaned = 0
         RoomDataEraser(
             env.context,
             env.holder,
@@ -158,8 +160,10 @@ class ExportAndWipeTest {
             morning.notifier,
             plans,
             env.lock,
-            dispatcher
+            dispatcher,
+            setOf(LocalDataCleaner { cleaned++ })
         ).wipeEverything()
+        assertEquals(1, cleaned, "data other modules own goes too")
         kotlin.test.assertNull(plans.plan.first())
 
         val db = env.db

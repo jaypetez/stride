@@ -1,0 +1,522 @@
+package org.stride.feature.coach
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.util.Optional
+import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.jvm.optionals.getOrNull
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import org.stride.core.common.Retryable
+import org.stride.core.common.StrideClock
+import org.stride.core.common.StrideLog
+import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.shared.coach.AnswerStyle
+import org.stride.core.shared.coach.ChatFacts
+import org.stride.core.shared.coach.ChatScreen
+import org.stride.core.shared.coach.ChatScreening
+import org.stride.core.shared.coach.ChatSituation
+import org.stride.core.shared.coach.CoachPlanPreview
+import org.stride.core.shared.coach.CoachQuestion
+import org.stride.core.shared.coach.CoachTool
+import org.stride.core.shared.coach.CoachToolCall
+import org.stride.core.shared.coach.PlanProposal
+import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.shared.coach.expectedQuestionNanoUsd
+import org.stride.core.shared.coach.matchQuestion
+import org.stride.core.shared.coach.screenChatText
+import org.stride.core.shared.coach.suggestQuestions
+import org.stride.core.shared.metrics.MetricId
+import org.stride.core.ui.UiText
+
+/** Where the chat was opened from ([org.stride.core.navigation.CoachRoute]). */
+data class ChatEntry(val activityId: Long? = null, val metric: MetricId? = null, val sessionDate: String? = null) {
+    /** The facts of that screen, sent with every question. */
+    val calls: List<CoachToolCall>
+        get() = listOfNotNull(
+            activityId?.let(CoachToolCall::OneActivity),
+            metric?.let(CoachToolCall::Metric),
+            sessionDate?.let(CoachToolCall::Day)
+        )
+
+    val question: CoachQuestion?
+        get() = when {
+            activityId != null -> CoachQuestion.THIS_RUN
+            metric != null -> CoachQuestion.THIS_METRIC
+            sessionDate != null -> CoachQuestion.THIS_SESSION
+            else -> null
+        }
+
+    companion object {
+        /** Unknown metrics and dates that are none (a deep link can hold anything) are dropped. */
+        fun of(activityId: Long?, metricId: String?, sessionDate: String?) = ChatEntry(
+            activityId = activityId,
+            metric = metricId?.let(MetricId::of),
+            sessionDate = sessionDate?.let { runCatching { LocalDate.parse(it).toString() }.getOrNull() }
+        )
+    }
+}
+
+/** The question being answered, or the one that failed. */
+data class ChatPending(
+    val question: String,
+    val preset: CoachQuestion? = null,
+    /** The checked sentences so far. */
+    val text: String = "",
+    val reading: Boolean = false,
+    val error: UiText? = null
+)
+
+/** The opt-in form. */
+data class ChatSetup(
+    val accepted: Boolean = false,
+    val keyInput: String = "",
+    val keyVisible: Boolean = false,
+    val error: UiText? = null
+)
+
+data class ChatUiState(
+    val loading: Boolean = true,
+    /** Settings could not be read. */
+    val loadFailed: Boolean = false,
+    val demo: Boolean = false,
+    /** The chat's own opt-in is given and there is a key. Demo mode needs neither. */
+    val enabled: Boolean = false,
+    /** The one-tap explanations are on and the chat is not: they open first, as before. */
+    val explainOnly: Boolean = false,
+    val hasKey: Boolean = false,
+    /** A red flag stopped training advice today. */
+    val halted: Boolean = false,
+    val style: AnswerStyle = AnswerStyle.NORMAL,
+    val spentNanoUsd: Long = 0,
+    val questions: Int = 0,
+    val turns: List<ChatTurn> = emptyList(),
+    val entry: ChatEntry = ChatEntry(),
+    val suggestions: List<CoachQuestion> = emptyList(),
+    val input: String = "",
+    val pending: ChatPending? = null,
+    val setup: ChatSetup = ChatSetup(),
+    /** The facts a first question would send, as JSON, once the runner asks to see them. */
+    val example: String? = null,
+    /** Why a suggested change can no longer be opened. */
+    val proposalGone: Boolean = false
+) {
+    val busy: Boolean get() = pending != null && pending.error == null
+    val nextQuestionNanoUsd: Long get() = expectedQuestionNanoUsd(spentNanoUsd, questions)
+}
+
+sealed interface ChatEvent {
+    data class InputChanged(val text: String) : ChatEvent
+
+    data object Send : ChatEvent
+
+    /** A suggested question, with the words shown to the runner. */
+    data class Suggested(val question: CoachQuestion, val text: String) : ChatEvent
+
+    data object Cancel : ChatEvent
+
+    data object RetryQuestion : ChatEvent
+
+    data object DismissError : ChatEvent
+
+    /** "I'm fine": the check-in is cleared and the chat opens again. */
+    data object ClearHalt : ChatEvent
+
+    data class OpenProposal(val proposal: PlanProposal) : ChatEvent
+
+    data class StyleChosen(val style: AnswerStyle) : ChatEvent
+
+    data object DeleteConversation : ChatEvent
+
+    data object ShowExample : ChatEvent
+
+    data class Accepted(val accepted: Boolean) : ChatEvent
+
+    data class KeyChanged(val key: String) : ChatEvent
+
+    data object ToggleKeyVisible : ChatEvent
+
+    data object TurnOn : ChatEvent
+
+    data object TurnOff : ChatEvent
+
+    data object RetryLoad : ChatEvent
+}
+
+/** The plan editor holds the proposal now: open it. */
+data object OpenPlanEditor
+
+/**
+ * The coach chat (RVP). The order in [answer] is the safety contract: the runner's words are screened first, and only a
+ * clean question, outside demo mode, with the runner's consent and key, is ever sent.
+ */
+@HiltViewModel
+class ChatViewModel @Inject constructor(
+    private val prefs: UserPreferences,
+    private val secrets: SecretStore,
+    private val store: ChatStore,
+    private val source: ChatFactsSource,
+    private val engine: ChatEngine,
+    private val checkIn: CoachCheckIn,
+    private val answers: ChatAnswers,
+    preview: Optional<CoachPlanPreview>,
+    private val clock: StrideClock
+) : ViewModel() {
+    private val state = MutableStateFlow(ChatUiState())
+    val uiState: StateFlow<ChatUiState> = state.asStateFlow()
+
+    private val effectChannel = Channel<OpenPlanEditor>(Channel.BUFFERED)
+    val effects: Flow<OpenPlanEditor> = effectChannel.receiveAsFlow()
+
+    private val planPreview: CoachPlanPreview? = preview.getOrNull()
+    private val retryable = Retryable()
+    private var askJob: Job? = null
+
+    private class Loaded(val demo: Boolean, val explain: Boolean, val hasKey: Boolean, val halted: Boolean, val stored: ChatStored)
+
+    init {
+        viewModelScope.launch {
+            retryable.flow(onError = { null }) {
+                combine(prefs.settings, secrets.hasAnthropicKey, store.stored, checkIn.haltedToday) { settings, hasKey, stored, halted ->
+                    Loaded(settings.demoMode, settings.coachEnabled, hasKey, halted || stored.haltedOn == today(), stored)
+                }
+            }.collect(::show)
+        }
+    }
+
+    private fun show(loaded: Loaded?) {
+        if (loaded == null) {
+            state.update { it.copy(loading = false, loadFailed = true) }
+            return
+        }
+        val stored = loaded.stored
+        val enabled = stored.consent && loaded.hasKey
+        // A question belongs to the data it was asked about: leaving or entering demo mode drops it.
+        if (!state.value.loading && state.value.demo != loaded.demo) askJob?.cancel()
+        state.update {
+            it.copy(
+                loading = false,
+                loadFailed = false,
+                demo = loaded.demo,
+                enabled = enabled,
+                explainOnly = loaded.explain && loaded.hasKey && !enabled && !loaded.demo,
+                hasKey = loaded.hasKey,
+                halted = loaded.halted,
+                style = stored.style,
+                spentNanoUsd = stored.spentNanoUsd,
+                questions = stored.questions,
+                turns = if (loaded.demo) stored.demoTurns else stored.turns,
+                pending = if (it.demo == loaded.demo) it.pending else null
+            )
+        }
+    }
+
+    fun setEntry(entry: ChatEntry) {
+        state.update { it.copy(entry = entry) }
+        viewModelScope.launch {
+            val situation = quietly("situation") { source.situation() } ?: ChatSituation()
+            val suggestions = suggestQuestions(situation.copy(canPropose = planPreview != null, entry = entry.question))
+            state.update { it.copy(suggestions = suggestions) }
+        }
+    }
+
+    fun onEvent(event: ChatEvent) {
+        when (event) {
+            is ChatEvent.InputChanged -> state.update { it.copy(input = event.text.take(MAX_QUESTION)) }
+
+            ChatEvent.Send -> ask(state.value.input, null)
+
+            is ChatEvent.Suggested -> ask(event.text, event.question)
+
+            ChatEvent.Cancel -> cancel()
+
+            ChatEvent.RetryQuestion -> state.value.pending?.takeIf { it.error != null }?.let { ask(it.question, it.preset) }
+
+            ChatEvent.DismissError -> state.update { it.copy(pending = null, input = it.input.ifEmpty { it.pending?.question.orEmpty() }) }
+
+            ChatEvent.ClearHalt -> viewModelScope.launch {
+                quietly("check-in") { checkIn.report(CheckInSymptom.NONE) }
+                store.setHaltedOn(null)
+            }
+
+            is ChatEvent.OpenProposal -> open(event.proposal)
+
+            is ChatEvent.StyleChosen -> viewModelScope.launch { store.setStyle(event.style) }
+
+            ChatEvent.DeleteConversation -> {
+                cancel()
+                state.update { it.copy(input = "") }
+                viewModelScope.launch { store.deleteTurns(state.value.demo) }
+            }
+
+            ChatEvent.RetryLoad -> {
+                state.update { it.copy(loading = true, loadFailed = false) }
+                retryable.retry()
+            }
+
+            else -> onSetupEvent(event)
+        }
+    }
+
+    private fun onSetupEvent(event: ChatEvent) {
+        when (event) {
+            is ChatEvent.Accepted -> setup { it.copy(accepted = event.accepted, error = null) }
+            is ChatEvent.KeyChanged -> setup { it.copy(keyInput = event.key, error = null) }
+            ChatEvent.ToggleKeyVisible -> setup { it.copy(keyVisible = !it.keyVisible) }
+            ChatEvent.TurnOn -> turnOn()
+            ChatEvent.TurnOff -> turnOff()
+            ChatEvent.ShowExample -> showExample()
+            else -> Unit
+        }
+    }
+
+    private fun setup(change: (ChatSetup) -> ChatSetup) = state.update { it.copy(setup = change(it.setup)) }
+
+    private fun turnOn() {
+        val current = state.value
+        val key = current.setup.keyInput.trim()
+        val problem = when {
+            !current.setup.accepted -> UiText(R.string.coach_error_caveat)
+            current.hasKey -> null
+            else -> apiKeyProblem(key)
+        }
+        if (problem != null) {
+            setup { it.copy(error = problem) }
+            return
+        }
+        viewModelScope.launch {
+            // Stored encrypted; never logged. The explanations keep their own switch.
+            if (!current.hasKey) secrets.saveAnthropicKey(key)
+            store.setConsent(true)
+            state.update { it.copy(setup = ChatSetup(), example = null) }
+        }
+    }
+
+    private fun turnOff() {
+        cancel()
+        viewModelScope.launch {
+            // Consent first, so the chat stays off even if deleting the key fails.
+            store.setConsent(false)
+            if (!prefs.current().coachEnabled) secrets.clearAnthropicKey()
+        }
+    }
+
+    private fun showExample() {
+        viewModelScope.launch {
+            val calls = state.value.entry.calls + EXAMPLE_CALLS
+            val json = calls.mapNotNull { source.run(it) }.joinToString("\n\n") { prettyFacts(it) }
+            state.update { it.copy(example = json) }
+        }
+    }
+
+    private fun cancel() {
+        val pending = state.value.pending
+        askJob?.cancel()
+        // The words go back to the input, so nothing typed is lost.
+        if (pending != null) state.update { it.copy(pending = null, input = it.input.ifEmpty { pending.question }) }
+    }
+
+    private fun ask(text: String, preset: CoachQuestion?) {
+        val question = text.trim().take(MAX_QUESTION)
+        val current = state.value
+        if (question.isEmpty() || current.loading || current.busy || current.halted || !(current.demo || current.enabled)) return
+        state.update { it.copy(pending = ChatPending(question, preset), input = "", proposalGone = false) }
+        askJob = viewModelScope.launch {
+            try {
+                answer(question, preset)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                // Only the type: a message could quote the conversation.
+                StrideLog.w(TAG, "question failed: ${e::class.simpleName}")
+                fail(UiText(R.string.chat_error_unexpected))
+            }
+        }
+    }
+
+    private suspend fun answer(question: String, preset: CoachQuestion?) {
+        val screen = screenChatText(question)
+        if (screen.result != ChatScreening.CLEAR) {
+            stop(question, screen)
+            return
+        }
+        // Read now, not from the screen's state: demo mode must never reach the network.
+        if (prefs.current().demoMode) {
+            demoAnswer(question, preset)
+            return
+        }
+        val key = secrets.anthropicKey()
+        val stored = store.stored.first()
+        when {
+            stored.haltedOn == today() || checkIn.haltedToday.first() -> state.update { it.copy(pending = null) }
+            !stored.consent || key == null -> fail(UiText(R.string.coach_error_key_missing))
+            else -> coachAnswer(question, key, stored)
+        }
+    }
+
+    /** A red flag, an illness or pain: fixed words, the existing check-in, and nothing sent. */
+    private suspend fun stop(question: String, screen: ChatScreen) {
+        if (screen.result == ChatScreening.HALT) store.setHaltedOn(today())
+        // The halt stands even when the check-in cannot run (no plan, or a read that failed).
+        val reasons = screen.symptom?.let { symptom -> quietly("check-in") { checkIn.report(symptom) } }.orEmpty()
+        finish(ChatTurn(day = today(), question = question, answer = answers.safety(screen, reasons), kind = ReplyKind.SAFETY))
+    }
+
+    private suspend fun demoAnswer(question: String, preset: CoachQuestion?) {
+        val entry = state.value.entry
+        val matched = preset ?: matchQuestion(question) ?: entry.question
+        val facts = matched?.let { it.calls.ifEmpty { entry.calls } }.orEmpty().mapNotNull { source.run(it) }
+        finish(
+            ChatTurn(
+                day = today(),
+                question = question,
+                answer = if (matched == null) answers.demoUnmatched() else answers.scripted(matched, facts),
+                kind = ReplyKind.DEMO,
+                facts = facts,
+                proposal = if (matched == CoachQuestion.MOVE_LONG_RUN) demoProposal(facts) else null
+            )
+        )
+    }
+
+    /** The demo's suggestion: the week's coming long run, one day later. Shown only when the plan editor could open it. */
+    private suspend fun demoProposal(facts: List<ChatFacts>): PlanProposal? {
+        if (planPreview == null) return null
+        val longRun = facts.firstNotNullOfOrNull { f -> f.planWeek?.days?.firstOrNull { d -> d.sessions.any { it.type == "long" } } }
+        val date = longRun?.date ?: return null
+        val proposal = PlanProposal(PlanProposalKind.MOVE_SESSION, date, LocalDate.parse(date).plusDays(1).toString())
+        return proposal.takeIf { source.proposalProblem(it) == null }
+    }
+
+    private suspend fun coachAnswer(question: String, key: String, stored: ChatStored) {
+        val day = today()
+        val ask = ChatAsk(
+            apiKey = key,
+            question = question,
+            today = day,
+            style = stored.style,
+            history = history(stored.turns, day),
+            context = state.value.entry.calls.mapNotNull { source.run(it) },
+            canPropose = planPreview != null
+        )
+        var counted = false
+        engine.ask(ask).collect { progress ->
+            when (progress) {
+                ChatProgress.Reading -> pending { it.copy(reading = true, text = "") }
+
+                is ChatProgress.Writing -> pending { it.copy(text = progress.text) }
+
+                // Paid for, whatever happens to the question.
+                is ChatProgress.Spent -> withContext(NonCancellable) {
+                    store.addUsage(progress.usage, firstOfQuestion = !counted)
+                    counted = true
+                }
+
+                is ChatProgress.Failed -> fail(failure(progress))
+
+                is ChatProgress.Answered -> finish(turn(question, day, progress))
+            }
+        }
+    }
+
+    private fun turn(question: String, day: String, answered: ChatProgress.Answered): ChatTurn {
+        val rejected = answered.reply.rejected
+        return ChatTurn(
+            day = day,
+            question = question,
+            answer = if (rejected) answers.fromFacts(answered.facts) else answered.reply.text,
+            kind = if (rejected) ReplyKind.FACTS else ReplyKind.COACH,
+            removed = if (rejected) 0 else answered.reply.removed.size,
+            facts = answered.facts,
+            proposal = answered.proposal
+        )
+    }
+
+    private fun failure(failed: ChatProgress.Failed): UiText {
+        val wait = failed.retryAfterSec
+        return if (failed.error == CoachLlmError.RateLimited && wait != null) {
+            UiText.plural(R.plurals.chat_error_wait, wait, wait)
+        } else {
+            failed.error.message
+        }
+    }
+
+    /** Checks the suggestion against the plan as it is now, hands it to the editor and opens that. Applies nothing. */
+    private fun open(proposal: PlanProposal) {
+        val editor = planPreview ?: return
+        viewModelScope.launch {
+            if (source.proposalProblem(proposal) != null) {
+                state.update { it.copy(proposalGone = true) }
+            } else {
+                editor.offer(proposal)
+                effectChannel.send(OpenPlanEditor)
+            }
+        }
+    }
+
+    private suspend fun finish(turn: ChatTurn) {
+        val demo = prefs.current().demoMode
+        withContext(NonCancellable) { store.add(turn, demo) }
+        state.update { it.copy(pending = null) }
+    }
+
+    private fun fail(error: UiText) = pending { it.copy(error = error, text = "", reading = false) }
+
+    private fun pending(change: (ChatPending) -> ChatPending) = state.update { s -> s.copy(pending = s.pending?.let(change)) }
+
+    private fun today(): String = clock.today().toString()
+
+    @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
+    private suspend fun <T> quietly(what: String, block: suspend () -> T): T? = try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        StrideLog.w(TAG, "$what unavailable", e)
+        null
+    }
+
+    companion object {
+        const val MAX_QUESTION = 500
+
+        /** Earlier questions of the day sent along, so a follow-up makes sense. */
+        const val MAX_HISTORY = 4
+        private const val TAG = "CoachChat"
+
+        /** What a typical first question makes Claude ask for. */
+        private val EXAMPLE_CALLS = listOf(
+            CoachToolCall.Simple(CoachTool.TODAY),
+            CoachToolCall.Simple(CoachTool.TRAINING_LOAD),
+            CoachToolCall.RecentActivities(1)
+        )
+
+        /** Today's answered questions only: older numbers are out of date, and a safety question is never sent. */
+        internal fun history(turns: List<ChatTurn>, day: String): List<ChatExchange> =
+            turns.filter { it.day == day && (it.kind == ReplyKind.COACH || it.kind == ReplyKind.FACTS) }
+                .takeLast(MAX_HISTORY)
+                .map { ChatExchange(it.question, it.answer, it.facts) }
+    }
+}
+
+private val PRETTY = Json { prettyPrint = true }
+
+/** [facts] exactly as sent, only spread over lines. */
+internal fun prettyFacts(facts: ChatFacts): String =
+    PRETTY.encodeToString(JsonElement.serializer(), Json.parseToJsonElement(facts.toJson()))
