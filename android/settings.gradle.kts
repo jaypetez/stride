@@ -60,3 +60,4 @@ include(":feature:widget")
 
 // Debug builds only (debugImplementation in :app): demo scenarios and their switch.
 include(":feature:debug")
+include(":feature:strength")

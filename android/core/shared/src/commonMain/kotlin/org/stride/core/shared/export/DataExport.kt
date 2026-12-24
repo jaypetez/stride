@@ -1,5 +1,7 @@
 package org.stride.core.shared.export
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.stride.core.model.Activity
@@ -9,12 +11,14 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
+import org.stride.core.science.strength.StrengthPreferences
 
 /**
  * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
  * the profile and what is in the active database. It never contains the Garmin key, the access token or the
  * Anthropic key: those live in the secret store, which no exporter can reach.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class StrideExport(
     val format: String = FORMAT,
@@ -26,7 +30,10 @@ data class StrideExport(
     val wellness: List<DailyWellness>,
     val dailyLoads: List<DailyLoadPoint>,
     /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
-    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+    val raceOverrides: List<ExportedRaceOverride> = emptyList(),
+    /** Strength preferences and log (Android, RVP); left out of the document when strength was never set up. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val strength: ExportedStrength? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -37,6 +44,20 @@ data class StrideExport(
 /** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
 @Serializable
 data class ExportedRaceOverride(val activityId: Long, val verdict: String, val setAt: String)
+
+@Serializable
+data class ExportedStrength(val preferences: StrengthPreferences?, val sessions: List<ExportedStrengthSession>)
+
+/** One strength session followed in the app: [feel] is `easy`, `right`, `hard`, `hurt` or null. */
+@Serializable
+data class ExportedStrengthSession(
+    val date: String,
+    val sessionId: String,
+    val durationSec: Int,
+    val completed: Boolean,
+    val feel: String? = null,
+    val loggedAt: String
+)
 
 @Serializable
 data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)

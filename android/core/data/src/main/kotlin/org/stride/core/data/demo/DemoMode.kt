@@ -16,6 +16,7 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.metrics.MetricsRecomputer
+import org.stride.core.data.strength.seedDemoStrength
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toEntity
@@ -141,6 +142,7 @@ class DemoMode @Inject constructor(
                 }
             }
             db.wellnessDao().upsert(data.wellness.map { it.toEntity() })
+            seedDemoStrength(db, clock.today())
         }
         recomputer.recompute(changedActivityIds = null, fromDate = null)
         val target = DemoTarget(db, today, scenario?.id)

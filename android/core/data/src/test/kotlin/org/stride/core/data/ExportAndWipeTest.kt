@@ -171,6 +171,8 @@ class ExportAndWipeTest {
         assertTrue(db.wellnessDao().all().isEmpty())
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
+        assertNull(db.strengthDao().preferences())
+        assertTrue(db.strengthDao().allLogs().isEmpty())
         assertNull(db.syncStateDao().get())
         val settings = env.prefs.current()
         assertFalse(settings.onboardingComplete)
@@ -260,6 +262,9 @@ class ExportAndWipeTest {
             SecretStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "s.preferences_pb") }, ReversingCipher)
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = false)
+        val strength = kotlin.test.assertNotNull(env.db.strengthDao().preferences())
+        val strengthLogs = env.db.strengthDao().allLogs()
+        assertTrue(strengthLogs.isNotEmpty())
 
         val health = FakeHealthScheduling()
         env.prefs.setHealthConnectEnabled(true)
@@ -286,6 +291,9 @@ class ExportAndWipeTest {
         ).clearSyncedData()
 
         assertEquals(0, env.db.activityDao().count())
+        // RVP: the athlete's own strength preferences and log are not synced data.
+        assertEquals(strength, env.db.strengthDao().preferences())
+        assertEquals(strengthLogs, env.db.strengthDao().allLogs())
         // INTEG-015: while Health Connect is on, its data is read again from the start.
         assertEquals(HealthConnectCursor(), env.prefs.healthConnectCursor(HealthConnectData.RUNS))
         assertEquals(1, health.now)

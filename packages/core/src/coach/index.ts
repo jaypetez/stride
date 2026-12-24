@@ -27,6 +27,8 @@ export * from './replan';
 export * from './safety';
 export * from './season';
 export * from './steps';
+export * from './strength';
+export * from './strength-library';
 export * from './taper';
 export * from './tools';
 export * from './week-template';
