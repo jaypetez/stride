@@ -33,7 +33,7 @@ final class TodayModel {
             }
             return try TodayLoader(
                 store: holder.current, preferences: SyncPreferences(), clock: clock,
-                imperial: UnitsSetting().units == .imperial
+                imperial: UnitsSetting().units == .imperial, checkIns: .app
             ).load()
         }
     }

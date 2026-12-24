@@ -112,6 +112,7 @@ enum YouDataEraser {
         services.notifier.cancel()
         // The Today widget's copy of today's plan goes too (IOS-092).
         services.clearWidget()
+        CheckInMemory.app.clear()
         try services.holder?.wipe()
         try services.secrets.removeAll()
         // Key by key, so views reading a key with @AppStorage (onboarding, units) see it change at once.
