@@ -33,7 +33,13 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 
 /** Maps days and values to pixels; day 0 is on the right in right-to-left layouts. */
-private class SeasonScale(points: List<SeasonPoint>, private val width: Float, private val top: Float, private val bottom: Float, val rtl: Boolean) {
+private class SeasonScale(
+    points: List<SeasonPoint>,
+    private val width: Float,
+    private val top: Float,
+    private val bottom: Float,
+    val rtl: Boolean
+) {
     private val last = (points.size - 1).coerceAtLeast(1)
     private val low = points.minOf { minOf(it.fitness, it.fatigue) }
     private val span = (points.maxOf { maxOf(it.fitness, it.fatigue) } - low).coerceAtLeast(1.0)

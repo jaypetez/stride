@@ -34,7 +34,9 @@ class RunningLoadViewModel @Inject constructor(progress: ProgressRepository) : V
 
     val uiState: StateFlow<RunningLoadUiState> = retryable.flow(onError = { RunningLoadUiState(isLoading = false, loadFailed = true) }) {
         // The switch moves at once; the weeks follow.
-        combine(progress.observeRunningLoad(range), range) { load, shown -> RunningLoadUiState(isLoading = false, range = shown, load = load) }
+        combine(progress.observeRunningLoad(range), range) { load, shown ->
+            RunningLoadUiState(isLoading = false, range = shown, load = load)
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RunningLoadUiState())
 
     fun selectRange(next: MetricRange) {

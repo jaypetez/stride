@@ -107,7 +107,9 @@ class RunReviewRepository @Inject constructor(
                 zone = zone(),
                 activities = runs.map { it.activity },
                 loads = runs.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
-                runningLoads = runs.filter { it.activity.sport.isRun }.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
+                runningLoads = runs.filter {
+                    it.activity.sport.isRun
+                }.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
                 wellness = days.map { it.toModel() },
                 records = records,
                 plan = saved.stored?.plan,

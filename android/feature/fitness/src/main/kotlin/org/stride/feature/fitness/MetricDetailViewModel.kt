@@ -118,6 +118,5 @@ class MetricDetailViewModel @AssistedInject constructor(
 /** Metrics whose page reuses a Fitness card under the chart (docs/design/progress.md, Chart per metric). */
 internal fun usesFitnessCards(id: MetricId): Boolean = when (id) {
     MetricId.VDOT, MetricId.RACE_PREDICTION, MetricId.WEEKLY_VOLUME, MetricId.STREAK, MetricId.INTENSITY, MetricId.TRAINING_PACES -> true
-
     else -> false
 }

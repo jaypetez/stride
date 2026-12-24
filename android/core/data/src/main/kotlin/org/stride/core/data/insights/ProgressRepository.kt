@@ -21,6 +21,7 @@ import org.stride.core.data.readiness.sportLoads
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.localDate
+import org.stride.core.data.repository.toModel
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem

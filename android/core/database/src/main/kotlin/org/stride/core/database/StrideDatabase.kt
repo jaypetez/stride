@@ -11,8 +11,8 @@ import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
 import org.stride.core.database.dao.RouteDao
-import org.stride.core.database.dao.SelfReportDao
 import org.stride.core.database.dao.RunFeelDao
+import org.stride.core.database.dao.SelfReportDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
@@ -27,8 +27,8 @@ import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
-import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 

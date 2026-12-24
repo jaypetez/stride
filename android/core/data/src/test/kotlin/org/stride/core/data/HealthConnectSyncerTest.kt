@@ -39,8 +39,8 @@ import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.database.entity.RaceOverrideEntity
-import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity

@@ -93,7 +93,12 @@ internal fun WeekShareSheet(review: WeekReviewModel, onDismiss: () -> Unit) {
 
 /** The sheet's content; [onSend] gets the way to read the picture off the preview. */
 @Composable
-internal fun WeekShareContent(review: WeekReviewModel, sending: Boolean, onSend: (suspend () -> Bitmap) -> Unit, modifier: Modifier = Modifier) {
+internal fun WeekShareContent(
+    review: WeekReviewModel,
+    sending: Boolean,
+    onSend: (suspend () -> Bitmap) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val layer = rememberGraphicsLayer()
     Column(
         modifier = modifier
@@ -139,8 +144,10 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
     val dates = stringResource(R.string.date_range, shortDate(review.weekStart), shortDate(review.weekEnd))
     val figures = review.tiles.take(SHARED_FIGURES)
     val records = review.records.take(SHARED_RECORDS)
-    val spoken = (listOf(stringResource(R.string.week_share_picture), dates, review.headline) +
-        figures.map { "${it.label} ${it.valueText}" } + records.map { "${it.label} ${it.timeText}" }).joinToString(". ")
+    val spoken = (
+        listOf(stringResource(R.string.week_share_picture), dates, review.headline) +
+            figures.map { "${it.label} ${it.valueText}" } + records.map { "${it.label} ${it.timeText}" }
+        ).joinToString(". ")
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
         StrideHero(
             modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -154,7 +161,10 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
             ShareFigures(review, figures.drop(1).map { it.label to it.valueText })
             if (records.isNotEmpty()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.24f), MaterialTheme.shapes.medium).padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().background(
+                        Color.Black.copy(alpha = 0.24f),
+                        MaterialTheme.shapes.medium
+                    ).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     LeanTag(text = stringResource(R.string.week_new_record))

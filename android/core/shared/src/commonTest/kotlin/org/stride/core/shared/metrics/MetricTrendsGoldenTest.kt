@@ -23,7 +23,9 @@ class MetricTrendsGoldenTest {
 
     @Test
     fun everyCaseMatchesTheTypeScript() {
-        val cases = json.parseToJsonElement(readGoldenText("metric-trends.json")).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        val cases = json.parseToJsonElement(readGoldenText("metric-trends.json")).jsonObject.getValue("cases").jsonArray.map {
+            it.jsonObject
+        }
         assertEquals(setOf("metricTrend", "weeklyLoadSplit"), cases.map { it.getValue("fn").jsonPrimitive.content }.toSet())
         val failures = cases.flatMap { c ->
             val diff = goldenDiff(
@@ -39,7 +41,10 @@ class MetricTrendsGoldenTest {
     private fun replay(fn: String, input: JsonObject): JsonElement = when (fn) {
         "metricTrend" -> {
             val points = input.getValue("series").jsonArray.map { p ->
-                MetricSeriesPoint(p.jsonObject.getValue("date").jsonPrimitive.content, p.jsonObject["value"]?.jsonPrimitive?.content?.toDoubleOrNull())
+                MetricSeriesPoint(
+                    p.jsonObject.getValue("date").jsonPrimitive.content,
+                    p.jsonObject["value"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                )
             }
             json.encodeToJsonElement(ListSerializer(MetricSeriesPoint.serializer()), metricTrend(points))
         }

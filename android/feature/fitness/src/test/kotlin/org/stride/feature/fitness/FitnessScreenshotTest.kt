@@ -347,7 +347,9 @@ class FitnessScreenshotTest {
 
     private fun recordWeek(): WeekReviewModel = demo(withPlan = true).week.copy(
         records = listOf(ReviewRecordRow("2026-10-28", "5 km", "22:41", "18 s faster than before")),
-        planChanges = listOf(ReviewPlanChange("2026-10-28", "Your race was faster than your plan's fitness level, so your paces went up a little."))
+        planChanges = listOf(
+            ReviewPlanChange("2026-10-28", "Your race was faster than your plan's fitness level, so your paces went up a little.")
+        )
     )
 
     /** The load ratio: sweet-spot band and spike line, a Methods link. */

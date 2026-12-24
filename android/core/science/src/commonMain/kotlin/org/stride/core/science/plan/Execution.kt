@@ -550,6 +550,8 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
         extraAfterSec = jsRound(found.after),
         status = status,
         summary = summary,
-        notes = (dataNotes(found) + rules.notes(trusted, hilly) + aroundNotes(found, counts, pausedSec, recoveries.sum())).map { ExecutionNote(it) }
+        notes = (dataNotes(found) + rules.notes(trusted, hilly) + aroundNotes(found, counts, pausedSec, recoveries.sum())).map {
+            ExecutionNote(it)
+        }
     )
 }

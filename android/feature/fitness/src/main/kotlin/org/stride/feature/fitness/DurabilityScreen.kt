@@ -171,7 +171,9 @@ private fun RunList(trend: DurabilityTrend, onOpenRun: (Long) -> Unit) {
             title = stringResource(R.string.durability_left_out),
             subtitle = pluralStringResource(R.plurals.durability_left_out_count, trend.leftOut.size, trend.leftOut.size)
         ) {
-            trend.leftOut.takeLast(MAX_LEFT_OUT).asReversed().forEach { RunRow(shortDate(it.date), it.reason.text, it.activityId, onOpenRun) }
+            trend.leftOut.takeLast(MAX_LEFT_OUT).asReversed().forEach {
+                RunRow(shortDate(it.date), it.reason.text, it.activityId, onOpenRun)
+            }
         }
     }
 }
