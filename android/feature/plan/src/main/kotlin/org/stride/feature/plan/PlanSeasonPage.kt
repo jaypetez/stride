@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -103,6 +104,7 @@ private fun SeasonCard(
     val units = LocalUnitSystem.current
     val strip = visuals.strip
     val open by rememberUpdatedState(onOpenWeek)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val numbers = strip.weeks.map { it.weekNumber }
     val biggest = strip.weeks.maxByOrNull { it.plannedKm }
     val km = { v: Double -> Format.distanceWithUnit(v * METRES_PER_KM, units, 0) }
@@ -127,9 +129,9 @@ private fun SeasonCard(
             height = 120.dp,
             startLabel = weeks.firstOrNull()?.let { Format.shortDate(it.startDate) },
             endLabel = weeks.lastOrNull()?.let { Format.shortDate(it.endDate) },
-            modifier = Modifier.testTag("plan.season.bars").pointerInput(numbers) {
+            modifier = Modifier.testTag("plan.season.bars").pointerInput(numbers, rtl) {
                 detectTapGestures { at ->
-                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - at.x else at.x
+                    val x = if (rtl) size.width - at.x else at.x
                     val index = (x / size.width * numbers.size).toInt().coerceIn(numbers.indices)
                     open(numbers[index])
                 }
