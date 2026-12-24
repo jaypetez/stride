@@ -3,13 +3,32 @@
     <string name="onboarding_back">Back</string>
     <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_continue">Continue</string>
-    <string name="onboarding_welcome_title">Welcome to Stride</string>
-    <string name="onboarding_welcome_subtitle">Your running data, understood. Stride computes your training load, fitness, form and zones on this phone from your own Garmin data.</string>
-    <string name="onboarding_private_title">Private by design</string>
-    <string name="onboarding_no_account">There is no Stride account and no server.</string>
-    <string name="onboarding_setup_time">Setup takes about two minutes: a short profile, a health check and a disclaimer.</string>
+    <string name="onboarding_step_of">Step %1$d of %2$d</string>
+    <!-- TalkBack label of the drawn wordmark. -->
+    <string name="onboarding_welcome_name">Stride</string>
+    <string name="onboarding_welcome_title">What to run today, and why</string>
+    <string name="onboarding_welcome_subtitle">Stride reads your own runs and works out your fitness, your paces and your plan.</string>
+    <string name="onboarding_no_account">No Stride account and no server. %1$s</string>
+
+    <string name="onboarding_source_title">Where do your runs come from?</string>
+    <string name="onboarding_source_subtitle">Pick one now. You connect it at the end, and can change it later in You.</string>
+    <string name="onboarding_source_garmin">Garmin</string>
+    <string name="onboarding_source_garmin_gives">Runs with splits and route maps, plus sleep, HRV and resting heart rate.</string>
+    <string name="onboarding_source_garmin_lacks">You create a key on Garmin\'s website, and a new one when it expires.</string>
+    <string name="onboarding_source_health">Health Connect</string>
+    <string name="onboarding_source_health_gives">Runs, heart rate, sleep and HRV that other watches and apps save on this phone.</string>
+    <string name="onboarding_source_health_lacks">No route maps, and only the last 30 days unless you allow more.</string>
+    <string name="onboarding_source_demo">Look around first</string>
+    <string name="onboarding_source_demo_gives">A demo with six months of made-up runs, to try everything.</string>
+    <string name="onboarding_source_demo_lacks">Nothing in it is about you. It goes away when you leave the demo.</string>
+    <string name="onboarding_source_none">Not now</string>
+    <string name="onboarding_source_none_gives">Start empty and connect later in You.</string>
+    <string name="onboarding_source_none_lacks">Until then Stride knows nothing about your running, so its advice stays general.</string>
+
     <string name="onboarding_about_title">About you</string>
     <string name="onboarding_about_subtitle">Stride uses this to set your heart-rate zones and training load. It stays on this phone.</string>
+    <string name="onboarding_add_heart_rates">I know my heart rates</string>
+
     <string name="onboarding_parq_title">Health check</string>
     <string name="onboarding_parq_subtitle">Answer each question honestly (PAR-Q). Your answers stay on this phone.</string>
     <string name="onboarding_yes">Yes</string>
@@ -21,13 +40,42 @@
     <string name="onboarding_parq_flagged">You flagged: %1$s.</string>
     <string name="onboarding_disclaimer_title">Before you start</string>
     <string name="onboarding_disclaimer_accept">I have read and accept this</string>
+
+    <string name="onboarding_goal_title">What are you running for?</string>
+    <string name="onboarding_goal_subtitle">A race fills in your plan for you. No race is fine too, and you can change this any time in You.</string>
+
     <string name="onboarding_all_set">You\'re all set</string>
     <string name="onboarding_all_set_name">You\'re all set, %1$s</string>
-    <string name="onboarding_source_question">Where should your runs come from?</string>
+    <string name="onboarding_finish_demo">The demo opens with a made-up runner\'s training. Leave it any time from the bar at the top or in You.</string>
+    <string name="onboarding_finish_none">Stride starts empty. Connect a source in You when you\'re ready, or make a plan that starts gently.</string>
+    <string name="onboarding_finish_connect_title">One last thing: your runs</string>
+    <string name="onboarding_finish_connect_garmin">Connect your Garmin account with a key. The next page shows you how. Your runs then come in on their own.</string>
+    <string name="onboarding_finish_connect_health">Choose what Stride may read from Health Connect. Your runs then come in on their own.</string>
     <string name="onboarding_connect_garmin">Connect Garmin</string>
-    <string name="onboarding_connect_subtitle">Use your own Garmin Personal API key. Runs and health data sync to this phone.</string>
-    <string name="onboarding_demo_title">Try the demo</string>
-    <string name="onboarding_demo_subtitle">Explore Stride with synthetic runs. You can connect Garmin later in You → Garmin.</string>
-    <string name="onboarding_try_demo">Try demo</string>
+    <string name="onboarding_connect_health">Connect Health Connect</string>
+    <string name="onboarding_connect_later">Do this later</string>
+    <string name="onboarding_open_demo">Open the demo</string>
+    <string name="onboarding_try_demo">Try the demo instead</string>
+    <string name="onboarding_go_today">Go to Today</string>
+    <string name="onboarding_create_plan">Create your plan</string>
+    <string name="onboarding_import_title">Bringing in your runs</string>
+    <string name="onboarding_import_tag">Importing</string>
+    <string name="onboarding_import_starting">Waiting to start</string>
+    <string name="onboarding_import_starting_hint">This needs a connection. You can go on: it carries on by itself.</string>
+    <string name="onboarding_import_leave">You can go on: this carries on by itself.</string>
+    <string name="onboarding_import_failed">The import stopped</string>
+    <string name="onboarding_import_retry">Try again</string>
+    <plurals name="onboarding_runs">
+        <item quantity="one">run</item>
+        <item quantity="other">runs</item>
+    </plurals>
+    <string name="onboarding_found_title">Here\'s what we found</string>
+    <string name="onboarding_found_tag">Imported</string>
+    <string name="onboarding_found_since">Since %1$s</string>
+    <string name="onboarding_found_next">New runs come in by themselves.</string>
+    <string name="onboarding_found_longest">Longest run</string>
+    <string name="onboarding_found_races">Look like races</string>
+    <string name="onboarding_found_races_hint">Check them in Progress, Records</string>
+    <string name="onboarding_found_nothing">Connected, but there are no runs yet. The next one shows up here by itself.</string>
     <string name="onboarding_error_finish">Couldn\'t finish setting up. Please try again.</string>
 </resources>

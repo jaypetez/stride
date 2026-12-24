@@ -19,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -29,8 +30,20 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.stride.core.data.demo.DemoController
+import org.stride.core.data.healthconnect.HealthConnectAccess
+import org.stride.core.data.healthconnect.HealthConnectController
+import org.stride.core.data.healthconnect.HealthConnectFailure
+import org.stride.core.data.sync.SyncPhase
+import org.stride.core.data.sync.SyncProgress
+import org.stride.core.data.testing.FakeSyncController
+import org.stride.core.data.testing.InMemoryPreferences
+import org.stride.core.datastore.SecretCipher
+import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.RaceGoal
 import org.stride.core.navigation.ConnectGarminRoute
+import org.stride.core.navigation.ConnectHealthRoute
+import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.PARQ_QUESTIONS
 import org.stride.core.testing.FakeStrideClock
@@ -38,6 +51,26 @@ import org.stride.core.testing.MainDispatcherRule
 import org.stride.core.ui.profile.ProfileField
 import org.stride.core.ui.profile.ProfileFormState
 import org.stride.core.ui.profile.RaceDistance
+
+private object ReversingCipher : SecretCipher {
+    override fun encrypt(plaintext: String, associatedData: String) = "enc:" + plaintext.reversed()
+
+    override fun decrypt(ciphertext: String, associatedData: String) = ciphertext.removePrefix("enc:").reversed()
+}
+
+private class FakeHealthConnect : HealthConnectController {
+    var turnedOn = 0
+
+    override suspend fun access() = HealthConnectAccess()
+
+    override suspend fun turnOn() {
+        turnedOn++
+    }
+
+    override suspend fun turnOff() = Unit
+
+    override suspend fun onAppOpened() = Unit
+}
 
 /** The onboarding flow's state machine and what it persists (MVP-013). Pure JVM: DataStore runs on a temp file. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -102,13 +135,29 @@ class OnboardingViewModelTest {
         }
     )
 
-    private fun OnboardingViewModel.walkToFinish(parqYes: Set<Int> = emptySet()) {
+    private val secrets = SecretStore(InMemoryPreferences(), ReversingCipher)
+    private val sync = FakeSyncController()
+    private val health = FakeHealthConnect()
+    private val stored = MutableStateFlow(ImportFound())
+
+    private fun viewModel(prefs: UserPreferences, demo: DemoController = FakeDemo(), saved: SavedStateHandle = SavedStateHandle()) =
+        OnboardingViewModel(prefs, secrets, demo, sync, health, { stored }, FakeStrideClock(), saved)
+
+    private fun OnboardingViewModel.walkToFinish(
+        parqYes: Set<Int> = emptySet(),
+        source: OnboardingSource = OnboardingSource.DEMO,
+        profile: ProfileFormState = ProfileFormState(name = "Ada", birthYear = "1990", maxHr = "188")
+    ) {
         onEvent(OnboardingEvent.Next)
-        onEvent(OnboardingEvent.ProfileChanged(ProfileFormState(name = "Ada", birthYear = "1990", maxHr = "188")))
+        onEvent(OnboardingEvent.SourceChosen(source))
+        onEvent(OnboardingEvent.Next)
+        onEvent(OnboardingEvent.ProfileChanged(profile))
         onEvent(OnboardingEvent.Next)
         PARQ_QUESTIONS.indices.forEach { onEvent(OnboardingEvent.ParqAnswered(it, yes = it in parqYes)) }
         onEvent(OnboardingEvent.Next)
         onEvent(OnboardingEvent.DisclaimerAccepted(true))
+        onEvent(OnboardingEvent.Next)
+        assertEquals(OnboardingStep.GOAL, uiState.value.step)
         onEvent(OnboardingEvent.Next)
     }
 
@@ -116,7 +165,9 @@ class OnboardingViewModelTest {
     @Test
     fun resumesAfterProcessDeath() = runTest(main.testDispatcher) {
         val saved = SavedStateHandle()
-        val before = OnboardingViewModel(prefs(), FakeDemo(), FakeStrideClock(), saved)
+        val before = viewModel(prefs(), FakeDemo(), saved)
+        before.onEvent(OnboardingEvent.Next)
+        before.onEvent(OnboardingEvent.SourceChosen(OnboardingSource.HEALTH_CONNECT))
         before.onEvent(OnboardingEvent.Next)
         val form =
             ProfileFormState(
@@ -133,8 +184,9 @@ class OnboardingViewModelTest {
 
         // Only bundle-safe values survive; rebuild the handle from them as the system would.
         val restored = SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) })
-        val after = OnboardingViewModel(prefs(), FakeDemo(), FakeStrideClock(), restored).uiState.value
+        val after = viewModel(prefs(), FakeDemo(), restored).uiState.value
         assertEquals(OnboardingStep.PARQ, after.step)
+        assertEquals(OnboardingSource.HEALTH_CONNECT, after.source)
         assertEquals(form, after.profile)
         assertEquals(listOf(false, null, true) + List(PARQ_QUESTIONS.size - 3) { null }, after.parqAnswers)
         assertFalse(after.disclaimerAccepted)
@@ -142,14 +194,16 @@ class OnboardingViewModelTest {
 
     @Test
     fun freshHandleStartsAtWelcome() = runTest(main.testDispatcher) {
-        val state = OnboardingViewModel(prefs(), FakeDemo(), FakeStrideClock(), SavedStateHandle()).uiState.value
+        val state = viewModel(prefs(), FakeDemo(), SavedStateHandle()).uiState.value
         assertEquals(OnboardingStep.WELCOME, state.step)
         assertTrue(state.parqAnswers.all { it == null })
     }
 
     @Test
     fun invalidProfileBlocksAndShowsErrors() = runTest(main.testDispatcher) {
-        val vm = OnboardingViewModel(prefs(), FakeDemo(), FakeStrideClock(), SavedStateHandle())
+        val vm = viewModel(prefs(), FakeDemo(), SavedStateHandle())
+        vm.onEvent(OnboardingEvent.Next)
+        vm.onEvent(OnboardingEvent.SourceChosen(OnboardingSource.NONE))
         vm.onEvent(OnboardingEvent.Next)
         vm.onEvent(OnboardingEvent.Next)
         val state = vm.uiState.value
@@ -159,7 +213,11 @@ class OnboardingViewModelTest {
 
     @Test
     fun parqAndDisclaimerMustBeAnswered() = runTest(main.testDispatcher) {
-        val vm = OnboardingViewModel(prefs(), FakeDemo(), FakeStrideClock(), SavedStateHandle())
+        val vm = viewModel(prefs(), FakeDemo(), SavedStateHandle())
+        vm.onEvent(OnboardingEvent.Next)
+        vm.onEvent(OnboardingEvent.Next)
+        assertEquals(OnboardingStep.SOURCE, vm.uiState.value.step, "a source, or none, must be chosen")
+        vm.onEvent(OnboardingEvent.SourceChosen(OnboardingSource.NONE))
         vm.onEvent(OnboardingEvent.Next)
         vm.onEvent(OnboardingEvent.ProfileChanged(ProfileFormState(name = "Ada", birthYear = "1990")))
         vm.onEvent(OnboardingEvent.Next)
@@ -177,16 +235,37 @@ class OnboardingViewModelTest {
         assertEquals(OnboardingStep.PARQ, vm.uiState.value.step)
     }
 
+    /** Garmin: the profile is saved first, the page opens on top, and the runs that came in are counted. */
     @Test
-    fun connectGarminPersistsProfileAndFlag() = runTest(main.testDispatcher) {
+    fun garminConnectsImportsAndFinishes() = runTest(main.testDispatcher) {
         val prefs = prefs()
         val demo = FakeDemo()
-        val vm = OnboardingViewModel(prefs, demo, FakeStrideClock(), SavedStateHandle())
-        vm.walkToFinish(parqYes = setOf(2))
+        val vm = viewModel(prefs, demo)
+        vm.walkToFinish(parqYes = setOf(2), source = OnboardingSource.GARMIN)
         assertEquals(OnboardingStep.FINISH, vm.uiState.value.step)
-        vm.destinations.test {
-            vm.onEvent(OnboardingEvent.ConnectGarmin)
+        assertEquals(ImportState.NotConnected, vm.uiState.value.import)
+        vm.pages.test {
+            vm.onEvent(OnboardingEvent.Connect)
             assertEquals(ConnectGarminRoute, awaitItem())
+        }
+        assertEquals(188, prefs.current().profile.maxHr, "saved before the import reads it")
+        assertFalse(prefs.current().onboardingComplete, "onboarding is still open")
+
+        secrets.saveGarminKey("key", null)
+        assertEquals(ImportState.Starting, vm.uiState.first { it.import != ImportState.NotConnected }.import)
+        stored.value = ImportFound(runs = 12)
+        sync.state.value = SyncProgress.Running(SyncPhase.IMPORTING, 12, 48)
+        assertEquals(
+            ImportState.Running(SyncPhase.IMPORTING.labelRes, 0.25f, ImportFound(runs = 12)),
+            vm.uiState.first { it.import is ImportState.Running }.import
+        )
+        sync.state.value = SyncProgress.Succeeded(1, 48)
+        stored.value = ImportFound(runs = 48)
+        assertEquals(ImportState.Done(ImportFound(runs = 48)), vm.uiState.first { it.import is ImportState.Done }.import)
+
+        vm.destinations.test {
+            vm.onEvent(OnboardingEvent.GoToToday)
+            assertEquals(TodayRoute, awaitItem())
         }
         val settings = prefs.settings.first { it.onboardingComplete }
         assertTrue(settings.disclaimerAccepted)
@@ -197,10 +276,97 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun healthConnectConnectsAndFinishes() = runTest(main.testDispatcher) {
+        val prefs = prefs()
+        val vm = viewModel(prefs)
+        vm.walkToFinish(source = OnboardingSource.HEALTH_CONNECT)
+        vm.pages.test {
+            vm.onEvent(OnboardingEvent.Connect)
+            assertEquals(ConnectHealthRoute, awaitItem())
+        }
+        prefs.setHealthConnectEnabled(true)
+        prefs.setHealthConnectFailure(HealthConnectFailure.UNEXPECTED.name)
+        val failed = vm.uiState.first { it.import is ImportState.Failed }.import
+        assertEquals(ImportState.Failed(HealthConnectFailure.UNEXPECTED.messageRes, reconnect = false), failed)
+        vm.onEvent(OnboardingEvent.RetryImport)
+        assertEquals(1, health.turnedOn)
+        vm.destinations.test {
+            vm.onEvent(OnboardingEvent.CreatePlan)
+            assertEquals(PlanRoute, awaitItem())
+        }
+        assertTrue(prefs.current().onboardingComplete)
+    }
+
+    /** No source at all still finishes, and the race goal is stored for the plan form to start from (RVP-045). */
+    @Test
+    fun withoutASourceTheGoalIsKept() = runTest(main.testDispatcher) {
+        val prefs = prefs()
+        val vm = viewModel(prefs)
+        vm.walkToFinish(
+            source = OnboardingSource.NONE,
+            profile = ProfileFormState(
+                name = "Ada",
+                birthYear = "1990",
+                raceDistance = RaceDistance.HALF,
+                raceDate = LocalDate.of(2027, 3, 14)
+            )
+        )
+        vm.onEvent(OnboardingEvent.Connect)
+        vm.destinations.test {
+            vm.onEvent(OnboardingEvent.CreatePlan)
+            assertEquals(PlanRoute, awaitItem())
+        }
+        assertEquals(RaceGoal(RaceDistance.HALF.metres, "2027-03-14"), prefs.current().profile.raceGoal)
+    }
+
+    @Test
+    fun aRaceNeedsItsDate() = runTest(main.testDispatcher) {
+        val vm = viewModel(prefs())
+        vm.walkToFinish()
+        assertTrue(vm.back())
+        vm.onEvent(OnboardingEvent.ProfileChanged(vm.uiState.value.profile.copy(raceDistance = RaceDistance.TEN_K)))
+        vm.onEvent(OnboardingEvent.Next)
+        assertEquals(OnboardingStep.GOAL, vm.uiState.value.step)
+        assertTrue(ProfileField.RACE_DATE in vm.uiState.value.profileErrors)
+        vm.onEvent(OnboardingEvent.ProfileChanged(vm.uiState.value.profile.copy(raceDistance = null)))
+        vm.onEvent(OnboardingEvent.Next)
+        assertEquals(OnboardingStep.FINISH, vm.uiState.value.step, "the goal can be skipped")
+    }
+
+    /** What an import has worked out meanwhile is not lost when setup ends. */
+    @Test
+    fun finishingKeepsWhatTheImportLearned() = runTest(main.testDispatcher) {
+        val prefs = prefs()
+        val vm = viewModel(prefs)
+        vm.walkToFinish(source = OnboardingSource.GARMIN)
+        prefs.updateProfile(prefs.current().profile.copy(vdot = 47.5, thresholdPaceSecPerKm = 262.0))
+        vm.destinations.test {
+            vm.onEvent(OnboardingEvent.GoToToday)
+            assertEquals(TodayRoute, awaitItem())
+        }
+        val profile = prefs.current().profile
+        assertEquals("Ada", profile.name)
+        assertEquals(47.5, profile.vdot)
+        assertEquals(262.0, profile.thresholdPaceSecPerKm)
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheUserOnTheLastStep() = runTest(main.testDispatcher) {
+        val store = FlakyStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "g.preferences_pb") })
+        val vm = viewModel(UserPreferences(store))
+        vm.walkToFinish(source = OnboardingSource.GARMIN)
+        store.failWrites = true
+        vm.onEvent(OnboardingEvent.Connect)
+        val state = vm.uiState.first { it.error != null }
+        assertFalse(state.working)
+        assertEquals(OnboardingStep.FINISH, state.step)
+    }
+
+    @Test
     fun tryDemoEntersDemoMode() = runTest(main.testDispatcher) {
         val prefs = prefs()
         val demo = FakeDemo()
-        val vm = OnboardingViewModel(prefs, demo, FakeStrideClock(), SavedStateHandle())
+        val vm = viewModel(prefs, demo, SavedStateHandle())
         vm.walkToFinish()
         vm.destinations.test {
             vm.onEvent(OnboardingEvent.TryDemo)
@@ -214,7 +380,7 @@ class OnboardingViewModelTest {
     @Test
     fun handOffHappensAfterOnboardingIsPersisted() = runTest(main.testDispatcher) {
         val prefs = prefs()
-        val vm = OnboardingViewModel(prefs, FakeDemo(), FakeStrideClock(), SavedStateHandle())
+        val vm = viewModel(prefs, FakeDemo(), SavedStateHandle())
         vm.walkToFinish()
         vm.destinations.test {
             vm.onEvent(OnboardingEvent.TryDemo)
@@ -229,7 +395,7 @@ class OnboardingViewModelTest {
         val store = FlakyStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "f.preferences_pb") })
         val prefs = UserPreferences(store)
         val demo = FakeDemo()
-        val vm = OnboardingViewModel(prefs, demo, FakeStrideClock(), SavedStateHandle())
+        val vm = viewModel(prefs, demo, SavedStateHandle())
         vm.walkToFinish()
         store.failWrites = true
         vm.onEvent(OnboardingEvent.TryDemo)
@@ -248,7 +414,7 @@ class OnboardingViewModelTest {
     fun cancellationDuringDemoLoadStillCompletesOnboarding() = runTest(main.testDispatcher) {
         val prefs = prefs()
         val demo = SlowDemo()
-        val vm = OnboardingViewModel(prefs, demo, FakeStrideClock(), SavedStateHandle())
+        val vm = viewModel(prefs, demo, SavedStateHandle())
         vm.walkToFinish()
         vm.onEvent(OnboardingEvent.TryDemo)
         runCurrent()
