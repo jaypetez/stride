@@ -27,6 +27,7 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.readiness.sportLoads
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
@@ -40,7 +41,7 @@ import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.validatePlan
-import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.afterUndo
 
 /**
@@ -177,12 +178,14 @@ class PlanRepository @Inject constructor(
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
 
-    /** Seeds the CTL-ramp guardrail with today's fitness and fatigue (none without history). */
+    /**
+     * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
+     * so rides and walks must not raise it: total load is for fatigue and readiness.
+     */
     suspend fun guardrailContext(): PlanGuardrailContext {
         val today = clock.today().toString()
-        // Decayed through the rest days since the last recompute, not the last stored row's values (#916).
-        val latest = holder.db.metricsDao().allDailyLoads().lastOrNull { it.date <= today }
-            ?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, today) }
+        // Through today, so the rest days since the last run count (#916).
+        val latest = runningLoadRows(holder.db.sportLoads(clock.zone()), today).lastOrNull()
         val profile = recomputer.resolvedProfile()
         return PlanGuardrailContext(seedCtl = latest?.ctl, seedAtl = latest?.atl, experienceLevel = profile.experienceLevel)
     }

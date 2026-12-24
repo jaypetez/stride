@@ -568,6 +568,128 @@ doi:[10.1007/s40279-013-0071-8](https://doi.org/10.1007/s40279-013-0071-8)
 1-SD HRV band and both SD floors are engineering defaults. Sleep: the 7 hours
 is a consensus recommendation for health, not a performance threshold.
 
+<a id="load-series"></a>
+
+## Total load and running load
+
+**What the rule is.** Stride keeps two load series
+([`splitLoads`](../../packages/core/src/science/load-series.ts)):
+
+- **Total load** counts every activity: runs, rides, swims, walks and gym work.
+  It shows how tired training has made you, so fatigue, form and readiness use
+  it.
+- **Running load** counts only your runs. The limits on running use it, because
+  a bike ride does not prepare your legs for more running.
+
+No sport is converted into another: a ride never counts as "equal to" some
+kilometres of running.
+
+**Worked example.** A week with 200 load from runs and 90 from two rides is a
+total load of 290 and a running load of 200. You are as tired as 290 says, but
+next week's running limit starts from 200.
+
+**Evidence.** Cross-training for runners has small, mixed studies, and Stride
+found no validated conversion of cycling or swimming load into running load.
+Keeping the series apart is an engineering choice that follows from that gap.
+
+<a id="run-spike"></a>
+
+## One run much longer than usual
+
+**What the rule is.** [`runSpike`](../../packages/core/src/coach/run-spike.ts)
+compares a run with the longest run of the 30 days before it. More than 10%
+longer is "longer than usual", more than 30% "much longer", and more than twice
+as long "more than double". It needs 3 runs in those 30 days, and short runs
+get at least 1 km of slack. It is information only: it never changes a session.
+The plan's own cap uses the same 10% (see [caps](#caps)).
+
+**Worked example.** Your longest run of the last 30 days is 16 km. A 17.6 km
+run is about as long; 21 km is 31% longer, so it is "much longer than usual".
+
+**Sources.** Frandsen et al. 2025: 5,205 runners, 588,071 sessions, 18 months.
+Compared with runs up to 10% longer, the injury hazard was 1.64 times as high
+for a run more than 10% to 30% longer, 1.52 for more than 30% to 100%, and 2.28
+for more than double. Impellizzeri FM, et al. 2020. *Int J Sports Physiol
+Perform* 15:907-13 (why the acute:chronic workload ratio should not be read as
+an injury risk).
+
+**Evidence.** Moderate: one large study. It is observational, injuries were
+self-reported, and the runners were Garmin users with a mean age of 46, so it
+shows a link and not a cause. It is still better supported than the
+acute:chronic workload ratio (ACWR), whose link to injury is contested and
+which the same study did not confirm for runners.
+
+<a id="readiness"></a>
+
+## Readiness: keep today's session or ease it
+
+**What the rule is.** [`readinessV2`](../../packages/core/src/science/readiness-v2.ts)
+(the Android app) looks at five separate signals. Each is compared with your
+own normal range, never with other people. There is no score.
+
+| Signal | What is compared | Outside your normal range when |
+|---|---|---|
+| Resting HR | Latest reading and 7-day mean with the 30 days before | More than 5 bpm or 2 SD above (the same rule as [Body](#body)) |
+| HRV | 7-day mean of ln(RMSSD) with the 30 days before | More than 1 SD below |
+| Sleep | Last night, and the 7-day mean, with the 30 days before | More than 1.5 SD, and at least 45 min, shorter |
+| Recent load | Total load of the last 7 finished days with up to 6 weeks before | Above your usual week by 1 SD, and by at least 20% and 50 points |
+| How you feel | Energy, soreness and stress, 1 to 5 each | Worse than your own usual answers |
+
+A signal without enough history says "Not enough data yet" and is left out.
+
+The first rule that fits decides:
+
+1. You reported an illness: ease. The illness rules choose rest or easy running.
+2. Your answers alone are clearly bad (no energy, very sore, or bad all round):
+   ease.
+3. Two or more signals are outside your normal range: ease.
+4. One signal is outside: keep the session, and ease off if it feels hard.
+5. Nothing is outside, with at least two signals known and one of them about
+   your body: train as planned.
+6. Otherwise Stride says it does not know, and the plan stays as it is.
+
+"Ease" can move a hard session by a day or two, shorten it or swap it for easy
+running. Readiness never adds training, and a good day never unlocks a harder
+session.
+
+**Why one odd signal does not cancel a session.** Single readings are noisy: a
+late meal, alcohol, a warm room or a loose watch can move resting HR or HRV for
+a night. Cancelling on each one would cost training for nothing. Two signals
+agreeing are less likely to be noise. How you feel is the exception, because
+self-reports follow training load more closely than the objective markers do,
+and illness is the other, because the cost of training through it is higher.
+Resting HR and HRV are related, so when both are out they are not two fully
+separate proofs; Stride eases then, which is the careful side.
+
+**Why load counts once.** Form (TSB) and the load ratio (ACWR) are computed
+from the same daily loads. Using both would count one hard week twice, so only
+the last 7 days against your own usual week is used.
+
+**Worked example.** Your resting HR is 60 bpm against a normal 47-53. Alone,
+that keeps today's intervals with a note. If your 7-day HRV is also below your
+normal range, two signals agree and the intervals move.
+
+**Sources.** Saw AE, Main LC, Gastin PB. 2016. *Br J Sports Med* 50:281-91.
+doi:[10.1136/bjsports-2015-094758](https://doi.org/10.1136/bjsports-2015-094758)
+(56 studies: self-reports respond to training load more sensitively and
+consistently than objective markers). Plews DJ, et al. 2013 (the 7-day HRV mean
+against a personal range) and 2014, *Int J Sports Physiol Perform* 9:783-90 (at
+least 3 nights a week). Manresa-Rocamora A, et al. 2021. *Int J Environ Res
+Public Health* 18:10299 (HRV-guided training). Vesterinen et al. 2016 (moving
+hard sessions on HRV). Buchheit M. 2014 (resting HR and HRV). Impellizzeri FM,
+et al. 2020 (the case against ACWR).
+
+**Evidence.** Self-reports: moderate; single-question answers vary a lot
+between studies. HRV: weak to moderate; guided plans match fixed plans or beat
+them slightly, with fewer hard sessions. Resting HR: moderate as a trend, weak
+as one reading. Sleep: moderate that losing sleep hurts endurance, weak that it
+causes injuries. The load comparison, every margin, "two signals" and the order
+of the rules are engineering defaults: no study has tested this set of rules.
+
+**Limits.** A personal range describes what is usual, not what is good. If you
+have slept 5 hours a night for a month, 5 hours looks normal here. This is
+general information, not medical advice.
+
 <a id="history"></a>
 
 ## History: intensity and streaks
@@ -871,3 +993,20 @@ that its value matches the code.
 | `READINESS_EASY_MAX_MIN` | 40 min | disruptions.ts | The easy run that replaces a deferred Q |
 | `FITNESS_STEADY_PER_WEEK` | 0.5 CTL/week | metrics/catalogue.ts | Fitness tile: a ramp smaller than this either way is steady |
 | `HRV_SD_FLOOR_MS` | 2 ms | metrics/catalogue.ts | Smallest baseline SD the HRV tile's normal band uses |
+| `RECOVERY_MIN_BASELINE_NIGHTS` | 14 nights | readiness-v2.ts | Baseline nights before HRV and sleep have a normal range |
+| `HRV_LN_BAND_SD` | 1 SD | readiness-v2.ts | Half width of the ln(RMSSD) range |
+| `HRV_LN_SD_FLOOR` | 0.05 | readiness-v2.ts | Smallest SD of ln(RMSSD) the range uses (about 5%) |
+| `SLEEP_BAND_SD` | 1.5 SD | readiness-v2.ts | Half width of the sleep range |
+| `SLEEP_MIN_MARGIN_MIN` | 45 min | readiness-v2.ts | The sleep range is never narrower than this either side |
+| `LOAD_BASELINE_WEEKS` | 6 weeks | readiness-v2.ts | Earlier weeks that make a usual week of load |
+| `LOAD_MIN_BASELINE_WEEKS` | 4 weeks | readiness-v2.ts | Full weeks of history the load signal needs |
+| `LOAD_MIN_MARGIN_SHARE` | 20% | readiness-v2.ts | A week within this share of the usual one is normal |
+| `LOAD_MIN_MARGIN` | 50 points | readiness-v2.ts | A week within this many load points is normal (about an easy hour) |
+| `SELF_REPORT_BASELINE_DAYS` | 30 days | readiness-v2.ts | Days of answers that make your usual ones |
+| `SELF_REPORT_MIN_BASELINE` | 7 answers | readiness-v2.ts | Answers needed before your own usual ones are used |
+| `SELF_REPORT_DEFAULT_HIGH` | 6 of 12 | readiness-v2.ts | Upper edge of normal until then (three middle answers) |
+| `SELF_REPORT_MIN_MARGIN` | 2 points | readiness-v2.ts | The self-report range is never narrower than this |
+| `SELF_REPORT_CLEAR_TOTAL` | 9 of 12 | readiness-v2.ts | A total this bad eases today on its own |
+| `READINESS_EASE_SIGNALS` | 2 signals | readiness-v2.ts | This many signals outside their range ease today |
+| `READINESS_MIN_JUDGED` | 2 signals | readiness-v2.ts | Signals needed before Stride says "ready" |
+| `RUN_SPIKE_MIN_RUNS` | 3 runs | run-spike.ts | Runs needed in the 30 days before to compare with |

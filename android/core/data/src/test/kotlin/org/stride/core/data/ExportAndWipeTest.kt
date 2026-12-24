@@ -36,6 +36,7 @@ import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
@@ -116,6 +117,8 @@ class ExportAndWipeTest {
         secrets.put(AccessToken(TOKEN, Long.MAX_VALUE))
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
 
+        env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
+
         val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher).exportJson()
 
         listOf(GARMIN_KEY, TOKEN, ANTHROPIC_KEY, GARMIN_KEY.reversed(), "api_key", "apiKey", "token").forEach {
@@ -129,6 +132,8 @@ class ExportAndWipeTest {
         assertTrue("activity" in first && "metrics" in first && "laps" in first)
         assertTrue(root.getValue("wellness").jsonArray.isNotEmpty())
         assertTrue(root.getValue("dailyLoads").jsonArray.isNotEmpty())
+        val report = root.getValue("selfReports").jsonArray.single().jsonObject
+        assertEquals(listOf("4", "2", "3"), listOf("energy", "soreness", "stress").map { report.getValue(it).toString() })
         assertTrue(json.contains("\"Ada\""))
     }
 
@@ -162,6 +167,7 @@ class ExportAndWipeTest {
         env.prefs.setHealthConnectEnabled(true)
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = true)
         env.prefs.setCoachEnabled(true)
         secrets.saveGarminKey(GARMIN_KEY, null)
@@ -197,6 +203,7 @@ class ExportAndWipeTest {
         val db = env.db
         assertEquals(0, db.activityDao().count())
         assertTrue(db.wellnessDao().all().isEmpty())
+        assertTrue(db.selfReportDao().all().isEmpty())
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
         assertNull(db.syncStateDao().get())

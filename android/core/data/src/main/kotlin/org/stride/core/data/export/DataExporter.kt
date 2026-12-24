@@ -20,6 +20,7 @@ import org.stride.core.shared.export.DataExport
 import org.stride.core.shared.export.ExportedActivity
 import org.stride.core.shared.export.ExportedPlan
 import org.stride.core.shared.export.ExportedRaceOverride
+import org.stride.core.shared.export.ExportedSelfReport
 import org.stride.core.shared.export.StrideExport
 
 /**
@@ -59,7 +60,8 @@ class DataExporter @Inject constructor(
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
             raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) },
             plan = plans.current()?.let { ExportedPlan(it.plan, it.context, progress.progress.first(), it.adaptation) },
-            unreadablePlan = plans.unreadableCopy()
+            unreadablePlan = plans.unreadableCopy(),
+            selfReports = db.selfReportDao().all().map { ExportedSelfReport(it.date, it.energy, it.soreness, it.stress, it.recordedAt) }
         )
     }
 

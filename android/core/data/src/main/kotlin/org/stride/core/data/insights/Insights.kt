@@ -28,6 +28,8 @@ import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.readiness.recoverySources
+import org.stride.core.data.readiness.sportLoads
 import org.stride.core.data.repository.toModel
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
@@ -51,13 +53,24 @@ import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.RecentActivity
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutSuggestion
-import org.stride.core.science.plan.enforceNextWorkoutReadiness
+import org.stride.core.science.plan.RunDistance
+import org.stride.core.science.plan.RunSpike
+import org.stride.core.science.plan.easeWorkout
+import org.stride.core.science.plan.recentRunSpike
 import org.stride.core.science.pmc.AcwrOptions
+import org.stride.core.science.pmc.LoadOverview
+import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
+import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.pmc.buildAcwrSeries
+import org.stride.core.science.pmc.loadOverview
+import org.stride.core.science.pmc.splitLoads
 import org.stride.core.science.vdot.VdotHistory
+import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.readiness
+import org.stride.core.science.wellness.readinessV2
 import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.zoneDistribution
 import org.stride.core.shared.fitness.FitnessVdot
@@ -99,7 +112,17 @@ data class TodayInsights(
     val lastWeek: WeeklyVolume,
     val nextWorkout: WorkoutSuggestion?,
     /** Today's readiness (RACE-024); null when no resting HR was recorded in the last 37 days. */
-    val readiness: Readiness? = null
+    val readiness: Readiness? = null,
+    /**
+     * What readiness v2 reads as of today, without the illness check-in ([org.stride.core.data.readiness.ReadinessRepository]
+     * adds it and builds the screen). [nextWorkout] is [suggestedWorkout] after v2, which only keeps or eases it.
+     */
+    val readinessInput: ReadinessV2Input = ReadinessV2Input(today, emptyList(), emptyList()),
+    val suggestedWorkout: WorkoutSuggestion? = null,
+    /** Total and running load side by side; null without any load. */
+    val load: LoadOverview? = null,
+    /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
+    val runSpike: RunSpike? = null
 )
 
 /** The resting-HR trend for the Fitness chart (RACE-024), shared with iOS (core:shared, IOS-044). */
@@ -163,7 +186,7 @@ class InsightsRepository @Inject constructor(
             db.activityDao().observeAll(),
             db.wellnessDao().observeLatest(),
             prefs.settings,
-            clock.dates()
+            combine(clock.dates(), db.selfReportDao().observeLatest()) { _, _ -> }
         ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { today(db) }
     }.flowOn(dispatcher)
@@ -268,7 +291,11 @@ class InsightsRepository @Inject constructor(
         }
         val profile = recomputer.resolvedProfile()
         val ready = restingHr(db, today)?.let { readiness(it.trend, tsb = latest?.tsb, acwrFlag = acwr?.flag) }
-        val next = if (recentNewestFirst.isEmpty()) {
+        // Fatigue comes from total load; the load ratio that limits running comes from the runs alone.
+        val sportLoads = db.sportLoads(clock.zone())
+        val load = if (sportLoads.isEmpty()) null else loadOverview(splitLoads(sportLoads), today.toString())
+        val readinessInput = db.recoverySources(today).input(today.toString())
+        val suggested = if (recentNewestFirst.isEmpty()) {
             null
         } else {
             val inWeek = weekActivities.associate { a ->
@@ -294,13 +321,11 @@ class InsightsRepository @Inject constructor(
                 today = today.toString(),
                 profile = profile,
                 fitness = latest?.let { PmcPoint(it.date, it.ctl, it.atl, it.tsb) },
-                acwr = acwr,
+                acwr = load?.runningRatio,
                 weeklyDistribution = if (weekScience.isEmpty()) null else zoneDistribution(weekScience, profile),
-                recentActivities = recent,
-                readiness = ready
+                recentActivities = recent
             )
-            // Low readiness downgrades the suggestion; the guardrail backs the planner up (RACE-024).
-            enforceNextWorkoutReadiness(proposeNextWorkout(context, profile), ready)
+            proposeNextWorkout(context, profile)
         }
         return TodayInsights(
             today = today.toString(),
@@ -310,10 +335,18 @@ class InsightsRepository @Inject constructor(
             acwrFlag = acwr?.flag,
             thisWeek = volume(weekStart, today),
             lastWeek = volume(weekStart.minusWeeks(1), weekStart.minusDays(1)),
-            nextWorkout = next,
-            readiness = ready
+            // Readiness v2 only keeps or eases the suggestion.
+            nextWorkout = suggested?.let { easeWorkout(it, readinessV2(readinessInput)) },
+            readiness = ready,
+            readinessInput = readinessInput,
+            suggestedWorkout = suggested,
+            load = load,
+            runSpike = runSpike(sportLoads, profile.units, today.toString())
         )
     }
+
+    private fun runSpike(loads: List<SportLoad>, units: Units, today: String): RunSpike? =
+        recentRunSpike(loads.filter { it.sportType in RUNNING_LOAD_SPORTS }.map { RunDistance(it.date, it.distanceM) }, today, units)
 
     /** Garmin resting HR over the 37-day readiness window ending today, with its trend; null without readings. */
     private suspend fun restingHr(db: StrideDatabase, today: LocalDate): RestingHrInsights? {

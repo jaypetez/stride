@@ -18,6 +18,7 @@ import { PLAN_DOCS_LINKS } from '../packages/core/src/coach/plan-view.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as planner from '../packages/core/src/coach/planner.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
+import * as runSpike from '../packages/core/src/coach/run-spike.ts';
 import * as season from '../packages/core/src/coach/season.ts';
 import * as taper from '../packages/core/src/coach/taper.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
@@ -25,6 +26,7 @@ import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
 import * as predictions from '../packages/core/src/science/predictions.ts';
+import * as readinessV2 from '../packages/core/src/science/readiness-v2.ts';
 import * as vdotHistory from '../packages/core/src/science/vdot-history.ts';
 import * as resolver from '../packages/core/src/science/vdot-resolver.ts';
 
@@ -43,6 +45,9 @@ const REQUIRED_ANCHORS = [
   'predictions',
   'load',
   'body',
+  'load-series',
+  'run-spike',
+  'readiness',
   'history',
   'adaptation',
   'limits',
@@ -309,6 +314,23 @@ const VALUES: Record<string, string> = {
   LADDER_TICK_SEC: `${planVisuals.LADDER_TICK_SEC} s`,
   FITNESS_STEADY_PER_WEEK: `${metricCatalogue.FITNESS_STEADY_PER_WEEK} CTL/week`,
   HRV_SD_FLOOR_MS: `${metricCatalogue.HRV_SD_FLOOR_MS} ms`,
+  RECOVERY_MIN_BASELINE_NIGHTS: `${readinessV2.RECOVERY_MIN_BASELINE_NIGHTS} nights`,
+  HRV_LN_BAND_SD: `${readinessV2.HRV_LN_BAND_SD} SD`,
+  HRV_LN_SD_FLOOR: `${readinessV2.HRV_LN_SD_FLOOR}`,
+  SLEEP_BAND_SD: `${readinessV2.SLEEP_BAND_SD} SD`,
+  SLEEP_MIN_MARGIN_MIN: `${readinessV2.SLEEP_MIN_MARGIN_MIN} min`,
+  LOAD_BASELINE_WEEKS: `${readinessV2.LOAD_BASELINE_WEEKS} weeks`,
+  LOAD_MIN_BASELINE_WEEKS: `${readinessV2.LOAD_MIN_BASELINE_WEEKS} weeks`,
+  LOAD_MIN_MARGIN_SHARE: pct(readinessV2.LOAD_MIN_MARGIN_SHARE),
+  LOAD_MIN_MARGIN: `${readinessV2.LOAD_MIN_MARGIN} points`,
+  SELF_REPORT_BASELINE_DAYS: `${readinessV2.SELF_REPORT_BASELINE_DAYS} days`,
+  SELF_REPORT_MIN_BASELINE: `${readinessV2.SELF_REPORT_MIN_BASELINE} answers`,
+  SELF_REPORT_DEFAULT_HIGH: `${readinessV2.SELF_REPORT_DEFAULT_HIGH} of 12`,
+  SELF_REPORT_MIN_MARGIN: `${readinessV2.SELF_REPORT_MIN_MARGIN} points`,
+  SELF_REPORT_CLEAR_TOTAL: `${readinessV2.SELF_REPORT_CLEAR_TOTAL} of 12`,
+  READINESS_EASE_SIGNALS: `${readinessV2.READINESS_EASE_SIGNALS} signals`,
+  READINESS_MIN_JUDGED: `${readinessV2.READINESS_MIN_JUDGED} signals`,
+  RUN_SPIKE_MIN_RUNS: `${runSpike.RUN_SPIKE_MIN_RUNS} runs`,
 };
 
 describe('engineering defaults', () => {

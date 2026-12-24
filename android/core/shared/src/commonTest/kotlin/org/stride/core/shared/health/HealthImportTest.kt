@@ -140,4 +140,45 @@ class HealthImportTest {
         val noSleep = HealthImport.days(emptyList(), listOf(reading(2, 60.0)), emptyList())
         assertEquals(HealthDay(hrvMs = 60.0), noSleep.getValue("2026-11-01"))
     }
+
+    private fun stored(sport: SportType, startSec: Int, minutes: Int, source: DataSource = DataSource.HEALTH_CONNECT) =
+        HealthImport.read(session, emptyList(), emptyList(), emptyList()).activity.copy(
+            sport = sport,
+            startEpochSec = start / 1000 + startSec,
+            durationSec = minutes * 60.0,
+            source = source
+        )
+
+    @Test
+    fun anotherSportKeepsItsNameAndSport() {
+        val walk = HealthImport.read(session.copy(sport = SportType.WALK), emptyList(), emptyList(), emptyList()).activity
+        assertEquals(SportType.WALK, walk.sport)
+        assertEquals("Walk", walk.name)
+    }
+
+    @Test
+    fun anotherSportIsTheSameSessionWhenItMostlyOverlaps() {
+        val garminHike = stored(SportType.HIKE, 0, 60, DataSource.GARMIN)
+        assertTrue(HealthImport.isSameSession(garminHike, stored(SportType.WALK, 1_200, 30)), "inside it")
+        assertTrue(HealthImport.isSameSession(stored(SportType.WALK, 2_700, 28), garminHike), "more than half")
+        assertFalse(HealthImport.isSameSession(garminHike, stored(SportType.WALK, 3_000, 30)), "a third")
+        assertFalse(HealthImport.isSameSession(garminHike, stored(SportType.STRENGTH, 3_600, 30)), "straight after")
+    }
+
+    @Test
+    fun runsKeepTheirOwnRule() {
+        // A phone run inside a Garmin strength session is not that session: runs match on their start.
+        val gym = stored(SportType.STRENGTH, 0, 90, DataSource.GARMIN)
+        assertFalse(HealthImport.isSameSession(gym, stored(SportType.RUN, 1_800, 20)))
+        assertTrue(HealthImport.isSameSession(stored(SportType.RUN, 0, 30, DataSource.GARMIN), stored(SportType.RUN, 60, 30)))
+    }
+
+    @Test
+    fun aRunWinsOverAnotherSportFromTheHealthStore() {
+        val run = stored(SportType.RUN, 0, 30)
+        val walk = stored(SportType.WALK, 0, 30).copy(distanceM = 3_000.0, avgHr = 120.0)
+        assertTrue(HealthImport.keepsStored(run, walk))
+        assertFalse(HealthImport.keepsStored(walk, run))
+        assertTrue(HealthImport.keepsStored(stored(SportType.CYCLE, 0, 30, DataSource.GARMIN), run))
+    }
 }
