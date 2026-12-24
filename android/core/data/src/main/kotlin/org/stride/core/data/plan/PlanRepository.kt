@@ -249,7 +249,7 @@ class PlanRepository @Inject constructor(
             if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
                 val saved = prefs.current().profile
                 prefs.updateProfile(
-                    saved.copy(raceGoal = AppRaceGoal(raceDistanceM(request.distance), raceDate.toString(), request.goalTimeSec))
+                    saved.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(result.plan.goal), raceDate.toString(), request.goalTimeSec))
                 )
             }
         }

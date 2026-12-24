@@ -1,12 +1,15 @@
 package org.stride.feature.plan
 
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -16,28 +19,35 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.generateLegacyPlan
 import org.stride.core.data.testing.DemoDataFixture
-import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInChange
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.AthleteProfile
-import org.stride.core.science.model.GuardrailViolation
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.plan.limitWords
+import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.plan.PlanEditPreview
+import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.race.ExpectedConditions
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
 import org.stride.core.testing.variantPath
+import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.checkin.CheckInContent
 import org.stride.core.ui.checkin.CheckInState
 
-/** Plan tab with a plan generated for the demo athlete (MVP-018). */
+/** The Plan tab, the builder and the edit page in every state, dark and light; large text and RTL for the main ones. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
@@ -45,31 +55,7 @@ class PlanScreenshotTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val form = PlanForm(distance = RaceDistance.HALF, raceDate = LocalDate.parse("2027-02-28"), goalTime = "1:50:00")
-
-    private fun generatedState(): PlanUiState {
-        lateinit var state: PlanUiState
-        runTest {
-            val fx = DemoDataFixture(this, tmp.root)
-            fx.loadDemo()
-            val result = fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"), 6_600.0))
-            val plan = assertIs<PlanResult.Created>(result).plan
-            assertTrue(validatePlan(plan, assertIs<PlanResult.Created>(result).context).valid)
-            // Pretend it is Wednesday of week 3 so "today" is highlighted and scrolled into view.
-            state = PlanUiState(
-                isLoading = false,
-                today = plan.weeks[2].days[2].date!!,
-                plan = plan,
-                currentWeekIndex = 2,
-                form = form,
-                earliestRaceDate = LocalDate.parse("2026-11-08"),
-                repairs = result.repairs
-            )
-        }
-        return state
-    }
-
-    private fun snap(name: String, state: PlanUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) {
+    private fun capture(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureScreenshot(
@@ -77,42 +63,288 @@ class PlanScreenshotTest {
                 variant = variant,
                 accessibilityChecks = !dark
             ) {
-                StrideTheme(darkTheme = dark) { PlanScreen(state = state, actions = PlanActions()) }
+                StrideTheme(darkTheme = dark, content = content)
             }
         }
     }
 
-    @Test
-    fun generated() = snap("generated", generatedState())
+    private fun plan(
+        name: String,
+        state: PlanUiState,
+        segment: PlanSegment = PlanSegment.WEEK,
+        paces: PlanPacesUiState = pacesState(state.plan, LocalDate.parse(state.today), UnitSystem.METRIC, null),
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT
+    ) = capture(name, variant) {
+        PlanScreen(state = state, paces = paces, actions = PlanActions(), paceActions = PaceActions(), initialSegment = segment)
+    }
 
-    /** PLAN-064: an adapted plan on Saturday of week 3: the re-plan banner, then the week's sessions in every status. */
-    private fun adaptedState(currentWeek: Boolean = true) = PlanUiState(
-        isLoading = false,
-        today = AdaptSamples.TODAY,
-        plan = AdaptSamples.plan,
-        currentWeekIndex = if (currentWeek) 2 else null,
-        form = form,
-        earliestRaceDate = LocalDate.parse("2026-11-08"),
-        progress = AdaptSamples.progress,
-        adaptation = AdaptSamples.adaptation
+    // ---- This week ---------------------------------------------------------------------------------------------------
+
+    /** Saturday of week 3: eased after a break, one session of each status and a change waiting. */
+    private val adapted = screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress, AdaptSamples.adaptation)
+    private val quiet = screenState(AdaptSamples.plan, "2026-11-25")
+
+    @Test
+    fun week() = plan("week", quiet)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun weekTall() = plan("week_tall", quiet)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun weekFont200() = plan("week", quiet, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun weekRtl() = plan("week", quiet, variant = ScreenshotVariant.RTL)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun adapted() = plan("adapted", adapted)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun raceWeek() = plan("race_week", screenState(AdaptSamples.plan, "2027-01-20"))
+
+    @Test
+    fun raceDay() = plan("race_day", screenState(AdaptSamples.plan, "2027-01-24"))
+
+    @Test
+    fun finished() = plan("finished", screenState(AdaptSamples.plan, "2027-02-01"))
+
+    /** A plan by the old planner (no steps, no paces) still shows. */
+    @Test
+    fun legacy() {
+        val today = LocalDate.parse("2026-11-01")
+        val request = PlanRequest(RaceDistance.TEN_K, today.plusWeeks(10))
+        val created = generateLegacyPlan(request, AthleteProfile(), today, PlanGuardrailContext(), "p", "t")
+        val plan = assertIs<PlanResult.Created>(created).plan
+        plan("legacy", screenState(plan, assertNotNull(plan.weeks[1].days[1].date)))
+    }
+
+    /** MVP-026: a no-race fitness build for the demo athlete. */
+    @Test
+    fun buildGenerated() {
+        runTest {
+            val fx = DemoDataFixture(this, tmp.root)
+            fx.loadDemo()
+            val plan = assertIs<PlanResult.Created>(fx.plans.create(PlanRequest.build(8))).plan
+            assertEquals(PlanKind.BUILD, plan.kind)
+            val state = screenState(plan, "2026-11-10")
+            plan("build_generated", state)
+        }
+    }
+
+    @Test
+    fun loading() = plan("loading", PlanUiState(today = AdaptSamples.TODAY))
+
+    /** AUD-032: the plan could not be read. */
+    @Test
+    fun error() = plan("error", PlanUiState(isLoading = false, today = AdaptSamples.TODAY, loadFailed = true))
+
+    // ---- Season and paces --------------------------------------------------------------------------------------------
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun season() = plan("season", adapted, PlanSegment.SEASON)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun seasonFont200() = plan("season", adapted, PlanSegment.SEASON, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun seasonRtl() = plan("season", adapted, PlanSegment.SEASON, variant = ScreenshotVariant.RTL)
+
+    private val trials = listOf(
+        VdotTimeTrial(id = "tt-1", date = "2026-11-14", distanceM = 5_000.0, timeSec = 1_310.0),
+        VdotTimeTrial(id = "tt-2", date = "2026-10-03", distanceM = 3_000.0, timeSec = 772.0)
     )
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
-    fun adapted() = snap("adapted", adaptedState())
+    @Config(qualifiers = TALL)
+    fun paces() = plan("paces", quiet, PlanSegment.PACES, pacesFor(AdaptSamples.plan, quiet.today).copy(trials = trials))
+
+    private val hot = pacesFor(AdaptSamples.plan, quiet.today, ExpectedConditions(tempC = 25.0, dewPointC = 16.0))
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
-    fun adaptedFont200() = snap("adapted", adaptedState(), ScreenshotVariant.FONT_200)
+    @Config(qualifiers = TALL)
+    fun pacesHeat() = plan("paces_heat", quiet, PlanSegment.PACES, hot)
 
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
-    fun adaptedRtl() = snap("adapted", adaptedState(), ScreenshotVariant.RTL)
+    fun pacesTooHot() =
+        plan("paces_too_hot", quiet, PlanSegment.PACES, pacesFor(AdaptSamples.plan, quiet.today, ExpectedConditions(40.0, 28.0)))
 
-    /** PLAN-064: with no current week the banner sits under the header, above the strip with its checkpoint tick. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
-    fun adaptedStrip() = snap("adapted_strip", adaptedState(currentWeek = false))
+    @Config(qualifiers = TALL)
+    fun pacesFont200() = plan("paces", quiet, PlanSegment.PACES, hot.copy(trials = trials), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun pacesRtl() = plan("paces", quiet, PlanSegment.PACES, hot, ScreenshotVariant.RTL)
+
+    private fun trial(name: String, form: TrialForm, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) = capture(name, variant) {
+        Surface { TrialContent(form, LocalDate.parse("2026-11-25"), PaceActions()) }
+    }
+
+    @Test
+    fun trialForm() = trial("trial", TrialForm(date = LocalDate.parse("2026-11-25"), time = "21:50", tempC = 24))
+
+    @Test
+    fun trialFormFont200() =
+        trial("trial", TrialForm(date = LocalDate.parse("2026-11-22"), distanceM = null, customDistance = "4"), ScreenshotVariant.FONT_200)
+
+    // ---- The builder -------------------------------------------------------------------------------------------------
+
+    private val form = PlanForm(distance = RaceDistance.HALF, raceDate = LocalDate.parse("2027-02-28"), goalTime = "1:50:00")
+    private val building = PlanBuilderUiState(
+        form = form,
+        earliestRaceDate = LocalDate.parse("2026-11-08"),
+        seed = FitnessSeed(weeklyMinutes = 210.0, longestRunMin = 75.0, vdot = 45.0, runCount = 14)
+    )
+
+    private fun builder(name: String, state: PlanBuilderUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        capture(name, variant) {
+            PlanBuilderScreen(state = state.withLength(LocalDate.parse("2026-11-01")), actions = PlanBuilderActions())
+        }
+
+    @Test
+    fun form() = builder("form", building)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun formTall() = builder("form_tall", building)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun formFont200() = builder("form", building, ScreenshotVariant.FONT_200)
+
+    @Test
+    fun formRtl() = builder("form", building, ScreenshotVariant.RTL)
+
+    /** MVP-026: no race, from the last 4 weeks, and with no recent runs. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun buildForm() = builder("build_form", building.copy(form = form.copy(kind = PlanKind.BUILD, buildWeeks = 8), seed = null))
+
+    @Test
+    fun customDistance() =
+        builder("form_custom", building.copy(form = form.copy(distance = RaceDistance.CUSTOM, customDistance = "15"), creating = true))
+
+    /** The plan broke a limit even after easing. */
+    @Test
+    fun rejected() = builder(
+        "rejected",
+        building.copy(refusals = listOf(limitWords("ramp"), limitWords("long-run")))
+    )
+
+    /** A stored plan that cannot be read: the card sits above the form that builds a new one. */
+    @Test
+    fun unreadable() = builder("unreadable", building.copy(unreadable = UnreadablePlanReason.UNDECODABLE))
+
+    @Test
+    fun unreadableFont200() =
+        builder("unreadable", building.copy(unreadable = UnreadablePlanReason.DAMAGED_FILE), ScreenshotVariant.FONT_200)
+
+    // ---- Changing the plan -------------------------------------------------------------------------------------------
+
+    private fun edit(name: String, section: EditSection, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, form: EditForm? = null) {
+        val today = LocalDate.parse("2026-11-24")
+        val state = PlanEditUiState(
+            isLoading = false,
+            today = today,
+            hasPlan = true,
+            hasRace = true,
+            week = PlanModels.week(AdaptSamples.plan, null, "$today", imperial = false),
+            firstWeek = 4,
+            lastWeek = 12,
+            raceDate = LocalDate.parse("2027-01-24"),
+            distance = RaceDistance.HALF,
+            goalTime = "1:45:00",
+            tuneUps = listOf(TuneUpRow("2026-12-20", "Christmas 10K", 10_000.0)),
+            form = form ?: EditForm(timeOffFrom = LocalDate.parse("2026-12-05"), timeOffTo = LocalDate.parse("2026-12-11"))
+        )
+        capture(name, variant) { PlanEditScreen(state = state, actions = PlanEditActions(), initialSection = section) }
+    }
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editMove() = edit("edit_move", EditSection.MOVE)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editMoveFont200() = edit("edit_move", EditSection.MOVE, ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editMoveRtl() = edit("edit_move", EditSection.MOVE, ScreenshotVariant.RTL)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editTimeOff() = edit("edit_off", EditSection.TIME_OFF)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editDays() = edit("edit_days", EditSection.DAYS)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editRace() = edit("edit_race", EditSection.RACE)
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun editTuneUp() = edit("edit_tuneup", EditSection.TUNE_UP)
+
+    @Test
+    fun editNoPlan() = capture("edit_none") {
+        val day = LocalDate.parse("2026-11-24")
+        PlanEditScreen(state = PlanEditUiState(isLoading = false, today = day, form = EditForm(day, day)), actions = PlanEditActions())
+    }
+
+    /** The engine's own previews: a change that fits, one that needs easing, one that is refused with what would work. */
+    private fun previews(): Map<PlanEditStatus, PlanEditPreview> {
+        val found = mutableMapOf<PlanEditStatus, PlanEditPreview>()
+        runTest {
+            val fx = DemoDataFixture(this, tmp.root)
+            fx.loadDemo()
+            fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"), 6_600.0))
+            fx.clock.instant = Instant.parse("2026-12-01T07:00:00Z")
+            val editing = fx.planEditing()
+            val week = assertNotNull(fx.plans.current()).plan.weeks[4].days.mapNotNull { it.date }
+            val requests = buildList<PlanEditRequest> {
+                add(PlanEditRequest.TimeOff("2026-12-12", "2026-12-20"))
+                add(PlanEditRequest.Goal(date = "2026-12-20"))
+                add(PlanEditRequest.AddTuneUp("2027-01-17", 10_000.0, "City 10K"))
+                for (from in week) for (to in week) if (from != to) add(PlanEditRequest.Move(from, to))
+            }
+            for (r in requests) {
+                val p = editing.preview(r)?.preview ?: continue
+                val had = found[p.status]
+                // A refusal with a way out says the most.
+                if (had == null || (had.alternative == null && p.alternative != null)) found[p.status] = p
+            }
+        }
+        return found
+    }
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun preview() {
+        for ((status, p) in previews()) {
+            capture("preview_${status.name.lowercase()}") { Surface { PreviewContent(p, applying = false, actions = PlanEditActions()) } }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun previewFont200() {
+        val p = assertNotNull(previews()[PlanEditStatus.REFUSED])
+        capture("preview_refused", ScreenshotVariant.FONT_200) {
+            CompositionLocalProvider(LocalUnitSystem provides UnitSystem.METRIC) {
+                Surface { PreviewContent(p, applying = false, actions = PlanEditActions()) }
+            }
+        }
+    }
+
+    // ---- The check-in and the methods page ---------------------------------------------------------------------------
 
     /** PLAN-064: the illness check-in sheet's body: what a fever changed and why, and a cardiac red flag's stop. */
     @Test
@@ -164,56 +396,6 @@ class PlanScreenshotTest {
         }
     }
 
-    /**
-     * PLAN-050: the top of the plan view before the plan starts: the summary sentence, the season strip with its phase
-     * bands and race rule, week 1's caps bars and the pace ladder.
-     */
-    @Test
-    fun overview() {
-        val state = generatedState()
-        snap("overview", state.copy(today = "2026-11-01", currentWeekIndex = null))
-    }
-
-    @Test
-    fun overviewFont200() {
-        val state = generatedState()
-        snap("overview", state.copy(today = "2026-11-01", currentWeekIndex = null), ScreenshotVariant.FONT_200)
-    }
-
-    @Test
-    fun overviewRtl() {
-        val state = generatedState()
-        snap("overview", state.copy(today = "2026-11-01", currentWeekIndex = null), ScreenshotVariant.RTL)
-    }
-
-    /** PLAN-050: a plan saved by the legacy planner (no steps, no Daniels phases) still renders: no glyphs, single paces. */
-    @Test
-    fun legacy() {
-        val today = LocalDate.parse("2026-11-01")
-        val created = assertIs<PlanResult.Created>(
-            generateLegacyPlan(
-                PlanRequest(RaceDistance.TEN_K, today.plusWeeks(10)),
-                AthleteProfile(),
-                today,
-                PlanGuardrailContext(),
-                "p",
-                "t"
-            )
-        )
-        val plan = created.plan
-        snap(
-            "legacy",
-            PlanUiState(
-                isLoading = false,
-                today = plan.weeks[1].days[1].date!!,
-                plan = plan,
-                currentWeekIndex = 1,
-                form = form,
-                earliestRaceDate = LocalDate.parse("2026-11-08")
-            )
-        )
-    }
-
     /** PLAN-066: "why this pace?" opens the bundled methods page at #paces. */
     @Test
     fun methods() {
@@ -229,111 +411,7 @@ class PlanScreenshotTest {
         }
     }
 
-    /** A stored plan that cannot be read: the card sits above the form that builds a new one. */
-    @Test
-    fun unreadable() = snap("unreadable", unreadableState())
-
-    @Test
-    fun unreadableFont200() = snap("unreadable", unreadableState(), ScreenshotVariant.FONT_200)
-
-    private fun unreadableState() = PlanUiState(
-        isLoading = false,
-        today = "2026-11-01",
-        unreadable = UnreadablePlanReason.UNDECODABLE,
-        form = form,
-        earliestRaceDate = LocalDate.parse("2026-11-08")
-    )
-
-    @Test
-    fun form() = snap(
-        "form",
-        PlanUiState(isLoading = false, today = "2026-11-01", form = form, earliestRaceDate = LocalDate.parse("2026-11-08"))
-    )
-
-    /** AUD-032: the plan could not be read. */
-    @Test
-    fun error() = snap(
-        "error",
-        PlanUiState(
-            isLoading = false,
-            today = "2026-11-01",
-            form = form,
-            earliestRaceDate = LocalDate.parse("2026-11-02"),
-            loadFailed = true
-        )
-    )
-
-    /** AUD-035: large text and right-to-left. */
-    @Test
-    fun generatedFont150() = snap("generated", generatedState(), ScreenshotVariant.FONT_150)
-
-    @Test
-    fun formFont200() = snap(
-        "form",
-        PlanUiState(isLoading = false, today = "2026-11-01", form = form, earliestRaceDate = LocalDate.parse("2026-11-02")),
-        ScreenshotVariant.FONT_200
-    )
-
-    @Test
-    fun generatedRtl() = snap("generated", generatedState(), ScreenshotVariant.RTL)
-
-    /** MVP-026: build mode with the demo athlete's last 4 weeks, and with no recent runs. */
-    @Test
-    fun buildForm() = snap(
-        "build_form",
-        PlanUiState(
-            isLoading = false,
-            today = "2026-11-01",
-            form = form.copy(kind = PlanKind.BUILD, buildWeeks = 8),
-            earliestRaceDate = LocalDate.parse("2026-11-08"),
-            seed = FitnessSeed(weeklyMinutes = 210.0, longestRunMin = 75.0, vdot = 45.0, runCount = 14)
-        )
-    )
-
-    @Test
-    fun buildFormNoSeed() = snap(
-        "build_form_no_seed",
-        PlanUiState(
-            isLoading = false,
-            today = "2026-11-01",
-            form = form.copy(kind = PlanKind.BUILD, buildWeeks = 4),
-            earliestRaceDate = LocalDate.parse("2026-11-08")
-        )
-    )
-
-    /** MVP-026: a generated 8-week fitness build for the demo athlete. */
-    @Test
-    fun buildGenerated() {
-        lateinit var state: PlanUiState
-        runTest {
-            val fx = DemoDataFixture(this, tmp.root)
-            fx.loadDemo()
-            val result = fx.plans.create(PlanRequest.build(8))
-            val plan = assertIs<PlanResult.Created>(result).plan
-            assertEquals(PlanKind.BUILD, plan.kind)
-            assertTrue(validatePlan(plan, assertIs<PlanResult.Created>(result).context).valid)
-            // "Today" is the day before the plan starts, so the list stays at the "8-week fitness build" header.
-            state = PlanUiState(
-                isLoading = false,
-                today = "2026-11-01",
-                plan = plan,
-                form = form.copy(kind = PlanKind.BUILD),
-                earliestRaceDate = LocalDate.parse("2026-11-08"),
-                repairs = result.repairs
-            )
-        }
-        snap("build_generated", state)
+    private companion object {
+        const val TALL = "en-rGB-w411dp-h1900dp-xxhdpi"
     }
-
-    @Test
-    fun rejected() = snap(
-        "rejected",
-        PlanUiState(
-            isLoading = false,
-            today = "2026-11-01",
-            form = form,
-            earliestRaceDate = LocalDate.parse("2026-11-08"),
-            violations = listOf(GuardrailViolation("ramp", "CTL would rise 9 pts (cap 7).", "error", 3))
-        )
-    )
 }

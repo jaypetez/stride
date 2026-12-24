@@ -6,7 +6,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,14 +24,20 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.SimpleStep
 import org.stride.core.science.model.StepIntensity
 import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.StepPaceRange
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.Format
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.watch.SEND_TO_WATCH_SHARE_TAG
 import org.stride.core.ui.watch.SEND_TO_WATCH_TAG
 import org.stride.core.ui.watch.workoutShare
@@ -61,15 +66,20 @@ class PlanSendToWatchTest {
     private val date = "2026-07-14"
 
     private fun show(session: WorkoutSuggestion) {
+        val plan = TrainingPlan(
+            id = "watch",
+            goal = RaceGoal(),
+            createdAt = "2026-07-12T07:00:00Z",
+            startDate = "2026-07-13",
+            weeks = listOf(
+                PlanWeek(weekNumber = 1, phase = PlanPhase.BASE, focus = "", days = listOf(PlanDay(day = 2, date = date, sessions = listOf(session))))
+            )
+        )
+        val day = PlanModels.week(plan, null, date, imperial = false)!!.days.single()
         compose.setContent {
             StrideTheme {
                 Surface {
-                    DayLane(
-                        weekNumber = 1,
-                        day = PlanDay(day = 2, date = date, sessions = listOf(session)),
-                        isToday = false,
-                        visuals = null
-                    )
+                    DayRow(day = day, watch = plan.watchSessions(), actions = PlanActions())
                 }
             }
         }
@@ -78,7 +88,7 @@ class PlanSendToWatchTest {
     @Test
     fun aSessionWithStepsSendsItsFitFile() {
         show(tempo)
-        compose.onNodeWithContentDescription("Actions for ${tempo.title} on ${Format.day(date)}").performClick()
+        compose.onNodeWithContentDescription("Actions for Threshold run on ${Format.day(date)}").performClick()
         compose.onNodeWithTag(SEND_TO_WATCH_TAG).performClick()
         compose.onNodeWithText("GARMIN/NewFiles", substring = true).assertIsDisplayed()
         compose.onNodeWithTag(SEND_TO_WATCH_SHARE_TAG).performClick()
@@ -107,8 +117,8 @@ class PlanSendToWatchTest {
     @Test
     fun aSessionWithoutStepsHasNoSendToWatch() {
         show(easy)
-        // No progress actions are wired here, so a session without a workout has no actions at all.
-        compose.onAllNodesWithContentDescription("Actions for ${easy.title} on ${Format.day(date)}").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Actions for Easy run on ${Format.day(date)}").performClick()
+        compose.onNodeWithTag(TestTags.PLAN_MARK_DONE).assertIsDisplayed()
         compose.onAllNodesWithTag(SEND_TO_WATCH_TAG).assertCountEquals(0)
     }
 }

@@ -3,16 +3,19 @@ package org.stride.feature.plan
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -21,10 +24,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
-import org.stride.core.science.model.RaceDistance
-import org.stride.core.science.model.WorkoutType
+import org.stride.core.shared.plan.SessionState
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.Format
+import org.stride.core.ui.TestTags
 
 /** PLAN-064: TalkBack labels, 48 dp targets and the actions of the adaptive plan screen (the check-in sheet is tested in core:ui). */
 @RunWith(AndroidJUnit4::class)
@@ -33,16 +36,13 @@ class PlanAdaptScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val state = PlanUiState(
-        isLoading = false,
-        today = AdaptSamples.TODAY,
-        plan = AdaptSamples.plan,
-        currentWeekIndex = 2,
-        form = PlanForm(distance = RaceDistance.HALF, raceDate = LocalDate.parse("2027-01-24")),
-        earliestRaceDate = LocalDate.parse("2026-11-08"),
-        progress = AdaptSamples.progress,
-        adaptation = AdaptSamples.adaptation
-    )
+    private val state = screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress, AdaptSamples.adaptation)
+
+    private fun show(actions: PlanActions) = compose.setContent {
+        StrideTheme {
+            PlanScreen(state = state, paces = pacesFor(AdaptSamples.plan, AdaptSamples.TODAY), actions = actions, paceActions = PaceActions())
+        }
+    }
 
     @Test
     fun everyStatusIsAWordAndEverySessionHasNamedActions() {
@@ -50,26 +50,22 @@ class PlanAdaptScreenTest {
         var replans = 0
         var undos = 0
         var checkIns = 0
-        compose.setContent {
-            StrideTheme {
-                PlanScreen(
-                    state = state,
-                    actions = PlanActions(
-                        onMark = { k, a -> marks += k to a },
-                        onReplan = { replans++ },
-                        onUndo = { undos++ },
-                        onCheckInOpen = { if (it) checkIns++ }
-                    )
-                )
-            }
-        }
-        // The banner: what changed and why, the change waiting for tomorrow, and its three actions.
-        compose.onNodeWithText("Adapted after a break", substring = true).assertIsDisplayed()
+        show(
+            PlanActions(
+                onMark = { k, a -> marks += k to a },
+                onReplan = { replans++ },
+                onUndo = { undos++ },
+                onCheckInOpen = { if (it) checkIns++ }
+            )
+        )
+        // The notice: what changed and why, and the change waiting for tomorrow, each with its undo in reach.
+        compose.onNodeWithText("Made easier after your break").assertIsDisplayed()
         compose.onNodeWithText("Tomorrow: ", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Re-plan now").assertHeightIsAtLeast(48.dp).performClick()
-        compose.onNodeWithText("Undo").assertHeightIsAtLeast(48.dp).performClick()
-        compose.onNodeWithText("How do you feel?").assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf(1, 1, 1), listOf(replans, undos, checkIns))
+        compose.onNodeWithTag("plan.notice.undo").assertHeightIsAtLeast(48.dp).performClick()
+        for (tag in listOf(TestTags.PLAN_REPLAN, TestTags.PLAN_UNDO, TestTags.PLAN_CHECK_IN)) {
+            compose.onNodeWithTag(tag).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        }
+        assertEquals(listOf(1, 2, 1), listOf(replans, undos, checkIns))
 
         // Each status is a word (the glyph only repeats it).
         for (word in listOf("Done", "Partly done", "Missed", "Skipped")) {
@@ -78,24 +74,50 @@ class PlanAdaptScreenTest {
 
         // The first completed session's actions: a 48 dp button TalkBack names with the session and its day.
         val done = AdaptSamples.progress.entries.first()
-        val title = AdaptSamples.plan.weeks.flatMap { it.days }.first { it.date == done.date }.sessions[done.index].title
-        compose.onNodeWithContentDescription("Actions for $title on ${Format.day(done.date)}")
+        compose.onNodeWithContentDescription("Actions for ${title(done.key)} on ${Format.day(done.date)}")
+            .performScrollTo()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
-        compose.onNodeWithText("Unlink the run").assertIsDisplayed()
-        compose.onNodeWithText("Mark skipped").performClick()
+        compose.onNodeWithText("Not this run").assertIsDisplayed()
+        compose.onNodeWithText("Skip it").performClick()
         assertEquals(listOf(done.key to PlanProgressAction.SKIPPED), marks)
     }
 
+    private fun title(key: String) = state.weeks.flatMap { it.days }.flatMap { it.sessions }.first { it.key == key }.title
+
     @Test
     fun aPendingSessionCannotBeUnlinked() {
-        compose.setContent { StrideTheme { PlanScreen(state = state, actions = PlanActions()) } }
-        val pending = AdaptSamples.plan.weeks.flatMap { it.days }
-            .first { d -> d.date!! > AdaptSamples.TODAY && d.sessions.any { it.type != WorkoutType.REST } }
-        val title = pending.sessions.first { it.type != WorkoutType.REST }.title
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Pending"))
-        compose.onNodeWithContentDescription("Actions for $title on ${Format.day(pending.date!!)}").performClick()
+        show(PlanActions())
+        val pending = state.weeks.flatMap { it.days }.flatMap { it.sessions }
+            .first { it.key > AdaptSamples.TODAY && it.state == SessionState.PLANNED }
+        val date = pending.key.substringBefore('.')
+        compose.onNodeWithContentDescription("Actions for ${pending.title} on ${Format.day(date)}").performScrollTo().performClick()
         compose.onNodeWithText("Mark done").assertIsDisplayed()
-        assertTrue(compose.onAllNodesWithText("Unlink the run").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("Not this run").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aRowOpensItsSessionAndTheArrowsTurnTheWeek() {
+        val opened = mutableListOf<Pair<String, Int>>()
+        show(PlanActions(onOpenSession = { d, i -> opened += d to i }))
+        val done = AdaptSamples.progress.entries.first()
+        compose.onNodeWithTag("plan.session.${done.key}").performScrollTo().performClick()
+        assertEquals(listOf(done.date to done.index), opened)
+
+        compose.onNodeWithTag(TestTags.planWeek(3)).assertIsDisplayed()
+        compose.onNodeWithTag("plan.week.next").performClick()
+        compose.onNodeWithTag(TestTags.planWeek(4)).assertIsDisplayed()
+        compose.onNodeWithTag("plan.week.previous").performClick()
+        compose.onNodeWithTag("plan.hero").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag(TestTags.planWeek(4)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aWeekOfTheSeasonOpens() {
+        show(PlanActions())
+        compose.onNodeWithTag("plan.segment.season").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("plan.season.week.7"))
+        compose.onNodeWithTag("plan.season.week.7").performClick()
+        compose.onNodeWithTag(TestTags.planWeek(7)).assertIsDisplayed()
     }
 }

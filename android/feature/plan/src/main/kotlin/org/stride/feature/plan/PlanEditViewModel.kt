@@ -21,7 +21,7 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
 import org.stride.core.data.plan.PlanEditDraft
-import org.stride.core.data.plan.PlanEditResult
+import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
@@ -254,12 +254,12 @@ class PlanEditViewModel @Inject constructor(
             draft.update { it.copy(applying = true) }
             val result = runCatching { editing.apply(shown) }.getOrNull()
             draft.value = Draft()
-            if (result is PlanEditResult.Saved) form.value = emptyForm()
+            if (result is PlanSaveResult.Saved) form.value = emptyForm()
             effectChannel.send(
                 when (result) {
-                    is PlanEditResult.Saved -> PlanEditEffect.Applied(shown.preview.title)
-                    PlanEditResult.PlanChanged -> PlanEditEffect.PlanChanged
-                    PlanEditResult.NothingToSave, null -> PlanEditEffect.Failed
+                    is PlanSaveResult.Saved -> PlanEditEffect.Applied(shown.preview.title)
+                    PlanSaveResult.PlanChanged -> PlanEditEffect.PlanChanged
+                    PlanSaveResult.NothingToSave, null -> PlanEditEffect.Failed
                 }
             )
         }

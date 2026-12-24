@@ -214,10 +214,10 @@ internal fun ChangeNotice(state: PlanAdaptationState?, busy: Boolean, onUndo: ()
         title = stringResource(change?.kind?.headlineRes() ?: R.string.plan_adapt_pending),
         subtitle = change?.let { Format.day(it.date) }
     ) {
-        change?.reasons?.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
+        change?.reasons?.forEach { Text(text = plainWords(it), style = MaterialTheme.typography.bodyMedium) }
         if (open) change?.changes?.forEach { ChangedDay(Format.day(it.date), it.before, it.after) }
         if (change != null && pending.isNotEmpty()) FieldLabel(stringResource(R.string.plan_adapt_pending))
-        pending.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
+        pending.forEach { Text(text = plainWords(it), style = MaterialTheme.typography.bodyMedium) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (change != null && state.canUndo) {
                 StrideTextButton(
