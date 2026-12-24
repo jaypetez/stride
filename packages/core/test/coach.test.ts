@@ -76,7 +76,7 @@ describe('plan generation + guardrail', () => {
   });
 
   it('halts on a STOP red flag instead of returning a training plan', async () => {
-    const { plan, validation, flags } = await generatePlan({
+    const { plan, validation, flags, halted } = await generatePlan({
       profile: DEMO_PROFILE,
       goal: { distance: '10k', name: '10k' },
       weeks: 8,
@@ -92,6 +92,7 @@ describe('plan generation + guardrail', () => {
     expect(plan.summary).toMatch(/medical professional/i);
     expect(flags.some((f) => /medical professional/i.test(f))).toBe(true);
     expect(validation.valid).toBe(true);
+    expect(halted).toBe(true);
   });
 
   it('flags and repairs back-to-back hard days', () => {

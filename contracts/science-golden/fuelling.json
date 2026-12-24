@@ -1,0 +1,2706 @@
+{
+  "cases": [
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 0},
+      "name": "0 min",
+      "output": {"band": "none", "highGPerHour": 0, "lowGPerHour": 0, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 44.9},
+      "name": "44.9 min",
+      "output": {"band": "none", "highGPerHour": 0, "lowGPerHour": 0, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 45},
+      "name": "45 min",
+      "output": {"band": "small", "highGPerHour": 30, "lowGPerHour": 0, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 74},
+      "name": "74 min",
+      "output": {"band": "small", "highGPerHour": 30, "lowGPerHour": 0, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 75},
+      "name": "75 min",
+      "output": {"band": "moderate", "highGPerHour": 60, "lowGPerHour": 30, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 105},
+      "name": "105 min",
+      "output": {"band": "moderate", "highGPerHour": 60, "lowGPerHour": 30, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 150},
+      "name": "150 min",
+      "output": {"band": "moderate", "highGPerHour": 60, "lowGPerHour": 30, "needsMixedSources": false}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 150.5},
+      "name": "150.5 min",
+      "output": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 210},
+      "name": "210 min",
+      "output": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+    },
+    {
+      "fn": "carbRange",
+      "input": {"durationMin": 330},
+      "name": "330 min",
+      "output": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+    },
+    {
+      "fn": "fuelVisibility",
+      "input": {
+        "input": {
+          "halted": false,
+          "healthFlags": []
+        }
+      },
+      "name": "flags 0, halted false",
+      "output": "ok"
+    },
+    {
+      "fn": "fuelVisibility",
+      "input": {
+        "input": {
+          "halted": false,
+          "healthFlags": ["heart condition"]
+        }
+      },
+      "name": "flags 1, halted false",
+      "output": "health_flag"
+    },
+    {
+      "fn": "fuelVisibility",
+      "input": {
+        "input": {
+          "halted": true,
+          "healthFlags": []
+        }
+      },
+      "name": "flags 0, halted true",
+      "output": "stop"
+    },
+    {
+      "fn": "fuelVisibility",
+      "input": {
+        "input": {
+          "halted": true,
+          "healthFlags": ["heart condition"]
+        }
+      },
+      "name": "flags 1, halted true",
+      "output": "stop"
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "no practice yet, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "start",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 30,
+            "key": "run-0",
+            "totalG": 45
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 40,
+            "key": "run-1",
+            "totalG": 70
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 50,
+            "key": "run-2",
+            "totalG": 100
+          },
+          {
+            "change": "up",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": null
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": []
+      },
+      "name": "no practice yet",
+      "output": null
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-07-05", "durationMin": 90, "takenG": 50}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "one comfortable run, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "up",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 40,
+            "key": "run-0",
+            "totalG": 60
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 50,
+            "key": "run-1",
+            "totalG": 87
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 60,
+            "key": "run-2",
+            "totalG": 120
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": 30
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-07-05", "durationMin": 90, "takenG": 50}
+        ]
+      },
+      "name": "one comfortable run",
+      "output": 30
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-07-08", "durationMin": 100, "takenG": 75}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "comfortable yesterday: no second step within a week, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "hold",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 45,
+            "key": "run-0",
+            "totalG": 67
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 55,
+            "key": "run-1",
+            "totalG": 96
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 60,
+            "key": "run-2",
+            "totalG": 120
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": 45
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-07-08", "durationMin": 100, "takenG": 75}
+        ]
+      },
+      "name": "comfortable yesterday: no second step within a week",
+      "output": 45
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-06-28", "durationMin": 90, "takenG": 60},
+            {"comfort": "mild", "date": "2026-07-05", "durationMin": 90, "takenG": 75}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "mild discomfort holds, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "hold",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 40,
+            "key": "run-0",
+            "totalG": 60
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 50,
+            "key": "run-1",
+            "totalG": 87
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 60,
+            "key": "run-2",
+            "totalG": 120
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": 40
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-06-28", "durationMin": 90, "takenG": 60},
+          {"comfort": "mild", "date": "2026-07-05", "durationMin": 90, "takenG": 75}
+        ]
+      },
+      "name": "mild discomfort holds",
+      "output": 40
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-06-28", "durationMin": 120, "takenG": 100},
+            {"comfort": "bad", "date": "2026-07-05", "durationMin": 120, "takenG": 120}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "bad steps back, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "down",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 40,
+            "key": "run-0",
+            "totalG": 60
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 50,
+            "key": "run-1",
+            "totalG": 87
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 60,
+            "key": "run-2",
+            "totalG": 120
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": 40
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-06-28", "durationMin": 120, "takenG": 100},
+          {"comfort": "bad", "date": "2026-07-05", "durationMin": 120, "takenG": 120}
+        ]
+      },
+      "name": "bad steps back",
+      "output": 40
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-07-05", "durationMin": 120, "takenG": 80},
+            {"comfort": "bad", "date": "2026-06-28", "durationMin": 120, "takenG": 120}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "bad, then comfortable lower, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "up",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 50,
+            "key": "run-0",
+            "totalG": 75
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 60,
+            "key": "run-1",
+            "totalG": 105
+          },
+          {
+            "change": "hold",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 60,
+            "key": "run-2",
+            "totalG": 120
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": 40
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-07-05", "durationMin": 120, "takenG": 80},
+          {"comfort": "bad", "date": "2026-06-28", "durationMin": 120, "takenG": 120}
+        ]
+      },
+      "name": "bad, then comfortable lower",
+      "output": 40
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-07-07", "durationMin": 30, "takenG": 25}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "a gel on a short run proves nothing, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "start",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 30,
+            "key": "run-0",
+            "totalG": 45
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 40,
+            "key": "run-1",
+            "totalG": 70
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 50,
+            "key": "run-2",
+            "totalG": 100
+          },
+          {
+            "change": "up",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": null
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-07-07", "durationMin": 30, "takenG": 25}
+        ]
+      },
+      "name": "a gel on a short run proves nothing",
+      "output": null
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "bad", "date": "2026-07-07", "durationMin": 40, "takenG": 25}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "trouble on a short run counts, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "down",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 20,
+            "key": "run-0",
+            "totalG": 30
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 30,
+            "key": "run-1",
+            "totalG": 52
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 40,
+            "key": "run-2",
+            "totalG": 80
+          },
+          {
+            "change": "up",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 50,
+            "key": "run-4",
+            "totalG": 112
+          },
+          {
+            "change": "up",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": null
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "bad", "date": "2026-07-07", "durationMin": 40, "takenG": 25}
+        ]
+      },
+      "name": "trouble on a short run counts",
+      "output": null
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-07-05", "durationMin": 120, "takenG": 260}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "more than the clamp, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "hold",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 60,
+            "key": "run-0",
+            "totalG": 90
+          },
+          {
+            "change": "hold",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 60,
+            "key": "run-1",
+            "totalG": 105
+          },
+          {
+            "change": "hold",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 60,
+            "key": "run-2",
+            "totalG": 120
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": 90
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-07-05", "durationMin": 120, "takenG": 260}
+        ]
+      },
+      "name": "more than the clamp",
+      "output": 90
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 60,
+          "logs": [
+            {"comfort": "good", "date": "2026-07-05", "durationMin": 120, "takenG": 0},
+            {"comfort": "bad", "date": "2026-07-30", "durationMin": 120, "takenG": 120}
+          ],
+          "raceDate": "2026-09-04",
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "nothing taken and a later entry are ignored, goal 60 g/h",
+      "output": {
+        "goalGPerHour": 60,
+        "steps": [
+          {
+            "change": "start",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 30,
+            "key": "run-0",
+            "totalG": 45
+          },
+          {
+            "change": "up",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 40,
+            "key": "run-1",
+            "totalG": 70
+          },
+          {
+            "change": "up",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 50,
+            "key": "run-2",
+            "totalG": 100
+          },
+          {
+            "change": "up",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 60,
+            "key": "run-4",
+            "totalG": 135
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 60,
+            "key": "run-5",
+            "totalG": 150
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 60,
+            "key": "run-7",
+            "totalG": 95
+          }
+        ],
+        "toleratedGPerHour": null
+      }
+    },
+    {
+      "fn": "toleratedGPerHour",
+      "input": {
+        "asOf": "2026-07-09",
+        "logs": [
+          {"comfort": "good", "date": "2026-07-05", "durationMin": 120, "takenG": 0},
+          {"comfort": "bad", "date": "2026-07-30", "durationMin": 120, "takenG": 120}
+        ]
+      },
+      "name": "nothing taken and a later entry are ignored",
+      "output": null
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-20",
+          "goalGPerHour": 120,
+          "logs": [],
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "goal above the clamp, no race date",
+      "output": {
+        "goalGPerHour": 90,
+        "steps": [
+          {
+            "change": "start",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 30,
+            "key": "run-2",
+            "totalG": 60
+          },
+          {
+            "change": "up",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 40,
+            "key": "run-4",
+            "totalG": 90
+          },
+          {
+            "change": "up",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 50,
+            "key": "run-5",
+            "totalG": 125
+          },
+          {
+            "change": "up",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 60,
+            "key": "run-6",
+            "totalG": 165
+          },
+          {
+            "change": "up",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 70,
+            "key": "run-7",
+            "totalG": 110
+          }
+        ],
+        "toleratedGPerHour": null
+      }
+    },
+    {
+      "fn": "gutTrainingPlan",
+      "input": {
+        "p": {
+          "asOf": "2026-07-09",
+          "goalGPerHour": 20,
+          "logs": [],
+          "runs": [
+            {"date": "2026-07-12", "durationMin": 90, "key": "run-0"},
+            {"date": "2026-07-19", "durationMin": 105, "key": "run-1"},
+            {"date": "2026-07-26", "durationMin": 120, "key": "run-2"},
+            {"date": "2026-08-02", "durationMin": 60, "key": "run-3"},
+            {"date": "2026-08-09", "durationMin": 135, "key": "run-4"},
+            {"date": "2026-08-16", "durationMin": 150, "key": "run-5"},
+            {"date": "2026-08-23", "durationMin": 165, "key": "run-6"},
+            {"date": "2026-08-30", "durationMin": 95, "key": "run-7"}
+          ]
+        }
+      },
+      "name": "goal below the starting rate",
+      "output": {
+        "goalGPerHour": 20,
+        "steps": [
+          {
+            "change": "start",
+            "date": "2026-07-12",
+            "durationMin": 90,
+            "gPerHour": 20,
+            "key": "run-0",
+            "totalG": 30
+          },
+          {
+            "change": "hold",
+            "date": "2026-07-19",
+            "durationMin": 105,
+            "gPerHour": 20,
+            "key": "run-1",
+            "totalG": 35
+          },
+          {
+            "change": "hold",
+            "date": "2026-07-26",
+            "durationMin": 120,
+            "gPerHour": 20,
+            "key": "run-2",
+            "totalG": 40
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-09",
+            "durationMin": 135,
+            "gPerHour": 20,
+            "key": "run-4",
+            "totalG": 45
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-16",
+            "durationMin": 150,
+            "gPerHour": 20,
+            "key": "run-5",
+            "totalG": 50
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-23",
+            "durationMin": 165,
+            "gPerHour": 20,
+            "key": "run-6",
+            "totalG": 55
+          },
+          {
+            "change": "hold",
+            "date": "2026-08-30",
+            "durationMin": 95,
+            "gPerHour": 20,
+            "key": "run-7",
+            "totalG": 31
+          }
+        ],
+        "toleratedGPerHour": null
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"raceDurationMin": 40}
+      },
+      "name": "race 1",
+      "output": {
+        "goalGPerHour": 0,
+        "limitedByPractice": false,
+        "practised": false,
+        "raceGPerHour": 0,
+        "range": {"band": "none", "highGPerHour": 0, "lowGPerHour": 0, "needsMixedSources": false}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"raceDurationMin": 105}
+      },
+      "name": "race 2",
+      "output": {
+        "goalGPerHour": 30,
+        "limitedByPractice": false,
+        "practised": false,
+        "raceGPerHour": 30,
+        "range": {"band": "moderate", "highGPerHour": 60, "lowGPerHour": 30, "needsMixedSources": false}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"chosenGPerHour": 90, "raceDurationMin": 105, "toleratedGPerHour": 70}
+      },
+      "name": "race 3",
+      "output": {
+        "goalGPerHour": 60,
+        "limitedByPractice": false,
+        "practised": true,
+        "raceGPerHour": 60,
+        "range": {"band": "moderate", "highGPerHour": 60, "lowGPerHour": 30, "needsMixedSources": false}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"raceDurationMin": 225}
+      },
+      "name": "race 4",
+      "output": {
+        "goalGPerHour": 60,
+        "limitedByPractice": true,
+        "practised": false,
+        "raceGPerHour": 30,
+        "range": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"raceDurationMin": 225, "toleratedGPerHour": 45}
+      },
+      "name": "race 5",
+      "output": {
+        "goalGPerHour": 60,
+        "limitedByPractice": true,
+        "practised": true,
+        "raceGPerHour": 45,
+        "range": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"chosenGPerHour": 80, "raceDurationMin": 225, "toleratedGPerHour": 85}
+      },
+      "name": "race 6",
+      "output": {
+        "goalGPerHour": 80,
+        "limitedByPractice": false,
+        "practised": true,
+        "raceGPerHour": 80,
+        "range": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"chosenGPerHour": 40, "raceDurationMin": 270, "toleratedGPerHour": 60}
+      },
+      "name": "race 7",
+      "output": {
+        "goalGPerHour": 40,
+        "limitedByPractice": false,
+        "practised": true,
+        "raceGPerHour": 40,
+        "range": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"chosenGPerHour": 140, "raceDurationMin": 225, "toleratedGPerHour": 90}
+      },
+      "name": "race 8",
+      "output": {
+        "goalGPerHour": 90,
+        "limitedByPractice": false,
+        "practised": true,
+        "raceGPerHour": 90,
+        "range": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+      }
+    },
+    {
+      "fn": "raceFuel",
+      "input": {
+        "p": {"raceDurationMin": 225, "toleratedGPerHour": 0}
+      },
+      "name": "race 9",
+      "output": {
+        "goalGPerHour": 60,
+        "limitedByPractice": true,
+        "practised": true,
+        "raceGPerHour": 0,
+        "range": {"band": "high", "highGPerHour": 90, "lowGPerHour": 60, "needsMixedSources": true}
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 150,
+          "gPerHour": 40,
+          "products": [
+            {"carbsG": 25, "id": "gel", "name": "Gel"}
+          ]
+        }
+      },
+      "name": "gels over a long run",
+      "output": {
+        "intakes": [
+          {
+            "atMin": 30,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 25
+          },
+          {
+            "atMin": 60,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 50
+          },
+          {
+            "atMin": 90,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 75
+          },
+          {
+            "atMin": 120,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 100
+          }
+        ],
+        "plannedG": 100,
+        "plannedGPerHour": 40,
+        "servingsTooLarge": false,
+        "targetG": 100
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "distanceM": 42195,
+          "durationMin": 225,
+          "gPerHour": 60,
+          "products": [
+            {"carbsG": 25, "id": "gel", "name": "Gel"},
+            {"carbsG": 18.5, "id": "drink", "name": "Drink, 250 ml"}
+          ]
+        }
+      },
+      "name": "marathon on gels and a drink",
+      "output": {
+        "intakes": [
+          {
+            "atDistanceM": 3800,
+            "atMin": 20,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 25
+          },
+          {
+            "atDistanceM": 7500,
+            "atMin": 40,
+            "carbsG": 18.5,
+            "name": "Drink, 250 ml",
+            "productId": "drink",
+            "servings": 1,
+            "totalG": 43.5
+          },
+          {
+            "atDistanceM": 11300,
+            "atMin": 60,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 68.5
+          },
+          {
+            "atDistanceM": 15000,
+            "atMin": 80,
+            "carbsG": 18.5,
+            "name": "Drink, 250 ml",
+            "productId": "drink",
+            "servings": 1,
+            "totalG": 87
+          },
+          {
+            "atDistanceM": 18800,
+            "atMin": 100,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 112
+          },
+          {
+            "atDistanceM": 23400,
+            "atMin": 125,
+            "carbsG": 18.5,
+            "name": "Drink, 250 ml",
+            "productId": "drink",
+            "servings": 1,
+            "totalG": 130.5
+          },
+          {
+            "atDistanceM": 27200,
+            "atMin": 145,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 155.5
+          },
+          {
+            "atDistanceM": 30900,
+            "atMin": 165,
+            "carbsG": 18.5,
+            "name": "Drink, 250 ml",
+            "productId": "drink",
+            "servings": 1,
+            "totalG": 174
+          },
+          {
+            "atDistanceM": 34700,
+            "atMin": 185,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 199
+          },
+          {
+            "atDistanceM": 38400,
+            "atMin": 205,
+            "carbsG": 18.5,
+            "name": "Drink, 250 ml",
+            "productId": "drink",
+            "servings": 1,
+            "totalG": 217.5
+          }
+        ],
+        "plannedG": 217.5,
+        "plannedGPerHour": 58,
+        "servingsTooLarge": false,
+        "targetG": 225
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 90,
+          "gPerHour": 60,
+          "products": [
+            {"carbsG": 4, "id": "chew", "name": "Chew"},
+            {"carbsG": 25, "id": "gel", "name": "Gel"}
+          ]
+        }
+      },
+      "name": "small chews are taken together",
+      "output": {
+        "intakes": [
+          {
+            "atMin": 15,
+            "carbsG": 4,
+            "name": "Chew",
+            "productId": "chew",
+            "servings": 1,
+            "totalG": 4
+          },
+          {
+            "atMin": 15,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 29
+          },
+          {
+            "atMin": 30,
+            "carbsG": 4,
+            "name": "Chew",
+            "productId": "chew",
+            "servings": 1,
+            "totalG": 33
+          },
+          {
+            "atMin": 45,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 58
+          },
+          {
+            "atMin": 60,
+            "carbsG": 4,
+            "name": "Chew",
+            "productId": "chew",
+            "servings": 1,
+            "totalG": 62
+          },
+          {
+            "atMin": 75,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 87
+          }
+        ],
+        "plannedG": 87,
+        "plannedGPerHour": 58,
+        "servingsTooLarge": false,
+        "targetG": 90
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 80,
+          "gPerHour": 30,
+          "products": [
+            {"carbsG": 60, "id": "bar", "name": "Bar"}
+          ]
+        }
+      },
+      "name": "one serving is too large",
+      "output": {
+        "intakes": [],
+        "plannedG": 0,
+        "plannedGPerHour": 0,
+        "servingsTooLarge": true,
+        "targetG": 40
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 80,
+          "gPerHour": 30,
+          "products": [
+            {"carbsG": 60, "id": "bar", "name": "Bar"},
+            {"carbsG": 25, "id": "gel", "name": "Gel"}
+          ]
+        }
+      },
+      "name": "a large serving falls to the smaller one",
+      "output": {
+        "intakes": [
+          {
+            "atMin": 40,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 25
+          }
+        ],
+        "plannedG": 25,
+        "plannedGPerHour": 18.8,
+        "servingsTooLarge": false,
+        "targetG": 40
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 150,
+          "gPerHour": 60,
+          "products": []
+        }
+      },
+      "name": "no products",
+      "output": {
+        "intakes": [],
+        "plannedG": 0,
+        "plannedGPerHour": 0,
+        "servingsTooLarge": false,
+        "targetG": 150
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 150,
+          "gPerHour": 60,
+          "products": [
+            {"carbsG": 20, "id": "x", "name": " "},
+            {"carbsG": 0, "id": "y", "name": "Zero"},
+            {"carbsG": 25, "id": "gel", "name": "Gel"}
+          ]
+        }
+      },
+      "name": "unusable products are skipped",
+      "output": {
+        "intakes": [
+          {
+            "atMin": 20,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 25
+          },
+          {
+            "atMin": 45,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 50
+          },
+          {
+            "atMin": 65,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 75
+          },
+          {
+            "atMin": 85,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 100
+          },
+          {
+            "atMin": 105,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 125
+          },
+          {
+            "atMin": 130,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 150
+          }
+        ],
+        "plannedG": 150,
+        "plannedGPerHour": 60,
+        "servingsTooLarge": false,
+        "targetG": 150
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 240,
+          "gPerHour": 130,
+          "products": [
+            {"carbsG": 25, "id": "gel", "name": "Gel"}
+          ]
+        }
+      },
+      "name": "rate above the clamp",
+      "output": {
+        "intakes": [
+          {
+            "atMin": 15,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 25
+          },
+          {
+            "atMin": 30,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 50
+          },
+          {
+            "atMin": 50,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 75
+          },
+          {
+            "atMin": 65,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 100
+          },
+          {
+            "atMin": 80,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 125
+          },
+          {
+            "atMin": 95,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 150
+          },
+          {
+            "atMin": 110,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 175
+          },
+          {
+            "atMin": 130,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 200
+          },
+          {
+            "atMin": 145,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 225
+          },
+          {
+            "atMin": 160,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 250
+          },
+          {
+            "atMin": 175,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 275
+          },
+          {
+            "atMin": 190,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 300
+          },
+          {
+            "atMin": 210,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 325
+          },
+          {
+            "atMin": 225,
+            "carbsG": 25,
+            "name": "Gel",
+            "productId": "gel",
+            "servings": 1,
+            "totalG": 350
+          }
+        ],
+        "plannedG": 350,
+        "plannedGPerHour": 87.5,
+        "servingsTooLarge": false,
+        "targetG": 360
+      }
+    },
+    {
+      "fn": "fuelSchedule",
+      "input": {
+        "p": {
+          "durationMin": 0,
+          "gPerHour": 60,
+          "products": [
+            {"carbsG": 25, "id": "gel", "name": "Gel"}
+          ]
+        }
+      },
+      "name": "nothing to take",
+      "output": {
+        "intakes": [],
+        "plannedG": 0,
+        "plannedGPerHour": 0,
+        "servingsTooLarge": false,
+        "targetG": 0
+      }
+    },
+    {
+      "fn": "sweatLoss",
+      "input": {
+        "t": {"afterKg": 69.2, "beforeKg": 70, "drunkMl": 400, "durationMin": 90}
+      },
+      "name": "lost weight",
+      "output": {"drankTooMuch": false, "lossMl": 1200, "mlPerHour": 800}
+    },
+    {
+      "fn": "sweatLoss",
+      "input": {
+        "t": {"afterKg": 70.4, "beforeKg": 70, "drunkMl": 1200, "durationMin": 120}
+      },
+      "name": "gained weight",
+      "output": {"drankTooMuch": true, "lossMl": 800, "mlPerHour": 400}
+    },
+    {
+      "fn": "sweatLoss",
+      "input": {
+        "t": {"afterKg": 70.4, "beforeKg": 70, "drunkMl": 100, "durationMin": 60}
+      },
+      "name": "gained more than was drunk",
+      "output": {"drankTooMuch": true, "lossMl": 0, "mlPerHour": 0}
+    },
+    {
+      "fn": "hydrationGuide",
+      "input": {
+        "measuredMlPerHour": []
+      },
+      "name": "0 tests",
+      "output": {"ceilingMlPerHour": null, "mode": "thirst", "warnOverdrinking": true}
+    },
+    {
+      "fn": "hydrationGuide",
+      "input": {
+        "measuredMlPerHour": [800]
+      },
+      "name": "1 tests",
+      "output": {"ceilingMlPerHour": 800, "mode": "thirst", "warnOverdrinking": true}
+    },
+    {
+      "fn": "hydrationGuide",
+      "input": {
+        "measuredMlPerHour": [900, 640, 1100]
+      },
+      "name": "3 tests",
+      "output": {"ceilingMlPerHour": 640, "mode": "thirst", "warnOverdrinking": true}
+    },
+    {
+      "fn": "planFuelRuns",
+      "input": {
+        "asOf": "2026-07-06",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "goal": {"date": "2026-07-19", "distance": "marathon"},
+          "id": "plan-race-week",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Long run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 18000,
+                      "targetDurationSec": 6480,
+                      "title": "Long run",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Marathon",
+                      "rationale": "fixture",
+                      "targetDistanceM": 42195,
+                      "targetDurationSec": 13500,
+                      "title": "Marathon",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "practice runs from 2026-07-06",
+      "output": [
+        {"date": "2026-07-12", "durationMin": 108, "key": "2026-07-12.0"}
+      ]
+    },
+    {
+      "fn": "planFuelRuns",
+      "input": {
+        "asOf": "2026-07-13",
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "goal": {"date": "2026-07-19", "distance": "marathon"},
+          "id": "plan-race-week",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Long run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 18000,
+                      "targetDurationSec": 6480,
+                      "title": "Long run",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Marathon",
+                      "rationale": "fixture",
+                      "targetDistanceM": 42195,
+                      "targetDurationSec": 13500,
+                      "title": "Marathon",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "practice runs from 2026-07-13",
+      "output": []
+    },
+    {
+      "fn": "planRaceMinutes",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "goal": {"date": "2026-07-19", "distance": "marathon"},
+          "id": "plan-race-week",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Long run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 18000,
+                      "targetDurationSec": 6480,
+                      "title": "Long run",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Marathon",
+                      "rationale": "fixture",
+                      "targetDistanceM": 42195,
+                      "targetDurationSec": 13500,
+                      "title": "Marathon",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "from the race session",
+      "output": 225
+    },
+    {
+      "fn": "planRaceMinutes",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "goal": {"date": "2026-07-19", "distance": "marathon", "goalTimeSec": 12600},
+          "id": "plan-race-week",
+          "startDate": "2026-07-06",
+          "weeks": [
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Long run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 18000,
+                      "targetDurationSec": 6480,
+                      "title": "Long run",
+                      "type": "long"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 1
+            },
+            {
+              "days": [
+                {
+                  "day": 1,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 2,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 8000,
+                      "targetDurationSec": 2880,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 3,
+                  "sessions": [
+                    {
+                      "description": "Cruise intervals",
+                      "rationale": "fixture",
+                      "targetDistanceM": 9400,
+                      "targetDurationSec": 3000,
+                      "title": "Cruise intervals",
+                      "type": "threshold"
+                    }
+                  ]
+                },
+                {
+                  "day": 4,
+                  "sessions": [
+                    {"description": "Rest", "rationale": "fixture", "title": "Rest", "type": "rest"}
+                  ]
+                },
+                {
+                  "day": 5,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 6000,
+                      "targetDurationSec": 2160,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 6,
+                  "sessions": [
+                    {
+                      "description": "Easy run",
+                      "rationale": "fixture",
+                      "targetDistanceM": 3000,
+                      "targetDurationSec": 1080,
+                      "title": "Easy run",
+                      "type": "easy"
+                    }
+                  ]
+                },
+                {
+                  "day": 7,
+                  "sessions": [
+                    {
+                      "description": "Marathon",
+                      "rationale": "fixture",
+                      "targetDistanceM": 42195,
+                      "targetDurationSec": 13500,
+                      "title": "Marathon",
+                      "type": "race"
+                    }
+                  ]
+                }
+              ],
+              "focus": "Taper",
+              "phase": "taper",
+              "weekNumber": 2
+            }
+          ]
+        }
+      },
+      "name": "from the goal time",
+      "output": 210
+    },
+    {
+      "fn": "planRaceMinutes",
+      "input": {
+        "plan": {
+          "createdAt": "2026-07-01T00:00:00Z",
+          "goal": {"date": "2026-07-19", "distance": "marathon"},
+          "id": "plan-race-week",
+          "startDate": "2026-07-06",
+          "weeks": []
+        }
+      },
+      "name": "no race",
+      "output": null
+    }
+  ],
+  "meta": {
+    "caseCount": 65,
+    "description": "Carbohydrate ranges, gut training, race-day rate, intake schedules and sweat loss (Android revamp). Evidence: docs/evidence/fuelling.md.",
+    "formatVersion": 1,
+    "functions": {
+      "carbRange": "packages/core/src/science/fuelling.ts",
+      "fuelSchedule": "packages/core/src/science/fuelling.ts",
+      "fuelVisibility": "packages/core/src/science/fuelling.ts",
+      "gutTrainingPlan": "packages/core/src/science/fuelling.ts",
+      "hydrationGuide": "packages/core/src/science/fuelling.ts",
+      "planFuelRuns": "packages/core/src/coach/fuel-plan.ts",
+      "planRaceMinutes": "packages/core/src/coach/fuel-plan.ts",
+      "raceFuel": "packages/core/src/science/fuelling.ts",
+      "sweatLoss": "packages/core/src/science/fuelling.ts",
+      "toleratedGPerHour": "packages/core/src/science/fuelling.ts"
+    },
+    "generator": "scripts/science-golden.mts",
+    "notes": ["Every floor adds 1e-9 first, so 87.5 g at 50 g/h for 105 min is not lost to a last bit."],
+    "now": "2026-07-09T00:00:00Z",
+    "regenerate": "pnpm science:golden",
+    "tolerance": {"relative": 0.000001}
+  }
+}

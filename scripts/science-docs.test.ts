@@ -10,6 +10,7 @@ import * as checkpoints from '../packages/core/src/coach/checkpoints.ts';
 import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
+import * as longRuns from '../packages/core/src/coach/long-runs.ts';
 import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import { PACES_DOCS_URL, VDOT_DOCS_URL } from '../packages/core/src/coach/paces.ts';
@@ -17,6 +18,7 @@ import * as planInputs from '../packages/core/src/coach/plan-inputs.ts';
 import { PLAN_DOCS_LINKS } from '../packages/core/src/coach/plan-view.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as planner from '../packages/core/src/coach/planner.ts';
+import * as recovery from '../packages/core/src/coach/recovery.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
 import * as runSpike from '../packages/core/src/coach/run-spike.ts';
 import * as season from '../packages/core/src/coach/season.ts';
@@ -24,6 +26,7 @@ import * as taper from '../packages/core/src/coach/taper.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
+import * as fuelling from '../packages/core/src/science/fuelling.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
 import * as predictions from '../packages/core/src/science/predictions.ts';
 import * as readinessV2 from '../packages/core/src/science/readiness-v2.ts';
@@ -331,6 +334,22 @@ const VALUES: Record<string, string> = {
   READINESS_EASE_SIGNALS: `${readinessV2.READINESS_EASE_SIGNALS} signals`,
   READINESS_MIN_JUDGED: `${readinessV2.READINESS_MIN_JUDGED} signals`,
   RUN_SPIKE_MIN_RUNS: `${runSpike.RUN_SPIKE_MIN_RUNS} runs`,
+  RECOVERY_BLOCK_FACTOR: `${recovery.RECOVERY_BLOCK_FACTOR}`,
+  RECOVERY_EASY_DAYS_PER_REST_DAY: `${recovery.RECOVERY_EASY_DAYS_PER_REST_DAY} days`,
+  RECOVERY_DEFAULT_WEEKLY_MIN: `${recovery.RECOVERY_DEFAULT_WEEKLY_MIN} min`,
+  RECOVERY_MIN_RUN_MIN: `${recovery.RECOVERY_MIN_RUN_MIN} min`,
+  RECOVERY_PAIN_DAYS_FOR_HELP: `${recovery.RECOVERY_PAIN_DAYS_FOR_HELP} days`,
+  RECOVERY_USUAL_WEEK_END_DAYS: `${recovery.RECOVERY_USUAL_WEEK_END_DAYS} days`,
+  RECOVERY_USUAL_WEEKS: `${recovery.RECOVERY_USUAL_WEEKS} weeks`,
+  GUT_START_G_PER_HOUR: `${fuelling.GUT_START_G_PER_HOUR} g/h`,
+  GUT_STEP_G_PER_HOUR: `${fuelling.GUT_STEP_G_PER_HOUR} g/h`,
+  GUT_STEP_MIN_DAYS: `${fuelling.GUT_STEP_MIN_DAYS} days`,
+  GUT_LAST_STEP_DAYS_BEFORE_RACE: `${fuelling.GUT_LAST_STEP_DAYS_BEFORE_RACE} days`,
+  GUT_MIN_RUN_MIN: `${fuelling.GUT_MIN_RUN_MIN} min`,
+  FUEL_MIN_INTERVAL_MIN: `${fuelling.FUEL_MIN_INTERVAL_MIN} min`,
+  FUEL_TIME_ROUND_MIN: `${fuelling.FUEL_TIME_ROUND_MIN} min`,
+  LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
+  LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
 };
 
 describe('engineering defaults', () => {

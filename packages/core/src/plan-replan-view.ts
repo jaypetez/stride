@@ -27,6 +27,7 @@ import { buildCoachContext } from './coach/context';
 import { matchPlan, mondayOnOrBefore, planSessions, summarizeProgress } from './coach/matching';
 import { buildAthletePlan, danielsPlanInputs, planHistoryRuns } from './coach/plan-inputs';
 import { ReplanError, type ReplanErrorCode, replan, replanWeekStart } from './coach/replan';
+import { detectRedFlags } from './coach/safety';
 import { DEMO_PROFILE, demoActivity, demoGoal, demoHistory } from './fixtures';
 import { addDays, toDateKey } from './science/dates';
 import type { VdotResolution } from './science/vdot-resolver';
@@ -64,6 +65,8 @@ export interface ReplanView {
 /** Why a surface re-plan was refused. */
 export type ReplanViewError =
   | { error: 'no_plan' }
+  /** The reason describes a STOP symptom: nothing is re-planned or saved. */
+  | { error: 'safety-stop'; message: string }
   | { error: ReplanErrorCode; message: string; violations: GuardrailViolation[] };
 
 /** The athlete's state a re-plan reads. */
@@ -87,6 +90,14 @@ function evaluateStateCheckpoint(state: ReplanState, nowIso: string): Checkpoint
   return evaluateCheckpoint(state.plan, state.progress, state.currentVdot, day, {
     flags: readinessFlags(state.wellness ?? [], addDays(day, -CHECKPOINT_FLAG_LOOKBACK_DAYS), day),
   });
+}
+
+/** The refusal when the athlete's reason describes a STOP symptom, else null. */
+function reasonStop(reason: string | undefined): ReplanViewError | null {
+  const stop = detectRedFlags({ text: reason }).find((f) => f.severity === 'stop');
+  return stop
+    ? { error: 'safety-stop', message: `${stop.message} The plan was not changed.` }
+    : null;
 }
 
 /** Run `replan` over a state; the CTL seed is the fitness the day before the rebuilt week. */
@@ -179,6 +190,8 @@ export function demoReplanPlan(nowIso: string): TrainingPlan {
 
 /** The demo re-plan: read-only, deterministic for a given `nowIso`. */
 export function demoReplanView(nowIso: string, reason?: string): ReplanView | ReplanViewError {
+  const stop = reasonStop(reason);
+  if (stop) return stop;
   const plan = demoReplanPlan(nowIso);
   const activities = [...demoHistory(), demoActivity()];
   const progress = matchPlan(plan, activities, [], nowIso, { profile: DEMO_PROFILE });
@@ -200,12 +213,15 @@ export function demoReplanView(nowIso: string, reason?: string): ReplanView | Re
  * Re-plan the saved plan as of `nowIso` and save it, keeping the previous
  * revision for one level of undo. Progress is first recomputed (as
  * `stride sync` would store it) so today's matched runs count as history.
+ * A reason that describes a STOP symptom is refused and changes nothing.
  */
 export async function replanStoredPlan(
   store: LocalStore,
   nowIso: string,
   reason?: string,
 ): Promise<ReplanView | ReplanViewError> {
+  const stop = reasonStop(reason);
+  if (stop) return stop;
   const state = await loadReplanState(store, nowIso);
   if (!state) return { error: 'no_plan' };
   const out = runReplan(state, nowIso, reason);

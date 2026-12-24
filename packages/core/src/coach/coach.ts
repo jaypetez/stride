@@ -349,7 +349,7 @@ export async function generatePlan(params: {
   // Safety halt: a STOP flag (e.g. chest pain) must NOT yield a training plan.
   // Return a safe, all-rest single week whose summary carries the referral
   // message — consistent with `analyzeWorkout`/`suggestNextWorkout`. The model
-  // is never consulted on a halt.
+  // is never consulted on a halt. `halted` tells callers not to store it.
   if (shouldHalt(flags)) {
     const start = toDateKey(startDate);
     const stopMessage =
@@ -382,6 +382,7 @@ export async function generatePlan(params: {
       validation: { valid: true, violations: [], repaired: false },
       disclaimer: DISCLAIMER,
       flags: flags.map((f) => f.message),
+      halted: true,
     };
   }
 

@@ -4,8 +4,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AthleteProfile
+import org.stride.core.science.model.HeatAdjustment
 import org.stride.core.science.model.RedFlag
 import org.stride.core.science.model.RedFlagSeverity
+import org.stride.core.science.util.jsString
 
 /* Deterministic safety layer. Mirrors packages/core/src/coach/safety.ts; every string is contract text. */
 
@@ -85,13 +87,15 @@ data class RedFlagInput(
     val profile: AthleteProfile? = null,
     /** Latest TSB (form). */
     val tsb: Double? = null,
-    val acwrFlag: AcwrFlag? = null
+    val acwrFlag: AcwrFlag? = null,
+    /** Today's heat adjustment (RACE-022); `notRecommended` raises a heat warning. */
+    val heat: HeatAdjustment? = null
 )
 
 /**
  * Red flags, in order: one keyword STOP (chest pain, dizziness, fainting, ...) or else one keyword WARNING
  * (pain, injury, sore, sick, fever); health flags on file; no medical clearance (INFO); ACWR very high;
- * TSB < -30. Mirrors packages/core/src/coach/safety.ts#detectRedFlags.
+ * TSB < -30; too hot for hard running. Mirrors packages/core/src/coach/safety.ts#detectRedFlags.
  */
 fun detectRedFlags(input: RedFlagInput): List<RedFlag> {
     val flags = mutableListOf<RedFlag>()
@@ -138,6 +142,15 @@ fun detectRedFlags(input: RedFlagInput): List<RedFlag> {
             RedFlagSeverity.WARNING,
             "Your form (TSB) is deeply negative — a sign of accumulated fatigue. Consider a recovery week.",
             "load"
+        )
+    }
+    val heat = input.heat
+    if (heat != null && heat.notRecommended) {
+        flags += RedFlag(
+            RedFlagSeverity.WARNING,
+            "Heat warning: temperature + dew point is ${jsString(heat.sumF)}°F (above 180°F), so hard running is not recommended. " +
+                "Keep it short and easy by effort, run at a cooler time or indoors, and hydrate.",
+            "heat"
         )
     }
     return flags

@@ -26,8 +26,10 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
 import org.stride.core.data.readiness.sportLoads
+import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
@@ -39,12 +41,17 @@ import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.MarathonPlanInfo
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.plan.remeasureMarathonInfo
 import org.stride.core.science.plan.validatePlan
+import org.stride.core.science.vdot.resolveCurrentVdot
+import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.afterUndo
+import org.stride.core.shared.race.planVdotFrom
 
 /**
  * A saved plan plus the guardrail context it was validated against. Plans stored before the Daniels cutover
@@ -58,7 +65,9 @@ data class StoredPlan(
     /** PLAN-063: the revision an automatic adaptation replaced, for one level of undo (absent in older stores). */
     val previous: PreviousPlan? = null,
     /** PLAN-063: what the adaptation loop has done to this plan (absent in older stores and on a new plan). */
-    val adaptation: AdaptationLog? = null
+    val adaptation: AdaptationLog? = null,
+    /** What the marathon builder found, re-measured on each revision (absent for other plans and in older stores). */
+    val marathon: MarathonPlanInfo? = null
 )
 
 /** A plan revision kept for undo: the plan exactly as it was stored, with its guardrail context. */
@@ -217,24 +226,33 @@ class PlanRepository @Inject constructor(
         val now = clock.now()
         val activities = activities()
         val today = clock.today()
+        val profile = recomputer.resolvedProfile()
+        val db = holder.db
+        val user = db.vdotUserInputs()
         val result = generatePlan(
             request = request,
-            profile = recomputer.resolvedProfile(),
+            profile = profile,
             today = today,
             ctx = ctx,
             planId = "plan-${now.epochSecond}",
             createdAt = now.toString(),
             seed = fitnessSeed(activities, today.toString()),
-            runs = planHistoryRuns(activities)
+            runs = planHistoryRuns(activities),
+            currentVdot = if (user.timeTrials.isEmpty()) {
+                null
+            } else {
+                val races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides())
+                planVdotFrom(resolveCurrentVdot(vdotSources(activities, profile, races, null, null, today.toString(), user = user).inputs))
+            }
         )
         if (result is PlanResult.Created) {
-            save(StoredPlan(result.plan, result.context))
+            save(StoredPlan(result.plan, result.context, marathon = result.marathon))
             val raceDate = request.raceDate
             // A demo plan never sets the real profile's race goal (#911).
             if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
-                val profile = prefs.current().profile
+                val saved = prefs.current().profile
                 prefs.updateProfile(
-                    profile.copy(raceGoal = AppRaceGoal(raceDistanceM(request.distance), raceDate.toString(), request.goalTimeSec))
+                    saved.copy(raceGoal = AppRaceGoal(raceDistanceM(request.distance), raceDate.toString(), request.goalTimeSec))
                 )
             }
         }
@@ -250,7 +268,14 @@ class PlanRepository @Inject constructor(
      */
     suspend fun saveRevision(next: StoredPlan) {
         val before = current()
-        save(next.copy(previous = before?.let { PreviousPlan(it.plan, it.context) }))
+        // Only a revision of the same plan inherits its marathon info; the caller rarely has a new one.
+        val inherited = before?.takeIf { it.plan.id == next.plan.id }?.marathon
+        save(
+            next.copy(
+                previous = before?.let { PreviousPlan(it.plan, it.context) },
+                marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) }
+            )
+        )
     }
 
     /**
@@ -264,7 +289,15 @@ class PlanRepository @Inject constructor(
         if (!validatePlan(prev.plan, prev.context).valid) return@withContext UndoResult.NothingToUndo
         val log = now.adaptation
         val undone = log?.lastChange
-        save(StoredPlan(prev.plan, prev.context, previous = null, adaptation = log?.afterUndo()))
+        save(
+            StoredPlan(
+                prev.plan,
+                prev.context,
+                previous = null,
+                adaptation = log?.afterUndo(),
+                marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) }
+            )
+        )
         recordGoal(now.plan, prev.plan)
         UndoResult.Restored(prev.plan, undone)
     }
@@ -275,7 +308,8 @@ class PlanRepository @Inject constructor(
      */
     suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
         if (current() != from) return@withLock false
-        write(if (revision) next.copy(previous = PreviousPlan(from.plan, from.context)) else next)
+        val measured = next.copy(marathon = next.marathon?.let { remeasureMarathonInfo(it, next.plan) })
+        write(if (revision) measured.copy(previous = PreviousPlan(from.plan, from.context)) else measured)
         true
     }
 

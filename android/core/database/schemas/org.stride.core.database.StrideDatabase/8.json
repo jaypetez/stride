@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "152ca0fd97c23d72d36171faaf4f1e90",
+    "identityHash": "6165a7dd9ab9e2fdbd22afc6a8777f36",
     "entities": [
       {
         "tableName": "activity",
@@ -975,36 +975,30 @@
         ]
       },
       {
-        "tableName": "self_report",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` TEXT NOT NULL, `energy` INTEGER NOT NULL, `soreness` INTEGER NOT NULL, `stress` INTEGER NOT NULL, `recorded_at` TEXT NOT NULL, PRIMARY KEY(`date`))",
+        "tableName": "fuel_product",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `carbs_g` REAL NOT NULL, `created_at` TEXT NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
-            "fieldPath": "date",
-            "columnName": "date",
+            "fieldPath": "id",
+            "columnName": "id",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "energy",
-            "columnName": "energy",
-            "affinity": "INTEGER",
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "soreness",
-            "columnName": "soreness",
-            "affinity": "INTEGER",
+            "fieldPath": "carbsG",
+            "columnName": "carbs_g",
+            "affinity": "REAL",
             "notNull": true
           },
           {
-            "fieldPath": "stress",
-            "columnName": "stress",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "recordedAt",
-            "columnName": "recorded_at",
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -1012,14 +1006,162 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "date"
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "fuel_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `duration_min` REAL NOT NULL, `planned_g` REAL NOT NULL, `taken_g` REAL NOT NULL, `comfort` TEXT NOT NULL, `note` TEXT, `activity_id` INTEGER, `session_key` TEXT, `sweat_loss_ml_per_hour` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationMin",
+            "columnName": "duration_min",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedG",
+            "columnName": "planned_g",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "takenG",
+            "columnName": "taken_g",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comfort",
+            "columnName": "comfort",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "activityId",
+            "columnName": "activity_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sessionKey",
+            "columnName": "session_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sweatLossMlPerHour",
+            "columnName": "sweat_loss_ml_per_hour",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_fuel_log_date",
+            "unique": false,
+            "columnNames": [
+              "date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_fuel_log_date` ON `${TABLE_NAME}` (`date`)"
+          }
+        ]
+      },
+      {
+        "tableName": "fuel_settings",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `goal_g_per_hour` REAL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goalGPerHour",
+            "columnName": "goal_g_per_hour",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "race_checklist",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`race_date` TEXT NOT NULL, `item_id` TEXT NOT NULL, `text` TEXT, `days_before` INTEGER, `hidden` INTEGER NOT NULL, `done_at` TEXT, PRIMARY KEY(`race_date`, `item_id`))",
+        "fields": [
+          {
+            "fieldPath": "raceDate",
+            "columnName": "race_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "item_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "daysBefore",
+            "columnName": "days_before",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hidden",
+            "columnName": "hidden",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "doneAt",
+            "columnName": "done_at",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "race_date",
+            "item_id"
           ]
         }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '152ca0fd97c23d72d36171faaf4f1e90')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6165a7dd9ab9e2fdbd22afc6a8777f36')"
     ]
   }
 }

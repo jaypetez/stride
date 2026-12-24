@@ -54,12 +54,13 @@ import org.stride.core.science.util.DateKeys
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.TrainingDay
 import org.stride.core.science.vdot.VdotProfileInput
-import org.stride.core.science.vdot.VdotRaceInput
 import org.stride.core.science.vdot.VdotResolution
 import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.wellness.readiness
 import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.race.VdotUserInputs
+import org.stride.core.shared.race.toVdotInput
 
 /** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
 @Serializable
@@ -82,7 +83,9 @@ class AdaptSources(
     val wellness: List<WellnessDay>,
     val dailyLoads: List<AdaptLoadRow>,
     val readiness: Map<String, DayReadiness?>? = null,
-    val runningLoads: List<AdaptLoadRow>? = null
+    val runningLoads: List<AdaptLoadRow>? = null,
+    /** The athlete's typed-in time trials and race conditions, for the VDOT resolver. */
+    val vdotInputs: VdotUserInputs = VdotUserInputs()
 )
 
 /** Everything the loop reads, derived once as of today ([PlanAdapt.inputs]). */
@@ -158,12 +161,13 @@ object PlanAdapt {
         val activities = sources.activities
         val training = trainingDays(activities)
         val wellness = sources.wellness
-        val races = sources.races.map { VdotRaceInput(it.activityId, it.date, it.distance, it.movingTime, it.vdot, it.isRace) }
+        val races = sources.races.map { it.toVdotInput(sources.vdotInputs) }
         val profile = sources.profile
         val resolved = resolveCurrentVdot(
             ResolveVdotInput(
                 asOf = nowIso,
                 races = races,
+                timeTrials = sources.vdotInputs.timeTrials,
                 profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
                 trainingVdot = fitnessSeed(activities, today)?.vdot,
                 dailyLoads = training

@@ -116,14 +116,16 @@ internal suspend fun StrideDatabase.replaceHealthRuns(synced: List<Activity>): L
     return health.filter { it.id in replaced }
 }
 
-/** Deletes activity [from], a second record of [to], and moves the user's race verdict over. */
+/** Deletes activity [from], a second record of [to], and moves the user's race verdict and conditions over. */
 internal suspend fun StrideDatabase.replaceActivity(from: Long, to: Long) {
     raceDao().moveOverride(from, to)
+    raceInputDao().moveConditions(from, to)
     deleteActivity(from)
 }
 
-/** Deletes an activity with everything stored for it; `race_override` has no foreign key. */
+/** Deletes an activity with everything stored for it; `race_override` and `race_conditions` have no foreign key. */
 internal suspend fun StrideDatabase.deleteActivity(id: Long) {
     raceDao().deleteOverride(id)
+    raceInputDao().deleteConditions(id)
     activityDao().delete(id)
 }

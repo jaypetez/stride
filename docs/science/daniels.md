@@ -1010,3 +1010,19 @@ that its value matches the code.
 | `READINESS_EASE_SIGNALS` | 2 signals | readiness-v2.ts | This many signals outside their range ease today |
 | `READINESS_MIN_JUDGED` | 2 signals | readiness-v2.ts | Signals needed before Stride says "ready" |
 | `RUN_SPIKE_MIN_RUNS` | 3 runs | run-spike.ts | Runs needed in the 30 days before to compare with |
+| `RECOVERY_BLOCK_FACTOR` | 2 | coach/recovery.ts | After a goal race, the block lasts this many times the easy days, in whole weeks |
+| `RECOVERY_EASY_DAYS_PER_REST_DAY` | 4 days | coach/recovery.ts | One day of full rest per this many easy days |
+| `RECOVERY_DEFAULT_WEEKLY_MIN` | 150 min | coach/recovery.ts | Weekly running assumed when the usual week is unknown |
+| `RECOVERY_MIN_RUN_MIN` | 10 min | coach/recovery.ts | A run shorter than this is a rest day instead |
+| `RECOVERY_PAIN_DAYS_FOR_HELP` | 3 days | coach/recovery.ts | Pain on this many days means "see a professional" |
+| `RECOVERY_USUAL_WEEK_END_DAYS` | 22 days | coach/recovery.ts | The usual week is measured up to this long before the race, clear of the taper |
+| `RECOVERY_USUAL_WEEKS` | 4 weeks | coach/recovery.ts | Weeks averaged for the usual week |
+| `GUT_START_G_PER_HOUR` | 30 g/h | fuelling.ts | First practice rate |
+| `GUT_STEP_G_PER_HOUR` | 10 g/h | fuelling.ts | One step up or down in practice |
+| `GUT_STEP_MIN_DAYS` | 7 days | fuelling.ts | Shortest time between two steps up |
+| `GUT_LAST_STEP_DAYS_BEFORE_RACE` | 7 days | fuelling.ts | No step up this close to the race |
+| `GUT_MIN_RUN_MIN` | 75 min | fuelling.ts | Only runs this long carry fuel practice |
+| `FUEL_MIN_INTERVAL_MIN` | 15 min | fuelling.ts | Shortest gap between two intakes |
+| `FUEL_TIME_ROUND_MIN` | 5 min | fuelling.ts | Intake times are rounded to this |
+| `LONG_RUN_WINDOW_WEEKS` | 12 weeks | coach/long-runs.ts | Long runs are counted over this many weeks |
+| `LONG_RUN_TOLERANCE` | 99% | coach/long-runs.ts | Share of the threshold a run needs to count as long (watch error) |
