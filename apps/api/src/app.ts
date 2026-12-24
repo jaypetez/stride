@@ -547,8 +547,11 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const dailies = demo
         ? toDailyLoads([...demoHistory(), demoActivity()], DEMO_PROFILE)
         : await store.loadDailyLoads();
-      const pmc = buildPmcSeries(dailies);
-      const acwr = buildAcwrSeries(dailies);
+      // Through today, as /next and /metrics (#1016): days off since the last run
+      // let fatigue fade and form rise, and count as this week's empty volume.
+      const throughDate = demo ? demoNow() : localNowIso();
+      const pmc = buildPmcSeries(dailies, { throughDate });
+      const acwr = buildAcwrSeries(dailies, { throughDate });
       return c.json({
         pmc,
         acwr,
@@ -557,7 +560,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         rampRatePerWeek: rampRatePerWeek(pmc, 2),
         // RACE-003: chart inputs computed in core, never in the component.
         formBands: FORM_BANDS,
-        weeklyVolume: weeklyVolume(dailies, { weeks: 12 }),
+        // No history yet is an empty chart, not 12 rest weeks.
+        weeklyVolume: dailies.length > 0 ? weeklyVolume(dailies, { weeks: 12, throughDate }) : [],
       });
     })
     // RACE-020: the training calendar heatmap (daily load, quartile levels) and

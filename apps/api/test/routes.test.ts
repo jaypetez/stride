@@ -334,6 +334,31 @@ const ROUTE_TESTS: Record<
         expect(body.weeklyVolume.length).toBeLessThanOrEqual(12);
         expect(body.weeklyVolume.some((w: { distanceKm: number }) => w.distanceKm > 0)).toBe(true);
       },
+      'live: runs through today after days off, agreeing with /next (#1016)': async () => {
+        const store = await tempStore();
+        const day = (date: string, tss: number) => ({
+          date,
+          tss,
+          durationSec: 3600,
+          distanceM: 10_000,
+          method: 'rtss' as const,
+          activityIds: [],
+        });
+        await store.saveDailyLoads([day('2026-06-01', 80), day('2026-06-02', 90)]);
+        const app = buildApp({
+          config: { ...config, now: '2026-07-09T08:00:00Z' },
+          store,
+          llm: null,
+        });
+        const body = (await (await app.request('/pmc')).json()) as any;
+        const next = (await (await app.request('/next')).json()) as any;
+        expect(body.latest.date).toBe('2026-07-09');
+        expect(body.latest).toEqual(next.context.fitness);
+        expect(body.latestAcwr).toEqual(next.context.acwr);
+        expect(body.weeklyVolume).toHaveLength(6);
+        expect(body.weeklyVolume[0]).toMatchObject({ weekStart: '2026-06-01', distanceKm: 20 });
+        expect(body.weeklyVolume.at(-1)).toMatchObject({ weekStart: '2026-07-06', distanceKm: 0 });
+      },
       'live: reads the durable daily loads (empty => nulls)': async () => {
         const { app } = await seededApp();
         expect(((await (await app.request('/pmc')).json()) as any).latest).not.toBeNull();
