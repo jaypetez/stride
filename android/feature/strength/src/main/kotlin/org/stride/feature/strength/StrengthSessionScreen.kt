@@ -49,7 +49,6 @@ import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
-import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StrideButton
@@ -57,6 +56,7 @@ import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.rememberStrideHaptics
 import org.stride.core.navigation.LocalNavigator

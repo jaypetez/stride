@@ -33,7 +33,6 @@ import org.stride.core.data.strength.StrengthState
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
-import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.SkeletonScreen
@@ -41,9 +40,10 @@ import org.stride.core.designsystem.component.StatusPill
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideHero
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
-import org.stride.core.designsystem.theme.markColor
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.markColor
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.StrengthRoute
 import org.stride.core.science.strength.STRENGTH_MINUTES
