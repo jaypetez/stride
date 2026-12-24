@@ -1,0 +1,310 @@
+package org.stride.feature.plan
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.stride.core.common.Retryable
+import org.stride.core.common.StrideClock
+import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.PlanEditDraft
+import org.stride.core.data.plan.PlanEditResult
+import org.stride.core.data.plan.PlanEditing
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.raceDistanceM
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.shared.plan.PlanEditPreview
+import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.ui.UiText
+
+/** The longest break the engine plans around. */
+internal const val MAX_TIME_OFF_DAYS = 28
+
+/** A tune-up race already in the plan. */
+@Immutable
+data class TuneUpRow(val date: String, val name: String?, val distanceM: Double)
+
+/** What the edit page's fields hold; null means "as in the plan". */
+@Immutable
+data class EditForm(
+    val timeOffFrom: LocalDate,
+    val timeOffTo: LocalDate,
+    val runDays: Int? = null,
+    val longRunDay: Int? = null,
+    val noRunDays: Set<Int>? = null,
+    val raceDate: LocalDate? = null,
+    val distance: RaceDistance? = null,
+    val customDistance: String? = null,
+    val goalTime: String? = null,
+    val tuneUpDate: LocalDate? = null,
+    val tuneUpDistance: RaceDistance = RaceDistance.FIVE_K,
+    val tuneUpName: String = ""
+)
+
+@Immutable
+data class PlanEditUiState(
+    val isLoading: Boolean = true,
+    val loadFailed: Boolean = false,
+    val today: LocalDate,
+    val units: UnitSystem = UnitSystem.METRIC,
+    /** False when there is no plan to change. */
+    val hasPlan: Boolean = false,
+    /** The plan has a race: its date, distance and goal time can change, and it can have a tune-up race. */
+    val hasRace: Boolean = false,
+    /** The week whose days can move. */
+    val week: PlanWeekModel? = null,
+    val firstWeek: Int = 1,
+    val lastWeek: Int = 1,
+    /** The plan's own settings, under whatever [form] changes. */
+    val preferences: PlanPreferences = PlanPreferences(),
+    val raceDate: LocalDate? = null,
+    val distance: RaceDistance = RaceDistance.TEN_K,
+    val customDistance: String = "",
+    val goalTime: String = "",
+    val planEnd: LocalDate? = null,
+    val tuneUps: List<TuneUpRow> = emptyList(),
+    val form: EditForm,
+    /** A preview is being worked out. */
+    val checking: Boolean = false,
+    /** The change shown for confirmation; null when none is. */
+    val preview: PlanEditPreview? = null,
+    val applying: Boolean = false,
+    /** Something typed cannot be read. */
+    val error: UiText? = null
+)
+
+sealed interface PlanEditEffect {
+    /** Saved: [title] says what, in the words of the preview; the snackbar offers Undo. */
+    data class Applied(val title: String) : PlanEditEffect
+
+    data object Undone : PlanEditEffect
+
+    /** The plan changed since the preview, so nothing was saved. */
+    data object PlanChanged : PlanEditEffect
+
+    data object Failed : PlanEditEffect
+}
+
+/**
+ * Changing the saved plan: every change is previewed first ([PlanEditing.preview]), saved only when the athlete
+ * confirms, and can be undone. The rules are core:science's; this only turns the form into requests.
+ */
+@HiltViewModel
+class PlanEditViewModel @Inject constructor(
+    private val plans: PlanRepository,
+    private val editing: PlanEditing,
+    private val progress: PlanProgressRepository,
+    private val prefs: UserPreferences,
+    private val clock: StrideClock
+) : ViewModel() {
+    private data class Draft(
+        val checking: Boolean = false,
+        val draft: PlanEditDraft? = null,
+        val applying: Boolean = false,
+        val error: UiText? = null
+    )
+
+    private val form = MutableStateFlow(emptyForm())
+    private val draft = MutableStateFlow(Draft())
+    private val weekNumber = MutableStateFlow<Int?>(null)
+    private val initial = PlanEditUiState(today = clock.today(), form = form.value)
+    private val retryable = Retryable()
+
+    private val effectChannel = Channel<PlanEditEffect>(Channel.BUFFERED)
+    val effects: Flow<PlanEditEffect> = effectChannel.receiveAsFlow()
+
+    val uiState: StateFlow<PlanEditUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
+        val plan = combine(plans.plan, progress.progress, prefs.settings, clock.dates()) { plan, done, settings, day ->
+            Shown(plan, done, settings.unitSystem, day)
+        }
+        combine(plan, weekNumber, form, draft) { shown, week, f, d ->
+            editState(shown, week, f).copy(
+                checking = d.checking,
+                preview = d.draft?.preview,
+                applying = d.applying,
+                error = d.error
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+
+    private fun emptyForm() = clock.today().plusDays(1).let { EditForm(timeOffFrom = it, timeOffTo = it.plusDays(DEFAULT_TIME_OFF_DAYS)) }
+
+    fun retry() = retryable.retry()
+
+    fun showWeek(number: Int) {
+        weekNumber.value = number
+    }
+
+    fun edit(change: (EditForm) -> EditForm) {
+        form.update { change(it).tidy() }
+        draft.update { it.copy(error = null) }
+    }
+
+    /** The end of a break is never before its start, nor further off than the engine plans around. */
+    private fun EditForm.tidy(): EditForm =
+        copy(timeOffTo = timeOffTo.coerceIn(timeOffFrom, timeOffFrom.plusDays(MAX_TIME_OFF_DAYS - 1L)))
+
+    /** Moves the day's run; onto another run they change places. */
+    fun move(from: String, to: String) {
+        val target = uiState.value.week?.days?.firstOrNull { it.date == to }
+        val busy = target?.sessions.orEmpty().any { it.bars.isNotEmpty() }
+        preview(if (busy) PlanEditRequest.Swap(from, to) else PlanEditRequest.Move(from, to))
+    }
+
+    fun previewTimeOff() = form.value.let { preview(PlanEditRequest.TimeOff(it.timeOffFrom.toString(), it.timeOffTo.toString())) }
+
+    fun previewDays() {
+        val f = form.value
+        preview(
+            PlanEditRequest.Days(
+                runDaysPerWeek = f.runDays,
+                longRunDay = f.longRunDay,
+                unavailableDays = f.noRunDays?.sorted()
+            )
+        )
+    }
+
+    /** Only what the athlete changed is asked for; the rest of the race stays as it is. */
+    fun previewRace() {
+        val state = uiState.value
+        val f = state.form
+        val typedGoal = f.goalTime?.trim()
+        val goal = typedGoal?.let(::parseGoalTime)
+        val distance = f.distance ?: state.distance
+        val custom = f.customDistance?.takeIf { distance == RaceDistance.CUSTOM }
+        val customM = custom?.let { PlanBuilder.parseCustomDistance(it, state.units == UnitSystem.IMPERIAL) }
+        val error = when {
+            distance == RaceDistance.CUSTOM && customM == null && (custom != null || f.distance != null) ->
+                UiText(if (state.units == UnitSystem.IMPERIAL) R.string.plan_error_distance_mi else R.string.plan_error_distance_km)
+
+            !typedGoal.isNullOrEmpty() && goal == null -> UiText(R.string.plan_error_goal_time)
+
+            else -> null
+        }
+        if (error != null) {
+            draft.update { it.copy(error = error) }
+            return
+        }
+        preview(
+            PlanEditRequest.Goal(
+                date = f.raceDate?.toString(),
+                distance = f.distance,
+                customDistanceM = customM,
+                goalTimeSec = goal,
+                clearGoalTime = typedGoal != null && typedGoal.isEmpty()
+            )
+        )
+    }
+
+    fun previewTuneUp() {
+        val f = form.value
+        val date = f.tuneUpDate ?: return
+        val metres = raceDistanceM(f.tuneUpDistance)
+        preview(PlanEditRequest.AddTuneUp(date.toString(), metres, f.tuneUpName.trim().ifEmpty { null }))
+    }
+
+    fun previewRemoveTuneUp(date: String) = preview(PlanEditRequest.RemoveTuneUp(date))
+
+    /** Previews the closest change that is allowed, offered with a refusal. */
+    fun previewAlternative() {
+        draft.value.draft?.preview?.alternative?.let { preview(it.request) }
+    }
+
+    private fun preview(request: PlanEditRequest) {
+        if (draft.value.checking || draft.value.applying) return
+        viewModelScope.launch {
+            draft.value = Draft(checking = true)
+            val result = runCatching { editing.preview(request) }.getOrNull()
+            draft.value = Draft(draft = result)
+            if (result == null) effectChannel.send(PlanEditEffect.Failed)
+        }
+    }
+
+    fun cancel() {
+        draft.value = Draft()
+    }
+
+    fun apply() {
+        val shown = draft.value.draft?.takeIf { it.preview.canApply && !draft.value.applying } ?: return
+        viewModelScope.launch {
+            draft.update { it.copy(applying = true) }
+            val result = runCatching { editing.apply(shown) }.getOrNull()
+            draft.value = Draft()
+            if (result is PlanEditResult.Saved) form.value = emptyForm()
+            effectChannel.send(
+                when (result) {
+                    is PlanEditResult.Saved -> PlanEditEffect.Applied(shown.preview.title)
+                    PlanEditResult.PlanChanged -> PlanEditEffect.PlanChanged
+                    PlanEditResult.NothingToSave, null -> PlanEditEffect.Failed
+                }
+            )
+        }
+    }
+
+    fun undo() {
+        viewModelScope.launch {
+            val r = runCatching { editing.undo() }.getOrNull()
+            effectChannel.send(if (r is UndoResult.Restored) PlanEditEffect.Undone else PlanEditEffect.Failed)
+        }
+    }
+
+    private class Shown(val plan: TrainingPlan?, val progress: PlanProgress?, val units: UnitSystem, val day: LocalDate)
+
+    private fun editState(shown: Shown, week: Int?, form: EditForm): PlanEditUiState {
+        val state = PlanEditUiState(isLoading = false, today = shown.day, units = shown.units, form = form)
+        val plan = shown.plan ?: return state
+        val imperial = shown.units == UnitSystem.IMPERIAL
+        val today = shown.day.toString()
+        val now = PlanModels.week(plan, shown.progress, today, imperial)
+        val goal = plan.goal
+        return state.copy(
+            hasPlan = true,
+            hasRace = plan.kind != PlanKind.BUILD && goal.date != null,
+            week = week?.let { PlanModels.week(plan, shown.progress, today, imperial, it) } ?: now,
+            firstWeek = now?.weekNumber ?: 1,
+            lastWeek = plan.weeks.last().weekNumber,
+            preferences = goal.preferences ?: PlanPreferences(),
+            raceDate = goal.date?.let(::day),
+            distance = goal.distance,
+            customDistance = goal.customDistanceM?.let { PlanBuilder.formatCustomDistance(it, imperial) }.orEmpty(),
+            goalTime = goal.goalTimeSec?.let(::formatGoalTime).orEmpty(),
+            planEnd = plan.endDate?.let(::day),
+            tuneUps = plan.tuneUps.orEmpty().map { TuneUpRow(it.date.take(DATE_KEY), it.name, it.distanceM) }.sortedBy { it.date }
+        )
+    }
+
+    private fun day(date: String): LocalDate = LocalDate.parse(date.take(DATE_KEY))
+
+    private companion object {
+        /** The form opens on a week off. */
+        const val DEFAULT_TIME_OFF_DAYS = 6L
+        const val DATE_KEY = 10
+    }
+}
+
+/** How many days the break in [EditForm] lasts. */
+internal val EditForm.timeOffDays: Int get() = (ChronoUnit.DAYS.between(timeOffFrom, timeOffTo) + 1).toInt()

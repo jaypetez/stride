@@ -2,13 +2,16 @@ package org.stride.feature.plan
 
 import androidx.compose.runtime.Composable
 import java.time.LocalDate
+import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.plan.StoredPlan
 import org.stride.core.designsystem.component.ThemePreviews
 import org.stride.core.designsystem.theme.StrideTheme
-import org.stride.core.science.model.PlanKind
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.plan.DanielsPlanParams
 import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.buildDanielsPlan
 
 private val previewPlan = buildDanielsPlan(
@@ -23,53 +26,53 @@ private val previewPlan = buildDanielsPlan(
     )
 ).plan
 
-@ThemePreviews
+private const val PREVIEW_TODAY = "2026-11-11"
+
+private fun previewState() = planState(
+    SavedPlan.Ready(StoredPlan(previewPlan, PlanGuardrailContext())),
+    progress = null,
+    units = UnitSystem.METRIC,
+    day = LocalDate.parse(PREVIEW_TODAY)
+)
+
 @Composable
-private fun PlanPreview() {
+private fun PreviewPlan(segment: PlanSegment) {
+    val day = LocalDate.parse(PREVIEW_TODAY)
     StrideTheme {
         PlanScreen(
-            state = PlanUiState(
-                isLoading = false,
-                today = "2026-11-11",
-                plan = previewPlan,
-                currentWeekIndex = 0,
-                form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
-                earliestRaceDate = LocalDate.parse("2026-11-15")
-            ),
-            actions = PlanActions()
+            state = previewState(),
+            paces = pacesState(previewPlan, day, UnitSystem.METRIC, conditions = null),
+            actions = PlanActions(),
+            paceActions = PaceActions(),
+            initialSegment = segment
         )
     }
 }
 
 @ThemePreviews
 @Composable
-private fun PlanFormPreview() {
-    StrideTheme {
-        PlanScreen(
-            state = PlanUiState(
-                isLoading = false,
-                today = "2026-11-05",
-                form = PlanForm(raceDate = LocalDate.parse("2027-01-31"), goalTime = "1:45:00"),
-                earliestRaceDate = LocalDate.parse("2026-11-15")
-            ),
-            actions = PlanActions()
-        )
-    }
-}
+private fun PlanWeekPreview() = PreviewPlan(PlanSegment.WEEK)
 
 @ThemePreviews
 @Composable
-private fun PlanBuildFormPreview() {
+private fun PlanSeasonPreview() = PreviewPlan(PlanSegment.SEASON)
+
+@ThemePreviews
+@Composable
+private fun PlanPacesPreview() = PreviewPlan(PlanSegment.PACES)
+
+@ThemePreviews
+@Composable
+private fun PlanBuilderPreview() {
+    val today = LocalDate.parse("2026-11-05")
     StrideTheme {
-        PlanScreen(
-            state = PlanUiState(
-                isLoading = false,
-                today = "2026-11-05",
-                form = PlanForm(raceDate = LocalDate.parse("2027-01-31"), kind = PlanKind.BUILD, buildWeeks = 8),
+        PlanBuilderScreen(
+            state = PlanBuilderUiState(
+                form = PlanForm(raceDate = LocalDate.parse("2027-01-31"), goalTime = "1:45:00", distance = RaceDistance.HALF),
                 earliestRaceDate = LocalDate.parse("2026-11-15"),
                 seed = FitnessSeed(weeklyMinutes = 210.0, longestRunMin = 75.0, vdot = 45.0, runCount = 14)
-            ),
-            actions = PlanActions()
+            ).withLength(today),
+            actions = PlanBuilderActions()
         )
     }
 }

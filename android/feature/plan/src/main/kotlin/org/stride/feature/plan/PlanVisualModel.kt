@@ -59,6 +59,8 @@ data class PlanVisualState(
     /** The week to open first: today's, else the first week. */
     val focusWeek: Int?,
     val focusCaps: CapsVisual?,
+    /** Every week's caps, by week number. */
+    val caps: Map<Int, CapsVisual>,
     /** Keyed by [sessionKey]. */
     val sessions: Map<String, SessionVisual>,
     /** No week carries a Daniels phase (a plan saved by the legacy planner). */
@@ -111,10 +113,9 @@ fun planVisuals(plan: TrainingPlan, today: String, units: UnitSystem, progress: 
     val u = units.toUnits()
     val strip = seasonStrip(plan, progress, today)
     val focusWeek = strip.todayWeek ?: strip.weeks.firstOrNull()?.weekNumber
-    val focus = plan.weeks.firstOrNull { it.weekNumber == focusWeek }
-    val focusCaps = focus?.let { week ->
-        val caps = weekIntensityVsCaps(week)
-        CapsVisual(caps, capPositions(caps), caps.long?.let(::longCapPositions))
+    val caps = plan.weeks.associate { week ->
+        val c = weekIntensityVsCaps(week)
+        week.weekNumber to CapsVisual(c, capPositions(c), c.long?.let(::longCapPositions))
     }
     val sessions = buildMap {
         for (week in plan.weeks) {
@@ -141,7 +142,8 @@ fun planVisuals(plan: TrainingPlan, today: String, units: UnitSystem, progress: 
         strip = strip,
         ladder = vdot?.let { paceLadder(it, u) },
         focusWeek = focusWeek,
-        focusCaps = focusCaps,
+        focusCaps = caps[focusWeek],
+        caps = caps,
         sessions = sessions,
         legacy = plan.weeks.none { it.danielsPhase != null },
         checkpoints = stripCheckpoints(plan, strip)

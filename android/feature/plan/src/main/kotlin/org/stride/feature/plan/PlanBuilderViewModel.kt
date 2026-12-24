@@ -1,0 +1,261 @@
+package org.stride.feature.plan
+
+import android.net.Uri
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.stride.core.common.Retryable
+import org.stride.core.common.StrideClock
+import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.DEFAULT_BUILD_WEEKS
+import org.stride.core.data.plan.MAX_PLAN_WEEKS
+import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.plan.UnreadablePlanReason
+import org.stride.core.data.plan.earliestRaceDate
+import org.stride.core.data.plan.planStartDate
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.UnitSystem
+import org.stride.core.science.model.PlanKind
+import org.stride.core.science.model.PlanPreferences
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.plan.BUILD_MAX_WEEKS
+import org.stride.core.science.plan.BUILD_MIN_WEEKS
+import org.stride.core.science.plan.FitnessSeed
+import org.stride.core.science.plan.limitWords
+import org.stride.core.shared.plan.PlanBuilder
+import org.stride.core.ui.UiText
+
+/** Run days per week the form offers (the week template keeps at least one rest day). */
+internal const val MIN_RUN_DAYS = PlanBuilder.MIN_RUN_DAYS
+internal const val MAX_RUN_DAYS = PlanBuilder.MAX_RUN_DAYS
+
+/**
+ * The "make a plan" form. [kind] picks a race plan (distance, date, goal time) or a no-race fitness build
+ * of [buildWeeks] weeks (MVP-026). [runDays] and [longRunDay] (1 Monday .. 7 Sunday) are the athlete's availability
+ * (PLAN-050); they default to the builder's defaults.
+ */
+@Immutable
+data class PlanForm(
+    val distance: RaceDistance = RaceDistance.TEN_K,
+    val raceDate: LocalDate,
+    val goalTime: String = "",
+    val kind: PlanKind = PlanKind.RACE,
+    val buildWeeks: Int = DEFAULT_BUILD_WEEKS,
+    val runDays: Int = PlanPreferences().runDaysPerWeek,
+    val longRunDay: Int = PlanPreferences().longRunDay,
+    /** A [RaceDistance.CUSTOM] race's distance as typed, in the display unit. */
+    val customDistance: String = ""
+) {
+    /** The builder preferences for this form. */
+    val preferences: PlanPreferences get() = PlanPreferences(runDaysPerWeek = runDays, longRunDay = longRunDay)
+}
+
+@Immutable
+data class PlanBuilderUiState(
+    val form: PlanForm,
+    /** The earliest race date the form accepts (plans start next Monday). */
+    val earliestRaceDate: LocalDate,
+    /** How long the plan for [form] will be. */
+    val weeks: Int = DEFAULT_BUILD_WEEKS,
+    /** The first day of that plan. */
+    val startDate: LocalDate = earliestRaceDate,
+    val units: UnitSystem = UnitSystem.METRIC,
+    /** The last 4 weeks of running a new plan starts from (MVP-025); null with fewer than 3 recent runs. */
+    val seed: FitnessSeed? = null,
+    val creating: Boolean = false,
+    /** Why the plan was not saved, in plain words; empty when nothing was refused. */
+    val refusals: List<String> = emptyList(),
+    val error: UiText? = null,
+    /** A plan is stored but cannot be read; the form offers its text and a new plan. */
+    val unreadable: UnreadablePlanReason? = null
+)
+
+sealed interface PlanBuilderEffect {
+    /** The plan is saved; [eased] is how many places were made easier to stay inside the training limits. */
+    data class Created(val eased: Int) : PlanBuilderEffect
+
+    /** The unreadable plan's text was written to the picked file, or could not be. */
+    data class UnreadableCopySaved(val ok: Boolean) : PlanBuilderEffect
+}
+
+/** Makes a new plan (MVP-018): the form, its defaults and what came of it. */
+@HiltViewModel
+class PlanBuilderViewModel @Inject constructor(
+    private val plans: PlanRepository,
+    private val prefs: UserPreferences,
+    private val clock: StrideClock,
+    private val files: PlanCalendarExporter
+) : ViewModel() {
+    private data class Outcome(val creating: Boolean = false, val refusals: List<String> = emptyList(), val error: UiText? = null)
+
+    private val form = MutableStateFlow(PlanForm(raceDate = clock.today().plusWeeks(PlanBuilder.DEFAULT_WEEKS_OUT.toLong())))
+    private val outcome = MutableStateFlow(Outcome())
+    private val seed = MutableStateFlow<FitnessSeed?>(null)
+    private val initial = PlanBuilderUiState(form = form.value, earliestRaceDate = earliestRaceDate(clock.today())).withLength(clock.today())
+    private val retryable = Retryable()
+
+    private val effectChannel = Channel<PlanBuilderEffect>(Channel.BUFFERED)
+    val effects: Flow<PlanBuilderEffect> = effectChannel.receiveAsFlow()
+
+    init {
+        // The seed line on the form is best effort: without it the form says it starts from a gentle default.
+        viewModelScope.launch { seed.value = runCatching { plans.fitnessSeed() }.getOrNull() }
+        viewModelScope.launch { prefill() }
+    }
+
+    // A settings read error is shown by the plan screen; here it only means the metric defaults.
+    val uiState: StateFlow<PlanBuilderUiState> = retryable.flow(onError = { initial }) {
+        combine(combine(form, outcome, seed, ::Triple), prefs.settings, plans.saved, clock.dates()) { (f, o, s), settings, saved, day ->
+            PlanBuilderUiState(
+                form = f,
+                earliestRaceDate = earliestRaceDate(day),
+                units = settings.unitSystem,
+                seed = s,
+                creating = o.creating,
+                refusals = o.refusals,
+                error = o.error,
+                unreadable = (saved as? SavedPlan.Unreadable)?.reason
+            ).withLength(day)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+
+    fun retry() = retryable.retry()
+
+    /** The form opens with the profile's race goal, when that race is still far enough away. */
+    private suspend fun prefill() {
+        val settings = runCatching { prefs.settings.first() }.getOrNull() ?: return
+        val goal = settings.profile.raceGoal ?: return
+        val date = runCatching { LocalDate.parse(goal.date) }.getOrNull()
+        val known = raceDistanceFor(goal.distanceM)
+        form.update { f ->
+            f.copy(
+                distance = known ?: RaceDistance.CUSTOM,
+                customDistance = if (known == null) {
+                    PlanBuilder.formatCustomDistance(goal.distanceM, settings.unitSystem == UnitSystem.IMPERIAL)
+                } else {
+                    f.customDistance
+                },
+                raceDate = date?.takeIf { !it.isBefore(initial.earliestRaceDate) } ?: f.raceDate,
+                goalTime = goal.targetTimeSec?.let(::formatGoalTime).orEmpty()
+            )
+        }
+    }
+
+    /** Clears a stale error or refusal with every change to the form. */
+    private fun change(edit: (PlanForm) -> PlanForm) {
+        form.update(edit)
+        outcome.update { if (it.creating) it else Outcome() }
+    }
+
+    fun setDistance(distance: RaceDistance) = change { it.copy(distance = distance, kind = PlanKind.RACE) }
+
+    fun setCustomDistance(text: String) = change { it.copy(customDistance = text) }
+
+    fun setRaceDate(date: LocalDate) = change { it.copy(raceDate = date) }
+
+    fun setGoalTime(text: String) = change { it.copy(goalTime = text) }
+
+    /** Race plan or no-race fitness build (MVP-026). */
+    fun setKind(kind: PlanKind) = change { it.copy(kind = kind) }
+
+    /** Build-plan length, kept within 4..16 weeks. */
+    fun setBuildWeeks(weeks: Int) = change { it.copy(buildWeeks = weeks.coerceIn(BUILD_MIN_WEEKS, BUILD_MAX_WEEKS)) }
+
+    /** Run days per week, kept within 3..7 (PLAN-050). */
+    fun setRunDays(days: Int) = change { it.copy(runDays = days.coerceIn(MIN_RUN_DAYS, MAX_RUN_DAYS)) }
+
+    /** The long-run day, 1 (Monday) .. 7 (Sunday) (PLAN-050). */
+    fun setLongRunDay(day: Int) = change { it.copy(longRunDay = day.coerceIn(1, DAYS_PER_WEEK)) }
+
+    fun create() {
+        if (outcome.value.creating) return
+        viewModelScope.launch {
+            val f = form.value
+            val imperial = runCatching { prefs.current().unitSystem }.getOrNull() == UnitSystem.IMPERIAL
+            val request = request(f, imperial) ?: return@launch
+            outcome.value = Outcome(creating = true)
+            when (val result = plans.create(request)) {
+                is PlanResult.Created -> {
+                    outcome.value = Outcome()
+                    effectChannel.send(PlanBuilderEffect.Created(result.repairs.size))
+                }
+
+                is PlanResult.Rejected -> outcome.value = Outcome(refusals = result.violations.map { limitWords(it.rule) }.distinct())
+
+                is PlanResult.Invalid -> outcome.value = Outcome(error = UiText(R.string.plan_error_invalid, result.message))
+            }
+        }
+    }
+
+    /** The form as a request; null (with the error shown) when something typed cannot be read. */
+    private fun request(f: PlanForm, imperial: Boolean): PlanRequest? {
+        if (f.kind == PlanKind.BUILD) return PlanRequest.build(f.buildWeeks, f.preferences)
+        val goal = parseGoalTime(f.goalTime)
+        val custom = PlanBuilder.parseCustomDistance(f.customDistance, imperial)
+        val error = when {
+            f.distance == RaceDistance.CUSTOM && custom == null ->
+                UiText(if (imperial) R.string.plan_error_distance_mi else R.string.plan_error_distance_km)
+
+            f.goalTime.isNotBlank() && goal == null -> UiText(R.string.plan_error_goal_time)
+
+            else -> null
+        }
+        if (error != null) {
+            outcome.value = Outcome(error = error)
+            return null
+        }
+        return PlanRequest(
+            distance = f.distance,
+            raceDate = f.raceDate,
+            goalTimeSec = goal,
+            preferences = f.preferences,
+            customDistanceM = custom.takeIf { f.distance == RaceDistance.CUSTOM }
+        )
+    }
+
+    /** Writes the text of a plan that could not be read to the document the user picked. */
+    fun saveUnreadableCopy(uri: Uri) {
+        viewModelScope.launch {
+            val ok = runCatching { files.save(uri, checkNotNull(plans.unreadableCopy())) }.isSuccess
+            effectChannel.send(PlanBuilderEffect.UnreadableCopySaved(ok))
+        }
+    }
+
+    private companion object {
+        const val DAYS_PER_WEEK = 7
+    }
+}
+
+/** The length and first day of the plan the form asks for: whole weeks that end on race day, 24 at most. */
+internal fun PlanBuilderUiState.withLength(today: LocalDate): PlanBuilderUiState {
+    val start = planStartDate(today)
+    if (form.kind == PlanKind.BUILD) return copy(weeks = form.buildWeeks, startDate = start)
+    val fits = ((ChronoUnit.DAYS.between(start, form.raceDate) + 1) / 7).toInt().coerceIn(1, MAX_PLAN_WEEKS)
+    return copy(weeks = fits, startDate = form.raceDate.minusDays(fits * 7L - 1))
+}
+
+/** "1:45:00" / "45:30" / "45" (minutes) → seconds; null when unparseable or not positive (shared with iOS). */
+internal fun parseGoalTime(text: String): Double? = PlanBuilder.parseGoalTime(text)
+
+internal fun formatGoalTime(seconds: Double): String = PlanBuilder.formatGoalTime(seconds)
+
+/** The standard race closest to [metres] (within 2 %), if any. */
+internal fun raceDistanceFor(metres: Double): RaceDistance? = PlanBuilder.raceDistanceFor(metres)
