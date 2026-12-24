@@ -151,10 +151,10 @@ fun ChatScreen(
 private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
     val pending = state.pending
-    // The newest question, then its answer, comes into view: turns, the pending question, and whatever is above them.
+    // Bring the newest question to the top, with its answer below it. The introduction is item 0.
     LaunchedEffect(state.turns.size, pending?.question, pending?.error) {
-        val last = list.layoutInfo.totalItemsCount - 1
-        if (last > 0 && (state.turns.isNotEmpty() || pending != null)) list.animateScrollToItem(last)
+        val newest = state.turns.size + if (pending != null) 1 else 0
+        if (newest > 0) list.animateScrollToItem(newest)
     }
     Column(modifier.formInsets()) {
         LazyColumn(
@@ -169,11 +169,11 @@ private fun Conversation(state: ChatUiState, onEvent: (ChatEvent) -> Unit, modif
             if (state.proposalGone) {
                 item(key = "gone") { Text(stringResource(R.string.chat_card_gone), style = MaterialTheme.typography.bodyMedium) }
             }
+            if (pending == null && !state.halted) item(key = "suggestions") { Suggestions(state, onEvent) }
         }
         if (state.halted) {
             HaltCard(onEvent, Modifier.padding(16.dp))
         } else {
-            if (pending == null && state.input.isEmpty()) Suggestions(state, onEvent)
             Composer(state, onEvent)
         }
     }
@@ -193,10 +193,8 @@ private fun Intro(demo: Boolean) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Suggestions(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
-    // Fewer once a conversation is going, so the answers keep the space.
-    val shown = if (state.turns.isEmpty()) state.suggestions else state.suggestions.take(2)
-    FlowRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        shown.forEach { question ->
+    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.suggestions.forEach { question ->
             val text = questionText(question, state.entry.metric)
             SuggestionChip(
                 onClick = { onEvent(ChatEvent.Suggested(question, text)) },

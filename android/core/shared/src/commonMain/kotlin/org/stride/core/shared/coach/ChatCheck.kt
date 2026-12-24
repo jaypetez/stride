@@ -19,8 +19,9 @@ fun chatCheckFacts(facts: List<ChatFacts>): JsonElement = buildJsonObject {
     // One unit per answer: the runner's. Without it no distance could be quoted with "km".
     facts.lastOrNull()?.let { put("distance_unit", it.distanceUnit) }
     put("facts", JsonArray(facts.map { FACTS_JSON.encodeToJsonElement(ChatFacts.serializer(), it) }))
-    // Readiness reasons are the engine's sentences with the engine's numbers, like the adaptation reasons.
-    put("adaptations", JsonArray(facts.flatMap { it.readiness?.reasons.orEmpty() }.map(::JsonPrimitive)))
+    // Readiness reasons and a metric's meaning are the engine's sentences with the engine's numbers, like the adaptation reasons.
+    val sentences = facts.flatMap { it.readiness?.reasons.orEmpty() + listOfNotNull(it.metric?.explanation) }
+    put("adaptations", JsonArray(sentences.map(::JsonPrimitive)))
     put("days", numbers(facts.mapNotNull { it.goal?.daysToRace }))
     put("avg_hr_bpm", numbers(facts.flatMap { f -> f.hrZones.orEmpty().flatMap { listOfNotNull(it.fromBpm, it.toBpm) } }))
     put(

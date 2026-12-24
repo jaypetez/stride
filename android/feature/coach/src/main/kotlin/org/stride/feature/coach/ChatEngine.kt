@@ -182,7 +182,8 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
             put("tools", tools(canPropose))
             if (lastRound) putJsonObject("tool_choice") { put("type", "none") }
             put("system", CHAT_SYSTEM_PROMPT)
-            put("messages", JsonArray(messages))
+            // A copy: JsonArray only wraps the list, which grows after this request.
+            put("messages", JsonArray(messages.toList()))
         }
 
         private fun tools(canPropose: Boolean) = buildJsonArray {
