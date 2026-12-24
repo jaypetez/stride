@@ -33,7 +33,7 @@ import {
 } from './shoes/index';
 import type { LocalStore } from './store/index';
 import type { FetchLike } from './strava/index';
-import { type SleepFn, StravaClient, StravaRateLimitError } from './strava/index';
+import { type SleepFn, StravaApiError, StravaClient, StravaRateLimitError } from './strava/index';
 import type { RateLimitStatus, StravaTokens } from './strava/types';
 
 const MS_PER_DAY = 86_400_000;
@@ -212,6 +212,12 @@ async function runSync(
         rateLimited = true;
         params.onRateLimit?.();
         break;
+      }
+      // Strava has no streams for this run (a manual entry, or one deleted since
+      // the list call): keep its summary, never fail the sync over it (#1013).
+      if (err instanceof StravaApiError && err.statusCode === 404) {
+        log.debug('no streams for this activity; keeping its summary', { id: activity.id });
+        continue;
       }
       throw err;
     }
@@ -447,13 +453,17 @@ async function runSync(
   // out) leaves unseen activities after the watermark. Backfill/rebuild: only a
   // rate-limit stop is "truncated" (a spent page budget completes the pass).
   const truncated = mode === 'incremental' ? !fetch.reachedEnd : rateLimited && !fetch.reachedEnd;
+  // A resumed backfill only looked OLDER than its cursor, so it has not seen the
+  // activities since the prior watermark either (#1014).
+  const resumed = mode === 'backfill' && backfillBefore(state) !== undefined;
+  const keepWatermark = resumed || (mode === 'incremental' && truncated);
   const nextState = SyncState.parse({
     ...state,
     // A truncated incremental fetch left a gap between the prior watermark and
     // now. Advancing `lastSyncedAt` to `fetchedAt` would orphan those activities
     // (the next `after` cursor would skip past them), so keep the PRIOR
     // watermark on truncation and re-fetch the gap next run.
-    lastSyncedAt: mode === 'incremental' && truncated ? state.lastSyncedAt : fetchedAt,
+    lastSyncedAt: keepWatermark ? state.lastSyncedAt : fetchedAt,
     athleteId: tokens.athleteId ?? state.athleteId,
     lastReconcileAt: doReconcile ? fetchedAt : state.lastReconcileAt,
   });
@@ -503,6 +513,12 @@ async function fetchStravaShoes(client: StravaClient): Promise<StravaShoeSummary
   }
 }
 
+/** The `before` bound (epoch seconds) a truncated backfill resumes from, if one is stored. */
+function backfillBefore(state: SyncState): number | undefined {
+  const before = state.backfillCursor ? Number(state.backfillCursor) : undefined;
+  return Number.isFinite(before) ? before : undefined;
+}
+
 interface FetchOutcome {
   summaries: Activity[];
   rateLimited: boolean;
@@ -533,10 +549,8 @@ async function fetchActivities(
 
   // backfill or rebuild: page newest→oldest. Resume from a persisted cursor
   // (unless rebuilding, which always starts fresh).
-  const before =
-    mode === 'backfill' && state.backfillCursor ? Number(state.backfillCursor) : undefined;
   const result = await client.listAllActivities({
-    before: Number.isFinite(before) ? before : undefined,
+    before: mode === 'backfill' ? backfillBefore(state) : undefined,
     maxPages: params.pages ?? DEFAULT_BACKFILL_PAGES,
     fetchedAt,
   });
