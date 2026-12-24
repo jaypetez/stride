@@ -3,11 +3,14 @@ package org.stride.core.data.export
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.plan.PlanProgressRepository
+import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.toModel
 import org.stride.core.data.strength.exportStrength
 import org.stride.core.database.DatabaseHolder
@@ -16,12 +19,13 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.export.DataExport
 import org.stride.core.shared.export.ExportedActivity
+import org.stride.core.shared.export.ExportedPlan
 import org.stride.core.shared.export.ExportedRaceOverride
 import org.stride.core.shared.export.StrideExport
 
 /**
  * Settings → Export all data (MVP-021). The export holds the profile and what
- * is in the active database. It never contains the Garmin key, the access
+ * is in the active database, with the training plan. It never contains the Garmin key, the access
  * token or the Anthropic key: those live in SecretStore, which the exporter
  * has no access to. The document shape ([StrideExport]) lives in core:shared, so
  * the iOS app writes the same export (IOS-050).
@@ -31,6 +35,8 @@ class DataExporter @Inject constructor(
     private val holder: DatabaseHolder,
     private val prefs: UserPreferences,
     private val clock: StrideClock,
+    private val plans: PlanRepository,
+    private val progress: PlanProgressRepository,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
 ) {
     /** The export as pretty-printed JSON. */
@@ -53,7 +59,9 @@ class DataExporter @Inject constructor(
             wellness = db.wellnessDao().all().map { it.toModel() },
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
             raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) },
-            strength = exportStrength(db)
+            strength = exportStrength(db),
+            plan = plans.current()?.let { ExportedPlan(it.plan, it.context, progress.progress.first(), it.adaptation) },
+            unreadablePlan = plans.unreadableCopy()
         )
     }
 

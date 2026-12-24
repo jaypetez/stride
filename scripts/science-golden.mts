@@ -906,8 +906,24 @@ function loadFile(): GoldenFile {
       PROFILES.demo,
     ],
     [
-      'walk keeps pace scoring -> rtss (average speed)',
+      'walk with avg hr -> hrtss, never running pace',
       { ...ACT.summaryOnly, id: 'walk', sportType: 'walk', averageSpeed: 1.4, distance: 4200 },
+      PROFILES.demo,
+    ],
+    [
+      'hike with streams -> hrtss from the hr stream',
+      { ...ACT.flat, id: 'hike', sportType: 'hike' },
+      PROFILES.demo,
+    ],
+    [
+      'hike without hr -> duration at the easy walking intensity',
+      {
+        ...ACT.noHrNoPace,
+        id: 'hike-no-hr',
+        sportType: 'hike',
+        trainer: false,
+        averageSpeed: 1.1,
+      },
       PROFILES.demo,
     ],
     ['single-sample streams -> rtss (average speed)', ACT.single, PROFILES.demo],

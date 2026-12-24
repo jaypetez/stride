@@ -88,6 +88,8 @@ class RoomDataEraser @Inject constructor(
             preferences?.let { strength.upsertPreferences(it) }
             strength.insertLogs(logs)
         }
+        // The runs come back with the next sync; give their FIT files a fresh start too.
+        prefs.clearUnreadableFits()
     }
 
     override suspend fun wipeEverything() {
@@ -104,7 +106,7 @@ class RoomDataEraser @Inject constructor(
                 holder.awaitRetired()
                 context.deleteDatabase(StrideDatabase.DEMO_NAME)
                 secrets.wipe()
-                plans.delete()
+                plans.wipe()
                 cleaners.forEach { it.clean() }
                 prefs.wipe()
             }

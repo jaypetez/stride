@@ -1,10 +1,14 @@
 package org.stride.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +31,8 @@ import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.data.local.RoomDataEraser
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
@@ -37,6 +43,10 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.garmin.AccessToken
 import org.stride.core.model.AthleteProfile
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.shared.export.DataExport
+import org.stride.core.shared.export.StrideExport
 import org.stride.core.shared.morning.MorningReport
 
 /** Settings → Export (no key material, everything else present) and Delete all data (MVP-021). */
@@ -107,7 +117,7 @@ class ExportAndWipeTest {
         secrets.put(AccessToken(TOKEN, Long.MAX_VALUE))
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
 
-        val json = DataExporter(env.holder, env.prefs, env.clock, dispatcher).exportJson()
+        val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher).exportJson()
 
         listOf(GARMIN_KEY, TOKEN, ANTHROPIC_KEY, GARMIN_KEY.reversed(), "api_key", "apiKey", "token").forEach {
             assertFalse(json.contains(it, ignoreCase = true), "export must not contain $it")
@@ -121,6 +131,25 @@ class ExportAndWipeTest {
         assertTrue(root.getValue("wellness").jsonArray.isNotEmpty())
         assertTrue(root.getValue("dailyLoads").jsonArray.isNotEmpty())
         assertTrue(json.contains("\"Ada\""))
+    }
+
+    @Test
+    fun exportHoldsThePlanItsMarksAndAnUnreadablePlansText() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val exporter = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, UnconfinedTestDispatcher(testScheduler))
+        assertFalse(exporter.exportJson().contains("\"plan\""), "no plan, no entry")
+
+        val plan = assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(8))).plan
+        val day = plan.weeks.first().days.first { d -> d.sessions.any { it.type != WorkoutType.REST } }
+        val key = "${day.date}.${day.sessions.indexOfFirst { it.type != WorkoutType.REST }}"
+        env.progress.mark(key, PlanProgressAction.DONE)
+
+        val export = DataExport.JSON.decodeFromString(StrideExport.serializer(), exporter.exportJson())
+        val exported = assertNotNull(export.plan)
+        assertEquals(plan, exported.plan)
+        assertEquals(env.plans.current()?.context, exported.context)
+        assertEquals(listOf(key), exported.progress?.overrides?.map { it.key })
+        assertNull(export.unreadablePlan)
     }
 
     @Test
@@ -139,8 +168,10 @@ class ExportAndWipeTest {
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
 
+        val planStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "plan.preferences_pb") }
+        planStore.edit { it[stringPreferencesKey("plan_json")] = "not a plan" }
         val plans = org.stride.core.data.plan.PlanRepository(
-            PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "plan.preferences_pb") },
+            planStore,
             env.holder,
             env.prefs,
             env.clock,
@@ -165,6 +196,7 @@ class ExportAndWipeTest {
         ).wipeEverything()
         assertEquals(1, cleaned, "data other modules own goes too")
         kotlin.test.assertNull(plans.plan.first())
+        assertTrue(planStore.data.first().asMap().isEmpty(), "nor a kept copy of an unreadable plan")
 
         val db = env.db
         assertEquals(0, db.activityDao().count())
