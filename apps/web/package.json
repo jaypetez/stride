@@ -18,22 +18,22 @@
     "@stride/api": "workspace:*",
     "@stride/core": "workspace:*",
     "@stride/schemas": "workspace:*",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "hono": "^4.13.26",
-    "maplibre-gl": "^6.21.0",
+    "maplibre-gl": "^6.23.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "happy-dom": "^21.0.4",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   }
 }
