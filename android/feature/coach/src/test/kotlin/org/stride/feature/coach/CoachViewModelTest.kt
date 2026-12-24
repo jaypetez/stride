@@ -69,7 +69,7 @@ class CoachViewModelTest {
         }
     }
 
-    private object Facts : CoachFactsSource {
+    private open class Facts : CoachFactsSource {
         override suspend fun activity(activityId: Long) =
             if (activityId == 42L) buildActivityFacts(Samples.detail, UnitSystem.METRIC, java.time.ZoneOffset.UTC) else null
 
@@ -86,7 +86,7 @@ class CoachViewModelTest {
             SecretStore(InMemoryPreferences(), Cipher)
         val llm = FakeLlm(reply)
 
-        fun vm() = CoachViewModel(prefs, secrets, Facts, llm)
+        fun vm(facts: CoachFactsSource = Facts()) = CoachViewModel(prefs, secrets, facts, llm)
     }
 
     @Test
@@ -166,6 +166,34 @@ class CoachViewModelTest {
         assertEquals(COACH_SYSTEM_PROMPT, system)
         assertEquals(coachUserPrompt(ready.facts!!), user)
         assertTrue(user.contains(DANIELS_NARRATION_RULE))
+    }
+
+    /** A cardiac check-in: the safety message instead of facts and answers, and the model is never asked. */
+    @Test
+    fun aSafetyStopShowsItsMessageAndNeverAsksTheModel() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        var stop: String? = null
+        val vm = env.vm(object : Facts() {
+            override suspend fun safetyStop() = stop
+        })
+        vm.uiState.first { it.enabled && it.facts != null }
+
+        // The check-in is answered while the coach is open.
+        stop = "Stop and see a medical professional."
+        vm.onEvent(CoachEvent.Ask)
+        val stopped = vm.uiState.first { it.safetyStop != null }
+        assertEquals(stop, stopped.safetyStop)
+        assertNull(stopped.facts)
+        assertNull(stopped.answer)
+        assertFalse(stopped.asking)
+
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))
+        advanceUntilIdle()
+        assertEquals(stop, vm.uiState.value.safetyStop)
+        assertNull(vm.uiState.value.facts)
+        assertTrue(env.llm.calls.isEmpty(), "no workout explanation was asked for")
     }
 
     @Test

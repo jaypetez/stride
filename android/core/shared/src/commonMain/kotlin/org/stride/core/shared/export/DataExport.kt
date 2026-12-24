@@ -1,5 +1,7 @@
 package org.stride.core.shared.export
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.stride.core.model.Activity
@@ -9,12 +11,17 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.shared.plan.AdaptationLog
 
 /**
  * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
  * the profile and what is in the active database. It never contains the Garmin key, the access token or the
  * Anthropic key: those live in the secret store, which no exporter can reach.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class StrideExport(
     val format: String = FORMAT,
@@ -26,13 +33,27 @@ data class StrideExport(
     val wellness: List<DailyWellness>,
     val dailyLoads: List<DailyLoadPoint>,
     /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
-    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+    val raceOverrides: List<ExportedRaceOverride> = emptyList(),
+    /** The training plan with its progress and adaptation log; left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: ExportedPlan? = null,
+    /** The raw text of a stored plan the app could not read; left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"
         const val VERSION = 1
     }
 }
+
+/** The saved plan and what cannot be worked out again from the runs: the athlete's marks and the plan's changes. */
+@Serializable
+data class ExportedPlan(
+    val plan: TrainingPlan,
+    /** The guardrail inputs the plan was checked against. */
+    val context: PlanGuardrailContext,
+    val progress: PlanProgress? = null,
+    val adaptation: AdaptationLog? = null
+)
 
 /** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
 @Serializable

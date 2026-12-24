@@ -19,6 +19,14 @@
     <string name="plan_start_note">Plans end on race day and run up to 24 weeks. Earliest race: %1$s.</string>
     <string name="plan_error_goal_time">Enter the goal time as h:mm:ss or mm:ss.</string>
     <string name="plan_error_invalid">%1$s</string>
+    <string name="plan_unreadable_title">Your plan could not be read</string>
+    <string name="plan_unreadable_damaged">The file it was stored in is damaged. Stride kept the text that was left.</string>
+    <string name="plan_unreadable_undecodable">This version of Stride does not understand the stored plan. Stride kept it as it was.</string>
+    <string name="plan_unreadable_guardrails">The stored plan does not pass this version\'s safety checks. Stride kept it as it was.</string>
+    <string name="plan_unreadable_next">Save a copy if you want to keep it, then build a new plan below. Your runs are not affected.</string>
+    <string name="plan_unreadable_save">Save a copy</string>
+    <string name="plan_unreadable_saved">Copy saved</string>
+    <string name="plan_unreadable_save_failed">Couldn\'t save the copy.</string>
     <string name="plan_not_saved">Plan not saved</string>
     <string name="plan_not_saved_subtitle">It broke the safety guardrails even after repair</string>
     <string name="plan_violation_week">• Week %1$d: %2$s</string>

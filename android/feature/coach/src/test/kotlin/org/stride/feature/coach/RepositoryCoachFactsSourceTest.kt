@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -14,11 +15,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.insights.MetricRangeStore
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.planVdot
@@ -34,7 +38,10 @@ class RepositoryCoachFactsSourceTest {
 
     private val ranges = MetricRangeStore()
 
-    private fun DemoDataFixture.source() = RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges)
+    private fun DemoDataFixture.adapter() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+
+    private fun DemoDataFixture.source(adaptation: PlanAdaptation = adapter()) =
+        RepositoryCoachFactsSource(activities, insights, prefs, clock, plans, recomputer, ranges, adaptation)
 
     @Test
     fun noDataMeansNoFacts() = runTest {
@@ -58,6 +65,34 @@ class RepositoryCoachFactsSourceTest {
         assertEquals(planVdot(created.plan), vdot.planVdot)
         assertNotNull(vdot.source, "the resolver names where the current VDOT came from")
         assertEquals(5, plan.paces?.paces?.size)
+    }
+
+    @Test
+    fun planFactsFollowTheDayTodayShows() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"))))
+        val adaptation = fx.adapter()
+        assertNotNull(adaptation.checkIn(CheckInSymptom.SYSTEMIC))
+        val shown = assertNotNull(adaptation.state.first()?.today?.today).filter { it.type != WorkoutType.REST }.map { it.title }
+        val plan = assertNotNull(fx.source(adaptation).plan()?.plan)
+        assertEquals(shown, plan.today.map { it.title }, "the coach explains what Today shows")
+        assertTrue(assertNotNull(plan.todayReasons).isNotEmpty(), "and why")
+        assertNull(fx.source(adaptation).safetyStop())
+    }
+
+    @Test
+    fun aCardiacCheckInLeavesOnlyTheSafetyMessage() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"))))
+        val adaptation = fx.adapter()
+        assertTrue(assertNotNull(adaptation.checkIn(CheckInSymptom.CARDIAC)).halted)
+        val source = fx.source(adaptation)
+        val stop = assertNotNull(source.safetyStop())
+        val facts = assertNotNull(source.plan())
+        assertEquals(stop, facts.safetyMessage())
+        assertTrue(assertNotNull(facts.plan).today.isEmpty())
     }
 
     @Test

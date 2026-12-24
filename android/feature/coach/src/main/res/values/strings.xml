@@ -71,6 +71,8 @@
     <string name="coach_fact_vdot_plan_only">Plan paced at %1$s</string>
     <string name="coach_fact_paces">Paces</string>
     <string name="coach_fact_today">Today</string>
+    <string name="coach_fact_planned_today">Planned for today</string>
+    <string name="coach_fact_today_reasons">Why today changed</string>
     <string name="coach_fact_adaptations">Plan changes</string>
     <string name="coach_fact_metric">Metric</string>
     <string name="coach_fact_metric_value">Value</string>

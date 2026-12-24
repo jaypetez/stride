@@ -3,6 +3,8 @@ package org.stride.feature.plan
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +78,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.TextStyle
 import kotlinx.coroutines.launch
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
@@ -132,6 +135,9 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
         }
     }
     val navigator = LocalNavigator.current
+    val copyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) viewModel.saveUnreadableCopy(uri)
+    }
     PlanScreen(
         state = state,
         actions = PlanActions(
@@ -151,7 +157,8 @@ fun PlanRoute(modifier: Modifier = Modifier, viewModel: PlanViewModel = hiltView
             onReplan = viewModel::replanNow,
             onUndo = viewModel::undo,
             onCheckInOpen = viewModel::setCheckInOpen,
-            onCheckIn = viewModel::checkIn
+            onCheckIn = viewModel::checkIn,
+            onSaveUnreadableCopy = { copyLauncher.launch(UNREADABLE_COPY_FILE_NAME) }
         ),
         modifier = modifier,
         snackbarHostState = snackbar
@@ -174,6 +181,10 @@ private suspend fun showAdaptEffect(effect: PlanEffect, snackbar: SnackbarHostSt
         PlanEffect.Undone -> snackbar.showSnackbar(context.getString(R.string.plan_undone))
 
         PlanEffect.MarkFailed -> snackbar.showSnackbar(context.getString(R.string.plan_mark_failed))
+
+        is PlanEffect.UnreadableCopySaved -> snackbar.showSnackbar(
+            context.getString(if (effect.ok) R.string.plan_unreadable_saved else R.string.plan_unreadable_save_failed)
+        )
 
         is PlanEffect.ShareCalendar, PlanEffect.CalendarExportFailed -> Unit
     }
@@ -204,8 +215,17 @@ data class PlanActions(
     /** PLAN-064: open or close the illness check-in. */
     val onCheckInOpen: (Boolean) -> Unit = {},
     /** PLAN-064: run the illness check-in for an answer. */
-    val onCheckIn: (CheckInSymptom) -> Unit = {}
+    val onCheckIn: (CheckInSymptom) -> Unit = {},
+    /** Save the text of a stored plan that could not be read. */
+    val onSaveUnreadableCopy: () -> Unit = {}
 )
+
+/** Suggested name of the saved copy; it can hold damaged text, so it is not named like an export. */
+private const val UNREADABLE_COPY_FILE_NAME = "stride-plan-copy.json"
+
+/** Test tags of the "Your plan could not be read" card and its button. */
+const val PLAN_UNREADABLE_TAG = "plan.unreadable"
+const val PLAN_UNREADABLE_SAVE_TAG = "plan.unreadable.save"
 
 /** Plan tab (MVP-018): a race-goal form, or the saved plan week by week with today highlighted. */
 @Composable
@@ -301,6 +321,7 @@ private fun PlanFormContent(state: PlanUiState, actions: PlanActions, modifier: 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        state.unreadable?.let { UnreadablePlanCard(it, onSaveCopy = actions.onSaveUnreadableCopy) }
         val build = state.form.kind == PlanKind.BUILD
         PlanKindToggle(selected = state.form.kind, onSelect = actions.onKind)
         Text(
@@ -491,6 +512,29 @@ private fun RaceDatePicker(initial: LocalDate, earliest: LocalDate, onPick: (Loc
         dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
     ) {
         DatePicker(state = pickerState)
+    }
+}
+
+/** A plan is stored but cannot be read: say so, offer its text, and point at the form below to build a new one. */
+@Composable
+private fun UnreadablePlanCard(reason: UnreadablePlanReason, onSaveCopy: () -> Unit, modifier: Modifier = Modifier) {
+    StrideCard(modifier = modifier.testTag(PLAN_UNREADABLE_TAG), title = stringResource(R.string.plan_unreadable_title)) {
+        Text(
+            text = stringResource(
+                when (reason) {
+                    UnreadablePlanReason.DAMAGED_FILE -> R.string.plan_unreadable_damaged
+                    UnreadablePlanReason.UNDECODABLE -> R.string.plan_unreadable_undecodable
+                    UnreadablePlanReason.FAILS_GUARDRAILS -> R.string.plan_unreadable_guardrails
+                }
+            ),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(text = stringResource(R.string.plan_unreadable_next), style = MaterialTheme.typography.bodyMedium)
+        StrideOutlinedButton(
+            text = stringResource(R.string.plan_unreadable_save),
+            onClick = onSaveCopy,
+            modifier = Modifier.fillMaxWidth().testTag(PLAN_UNREADABLE_SAVE_TAG)
+        )
     }
 }
 

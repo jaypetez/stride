@@ -137,7 +137,7 @@ class SettingsViewModelTest {
         val morning = FakeMorningReport()
         val demo = FakeDemo()
         val eraser = FakeEraser()
-        val exporter = DataExporter(fx.holder, fx.prefs, fx.clock, fx.dispatcher)
+        val exporter = DataExporter(fx.holder, fx.prefs, fx.clock, fx.plans, fx.planProgress, fx.dispatcher)
         val writer = DocumentWriter(fx.context, fx.dispatcher)
 
         fun vm(prefs: UserPreferences = fx.prefs, saved: SavedStateHandle = SavedStateHandle()) = SettingsViewModel(

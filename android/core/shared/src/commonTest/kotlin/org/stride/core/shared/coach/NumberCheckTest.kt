@@ -15,27 +15,28 @@ class NumberCheckTest {
 
     @Test
     fun exactAndRoundedNumbersPass() {
-        assertTrue(matchesFact("52.4", allowed.numbers))
-        assertTrue(matchesFact("52", allowed.numbers), "rounded to the nearest whole number")
-        assertTrue(matchesFact("1.2", allowed.numbers), "ACWR 1.16 at one decimal")
-        assertTrue(matchesFact("32.4", allowed.numbers))
-        assertTrue(matchesFact("4", allowed.numbers), "runs this week")
-        assertTrue(matchesFact("116", allowed.numbers), "ACWR 1.16 written as a percentage")
+        assertTrue(matchesFact("52.4", allowed))
+        assertTrue(matchesFact("52", allowed), "rounded to the nearest whole number")
+        assertTrue(matchesFact("1.2", allowed), "ACWR 1.16 at one decimal")
+        assertTrue(matchesFact("32.4", allowed))
+        assertTrue(matchesFact("4", allowed), "runs this week")
+        assertTrue(matchesFact("116%", allowed), "ACWR 1.16 written as a percentage")
+        assertFalse(matchesFact("116", allowed), "only a percentage may be 100 times a fact")
     }
 
     @Test
     fun signAndFormattingVariantsPass() {
-        assertTrue(matchesFact("-8.7", allowed.numbers))
-        assertTrue(matchesFact("−8.7", allowed.numbers))
-        assertTrue(matchesFact("8.7", allowed.numbers), "\"8.7 below zero\"")
-        assertTrue(matchesFact("9", allowed.numbers))
+        assertTrue(matchesFact("-8.7", allowed))
+        assertTrue(matchesFact("−8.7", allowed))
+        assertTrue(matchesFact("8.7", allowed), "\"8.7 below zero\"")
+        assertTrue(matchesFact("9", allowed))
     }
 
     @Test
     fun inventedNumbersFail() {
-        assertFalse(matchesFact("55", allowed.numbers))
-        assertFalse(matchesFact("52.9", allowed.numbers), "52.37 rounds to 52.4, not 52.9")
-        assertFalse(matchesFact("3:45", allowed.numbers))
+        assertFalse(matchesFact("55", allowed))
+        assertFalse(matchesFact("52.9", allowed), "52.37 rounds to 52.4, not 52.9")
+        assertFalse(matchesFact("3:45", allowed))
         assertEquals(listOf("1:45:00"), unverifiedNumbers("You could run a half in 1:45:00.", allowed))
         assertEquals(listOf("2027-04-01"), unverifiedNumbers("Race on 2027-04-01.", allowed))
     }
@@ -118,5 +119,78 @@ class NumberCheckTest {
         val checked = checkReplyNumbers("Nice steady week. Keep the easy days easy.", factsJson)
         assertEquals("Nice steady week. Keep the easy days easy.", checked.text)
         assertTrue(checked.removed.isEmpty())
+    }
+
+    // ---- Units, quantities and number words ----
+
+    private fun passes(sentence: String, facts: AllowedFacts = allowed) =
+        assertEquals(emptyList(), unverifiedNumbers(sentence, facts), sentence)
+
+    private fun fails(sentence: String, vararg numbers: String, facts: AllowedFacts = allowed) =
+        assertEquals(numbers.toList(), unverifiedNumbers(sentence, facts), sentence)
+
+    @Test
+    fun aNumberWithAUnitNeedsAFactOfThatUnit() {
+        // 4 runs, 52.4 fitness, 180 minutes and 32.4 km are facts; the same numbers of something else are not.
+        fails("Aim for 4 more weeks at about 52 km a week.", "4", "52")
+        fails("Hold 180 bpm.", "180")
+        fails("You ran 32.4 miles.", "32.4")
+        passes("You covered 32.4 kilometres in 4 easy runs, 180 minutes in all.")
+        passes("That is 3 hours of running, up from 160 min.")
+    }
+
+    @Test
+    fun onlyAPercentageMayRestateAFraction() {
+        passes("Your load ratio is 1.16, so this week is 116% of your usual load.")
+        fails("Your load is 116 today.", "116")
+        fails("Run for 116 minutes.", "116")
+        fails("Fitness is up 5240 percent.", "5240")
+    }
+
+    @Test
+    fun numberWordsAreChecked() {
+        fails("Add ten percent next week and take two rest days.", "ten", "two")
+        fails("Run twenty-five kilometres.", "twenty-five")
+        fails("Your fitness is sixty.", "sixty")
+        passes("You ran four times, and four runs is a good week.")
+        passes("Last week had three runs.")
+        passes("One easy day, one of two good habits, keeps you fresh.")
+        passes("Run in zone two.")
+    }
+
+    @Test
+    fun methodWindowsAndPeriodsAreNotClaims() {
+        passes("Fatigue is a 7-day average and fitness a 42-day one.")
+        passes("Over the past two weeks you ran more.")
+        fails("Rest for 7 days.", "7")
+        fails("Fitness rose over the last 9 weeks.", "9")
+    }
+
+    @Test
+    fun rangesCompoundTimesAndDatesAreReadWhole() {
+        val json = Json.parseToJsonElement(
+            """{"distance_unit":"km","date":"2026-11-01","distance":7.0,"week_distance":8.0,"duration_min":80.0,"avg_pace":"5:00"}"""
+        )
+        val f = AllowedFacts(json)
+        passes("Between 7 and 8 km, or 7-8 km, in 1 hour 20 minutes (1h20) on 1 November 2026.", f)
+        fails("Run 7 to 9 km.", "9", facts = f)
+        fails("It took 2 hours 20 minutes.", "2 hours 20 minutes", facts = f)
+        fails("Race on November 2.", "November 2", facts = f)
+        passes("You averaged 5:00 per km.", f)
+        fails("You averaged 5:00 per mile.", "5:00", facts = f)
+    }
+
+    @Test
+    fun aPaceIsNotA400mSplit() {
+        val i = plan.paces!!.paces.first { it.zone == "I" }
+        assertEquals(1, unverifiedNumbers("Run ${i.per400m} per km.", planAllowed).size)
+        assertEquals(1, unverifiedNumbers("Run ${i.pace} per 400 m.", planAllowed).size)
+    }
+
+    @Test
+    fun numberedListsAreCheckedLineByLine() {
+        val checked = checkReplyNumbers("1. Fitness is 52.4.\n2. Keep it easy.\n3. Run 70 km.", factsJson)
+        assertEquals("1. Fitness is 52.4.\n2. Keep it easy.", checked.text)
+        assertEquals(listOf("Run 70 km."), checked.removed)
     }
 }
