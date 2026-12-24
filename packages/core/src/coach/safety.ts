@@ -46,6 +46,70 @@ const STOP_KEYWORDS: RegExp[] = [
   /\bbreathless(?:ness)? (?:at rest|walking|when walking|on (?:the )?stairs|climbing stairs)\b/i,
 ];
 
+/** Adverbs between the body part and the symptom ("chest feels a bit tight"). */
+const ADV =
+  '(?:(?:a bit|a little|kind of|sort of|really|very|so|quite|pretty|still|always|also|just|slightly|suddenly|sometimes) ){0,3}';
+const VERB =
+  '(?:feels|feeling|felt|is|was|been|has been|had been|got|gets|getting|going|went|became|starts|started|keeps|kept) ';
+/** "pain in the left side of my chest". */
+const PLACE = '(?:(?:my|the|left|right|upper|lower|middle|center|centre|front|side|part|of) ){0,6}';
+/** Not the gym: chest strap, chest press, chest day. */
+const NOT_GYM = '(?![- ](?:straps?|press|presses|day|days|workout|fly|flys|flies)(?![A-Za-z0-9_]))';
+const AT_REST =
+  '(?:(?:just|even|when|while|from|simply) ){0,2}(?:at rest|resting|walking|sitting|lying|(?:on|climbing|going up|walking up) (?:the )?stairs)';
+
+/**
+ * Other wordings of the symptoms in {@link STOP_KEYWORDS} (#1062): plurals,
+ * tenses and word order. They only ever add stops, and add no new symptom.
+ * Kept in step with `Safety.kt`.
+ */
+const STOP_VARIANTS: RegExp[] = [
+  // Chest pain, tightness and heaviness.
+  'chest[- ]pains?',
+  'chest (?:pressure|heaviness|aches?)',
+  `(?:tight|painful|aching) chest${NOT_GYM}`,
+  `chest ${ADV}${VERB}${ADV}(?:tight|heavy|painful)`,
+  `chest ${ADV}(?:${VERB})?${ADV}(?:hurts?|hurting|ache[sd]?|aching)`,
+  `(?:pains?|painful|hurts?|hurting|ache[sd]?|aching|tight(?:ness)?|pressure|heaviness) (?:in|on|across|around) ${PLACE}chest${NOT_GYM}`,
+  'severe pains',
+  // Fainting and loss of consciousness.
+  'faint(?:s|ness)',
+  'pass(?:es|ing) out(?! (?:the |some |free |race )?(?:water|medals?|bibs?|flyers?|leaflets?|gels?|cups?|bottles?|snacks?))',
+  'black(?:s|ing) out',
+  '(?:lost|lose|loses|losing|loss of) (?:my )?consciousness',
+  '(?:went|fell|was|became) unconscious',
+  // Palpitations and skipped beats.
+  `heart ${ADV}${VERB}${ADV}(?:racing|pounding|fluttering|skipping)`,
+  `heart ${ADV}(?:racing|pounding|fluttering|skipping)`,
+  `heart ${ADV}(?:flutters?|fluttered|skips?|skipped)`,
+  `heart ${ADV}(?:misses|missed|missing) (?:a |some )?beats?`,
+  '(?:skips?|skipped|skipping|missed|missing) (?:a |some )?heart ?beats?',
+  'irregular heart ?beats',
+  `heart ?beat ${ADV}(?:${VERB})?${ADV}irregular`,
+  // Breathlessness at rest or out of proportion.
+  '(?:trouble|difficulty) in breathing',
+  '(?:unable|not able) to (?:breathe|catch my breath)',
+  `(?:breathless(?:ness)?|out of breath) ${AT_REST}`,
+  '(?:breathless(?:ness)?|out of breath) out of (?:all )?proportion',
+  '(?:disproportionately|unusually) out of breath',
+].map((body) => new RegExp(`\\b${body}\\b`, 'i'));
+
+/**
+ * "Collapsed" means fainting only when it is the runner, at a run: "I collapsed
+ * after the race", never "my pace collapsed" or "collapsed on the sofa".
+ */
+const COLLAPSED = new RegExp(
+  '(?:^ ?|[.,;:!?(] ?|(?<![A-Za-z0-9_])i (?:(?:just|then|nearly|almost|also|actually|suddenly) ){0,2})' +
+    'collapsed (?:during|mid|while running|halfway|(?:at|near|after|just after|just before) (?:the )?(?:finish|end)|after (?:[a-z]+ ){0,3}(?:run|race|interval|intervals|workout|session)|on the (?:track|course|trail|treadmill|road|ground|pavement|floor))(?![A-Za-z0-9_])' +
+    '(?![^.,;!?]{0,80} (?:on|onto|into|in) (?:(?:the|my|a) )?(?:sofa|couch|bed|chair|armchair|recliner|bath|hammock)(?![A-Za-z0-9_]))',
+  'i',
+);
+
+/** One space for any run of whitespace, and straight apostrophes, so typing habits can't hide a symptom. */
+function normalizeNote(text: string): string {
+  return text.replace(/[\s\u200B]+/g, ' ').replace(/[‘’ʼ´`]/g, "'");
+}
+
 const WARN_KEYWORDS: RegExp[] = [
   /\binjur(y|ed)\b/i,
   /\bpain\b/i,
@@ -72,9 +136,9 @@ export interface RedFlagInput {
  */
 export function detectRedFlags(input: RedFlagInput): RedFlag[] {
   const flags: RedFlag[] = [];
-  const text = input.text ?? '';
+  const text = normalizeNote(input.text ?? '');
 
-  for (const re of STOP_KEYWORDS) {
+  for (const re of [...STOP_KEYWORDS, ...STOP_VARIANTS, COLLAPSED]) {
     if (re.test(text)) {
       flags.push({
         severity: 'stop',
