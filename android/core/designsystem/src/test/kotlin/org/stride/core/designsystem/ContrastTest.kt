@@ -2,12 +2,14 @@ package org.stride.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.stride.core.designsystem.theme.DarkScheme
 import org.stride.core.designsystem.theme.DarkStrideColors
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.LightScheme
 import org.stride.core.designsystem.theme.LightStrideColors
 import org.stride.core.designsystem.theme.StrideColors
@@ -129,16 +131,46 @@ class ContrastTest {
         }
     }
 
+    /** P5: the plan's today row used to be 2.8:1. Both its own tokens and plain muted text on primaryContainer must read. */
+    @Test
+    fun todayRowTextMeetsAa() {
+        for ((name, s, c) in themes) {
+            assertContrast(
+                4.5,
+                name,
+                mapOf(
+                    "onToday/todayContainer" to (c.onToday to c.todayContainer),
+                    "onTodayMuted/todayContainer" to (c.onTodayMuted to c.todayContainer),
+                    "onSurface/primaryContainer" to (s.onSurface to s.primaryContainer),
+                    "onSurfaceVariant/primaryContainer" to (s.onSurfaceVariant to s.primaryContainer),
+                    "onAchievement/achievement" to (c.onAchievement to c.achievement)
+                )
+            )
+        }
+    }
+
+    @Test
+    fun heroTextMeetsAaAlongEveryGradient() {
+        val c = DarkStrideColors
+        for (tone in HeroTone.entries) {
+            for (step in 0..10) {
+                val fill = lerp(tone.start, tone.end, step / 10f)
+                assertContrast(4.5, "$tone $step", mapOf("onHero" to (c.onHero to fill), "onHeroMuted" to (c.onHeroMuted to fill)))
+            }
+        }
+    }
+
     @Test
     fun usesTheNightTrackTokens() {
-        // Spot-check against assets/brand/tokens.json so the palette cannot drift silently.
-        assertEquals(Color(0xFF0B1220), DarkScheme.background, "dark bg")
-        assertEquals(Color(0xFF131C2E), DarkScheme.surfaceContainerLow, "dark surface")
+        // Spot-check against assets/brand/tokens.json so the palette cannot drift silently. Surfaces and text follow
+        // its `floodlit` block (the Android revamp); the accents and every chart colour are the shared tokens.
+        assertEquals(Color(0xFF05080F), DarkScheme.background, "dark bg")
+        assertEquals(Color(0xFF0E1524), DarkScheme.surfaceContainerLow, "dark surface")
         assertEquals(Color(0xFF22D3EE), DarkScheme.primary, "dark accent")
         assertEquals(Color(0xFFA3E635), DarkScheme.secondary, "dark accent2")
-        assertEquals(Color(0xFFE6EDF7), DarkScheme.onSurface, "dark text")
-        assertEquals(Color(0xFF94A3B8), DarkScheme.onSurfaceVariant, "dark textMuted")
-        assertEquals(Color(0xFFF6F8FB), LightScheme.background, "light bg")
+        assertEquals(Color(0xFFF2F5FA), DarkScheme.onSurface, "dark text")
+        assertEquals(Color(0xFF9FB0C8), DarkScheme.onSurfaceVariant, "dark textMuted")
+        assertEquals(Color(0xFFF1F3F7), LightScheme.background, "light bg")
         assertEquals(Color(0xFFFFFFFF), LightScheme.surfaceContainerLow, "light surface")
         assertEquals(Color(0xFF0E7490), LightScheme.primary, "light accentText")
         assertEquals(Color(0xFF0B1220), LightScheme.onSurface, "light text")

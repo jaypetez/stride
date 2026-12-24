@@ -1,6 +1,5 @@
 package org.stride.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,7 +22,7 @@ import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StatValueTextStyle
 
-/** A titled surface that groups related content on a screen. */
+/** A titled surface that groups related content on a screen: tier 1 of three, set off from the page by tone, not by a line. */
 @Composable
 fun StrideCard(
     modifier: Modifier = Modifier,
@@ -34,10 +33,9 @@ fun StrideCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    // Night track cards are flat surfaces outlined with the `border` token.
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val shape = MaterialTheme.shapes.large
     val body: @Composable ColumnScope.() -> Unit = {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null || trailing != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -48,9 +46,7 @@ fun StrideCard(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -61,9 +57,9 @@ fun StrideCard(
         }
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, shape = shape, content = body)
     } else {
-        Card(modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
+        Card(modifier = modifier.fillMaxWidth(), colors = colors, shape = shape, content = body)
     }
 }
 
@@ -84,7 +80,7 @@ fun StatTile(
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -97,14 +93,18 @@ fun StatTile(
                     )
                 }
                 Text(
-                    text = label.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.shrinkToFit(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = value,
                     style = StatValueTextStyle,
@@ -125,7 +125,7 @@ fun StatTile(
                     text = caption,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
             }
