@@ -148,6 +148,22 @@ import {
   withSteps,
 } from '../packages/core/src/coach/steps.ts';
 import {
+  type StrengthInput,
+  strengthOutlook,
+  strengthWeek,
+  validateStrengthWeek,
+} from '../packages/core/src/coach/strength.ts';
+import {
+  buildStrengthSession,
+  STRENGTH_EQUIPMENT,
+  STRENGTH_EXERCISES,
+  STRENGTH_MINUTES,
+  STRENGTH_PHASES,
+  STRENGTH_ROUTINES,
+  strengthSession,
+  strengthSteps,
+} from '../packages/core/src/coach/strength-library.ts';
+import {
   applyTaper,
   cutQualitySession,
   goalRaceSession,
@@ -8347,6 +8363,177 @@ function fitWorkoutFile(): GoldenFile {
   };
 }
 
+// ---------------------------------------------------------------------------
+// strength.json (RVP: the strength scheduler and its session library)
+// ---------------------------------------------------------------------------
+
+function strengthFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  run(cases, 'every exercise', 'strengthExercises', {}, () => STRENGTH_EXERCISES);
+  run(cases, 'every routine', 'strengthRoutines', {}, () => STRENGTH_ROUTINES);
+  for (const phase of STRENGTH_PHASES) {
+    for (const equipment of STRENGTH_EQUIPMENT) {
+      for (const minutes of STRENGTH_MINUTES) {
+        for (const variant of ['a', 'b'] as const) {
+          const intro = phase === 'foundation' || phase === 'build';
+          for (const i of intro && minutes !== 10 ? [false, true] : [false]) {
+            const spec = { phase, equipment, minutes, variant, intro: i };
+            run(cases, JSON.stringify(spec), 'buildStrengthSession', { spec }, (x) =>
+              buildStrengthSession(x.spec),
+            );
+          }
+        }
+      }
+    }
+  }
+  for (const id of ['mobility.hips', 'strength.peak.gym.35.b', 'strength.light.gym.35.a', 'nope']) {
+    run(cases, `id ${id}`, 'strengthSession', { id }, (x) => strengthSession(x.id));
+  }
+  run(
+    cases,
+    'steps with sides and rests',
+    'strengthSteps',
+    { id: 'strength.build.none.20.b' },
+    (x) => strengthSteps(strengthSession(x.id) ?? { items: [] }),
+  );
+
+  const start = '2026-03-02';
+  const plan = (
+    phases: PlanPhase[],
+    week: WorkoutType[],
+    extra: Partial<TrainingPlan> = {},
+  ): TrainingPlan => ({
+    id: 'p',
+    createdAt: `${start}T00:00:00Z`,
+    kind: 'build',
+    goal: { distance: '10k' },
+    startDate: start,
+    weeks: phases.map((phase, w) => ({
+      weekNumber: w + 1,
+      phase,
+      focus: '',
+      days: week.map((type, d) => ({
+        day: d + 1,
+        date: addDays(start, w * 7 + d),
+        sessions: [{ type, title: type, description: '', rationale: '' }],
+      })),
+    })),
+    ...extra,
+  });
+  const usual: WorkoutType[] = ['easy', 'threshold', 'easy', 'easy', 'interval', 'rest', 'long'];
+  const daily: WorkoutType[] = ['easy', 'easy', 'tempo', 'recovery', 'easy', 'easy', 'long'];
+  const prefs = (over: Partial<StrengthInput['preferences']> = {}) => ({
+    sessionsPerWeek: 2,
+    equipment: 'none' as const,
+    minutes: 20 as const,
+    avoidDays: [] as number[],
+    startedOn: '2026-01-05',
+    ...over,
+  });
+  const season = plan(['base', 'recovery', 'build', 'peak', 'taper'], usual);
+  const race = plan(['build', 'peak', 'taper'], daily, {
+    kind: 'race',
+    goal: { distance: '10k', date: '2026-03-22' },
+  });
+  const inputs: Array<[string, StrengthInput]> = [
+    ...[0, 7, 14, 21, 28, 35].map((n): [string, StrengthInput] => [
+      `season week ${n / 7 + 1}`,
+      { asOf: addDays(start, n), preferences: prefs({ sessionsPerWeek: 3 }), plan: season },
+    ]),
+    ...[0, 7, 14, 21, 28].map((n): [string, StrengthInput] => [
+      `race plan week ${n / 7 + 1}`,
+      {
+        asOf: addDays(start, n),
+        preferences: prefs({ equipment: 'gym', minutes: 35 }),
+        plan: race,
+      },
+    ]),
+    ['off', { asOf: start, preferences: prefs({ sessionsPerWeek: 0 }), plan: season }],
+    ['never started', { asOf: start, preferences: prefs({ startedOn: null }), plan: season }],
+    [
+      'starts on a Thursday',
+      {
+        asOf: '2026-03-05',
+        preferences: prefs({ startedOn: '2026-03-05', minutes: 35 }),
+        plan: season,
+      },
+    ],
+    [
+      'days to keep free',
+      { asOf: start, preferences: prefs({ avoidDays: [2, 5] }), plan: plan(['build'], daily) },
+    ],
+    [
+      'no plan, a race on the profile',
+      {
+        asOf: '2026-03-04',
+        preferences: prefs({ sessionsPerWeek: 3 }),
+        plan: null,
+        raceDates: ['2026-03-20'],
+      },
+    ],
+    [
+      'no plan, three sessions, two done',
+      {
+        asOf: '2026-03-06',
+        preferences: prefs({ sessionsPerWeek: 3, startedOn: '2026-02-02' }),
+        plan: null,
+        doneDates: ['2026-03-02', '2026-03-05', '2026-02-20'],
+      },
+    ],
+    [
+      'low readiness',
+      { asOf: '2026-03-03', preferences: prefs(), plan: season, lowReadiness: true },
+    ],
+    [
+      'low readiness, already done',
+      {
+        asOf: '2026-03-03',
+        preferences: prefs(),
+        plan: season,
+        lowReadiness: true,
+        doneDates: ['2026-03-03'],
+      },
+    ],
+    ['ill', { asOf: '2026-03-04', preferences: prefs(), plan: season, ill: true }],
+    ['halted', { asOf: '2026-03-02', preferences: prefs(), plan: season, halted: true, ill: true }],
+    ['pain', { asOf: '2026-03-06', preferences: prefs(), plan: season, painOn: '2026-03-05' }],
+  ];
+  for (const [name, input] of inputs) {
+    run(cases, name, 'strengthOutlook', { input }, (x) => strengthOutlook(x.input));
+  }
+  run(
+    cases,
+    'a week made for no plan, checked against one',
+    'validateStrengthWeek',
+    {
+      weekInput: inputs[15][1],
+      input: { ...inputs[0][1], preferences: prefs({ sessionsPerWeek: 2 }) },
+    },
+    (x) => validateStrengthWeek(strengthWeek(x.weekInput, '2026-03-30'), x.input),
+  );
+  return {
+    file: 'strength.json',
+    description:
+      'Strength sessions around the running plan (RVP): the exercise library, the sessions built from it, and the weekly scheduler.',
+    functions: {
+      strengthExercises: 'packages/core/src/coach/strength-library.ts (STRENGTH_EXERCISES)',
+      strengthRoutines: 'packages/core/src/coach/strength-library.ts (STRENGTH_ROUTINES)',
+      buildStrengthSession: 'packages/core/src/coach/strength-library.ts',
+      strengthSession: 'packages/core/src/coach/strength-library.ts',
+      strengthSteps:
+        'packages/core/src/coach/strength-library.ts, over strengthSession(id) (the input is the id)',
+      strengthOutlook: 'packages/core/src/coach/strength.ts',
+      validateStrengthWeek:
+        "packages/core/src/coach/strength.ts, over strengthWeek(weekInput, '2026-03-30')",
+    },
+    notes: [
+      'A session done on its own day counts for it; one done on another day counts for the earliest open session before it, else the next open one.',
+      'Dropped and missed sessions are never moved: the scheduler only ever removes sessions, and never changes the running plan.',
+    ],
+    cases,
+  };
+}
+
 /** Generate every golden file in memory: { 'load.json': '<content>\n', ... }. */
 export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_NOW) {
   const files = [
@@ -8391,6 +8578,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     routeTrimFile(),
     metricTilesFile(now),
     fitWorkoutFile(),
+    strengthFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {
