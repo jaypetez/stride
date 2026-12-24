@@ -22,7 +22,7 @@ The most important ones for contributors:
 
 ## Development setup
 
-Prerequisites: **Node.js 22+** and **pnpm 10+** (`corepack enable`).
+Prerequisites: **Node.js 22.12+** and **pnpm 10+** (`corepack enable`).
 
 ```bash
 git clone https://github.com/jaypetez/stride.git
