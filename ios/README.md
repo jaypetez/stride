@@ -240,8 +240,9 @@ those paths and manual runs always run it. The `ios` check is **not** part of th
 1. Select the pinned Xcode.
 2. Restore the `StrideEngine` XCFramework from the cache, or build it from the
    Kotlin engine when anything under `android/core/`, the Gradle files or the
-   package's own script changed (JDK, Gradle and Kotlin/Native caches are read
-   for that; only `main` writes them).
+   package's own script changed (the Gradle and Kotlin/Native caches are read
+   for that; only `main` writes them). The JDK 21 is the runner image's own
+   (`JAVA_HOME_21_arm64`), never downloaded; the job fails if it is missing.
 3. Boot the simulator in the background, so it starts up during the build.
 4. *iPhone job:* the engine's Swift bridge tests, SwiftLint, swift-format.
 5. `xcodegen generate` and `xcodebuild build-for-testing` (signed ad hoc, see

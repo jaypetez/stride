@@ -204,13 +204,26 @@ jobs:
         with:
           path: ios/Packages/StrideEngine/Frameworks
           key: stride-engine-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_APP }}-${{ hashFiles('android/core/**', 'android/build-logic/**', 'android/gradle/**', 'android/*.kts', 'android/gradle.properties', 'ios/Packages/StrideEngine/build-xcframework.sh', 'ios/Packages/StrideEngine/**/*.xcprivacy') }}
-      # Builds the engine, and runs Maestro on the iPhone job.
-      - name: Setup JDK 21
-        if: matrix.device == 'iphone' || (steps.engine.outputs.present == 'true' && steps.xcframework.outputs.cache-hit != 'true')
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
+      # JDK 21 builds the engine, and runs Maestro on the iPhone job.
+      # The runner image's own JDK 21 (Temurin, `JAVA_HOME_21_arm64` in the macos-26
+      # image), not a download: setup-java asks api.adoptium.net, which Adoptium took
+      # offline over a security incident on 2026-12-24. No fallback on purpose.
+      - name: Use the image's JDK 21
+        working-directory: .
+        run: |
+          home="${JAVA_HOME_21_arm64:-}"
+          if [ -z "$home" ] || [ ! -x "$home/bin/java" ]; then
+            echo "::error::No preinstalled JDK 21: JAVA_HOME_21_arm64 is '${home:-unset}' on this runner image. Check the macos-26 arm64 image's Java versions."
+            exit 1
+          fi
+          version=$("$home/bin/java" -version 2>&1)
+          echo "$version"
+          if ! grep -qE 'version "21[."]' <<< "$version"; then
+            echo "::error::JAVA_HOME_21_arm64 ($home) is not a JDK 21."
+            exit 1
+          fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
       # Cache writes happen only on main; PRs read but never write (as android.yml).
       # Of the two jobs, the iPhone one writes.
       - name: Setup Gradle
