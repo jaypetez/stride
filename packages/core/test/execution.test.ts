@@ -205,6 +205,23 @@ describe('execution report: laps, totals and single steps', () => {
     expect(report(LONG, runOf([{ sec: 9600, pace: 340 }])).summary).toContain('Longer');
   });
 
+  it('counts the whole easy range when an easy session names one pace', () => {
+    const easy = (vdot?: number) =>
+      session(undefined, {
+        type: 'easy',
+        label: 'E',
+        targetDurationSec: 2640,
+        targetPaceSecPerKm: 363,
+        ...(vdot ? { vdot } : {}),
+      });
+    const at = (pace: number) => runOf([{ sec: 2700, pace }]);
+    for (const s of [easy(45), easy()]) {
+      expect(report(s, at(335)).status).toBe('on_target');
+      expect(report(s, at(300)).status).toBe('a_little_fast');
+    }
+    expect(report(easy(45), at(335)).steps[0].targetFastSecPerKm).toBe(323);
+  });
+
   it('has nothing to say about rest days, rides and empty sessions', () => {
     const ride = runOf([WARM], { over: { sportType: 'other' } });
     expect(executionReport(INTERVALS, ride)).toBeNull();

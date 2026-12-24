@@ -1,5 +1,6 @@
 package org.stride.core.science.run
 
+import kotlin.math.min
 import kotlin.math.sqrt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -127,16 +128,23 @@ data class RunDurability(
     val heatChecked: Boolean? = null
 )
 
-/** Coefficient of variation of the minute-by-minute speed, after the settling time. */
-private fun speedVariation(track: RunTrack, total: Double): Double {
-    val speeds = mutableListOf<Double>()
-    var t = DURABILITY_SETTLE_SEC
-    while (t + 60 <= total) {
-        speeds += sliceTrack(track, t, t + 60).flatDistanceM / 60
-        t += 60
-    }
+private fun variation(speeds: List<Double>): Double {
     val avg = mean(speeds)
     return if (avg > 0) sqrt(mean(speeds.map { (it - avg) * (it - avg) })) / avg else 0.0
+}
+
+/**
+ * Coefficient of variation of the minute-by-minute speed, after the settling time. The steadier of real and grade-adjusted
+ * speed counts: on hills one of them always varies, in a workout both do.
+ */
+private fun speedVariation(track: RunTrack, total: Double): Double {
+    val minutes = mutableListOf<TrackSlice>()
+    var t = DURABILITY_SETTLE_SEC
+    while (t + 60 <= total) {
+        minutes += sliceTrack(track, t, t + 60)
+        t += 60
+    }
+    return min(variation(minutes.map { it.distanceM / 60 }), variation(minutes.map { it.flatDistanceM / 60 }))
 }
 
 private fun wordOf(lossPct: Double): DurabilityWord = when {

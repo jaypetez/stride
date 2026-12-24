@@ -130,7 +130,12 @@ class ExportAndWipeTest {
         assertEquals(listOf("4", "2", "3"), listOf("energy", "soreness", "stress").map { report.getValue(it).toString() })
         assertTrue(json.contains("\"Ada\""))
         val feel = root.getValue("runFeels").jsonArray.single().jsonObject
-        assertEquals(listOf("$run", "7", "Heavy legs"), listOf("activityId", "effort", "note").map { feel.getValue(it).jsonPrimitive.content })
+        assertEquals(
+            listOf("$run", "7", "Heavy legs"),
+            listOf("activityId", "effort", "note").map {
+                feel.getValue(it).jsonPrimitive.content
+            }
+        )
     }
 
     @Test

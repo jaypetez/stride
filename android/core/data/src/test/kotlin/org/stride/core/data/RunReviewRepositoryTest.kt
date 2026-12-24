@@ -25,7 +25,6 @@ import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
-import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.database.toEntity
 import org.stride.core.model.RunFeel
 import org.stride.core.science.model.PlanSessionStatus
@@ -42,7 +41,6 @@ class RunReviewRepositoryTest {
 
     private fun TestEnv.reviews(d: CoroutineDispatcher) = RunReviewRepository(
         ActivityRepository(holder),
-        WellnessRepository(holder),
         RaceRepository(holder, clock, d),
         feels(d),
         plans,
