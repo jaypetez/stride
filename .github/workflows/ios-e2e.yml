@@ -6,7 +6,7 @@ name: iOS E2E
 # ios/maestro/ offline in demo mode (no secrets, no Garmin): on an iPhone the
 # demo smoke, plan, plan-adapt, wipe and rotation flows, then the dark flow with
 # the simulator in dark appearance; on an iPad the demo smoke and plan flows
-# (tag `ipad`). The PR gate runs only the smoke flow (ios.yml's maestro-smoke).
+# (tag `ipad`). The PR gate runs only the smoke flow (ios.yml's iPhone job).
 #
 # The toolchain pins mirror ios.yml (ADR 0012 §7): change them together.
 on:

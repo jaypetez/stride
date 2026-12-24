@@ -95,13 +95,16 @@ Android modules' Kover floors (`CoverageFloors.kt`, AUD-038). Added for IOS-071.
 There is no Mac in development, so they are enforced only by the `iOS`
 workflow (`.github/workflows/ios.yml`), not by `pnpm coverage`.
 
-**How it runs.** The `Stride` scheme gathers coverage and both test runs pass
-`-enableCodeCoverage YES`. The **Coverage floors** step merges the iPhone and
-iPad `.xcresult` bundles (`xcrun xcresulttool merge`; on failure it falls back
-to the iPhone run with a warning), exports `xcrun xccov view --report --json`
-and runs `node scripts/ios-coverage.mjs <report.json>`. The script fails the job
-when a unit is below its floor, prints `::error::` annotations, writes a table
-to the job summary, and the JSON is uploaded as the `ios-coverage` artifact.
+**How it runs.** The `Stride` scheme gathers coverage and every test run passes
+`-enableCodeCoverage YES`. The iPhone and iPad jobs each merge their unit and UI
+`.xcresult` bundles (`xcrun xcresulttool merge`; on failure they report the two
+separately, with a warning) and upload `xcrun xccov view --report --json` as the
+`ios-coverage-iphone` and `ios-coverage-ipad` artifacts. The `ios` job runs
+`node scripts/ios-coverage.mjs <report.json>...` on them. The script fails the job
+when a unit is below its floor, prints `::error::` annotations and writes a table
+to the job summary. The two devices run on different Macs (IOS-106) and the JSON
+has line counts, not which lines ran, so each file counts at its better device: the
+result can be a little below the true joint coverage, never above it.
 The script reads only JSON, so its rules are unit-tested on any OS by
 `scripts/ios-coverage.test.mjs` in `pnpm test:scripts`.
 
@@ -125,7 +128,7 @@ still below its tier at a floor of its measured coverage, floored to a whole
 percent. The same rules as the TypeScript policy apply:
 
 1. To raise a floor, read the measured coverage from the job summary (or the
-   `ios-coverage` artifact) of a green `iOS` run, set the unit's ratchet to
+   `ios` job log) of a green `iOS` run, set the unit's ratchet to
    that number floored, and commit it in the PR that added the tests.
 2. When a unit reaches its tier, the summary says `at its tier: delete the
    ratchet`; delete it. A ratchet for a folder that no longer exists is

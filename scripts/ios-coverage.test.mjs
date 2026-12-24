@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   APP_UNIT,
   appRelativePath,
+  combineReports,
   evaluate,
   floorFor,
   main,
@@ -112,6 +113,32 @@ test('summarize fails loudly when the app target is missing', () => {
   assert.throws(() => summarize({}), /targets: none/);
 });
 
+test('combining reports counts each file at its best run and keeps files only one run has', () => {
+  const iphone = report([
+    file('Stride/Store/StrideStore.swift', 90, 100),
+    file('Stride/Navigation/Shell.swift', 20, 100),
+    file('Stride/Garmin/Client.swift', 9, 10),
+  ]);
+  const ipad = report([
+    file('Stride/Store/StrideStore.swift', 85, 100),
+    file('Stride/Navigation/Shell.swift', 60, 100),
+    file('Stride/Sync/Sync.swift', 8, 10),
+  ]);
+  for (const reports of [
+    [iphone, ipad],
+    [ipad, iphone],
+  ]) {
+    const { total, units } = summarize(combineReports(reports));
+    assert.deepEqual(units.get('Store'), { covered: 90, executable: 100, files: 1 });
+    assert.deepEqual(units.get('Navigation'), { covered: 60, executable: 100, files: 1 });
+    assert.deepEqual(units.get('Garmin'), { covered: 9, executable: 10, files: 1 });
+    assert.deepEqual(units.get('Sync'), { covered: 8, executable: 10, files: 1 });
+    assert.deepEqual(total, { covered: 167, executable: 220 });
+  }
+  assert.deepEqual(summarize(combineReports([iphone])), summarize(iphone));
+  assert.throws(() => combineReports([iphone, { targets: [] }]), /no "Stride\.app" target/);
+});
+
 test('a healthy report passes every floor', () => {
   const result = evaluate(summarize(report(healthy)), {});
   assert.deepEqual(result.failed, []);
@@ -189,6 +216,11 @@ test('the CLI exits 0/1/2 and appends to the job summary', () => {
   const failing = quiet();
   assert.equal(main([bad], env, failing.out), 1);
   assert.ok(failing.logs.some((l) => l.startsWith('::error::iOS coverage: Secrets is at 1.0%')));
+
+  // Every report counts: a file only the second has can fail the run, and a missing report is an error.
+  assert.equal(main([good, good], {}, quiet().out), 0);
+  assert.equal(main([good, bad], {}, quiet().out), 1);
+  assert.equal(main([good, join(dir, 'missing.json')], {}, quiet().out), 2);
 
   assert.equal(main([], {}, quiet().out), 2);
   assert.equal(main([join(dir, 'missing.json')], {}, quiet().out), 2);
