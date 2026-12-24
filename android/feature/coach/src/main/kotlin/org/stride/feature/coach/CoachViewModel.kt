@@ -63,12 +63,24 @@ sealed interface CoachEvent {
     data object Retry : CoachEvent
 }
 
+/** Why [key] (trimmed) cannot be saved, or null. */
+internal fun apiKeyProblem(key: String): UiText? = when {
+    key.isEmpty() -> UiText(R.string.coach_error_key_empty)
+
+    // An API key is printable ASCII with no spaces; anything else (a zero-width space, a smart quote,
+    // a line break) cannot go in the x-api-key header (#912).
+    !key.all { it in '!'..'~' } -> UiText(R.string.coach_error_key_characters)
+
+    else -> null
+}
+
 @HiltViewModel
 class CoachViewModel @Inject constructor(
     private val prefs: UserPreferences,
     private val secrets: SecretStore,
     private val factsSource: CoachFactsSource,
-    private val llm: CoachLlm
+    private val llm: CoachLlm,
+    private val chat: ChatStore
 ) : ViewModel() {
     private val state = MutableStateFlow(CoachUiState())
     val uiState: StateFlow<CoachUiState> = state.asStateFlow()
@@ -128,6 +140,8 @@ class CoachViewModel @Inject constructor(
             CoachEvent.Disable -> viewModelScope.launch {
                 // Turn the coach off first, so it stays off even if deleting the key fails.
                 prefs.setCoachEnabled(false)
+                // The chat has its own consent and shares the key: a key added later must not switch it back on.
+                chat.setConsent(false)
                 secrets.clearAnthropicKey()
                 state.update { it.copy(answer = null, caveatAccepted = false) }
             }
@@ -152,16 +166,15 @@ class CoachViewModel @Inject constructor(
     private fun enable() {
         val current = state.value
         val key = current.keyInput.trim()
+        val problem = apiKeyProblem(key)
         when {
             !current.caveatAccepted -> state.update { it.copy(error = UiText(R.string.coach_error_caveat)) }
 
-            key.isEmpty() -> state.update { it.copy(error = UiText(R.string.coach_error_key_empty)) }
-
-            // An API key is printable ASCII with no spaces; anything else (a zero-width space, a smart quote,
-            // a line break) cannot go in the x-api-key header (#912).
-            !key.all { it in '!'..'~' } -> state.update { it.copy(error = UiText(R.string.coach_error_key_characters)) }
+            problem != null -> state.update { it.copy(error = problem) }
 
             else -> viewModelScope.launch {
+                // Agreeing to explanations is not agreeing to the chat (RVP): a new key starts with the chat off.
+                if (secrets.anthropicKey() == null) chat.setConsent(false)
                 // Stored encrypted; never logged.
                 secrets.saveAnthropicKey(key)
                 prefs.setCoachEnabled(true)

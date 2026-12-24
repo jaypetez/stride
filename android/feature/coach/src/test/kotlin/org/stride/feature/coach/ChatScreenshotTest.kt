@@ -1,0 +1,108 @@
+package org.stride.feature.coach
+
+import androidx.compose.runtime.Composable
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.shared.coach.CoachQuestion
+import org.stride.core.shared.coach.PlanProposal
+import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.testing.ScreenshotDefaults
+import org.stride.core.testing.ScreenshotVariant
+import org.stride.core.testing.captureScreenshot
+import org.stride.core.ui.UiText
+
+/** The chat's screens (RVP): opt-in, conversation, safety, errors and settings. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
+class ChatScreenshotTest {
+    private val suggestions = listOf(CoachQuestion.LONG_RUN, CoachQuestion.TODAY, CoachQuestion.WEEK, CoachQuestion.RACE_GOAL)
+    private val on = ChatUiState(loading = false, enabled = true, hasKey = true, suggestions = suggestions)
+    private val answer = ChatTurn(
+        id = 1,
+        day = CHAT_TODAY,
+        question = "Can I move my long run?",
+        answer = "Yes, moving it works if you keep an easy day on either side.\nYour form is -8.7, so there is no rush to do it early.",
+        kind = ReplyKind.COACH,
+        removed = 1,
+        facts = listOf(FITNESS),
+        proposal = PlanProposal(PlanProposalKind.MOVE_SESSION, "2026-11-08", "2026-11-09")
+    )
+    private val demoAnswer = ChatTurn(
+        id = 1,
+        day = CHAT_TODAY,
+        question = "How is my fitness?",
+        answer = "Your fitness is 52.4, your fatigue 61 and your form -8.7.\nYou ran 32.4 km this week and 28.1 km last week.\n" +
+            "Form is fitness minus fatigue. A little below zero is normal while you build.",
+        kind = ReplyKind.DEMO,
+        facts = listOf(FITNESS)
+    )
+    private val halted = on.copy(
+        halted = true,
+        turns = listOf(
+            ChatTurn(
+                id = 1,
+                day = CHAT_TODAY,
+                question = "I had chest pain on my run",
+                answer = "Stop exercising and seek advice from a medical professional before continuing.\nYour question was not sent to anyone.",
+                kind = ReplyKind.SAFETY
+            )
+        )
+    )
+
+    @Test fun optIn() = chat("optin", ChatUiState(loading = false))
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun optInFull() = chat("optin_full", ChatUiState(loading = false, setup = ChatSetup(accepted = true)))
+
+    @Test fun empty() = chat("empty", on)
+
+    @Test fun demo() = chat("demo", on.copy(demo = true, enabled = false, turns = listOf(demoAnswer)))
+
+    @Test fun demoDark() = chat("demo", on.copy(demo = true, turns = listOf(demoAnswer)), dark = true)
+
+    @Test fun proposal() = chat("proposal", on.copy(turns = listOf(answer)))
+
+    @Test fun proposalLargeText() = chat("proposal", on.copy(turns = listOf(answer)), variant = ScreenshotVariant.FONT_200)
+
+    @Test fun proposalRtl() = chat("proposal", on.copy(turns = listOf(answer)), variant = ScreenshotVariant.RTL)
+
+    @Test fun haltedToday() = chat("halted", halted)
+
+    @Test
+    fun streaming() = chat("streaming", on.copy(pending = ChatPending("How is my fitness?", text = "Your fitness is 52.4.")))
+
+    @Test
+    fun rateLimited() = chat(
+        "rate_limited",
+        on.copy(pending = ChatPending("How is my fitness?", error = UiText.plural(R.plurals.chat_error_wait, 20, 20)))
+    )
+
+    @Test
+    fun settings() = snap("settings", dark = false, variant = ScreenshotVariant.DEFAULT) {
+        ChatSettingsScreen(
+            state = on.copy(turns = listOf(answer), spentNanoUsd = 18_400_000, questions = 9),
+            onEvent = {},
+            onBack = {},
+            onOpenExplain = {}
+        )
+    }
+
+    private fun chat(name: String, state: ChatUiState, dark: Boolean = false, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
+        snap(name, dark, variant) {
+            ChatScreen(state = state, onEvent = {}, onBack = {}, onOpenSettings = {}, onOpenExplain = {})
+        }
+
+    private fun snap(name: String, dark: Boolean, variant: ScreenshotVariant, content: @Composable () -> Unit) = captureScreenshot(
+        "src/test/screenshots/chat_$name${variant.suffix}_${if (dark) "dark" else "light"}.png",
+        variant = variant,
+        accessibilityChecks = !dark
+    ) {
+        StrideTheme(darkTheme = dark, content = content)
+    }
+}

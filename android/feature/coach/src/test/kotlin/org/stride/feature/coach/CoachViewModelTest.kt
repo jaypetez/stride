@@ -85,8 +85,9 @@ class CoachViewModelTest {
         val secrets =
             SecretStore(InMemoryPreferences(), Cipher)
         val llm = FakeLlm(reply)
+        val chat = ChatStore(InMemoryPreferences())
 
-        fun vm() = CoachViewModel(prefs, secrets, Facts, llm)
+        fun vm() = CoachViewModel(prefs, secrets, Facts, llm, chat)
     }
 
     @Test
@@ -260,7 +261,7 @@ class CoachViewModelTest {
     fun settingsErrorShowsErrorStateAndRetryRecovers() = runTest(main.testDispatcher) {
         val env = Env()
         val (flaky, _) = flakyPreferences(InMemoryPreferences())
-        val vm = CoachViewModel(flaky, env.secrets, Facts, env.llm)
+        val vm = CoachViewModel(flaky, env.secrets, Facts, env.llm, env.chat)
         assertTrue(vm.uiState.first { !it.loading }.loadFailed)
         vm.onEvent(CoachEvent.Retry)
         val state = vm.uiState.first { !it.loading }
@@ -283,6 +284,29 @@ class CoachViewModelTest {
         assertFalse(env.prefs.settings.first { !it.coachEnabled }.coachEnabled)
     }
 
+    /** RVP: the chat's consent is its own. It goes with the key, and agreeing to explanations never turns it on. */
+    @Test
+    fun theChatIsNeverTurnedOnByExplanations() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        env.chat.setConsent(true)
+        val vm = env.vm()
+        vm.uiState.first { it.enabled }
+        vm.onEvent(CoachEvent.Disable)
+        advanceUntilIdle()
+        assertFalse(env.chat.stored.first().consent)
+
+        // The key was deleted elsewhere (Settings) while the chat's consent stayed: a new key starts with the chat off.
+        env.chat.setConsent(true)
+        vm.onEvent(CoachEvent.CaveatAccepted(true))
+        vm.onEvent(CoachEvent.KeyChanged("sk-ant-2"))
+        vm.onEvent(CoachEvent.Enable)
+        vm.uiState.first { it.enabled }
+        advanceUntilIdle()
+        assertFalse(env.chat.stored.first().consent)
+    }
+
     /** AUD-030: a slow load for an old subject never overwrites the facts for the newer one. */
     @Test
     fun rapidSubjectChangesNeverShowStaleFacts() = runTest(main.testDispatcher) {
@@ -296,7 +320,7 @@ class CoachViewModelTest {
             override suspend fun trend() = Facts.trend()
         }
         val env = Env()
-        val vm = CoachViewModel(env.prefs, env.secrets, slowActivity, env.llm)
+        val vm = CoachViewModel(env.prefs, env.secrets, slowActivity, env.llm, env.chat)
         vm.setActivity(42) // starts the slow activity load
         vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.TREND))
         val trend = vm.uiState.first { it.facts != null }
@@ -323,7 +347,7 @@ class CoachViewModelTest {
         val env = Env()
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
-        val vm = CoachViewModel(env.prefs, env.secrets, Facts, llm)
+        val vm = CoachViewModel(env.prefs, env.secrets, Facts, llm, env.chat)
         vm.setActivity(null)
         vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
         vm.onEvent(CoachEvent.Ask)
@@ -357,7 +381,7 @@ class CoachViewModelTest {
         val env = Env()
         env.secrets.saveAnthropicKey("k")
         env.prefs.setCoachEnabled(true)
-        val vm = CoachViewModel(env.prefs, env.secrets, slowPlan, env.llm)
+        val vm = CoachViewModel(env.prefs, env.secrets, slowPlan, env.llm, env.chat)
         vm.setActivity(null)
         vm.uiState.first { it.enabled && it.facts?.subject == CoachFacts.SUBJECT_TREND }
         vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.PLAN))

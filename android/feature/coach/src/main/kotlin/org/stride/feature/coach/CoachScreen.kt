@@ -56,23 +56,53 @@ import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
 
-/** Stateful entry for [org.stride.core.navigation.CoachRoute]. */
+/** Stateful entry of the one-tap explanations (MVP-019); [onOpenChat] goes back to the chat (RVP). */
 @Composable
-fun CoachFlow(
+fun ExplainFlow(
     activityId: Long?,
+    metricId: String?,
+    onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
-    metricId: String? = null,
     viewModel: CoachViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     LaunchedEffect(viewModel, activityId, metricId) { viewModel.setSubject(activityId, metricId) }
-    CoachScreen(state = state, onEvent = viewModel::onEvent, onBack = { navigator.goBack() }, modifier = modifier)
+    CoachScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onBack = { navigator.goBack() },
+        modifier = modifier,
+        onOpenChat = onOpenChat
+    )
 }
 
 @Composable
-fun CoachScreen(state: CoachUiState, onEvent: (CoachEvent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = stringResource(R.string.coach_title), onBack = onBack) }) { padding ->
+fun CoachScreen(
+    state: CoachUiState,
+    onEvent: (CoachEvent) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenChat: (() -> Unit)? = null
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            StrideTopAppBar(
+                title = stringResource(R.string.coach_title),
+                onBack = onBack,
+                actions = {
+                    if (onOpenChat != null) {
+                        StrideTextButton(
+                            text = stringResource(R.string.chat_open),
+                            onClick = onOpenChat,
+                            modifier = Modifier.testTag("coach.openChat")
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
         if (state.loadFailed) {
             ErrorState(
                 title = stringResource(CoreUiR.string.load_error_title),
