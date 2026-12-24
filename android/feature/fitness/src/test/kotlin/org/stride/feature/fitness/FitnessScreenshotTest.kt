@@ -1,8 +1,12 @@
 package org.stride.feature.fitness
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Duration
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -12,14 +16,24 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.insights.DEFAULT_METRIC_RANGE
 import org.stride.core.data.insights.FitnessInsights
-import org.stride.core.data.insights.ProgressMetrics
+import org.stride.core.data.insights.ProgressOverview
+import org.stride.core.data.insights.RunningLoadInsights
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.plan.RunDistance
+import org.stride.core.science.plan.recentRunSpike
+import org.stride.core.science.run.DurabilityReason
+import org.stride.core.science.run.DurabilityRun
+import org.stride.core.science.run.DurabilityTrend
+import org.stride.core.science.run.RunDurability
+import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
-import org.stride.core.shared.metrics.metricExplanation
+import org.stride.core.shared.review.ReviewPlanChange
+import org.stride.core.shared.review.ReviewRecordRow
+import org.stride.core.shared.review.WeekReviewModel
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -36,38 +50,49 @@ class FitnessScreenshotTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private class Demo(val metrics: ProgressMetrics, val fitness: FitnessInsights)
+    private class Demo(
+        val overview: ProgressOverview,
+        val fitness: FitnessInsights,
+        val durability: DurabilityTrend,
+        val load: RunningLoadInsights,
+        val week: WeekReviewModel
+    ) {
+        val metrics get() = overview.metrics
+    }
 
-    private fun demo(demo: Boolean = true, elevatedRestingHr: Boolean = false): Demo {
+    /** The demo pipeline's data; [withPlan] saves a race plan two weeks earlier and matches the demo's runs to it. */
+    private fun demo(demo: Boolean = true, elevatedRestingHr: Boolean = false, withPlan: Boolean = false): Demo {
         lateinit var out: Demo
         runTest {
             val fx = DemoDataFixture(this, tmp.root)
             if (demo) fx.loadDemo()
             if (elevatedRestingHr) fx.elevateRestingHr()
-            out = Demo(fx.insights.metrics(), fx.insights.fitness())
+            if (withPlan) {
+                val now = fx.clock.instant
+                fx.clock.instant = now.minus(Duration.ofDays(PLAN_AGE_DAYS))
+                fx.plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-01-17"), goalTimeSec = 6000.0))
+                fx.clock.instant = now
+                fx.planProgress.refresh()
+            }
+            out = Demo(
+                fx.progress.observeOverview().first(),
+                fx.insights.fitness(),
+                fx.progress.observeDurability().first(),
+                fx.progress.observeRunningLoad(flowOf(DEFAULT_METRIC_RANGE)).first(),
+                fx.runReviews.observeWeekReview(mondayOf(fx.clock.today())).first()
+            )
         }
         return out
     }
 
-    private fun hubState(d: Demo) = ProgressHubUiState(
-        isLoading = false,
-        groups = groupTiles(d.metrics.tiles.tiles),
-        predictionDistanceM = d.metrics.predictionDistanceM
-    )
+    private fun hubState(d: Demo) = hubState(d.overview).copy(durability = d.durability, week = d.week)
 
-    private fun detailState(d: Demo, id: MetricId, range: MetricRange = DEFAULT_METRIC_RANGE): MetricDetailUiState {
-        val detail = d.metrics.detail(id, range)
-        return MetricDetailUiState(
-            isLoading = false,
-            metric = id,
-            range = range,
-            detail = detail,
-            explanation = metricExplanation(detail),
-            related = detail.related.map(d.metrics::tile),
-            predictionDistanceM = d.metrics.predictionDistanceM,
-            fitness = d.fitness.takeIf { usesFitnessCards(id) }
-        )
-    }
+    private fun detailState(d: Demo, id: MetricId, range: MetricRange = DEFAULT_METRIC_RANGE) = metricPageState(
+        detail = d.metrics.detail(id, range),
+        metrics = d.metrics,
+        sparks = d.overview.sparks,
+        fitness = d.fitness.takeIf { usesFitnessCards(id) }
+    )
 
     private fun snap(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, content: @Composable () -> Unit) {
         for (dark in listOf(false, true)) {
@@ -83,20 +108,68 @@ class FitnessScreenshotTest {
     }
 
     private fun hub(name: String, state: ProgressHubUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) =
-        snap(name, variant) { ProgressHubScreen(state = state, onOpenMetric = {}) }
+        snap(name, variant) { ProgressHubScreen(state = state, onOpenPage = {}) }
 
-    private fun detail(name: String, state: MetricDetailUiState) = snap("metric_$name") {
-        MetricDetailScreen(state = state, onBack = {}, onSelectRange = {}, onOpenMetric = {}, onOpenMethods = {}, onAskCoach = {})
+    private fun detail(
+        name: String,
+        state: MetricDetailUiState,
+        variant: ScreenshotVariant = ScreenshotVariant.DEFAULT,
+        initialPick: Int? = null
+    ) = snap("metric_$name", variant) {
+        MetricDetailScreen(
+            state = state,
+            onBack = {},
+            onSelectRange = {},
+            onOpenMetric = {},
+            onOpenMethods = {},
+            onAskCoach = {},
+            initialPick = initialPick
+        )
+    }
+
+    private fun week(name: String, state: WeekReviewUiState, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT) = snap(name, variant) {
+        WeekReviewScreen(
+            state = state,
+            onBack = {},
+            onPrevious = {},
+            onNext = {},
+            onShare = {},
+            onOpenRun = {},
+            onOpenSession = {}
+        )
+    }
+
+    private fun weekState(review: WeekReviewModel) = WeekReviewUiState(
+        isLoading = false,
+        monday = LocalDate.parse(review.weekStart),
+        thisMonday = LocalDate.parse(review.weekStart),
+        review = review,
+        hasPrevious = true
+    )
+
+    private fun durability(name: String, trend: DurabilityTrend) = snap(name) {
+        DurabilityScreen(state = DurabilityUiState(isLoading = false, trend = trend), onBack = {}, onOpenRun = {}, onAskCoach = {})
+    }
+
+    private fun runningLoad(name: String, state: RunningLoadUiState, initialPick: Int? = null) = snap(name) {
+        RunningLoadScreen(
+            state = state,
+            onBack = {},
+            onSelectRange = {},
+            onOpenMethods = {},
+            onAskCoach = {},
+            initialPick = initialPick
+        )
     }
 
     /** Every group and tile, full height. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1800dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
     fun hubDemo() = hub("hub_demo", hubState(demo()))
 
     /** Tablet (Medium, 3 columns). */
     @Test
-    @Config(qualifiers = "en-rGB-w700dp-h1400dp-xhdpi")
+    @Config(qualifiers = "en-rGB-w700dp-h1700dp-xhdpi")
     fun hubDemoMedium() = hub("hub_demo_medium", hubState(demo()))
 
     /** Tablet (Expanded, 4 columns: one row per group). */
@@ -106,7 +179,7 @@ class FitnessScreenshotTest {
 
     /** No data: every tile with the engine's empty reason, never a blank chart or a zero. */
     @Test
-    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    @Config(qualifiers = "en-rGB-w411dp-h1800dp-xxhdpi")
     fun hubEmpty() = hub("hub_empty", hubState(demo(demo = false)))
 
     /** RACE-024: resting HR elevated above the baseline (a warn tone). */
@@ -125,17 +198,157 @@ class FitnessScreenshotTest {
     @Test
     fun hubError() = hub("hub_error", ProgressHubUiState(isLoading = false, loadFailed = true))
 
+    @Test
+    fun hubLoading() = hub("hub_loading", ProgressHubUiState())
+
     /** AUD-035: large text (one column) and right-to-left. */
     @Test
-    fun hubFont150() = hub("hub_demo", hubState(demo()), ScreenshotVariant.FONT_150)
+    @Config(qualifiers = "en-rGB-w411dp-h4200dp-xhdpi")
+    fun hubFont200() = hub("hub_demo", hubState(demo()), ScreenshotVariant.FONT_200)
 
     @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
     fun hubRtl() = hub("hub_demo", hubState(demo()), ScreenshotVariant.RTL)
 
-    /** Form: headline, range switch, the engine's series, the PMC card, explanation, related tiles, coach. */
+    /** The hero while a day is picked on its chart: the numbers are that day's. */
+    @Test
+    fun heroPicked() {
+        val state = hubState(demo())
+        snap("hero_picked") { FitnessHero(state.tiles, state.season, state.units, onOpen = {}, initialPick = 40) }
+    }
+
+    /** Far more fatigue than fitness: the caution hero says so in words. */
+    @Test
+    fun heroOverreaching() {
+        val state = hubState(demo())
+        val tired = state.tiles + (MetricId.FORM to state.tiles.getValue(MetricId.FORM).copy(statusKey = "overreaching"))
+        snap("hero_overreaching") { FitnessHero(tired, state.season, state.units, onOpen = {}) }
+    }
+
+    /** Form: headline, range switch, one chart with form's zones, explanation, related tiles, coach. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun metricForm() = detail("form", detailState(demo(), MetricId.FORM))
+
+    @Test
+    fun metricFormPicked() = detail("form_picked", detailState(demo(), MetricId.FORM), initialPick = 40)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2800dp-xhdpi")
+    fun metricFormFont200() = detail("form", detailState(demo(), MetricId.FORM), ScreenshotVariant.FONT_200)
+
+    @Test
+    fun metricFormRtl() = detail("form", detailState(demo(), MetricId.FORM), ScreenshotVariant.RTL)
+
+    @Test
+    fun metricFitnessYear() = detail("fitness_year", detailState(demo(), MetricId.FITNESS, MetricRange.ONE_YEAR))
+
+    @Test
+    fun metricRestingHr() = detail("resting_hr", detailState(demo(elevatedRestingHr = true), MetricId.RESTING_HR))
+
+    @Test
+    fun metricSleep() = detail("sleep", detailState(demo(), MetricId.SLEEP))
+
+    /** Weekly distance as bars, with the training calendar. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2000dp-xxhdpi")
+    fun metricWeeklyVolume() = detail("weekly_volume", detailState(demo(), MetricId.WEEKLY_VOLUME))
+
+    /** The easy, moderate and hard split under the easy share. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun metricIntensity() = detail("intensity", detailState(demo(), MetricId.INTENSITY))
+
+    @Test
+    fun metricLoading() = detail("loading", MetricDetailUiState(metric = MetricId.FORM))
+
+    @Test
+    fun metricError() = detail("error", MetricDetailUiState(isLoading = false, loadFailed = true, metric = MetricId.FORM))
+
+    /** Running load beside total load, over the demo's weeks. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun runningLoadPage() = runningLoad("running_load", RunningLoadUiState(isLoading = false, load = demo().load))
+
+    /** A week with a run much longer than usual, and an older week picked on the chart. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun runningLoadSpike() {
+        val load = demo().load
+        val history = listOf("2026-10-06", "2026-10-13", "2026-10-20").map { RunDistance(it, 12_000.0) }
+        val spike = recentRunSpike(history + RunDistance("2026-10-31", 18_000.0), "2026-11-01")
+        runningLoad("running_load_spike", RunningLoadUiState(isLoading = false, load = load.copy(spike = spike)), initialPick = 5)
+    }
+
+    @Test
+    fun runningLoadEmpty() =
+        runningLoad("running_load_empty", RunningLoadUiState(isLoading = false, load = RunningLoadInsights(null, emptyList(), null)))
+
+    /** The demo's own long runs. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1800dp-xxhdpi")
+    fun durabilityDemo() = durability("durability_demo", demo().durability)
+
+    /** Enough comparable long runs for a trend. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1800dp-xxhdpi")
+    fun durabilityImproving() = durability("durability_improving", trendOf(9.4, 11.2, 7.9, 8.3, 6.1, 5.2, 4.0))
+
+    /** Two comparable runs: shown as they are, and no trend is claimed. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1600dp-xxhdpi")
+    fun durabilityNotEnough() = durability("durability_not_enough", trendOf(6.8, 5.1))
+
+    @Test
+    fun durabilityEmpty() = durability("durability_empty", durabilityTrend(emptyList(), "2026-07-13", "2026-11-01"))
+
+    private fun trendOf(vararg losses: Double): DurabilityTrend {
+        val first = LocalDate.parse("2026-08-02")
+        val runs = losses.mapIndexed { i, loss ->
+            DurabilityRun("${i + 1}", first.plusWeeks(i * 2L).toString(), RunDurability(comparable = true, efficiencyLossPct = loss))
+        }
+        val hot = DurabilityRun("99", "2026-08-09", RunDurability(comparable = false, reason = DurabilityReason.HOT))
+        return durabilityTrend(runs + hot, "2026-07-13", "2026-11-01")
+    }
+
+    /** A week without a plan: what was run, and how the body did. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1400dp-xxhdpi")
+    fun weekWithoutPlan() = week("week_no_plan", weekState(demo().week))
+
+    /** A plan's week: what was planned against what was done, key sessions and what matters next. */
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun weekWithPlan() = week("week_plan", weekState(demo(withPlan = true).week))
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h3600dp-xhdpi")
+    fun weekFont200() = week("week_plan", weekState(demo(withPlan = true).week), ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h2200dp-xxhdpi")
+    fun weekRtl() = week("week_plan", weekState(demo(withPlan = true).week), ScreenshotVariant.RTL)
+
+    /** Nothing run and nothing planned: a week off is not a failure. */
+    @Test
+    fun weekEmpty() = week("week_empty", weekState(demo(demo = false).week))
+
+    /** A week with a record and a raised pace, as the engine words them. */
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h2400dp-xxhdpi")
-    fun metricForm() = detail("form", detailState(demo(), MetricId.FORM))
+    fun weekRecord() = week("week_record", weekState(recordWeek()))
+
+    /** The preview is the picture that is shared. */
+    @Test
+    fun weekShare() {
+        val review = recordWeek()
+        snap("week_share") { Surface { WeekShareContent(review, sending = false, onSend = {}) } }
+    }
+
+    private fun recordWeek(): WeekReviewModel = demo(withPlan = true).week.copy(
+        records = listOf(ReviewRecordRow("2026-10-28", "5 km", "22:41", "18 s faster than before")),
+        planChanges = listOf(ReviewPlanChange("2026-10-28", "Your race was faster than your plan's fitness level, so your paces went up a little."))
+    )
 
     /** The load ratio: sweet-spot band and spike line, a Methods link. */
     @Test
@@ -166,7 +379,7 @@ class FitnessScreenshotTest {
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             captureScreenshot("src/test/screenshots/fitness_calendar_$theme.png", accessibilityChecks = !dark) {
-                StrideTheme(darkTheme = dark) { CalendarCard(heatmap, streaks) }
+                StrideTheme(darkTheme = dark) { CalendarCard(heatmap, streaks, initialDay = "2026-10-20") }
             }
         }
     }
@@ -194,5 +407,10 @@ class FitnessScreenshotTest {
                 }
             }
         }
+    }
+
+    private companion object {
+        /** From the Monday two weeks before the demo's Sunday. */
+        const val PLAN_AGE_DAYS = 13L
     }
 }

@@ -18,11 +18,17 @@ import org.stride.core.data.insights.DEFAULT_METRIC_RANGE
 import org.stride.core.data.insights.FitnessInsights
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.MetricRangeStore
+import org.stride.core.data.insights.MetricSpark
+import org.stride.core.data.insights.ProgressMetrics
+import org.stride.core.data.insights.ProgressRepository
+import org.stride.core.data.insights.normalRange
+import org.stride.core.data.insights.trend
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.metrics.MetricSeriesPoint
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.metricExplanation
 
@@ -41,8 +47,36 @@ data class MetricDetailUiState(
     val related: List<MetricTile> = emptyList(),
     val predictionDistanceM: Double? = null,
     val units: UnitSystem = UnitSystem.METRIC,
-    /** The Fitness screen's cards the page reuses under its chart (PMC, VDOT, calendar, zones); null when unused. */
-    val fitness: FitnessInsights? = null
+    /** The cards the page shows under its chart (VDOT, calendar, zones); null when unused. */
+    val fitness: FitnessInsights? = null,
+    /** The 7-day trend of the series, for a metric that jumps from day to day; null for the others. */
+    val trend: List<MetricSeriesPoint>? = null,
+    /** The runner's normal range, to shade behind the series. */
+    val normal: ClosedFloatingPointRange<Double>? = null,
+    /** The related tiles' lines. */
+    val sparks: Map<MetricId, MetricSpark> = emptyMap()
+)
+
+/** The page of [detail], computed from [metrics]. */
+internal fun metricPageState(
+    detail: MetricDetail,
+    metrics: ProgressMetrics,
+    sparks: Map<MetricId, MetricSpark> = emptyMap(),
+    units: UnitSystem = UnitSystem.METRIC,
+    fitness: FitnessInsights? = null
+) = MetricDetailUiState(
+    isLoading = false,
+    metric = detail.id,
+    range = detail.range,
+    detail = detail,
+    explanation = metricExplanation(detail),
+    related = detail.related.map(metrics::tile),
+    predictionDistanceM = metrics.predictionDistanceM,
+    units = units,
+    fitness = fitness,
+    trend = detail.trend(),
+    normal = detail.normalRange(),
+    sparks = sparks
 )
 
 /** One metric's page (NAV-020): `metricDetail` for the chosen range, recomputed when the stored rows change. */
@@ -50,6 +84,7 @@ data class MetricDetailUiState(
 class MetricDetailViewModel @AssistedInject constructor(
     @Assisted metricId: String,
     private val insights: InsightsRepository,
+    private val progress: ProgressRepository,
     prefs: UserPreferences,
     private val ranges: MetricRangeStore
 ) : ViewModel() {
@@ -64,17 +99,7 @@ class MetricDetailViewModel @AssistedInject constructor(
         val fitness: Flow<FitnessInsights?> = if (usesFitnessCards(id)) insights.observeFitness() else flowOf(null)
         combine(insights.observeMetrics(), ranges.range(id), prefs.settings, fitness) { metrics, range, settings, cards ->
             val detail = insights.metricDetail(metrics, id, range)
-            MetricDetailUiState(
-                isLoading = false,
-                metric = id,
-                range = range,
-                detail = detail,
-                explanation = metricExplanation(detail),
-                related = detail.related.map(metrics::tile),
-                predictionDistanceM = metrics.predictionDistanceM,
-                units = settings.unitSystem,
-                fitness = cards
-            )
+            metricPageState(detail, metrics, progress.sparks(metrics, detail.related), settings.unitSystem, cards)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MetricDetailUiState(metric = metric))
 
@@ -92,6 +117,7 @@ class MetricDetailViewModel @AssistedInject constructor(
 
 /** Metrics whose page reuses a Fitness card under the chart (docs/design/progress.md, Chart per metric). */
 internal fun usesFitnessCards(id: MetricId): Boolean = when (id) {
-    MetricId.LOAD_RATIO, MetricId.RESTING_HR, MetricId.HRV, MetricId.SLEEP -> false
-    else -> true
+    MetricId.VDOT, MetricId.RACE_PREDICTION, MetricId.WEEKLY_VOLUME, MetricId.STREAK, MetricId.INTENSITY, MetricId.TRAINING_PACES -> true
+
+    else -> false
 }

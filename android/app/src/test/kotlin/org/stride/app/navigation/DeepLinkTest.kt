@@ -45,6 +45,8 @@ class DeepLinkTest {
         assertOpens(progress(ProgressView.Overview), "stride://progress")
         assertOpens(progress(ProgressView.Overview), "stride://progress/overview")
         assertOpens(progress(ProgressView.Overview, MetricDetailRoute("loadRatio")), "stride://progress/metric/loadRatio")
+        assertOpens(progress(ProgressView.Overview, MetricDetailRoute("runningLoad")), "stride://progress/metric/runningLoad")
+        assertOpens(progress(ProgressView.Overview, MetricDetailRoute("durability")), "stride://progress/metric/durability")
         assertOpens(progress(ProgressView.Runs), "stride://progress/runs")
         assertOpens(progress(ProgressView.Runs, ActivityDetailRoute(42)), "stride://progress/runs/42")
         assertOpens(progress(ProgressView.Records), "stride://progress/records")

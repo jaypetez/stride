@@ -20,7 +20,6 @@ import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.StrengthRoute
-import org.stride.core.navigation.WeekRoute
 
 /*
  * Pages the Android revamp (RVP) links to before their screens exist. The shell uses [placeholderEntry] only for a route
@@ -30,7 +29,6 @@ import org.stride.core.navigation.WeekRoute
 @StringRes
 private fun placeholderTitle(key: NavKey): Int = when (key) {
     is SessionRoute -> R.string.placeholder_session
-    is WeekRoute -> R.string.placeholder_week
     RaceRoute -> R.string.placeholder_race
     RaceDayRoute -> R.string.placeholder_race_day
     PlanEditRoute -> R.string.placeholder_plan_edit
