@@ -1024,3 +1024,5 @@ that its value matches the code.
 | `GUT_MIN_RUN_MIN` | 75 min | fuelling.ts | Only runs this long carry fuel practice |
 | `FUEL_MIN_INTERVAL_MIN` | 15 min | fuelling.ts | Shortest gap between two intakes |
 | `FUEL_TIME_ROUND_MIN` | 5 min | fuelling.ts | Intake times are rounded to this |
+| `LONG_RUN_WINDOW_WEEKS` | 12 weeks | coach/long-runs.ts | Long runs are counted over this many weeks |
+| `LONG_RUN_TOLERANCE` | 99% | coach/long-runs.ts | Share of the threshold a run needs to count as long (watch error) |

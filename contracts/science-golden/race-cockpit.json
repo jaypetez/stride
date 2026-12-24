@@ -1,0 +1,424 @@
+{
+  "meta": {
+    "generator": "android/core/shared RaceGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The race cockpit (RaceCockpits.build) for plan-builder.json's plans, run as written up to `today`, with predictions from a 1:42:30 half marathon on `halfMarathonOn`."
+  },
+  "cases": [
+    {
+      "name": "marathon, 11 weeks out",
+      "fn": "raceCockpit",
+      "input": {
+        "plan": "marathon over 24 weeks with a goal time",
+        "today": "2027-03-14",
+        "imperial": false,
+        "halfMarathonOn": "2027-02-28",
+        "tempC": null,
+        "dewPointC": null
+      },
+      "output": {
+        "planId": "plan-1796904000",
+        "raceName": "Marathon",
+        "raceDate": "2027-05-30",
+        "raceDateText": "Sunday 30 May 2027",
+        "distanceM": 42195.0,
+        "distanceText": "42.2 km",
+        "daysToRace": 77,
+        "countdownText": "11 weeks to go",
+        "goal": {
+          "timeSec": 12600.0,
+          "timeText": "3:30:00",
+          "paceText": "4:59 /km",
+          "rating": "stretch",
+          "ratingText": "A stretch",
+          "summary": "You would need to get a little fitter by race day. Training paces stay at your current fitness.",
+          "gapSec": 401.0,
+          "gapText": "6:41 faster than your prediction"
+        },
+        "prediction": {
+          "medianSec": 13001.0,
+          "lowSec": 12159.0,
+          "highSec": 13901.0,
+          "medianText": "3:36:41",
+          "rangeText": "3:22:39 to 3:51:41",
+          "paceText": "5:08 /km",
+          "basisText": "An estimate from Riverside Half on 28 February. 8 times out of 10 you should finish in this range."
+        },
+        "longRuns": {
+          "thresholdM": 30000.0,
+          "thresholdText": "30 km",
+          "longestM": 16612.0,
+          "longestText": "16.6 km",
+          "longestDate": "2027-01-31",
+          "count": 0,
+          "countText": "0 runs of about 30 km or more in the last 12 weeks",
+          "plannedCount": 0,
+          "plannedText": "0 more planned",
+          "marathonPaceDoneSec": 5528.0,
+          "marathonPacePlannedSec": 14056.0,
+          "marathonPaceText": "1h 32m of 3h 54m at marathon pace"
+        },
+        "advisories": [
+          {
+            "id": "long_run_short",
+            "text": "The longest run in the last 10 weeks of this plan is 18.6 km. That is short for a marathon, so start slower than your goal pace."
+          },
+          {
+            "id": "goal_ahead",
+            "text": "Your goal is faster than your current fitness. Training paces stay at what you can do now until a race or time trial shows more."
+          },
+          {
+            "id": "after_race",
+            "text": "After the race, plan 14 days of easy running only."
+          }
+        ],
+        "taper": {
+          "lengthDays": 21,
+          "startDate": "2027-05-10",
+          "startText": "Starts 10 May",
+          "started": false,
+          "meanCut": 0.4331431489956519,
+          "summary": "21 days of tapering, about 43% less running than a normal week.",
+          "weeks": [
+            {
+              "weekNumber": 22,
+              "volumeKm": 37.203,
+              "volumeText": "37.2 km",
+              "cut": 0.24995463801133033,
+              "cutText": "25% less",
+              "runs": 5
+            },
+            {
+              "weekNumber": 23,
+              "volumeKm": 27.282,
+              "volumeText": "27.3 km",
+              "cut": 0.44997076671841296,
+              "cutText": "45% less",
+              "runs": 5
+            },
+            {
+              "weekNumber": 24,
+              "volumeKm": 19.865,
+              "volumeText": "19.9 km",
+              "cut": 0.5995040422572127,
+              "cutText": "60% less",
+              "runs": 6
+            }
+          ]
+        },
+        "checklist": [
+          {
+            "id": "goal_time",
+            "title": "Goal time",
+            "status": "done",
+            "statusText": "Done",
+            "text": "Aiming for 3:30:00."
+          },
+          {
+            "id": "fitness_check",
+            "title": "Recent race or time trial",
+            "status": "done",
+            "statusText": "Done",
+            "text": "Last one on 28 February."
+          },
+          {
+            "id": "long_runs",
+            "title": "Long runs",
+            "status": "attention",
+            "statusText": "Needs a look",
+            "text": "Longest in the last 12 weeks: 16.6 km. No run of about 30 km is planned. Do not add one late; start the race a little slower."
+          },
+          {
+            "id": "marathon_pace",
+            "title": "Marathon-pace practice",
+            "status": "on_track",
+            "statusText": "On track",
+            "text": "1h 32m of 3h 54m at marathon pace."
+          },
+          {
+            "id": "taper",
+            "title": "Taper",
+            "status": "later",
+            "statusText": "Later",
+            "text": "Starts 10 May. 21 days of tapering, about 43% less running than a normal week."
+          },
+          {
+            "id": "pacing_plan",
+            "title": "Pacing plan",
+            "status": "later",
+            "statusText": "Later",
+            "text": "Make your splits about two weeks before the race."
+          },
+          {
+            "id": "forecast",
+            "title": "Race-day weather",
+            "status": "later",
+            "statusText": "Later",
+            "text": "Check the forecast in the last week."
+          }
+        ]
+      }
+    },
+    {
+      "name": "marathon, race week in miles with a warm forecast",
+      "fn": "raceCockpit",
+      "input": {
+        "plan": "marathon over 24 weeks with a goal time",
+        "today": "2027-05-25",
+        "imperial": true,
+        "halfMarathonOn": "2027-04-18",
+        "tempC": 22.0,
+        "dewPointC": 15.0
+      },
+      "output": {
+        "planId": "plan-1796904000",
+        "raceName": "Marathon",
+        "raceDate": "2027-05-30",
+        "raceDateText": "Sunday 30 May 2027",
+        "distanceM": 42195.0,
+        "distanceText": "26.2 mi",
+        "daysToRace": 5,
+        "countdownText": "5 days to go",
+        "goal": {
+          "timeSec": 12600.0,
+          "timeText": "3:30:00",
+          "paceText": "8:01 /mi",
+          "rating": "stretch",
+          "ratingText": "A stretch",
+          "summary": "You would need to get a little fitter by race day. Training paces stay at your current fitness.",
+          "gapSec": 401.0,
+          "gapText": "6:41 faster than your prediction"
+        },
+        "prediction": {
+          "medianSec": 13001.0,
+          "lowSec": 12100.0,
+          "highSec": 13969.0,
+          "medianText": "3:36:41",
+          "rangeText": "3:21:40 to 3:52:49",
+          "paceText": "8:16 /mi",
+          "basisText": "An estimate from Riverside Half on 18 April. 8 times out of 10 you should finish in this range."
+        },
+        "longRuns": {
+          "thresholdM": 30000.0,
+          "thresholdText": "18.6 mi",
+          "longestM": 18612.0,
+          "longestText": "11.6 mi",
+          "longestDate": "2027-04-04",
+          "count": 0,
+          "countText": "0 runs of about 18.6 mi or more in the last 12 weeks",
+          "plannedCount": 0,
+          "plannedText": "0 more planned",
+          "marathonPaceDoneSec": 14056.0,
+          "marathonPacePlannedSec": 14056.0,
+          "marathonPaceText": "3h 54m of 3h 54m at marathon pace"
+        },
+        "advisories": [
+          {
+            "id": "long_run_short",
+            "text": "The longest run in the last 10 weeks of this plan is 11.6 mi. That is short for a marathon, so start slower than your goal pace."
+          },
+          {
+            "id": "goal_ahead",
+            "text": "Your goal is faster than your current fitness. Training paces stay at what you can do now until a race or time trial shows more."
+          },
+          {
+            "id": "after_race",
+            "text": "After the race, plan 14 days of easy running only."
+          }
+        ],
+        "taper": {
+          "lengthDays": 21,
+          "startDate": "2027-05-10",
+          "startText": "Started 10 May",
+          "started": true,
+          "meanCut": 0.4331431489956519,
+          "summary": "21 days of tapering, about 43% less running than a normal week.",
+          "weeks": [
+            {
+              "weekNumber": 22,
+              "volumeKm": 37.203,
+              "volumeText": "23.1 mi",
+              "cut": 0.24995463801133033,
+              "cutText": "25% less",
+              "runs": 5
+            },
+            {
+              "weekNumber": 23,
+              "volumeKm": 27.282,
+              "volumeText": "17 mi",
+              "cut": 0.44997076671841296,
+              "cutText": "45% less",
+              "runs": 5
+            },
+            {
+              "weekNumber": 24,
+              "volumeKm": 19.865,
+              "volumeText": "12.3 mi",
+              "cut": 0.5995040422572127,
+              "cutText": "60% less",
+              "runs": 6
+            }
+          ]
+        },
+        "checklist": [
+          {
+            "id": "goal_time",
+            "title": "Goal time",
+            "status": "done",
+            "statusText": "Done",
+            "text": "Aiming for 3:30:00."
+          },
+          {
+            "id": "fitness_check",
+            "title": "Recent race or time trial",
+            "status": "done",
+            "statusText": "Done",
+            "text": "Last one on 18 April."
+          },
+          {
+            "id": "long_runs",
+            "title": "Long runs",
+            "status": "attention",
+            "statusText": "Needs a look",
+            "text": "Longest in the last 12 weeks: 11.6 mi. No run of about 18.6 mi is planned. Do not add one late; start the race a little slower."
+          },
+          {
+            "id": "marathon_pace",
+            "title": "Marathon-pace practice",
+            "status": "done",
+            "statusText": "Done",
+            "text": "3h 54m of 3h 54m at marathon pace."
+          },
+          {
+            "id": "taper",
+            "title": "Taper",
+            "status": "on_track",
+            "statusText": "On track",
+            "text": "Under way. Run less, keep a little pace, and rest."
+          },
+          {
+            "id": "pacing_plan",
+            "title": "Pacing plan",
+            "status": "to_do",
+            "statusText": "To do",
+            "text": "Choose how you will pace the race and save your splits."
+          },
+          {
+            "id": "forecast",
+            "title": "Race-day weather",
+            "status": "attention",
+            "statusText": "Needs a look",
+            "text": "22°C, dew point 15°C. Run about 2.1% slower than planned for the same effort, and drink to thirst."
+          }
+        ]
+      }
+    },
+    {
+      "name": "5K without a goal time or a prediction",
+      "fn": "raceCockpit",
+      "input": {
+        "plan": "5K race in 9 weeks",
+        "today": "2026-12-10",
+        "imperial": false,
+        "halfMarathonOn": null,
+        "tempC": null,
+        "dewPointC": null
+      },
+      "output": {
+        "planId": "plan-1796904000",
+        "raceName": "5K",
+        "raceDate": "2027-02-14",
+        "raceDateText": "Sunday 14 February 2027",
+        "distanceM": 5000.0,
+        "distanceText": "5 km",
+        "daysToRace": 66,
+        "countdownText": "9 weeks and 3 days to go",
+        "goal": {
+          "ratingText": "No goal time",
+          "summary": "Set a goal time to see how it compares with your prediction."
+        },
+        "longRuns": {
+          "thresholdM": 14000.0,
+          "thresholdText": "14 km",
+          "count": 0,
+          "countText": "0 runs of about 14 km or more in the last 12 weeks",
+          "plannedCount": 5,
+          "plannedText": "5 more planned",
+          "marathonPaceDoneSec": 0.0,
+          "marathonPacePlannedSec": 3000.0,
+          "marathonPaceText": "0m of 50m at marathon pace"
+        },
+        "advisories": [],
+        "taper": {
+          "lengthDays": 7,
+          "startDate": "2027-02-08",
+          "startText": "Starts 8 February",
+          "started": false,
+          "meanCut": 0.499829001367989,
+          "summary": "7 days of tapering, about 50% less running than a normal week.",
+          "weeks": [
+            {
+              "weekNumber": 9,
+              "volumeKm": 26.325,
+              "volumeText": "26.3 km",
+              "cut": 0.499829001367989,
+              "cutText": "50% less",
+              "runs": 6
+            }
+          ]
+        },
+        "checklist": [
+          {
+            "id": "goal_time",
+            "title": "Goal time",
+            "status": "to_do",
+            "statusText": "To do",
+            "text": "Set the time you are aiming for."
+          },
+          {
+            "id": "fitness_check",
+            "title": "Recent race or time trial",
+            "status": "to_do",
+            "statusText": "To do",
+            "text": "Nothing in the last 8 weeks. One would show where your fitness is now. Swap it for a hard session, do not add it."
+          },
+          {
+            "id": "long_runs",
+            "title": "Long runs",
+            "status": "on_track",
+            "statusText": "On track",
+            "text": "No run in the last 12 weeks. 5 of about 14 km or more still planned."
+          },
+          {
+            "id": "marathon_pace",
+            "title": "Marathon-pace practice",
+            "status": "later",
+            "statusText": "Later",
+            "text": "0m of 50m at marathon pace."
+          },
+          {
+            "id": "taper",
+            "title": "Taper",
+            "status": "later",
+            "statusText": "Later",
+            "text": "Starts 8 February. 7 days of tapering, about 50% less running than a normal week."
+          },
+          {
+            "id": "pacing_plan",
+            "title": "Pacing plan",
+            "status": "later",
+            "statusText": "Later",
+            "text": "Make your splits about two weeks before the race."
+          },
+          {
+            "id": "forecast",
+            "title": "Race-day weather",
+            "status": "later",
+            "statusText": "Later",
+            "text": "Check the forecast in the last week."
+          }
+        ]
+      }
+    }
+  ]
+}

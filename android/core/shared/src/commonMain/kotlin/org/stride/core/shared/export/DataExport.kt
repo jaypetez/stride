@@ -1,5 +1,7 @@
 package org.stride.core.shared.export
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.stride.core.model.Activity
@@ -9,12 +11,15 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
+import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.race.RaceConditions
 
 /**
  * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
  * the profile and what is in the active database. It never contains the Garmin key, the access token or the
  * Anthropic key: those live in the secret store, which no exporter can reach.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class StrideExport(
     val format: String = FORMAT,
@@ -30,7 +35,13 @@ data class StrideExport(
     /** The runner's fuel products, practice log and race checklist (Android); null when an app has none to export. */
     val fuel: ExportedFuel? = null,
     /** The user's "how do you feel" answers, one per day. */
-    val selfReports: List<ExportedSelfReport> = emptyList()
+    val selfReports: List<ExportedSelfReport> = emptyList(),
+    /** The athlete's typed-in time trials; left out when there are none, so an export without them is unchanged. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val timeTrials: List<VdotTimeTrial> = emptyList(),
+    /** Conditions typed in for races; left out when there are none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val raceConditions: List<ExportedRaceConditions> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -45,6 +56,10 @@ data class ExportedRaceOverride(val activityId: Long, val verdict: String, val s
 /** One day's self-report, each answer 1-5, saved at [recordedAt] (ISO). */
 @Serializable
 data class ExportedSelfReport(val date: String, val energy: Int, val soreness: Int, val stress: Int, val recordedAt: String)
+
+/** The altitude and weather recorded for one race, set at [setAt] (ISO). */
+@Serializable
+data class ExportedRaceConditions(val activityId: Long, val conditions: RaceConditions, val setAt: String)
 
 @Serializable
 data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)

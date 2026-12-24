@@ -11,6 +11,7 @@ import org.stride.core.database.dao.LapDao
 import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
+import org.stride.core.database.dao.RaceInputDao
 import org.stride.core.database.dao.RouteDao
 import org.stride.core.database.dao.SelfReportDao
 import org.stride.core.database.dao.StreamDao
@@ -28,12 +29,14 @@ import org.stride.core.database.entity.LapEntity
 import org.stride.core.database.entity.PlanProgressEntity
 import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceChecklistEntity
+import org.stride.core.database.entity.RaceConditionsEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
+import org.stride.core.database.entity.TimeTrialEntity
 
 @Database(
     entities = [
@@ -54,9 +57,11 @@ import org.stride.core.database.entity.SyncStateEntity
         FuelLogEntity::class,
         FuelSettingsEntity::class,
         RaceChecklistEntity::class,
-        SelfReportEntity::class
+        SelfReportEntity::class,
+        TimeTrialEntity::class,
+        RaceConditionsEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -83,6 +88,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun fuelDao(): FuelDao
 
     abstract fun selfReportDao(): SelfReportDao
+
+    abstract fun raceInputDao(): RaceInputDao
 
     companion object {
         const val NAME = "stride.db"
@@ -157,6 +164,22 @@ abstract class StrideDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /** v9 → v10: the athlete's time trials and race conditions, for the VDOT resolver. Both start empty. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_9_10_SQL.forEach(db::execSQL)
+            }
+        }
+
+        /** The create statements from the exported 10.json, so a migrated schema matches a fresh install. */
+        private val MIGRATION_9_10_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `time_trial` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `distance_m` REAL NOT NULL, " +
+                "`time_sec` REAL NOT NULL, `altitude_m` REAL, `temp_c` REAL, `dew_point_c` REAL, `created_at` TEXT NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+            "CREATE TABLE IF NOT EXISTS `race_conditions` (`activity_id` INTEGER NOT NULL, `altitude_m` REAL, `temp_c` REAL, " +
+                "`dew_point_c` REAL, `set_at` TEXT NOT NULL, PRIMARY KEY(`activity_id`))"
+        )
 
         /** The create statement from the exported 5.json, so a migrated schema matches a fresh install. */
         private val MIGRATION_4_5_SQL = listOf(

@@ -74,7 +74,8 @@ class DatabaseHolder(
             StrideDatabase.MIGRATION_5_6,
             StrideDatabase.MIGRATION_6_7,
             FUEL_MIGRATION_7_8,
-            StrideDatabase.MIGRATION_8_9
+            StrideDatabase.MIGRATION_8_9,
+            StrideDatabase.MIGRATION_9_10
         )
 
         fun forContext(context: Context, initialDemo: Boolean, closeScope: CoroutineScope? = null): DatabaseHolder = DatabaseHolder(

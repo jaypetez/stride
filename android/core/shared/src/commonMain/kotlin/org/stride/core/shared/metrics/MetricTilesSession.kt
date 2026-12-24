@@ -19,6 +19,7 @@ import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.science.zones.PolarizedSeconds
 import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.shared.fitness.vdotSources
+import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.races.RacesView
 import org.stride.core.shared.races.StoredRaceResult
 import org.stride.core.shared.runs.RaceVerdictRow
@@ -48,7 +49,9 @@ data class MetricTilesRequest(
      * Each run's stored easy / moderate / hard seconds (`activity_metrics`, NAV-005): the intensity split reads these,
      * so building the hub loads no streams. An activity without a row falls back to its streams ([MetricTilesSession.streamIds]).
      */
-    val intensity: List<ActivityIntensity> = emptyList()
+    val intensity: List<ActivityIntensity> = emptyList(),
+    /** The athlete's typed-in time trials and race conditions (the VDOT resolver and history). */
+    val vdotInputs: VdotUserInputs = VdotUserInputs()
 )
 
 /** One run's stored intensity split: the `activity_metrics` easy / moderate / hard seconds (NAV-005). */
@@ -135,7 +138,8 @@ class MetricTilesSession(private val request: MetricTilesRequest, private val pl
             plan = plan,
             profileGoal = request.profile.raceGoal,
             asOf = request.today,
-            weeks = VDOT_HISTORY_MAX_WEEKS.toDouble()
+            weeks = VDOT_HISTORY_MAX_WEEKS.toDouble(),
+            user = request.vdotInputs
         )
         buildMetricInput(
             profile = profile,

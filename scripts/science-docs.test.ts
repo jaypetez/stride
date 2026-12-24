@@ -10,6 +10,7 @@ import * as checkpoints from '../packages/core/src/coach/checkpoints.ts';
 import * as danielsPlan from '../packages/core/src/coach/daniels-plan.ts';
 import * as guardrailDaniels from '../packages/core/src/coach/guardrail-daniels.ts';
 import * as guardrailTaper from '../packages/core/src/coach/guardrail-taper.ts';
+import * as longRuns from '../packages/core/src/coach/long-runs.ts';
 import * as marathonPlan from '../packages/core/src/coach/marathon-plan.ts';
 import * as matching from '../packages/core/src/coach/matching.ts';
 import { PACES_DOCS_URL, VDOT_DOCS_URL } from '../packages/core/src/coach/paces.ts';
@@ -347,6 +348,8 @@ const VALUES: Record<string, string> = {
   GUT_MIN_RUN_MIN: `${fuelling.GUT_MIN_RUN_MIN} min`,
   FUEL_MIN_INTERVAL_MIN: `${fuelling.FUEL_MIN_INTERVAL_MIN} min`,
   FUEL_TIME_ROUND_MIN: `${fuelling.FUEL_TIME_ROUND_MIN} min`,
+  LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
+  LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
 };
 
 describe('engineering defaults', () => {
