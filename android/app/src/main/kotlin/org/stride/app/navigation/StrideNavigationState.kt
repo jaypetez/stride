@@ -12,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.stride.core.navigation.ProgressView
 import org.stride.core.navigation.StrideNavigator
 
@@ -31,6 +34,11 @@ class StrideNavigationState internal constructor(
 
     val currentStack: NavBackStack<NavKey> get() = stacks.getValue(selected)
 
+    private val reselectedAtRoot = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Taps on the shown tab while it is at its root: its screen scrolls to the top (`ScrollToTopOnReselect`). */
+    val reselected: Flow<Unit> = reselectedAtRoot.asSharedFlow()
+
     /** The Progress view on show: the root of the Progress tab's stack. */
     val progressView: ProgressView
         get() = stacks.getValue(TopLevelDestination.Progress).firstOrNull()?.let(ProgressView::of) ?: ProgressView.Overview
@@ -39,7 +47,7 @@ class StrideNavigationState internal constructor(
 
     /**
      * A tab in the bar was tapped: switch to it or, when it is already shown, pop it back to its root (for Progress,
-     * the current view's root).
+     * the current view's root); at the root already, its screen scrolls to the top ([reselected]).
      */
     fun reselect(destination: TopLevelDestination) {
         if (destination != selected) {
@@ -47,6 +55,7 @@ class StrideNavigationState internal constructor(
             return
         }
         val stack = currentStack
+        if (stack.size <= 1) reselectedAtRoot.tryEmit(Unit)
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
