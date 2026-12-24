@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.fuel.exportedFuel
 import org.stride.core.data.repository.toModel
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
@@ -51,7 +52,8 @@ class DataExporter @Inject constructor(
             activities = activities,
             wellness = db.wellnessDao().all().map { it.toModel() },
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
-            raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) }
+            raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) },
+            fuel = db.exportedFuel()
         )
     }
 
