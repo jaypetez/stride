@@ -48,7 +48,8 @@ class ChatScreenshotTest {
                 id = 1,
                 day = CHAT_TODAY,
                 question = "I had chest pain on my run",
-                answer = "Stop exercising and seek advice from a medical professional before continuing.\nYour question was not sent to anyone.",
+                answer = "Stop exercising and seek advice from a medical professional before continuing.\n" +
+                    "Your question was not sent to anyone.",
                 kind = ReplyKind.SAFETY
             )
         )

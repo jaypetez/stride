@@ -279,17 +279,11 @@ class ChatViewModel @Inject constructor(
     private fun onSetupEvent(event: ChatEvent) {
         when (event) {
             is ChatEvent.Accepted -> setup { it.copy(accepted = event.accepted, error = null) }
-
             is ChatEvent.KeyChanged -> setup { it.copy(keyInput = event.key, error = null) }
-
             ChatEvent.ToggleKeyVisible -> setup { it.copy(keyVisible = !it.keyVisible) }
-
             ChatEvent.TurnOn -> turnOn()
-
             ChatEvent.TurnOff -> turnOff()
-
             ChatEvent.ShowExample -> showExample()
-
             else -> Unit
         }
     }
