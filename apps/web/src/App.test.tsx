@@ -391,6 +391,20 @@ describe('App', () => {
   });
 });
 
+describe('Current form (#1031)', () => {
+  it('shows values that round to zero without a minus sign', async () => {
+    mockApi.pmc.mockResolvedValue({
+      ...fixtures.pmc,
+      latest: { date: '2026-07-08', ctl: 40, atl: 40.3, tsb: -0.3 },
+      rampRatePerWeek: -0.04,
+    });
+    renderApp();
+    await waitFor(() => expect(card('Current form')).toHaveTextContent(/Form \(TSB\)0/));
+    expect(card('Current form')).toHaveTextContent(/Ramp \/ wk0\.0/);
+    expect(card('Current form')).not.toHaveTextContent('-0');
+  });
+});
+
 describe('activity list thumbnails (MAP-031)', () => {
   it('draws an SVG route thumbnail for runs with a line, none for runs without', async () => {
     mockApi.activities.mockResolvedValue([
