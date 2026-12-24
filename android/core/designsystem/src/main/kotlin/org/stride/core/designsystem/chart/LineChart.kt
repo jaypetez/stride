@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -128,7 +130,7 @@ fun LineChart(
         }
         if (!roomy) {
             allBands.forEach { b ->
-                b.label?.let { add(LegendItem(it, b.color, "${yLabel(b.from)}–${yLabel(b.to)}", LegendKind.Band)) }
+                b.label?.let { add(LegendItem(phrases.band.format(it, yLabel(b.from), yLabel(b.to)), b.color, kind = LegendKind.Band)) }
             }
         }
         thresholds.forEach { t -> t.label?.let { add(LegendItem(it, t.color, yLabel(t.value), LegendKind.Line)) } }
@@ -189,8 +191,8 @@ private fun Plot(data: PlotData, names: PlotNames, picked: Int?, onPick: (Int?) 
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val style = PlotStyle(
-        label = type.labelSmall.copy(color = colors.axis),
-        name = type.labelMedium.copy(color = scheme.onSurface),
+        label = type.labelSmall.copy(color = colors.axis, textDirection = TextDirection.ContentOrLtr),
+        name = type.labelMedium.copy(color = scheme.onSurface, textDirection = TextDirection.ContentOrLtr),
         lane = colors.grid,
         axis = colors.axis,
         bubble = scheme.surfaceContainerHighest,
@@ -308,8 +310,23 @@ private fun DrawScope.drawBands(data: PlotData, area: PlotArea, names: List<Text
         val name = names.getOrNull(i) ?: return@forEachIndexed
         if (tall >= name.size.height) {
             val inset = 6.dp.toPx()
-            val x = if (rtl) area.right - inset - name.size.width else area.left + inset
-            drawText(name, topLeft = Offset(x, top + min(inset / 2, (tall - name.size.height) / 2)))
+            val gap = min(inset / 2, (tall - name.size.height) / 2)
+            val lefts = listOf(area.left + inset, area.right - inset - name.size.width).let { if (rtl) it.reversed() else it }
+            val spots = lefts.flatMap { x -> listOf(Offset(x, top + gap), Offset(x, top + tall - gap - name.size.height)) }
+            // The start of the lane, unless a line runs through the name there and another corner is free.
+            val size = Size(name.size.width.toFloat(), name.size.height.toFloat())
+            drawText(name, topLeft = spots.firstOrNull { isClear(data, area, Rect(it, size).inflate(inset / 2)) } ?: spots.first())
+        }
+    }
+}
+
+/** Whether no line has a sample inside [box]. */
+private fun isClear(data: PlotData, area: PlotArea, box: Rect): Boolean {
+    val ends = listOf(area.pointAt(box.left, data.count), area.pointAt(box.right, data.count))
+    return data.series.none { s ->
+        (ends.min()..ends.max()).any { i ->
+            val v = s.values.getOrNull(i)
+            v != null && v.isFinite() && area.y(v, data.scale, data.invertY) in box.top..box.bottom
         }
     }
 }

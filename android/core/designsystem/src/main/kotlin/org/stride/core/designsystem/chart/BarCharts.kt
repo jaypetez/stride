@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -88,7 +89,7 @@ fun StackedBarChart(
     val colors = StrideTheme.colors
     val scheme = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer(cacheSize = 32)
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.axis)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.axis, textDirection = TextDirection.ContentOrLtr)
     val bubbleStyle = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurface)
     val ticks = scale.ticks.map { measurer.measure(yLabel(it), labelStyle) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -122,7 +123,7 @@ fun StackedBarChart(
             target?.let {
                 val y = area.y(it.value, scale)
                 // A thin edge in the surface colour keeps the line readable where it crosses a bar of its own hue.
-                drawLine(scheme.surfaceContainerLow, Offset(area.left, y), Offset(area.right, y), 4.dp.toPx(), pathEffect = dashed())
+                drawLine(scheme.surfaceContainerLow, Offset(area.left, y), Offset(area.right, y), 4.dp.toPx())
                 drawLine(it.color, Offset(area.left, y), Offset(area.right, y), 2.dp.toPx(), pathEffect = dashed())
             }
             if (picked != null && showBubble) {
