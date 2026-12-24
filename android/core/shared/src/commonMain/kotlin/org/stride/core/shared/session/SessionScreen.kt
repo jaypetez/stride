@@ -100,18 +100,7 @@ object SessionScreens {
     ): SessionScreenState {
         if (answer.kind == TodayAnswerKind.HALTED) return SessionScreenState.Halted(answer.messages)
         val asked = Asked(date, index, today, plan, progress, imperial)
-        if (date == today) {
-            if (answer.kind == TodayAnswerKind.WAITING) return SessionScreenState.Waiting(date)
-            val view = (listOfNotNull(answer.session) + answer.others).firstOrNull { it.index == index }
-                ?: return SessionScreenState.None(date)
-            val source = if (answer.kind == TodayAnswerKind.SUGGESTED) SessionSource.SUGGESTION else SessionSource.PLAN
-            return asked.page(view, source, answer.change)
-        }
-        val session = plan?.let { p -> p.weeks.firstNotNullOfOrNull { w -> w.days.firstOrNull { planDayDate(p, w, it) == date } } }
-            ?.sessions?.getOrNull(index)
-        if (session == null || session.type == WorkoutType.REST) return SessionScreenState.None(date)
-        val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index }
-        return asked.page(sessionView(session, index, entry, imperial), SessionSource.PLAN, null)
+        return if (date == today) asked.today(answer) else asked.otherDay()
     }
 
     private class Asked(
@@ -122,7 +111,23 @@ object SessionScreens {
         val progress: PlanProgress?,
         val imperial: Boolean
     ) {
-        fun page(view: TodaySessionView, source: SessionSource, change: SessionChange?): SessionScreenState {
+        fun today(answer: TodayAnswer): SessionScreenState {
+            if (answer.kind == TodayAnswerKind.WAITING) return SessionScreenState.Waiting(date)
+            val view = (listOfNotNull(answer.session) + answer.others).firstOrNull { it.index == index }
+                ?: return SessionScreenState.None(date)
+            val source = if (answer.kind == TodayAnswerKind.SUGGESTED) SessionSource.SUGGESTION else SessionSource.PLAN
+            return page(view, source, answer.change)
+        }
+
+        fun otherDay(): SessionScreenState {
+            val day = plan?.let { p -> p.weeks.firstNotNullOfOrNull { w -> w.days.firstOrNull { planDayDate(p, w, it) == date } } }
+            val session = day?.sessions?.getOrNull(index)
+            if (session == null || session.type == WorkoutType.REST) return SessionScreenState.None(date)
+            val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index }
+            return page(sessionView(session, index, entry, imperial), SessionSource.PLAN, null)
+        }
+
+        private fun page(view: TodaySessionView, source: SessionSource, change: SessionChange?): SessionScreenState {
             val s = view.session
             val planned = plan.takeIf { source == SessionSource.PLAN }
             // The plan with the session shown in the asked session's place: today's rules may have changed it.

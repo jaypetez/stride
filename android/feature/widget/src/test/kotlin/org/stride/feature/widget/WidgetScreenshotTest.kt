@@ -47,7 +47,10 @@ class WidgetScreenshotTest(private val theme: String) {
 
     private fun capture(name: String, shots: List<Shot>) = runTest {
         RuntimeEnvironment.setQualifiers(if (theme == "dark") "+night" else "+notnight")
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(Activity::class.java)
+            .apply { get().setTheme(android.R.style.Theme_DeviceDefault_NoActionBar) }
+            .setup()
+            .get()
         val wall = FrameLayout(activity).apply {
             setBackgroundColor(
                 if (theme ==

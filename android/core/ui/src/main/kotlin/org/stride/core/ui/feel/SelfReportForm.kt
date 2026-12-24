@@ -105,7 +105,7 @@ fun SelfReportForm(report: SelfReport?, onSave: (energy: Int, soreness: Int, str
 
 /** One question: its label, the word for the answer, and five bars that fill up to it. One radio group for TalkBack. */
 @Composable
-private fun FeelScale(question: FeelQuestion, answer: Int, onAnswer: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun FeelScale(question: FeelQuestion, answer: Int, modifier: Modifier = Modifier, onAnswer: (Int) -> Unit) {
     val label = stringResource(question.label)
     val words = stringArrayResource(question.words)
     val tone = question.tone(answer)

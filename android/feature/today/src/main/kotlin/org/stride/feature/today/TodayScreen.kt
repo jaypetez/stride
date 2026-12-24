@@ -196,8 +196,8 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     onSelfReport = actions.onSelfReport
                 )
             )
-            val session = content?.answer?.session
-            if (adjusting && content != null && !content.halted && session != null) {
+            val session = content?.answer?.session?.takeIf { !content.halted }
+            if (adjusting && content != null && session != null) {
                 AdjustSheet(
                     onDismiss = { adjusting = false },
                     onOpenSession = { actions.onOpenSession(content.answer.date, session.index) },

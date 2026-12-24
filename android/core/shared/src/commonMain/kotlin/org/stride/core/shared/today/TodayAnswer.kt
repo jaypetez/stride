@@ -105,19 +105,20 @@ data class TodayAnswer(
  */
 fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {
     val plan = data.plan
-    if (plan != null && plan.halted) return TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
-    if (data.hasPlan && plan == null) return TodayAnswer(TodayAnswerKind.WAITING, data.today)
     val changed = change?.takeIf { it.kind in CHANGES }
-    if (plan != null && plan.scheduled) return planAnswer(plan, progress, changed, imperial)
+    return when {
+        plan != null && plan.halted -> TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
+        data.hasPlan && plan == null -> TodayAnswer(TodayAnswerKind.WAITING, data.today)
+        plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial)
+        else -> suggestion(data, changed, imperial)
+    }
+}
+
+private fun suggestion(data: TodayData, change: SessionChange?, imperial: Boolean): TodayAnswer {
     val next = data.nextWorkout ?: return TodayAnswer(TodayAnswerKind.NONE, data.today)
-    if (next.type == WorkoutType.REST) return TodayAnswer(TodayAnswerKind.REST, data.today, change = changed, why = next.rationale)
-    return TodayAnswer(
-        kind = TodayAnswerKind.SUGGESTED,
-        date = data.today,
-        session = sessionView(next, 0, null, imperial),
-        change = changed,
-        why = next.rationale.ifBlank { null }
-    )
+    val why = next.rationale.ifBlank { null }
+    if (next.type == WorkoutType.REST) return TodayAnswer(TodayAnswerKind.REST, data.today, change = change, why = why)
+    return TodayAnswer(TodayAnswerKind.SUGGESTED, data.today, sessionView(next, 0, null, imperial), change = change, why = why)
 }
 
 /**
@@ -127,18 +128,27 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
  */
 fun answerAfterPain(answer: TodayAnswer, pain: PainCheckIn?, imperial: Boolean): TodayAnswer {
     if (pain == null || answer.kind == TodayAnswerKind.HALTED) return answer
-    if (pain.level == PainLevel.HALT) return TodayAnswer(TodayAnswerKind.HALTED, answer.date, messages = pain.messages)
-    if (answer.kind in SETTLED) return answer
     val advice = pain.messages.firstOrNull().orEmpty()
     val session = answer.session
-    if (!pain.runToday) {
-        val change = SessionChange(SessionChangeKind.REST, "Rest today", advice, planned = session?.title)
-        return TodayAnswer(TodayAnswerKind.REST, answer.date, change = change)
+    return when {
+        pain.level == PainLevel.HALT -> TodayAnswer(TodayAnswerKind.HALTED, answer.date, messages = pain.messages)
+
+        answer.kind in SETTLED -> answer
+
+        !pain.runToday -> TodayAnswer(
+            TodayAnswerKind.REST,
+            answer.date,
+            change = SessionChange(SessionChangeKind.REST, "Rest today", advice, planned = session?.title)
+        )
+
+        pain.level == PainLevel.EASE && answer.kind == TodayAnswerKind.SUGGESTED && session != null -> {
+            val eased = sessionView(easeForPain(session.session, advice), session.index, null, imperial)
+            val change = SessionChange(SessionChangeKind.EASED, "Made easier", advice, planned = session.title, today = eased.title)
+            answer.copy(session = eased, change = change, why = advice)
+        }
+
+        else -> answer
     }
-    if (pain.level != PainLevel.EASE || answer.kind != TodayAnswerKind.SUGGESTED || session == null) return answer
-    val eased = sessionView(easeForPain(session.session, advice), session.index, null, imperial)
-    val change = SessionChange(SessionChangeKind.EASED, "Made easier", advice, planned = session.title, today = eased.title)
-    return answer.copy(session = eased, change = change, why = advice)
 }
 
 private fun planAnswer(plan: TodayPlan, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {

@@ -152,8 +152,7 @@ class SessionViewModel @AssistedInject constructor(
             // Closed, or another change picked, while this one was worked out.
             if (asked != request || edit.value == null) return@attempt
             draft = next
-            if (next == null) throw IllegalStateException("no plan to change")
-            edit.value = edit.value?.copy(checking = false, preview = next.preview)
+            edit.value = edit.value?.copy(checking = false, preview = checkNotNull(next) { "no plan to change" }.preview)
         }
     }
 
