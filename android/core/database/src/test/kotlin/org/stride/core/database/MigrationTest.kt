@@ -274,6 +274,33 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate7To8() {
+        helper.createDatabase(DB_7_8, 7).use { db ->
+            db.execSQL(
+                "INSERT INTO activity (id, name, sport, start_epoch_sec, local_date, duration_sec, distance_m, source, has_streams, " +
+                    "is_race_flagged) VALUES (12, 'Park loop', 'RUN', 1793772300, '2026-11-04', 1800, 5600, 'GARMIN', 1, 0)"
+            )
+        }
+        // Validates the migrated schema (the run_feel table) against 8.json.
+        helper.runMigrationsAndValidate(DB_7_8, 8, true, RUN_FEEL_MIGRATION_7_8).use { db ->
+            db.query("SELECT name FROM activity WHERE id = 12").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Park loop", c.getString(0), "existing rows survive the migration")
+            }
+            db.query("SELECT COUNT(*) FROM run_feel").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0), "the table starts empty")
+            }
+            db.execSQL("INSERT INTO run_feel (activity_id, effort, note, updated_at) VALUES (12, 7, NULL, '2026-11-04T10:00:00Z')")
+            db.query("SELECT effort, note IS NULL FROM run_feel WHERE activity_id = 12").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(listOf(7, 1), listOf(c.getInt(0), c.getInt(1)))
+            }
+            assertEquals(8, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -302,7 +329,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 7
+        const val HIGHEST_TESTED_VERSION = 8
 
         const val DB = "migration-test-1-2"
 
@@ -315,5 +342,7 @@ class MigrationTest {
         const val DB_5_6 = "migration-test-5-6"
 
         const val DB_6_7 = "migration-test-6-7"
+
+        const val DB_7_8 = "migration-test-7-8"
     }
 }
