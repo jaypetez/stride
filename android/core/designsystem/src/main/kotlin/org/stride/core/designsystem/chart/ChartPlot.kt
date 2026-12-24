@@ -80,9 +80,12 @@ internal fun Modifier.scrub(count: Int, selected: Int?, onSelect: (Int?) -> Unit
         .pointerInput(count) {
             val tickEvery = max(1, count / MAX_TICKS)
             var lastTick = Int.MIN_VALUE / 2
+            // Several moves can arrive before the owner's new selection is composed, so remember what was sent.
+            var sent: Int? = null
             val moveTo = { x: Float ->
                 val index = locate(x, size.width.toFloat())
-                if (index != current) {
+                if (index != sent) {
+                    sent = index
                     if (abs(index - lastTick) >= tickEvery) {
                         haptics.tick()
                         lastTick = index
@@ -90,7 +93,12 @@ internal fun Modifier.scrub(count: Int, selected: Int?, onSelect: (Int?) -> Unit
                     select(index)
                 }
             }
-            detectHorizontalDragGestures(onDragStart = { moveTo(it.x) }) { change, _ ->
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    sent = current
+                    moveTo(it.x)
+                }
+            ) { change, _ ->
                 change.consume()
                 moveTo(change.position.x)
             }
