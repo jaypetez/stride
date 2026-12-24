@@ -1,12 +1,14 @@
 package org.stride.feature.settings
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -22,12 +24,14 @@ import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.export.DataExporter
+import org.stride.core.data.healthconnect.HealthConnectFailure
 import org.stride.core.data.local.DataEraser
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.data.sync.orLastFailure
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.ThemeChoice
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
 import org.stride.core.model.AthleteProfile
@@ -41,6 +45,7 @@ val SYNC_WINDOWS = listOf(90, 180, 365)
 data class SettingsUiState(
     val loading: Boolean = true,
     val profile: AthleteProfile = AthleteProfile(),
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val dynamicColor: Boolean = false,
     /** The "Hide start and finish" privacy trim in metres (MAP-003), one of `Polyline.ROUTE_TRIM_OPTIONS`. */
     val routeTrimM: Int = Polyline.ROUTE_TRIM_DEFAULT_M,
@@ -51,8 +56,14 @@ data class SettingsUiState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val garminConnected: Boolean = false,
     val garminKeyRejected: Boolean = false,
-    /** Health Connect is on (INTEG-015); its own card is [HealthConnectUiState]. */
+    /** The saved key could not be unlocked on this phone and must be pasted again (AUD-027). */
+    val garminKeyLost: Boolean = false,
+    /** Days until the Garmin key expires (negative once it has); null when unknown. */
+    val garminKeyDaysLeft: Long? = null,
+    /** Health Connect is on (INTEG-015); its page is in `feature:connect`. */
     val healthConnectOn: Boolean = false,
+    val healthConnectLastRead: Instant? = null,
+    val healthConnectFailure: HealthConnectFailure? = null,
     val coachEnabled: Boolean = false,
     /** Morning report (MVP-028): sync at [morningReportMinute] and notify when last night's sleep is in. */
     val morningReportEnabled: Boolean = false,
@@ -71,10 +82,43 @@ data class SettingsUiState(
 
     /** There is something to sync from. */
     val canSync: Boolean get() = garminConnected || healthConnectOn
+
+    /** The connection that needs the user most, or null when all is well. Demo mode uses none of them. */
+    val attention: ConnectionAttention?
+        get() = when {
+            demoMode -> null
+            garminKeyLost && !garminConnected -> ConnectionAttention.KEY_LOST
+            garminKeyRejected -> ConnectionAttention.KEY_REJECTED
+            !garminConnected || garminKeyDaysLeft == null -> healthAttention
+            garminKeyDaysLeft < 0 -> ConnectionAttention.KEY_EXPIRED
+            healthAttention != null -> healthAttention
+            garminKeyDaysLeft <= KEY_EXPIRY_WARNING_DAYS -> ConnectionAttention.KEY_EXPIRING
+            else -> null
+        }
+
+    /** A read that failed for no lasting reason is tried again by itself; the page still says so. */
+    private val healthAttention: ConnectionAttention?
+        get() = ConnectionAttention.HEALTH_CONNECT.takeIf {
+            healthConnectOn && healthConnectFailure != null && healthConnectFailure != HealthConnectFailure.UNEXPECTED
+        }
+}
+
+/** When to start asking for a new Garmin key: the same two weeks as the Connect Garmin page. */
+private const val KEY_EXPIRY_WARNING_DAYS = 14L
+
+/** A connection problem only the user can fix, shown on the You page (RVP-044). */
+enum class ConnectionAttention(@StringRes val titleRes: Int, @StringRes val textRes: Int) {
+    KEY_LOST(R.string.you_attention_key_lost, R.string.you_attention_key_lost_text),
+    KEY_REJECTED(R.string.you_attention_key_rejected, R.string.you_attention_key_text),
+    KEY_EXPIRED(R.string.you_attention_key_expired, R.string.you_attention_key_text),
+    KEY_EXPIRING(R.string.you_attention_key_expiring, R.string.you_attention_key_expiring_text),
+    HEALTH_CONNECT(R.string.you_attention_health, R.string.you_attention_health_text)
 }
 
 sealed interface SettingsEvent {
     data class UnitsChanged(val units: UnitSystem) : SettingsEvent
+
+    data class ThemeChanged(val theme: ThemeChoice) : SettingsEvent
 
     data class DynamicColorChanged(val enabled: Boolean) : SettingsEvent
 
@@ -97,8 +141,6 @@ sealed interface SettingsEvent {
 
     data object ExitDemo : SettingsEvent
 
-    data object TurnOffCoach : SettingsEvent
-
     data object DeleteClicked : SettingsEvent
 
     data object DeleteDismissed : SettingsEvent
@@ -120,7 +162,7 @@ sealed interface SettingsEffect {
 @Suppress("LongParameterList") // one injected collaborator per Settings section
 class SettingsViewModel @Inject constructor(
     private val prefs: UserPreferences,
-    private val secrets: SecretStore,
+    secrets: SecretStore,
     private val sync: SyncScheduler,
     private val morningReport: MorningReportScheduling,
     private val demo: DemoController,
@@ -160,6 +202,7 @@ class SettingsViewModel @Inject constructor(
                         loading = false,
                         loadFailed = false,
                         profile = settings.profile,
+                        theme = settings.theme,
                         dynamicColor = settings.dynamicColor,
                         routeTrimM = Polyline.routeTrimSetting(settings.routeTrimM),
                         demoMode = settings.demoMode,
@@ -168,7 +211,11 @@ class SettingsViewModel @Inject constructor(
                         zone = clock.zone(),
                         garminConnected = garmin.connected,
                         garminKeyRejected = settings.garminKeyRejected,
+                        garminKeyLost = garmin.needsReentry,
+                        garminKeyDaysLeft = garmin.keyExpiry?.let { day -> ChronoUnit.DAYS.between(clock.today(), day) },
                         healthConnectOn = settings.healthConnectEnabled,
+                        healthConnectLastRead = settings.healthConnectLastSyncEpochSec?.let(Instant::ofEpochSecond),
+                        healthConnectFailure = HealthConnectFailure.fromName(settings.healthConnectFailure),
                         coachEnabled = settings.coachEnabled,
                         morningReportEnabled = settings.morningReportEnabled,
                         morningReportMinute = settings.morningReportMinute,
@@ -184,6 +231,8 @@ class SettingsViewModel @Inject constructor(
     fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.UnitsChanged -> launch { prefs.setUnitSystem(event.units) }
+
+            is SettingsEvent.ThemeChanged -> launch { prefs.setTheme(event.theme) }
 
             is SettingsEvent.DynamicColorChanged -> launch { prefs.setDynamicColor(event.enabled) }
 
@@ -204,11 +253,6 @@ class SettingsViewModel @Inject constructor(
             SettingsEvent.EnterDemo -> busy(UiText(R.string.settings_demo_loaded)) { demo.enter() }
 
             SettingsEvent.ExitDemo -> busy(UiText(R.string.settings_demo_removed)) { demo.exit() }
-
-            SettingsEvent.TurnOffCoach -> launch {
-                secrets.clearAnthropicKey()
-                prefs.setCoachEnabled(false)
-            }
 
             SettingsEvent.DeleteClicked -> state.update { it.copy(confirmDelete = true) }
 

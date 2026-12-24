@@ -28,6 +28,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.common.AppInfo
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.export.DataExporter
+import org.stride.core.data.healthconnect.HealthConnectFailure
 import org.stride.core.data.local.DataEraser
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncFailure
@@ -38,6 +39,7 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
+import org.stride.core.datastore.ThemeChoice
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.testing.MainDispatcherRule
@@ -333,15 +335,43 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun turnOffCoachClearsKeyAndFlag() = runTest {
+    fun themeIsPersisted() = runTest {
         val env = Env(this)
-        env.secrets.saveAnthropicKey("sk-ant")
-        env.fx.prefs.setCoachEnabled(true)
         val vm = env.vm()
-        assertTrue(vm.loaded().coachEnabled)
-        vm.onEvent(SettingsEvent.TurnOffCoach)
-        assertFalse(vm.uiState.first { !it.coachEnabled }.coachEnabled)
-        assertNull(env.secrets.anthropicKey())
+        assertEquals(ThemeChoice.SYSTEM, vm.loaded().theme)
+        vm.onEvent(SettingsEvent.ThemeChanged(ThemeChoice.DARK))
+        assertEquals(ThemeChoice.DARK, vm.uiState.first { it.theme != ThemeChoice.SYSTEM }.theme)
+        assertEquals(ThemeChoice.DARK, env.fx.prefs.current().theme)
+    }
+
+    /** RVP-044: a connection only the user can fix is said on the first page. */
+    @Test
+    fun aConnectionThatNeedsTheUserIsSaid() = runTest {
+        val env = Env(this)
+        val vm = env.vm()
+        assertNull(vm.loaded().attention, "nothing connected is nothing wrong")
+        env.secrets.saveGarminKey("key", env.fx.clock.today().plusDays(60))
+        assertNull(vm.uiState.first { it.garminConnected }.attention)
+
+        env.secrets.saveGarminKey("key", env.fx.clock.today().plusDays(14))
+        assertEquals(ConnectionAttention.KEY_EXPIRING, vm.uiState.first { it.attention != null }.attention)
+        env.secrets.saveGarminKey("key", env.fx.clock.today().minusDays(1))
+        vm.uiState.first { it.attention == ConnectionAttention.KEY_EXPIRED }
+        env.fx.prefs.setGarminKeyRejected(true)
+        vm.uiState.first { it.attention == ConnectionAttention.KEY_REJECTED }
+        env.fx.prefs.setDemoMode(true)
+        assertNull(vm.uiState.first { it.demoMode }.attention, "the demo uses no connection")
+    }
+
+    @Test
+    fun aHealthConnectProblemIsSaidUnlessItPassesByItself() = runTest {
+        val env = Env(this)
+        val vm = env.vm()
+        env.fx.prefs.setHealthConnectEnabled(true)
+        env.fx.prefs.setHealthConnectFailure(HealthConnectFailure.UNEXPECTED.name)
+        assertNull(vm.uiState.first { it.healthConnectFailure != null }.attention)
+        env.fx.prefs.setHealthConnectFailure(HealthConnectFailure.NO_PERMISSION.name)
+        vm.uiState.first { it.attention == ConnectionAttention.HEALTH_CONNECT }
     }
 
     @Test
