@@ -125,7 +125,12 @@ class ExportAndWipeTest {
         assertTrue(root.getValue("dailyLoads").jsonArray.isNotEmpty())
         assertTrue(json.contains("\"Ada\""))
         val feel = root.getValue("runFeels").jsonArray.single().jsonObject
-        assertEquals(listOf("$run", "7", "Heavy legs"), listOf("activityId", "effort", "note").map { feel.getValue(it).jsonPrimitive.content })
+        assertEquals(
+            listOf("$run", "7", "Heavy legs"),
+            listOf("activityId", "effort", "note").map {
+                feel.getValue(it).jsonPrimitive.content
+            }
+        )
     }
 
     @Test

@@ -8516,6 +8516,33 @@ function executionFile(): GoldenFile {
         { ...o, seed: 15 },
       ),
     ],
+    [
+      'easy run with one planned pace and a VDOT: the whole easy range counts',
+      plannedSession(undefined, {
+        type: 'easy',
+        label: 'E',
+        targetDistanceM: 7270,
+        targetDurationSec: 2640,
+        targetPaceSecPerKm: 363,
+        vdot: 45,
+      }),
+      runOf([{ sec: 2700, pace: 335 }], { dt: 20, seed: 21 }),
+    ],
+    [
+      'long run with one planned pace and no VDOT, run too fast',
+      plannedSession(undefined, {
+        type: 'long',
+        label: 'E',
+        targetDurationSec: 4000,
+        targetPaceSecPerKm: 417,
+      }),
+      runOf([{ sec: 4100, pace: 345 }], { dt: 20, seed: 22 }),
+    ],
+    [
+      'no faster part on target',
+      INTERVALS,
+      runOf([WARM, ...reps([222, 225, 256, 220, 258]), COOL], { ...o, seed: 23 }),
+    ],
     ['long run, easy', LONG, runOf([{ sec: 7200, pace: 340 }], { dt: 20, seed: 16 })],
     ['long run, a little fast', LONG, runOf([{ sec: 7200, pace: 300 }], { dt: 20, seed: 17 })],
     ['long run, much longer', LONG, runOf([{ sec: 9600, pace: 340 }], { dt: 20, seed: 18 })],

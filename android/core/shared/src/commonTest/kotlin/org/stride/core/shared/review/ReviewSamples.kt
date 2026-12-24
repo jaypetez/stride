@@ -53,7 +53,9 @@ object ReviewSamples {
     val matchedIds: List<Long> = progress.entries.mapNotNull { it.activityId?.toLongOrNull() }
 
     /** The longest demo run with streams. */
-    val longestId: Long = season.activities.filter { it.activity.sport.isRun && it.streams != null }.maxBy { it.activity.durationSec }.activity.id
+    val longestId: Long = season.activities.filter {
+        it.activity.sport.isRun && it.streams != null
+    }.maxBy { it.activity.durationSec }.activity.id
 
     /** A run that does the plan's first faster session step by step, each at the slow end of its range. */
     fun fasterSessionRows(): RunDetailRows {

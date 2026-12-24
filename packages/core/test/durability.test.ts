@@ -33,6 +33,15 @@ describe('long-run durability', () => {
     expect(faded.hrDriftPct).toBeGreaterThan(2);
   });
 
+  it('does not read rolling hills run at one pace as a workout', () => {
+    const rolling = Array.from({ length: 12 }, (_, i) => ({
+      sec: 600,
+      pace: 335,
+      grade: i % 2 === 0 ? 0.035 : -0.035,
+    }));
+    expect(runDurability(runOf(rolling, { dt: 5 })).comparable).toBe(true);
+  });
+
   it('gives only the pace fade without heart rate', () => {
     const run = runOf(LONG, { dt: 5 });
     if (run.streams) run.streams.heartrate = undefined;

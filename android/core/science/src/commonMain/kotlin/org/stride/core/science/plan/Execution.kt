@@ -51,6 +51,12 @@ const val EXECUTION_GRADE_SHARE = 0.03
 /** A single-step run longer than the plan by more than this share is said to be longer than planned. */
 const val EXECUTION_LONGER = 1.2
 
+/**
+ * The fast end of an easy range as a share of its slow end, for an easy session that names only one pace and no VDOT:
+ * about the width of Daniels' easy range (DRF4 Table 5.2).
+ */
+const val EXECUTION_EASY_BAND = 0.89
+
 /** Climb per km from which the steps are searched for on grade-adjusted speed. */
 private const val ALIGN_HILLY_M_PER_KM = 10.0
 
@@ -256,8 +262,27 @@ private fun measure(track: RunTrack, from: Double, to: Double, faster: Boolean):
     )
 }
 
-/** How the run is judged: whether pace counts at all, and the heat allowance. */
-private class Rules(val pace: Boolean, val heatPct: Double)
+/** How the run is judged: whether pace counts at all, and the heat allowance ([heatKnown]: weather was given and runnable). */
+private class Rules(val pace: Boolean, val heatPct: Double, val heatKnown: Boolean) {
+    fun notes(trusted: Boolean, hilly: Boolean): List<ExecutionNoteCode> = listOfNotNull(
+        when {
+            !trusted -> ExecutionNoteCode.TREADMILL
+            !pace -> ExecutionNoteCode.TOO_HOT
+            else -> null
+        },
+        ExecutionNoteCode.GRADE_ADJUSTED.takeIf { hilly },
+        ExecutionNoteCode.HEAT.takeIf { pace && heatPct > 0 }
+    )
+}
+
+private fun rulesFor(session: WorkoutSuggestion, trusted: Boolean, conditions: RunConditions?): Rules {
+    val heat = conditions?.let { heatAdjustmentPct(it.tempC, it.dewPointC) }
+    val pct = heat?.pct
+    val tooHot = heat != null && pct == null
+    // A session already slowed for the heat (RACE-022) is not slowed twice.
+    val allowance = if (session.heat == null && pct != null) pct else 0.0
+    return Rules(pace = trusted && !tooHot, heatPct = allowance, heatKnown = pct != null)
+}
 
 /** The pace range of [leaf] with the heat allowance on its slow side. */
 private fun targetOf(leaf: Leaf, rules: Rules): Pair<Double, Double>? = leaf.step.paceRange?.takeIf { rules.pace }?.let {
@@ -302,7 +327,8 @@ private fun judge(leaf: Leaf, index: Int, actual: Actual?, rules: Rules, wholeSh
     val raw = actual.paceSecPerKm
     val hillPace = actual.flatPaceSecPerKm?.takeIf { raw != null && abs(raw / it - 1) >= EXECUTION_GRADE_SHARE }
     val pace = hillPace ?: raw
-    val off = if (step.intensity !in RECOVERIES && target != null && pace != null && longEnough) paceOff(pace, target) else null
+    val paceCounts = step.intensity !in RECOVERIES && longEnough
+    val off = if (paceCounts && target != null && pace != null) paceOff(pace, target) else null
     val share = wholeShare ?: ((if (leaf.byDistance) actual.distanceM else actual.durationSec) / leaf.length)
     val full = if (key || step.kind == StepKind.STEADY) EXECUTION_FULL_LENGTH else EXECUTION_FULL_LENGTH_EASY
     return planned.copy(
@@ -354,7 +380,7 @@ private fun keySummary(counts: KeyStepCounts, pace: Boolean): String {
 
         else -> {
             val rest = StepStatus.entries.drop(1).filter { counts.of(it) > 0 }.joinToString(", ") { "${counts.of(it)} ${it.counted}" }
-            "${counts.onTarget} of $total faster parts on target; $rest."
+            if (counts.onTarget > 0) "${counts.onTarget} of $total faster parts on target; $rest." else "Of $total faster parts: $rest."
         }
     }
 }
@@ -470,11 +496,12 @@ private fun paceBasis(pace: Boolean, hilly: Boolean): ExecutionPaceBasis = when 
 private fun dataNotes(found: Found): List<ExecutionNoteCode> =
     if (found.basis == ExecutionBasis.SUMMARY) listOf(ExecutionNoteCode.SUMMARY_ONLY) else emptyList()
 
-/** Extra running is only worth a word when the faster parts were found at all. */
-private fun extraNotes(found: Found, counts: KeyStepCounts): List<ExecutionNoteCode> {
+/** Stops beyond the planned recoveries, and extra running, which is only worth a word when the faster parts were found. */
+private fun aroundNotes(found: Found, counts: KeyStepCounts, pausedSec: Double, standingSec: Double): List<ExecutionNoteCode> {
     val lostKeySteps = counts.total > 0 && counts.notFound == counts.total
     val extra = max(found.before, found.after) >= MENTION_EXTRA_SEC && !lostKeySteps
-    return if (extra) listOf(ExecutionNoteCode.EXTRA) else emptyList()
+    val paused = pausedSec >= MENTION_PAUSE_SEC && pausedSec > standingSec
+    return listOfNotNull(ExecutionNoteCode.PAUSED.takeIf { paused }, ExecutionNoteCode.EXTRA.takeIf { extra })
 }
 
 /**
@@ -488,13 +515,9 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
     val leaves = sessionLeaves(session, byTimeOnly = !trusted)
     if (leaves.isEmpty()) return null
 
-    val heat = options.conditions?.let { heatAdjustmentPct(it.tempC, it.dewPointC) }
-    val tooHot = heat != null && heat.pct == null
-    // A session already slowed for the heat (RACE-022) is not slowed twice.
-    val heatPct = if (session.heat == null) heat?.pct ?: 0.0 else 0.0
     val recoveries = leaves.filter { it.step.intensity in RECOVERIES }.map { it.durationSec }
     val track = buildRunTrack(activity, recoveries.maxOrNull() ?: 0.0)
-    val rules = Rules(pace = trusted && !tooHot, heatPct = heatPct)
+    val rules = rulesFor(session, trusted, options.conditions)
     val found = findSteps(activity, track, leaves, options.laps)
 
     val plannedDistanceM = leaves.sumOf { it.distanceM }
@@ -512,16 +535,10 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
 
     val pausedSec = jsRound(track?.pausedSec ?: 0.0)
     val hilly = steps.any { it.gradeAdjustedPaceSecPerKm != null }
-    val notes = buildList {
-        if (!trusted) add(ExecutionNoteCode.TREADMILL) else if (tooHot) add(ExecutionNoteCode.TOO_HOT)
-        if (hilly) add(ExecutionNoteCode.GRADE_ADJUSTED)
-        if (rules.pace && heatPct > 0) add(ExecutionNoteCode.HEAT)
-        if (pausedSec >= MENTION_PAUSE_SEC && pausedSec > recoveries.sum()) add(ExecutionNoteCode.PAUSED)
-    }
     return ExecutionReport(
         basis = found.basis,
         paceBasis = paceBasis(rules.pace, hilly),
-        heatPct = if (heat?.pct != null) heatPct else null,
+        heatPct = rules.heatPct.takeIf { rules.heatKnown },
         steps = steps,
         keySteps = counts,
         plannedDistanceM = plannedDistanceM,
@@ -533,6 +550,6 @@ fun executionReport(session: WorkoutSuggestion, activity: Activity, options: Exe
         extraAfterSec = jsRound(found.after),
         status = status,
         summary = summary,
-        notes = (dataNotes(found) + notes + extraNotes(found, counts)).map { ExecutionNote(it) }
+        notes = (dataNotes(found) + rules.notes(trusted, hilly) + aroundNotes(found, counts, pausedSec, recoveries.sum())).map { ExecutionNote(it) }
     )
 }

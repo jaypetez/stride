@@ -113,14 +113,24 @@ function notComparable(reason: DurabilityReason): RunDurability {
   return { comparable: false, reason, reasonText: DURABILITY_REASON_TEXT[reason] };
 }
 
-/** Coefficient of variation of the minute-by-minute speed, after the settling time. */
-function speedVariation(track: RunTrack, total: number): number {
-  const speeds: number[] = [];
-  for (let t = DURABILITY_SETTLE_SEC; t + 60 <= total; t += 60) {
-    speeds.push(sliceTrack(track, t, t + 60).flatDistanceM / 60);
-  }
-  const avg = mean(speeds);
+function variation(speeds: readonly number[]): number {
+  const avg = mean([...speeds]);
   return avg > 0 ? Math.sqrt(mean(speeds.map((v) => (v - avg) ** 2))) / avg : 0;
+}
+
+/**
+ * Coefficient of variation of the minute-by-minute speed, after the settling time. The steadier of real and
+ * grade-adjusted speed counts: on hills one of them always varies, in a workout both do.
+ */
+function speedVariation(track: RunTrack, total: number): number {
+  const real: number[] = [];
+  const flat: number[] = [];
+  for (let t = DURABILITY_SETTLE_SEC; t + 60 <= total; t += 60) {
+    const minute = sliceTrack(track, t, t + 60);
+    real.push(minute.distanceM / 60);
+    flat.push(minute.flatDistanceM / 60);
+  }
+  return Math.min(variation(real), variation(flat));
 }
 
 function wordOf(lossPct: number): DurabilityWord {

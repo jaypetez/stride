@@ -19,8 +19,8 @@ import org.robolectric.annotation.Config
 import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.RaceOverrideEntity
-import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
