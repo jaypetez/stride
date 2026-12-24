@@ -97,6 +97,22 @@ class ChatFactsTest {
     }
 
     @Test
+    fun distancesPacesAndDaysMayBeQuotedWithTheirUnits() {
+        val facts = listOf(
+            ChatFacts(
+                tool = "get_plan_context",
+                asOf = PLAN_TODAY,
+                distanceUnit = "km",
+                goal = goalFacts(Samples.danielsPlan, PLAN_TODAY, metric),
+                hrZones = listOf(HrZoneFact(2, "Easy", 120, 142)),
+                planWeek = planWeekFacts(Samples.danielsPlan, PLAN_TODAY, metric)
+            )
+        )
+        val reply = "Your race is 52 days away. It is 21.1 km. Keep your heart rate between 120 and 142 bpm."
+        assertEquals(reply, checkChatReply(reply, facts).text)
+    }
+
+    @Test
     fun onlyFinishedAndCheckedSentencesShowWhileStreaming() {
         val facts = listOf(ChatFacts("get_training_load", PLAN_TODAY, "km", rampRatePerWeek = 2.5))
         assertEquals("", streamedPreview("Your fitness is ri", facts))
