@@ -49,7 +49,7 @@ import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
-import org.stride.core.designsystem.component.HeroTone
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.component.SectionHeader
 import org.stride.core.designsystem.component.SegmentedSwitch
 import org.stride.core.designsystem.component.StrideButton

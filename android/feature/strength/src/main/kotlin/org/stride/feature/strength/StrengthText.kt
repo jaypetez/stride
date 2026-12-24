@@ -2,7 +2,7 @@ package org.stride.feature.strength
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import org.stride.core.designsystem.component.StrideTone
+import org.stride.core.designsystem.theme.StrideTone
 import org.stride.core.science.strength.StrengthDropReason
 import org.stride.core.science.strength.StrengthItem
 import org.stride.core.science.strength.StrengthNote
