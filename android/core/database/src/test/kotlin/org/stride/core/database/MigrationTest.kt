@@ -352,7 +352,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 8
+        const val HIGHEST_TESTED_VERSION = 9
 
         const val DB = "migration-test-1-2"
 

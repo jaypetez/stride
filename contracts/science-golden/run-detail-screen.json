@@ -466,20 +466,20 @@
           "statusText": "Done"
         },
         "execution": {
-          "status": "a_little_fast",
-          "statusText": "A little fast",
-          "summary": "A little faster than easy. Slower is fine on easy days.",
+          "status": "on_target",
+          "statusText": "On target",
+          "summary": "Longer than planned. Keep the next easy day easy.",
           "steps": [
             {
               "label": "Easy running",
               "key": false,
               "plannedText": "7.3 km",
-              "targetPaceText": "6:03 /km",
+              "targetPaceText": "5:23–6:03 /km",
               "actualText": "9.6 km",
               "actualPaceText": "5:32 /km",
               "heartRateText": "139 bpm",
-              "status": "a_little_fast",
-              "statusText": "A little fast"
+              "status": "on_target",
+              "statusText": "On target"
             }
           ],
           "notes": []
@@ -608,20 +608,20 @@
           "statusText": "Done"
         },
         "execution": {
-          "status": "a_little_fast",
-          "statusText": "A little fast",
-          "summary": "A little faster than easy. Slower is fine on easy days.",
+          "status": "on_target",
+          "statusText": "On target",
+          "summary": "Longer than planned. Keep the next easy day easy.",
           "steps": [
             {
               "label": "Easy running",
               "key": false,
               "plannedText": "13.2 km",
-              "targetPaceText": "6:03 /km",
+              "targetPaceText": "5:23–6:03 /km",
               "actualText": "20.5 km",
               "actualPaceText": "5:36 /km",
               "heartRateText": "146 bpm",
-              "status": "a_little_fast",
-              "statusText": "A little fast"
+              "status": "on_target",
+              "statusText": "On target"
             }
           ],
           "notes": []
@@ -777,9 +777,11 @@
           }
         ],
         "fade": {
-          "comparable": false,
-          "title": "Early against late",
-          "text": "Not comparable: the pace changed on purpose during this run."
+          "comparable": true,
+          "word": "held",
+          "title": "Held steady to the end",
+          "text": "The last third was 3 s /km faster than the first, with a heart rate 5% higher.",
+          "caveat": "The research behind this measured races. Reading it from training runs is an estimate, so use it as a hint, not a score."
         }
       }
     },
