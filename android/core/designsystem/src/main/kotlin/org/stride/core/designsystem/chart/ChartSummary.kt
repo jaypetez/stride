@@ -43,10 +43,11 @@ internal object ChartSummary {
         phrases: ChartSummaryPhrases,
         format: (Double) -> String,
         band: HorizontalBand? = null,
-        thresholds: List<ThresholdLine> = emptyList()
+        thresholds: List<ThresholdLine> = emptyList(),
+        bands: List<HorizontalBand> = listOfNotNull(band)
     ): String {
         val parts = buildList {
-            series.forEach { s ->
+            series.filter { !it.faint }.forEach { s ->
                 val finite = s.values.filter { it.isFinite() }
                 if (finite.isEmpty()) return@forEach
                 val latest = format(finite.last())
@@ -62,7 +63,7 @@ internal object ChartSummary {
             }
             val count = series.maxOfOrNull { it.values.size } ?: 0
             if (count > 0) add(phrases.points(count))
-            band?.label?.let { add(phrases.band.format(it, format(band.from), format(band.to))) }
+            bands.forEach { b -> b.label?.let { add(phrases.band.format(it, format(b.from), format(b.to))) } }
             thresholds.forEach { t -> t.label?.let { add(phrases.threshold.format(it, format(t.value))) } }
         }
         return combine(base, parts)

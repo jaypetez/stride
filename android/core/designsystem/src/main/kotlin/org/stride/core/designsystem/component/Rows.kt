@@ -124,7 +124,7 @@ fun ActionTile(
         modifier = modifier,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = StrideTheme.colors.control,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
@@ -227,7 +227,7 @@ fun <T> SegmentedSwitch(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
+            .background(StrideTheme.colors.control, MaterialTheme.shapes.medium)
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)

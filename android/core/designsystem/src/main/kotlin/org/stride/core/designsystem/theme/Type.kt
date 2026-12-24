@@ -96,9 +96,9 @@ private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.
 @Immutable
 data class StrideNumerals(
     /** The one answer on a screen. */
-    val hero: TextStyle = numeral(88, 88),
+    val hero: TextStyle = numeral(88, 76),
     /** A hero that shares its row, e.g. a predicted time. */
-    val display: TextStyle = numeral(64, 64),
+    val display: TextStyle = numeral(64, 56),
     val metric: TextStyle = MetricTextStyle,
     val stat: TextStyle = StatValueTextStyle,
     /** Numbers at the end of a list row. */
