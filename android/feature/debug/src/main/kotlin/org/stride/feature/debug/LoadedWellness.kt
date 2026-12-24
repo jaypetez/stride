@@ -35,14 +35,22 @@ internal class LoadedWellness(
         val sinceRace = hardDays.map { it.daysUntil(date) }.filter { it in 1..3 }.minOrNull()
         return when {
             scenario == DemoScenario.LOW_READINESS && beforeToday <= 2 -> Strain(11.0 + (2 - beforeToday), 4.7)
+
             scenario == DemoScenario.ILL && beforeToday <= 1 -> Strain(9.0 + 2 * (1 - beforeToday), 6.1)
+
             date in sickDays -> Strain(8.5, 6.2)
+
             date.plusDays(-1) in sickDays -> Strain(4.0, 7.6)
+
             sinceRace != null -> Strain(6.5 - 1.8 * sinceRace, 7.4)
+
             length > 60 && offset in trip -> Strain(4.0, 5.4)
+
             // Monday and Thursday mornings follow the long run and the midweek session.
             date.dayOfWeek == DayOfWeek.MONDAY || date.dayOfWeek == DayOfWeek.THURSDAY -> Strain(1.4, 7.4)
+
             date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY -> Strain(-0.6, 7.9)
+
             else -> Strain(0.0, 7.3)
         }
     }

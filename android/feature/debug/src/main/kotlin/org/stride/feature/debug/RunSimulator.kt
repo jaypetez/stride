@@ -113,9 +113,10 @@ internal object RunSimulator {
         var hr = 96.0
         var wobble = 0.0
         for (segment in segments) {
-            val endSec = segment.seconds?.let { s.totalSec + it }
-            val endM = segment.meters?.let { s.totalM + it }
-            while ((endSec != null && s.totalSec < endSec) || (endSec == null && endM != null && s.totalM < endM)) {
+            // A segment ends by time when it has one, else by distance.
+            val endSec = segment.seconds?.let { s.totalSec + it } ?: Double.MAX_VALUE
+            val endM = segment.meters?.takeIf { segment.seconds == null }?.let { s.totalM + it } ?: Double.MAX_VALUE
+            while (s.totalSec < endSec && s.totalM < endM) {
                 // Pace drifts around the target instead of jumping every sample, and hills slow it.
                 wobble = wobble * 0.92 + random.nextDouble(-0.012, 0.012)
                 val v = (segment.speedMps * (1 + wobble) * (1 - 2.5 * terrain.grade(s.totalM))).coerceAtLeast(0.5)

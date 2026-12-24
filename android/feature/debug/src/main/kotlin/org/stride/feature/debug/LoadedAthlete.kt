@@ -313,12 +313,10 @@ object LoadedAthlete {
             val sick = sickDays()
             for (planned in planSessions(plan.plan)) {
                 val date = LocalDate.parse(planned.date)
-                if (planned.index > 0 || date < from || date > to || date in sick) continue
+                if (planned.index > 0 || date !in from..to || date in sick) continue
                 when {
                     planned.session.type == WorkoutType.RACE || date == raceDate -> race(date, MARATHON, MARATHON_M)
-
                     date == planStart.plusDays(TUNE_UP_DAY) -> race(date, TUNE_UP, 21_097.5)
-
                     else -> session(date, planned.session)
                 }
             }
