@@ -43,6 +43,9 @@ function derivePhase(daysToRace: number | undefined): PlanPhase | undefined {
   return 'base';
 }
 
+/** Recent activities in the coach's facts when the caller names no limit. */
+export const DEFAULT_RECENT_ACTIVITIES = 10;
+
 export interface BuildContextParams {
   activities: Activity[];
   profile: AthleteProfile;
@@ -74,6 +77,8 @@ export interface BuildContextParams {
    * `heatConditionsError`: invalid conditions throw a RangeError.
    */
   conditions?: { tempC: number; dewPointC: number };
+  /** How many recent activities to list, newest first. Default {@link DEFAULT_RECENT_ACTIVITIES}. */
+  recentLimit?: number;
 }
 
 /**
@@ -119,7 +124,7 @@ export function buildCoachContext(params: BuildContextParams): CoachContext {
   const recentActivities = sorted
     .filter((a) => toDateKey(a.startDateLocal ?? a.startDate) <= asOf)
     .reverse()
-    .slice(0, 10)
+    .slice(0, params.recentLimit ?? DEFAULT_RECENT_ACTIVITIES)
     .map((a) => {
       const load = computeActivityLoad(a, profile);
       const summary = {

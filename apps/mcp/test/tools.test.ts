@@ -137,6 +137,60 @@ describe('MCP action tools (demo) carry the disclaimer', () => {
   });
 });
 
+describe('MCP action tools put the safety flags first (#1051)', () => {
+  const state = makeState();
+  const STOP = /^Symptoms you described .* Stop exercising and seek advice from a medical/;
+  const WARNING = /^You mentioned pain, injury, or illness/;
+
+  it('a STOP leads every summary line', async () => {
+    const note = 'chest pain on the hills';
+    const analysis = await toolAnalyze(state, true, undefined, note);
+    expect(analysis.text).toMatch(STOP);
+    const next = await toolNext(state, true, note);
+    expect(next.text).toMatch(/Stop exercising and seek advice/);
+    expect(next.text.match(/Stop exercising/g)).toHaveLength(1);
+    for (const kind of ['race', 'build'] as const) {
+      const plan = await toolPlan(state, { demo: true, kind, note });
+      expect(plan.text, kind).toMatch(STOP);
+      expect(plan.text, kind).toContain('No training plan was made');
+      expect(plan.text, kind).not.toContain('valid');
+    }
+  });
+
+  it('a warning leads, followed by the usual summary', async () => {
+    const note = 'sharp knee pain';
+    const analysis = await toolAnalyze(state, true, undefined, note);
+    expect(analysis.text).toMatch(WARNING);
+    expect(analysis.text).toContain('Demo Rolling-Hills Run');
+    expect((await toolNext(state, true, note)).text).toMatch(WARNING);
+    const plan = await toolPlan(state, { demo: true, race: '10k', weeks: 6, note });
+    expect(plan.text).toMatch(WARNING);
+    expect(plan.text).toContain('6-week 10k plan (valid)');
+  });
+
+  it('an empty store says there is nothing to analyze', async () => {
+    const r = await toolAnalyze(makeState(), false);
+    expect(r.text).toMatch(/^No activities yet/);
+  });
+});
+
+describe('MCP get_recent_activities limit (#1052)', () => {
+  it('returns up to 50 activities when asked, and 10 by default', async () => {
+    const state = makeState();
+    const all = await factTool(state, 'get_recent_activities', { demo: true, limit: 50 });
+    const items = all.data as Array<{ date: string }>;
+    expect(items.length).toBeGreaterThan(10);
+    expect(items.map((a) => a.date)).toEqual(
+      items
+        .map((a) => a.date)
+        .sort()
+        .reverse(),
+    );
+    const some = await factTool(state, 'get_recent_activities', { demo: true });
+    expect(some.data).toEqual(items.slice(0, 10));
+  });
+});
+
 describe('MCP generate_plan kind build (MVP-026)', () => {
   it('returns a seeded no-race fitness block', async () => {
     const r = await toolPlan(makeState(), { demo: true, kind: 'build', weeks: 8 });
