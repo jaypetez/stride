@@ -7,6 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,10 +15,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import org.stride.core.common.Dispatcher
 import org.stride.core.common.Retryable
+import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.datastore.UserPreferences
@@ -81,37 +85,40 @@ internal fun routeMapLayers(stored: ActivityRoute, trimM: Int?, units: UnitSyste
     return RouteMapLayers(route, segments, RouteTracks.trimmedRouteSplitMarkers(track, unit, metres))
 }
 
+/**
+ * The resolved current VDOT (Fitness's, PLAN-004) for the pace bands. Starts empty so the line shows at once; if it
+ * cannot be worked out the route stays plain instead of failing.
+ */
+internal fun InsightsRepository.paceBandVdot(): Flow<Double?> = observeFitness()
+    .map { it.currentVdot }
+    .onStart { emit(null) }
+    .catch { emit(null) }
+    .distinctUntilChanged()
+
 @HiltViewModel(assistedFactory = RouteMapViewModel.Factory::class)
 class RouteMapViewModel @AssistedInject constructor(
     @Assisted val activityId: Long,
     activities: ActivityRepository,
     insights: InsightsRepository,
-    prefs: UserPreferences
+    prefs: UserPreferences,
+    @Dispatcher(StrideDispatchers.Default) dispatcher: CoroutineDispatcher
 ) : ViewModel() {
     private val retryable = Retryable()
     private val paceColours = MutableStateFlow(true)
 
-    /**
-     * The resolved current VDOT (Fitness's, PLAN-004) for the pace bands. Starts empty so the line shows at
-     * once; if it cannot be worked out the map stays plain instead of failing.
-     */
-    private val vdot: Flow<Double?> = insights.observeFitness()
-        .map { it.currentVdot }
-        .onStart { emit(null) }
-        .catch { emit(null) }
-        .distinctUntilChanged()
-
     val uiState: StateFlow<RouteMapUiState> = retryable.flow(onError = { RouteMapUiState(isLoading = false, loadFailed = true) }) {
-        combine(activities.observeDetail(activityId), prefs.settings, vdot, paceColours) { detail, settings, v, pace ->
+        combine(activities.observeDetail(activityId), prefs.settings, insights.paceBandVdot(), paceColours) { detail, settings, v, pace ->
             RouteMapUiState(
                 isLoading = false,
                 name = detail?.activity?.name,
-                layers = detail?.route?.let { routeMapLayers(it, settings.routeTrimM, settings.unitSystem, v) },
+                layers = detail?.route?.let {
+                    routeMapLayers(routeWithTimes(it, detail.streams), settings.routeTrimM, settings.unitSystem, v)
+                },
                 units = settings.unitSystem,
                 paceColours = pace
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RouteMapUiState())
+    }.flowOn(dispatcher).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RouteMapUiState())
 
     fun setPaceColours(on: Boolean) {
         paceColours.value = on

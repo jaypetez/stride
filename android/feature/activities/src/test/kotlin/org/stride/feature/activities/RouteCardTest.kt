@@ -1,15 +1,20 @@
 package org.stride.feature.activities
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -21,8 +26,8 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.testing.ScreenshotDefaults
 
 /**
- * RACE-006 / MAP-011: the route card shows only when the run has a GPS route. Tests never start MapLibre or
- * touch the network: on the JVM MapLibre Native does not load, so the card draws the route offline.
+ * RACE-006 / MAP-011: the route is the hero only when the run has a GPS route. Tests never start MapLibre or
+ * touch the network: on the JVM MapLibre Native does not load, so the page draws the route offline.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
@@ -53,9 +58,9 @@ class RouteCardTest {
 
     @Test
     fun `a run with a route draws it offline on a plain background`() {
-        val state = demoDetail().copy(route = Polyline.route(DEMO_ROUTE_POLYLINE))
+        val state = demoDetail().copy(layers = RouteMapLayers(Polyline.route(DEMO_ROUTE_POLYLINE)!!))
         compose.setContent {
-            StrideTheme { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+            StrideTheme { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
         }
         compose.onNodeWithTag(ROUTE_CANVAS_TAG).assertIsDisplayed()
         compose.onNodeWithContentDescription("Route map of this run, with start and finish marked").assertExists()
@@ -67,9 +72,19 @@ class RouteCardTest {
     }
 
     @Test
-    fun `the map uses the keyless OpenFreeMap styles, dark on Night track and positron on light`() {
-        assertEquals("https://tiles.openfreemap.org/styles/dark", RouteMapTiles.styleUrl(dark = true))
-        assertEquals("https://tiles.openfreemap.org/styles/positron", RouteMapTiles.styleUrl(dark = false))
+    fun `both themes use only OpenFreeMap's keyless tiles, with the same layers and their own colours`() {
+        val dark = StrideMapStyle.json(dark = true)
+        val light = StrideMapStyle.json(dark = false)
+        for (style in listOf(dark, light)) {
+            val hosts = Regex("https?://([^/\"]+)").findAll(style).map { it.groupValues[1] }.toSet()
+            assertEquals(setOf("tiles.openfreemap.org"), hosts)
+            assertFalse("key=" in style || "token" in style, "the tiles need no key")
+        }
+        fun layers(style: String) =
+            Json.parseToJsonElement(style).jsonObject.getValue("layers").jsonArray.map { it.jsonObject.getValue("id") }
+        assertEquals(layers(dark), layers(light))
+        assertTrue(layers(dark).size >= 10)
+        assertNotEquals(dark, light)
     }
 
     @Test
@@ -92,20 +107,30 @@ class RouteCardTest {
     }
 
     @Test
-    fun `without tiles the card draws the route offline, credits no map and reads a route summary`() {
-        val route = Polyline.route(DEMO_ROUTE_POLYLINE)!!
-        compose.setContent { StrideTheme { RouteCard(route = route, tiles = false) } }
+    fun `without tiles the hero draws the route offline, credits no map and reads a route summary`() {
+        val state = demoDetail().copy(layers = RouteMapLayers(Polyline.route(DEMO_ROUTE_POLYLINE)!!))
+        compose.setContent {
+            StrideTheme {
+                RouteHero(state, state.detail!!, state.layers!!, here = { null }, scrolled = { 0 }, onExpand = {}, tiles = false)
+            }
+        }
         compose.onNodeWithTag(ROUTE_CANVAS_TAG).assertIsDisplayed()
-        compose.onNodeWithText("GPS track · drawn offline").assertIsDisplayed()
         compose.onNodeWithTag(ROUTE_ATTRIBUTION_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Route map of this run, with start and finish marked").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a shown map credits OpenFreeMap, OpenMapTiles and OpenStreetMap`() {
+        compose.setContent { StrideTheme { MapAttribution() } }
+        compose.onNodeWithTag(ROUTE_ATTRIBUTION_TAG).assertIsDisplayed()
+            .assertTextEquals("OpenFreeMap © OpenMapTiles © OpenStreetMap contributors")
     }
 
     @Test
     fun `a run without a route shows no map`() {
         val state = demoDetail()
         compose.setContent {
-            StrideTheme { ActivityDetailScreen(state = state, onBack = {}, onAskCoach = {}) }
+            StrideTheme { ActivityDetailScreen(state = state, actions = RunDetailActions()) }
         }
         compose.onNodeWithTag(ROUTE_CANVAS_TAG).assertDoesNotExist()
     }
