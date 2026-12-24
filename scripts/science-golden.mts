@@ -373,7 +373,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GOLDEN_DIR = path.join(ROOT, 'contracts', 'science-golden');
 /**
  * Goldens with no TypeScript twin, written and checked by Kotlin (IOS-013, ADR 0012):
- * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest and TodayWidgetGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
+ * `android/core/shared` SharedGoldenTest, SyncRecomputeGoldenTest, TodayGoldenTest, PlanBuilderGoldenTest, PlanAdaptGoldenTest, PlanCalendarGoldenTest, WatchWorkoutGoldenTest, ProfileRulesGoldenTest, FitnessGoldenTest, MetricTilesScreenGoldenTest, MorningReportGoldenTest, TodayWidgetGoldenTest and PlanModelsGoldenTest (`:core:shared:jvmTest -PupdateGoldens=true`).
  * `--check` leaves them alone instead of reporting them as unexpected.
  */
 export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
@@ -385,6 +385,7 @@ export const KOTLIN_GOLDENS: ReadonlySet<string> = new Set([
   'plan-adapt.json',
   'plan-builder.json',
   'plan-calendar.json',
+  'plan-models.json',
   'profile-rules.json',
   'sync-recompute.json',
   'today-screen.json',

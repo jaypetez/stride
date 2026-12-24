@@ -309,7 +309,7 @@ object PlanAdapt {
     }
 
     /** Fitness the day before the rebuilt week, as web seeds a re-plan. */
-    private fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
+    internal fun athleteContext(plan: TrainingPlan, inputs: AdaptInputs, today: String): AthleteGuardrailContext {
         val seedDay = DateKeys.addDays(replanWeekStart(plan, today), -1)
         val seed = inputs.dailyLoads.lastOrNull { it.date <= seedDay }
         return AthleteGuardrailContext(seed?.ctl, seed?.atl, inputs.profile.experienceLevel)
@@ -443,7 +443,7 @@ object PlanAdapt {
      * real runs before today (the context `replan` validates the joined plan with). Null when neither passes, so the
      * store never holds a plan it would hide on read. The log is the caller's to set.
      */
-    private fun revision(stored: AdaptPlan, plan: TrainingPlan, inputs: AdaptInputs, today: String): AdaptPlan? {
+    internal fun revision(stored: AdaptPlan, plan: TrainingPlan, inputs: AdaptInputs, today: String): AdaptPlan? {
         val real = inputs.runs
             .filter { it.distanceM > 0 && it.sportType in RUN_SPORTS && DateKeys.toDateKey(it.date) < today }
             // Rounded half up, as Android's Math.round.
