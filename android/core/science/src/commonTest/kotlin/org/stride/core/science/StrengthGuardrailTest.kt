@@ -90,7 +90,7 @@ class StrengthGuardrailTest {
                 val eased = strengthOutlook(it)
                 assertEquals(emptyList(), validateStrengthWeek(eased.week, it))
                 assertEquals(normal.map { d -> d.date to d.sessionId }, eased.week.days.map { d -> d.date to d.sessionId })
-                assertTrue(eased.today == null || eased.today?.status == StrengthStatus.DROPPED)
+                assertTrue((eased.today?.status ?: StrengthStatus.DROPPED) == StrengthStatus.DROPPED)
             }
         }
     }

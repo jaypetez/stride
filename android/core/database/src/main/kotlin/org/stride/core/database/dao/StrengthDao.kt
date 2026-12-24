@@ -35,9 +35,6 @@ interface StrengthDao {
     @Insert
     suspend fun insertLogs(logs: List<StrengthLogEntity>)
 
-    @Query("DELETE FROM strength_log WHERE id = :id")
-    suspend fun deleteLog(id: Long)
-
     @Query("SELECT * FROM strength_recorded WHERE date >= :from ORDER BY date")
     fun observeRecordedSince(from: String): Flow<List<StrengthRecordedEntity>>
 

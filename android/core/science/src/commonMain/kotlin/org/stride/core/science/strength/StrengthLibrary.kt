@@ -181,36 +181,31 @@ private fun mainDose(phase: StrengthPhase, equipment: StrengthEquipment): Dose {
     }
 }
 
-/** Null when the phase leaves the role out. */
-private fun dose(role: Role, phase: StrengthPhase, equipment: StrengthEquipment): Dose? = when (role) {
-    Role.MAIN -> mainDose(phase, equipment)
+/** The dose of a role in each phase; a phase without one leaves the role out. */
+private val DOSES: Map<Role, Map<StrengthPhase, Dose>> = mapOf(
+    Role.EXTRA to mapOf(
+        StrengthPhase.FOUNDATION to Dose(2, 12, 30),
+        StrengthPhase.BUILD to Dose(3, 10, 45),
+        StrengthPhase.PEAK to Dose(2, 8, 45),
+        StrengthPhase.LIGHT to Dose(1, 10, 30)
+    ),
+    Role.CALF to mapOf(
+        StrengthPhase.FOUNDATION to Dose(2, 12, 30),
+        StrengthPhase.BUILD to Dose(3, 12, 30),
+        StrengthPhase.PEAK to Dose(2, 12, 30),
+        StrengthPhase.LIGHT to Dose(1, 12, 30)
+    ),
+    Role.HOLD to mapOf(
+        StrengthPhase.FOUNDATION to Dose(2, 20, 30),
+        StrengthPhase.BUILD to Dose(3, 30, 30),
+        StrengthPhase.PEAK to Dose(2, 30, 30),
+        StrengthPhase.LIGHT to Dose(1, 20, 30)
+    ),
+    Role.HOP to mapOf(StrengthPhase.BUILD to Dose(3, 15, 45), StrengthPhase.PEAK to Dose(2, 15, 45))
+)
 
-    Role.EXTRA -> when (phase) {
-        StrengthPhase.FOUNDATION -> Dose(2, 12, 30)
-        StrengthPhase.BUILD -> Dose(3, 10, 45)
-        StrengthPhase.PEAK -> Dose(2, 8, 45)
-        StrengthPhase.LIGHT -> Dose(1, 10, 30)
-    }
-
-    Role.CALF -> when (phase) {
-        StrengthPhase.FOUNDATION, StrengthPhase.PEAK -> Dose(2, 12, 30)
-        StrengthPhase.BUILD -> Dose(3, 12, 30)
-        StrengthPhase.LIGHT -> Dose(1, 12, 30)
-    }
-
-    Role.HOLD -> when (phase) {
-        StrengthPhase.FOUNDATION -> Dose(2, 20, 30)
-        StrengthPhase.BUILD -> Dose(3, 30, 30)
-        StrengthPhase.PEAK -> Dose(2, 30, 30)
-        StrengthPhase.LIGHT -> Dose(1, 20, 30)
-    }
-
-    Role.HOP -> when (phase) {
-        StrengthPhase.BUILD -> Dose(3, 15, 45)
-        StrengthPhase.PEAK -> Dose(2, 15, 45)
-        StrengthPhase.FOUNDATION, StrengthPhase.LIGHT -> null
-    }
-}
+private fun dose(role: Role, phase: StrengthPhase, equipment: StrengthEquipment): Dose? =
+    if (role == Role.MAIN) mainDose(phase, equipment) else DOSES[role]?.get(phase)
 
 private const val EFFORT_WARMUP = "Easy and loose"
 private const val EFFORT_MOBILITY = "Gentle: a mild stretch, never pain"
@@ -320,11 +315,11 @@ private fun StrengthItem.totalSec(): Int = sets * (workSec() * (if (strengthExer
 
 /** The steps of [items] in order. There is no rest between the two sides of a set, or after the last set. */
 fun strengthSteps(items: List<StrengthItem>): List<StrengthStep> {
-    val steps = items.flatMapIndexed { index, it ->
-        val sides = if (strengthExercise(it.exerciseId).perSide) listOf(StrengthSide.LEFT, StrengthSide.RIGHT) else listOf(null)
-        (1..it.sets).flatMap { set ->
-            val work = sides.map { side -> StrengthStep(StrengthStepKind.WORK, index, set, it.sets, side, it.reps, it.seconds) }
-            if (it.restSec > 0) work + StrengthStep(StrengthStepKind.REST, index, set, it.sets, seconds = it.restSec) else work
+    val steps = items.flatMapIndexed { index, item ->
+        val sides = if (strengthExercise(item.exerciseId).perSide) listOf(StrengthSide.LEFT, StrengthSide.RIGHT) else listOf(null)
+        (1..item.sets).flatMap { set ->
+            val work = sides.map { side -> StrengthStep(StrengthStepKind.WORK, index, set, item.sets, side, item.reps, item.seconds) }
+            if (item.restSec > 0) work + StrengthStep(StrengthStepKind.REST, index, set, item.sets, seconds = item.restSec) else work
         }
     }
     return if (steps.lastOrNull()?.kind == StrengthStepKind.REST) steps.dropLast(1) else steps
@@ -447,14 +442,18 @@ val STRENGTH_ROUTINES: List<StrengthSession> by lazy {
 }
 
 /** The session or routine with this [id], or null when there is none. */
-fun strengthSession(id: String): StrengthSession? {
-    STRENGTH_ROUTINES.firstOrNull { it.id == id }?.let { return it }
-    val parts = id.split('.')
-    val phase = StrengthPhase.entries.firstOrNull { it.wire == parts.getOrNull(1) }
-    val equipment = StrengthEquipment.entries.firstOrNull { it.wire == parts.getOrNull(2) }
-    val minutes = STRENGTH_MINUTES.firstOrNull { it.toString() == parts.getOrNull(3) }
-    val variant = StrengthVariant.entries.firstOrNull { it.wire == parts.getOrNull(4) }
-    if (phase == null || equipment == null || minutes == null || variant == null) return null
-    val session = buildStrengthSession(StrengthSessionSpec(phase, equipment, minutes, variant, intro = parts.getOrNull(5) == "intro"))
-    return session.takeIf { it.id == id }
+fun strengthSession(id: String): StrengthSession? = STRENGTH_ROUTINES.firstOrNull { it.id == id } ?: scheduledSession(id)
+
+private fun scheduledSession(id: String): StrengthSession? {
+    val spec = sessionSpec(id.split('.')) ?: return null
+    return buildStrengthSession(spec).takeIf { it.id == id }
 }
+
+@Suppress("ReturnCount") // one per part of the id
+private fun sessionSpec(parts: List<String>): StrengthSessionSpec? = StrengthSessionSpec(
+    phase = StrengthPhase.entries.firstOrNull { it.wire == parts.getOrNull(1) } ?: return null,
+    equipment = StrengthEquipment.entries.firstOrNull { it.wire == parts.getOrNull(2) } ?: return null,
+    minutes = STRENGTH_MINUTES.firstOrNull { it.toString() == parts.getOrNull(3) } ?: return null,
+    variant = StrengthVariant.entries.firstOrNull { it.wire == parts.getOrNull(4) } ?: return null,
+    intro = parts.getOrNull(5) == "intro"
+)

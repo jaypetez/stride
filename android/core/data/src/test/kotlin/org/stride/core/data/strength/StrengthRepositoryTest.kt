@@ -80,20 +80,20 @@ class StrengthRepositoryTest {
 
     @Test
     fun keepsPreferencesAndStartsTheDayItIsTurnedOn() = test { env, repository ->
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         assertEquals(twice.copy(startedOn = "2026-11-01"), repository.observe().first().preferences)
         env.onMonday()
-        repository.savePreferences(twice.copy(minutes = 20))
+        repository.updatePreferences { it.copy(minutes = 20) }
         assertEquals("2026-11-01", repository.observe().first().preferences.startedOn, "a later change keeps the start")
-        repository.savePreferences(twice.copy(sessionsPerWeek = 0))
+        repository.updatePreferences { it.copy(sessionsPerWeek = 0) }
         assertFalse(repository.observe().first().isOn)
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         assertEquals("2026-11-02", repository.observe().first().preferences.startedOn, "coming back starts easy again")
     }
 
     @Test
     fun aFollowedSessionTicksOffTheDay() = test { env, repository ->
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         env.onMonday()
         val today = assertNotNull(repository.observeToday().first())
         assertEquals(StrengthStatus.PLANNED, today.day.status)
@@ -110,7 +110,7 @@ class StrengthRepositoryTest {
 
     @Test
     fun aGarminStrengthActivityTicksOffTheDay() = test { env, repository ->
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         env.onMonday()
         env.db.activityDao().upsert(listOf(gymActivity(env).toEntity(env.clock.zone())))
         assertEquals(StrengthStatus.DONE, repository.observeToday().first()?.day?.status)
@@ -118,7 +118,7 @@ class StrengthRepositoryTest {
 
     @Test
     fun aHealthConnectStrengthSessionTicksOffTheDay() = test { env, repository ->
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         env.onMonday()
         env.db.strengthDao().replaceRecordedSince("2026-10-20", listOf(StrengthRecordedEntity("gym-1", "2026-11-02", 1500)))
         assertEquals(StrengthStatus.DONE, repository.observeToday().first()?.day?.status)
@@ -128,7 +128,7 @@ class StrengthRepositoryTest {
 
     @Test
     fun reportedPainDropsTheWeek() = test { env, repository ->
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         env.onMonday()
         repository.log("strength.foundation.gym.20.a.intro", 100, completed = false, feel = StrengthFeel.HURT)
         val state = repository.observe().first()
@@ -150,7 +150,7 @@ class StrengthRepositoryTest {
     fun theExportHoldsPreferencesAndLog() = test { env, repository ->
         val exporter = DataExporter(env.holder, env.prefs, env.clock, UnconfinedTestDispatcher(testScheduler))
         assertFalse(exporter.exportJson().contains("\"strength\""), "left out when never used")
-        repository.savePreferences(twice)
+        repository.updatePreferences { twice }
         repository.log("strength.build.gym.35.a", 1800, completed = true, feel = StrengthFeel.HARD)
         val exported = assertNotNull(exporter.export(env.db).strength)
         assertEquals(twice.copy(startedOn = "2026-11-01"), exported.preferences)

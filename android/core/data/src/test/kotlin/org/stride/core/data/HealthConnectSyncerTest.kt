@@ -227,8 +227,11 @@ class HealthConnectSyncerTest {
         assertEquals(first, env.runs())
         assertEquals(2, client.tokenRequests.size, "one token for runs and one for wellness, both from the first read")
         assertFalse(client.reads.any { it.first == HeartRateRecord::class || it.first == SleepSessionRecord::class })
-        // Only yesterday's and today's runs are looked at again.
-        assertEquals(listOf(Instant.parse("2026-10-31T00:00:00Z")), client.reads.map { it.second })
+        // Only yesterday's and today's runs are looked at again, and the strength days of the last two weeks (RVP).
+        assertEquals(
+            listOf(Instant.parse("2026-10-31T00:00:00Z"), Instant.parse("2026-10-19T00:00:00Z")),
+            client.reads.map { it.second }
+        )
     }
 
     @Test

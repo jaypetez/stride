@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
@@ -80,6 +81,8 @@ class StrengthRepository @Inject constructor(
     private val clock: StrideClock,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
+    private val saving = Mutex()
+
     fun observe(): Flow<StrengthState> = inputs().map { input ->
         StrengthState(LocalDate.parse(input.asOf), input.preferences, strengthOutlook(input))
     }.distinctUntilChanged().flowOn(dispatcher)
@@ -95,16 +98,15 @@ class StrengthRepository @Inject constructor(
         inputs().map { strengthWeek(it, date.toString()) }.distinctUntilChanged().flowOn(dispatcher)
 
     /**
-     * Saves the preferences. Turning strength on starts it today, with the easier first weeks; turning it off forgets
-     * the start, so coming back later is easy again.
+     * Changes the stored preferences, one change at a time. Turning strength on starts it today, with the easier first
+     * weeks; turning it off forgets the start, so coming back later is easy again.
      */
-    suspend fun savePreferences(preferences: StrengthPreferences) {
-        val startedOn = if (preferences.sessionsPerWeek > 0) {
-            holder.db.strengthDao().preferences()?.startedOn ?: clock.today().toString()
-        } else {
-            null
-        }
-        holder.db.strengthDao().upsertPreferences(preferences.copy(startedOn = startedOn).toEntity())
+    suspend fun updatePreferences(change: (StrengthPreferences) -> StrengthPreferences) = saving.withLock {
+        val dao = holder.db.strengthDao()
+        val old = dao.preferences()?.toPreferences() ?: StrengthPreferences()
+        val new = change(old)
+        val startedOn = if (new.sessionsPerWeek > 0) old.startedOn ?: clock.today().toString() else null
+        dao.upsertPreferences(new.copy(startedOn = startedOn).toEntity())
     }
 
     /** Logs a followed session (today) and returns its id. A session cut short with [completed] false does not tick off the day. */

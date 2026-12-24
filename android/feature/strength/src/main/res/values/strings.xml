@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="strength_title">Strength</string>
+    <string name="strength_subtitle">Short sessions around your runs</string>
+    <string name="strength_minutes_unit">min</string>
+    <string name="strength_minutes">%1$d min</string>
+    <string name="strength_name_minutes">%1$s · %2$d min</string>
+
+    <!-- Hero -->
+    <string name="strength_tag_off">Not set up</string>
+    <string name="strength_tag_today">Today</string>
+    <string name="strength_tag_next">Next</string>
+    <string name="strength_tag_none">This week</string>
+    <string name="strength_off_title">Add strength to your week</string>
+    <string name="strength_off_text">Two short sessions a week, placed around your runs and never the day before a hard or long run. The first three weeks are easier.</string>
+    <string name="strength_off_action">Add 2 a week</string>
+    <string name="strength_start_session">Open session</string>
+    <string name="strength_done_title">Strength done today</string>
+    <string name="strength_dropped_title">No strength today</string>
+    <string name="strength_none_title">Nothing left to do</string>
+    <string name="strength_none_text">There is no strength session coming up this week or next. Your running comes first.</string>
+    <string name="strength_when">%1$s. %2$s</string>
+    <string name="strength_timing_after_run">After your run</string>
+    <string name="strength_timing_easy_day">Any time, it is an easy day</string>
+    <string name="strength_timing_free">Any time</string>
+    <string name="strength_drop_halted">Your training is paused, so strength is too.</string>
+    <string name="strength_drop_pain">You said something hurt, so strength is off for a week. If it is sharp or does not ease, see a doctor or physio.</string>
+    <string name="strength_drop_illness">Rest while you are ill. Strength comes back when you are well.</string>
+    <string name="strength_drop_readiness">Your readiness is low today, and strength is the first thing to leave out.</string>
+
+    <!-- This week -->
+    <string name="strength_week">This week</string>
+    <string name="strength_week_empty">No strength sessions this week.</string>
+    <string name="strength_status_planned">Planned</string>
+    <string name="strength_status_done">Done</string>
+    <string name="strength_status_dropped">Left out</string>
+    <string name="strength_status_missed">Missed</string>
+    <string name="strength_done_on">Done on %1$s</string>
+    <string name="strength_note_intro">These are your first weeks, so sessions are easier and at most two.</string>
+    <string name="strength_note_peak">Your hardest running weeks: one session, to keep what you have.</string>
+    <string name="strength_note_light">A lighter running week, so strength is lighter too.</string>
+    <string name="strength_note_race">No strength in race week or the week after.</string>
+    <string name="strength_note_no_room">Your runs leave room for fewer sessions this week.</string>
+
+    <!-- Preferences -->
+    <string name="strength_preferences">Your sessions</string>
+    <string name="strength_sessions">Sessions a week</string>
+    <string name="strength_sessions_off">Off</string>
+    <string name="strength_length">Minutes each</string>
+    <string name="strength_equipment">What you have</string>
+    <string name="strength_equipment_none">Nothing</string>
+    <string name="strength_equipment_light">Bands, dumbbells</string>
+    <string name="strength_equipment_gym">Gym</string>
+    <string name="strength_days">Days that suit you</string>
+
+    <!-- Routines -->
+    <string name="strength_routines">Warm-up and mobility</string>
+    <string name="strength_about">Strength work helps many runners run a little more economically. It is not proven to prevent injuries. This is general information, not medical advice.</string>
+
+    <!-- Session -->
+    <string name="strength_session_missing">This session does not exist any more.</string>
+    <string name="strength_start">Start</string>
+    <string name="strength_exercises">Exercises</string>
+    <plurals name="strength_exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <string name="strength_safety">Stop if something hurts. Choose the easier way any time.</string>
+    <string name="strength_dose_reps">%1$d × %2$d reps</string>
+    <string name="strength_dose_seconds">%1$d × %2$d seconds</string>
+    <string name="strength_dose_each_side">%1$s each side</string>
+    <string name="strength_progress">Exercise %1$d of %2$d</string>
+    <string name="strength_set">Set %1$d of %2$d</string>
+    <string name="strength_side_left">Left side</string>
+    <string name="strength_side_right">Right side</string>
+    <string name="strength_set_side">%1$s · %2$s</string>
+    <string name="strength_tag_reps">Work</string>
+    <string name="strength_tag_ready">Get ready</string>
+    <string name="strength_tag_rest">Rest</string>
+    <string name="strength_reps_unit">reps</string>
+    <string name="strength_seconds_unit">sec</string>
+    <plurals name="strength_seconds_left">
+        <item quantity="one">%1$d second left</item>
+        <item quantity="other">%1$d seconds left</item>
+    </plurals>
+    <string name="strength_next">Next: %1$s</string>
+    <string name="strength_level_easier">Easier</string>
+    <string name="strength_level_standard">Standard</string>
+    <string name="strength_level_harder">Harder</string>
+    <string name="strength_set_done">Set done</string>
+    <string name="strength_pause">Pause</string>
+    <string name="strength_resume">Resume</string>
+    <string name="strength_previous">Previous</string>
+    <string name="strength_skip">Skip set</string>
+    <string name="strength_skip_rest">Skip rest</string>
+    <string name="strength_hurts">Something hurts</string>
+
+    <!-- After -->
+    <string name="strength_after_title">How did it feel?</string>
+    <string name="strength_after_sets">%1$d of %2$d sets done</string>
+    <string name="strength_after_short">With fewer than half the sets done, the session stays open in your week.</string>
+    <string name="strength_feel_easy">Easy</string>
+    <string name="strength_feel_right">About right</string>
+    <string name="strength_feel_hard">Hard</string>
+    <string name="strength_feel_hurt">Something hurt</string>
+    <string name="strength_feel_hurt_text">Strength will be left out for a week. If the pain is sharp or does not ease in a few days, see a doctor or physio.</string>
+    <string name="strength_save">Save</string>
+    <string name="strength_save_failed">Stride could not save the session. Try again.</string>
+    <string name="strength_keep_going">Keep going</string>
+    <string name="strength_discard">Leave without saving</string>
+</resources>
