@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the widget picker's still previews only: the widgets themselves use the theme (WidgetTheme.kt), with these values. -->
+<resources>
+    <color name="widget_preview_background">#FFFFFF</color>
+    <color name="widget_preview_text">#0B1220</color>
+    <color name="widget_preview_muted">#475569</color>
+    <color name="widget_preview_accent">#0E7490</color>
+</resources>
