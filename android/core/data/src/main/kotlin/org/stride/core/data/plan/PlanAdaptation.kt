@@ -162,7 +162,8 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064), else
-     * today's [checkIn] applies; a cardiac red flag halts. Null without a plan.
+     * today's [checkIn] applies; a cardiac red flag halts. Null without a plan, or when it was replaced or deleted
+     * meanwhile.
      */
     suspend fun adapt(note: String? = null): AdaptationRun? = withContext(dispatcher) {
         mutex.withLock { run(note) }
@@ -222,7 +223,8 @@ class PlanAdaptation @Inject constructor(
             is ManualReplan.Refused -> ManualReplanResult.Refused(r.code)
 
             is ManualReplan.Replanned -> {
-                plans.saveRevision(StoredPlan(r.next.plan, r.next.context, adaptation = r.next.log))
+                val next = StoredPlan(r.next.plan, r.next.context, adaptation = r.next.log)
+                if (!plans.update(from = stored, next = next, revision = true)) return ManualReplanResult.NoPlan
                 progress.refresh()
                 ManualReplanResult.Replanned(r.next.plan, r.change)
             }
@@ -235,7 +237,8 @@ class PlanAdaptation @Inject constructor(
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val d = PlanAdapt.decide(stored.toAdapt(), inputs, note, today)
-        val current = save(stored, d.next, d.log, d.logChanged)
+        // The plan was replaced or deleted while this ran: the decision was for the old one.
+        val current = save(stored, d.next, d.log, d.logChanged) ?: return null
         val view = safeView(stored, current, inputs, note)
         view?.let { publish(current.plan, it) }
         return AdaptationRun(
@@ -249,17 +252,19 @@ class PlanAdaptation @Inject constructor(
         )
     }
 
-    /** Saves the new revision (re-matching progress) or just the log; demo data never writes. Returns what is stored. */
-    private suspend fun save(stored: StoredPlan, next: AdaptPlan?, log: AdaptationLog, logChanged: Boolean): StoredPlan {
+    /**
+     * Saves the new revision (re-matching progress) or just the log; demo data never writes. Returns what is stored,
+     * or null when [stored] is no longer the saved plan (nothing is written then).
+     */
+    private suspend fun save(stored: StoredPlan, next: AdaptPlan?, log: AdaptationLog, logChanged: Boolean): StoredPlan? {
         if (holder.isDemo) return stored
-        if (next != null) {
-            val current = StoredPlan(next.plan, next.context, adaptation = log)
-            plans.saveRevision(current)
-            progress.refresh()
-            return current
+        if (next == null) {
+            return if (logChanged) stored.copy(adaptation = log).takeIf { plans.update(from = stored, next = it) } else stored
         }
-        if (!logChanged) return stored
-        return stored.copy(adaptation = log).also { plans.save(it) }
+        val current = StoredPlan(next.plan, next.context, adaptation = log)
+        if (!plans.update(from = stored, next = current, revision = true)) return null
+        progress.refresh()
+        return current
     }
 
     /** Today's view after the loop; a failure there never undoes what was saved. */
