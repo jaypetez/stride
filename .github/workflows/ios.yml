@@ -6,7 +6,7 @@ name: iOS
 # tests on an iPhone and an iPad simulator. There is no Mac in development
 # (ADR 0012), so this run is the proof for every iOS claim.
 #
-# Layout (IOS-106; the measurements are in ios/README.md): `ios-tests` is two
+# Layout (IOS-106; the reasons are in ios/README.md, the measurements in #997): `ios-tests` is two
 # macOS jobs that start together, one per device, and run every test on it. Each
 # builds the app itself: a separate build job would put a second wait for one of
 # GitHub's scarce macOS runners in the middle of every run. The iPhone job also
@@ -261,11 +261,6 @@ jobs:
           name: StrideEngineKt.xcframework
           path: ios/Packages/StrideEngine/Frameworks/
           retention-days: 14
-      # Boot the simulator now, without waiting: it starts up while the steps below
-      # build, instead of holding the tests up for 4 to 8 minutes (IOS-106).
-      - name: Boot the simulator
-        if: ${{ inputs.screenshots != true }}
-        run: ./settle-simulator.sh --boot-only "$SIMULATOR"
       # The Swift bridge tests (IOS-014): the facade replays the science goldens
       # on the simulator (doubles, nils, enums and dates through the bridge).
       - name: StrideEngine bridge tests (iPhone simulator)
@@ -350,13 +345,17 @@ jobs:
           du -sh "$app" "$app"/Frameworks/* 2>/dev/null || true
           test "$n" -gt 0 || { echo "::error::Stride.app does not link the StrideEngine engine"; exit 1; }
       # The unit and snapshot tests touch nothing on screen, so they run while the
-      # simulator is still starting up. In record mode the snapshot assertions record
+      # simulator is still starting up, instead of after 4 to 8 minutes of waiting for
+      # it. Booted here, not by xcodebuild, so it stays up for the UI tests, and not
+      # before the build: a starting simulator made that take 7 minutes, not 3 (run
+      # 51678135951). In record mode the snapshot assertions record
       # and then fail by design, so this step may fail; the next normal run verifies
       # the baselines.
       - name: Unit and snapshot tests
         if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}
         run: |
+          ./settle-simulator.sh --boot-only "$SIMULATOR"
           touch "$RUNNER_TEMP/tests-started"
           xcodebuild test-without-building \
             -project Stride.xcodeproj -scheme Stride \

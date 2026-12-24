@@ -243,23 +243,23 @@ those paths and manual runs always run it. The `ios` check is **not** part of th
    package's own script changed (the Gradle and Kotlin/Native caches are read
    for that; only `main` writes them). The JDK 21 is the runner image's own
    (`JAVA_HOME_21_arm64`), never downloaded; the job fails if it is missing.
-3. Boot the simulator in the background, so it starts up during the build.
-4. *iPhone job:* the engine's Swift bridge tests, SwiftLint, swift-format.
-5. `xcodegen generate` and `xcodebuild build-for-testing` (signed ad hoc, see
+3. *iPhone job:* the engine's Swift bridge tests, SwiftLint, swift-format.
+4. `xcodegen generate` and `xcodebuild build-for-testing` (signed ad hoc, see
    Signing above). Swift package checkouts are cached
    (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
    *iPhone job:* the privacy report on the built app.
-6. Unit and snapshot tests (`-only-testing:StrideTests`), which touch nothing on
-   screen, while the simulator is still starting up. Then
+5. Boot the simulator and run the unit and snapshot tests
+   (`-only-testing:StrideTests`) at once: they touch nothing on screen, so they need
+   not wait for it to finish starting up. Then
    [`settle-simulator.sh`](settle-simulator.sh) waits for whatever is left of the
    startup load, and the UI tests run (`-only-testing:StrideUITests`), also after a
    failed unit test. Both gather coverage (`-enableCodeCoverage YES`).
-7. *iPhone job:* the Maestro demo-smoke journey on the same simulator and app (see
+6. *iPhone job:* the Maestro demo-smoke journey on the same simulator and app (see
    [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
    are uploaded as `ios-maestro-smoke-results`.
-8. Merge the unit and UI `.xcresult` bundles and upload `xccov`'s report as JSON
+7. Merge the unit and UI `.xcresult` bundles and upload `xccov`'s report as JSON
    (`ios-coverage-iphone`, `ios-coverage-ipad`).
-9. On failure, upload the `.xcresult` bundles (`ios-xcresult-<device>`) and the
+8. On failure, upload the `.xcresult` bundles (`ios-xcresult-<device>`) and the
    snapshot diff images (`ios-snapshot-diffs-<device>`).
 
 Then **`ios`**, on Ubuntu, is the result of the workflow: it fails unless both

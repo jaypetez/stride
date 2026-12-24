@@ -3,7 +3,7 @@
 #
 #   ios/settle-simulator.sh [--boot-only] "<simulator name>"
 #
-# --boot-only starts the boot and returns, so the simulator can come up while something else runs (ios.yml's build).
+# --boot-only starts the boot and returns, so the simulator can come up while something else runs (ios.yml's unit tests).
 # Uses the named simulator on the newest runtime that has it. Prints its UDID on stdout, progress on stderr.
 set -euo pipefail
 
