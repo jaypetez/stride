@@ -50,7 +50,13 @@ const INCREMENTAL_OVERLAP_SEC = RETENTION_DAYS * 24 * 60 * 60;
 /** Cached activities this close to the watermark are refreshed, to catch late edits. */
 const REFRESH_OVERLAP_MS = MS_PER_DAY;
 const DEFAULT_BACKFILL_PAGES = 20;
-const DEFAULT_INCREMENTAL_PAGES = 2;
+/**
+ * The page budget of one incremental sync. Paging stops at the first short page,
+ * so a normal sync still makes one list call. The budget must cover the whole gap
+ * since the watermark: a sync that stops early starts from the same place next
+ * time, whichever order Strava lists in, and would never catch up (#1053).
+ */
+const DEFAULT_INCREMENTAL_PAGES = DEFAULT_BACKFILL_PAGES;
 const DEFAULT_ENRICH_COUNT = 15;
 
 const log = createLogger('sync');
@@ -186,6 +192,9 @@ async function runSync(
   });
 
   const fetchedAt = params.fetchedAt ?? new Date(nowMs).toISOString();
+  // The athlete's local "today", as the dates of runs and plan sessions are
+  // (#864, #1054); `fetchedAt` stays the true UTC timestamp.
+  const todayIso = params.fetchedAt ?? localWallClockIso(nowMs);
   const profile = (await store.loadProfile()) ?? AthleteProfile.parse({});
   const state = (await store.loadSyncState()) ?? SyncState.parse({});
   const mode = resolveMode(params, state);
@@ -417,7 +426,7 @@ async function runSync(
     const priorEfforts = await store.loadBestEfforts();
     const prsBefore = buildPersonalRecords(
       [...priorEfforts, ...raceEfforts(resolveRaceResults(priorResults, overrides))],
-      fetchedAt,
+      todayIso,
     );
     const efforts =
       streamed.length > 0 || deletedIds.size > 0
@@ -427,7 +436,7 @@ async function runSync(
             deletedIds,
           )
         : priorEfforts;
-    const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], fetchedAt);
+    const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], todayIso);
     newPrs = newPersonalRecords(prsBefore, prsAfter);
   }
 
@@ -438,7 +447,7 @@ async function runSync(
   const recalibration = recalibrateAnchorsFromRaces(
     currentProfile,
     resolvedRaces,
-    fetchedAt,
+    todayIso,
     await store.loadDailyLoads(),
   );
   if (recalibration) {
@@ -455,11 +464,8 @@ async function runSync(
   // and store each match durably BEFORE its raw activity expires (same
   // ordering argument as above). Matches of already-pruned activities are
   // kept; reconciled deletions are dropped; user overrides always win.
-  // The plan's today is the athlete's local day, as its sessions' and the
-  // activities' dates are (#864); `fetchedAt` stays the true UTC timestamp.
-  const planNowIso = params.fetchedAt ?? localWallClockIso(nowMs);
   const planProgress = await refreshPlanProgress(store, {
-    nowIso: planNowIso,
+    nowIso: todayIso,
     activities: retained,
     profile: currentProfile,
     removedActivityIds: deletedIds,
@@ -471,7 +477,7 @@ async function runSync(
   let planCheckpoint: PlanCheckpointRun | null = null;
   if (planProgress) {
     try {
-      planCheckpoint = await checkpointStoredPlan(store, planNowIso);
+      planCheckpoint = await checkpointStoredPlan(store, todayIso);
     } catch (err) {
       log.warn('VDOT checkpoint failed; the plan is unchanged', {
         error: err instanceof Error ? err.message : String(err),
