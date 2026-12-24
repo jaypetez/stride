@@ -54,6 +54,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -84,6 +86,8 @@ import org.stride.core.science.route.Polyline
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.ScrollToTopOnReselect
+import org.stride.core.ui.TestTags
 
 /** Stateful "You" tab. */
 @Composable
@@ -134,6 +138,8 @@ fun SettingsScreen(
     healthConnect: @Composable () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(scroll)
     val message = state.message?.resolve()
     LaunchedEffect(message) {
         message?.let {
@@ -163,7 +169,8 @@ fun SettingsScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .testTag(TestTags.YOU_SCREEN)
+                .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -338,7 +345,8 @@ fun SettingsScreen(
                 ActionRow(
                     Icons.Outlined.DeleteForever,
                     stringResource(R.string.settings_delete),
-                    stringResource(R.string.settings_delete_subtitle)
+                    stringResource(R.string.settings_delete_subtitle),
+                    modifier = Modifier.testTag(TestTags.YOU_DELETE)
                 ) {
                     onEvent(SettingsEvent.DeleteClicked)
                 }
@@ -462,14 +470,14 @@ internal fun SwitchRow(
 }
 
 @Composable
-private fun ActionRow(icon: ImageVector?, title: String, subtitle: String?, onClick: () -> Unit) {
+private fun ActionRow(icon: ImageVector?, title: String, subtitle: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick)
     )
 }
 
@@ -477,15 +485,21 @@ private fun ActionRow(icon: ImageVector?, title: String, subtitle: String?, onCl
 private fun DeleteDialog(onEvent: (SettingsEvent) -> Unit) {
     AlertDialog(
         onDismissRequest = { onEvent(SettingsEvent.DeleteDismissed) },
+        // A window of its own: its tags are resource ids only when it says so too.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(stringResource(R.string.settings_delete_title)) },
         text = { Text(stringResource(R.string.settings_delete_text)) },
         confirmButton = {
-            TextButton(onClick = {
-                onEvent(SettingsEvent.DeleteConfirmed)
-            }) { Text(stringResource(R.string.settings_delete_confirm), color = MaterialTheme.colorScheme.error) }
+            TextButton(
+                onClick = { onEvent(SettingsEvent.DeleteConfirmed) },
+                modifier = Modifier.testTag(TestTags.YOU_DELETE_CONFIRM)
+            ) { Text(stringResource(R.string.settings_delete_confirm), color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = {
-            TextButton(onClick = { onEvent(SettingsEvent.DeleteDismissed) }) { Text(stringResource(CoreUiR.string.common_cancel)) }
+            TextButton(
+                onClick = { onEvent(SettingsEvent.DeleteDismissed) },
+                modifier = Modifier.testTag(TestTags.YOU_DELETE_CANCEL)
+            ) { Text(stringResource(CoreUiR.string.common_cancel)) }
         }
     )
 }

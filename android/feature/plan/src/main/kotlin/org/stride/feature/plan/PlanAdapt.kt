@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.watch.SEND_TO_WATCH_TAG
 
 /*
@@ -142,19 +144,28 @@ internal fun SessionActions(
     onSendToWatch: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
-        IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(48.dp).testTag(TestTags.sessionActions(date))) {
             Icon(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = stringResource(R.string.plan_session_actions, title, Format.day(date))
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpanded(false) }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpanded(false) },
+            // A window of its own: its tags are resource ids only when it says so too.
+            modifier = Modifier.semantics { testTagsAsResourceId = true }
+        ) {
             val choose = { action: PlanProgressAction ->
                 onExpanded(false)
                 onMark?.invoke(action)
             }
             if (onMark != null) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.plan_mark_done)) }, onClick = { choose(PlanProgressAction.DONE) })
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plan_mark_done)) },
+                    onClick = { choose(PlanProgressAction.DONE) },
+                    modifier = Modifier.testTag(TestTags.PLAN_MARK_DONE)
+                )
                 DropdownMenuItem(text = {
                     Text(stringResource(R.string.plan_mark_skipped))
                 }, onClick = { choose(PlanProgressAction.SKIPPED) })
@@ -242,12 +253,26 @@ internal fun AdaptationBanner(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (canReplan) {
-                StrideOutlinedButton(text = stringResource(R.string.plan_replan_now), onClick = actions.onReplan, enabled = !replanning)
+                StrideOutlinedButton(
+                    text = stringResource(R.string.plan_replan_now),
+                    onClick = actions.onReplan,
+                    enabled = !replanning,
+                    modifier = Modifier.testTag(TestTags.PLAN_REPLAN)
+                )
             }
             if (state?.canUndo == true) {
-                StrideTextButton(text = stringResource(R.string.plan_undo), onClick = actions.onUndo, enabled = !replanning)
+                StrideTextButton(
+                    text = stringResource(R.string.plan_undo),
+                    onClick = actions.onUndo,
+                    enabled = !replanning,
+                    modifier = Modifier.testTag(TestTags.PLAN_UNDO)
+                )
             }
-            StrideTextButton(text = stringResource(R.string.plan_check_in), onClick = actions.onCheckIn)
+            StrideTextButton(
+                text = stringResource(R.string.plan_check_in),
+                onClick = actions.onCheckIn,
+                modifier = Modifier.testTag(TestTags.PLAN_CHECK_IN)
+            )
         }
     }
 }

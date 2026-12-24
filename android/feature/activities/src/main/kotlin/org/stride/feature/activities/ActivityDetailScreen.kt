@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,7 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.labelRes
 
 @Composable
@@ -111,16 +113,17 @@ fun ActivityDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
+                        .testTag(TestTags.RUN_DETAIL)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HeaderStats(detail)
                     state.route?.let { RouteCard(it, onExpand = onOpenRouteMap) }
-                    detail.metrics?.let { LoadCard(it) }
+                    detail.metrics?.let { LoadCard(it, Modifier.testTag(TestTags.RUN_LOAD)) }
                     state.charts?.let { Charts(it) }
                     if (state.zoneShares.isNotEmpty()) HrZonesCard(state.zoneShares, detail.metrics?.hrZoneSeconds.orEmpty())
-                    if (detail.laps.isNotEmpty()) SplitsCard(detail.laps)
+                    if (detail.laps.isNotEmpty()) SplitsCard(detail.laps, Modifier.testTag(TestTags.RUN_SPLITS))
                     detail.metrics?.let { EfficiencyCard(it) }
                     StrideButton(
                         text = stringResource(R.string.run_ask_coach),

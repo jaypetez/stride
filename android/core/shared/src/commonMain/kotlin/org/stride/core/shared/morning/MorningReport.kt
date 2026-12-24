@@ -21,7 +21,11 @@ data class MorningReport(
     /** "Readiness 82 · High", or [GENERIC_TITLE] without a readiness score. */
     val title: String,
     /** Last night's sleep and today's session, e.g. "7h 12m sleep. Today: Easy run (45 min)." */
-    val body: String
+    val body: String,
+    /** The plan has a session today, so the notification may offer to open it; never when [halted]. */
+    val planSession: Boolean = false,
+    /** The safety layer stopped coaching: the notification offers no workout. */
+    val halted: Boolean = false
 )
 
 /** The title when there is no readiness to show (no resting HR yet, or not enough data). */
@@ -49,7 +53,9 @@ private fun morningReport(screen: TodayScreenModel, sleepSec: Int?): MorningRepo
         date = screen.today,
         sleepArrived = sleepSec != null,
         title = title,
-        body = listOfNotNull(sleep, session).joinToString(" ")
+        body = listOfNotNull(sleep, session).joinToString(" "),
+        planSession = screen.plan?.let { !it.halted && it.sessions.isNotEmpty() } ?: false,
+        halted = screen.plan?.halted ?: false
     )
 }
 
