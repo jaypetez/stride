@@ -126,4 +126,35 @@
     <string name="watch_share_title">Send the workout file</string>
     <string name="watch_failed">The file couldn’t be shared. Try again, or install a file manager.</string>
     <string name="watch_close">Close</string>
+
+    <!-- The 10-second self-report (RVP-050): three questions, each 1 to 5 -->
+    <string name="feel_title">How do you feel?</string>
+    <string name="feel_intro">Three taps. Your answers can make today easier, never harder.</string>
+    <string name="feel_energy">Energy</string>
+    <string name="feel_soreness">Soreness</string>
+    <string name="feel_stress">Stress</string>
+    <string name="feel_tap">Tap a bar</string>
+    <!-- Energy: 4 of 5, good -->
+    <string name="feel_answer">%1$s: %2$d of 5, %3$s</string>
+    <string-array name="feel_energy_words">
+        <item>None</item>
+        <item>Low</item>
+        <item>OK</item>
+        <item>Good</item>
+        <item>Full of it</item>
+    </string-array>
+    <string-array name="feel_soreness_words">
+        <item>None</item>
+        <item>A little</item>
+        <item>Some</item>
+        <item>Sore</item>
+        <item>Very sore</item>
+    </string-array>
+    <string-array name="feel_stress_words">
+        <item>Calm</item>
+        <item>A little</item>
+        <item>Some</item>
+        <item>Stressed</item>
+        <item>Very stressed</item>
+    </string-array>
 </resources>

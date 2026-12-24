@@ -5,28 +5,37 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.FitnessRepository
 import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
+import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.DailyWellness
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.testing.FakeStrideClock
 
 /**
@@ -63,6 +72,13 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
     val sync = FakeSyncController()
+    val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+    val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
+    val today = todayRepository()
+
+    /** Today's one answer, reading its settings from [prefs]. */
+    fun todayRepository(prefs: UserPreferences = this.prefs) =
+        TodayRepository(insights, activities, wellness, prefs, adaptation, plans, planProgress, readiness, dispatcher)
 
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */
     fun flakyPrefs(failures: Int = 1): Pair<UserPreferences, FlakyDataStore> = flakyPreferences(prefsStore, failures)
@@ -87,7 +103,27 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         )
     }
 
+    /**
+     * A half-marathon plan made on the demo season, then the season moved on to the plan's first day whose runs (rest left
+     * out) [wanted] accepts, at 7 in the morning. Returns that day.
+     */
+    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String {
+        loadDemo()
+        val start = clock.today()
+        plans.create(PlanRequest(RaceDistance.HALF, start.plusWeeks(PLAN_WEEKS), goalTimeSec = 6_300.0))
+        val plan = checkNotNull(plans.plan.first())
+        val day = plan.weeks.flatMap { it.days }.first { d ->
+            (d.date ?: "") > start.toString() && wanted(d.sessions.filter { it.type != WorkoutType.REST })
+        }
+        val date = checkNotNull(day.date)
+        clock.instant = Instant.parse("${date}T07:00:00Z")
+        holder.db.clearAllTables()
+        loadDemo()
+        return date
+    }
+
     companion object {
+        private const val PLAN_WEEKS = 13L
         const val ELEVATED_RESTING_HR = 64
     }
 }
