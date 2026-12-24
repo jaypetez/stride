@@ -35,6 +35,10 @@ fun MacrobenchmarkScope.onboardIntoDemoIfNeeded() {
     if (device.wait(Until.hasObject(By.res("onboarding.step.welcome")), LAUNCH_TIMEOUT_MS) != true) return
     device.clickOn(NEXT)
 
+    device.requireOnScreen(By.res("onboarding.step.source"))
+    device.scrollToAndClick(By.res("onboarding.source.demo"))
+    device.clickContinue()
+
     device.requireOnScreen(By.res("onboarding.step.profile"))
     device.fillField("profile.name", "Benchmark")
     device.fillField("profile.birthYear", "1990")
@@ -47,6 +51,9 @@ fun MacrobenchmarkScope.onboardIntoDemoIfNeeded() {
 
     device.requireOnScreen(By.res("onboarding.step.disclaimer"))
     device.scrollToAndClick(By.res("onboarding.accept"))
+    device.clickContinue()
+
+    device.requireOnScreen(By.res("onboarding.step.goal"))
     device.clickContinue()
 
     device.clickOn(By.res("onboarding.demo"))

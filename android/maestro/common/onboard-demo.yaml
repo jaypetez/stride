@@ -26,6 +26,20 @@ appId: org.stride.app.debug
 - tapOn:
     id: "onboarding.next"
 
+# Source: look around first
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.source"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.source.demo"
+    centerElement: true
+- tapOn:
+    id: "onboarding.source.demo"
+- tapOn:
+    id: "onboarding.next"
+
 # Profile: name and birth year are required
 - extendedWaitUntil:
     visible:
@@ -108,6 +122,14 @@ appId: org.stride.app.debug
       id: "onboarding.accept"
 - tapOn:
     id: "onboarding.accept"
+- tapOn:
+    id: "onboarding.next"
+
+# Goal: general fitness is already chosen
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.goal"
+    timeout: 10000
 - tapOn:
     id: "onboarding.next"
 

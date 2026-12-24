@@ -26,6 +26,20 @@ name: Demo smoke
 - tapOn:
     id: "onboarding.next"
 
+# Source: look around first
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.source"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "onboarding.source.demo"
+    centerElement: true
+- tapOn:
+    id: "onboarding.source.demo"
+- tapOn:
+    id: "onboarding.next"
+
 # Profile: name and birth year are required
 - extendedWaitUntil:
     visible:
@@ -111,6 +125,14 @@ name: Demo smoke
 - tapOn:
     id: "onboarding.next"
 
+# Goal: general fitness is already chosen
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.goal"
+    timeout: 10000
+- tapOn:
+    id: "onboarding.next"
+
 # Finish: try the demo
 - extendedWaitUntil:
     visible:
@@ -180,6 +202,16 @@ name: Demo smoke
 # Settings
 - tapOn:
     id: "nav.you"
+- extendedWaitUntil:
+    visible:
+      id: "you.screen"
+    timeout: 10000
+- takeScreenshot: you
+- scrollUntilVisible:
+    element:
+      id: "you.data"
+- tapOn:
+    id: "you.data"
 - scrollUntilVisible:
     element:
       id: "you.delete"
