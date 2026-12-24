@@ -18,6 +18,7 @@ import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.RoutePolylineRow
+import org.stride.core.database.entity.StravaSweptLoadEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -313,6 +314,14 @@ interface PlanProgressDao {
     @Query("DELETE FROM plan_progress_override WHERE plan_id = :planId")
     suspend fun deleteOverrides(planId: String)
 
+    /** Every stored match's activity id (any plan), as text. */
+    @Query("SELECT DISTINCT activity_id FROM plan_progress WHERE activity_id IS NOT NULL")
+    suspend fun matchedActivityIds(): List<String>
+
+    /** Forgets the matches to [activityIds] (Strava disconnect, INTEG-016): the next refresh matches those sessions again. */
+    @Query("DELETE FROM plan_progress WHERE activity_id IN (:activityIds) AND overridden = 0")
+    suspend fun deleteMatchesTo(activityIds: List<String>)
+
     /** Swaps in a freshly matched plan's progress and overrides. */
     @Transaction
     suspend fun replace(planId: String, entries: List<PlanProgressEntity>, overrides: List<PlanProgressOverrideEntity>) {
@@ -350,3 +359,27 @@ interface PlanProgressDao {
 
 /** SQLite's default bound-parameter limit on older Android versions. */
 private const val MAX_SQL_ARGS = 900
+
+/** What is kept from Strava beyond its raw activities (INTEG-016): the swept daily loads. */
+@Dao
+interface StravaDao {
+    /** Every activity from Strava (INTEG-016), oldest first. */
+    @Query("SELECT * FROM activity WHERE source = 'STRAVA' ORDER BY start_epoch_sec")
+    suspend fun activities(): List<ActivityEntity>
+
+    /** Whether any activity from Strava is stored. */
+    @Query("SELECT EXISTS(SELECT 1 FROM activity WHERE source = 'STRAVA')")
+    suspend fun hasActivities(): Boolean
+
+    @Query("SELECT * FROM strava_swept_load ORDER BY date")
+    suspend fun sweptLoads(): List<StravaSweptLoadEntity>
+
+    @Upsert
+    suspend fun upsertSweptLoads(days: List<StravaSweptLoadEntity>)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM strava_swept_load)")
+    suspend fun hasSweptLoads(): Boolean
+
+    @Query("DELETE FROM strava_swept_load")
+    suspend fun deleteSweptLoads()
+}

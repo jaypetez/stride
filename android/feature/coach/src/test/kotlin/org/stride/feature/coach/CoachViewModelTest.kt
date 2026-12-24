@@ -19,6 +19,7 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.CoachWithheld
 import org.stride.core.shared.coach.DANIELS_NARRATION_RULE
 import org.stride.core.shared.coach.MetricChangeFacts
 import org.stride.core.shared.coach.MetricFacts
@@ -124,6 +125,33 @@ class CoachViewModelTest {
             assertNull(env.secrets.anthropicKey(), pasted)
             assertFalse(env.prefs.current().coachEnabled, pasted)
         }
+    }
+
+    /** INTEG-016: a subject holding Strava data shows why, and Ask sends nothing. */
+    @Test
+    fun stravaDataIsWithheldAndNothingIsSent() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("sk-ant-1")
+        env.prefs.setCoachEnabled(true)
+        val stravaRun = object : CoachFactsSource by Facts {
+            override suspend fun withheld(subject: CoachSubject, activityId: Long?) =
+                if (subject == CoachSubject.ACTIVITY) CoachWithheld.STRAVA_RUN else CoachWithheld.STRAVA_HISTORY
+        }
+        val vm = CoachViewModel(env.prefs, env.secrets, stravaRun, env.llm)
+        vm.setActivity(42L)
+        val shown = vm.uiState.first { it.enabled && it.withheld != null }
+        assertEquals(CoachWithheld.STRAVA_RUN, shown.withheld)
+        assertNull(shown.facts)
+        assertFalse(shown.noData)
+        vm.onEvent(CoachEvent.Ask)
+        advanceUntilIdle()
+        assertTrue(env.llm.calls.isEmpty(), "nothing goes to the model")
+
+        vm.onEvent(CoachEvent.SubjectChosen(CoachSubject.TREND))
+        assertEquals(CoachWithheld.STRAVA_HISTORY, vm.uiState.first { it.withheld == CoachWithheld.STRAVA_HISTORY }.withheld)
+        vm.onEvent(CoachEvent.Ask)
+        advanceUntilIdle()
+        assertTrue(env.llm.calls.isEmpty())
     }
 
     @Test

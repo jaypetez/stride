@@ -12,6 +12,8 @@ dependencies {
     api(project(":core:database"))
     api(project(":core:datastore"))
     api(project(":core:garmin"))
+    // The Strava API client (INTEG-016).
+    api(project(":core:strava"))
     api(project(":core:science"))
     // The demo season, shared with iOS (IOS-013, ADR 0012).
     api(project(":core:shared"))
@@ -25,6 +27,8 @@ dependencies {
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.androidx.work.testing)
+    // A fake Strava server for the Strava sync and connect flow (INTEG-016).
+    testImplementation(libs.okhttp.mockwebserver)
 }
 
 // SyncRecomputeParityTest compares the Room path with contracts/science-golden/sync-recompute.json (IOS-032), and

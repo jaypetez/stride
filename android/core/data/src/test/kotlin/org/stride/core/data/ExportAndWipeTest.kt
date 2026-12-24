@@ -154,6 +154,7 @@ class ExportAndWipeTest {
             secrets,
             sync,
             health,
+            FakeStravaScheduling(),
             morning.scheduling,
             morning.notifier,
             plans,
@@ -231,6 +232,7 @@ class ExportAndWipeTest {
             secrets,
             FakeSync(),
             FakeHealthScheduling(),
+            FakeStravaScheduling(),
             FakeMorning().scheduling,
             FakeMorning().notifier,
             plans,
@@ -267,6 +269,7 @@ class ExportAndWipeTest {
             secrets,
             FakeSync(),
             health,
+            FakeStravaScheduling(),
             FakeMorning().scheduling,
             FakeMorning().notifier,
             org.stride.core.data.plan.PlanRepository(

@@ -20,6 +20,7 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.CoachWithheld
 import org.stride.core.shared.coach.checkReplyNumbers
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.UiText
@@ -38,6 +39,8 @@ data class CoachUiState(
     val subject: CoachSubject = CoachSubject.TREND,
     val facts: CoachFacts? = null,
     val noData: Boolean = false,
+    /** The subject holds Strava data, which never goes to the coach (INTEG-016); null otherwise. */
+    val withheld: CoachWithheld? = null,
     val asking: Boolean = false,
     val answer: CheckedReply? = null,
     val error: UiText? = null,
@@ -136,7 +139,17 @@ class CoachViewModel @Inject constructor(
                 // The reply in flight was asked for the old subject and checked against its facts: drop it. The old
                 // facts go too, so Ask waits for the new subject's facts instead of sending the old ones.
                 askJob?.cancel()
-                state.update { it.copy(subject = event.subject, facts = null, noData = false, asking = false, answer = null, error = null) }
+                state.update {
+                    it.copy(
+                        subject = event.subject,
+                        facts = null,
+                        noData = false,
+                        withheld = null,
+                        asking = false,
+                        answer = null,
+                        error = null
+                    )
+                }
                 loadFacts()
             }
 
@@ -175,6 +188,18 @@ class CoachViewModel @Inject constructor(
         val current = state.value
         factsJob?.cancel()
         factsJob = viewModelScope.launch {
+            val withheld = try {
+                factsSource.withheld(current.subject, current.activityId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                StrideLog.w(TAG, "coach facts check failed", e)
+                null
+            }
+            if (withheld != null) {
+                state.update { it.copy(facts = null, noData = false, withheld = withheld) }
+                return@launch
+            }
             val facts = try {
                 when (current.subject) {
                     CoachSubject.ACTIVITY -> current.activityId?.let { factsSource.activity(it) }
@@ -188,7 +213,7 @@ class CoachViewModel @Inject constructor(
                 StrideLog.w(TAG, "coach facts unavailable", e)
                 null
             }
-            state.update { it.copy(facts = facts, noData = facts == null) }
+            state.update { it.copy(facts = facts, noData = facts == null, withheld = null) }
         }
     }
 

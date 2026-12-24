@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -20,6 +21,7 @@ import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.StravaSweptLoadEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
@@ -208,6 +210,28 @@ class DaoTest {
         dao.delete(2)
         assertNull(dao.get(2))
         assertEquals(2, dao.count())
+    }
+
+    /** INTEG-016: Strava activities are found by source, and the swept daily loads round-trip and are deleted together. */
+    @Test
+    fun stravaActivitiesAndSweptLoads() = runTest {
+        val dao = db.activityDao()
+        val strava = db.stravaDao()
+        assertFalse(strava.hasActivities())
+        dao.upsert(listOf(activity(1, 1_000), activity(-5, 2_000).copy(source = DataSource.STRAVA)).map { it.toEntity() })
+        assertTrue(strava.hasActivities())
+        assertEquals(listOf(-5L), strava.activities().map { it.id })
+        assertEquals(listOf(1L), dao.idsMissingStreams(listOf("RUN")), "Strava streams are not FIT downloads")
+
+        assertFalse(strava.hasSweptLoads())
+        val day = StravaSweptLoadEntity("2026-12-01", 55.0, 3_000.0, 10_000.0, "trimp")
+        strava.upsertSweptLoads(listOf(day, day.copy(date = "2026-11-30")))
+        strava.upsertSweptLoads(listOf(day.copy(load = 60.0)))
+        assertEquals(listOf("2026-11-30", "2026-12-01"), strava.sweptLoads().map { it.date })
+        assertEquals(60.0, strava.sweptLoads().last().load)
+        assertTrue(strava.hasSweptLoads())
+        strava.deleteSweptLoads()
+        assertTrue(strava.sweptLoads().isEmpty())
     }
 
     /** INTEG-015: a day's Health Connect fields round-trip, and a day can be deleted. */

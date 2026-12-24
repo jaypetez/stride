@@ -10,6 +10,7 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.healthconnect.HealthConnectScheduling
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.strava.StravaScheduling
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncLock
@@ -24,8 +25,8 @@ import org.stride.core.datastore.UserPreferences
 /** Deletes local data (Connect → Disconnect, Settings → Delete all data, MVP-005/021). */
 interface DataEraser {
     /**
-     * Deletes every synced record, Garmin's and Health Connect's (the real database only; demo data is untouched). While
-     * Health Connect is on, it is read again from the start.
+     * Deletes every synced record, Garmin's, Health Connect's and Strava's (the real database only; demo data is
+     * untouched). While Health Connect is on or Strava is connected, they are read again from the start.
      */
     suspend fun clearSyncedData()
 
@@ -46,6 +47,7 @@ class RoomDataEraser @Inject constructor(
     private val secrets: SecretStore,
     private val sync: SyncScheduler,
     private val healthConnect: HealthConnectScheduling,
+    private val strava: StravaScheduling,
     private val morningReport: MorningReportScheduling,
     private val morningNotifier: MorningReportNotifier,
     private val plans: PlanRepository,
@@ -60,9 +62,12 @@ class RoomDataEraser @Inject constructor(
                 clearSyncedDataLocked()
                 // A token kept past its rows would never bring them back.
                 HealthConnectData.entries.forEach { prefs.setHealthConnectCursor(it, HealthConnectCursor()) }
+                // Strava's cursor too: its runs and swept loads are read again from the sync window (INTEG-016).
+                prefs.resetStravaCursor()
             }
         }
         if (prefs.current().healthConnectEnabled) healthConnect.syncNow()
+        strava.syncNow()
     }
 
     private suspend fun clearSyncedDataLocked() {
@@ -79,6 +84,7 @@ class RoomDataEraser @Inject constructor(
         // Cancel first so a running sync stops at its next suspension point instead of finishing.
         sync.cancelAll()
         healthConnect.cancelAll()
+        strava.cancelAll()
         morningReport.cancel()
         lock.withLock {
             withContext(io) {

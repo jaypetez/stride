@@ -16,4 +16,9 @@
     <string name="health_connect_failure_update">Health Connect is missing or needs an update.</string>
     <string name="health_connect_failure_permission">Stride isn\'t allowed to read Health Connect any more. Allow it in Health Connect, or turn this off.</string>
     <string name="health_connect_failure_unexpected">Couldn\'t read Health Connect. Stride will try again.</string>
+
+    <string name="strava_failure_unauthorized">Strava no longer accepts Stride\'s access. Connect again.</string>
+    <string name="strava_failure_rate_limited">Strava is busy. Stride will try again later.</string>
+    <string name="strava_failure_offline">No connection to Strava. Stride will try again.</string>
+    <string name="strava_failure_unexpected">Couldn\'t sync Strava. Stride will try again.</string>
 </resources>

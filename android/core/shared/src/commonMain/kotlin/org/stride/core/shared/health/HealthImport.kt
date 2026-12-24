@@ -140,15 +140,22 @@ object HealthImport {
 
     /**
      * Whether [stored] stays and [candidate] is left out when both are the same run: any other source wins (Garmin has
-     * the FIT file), and of two health records the one with more data, the stored one when they are equal.
+     * the FIT file) except Strava, whose copy a health record replaces (INTEG-016: Strava data is kept 7 days and never
+     * goes to the coach), and of two health records the one with more data, the stored one when they are equal.
      */
-    fun keepsStored(stored: Activity, candidate: Activity): Boolean =
-        !isHealth(stored) || richness(stored) >= richness(candidate)
+    fun keepsStored(stored: Activity, candidate: Activity): Boolean = when {
+        isHealth(stored) -> richness(stored) >= richness(candidate)
+        stored.source == DataSource.STRAVA -> false
+        else -> true
+    }
 
-    /** The [stored] health runs that [synced] activities from another source replace. */
+    /** Whether [other], the same run as a health record, means the health record need not be read in full. */
+    fun winsOver(other: Activity): Boolean = !isHealth(other) && other.source != DataSource.STRAVA
+
+    /** The [stored] health runs that [synced] activities from another source (Strava aside) replace. */
     fun replacedBy(synced: List<Activity>, stored: List<Activity>): Map<Long, Long> =
         stored.filter(::isHealth).mapNotNull { health ->
-            synced.firstOrNull { !isHealth(it) && isSameRun(it, health) }?.let { health.id to it.id }
+            synced.firstOrNull { winsOver(it) && isSameRun(it, health) }?.let { health.id to it.id }
         }.toMap()
 
     /** Whether [activity] was read from a phone health store: Health Connect, or Apple Health on iOS (IOS-090). */

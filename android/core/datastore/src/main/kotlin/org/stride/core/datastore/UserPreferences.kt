@@ -45,7 +45,13 @@ data class UserSettings(
     val healthConnectEnabled: Boolean = false,
     val healthConnectLastSyncEpochSec: Long? = null,
     /** Name of the last Health Connect failure (HealthConnectFailure); null after a successful read. */
-    val healthConnectFailure: String? = null
+    val healthConnectFailure: String? = null,
+    /** You → Strava (INTEG-016): the last successful sync. The connection itself is the tokens in [SecretStore]. */
+    val stravaLastSyncEpochSec: Long? = null,
+    /** Name of the last Strava failure (StravaFailure); null after a successful sync. */
+    val stravaFailure: String? = null,
+    /** The Strava athlete's first name, shown on the card; null when Strava sent none. */
+    val stravaAthleteName: String? = null
 ) {
     val unitSystem: UnitSystem get() = profile.unitSystem
 
@@ -92,7 +98,10 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             morningReportLastDate = p[MORNING_REPORT_LAST_DATE],
             healthConnectEnabled = p[HEALTH_CONNECT] ?: false,
             healthConnectLastSyncEpochSec = p[HEALTH_CONNECT_LAST_SYNC],
-            healthConnectFailure = p[HEALTH_CONNECT_FAILURE]
+            healthConnectFailure = p[HEALTH_CONNECT_FAILURE],
+            stravaLastSyncEpochSec = p[STRAVA_LAST_SYNC],
+            stravaFailure = p[STRAVA_FAILURE],
+            stravaAthleteName = p[STRAVA_ATHLETE]
         )
     }
 
@@ -205,6 +214,49 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /** A Strava sync succeeded at [epochSec]; [cursorEpochSec] is the latest activity start it saw (INTEG-016). */
+    suspend fun setStravaSynced(epochSec: Long, cursorEpochSec: Long?) {
+        dataStore.edit {
+            it[STRAVA_LAST_SYNC] = epochSec
+            it.remove(STRAVA_FAILURE)
+            if (cursorEpochSec == null) it.remove(STRAVA_CURSOR) else it[STRAVA_CURSOR] = cursorEpochSec
+        }
+    }
+
+    suspend fun setStravaFailure(reason: String?) {
+        dataStore.edit { if (reason == null) it.remove(STRAVA_FAILURE) else it[STRAVA_FAILURE] = reason }
+    }
+
+    /** The latest Strava activity start already read (Unix seconds), or null before the first sync. */
+    suspend fun stravaCursor(): Long? = dataStore.data.first()[STRAVA_CURSOR]
+
+    /** The next Strava sync reads the whole sync window again (the synced data was deleted). */
+    suspend fun resetStravaCursor() {
+        dataStore.edit { it.remove(STRAVA_CURSOR) }
+    }
+
+    suspend fun setStravaAthleteName(name: String?) {
+        dataStore.edit { if (name == null) it.remove(STRAVA_ATHLETE) else it[STRAVA_ATHLETE] = name }
+    }
+
+    /** The `state` of the consent page that is open, so only its redirect is accepted; null clears it. */
+    suspend fun setStravaAuthState(state: String?) {
+        dataStore.edit { if (state == null) it.remove(STRAVA_AUTH_STATE) else it[STRAVA_AUTH_STATE] = state }
+    }
+
+    suspend fun stravaAuthState(): String? = dataStore.data.first()[STRAVA_AUTH_STATE]
+
+    /** Disconnect: forgets every Strava setting (the tokens are in [SecretStore]). */
+    suspend fun clearStrava() {
+        dataStore.edit { p ->
+            p.remove(STRAVA_LAST_SYNC)
+            p.remove(STRAVA_CURSOR)
+            p.remove(STRAVA_FAILURE)
+            p.remove(STRAVA_ATHLETE)
+            p.remove(STRAVA_AUTH_STATE)
+        }
+    }
+
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -230,6 +282,11 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val HEALTH_CONNECT = booleanPreferencesKey("health_connect_enabled")
         private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
         private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
+        private val STRAVA_LAST_SYNC = longPreferencesKey("strava_last_sync_epoch_sec")
+        private val STRAVA_CURSOR = longPreferencesKey("strava_cursor_epoch_sec")
+        private val STRAVA_FAILURE = stringPreferencesKey("strava_failure")
+        private val STRAVA_ATHLETE = stringPreferencesKey("strava_athlete_name")
+        private val STRAVA_AUTH_STATE = stringPreferencesKey("strava_auth_state")
         private const val CURSOR_TOKEN = "token"
         private const val CURSOR_SCOPE = "scope"
         private const val CURSOR_FROM = "from"

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.stride.core.data.demo.DemoController
 import org.stride.core.data.healthconnect.HealthConnectController
+import org.stride.core.data.strava.StravaController
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.datastore.UserSettings
 
@@ -29,7 +30,8 @@ sealed interface MainUiState {
 class MainActivityViewModel @Inject constructor(
     prefs: UserPreferences,
     private val demo: DemoController,
-    private val healthConnect: HealthConnectController
+    private val healthConnect: HealthConnectController,
+    private val strava: StravaController
 ) : ViewModel() {
     val uiState: StateFlow<MainUiState> = prefs.settings
         .map<UserSettings, MainUiState> { MainUiState.Ready(it) }
@@ -45,9 +47,15 @@ class MainActivityViewModel @Inject constructor(
 
     private var exiting = false
 
-    /** The app came on screen: read what is new in Health Connect, while it may (INTEG-015). */
+    /** The app came on screen: read what is new in Health Connect, while it may (INTEG-015), and from Strava (INTEG-016). */
     fun onOpened() {
         viewModelScope.launch { healthConnect.onAppOpened() }
+        viewModelScope.launch { strava.onAppOpened() }
+    }
+
+    /** Strava's consent page redirected back to the app (INTEG-016): finish connecting. */
+    fun stravaRedirect(url: String) {
+        viewModelScope.launch { strava.completeConnect(url) }
     }
 
     /**

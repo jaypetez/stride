@@ -14,6 +14,12 @@ enum class DataSource {
     /** Read from Android Health Connect (INTEG-015): any watch or app that writes there. */
     HEALTH_CONNECT,
 
+    /**
+     * Synced from the runner's own Strava API app (INTEG-016). Strava's terms bind it: kept at most 7 days (only the
+     * daily loads stay), never sent to the coach, and shown with "View on Strava" / "Powered by Strava".
+     */
+    STRAVA,
+
     /** Read from Apple Health on iPhone and iPad (IOS-090): Apple Watch runs, with their route and heart rate. */
     APPLE_HEALTH
 }

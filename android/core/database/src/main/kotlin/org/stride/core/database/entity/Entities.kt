@@ -214,6 +214,21 @@ data class DailyLoadEntity(
     val acwr: Double?
 )
 
+/**
+ * The load of Strava runs swept after 7 days (INTEG-016, schema v8): one row per local day, summed. Strava's terms let
+ * no raw Strava data live longer (ADR 0006), but this derived aggregate stays (ADR 0002), so fitness outlives the runs.
+ * It holds no ids, names, times of day or samples. Deleted with everything else from Strava on disconnect.
+ */
+@Entity(tableName = "strava_swept_load")
+data class StravaSweptLoadEntity(
+    @PrimaryKey val date: String,
+    val load: Double,
+    @ColumnInfo(name = "duration_sec") val durationSec: Double,
+    @ColumnInfo(name = "distance_m") val distanceM: Double,
+    /** rtss | trimp | duration: the best method among the day's swept runs. */
+    val method: String
+)
+
 /** Resumable sync bookkeeping (MVP-008). Single row, id = 1. */
 @Entity(tableName = "sync_state")
 data class SyncStateEntity(

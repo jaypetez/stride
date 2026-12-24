@@ -120,10 +120,12 @@ fun unitLabel(units: UnitSystem) = if (units == UnitSystem.IMPERIAL) "mi" else "
 
 /**
  * Facts about one activity: its summary and computed metrics only (laps and streams are ignored). The date is the
- * activity's own time zone's, falling back to [zone] (the device's) when it has none or an unknown one.
+ * activity's own time zone's, falling back to [zone] (the device's) when it has none or an unknown one. A Strava
+ * activity is refused (INTEG-016, Strava API Policy §5.3): callers check [CoachSources] first, this is the backstop.
  */
 fun buildActivityFacts(detail: ActivityDetail, units: UnitSystem, zone: TimeZone): CoachFacts {
     val a = detail.activity
+    require(CoachSources.activityWithheld(a) == null) { "Strava data never goes to the coach" }
     val m = detail.metrics
     val tz = a.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: zone
     return CoachFacts(

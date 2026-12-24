@@ -16,6 +16,8 @@ import org.stride.core.data.healthconnect.HealthConnectAccess
 import org.stride.core.data.healthconnect.HealthConnectAvailability
 import org.stride.core.data.healthconnect.HealthConnectFailure
 import org.stride.core.data.healthconnect.HealthConnectPermission
+import org.stride.core.data.strava.StravaFailure
+import org.stride.core.datastore.StravaConnection
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.AthleteProfile
 import org.stride.core.model.RaceGoal
@@ -130,6 +132,39 @@ class SettingsScreenshotTest {
 
     private fun healthSnap(name: String, health: HealthConnectUiState) = snap(name, false) {
         Box(Modifier.padding(16.dp)) { HealthConnectCard(health, onToggle = {}, onOpen = {}, onGet = {}) }
+    }
+
+    /** INTEG-016: Strava in You: the runner's own app to paste, the app saved, and connected with a failed sync. */
+    @Test fun stravaApp() = stravaSnap("strava_app", StravaUiState(loaded = true, clientIdInput = "12345"))
+
+    @Test fun stravaSaved() = stravaSnap(
+        "strava_saved",
+        StravaUiState(loaded = true, connection = StravaConnection(hasApp = true, clientId = "12345"), noticeRes = R.string.strava_denied)
+    )
+
+    @Test fun stravaConnected() = stravaSnap(
+        "strava_connected",
+        StravaUiState(
+            loaded = true,
+            connection = StravaConnection(hasApp = true, connected = true, clientId = "12345"),
+            athleteName = "Ana",
+            lastSync = Instant.parse("2026-11-01T07:00:00Z"),
+            zone = ZoneOffset.UTC,
+            failure = StravaFailure.RATE_LIMITED
+        )
+    )
+
+    @Test fun stravaDisconnectDialog() = stravaSnap(
+        "strava_disconnect",
+        StravaUiState(
+            loaded = true,
+            connection = StravaConnection(hasApp = true, connected = true, clientId = "12345"),
+            confirmDisconnect = true
+        )
+    )
+
+    private fun stravaSnap(name: String, state: StravaUiState) = snap(name, false) {
+        Box(Modifier.padding(16.dp)) { StravaCard(state, onEvent = {}) }
     }
 
     @Test fun licences() = snap("licences", false) { LicencesScreen(onBack = {}) }

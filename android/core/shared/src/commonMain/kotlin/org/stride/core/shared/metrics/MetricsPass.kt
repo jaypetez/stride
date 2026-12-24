@@ -41,6 +41,7 @@ import org.stride.core.science.vdot.vdotFromEffort
 import org.stride.core.science.zones.activityZoneSeconds
 import org.stride.core.science.zones.computeHrZones
 import org.stride.core.science.zones.timeInHrZones
+import org.stride.core.shared.strava.SweptDayLoad
 
 /*
  * The metrics recompute pipeline (MVP-012), shared by Android's ScienceMetricsRecomputer and the iOS sync (IOS-032,
@@ -206,8 +207,14 @@ class MetricsPass(
     fromDate: String?,
     private val today: LocalDate,
     private val nowIso: String,
-    private val zone: TimeZone
+    private val zone: TimeZone,
+    /**
+     * The daily loads kept from Strava runs swept after 7 days (INTEG-016, ADR 0002), added to their days so fitness
+     * outlives the raw runs. Empty without Strava.
+     */
+    swept: List<SweptDayLoad> = emptyList()
 ) {
+    private val swept: List<SweptDayLoad> = swept
     private val activities: List<Activity> = activities.sortedWith(compareBy<Activity> { it.startEpochSec }.thenBy { it.id })
     private val stored: Map<Long, StoredActivityMetrics> = stored.associateBy { it.activityId }
 
@@ -294,7 +301,7 @@ class MetricsPass(
     /** The daily series, races and anchor recalibration, from the stored loads plus [computed]. */
     fun finish(computed: List<ComputedActivity>, overrides: List<StoredRaceOverride>): MetricsResult {
         val rows = computed.map { it.metrics }
-        if (activities.isEmpty()) {
+        if (activities.isEmpty() && swept.isEmpty()) {
             return MetricsResult(rows, emptyList(), emptyList(), FULL_REBUILD_FROM, emptyList(), emptyList(), null)
         }
         // Daily loads from stored per-activity loads, bucketed by local date (mirrors toDailyLoads).
@@ -302,16 +309,19 @@ class MetricsPass(
         val methodById = stored.mapValues { it.value.loadMethod } + rows.associate { it.activityId to it.loadMethod }
         val summaries = activities.map { TimedActivity(it.startEpochSec, it.toScience(null, zone)) }
         val dateById = summaries.associate { it.activity.id.toLong() to it.activity.startDateLocal!!.take(DATE_KEY_LENGTH) }
-        val dailyLoads = activities.groupBy { dateById.getValue(it.id) }
-            .entries
-            .sortedBy { it.key }
-            .map { (date, dayActivities) ->
+        val byDate = activities.groupBy { dateById.getValue(it.id) }
+        val sweptByDate = swept.associateBy { it.date }
+        val dailyLoads = (byDate.keys + sweptByDate.keys)
+            .sorted()
+            .map { date ->
+                val dayActivities = byDate[date].orEmpty()
+                val kept = sweptByDate[date]
                 DailyLoad(
                     date = date,
-                    tss = dayActivities.sumOf { loadById[it.id] ?: 0.0 },
-                    durationSec = dayActivities.sumOf { it.movingTimeSec ?: it.durationSec },
-                    distanceM = dayActivities.sumOf { it.distanceM },
-                    method = bestMethod(dayActivities.mapNotNull { methodById[it.id] }),
+                    tss = dayActivities.sumOf { loadById[it.id] ?: 0.0 } + (kept?.load ?: 0.0),
+                    durationSec = dayActivities.sumOf { it.movingTimeSec ?: it.durationSec } + (kept?.durationSec ?: 0.0),
+                    distanceM = dayActivities.sumOf { it.distanceM } + (kept?.distanceM ?: 0.0),
+                    method = bestMethod(dayActivities.mapNotNull { methodById[it.id] } + listOfNotNull(kept?.method)),
                     activityIds = dayActivities.map { it.id.toString() }
                 )
             }

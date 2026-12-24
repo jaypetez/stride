@@ -52,6 +52,7 @@ import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
+import org.stride.core.shared.coach.CoachWithheld
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
@@ -186,7 +187,22 @@ private fun CoachContent(state: CoachUiState, onEvent: (CoachEvent) -> Unit) {
         }
         val facts = state.facts
         if (facts == null) {
-            if (state.noData) {
+            if (state.withheld != null) {
+                // INTEG-016: Strava's API terms bar its data from AI use.
+                EmptyState(
+                    title = stringResource(R.string.coach_strava_title),
+                    message = stringResource(
+                        if (state.withheld ==
+                            CoachWithheld.STRAVA_RUN
+                        ) {
+                            R.string.coach_strava_run_message
+                        } else {
+                            R.string.coach_strava_history_message
+                        }
+                    ),
+                    art = StrideArt.SportsMedal
+                )
+            } else if (state.noData) {
                 EmptyState(
                     title = stringResource(R.string.coach_no_data_title),
                     message = stringResource(

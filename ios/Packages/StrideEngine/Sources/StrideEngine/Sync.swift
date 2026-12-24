@@ -99,11 +99,15 @@ public struct MetricsPassRequest: Encodable, Sendable {
     public var now: String
     /// The phone's zone (IANA or offset): dates an activity without one.
     public var zone: String
+    /// Daily loads kept from Strava runs swept after 7 days (INTEG-016, ADR 0002): they still count.
+    public var swept: [SweptDayLoad]
 
     public init(
         activities: [RecordedActivity], profile: RunnerProfile, stored: [StoredMetricsRef],
-        changedActivityIds: [Int64]?, fromDate: String?, today: String, now: String, zone: String
+        changedActivityIds: [Int64]?, fromDate: String?, today: String, now: String, zone: String,
+        swept: [SweptDayLoad] = []
     ) {
+        self.swept = swept
         self.activities = activities
         self.profile = profile
         self.stored = stored

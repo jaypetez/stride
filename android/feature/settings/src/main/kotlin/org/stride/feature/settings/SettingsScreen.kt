@@ -118,7 +118,8 @@ fun SettingsFlow(modifier: Modifier = Modifier, viewModel: SettingsViewModel = h
         onNavigate = navigator::navigate,
         onExport = { exportLauncher.launch(viewModel.exportFileName()) },
         modifier = modifier,
-        healthConnect = { HealthConnectSection() }
+        healthConnect = { HealthConnectSection() },
+        strava = { StravaSection() }
     )
 }
 
@@ -131,7 +132,9 @@ fun SettingsScreen(
     onExport: () -> Unit,
     modifier: Modifier = Modifier,
     /** The Health Connect card (INTEG-015), which has its own state: [HealthConnectSection]. */
-    healthConnect: @Composable () -> Unit = {}
+    healthConnect: @Composable () -> Unit = {},
+    /** The Strava card (INTEG-016), which has its own state: [StravaSection]. */
+    strava: @Composable () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.resolve()
@@ -256,6 +259,7 @@ fun SettingsScreen(
                 }
             ) {}
             healthConnect()
+            strava()
             StrideCard {
                 Text(stringResource(R.string.settings_sync_history), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

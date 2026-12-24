@@ -64,6 +64,8 @@ We chose Roborazzi over Paparazzi, which can't interact with UI or run alongside
 
 - The solo app reads it through `core/data`'s `healthconnect` package (INTEG-015; rules in ADR 0006). Tests use our own `FakeHealthConnectClient`: `connect-testing` has no stable release and is pinned to alpha clients.
 
+- Strava (INTEG-016; rules in ADR 0006): the HTTP client is `core:strava` (OkHttp; tests on MockWebServer), the mapping, dedup and 7-day sweep are `StravaImport` in `core:shared`, and the sync, connect and disconnect are `core/data`'s `strava` package. Core:data's tests run the whole flow against `FakeStravaServer`.
+
 ## Security
 - Use **Credential Manager** for Sign in with Google and passkeys. Legacy `play-services-auth` sign-in is deprecated. (https://developer.android.com/identity/sign-in/legacy-gsi-migration)
 - Use Network Security Config for TLS. Google discourages hard certificate pinning because cert rotation can break the app.

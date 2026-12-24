@@ -36,6 +36,7 @@ import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideArtImage
 import org.stride.core.model.ActivityWithMetrics
+import org.stride.core.model.DataSource
 import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.ProgressView
@@ -44,6 +45,7 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.StravaAttribution
 import org.stride.core.ui.listContentPadding
 import org.stride.core.ui.progress.ProgressTopBar
 
@@ -117,6 +119,10 @@ fun ActivitiesScreen(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
+                    }
+                    // INTEG-016: Strava's attribution wherever Strava runs are listed.
+                    if (state.months.any { m -> m.activities.any { it.activity.source == DataSource.STRAVA } }) {
+                        item(key = "strava-attribution", contentType = "attribution") { StravaAttribution(viewUrl = null) }
                     }
                 }
             }

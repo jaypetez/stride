@@ -19,6 +19,7 @@ import org.stride.core.data.healthconnect.replaceHealthRuns
 import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
+import org.stride.core.data.strava.replaceStravaRuns
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.SyncStateEntity
@@ -260,7 +261,8 @@ class GarminSyncer @Inject constructor(
             // fields; keep what an earlier sync stored for them instead of erasing it (#918).
             val storedWellness = db.wellnessDao().between(start.toString(), end.toString()).associateBy { it.date }
             db.wellnessDao().upsert(wellness.map { it.toEntity().orStored(storedWellness[it.date]) })
-            db.replaceHealthRuns(activities)
+            // Garmin's copy wins over Health Connect's and Strava's (INTEG-015/016).
+            db.replaceHealthRuns(activities) + db.replaceStravaRuns(activities)
         }
         changes.note(
             // The day an edited activity moved from is rewritten too.

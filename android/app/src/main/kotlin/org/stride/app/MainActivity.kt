@@ -26,6 +26,7 @@ import org.stride.app.navigation.NavigationTarget
 import org.stride.app.ui.StrideApp
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
+import org.stride.core.shared.strava.StravaAuth
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 
@@ -90,9 +91,21 @@ class MainActivity : ComponentActivity() {
         linkTarget(intent)?.let { deepLink = it }
     }
 
-    /** The target of a `stride://` VIEW intent, or null for any other launch. */
+    /**
+     * The target of a `stride://` VIEW intent, or null for any other launch. Strava's OAuth redirect
+     * (`stride://localhost/strava`, INTEG-016) finishes connecting and opens You, where the Strava card is.
+     */
     private fun linkTarget(intent: Intent?): NavigationTarget? {
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return null
-        return DeepLink.target(data.toString())
+        val link = data.toString()
+        if (StravaAuth.isCallback(link)) {
+            viewModel.stravaRedirect(link)
+            return DeepLink.target(STRAVA_RETURN)
+        }
+        return DeepLink.target(link)
+    }
+
+    private companion object {
+        const val STRAVA_RETURN = "stride://you"
     }
 }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.stride.core.data.demo.DemoController
+import org.stride.core.data.testing.FakeStravaController
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.testing.MainDispatcherRule
 
@@ -41,7 +42,7 @@ class SplashScreenTest {
     @Test
     fun splashStaysUntilSettingsLoad() = runTest(main.testDispatcher) {
         val release = CompletableDeferred<Unit>()
-        val vm = MainActivityViewModel(UserPreferences(SlowStore(release)), NoDemo, FakeHealthConnect())
+        val vm = MainActivityViewModel(UserPreferences(SlowStore(release)), NoDemo, FakeHealthConnect(), FakeStravaController())
         val collector = backgroundScope.launch { vm.uiState.collect {} }
         runCurrent()
         assertTrue(vm.keepSplashOnScreen, "settings not loaded yet: keep the splash")

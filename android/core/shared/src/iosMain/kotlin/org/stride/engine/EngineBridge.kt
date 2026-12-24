@@ -444,7 +444,8 @@ object EngineBridge {
             fromDate = r.fromDate,
             today = LocalDate.parse(r.today),
             nowIso = r.now,
-            zone = timeZone(r.zone)
+            zone = timeZone(r.zone),
+            swept = r.swept
         )
     }
 
