@@ -24,6 +24,13 @@ const REQUEST_ID_RE = /^[\w-]{1,64}$/;
 /** Default cap on request bodies. Stride's JSON bodies are tiny. */
 export const DEFAULT_BODY_LIMIT_BYTES = 64 * 1024;
 
+/**
+ * Cap for `POST /pace-plan`, the one route with a large body: 10,000 course
+ * points (`PACE_PLAN_MAX_PROFILE_POINTS`) at up to 104 bytes each. A resampled
+ * GPX point is about 45 bytes, one with unrounded numbers about 65 (#1029).
+ */
+export const PACE_PLAN_BODY_LIMIT_BYTES = 1024 * 1024;
+
 /** Methods that change state and therefore must be JSON (CSRF guard). */
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -137,12 +144,22 @@ export function requireJson(): MiddlewareHandler {
   };
 }
 
-/** Request-body size cap; oversize bodies get 413 in the standard envelope. */
-export function limitBody(maxSize = DEFAULT_BODY_LIMIT_BYTES): MiddlewareHandler {
-  return bodyLimit({
-    maxSize,
-    onError: (c) => reject(c, 413, `Payload Too Large — limit is ${maxSize} bytes`),
-  });
+/**
+ * Request-body size cap; oversize bodies get 413 in the standard envelope.
+ * `byPath` gives an exact path its own cap in place of the default.
+ */
+export function limitBody(
+  maxSize = DEFAULT_BODY_LIMIT_BYTES,
+  byPath: Readonly<Record<string, number>> = {},
+): MiddlewareHandler {
+  const limiter = (max: number) =>
+    bodyLimit({
+      maxSize: max,
+      onError: (c) => reject(c, 413, `Payload Too Large — limit is ${max} bytes`),
+    });
+  const fallback = limiter(maxSize);
+  const special = new Map(Object.entries(byPath).map(([path, max]) => [path, limiter(max)]));
+  return (c, next) => (special.get(c.req.path) ?? fallback)(c, next);
 }
 
 /** JSON-API security headers (no HTML is ever served). */

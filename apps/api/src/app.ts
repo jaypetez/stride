@@ -123,6 +123,7 @@ import {
   DEFAULT_RATE_LIMITS,
   hostGuard,
   limitBody,
+  PACE_PLAN_BODY_LIMIT_BYTES,
   type RateLimitOptions,
   rateLimit,
   requestId,
@@ -454,7 +455,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .use('*', cors({ origin: config.webOrigin }))
     .use('*', bearerToken(config.apiToken))
     .use('*', requireJson())
-    .use('*', limitBody(options.bodyLimitBytes))
+    .use('*', limitBody(options.bodyLimitBytes, { '/pace-plan': PACE_PLAN_BODY_LIMIT_BYTES }))
     .use('/sync', rateLimit({ ...DEFAULT_RATE_LIMITS.sync, ...options.rateLimits?.sync }))
     .use('/analyze/*', llmLimit)
     .use('/next', llmLimit)
