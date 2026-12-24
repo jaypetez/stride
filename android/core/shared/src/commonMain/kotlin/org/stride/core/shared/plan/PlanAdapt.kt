@@ -33,9 +33,9 @@ import org.stride.core.science.plan.ReplanOptions
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TodayAdaptationInput
 import org.stride.core.science.plan.TrainingGap
+import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.adaptForGap
 import org.stride.core.science.plan.adaptPlanForToday
-import org.stride.core.science.plan.acceptedFindings
 import org.stride.core.science.plan.applyCheckpoint
 import org.stride.core.science.plan.checkpointVdot
 import org.stride.core.science.plan.detectGap

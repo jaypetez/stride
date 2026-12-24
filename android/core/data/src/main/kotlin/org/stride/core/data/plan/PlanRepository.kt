@@ -284,9 +284,9 @@ class PlanRepository @Inject constructor(
      */
     internal suspend fun recordGoal(before: TrainingPlan, after: TrainingPlan) {
         val goal = after.goal
-        val date = goal.date
+        val date = goal.date.takeIf { after.kind != PlanKind.BUILD }
         val same = before.goal.copy(name = goal.name, preferences = goal.preferences) == goal
-        if (same || date == null || after.kind == PlanKind.BUILD || holder.isDemo) return
+        if (same || date == null || holder.isDemo) return
         val profile = prefs.current().profile
         prefs.updateProfile(profile.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(goal), date, goal.goalTimeSec)))
     }

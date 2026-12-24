@@ -12,11 +12,11 @@ import org.stride.core.science.plan.GivenVdot
 import org.stride.core.science.plan.PlanEditOptions
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.acceptedFindings
-import org.stride.core.science.plan.guardCtx
 import org.stride.core.science.plan.disruptionDanielsPlan
 import org.stride.core.science.plan.disruptionHandPlan
 import org.stride.core.science.plan.disruptionLived
 import org.stride.core.science.plan.editPlan
+import org.stride.core.science.plan.guardCtx
 import org.stride.core.science.plan.painCheckIn
 import org.stride.core.science.vdot.VdotSource
 
