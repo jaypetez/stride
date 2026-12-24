@@ -7,7 +7,6 @@ import {
   ScreeningAnswers,
   screenReadiness,
 } from '@stride/core';
-import { AthleteProfile } from '@stride/schemas';
 import type { App } from '../app';
 import { getProfile, loadApp, todayIso } from '../app';
 import { dim, heading, info, success, warn } from '../ui';
@@ -44,7 +43,7 @@ export async function profileCommand(
     '\n  Anchors are estimated from your history on `stride sync`. Edit .stride/profile.json to override.',
   );
 
-  await maybeScreen(app, profile, opts);
+  await maybeScreen(app, opts);
 }
 
 /**
@@ -53,11 +52,7 @@ export async function profileCommand(
  * on every later request. Interactive only: skips cleanly when stdin is not a TTY
  * or `--json` was passed, so scripts and tests never block on a prompt.
  */
-async function maybeScreen(
-  app: App,
-  profile: AthleteProfile,
-  opts: { json?: boolean; screen?: boolean },
-): Promise<void> {
+async function maybeScreen(app: App, opts: { json?: boolean; screen?: boolean }): Promise<void> {
   const interactive = Boolean(process.stdin.isTTY) && !opts.json;
   if (!interactive) {
     if (opts.screen) dim('\n  (Screening needs an interactive terminal — skipped.)');
@@ -88,13 +83,14 @@ async function maybeScreen(
 
   // Same validation as the API: exactly one answer per PAR-Q question.
   const result = screenReadiness(ScreeningAnswers.parse(answers));
-  const updated = AthleteProfile.parse({
-    ...profile,
+  // Onto the profile as stored now: a sync may have saved anchors while the
+  // questions were being answered (#1015).
+  await app.store.updateProfile((stored) => ({
+    ...stored,
     medicalClearance: result.cleared,
     healthFlags: result.healthFlags,
     updatedAt: todayIso(app.config),
-  });
-  await app.store.saveProfile(updated);
+  }));
 
   if (result.cleared) {
     clack.outro('No flags raised — marked as medically cleared to begin.');

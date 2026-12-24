@@ -161,6 +161,20 @@ export class LocalStore {
     return raw ? AthleteProfile.parse(raw) : null;
   }
 
+  /**
+   * Read-modify-write the profile inside the write queue (#1015), so a sync's
+   * new anchors and a screening saved while it ran cannot drop each other. `fn`
+   * gets the stored profile (defaults when there is none) and must change only
+   * the fields it owns. Returns what was stored.
+   */
+  async updateProfile(fn: (current: AthleteProfile) => AthleteProfile): Promise<AthleteProfile> {
+    return this.enqueueWrite(async () => {
+      const next = AthleteProfile.parse(fn((await this.loadProfile()) ?? AthleteProfile.parse({})));
+      await this.writeJsonUnqueued('profile.json', next);
+      return next;
+    });
+  }
+
   // --- Activities (raw Strava-sourced data: 7-day cache limit) ---
   async saveActivities(activities: Activity[]): Promise<void> {
     await this.writeJson('activities.json', activities);

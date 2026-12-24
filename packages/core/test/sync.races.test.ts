@@ -290,6 +290,35 @@ describe('sync — races recalibrate anchors', () => {
     expect(again.anchorRecalibration).toBeUndefined();
   });
 
+  // #1015: the sync read the profile at its start; what is saved meanwhile must survive.
+  it.each([
+    ['recalibrates', { vdot: 44 }],
+    [
+      'fills in missing anchors',
+      { thresholdSpeedMps: undefined, lthr: undefined, vdot: undefined },
+    ],
+  ])('keeps a health screening saved while a sync that %s is running', async (_, anchors) => {
+    const store = await seededStore(anchors);
+    const strava = mockStrava([PARKRUN, EASY_A]) as NonNullable<SyncParams['fetchImpl']>;
+    let screened = false;
+    await sync(store, [], T0, {
+      fetchImpl: async (url, init) => {
+        if (!screened) {
+          screened = true;
+          const current = await store.loadProfile();
+          await store.saveProfile(
+            AthleteProfile.parse({ ...current, healthFlags: ['chest pain'], units: 'imperial' }),
+          );
+        }
+        return strava(url, init);
+      },
+    });
+    const profile = await store.loadProfile();
+    expect(profile?.anchorsUpdatedAt).toBe(new Date(T0).toISOString());
+    expect(profile?.vdot).toBeGreaterThan(44);
+    expect(profile).toMatchObject({ healthFlags: ['chest pain'], units: 'imperial' });
+  });
+
   it('a slower race does not lower the anchor', async () => {
     const store = await seededStore({ vdot: 55 });
     const r = await sync(store, [PARKRUN], T0);
