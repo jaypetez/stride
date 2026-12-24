@@ -20,6 +20,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
+import org.stride.core.database.entity.StrengthRecordedEntity
 import org.stride.core.shared.health.HealthDay
 import org.stride.core.shared.health.HealthDistance
 import org.stride.core.shared.health.HealthImport
@@ -69,6 +70,18 @@ internal class HealthConnectReader(
 
     suspend fun runs(from: Instant, to: Instant): List<HealthSession> =
         read(ExerciseSessionRecord::class, HealthConnectPermission.RUNS, from, to).mapNotNull(::session)
+
+    /** Strength sessions that started from [from] on: only the day and the length, for ticking off the day's session. */
+    suspend fun strength(from: Instant, to: Instant): List<StrengthRecordedEntity> =
+        read(ExerciseSessionRecord::class, HealthConnectPermission.RUNS, from, to)
+            .filter { it.exerciseType in STRENGTH_TYPES && !it.startTime.isBefore(from) }
+            .map {
+                StrengthRecordedEntity(
+                    recordId = it.metadata.id,
+                    date = date(it.startTime, it.startZoneOffset),
+                    durationSec = Duration.between(it.startTime, it.endTime).seconds.toInt()
+                )
+            }
 
     suspend fun distances(session: HealthSession): List<HealthDistance> =
         read(DistanceRecord::class, HealthConnectPermission.DISTANCE, session.start, session.end).map {
@@ -162,6 +175,11 @@ internal class HealthConnectReader(
         private val RUNNING_TYPES = setOf(
             ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
             ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL
+        )
+        private val STRENGTH_TYPES = setOf(
+            ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+            ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING,
+            ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS
         )
         private val AWAKE_STAGES = setOf(
             SleepSessionRecord.STAGE_TYPE_AWAKE,

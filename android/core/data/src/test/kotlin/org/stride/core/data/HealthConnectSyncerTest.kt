@@ -21,6 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -133,6 +134,27 @@ class HealthConnectSyncerTest {
     private suspend fun TestEnv.day(date: String) = db.wellnessDao().between(date, date).singleOrNull()
 
     private suspend fun TestEnv.read() = assertIs<HealthSyncOutcome.Success>(healthSyncer.sync())
+
+    // Strength (RVP)
+
+    @Test
+    fun strengthSessionsAreRecordedButAreNoActivities() = test { env, client ->
+        val recent = Instant.parse("2026-10-30T18:00:00Z")
+        client.put(
+            session("gym-1", recent, type = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING),
+            session("old-gym", Instant.parse("2026-10-05T18:00:00Z"), type = ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING),
+            session("yoga", recent, type = ExerciseSessionRecord.EXERCISE_TYPE_YOGA)
+        )
+        env.read()
+        val recorded = env.db.strengthDao().observeRecordedSince("2026-01-01").first()
+        assertEquals(listOf("gym-1"), recorded.map { it.recordId }, "this week and last week only")
+        assertEquals("2026-10-30" to 1800, recorded.single().let { it.date to it.durationSec })
+        assertTrue(env.runs().isEmpty())
+
+        client.delete("gym-1")
+        env.read()
+        assertTrue(env.db.strengthDao().observeRecordedSince("2026-01-01").first().isEmpty())
+    }
 
     // Turned off, demo mode, availability
 

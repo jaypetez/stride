@@ -71,7 +71,13 @@ class RoomDataEraser @Inject constructor(
             holder.awaitRetired()
             context.deleteDatabase(StrideDatabase.NAME)
         } else {
+            // Strength preferences and the log are the athlete's own, not synced: they stay.
+            val strength = holder.db.strengthDao()
+            val preferences = strength.preferences()
+            val logs = strength.allLogs()
             holder.db.clearAllTables()
+            preferences?.let { strength.upsertPreferences(it) }
+            strength.insertLogs(logs)
         }
     }
 

@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * Migration harness (ANDF-004 / MVP-006). It proves the exported v1 schema creates
  * a valid database and that every migration reaches the next exported schema
  * (v2: RACE-010 race flag; v3: RACE-016 race results, overrides and the PR ledger; v4: PLAN-062 plan progress;
- * v5: MAP-010 GPS routes; v6: NAV-005 each run's stored intensity split). Each future version adds a `migrate{N-1}To{N}` test here using `helper.runMigrationsAndValidate` and
+ * v5: MAP-010 GPS routes; v6: NAV-005 each run's stored intensity split; v8: RVP strength). Each future version adds a `migrate{N-1}To{N}` test here using `helper.runMigrationsAndValidate` and
  * raises [HIGHEST_TESTED_VERSION]. [everyVersionBumpShipsATestedMigration] fails
  * the build when `@Database(version = …)` is bumped without that (AUD-038).
  */
@@ -274,6 +274,31 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate7To8() {
+        helper.createDatabase(DB_7_8, 7).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, sleep_sec, source) VALUES ('2026-11-04', 48, 27000, 'GARMIN')")
+        }
+        // Validates the migrated schema (the three strength tables) against 8.json.
+        helper.runMigrationsAndValidate(DB_7_8, 8, true, STRENGTH_MIGRATION).use { db ->
+            db.query("SELECT resting_hr FROM daily_wellness WHERE date = '2026-11-04'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(48, c.getInt(0), "existing rows survive the migration")
+            }
+            listOf("strength_preferences", "strength_log", "strength_recorded").forEach { table ->
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertEquals(0, c.getInt(0), "$table starts empty")
+                }
+            }
+            db.execSQL(
+                "INSERT INTO strength_log (date, session_id, duration_sec, completed, feel, logged_at) " +
+                    "VALUES ('2026-11-04', 'strength.build.none.20.a', 1100, 1, 'right', '2026-11-04T18:00:00Z')"
+            )
+            assertEquals(8, db.version)
+        }
+    }
+
+    @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build()
@@ -302,7 +327,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 7
+        const val HIGHEST_TESTED_VERSION = 8
 
         const val DB = "migration-test-1-2"
 
@@ -315,5 +340,7 @@ class MigrationTest {
         const val DB_5_6 = "migration-test-5-6"
 
         const val DB_6_7 = "migration-test-6-7"
+
+        const val DB_7_8 = "migration-test-7-8"
     }
 }
