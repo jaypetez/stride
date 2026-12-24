@@ -8,6 +8,7 @@ import type { PlanDay, TrainingPlan } from '@stride/schemas';
 import { TrainingPlan as TrainingPlanSchema } from '@stride/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+  acceptedFindings,
   editPlan,
   isQualitySession,
   neverAddsLoad,
@@ -111,6 +112,18 @@ function checkValid(s: Scene, after: TrainingPlan) {
   expect(left.map((v) => v.message)).toEqual([]);
 }
 
+/** A store that re-checks the plan on read can keep it, and accepts nothing about the days ahead. */
+function checkStorable(s: Scene, after: TrainingPlan, before?: TrainingPlan) {
+  const ctx = {
+    recentRuns: s.lived.runs
+      .filter((r) => r.date < s.asOf)
+      .map((r) => ({ date: r.date, distanceM: Math.round(r.distanceM) })),
+  };
+  const accepted = acceptedFindings(after, s.lived.progress, s.asOf, ctx, before);
+  expect(accepted).not.toBeNull();
+  expect(validatePlan(after, { ...ctx, accepted: accepted ?? [] }).valid).toBe(true);
+}
+
 function checkEdit(s: Scene, r: PlanEditResult, rebuilt: boolean) {
   if (r.status === 'refused') {
     expect(r.plan).toBeNull();
@@ -124,6 +137,7 @@ function checkEdit(s: Scene, r: PlanEditResult, rebuilt: boolean) {
   expect(r.status === 'adjusted').toBe(r.broken.length > 0);
   checkHistory(s, plan);
   checkValid(s, plan);
+  checkStorable(s, plan, rebuilt ? undefined : s.plan);
   if (!rebuilt) expect(neverAddsLoad(s.plan, plan, s.lived.progress, s.asOf)).toBe(true);
 }
 
@@ -282,6 +296,7 @@ describe('a pain check-in only ever reduces load', () => {
           if (!r.plan) continue;
           expect(neverAddsLoad(s.plan, r.plan, s.lived.progress, s.asOf)).toBe(true);
           checkHistory(s, r.plan);
+          checkStorable(s, r.plan, s.plan);
           const days = dayMap(r.plan);
           for (const h of r.plan.holds ?? []) {
             for (let d = h.from; d <= h.to; d = addDays(d, 1)) {

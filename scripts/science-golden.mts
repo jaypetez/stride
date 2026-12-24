@@ -34,6 +34,7 @@ import {
   weekEmphasis,
 } from '../packages/core/src/coach/daniels-plan.ts';
 import {
+  acceptedFindings,
   adaptForGap,
   adaptForIllness,
   applyReadinessToPlan,
@@ -8405,7 +8406,13 @@ function planEditFile(): GoldenFile {
     run(cases, name, 'editPlan', { kind, asOf, first, request }, (i) => {
       const s = scene(i);
       const { plan, ...rest } = editPlan(s.plan, s.progress, i.request, s.opts);
-      return { ...rest, plan: editPlanView(plan) };
+      const ctx = {
+        recentRuns: s.opts.runs
+          .filter((r) => r.date < s.opts.asOf)
+          .map((r) => ({ date: r.date, distanceM: Math.round(r.distanceM) })),
+      };
+      const accepted = plan ? acceptedFindings(plan, s.progress, s.opts.asOf, ctx, s.plan) : null;
+      return { ...rest, accepted, plan: editPlanView(plan) };
     });
 
   edit('move to a rest day', 'hand', D(7), { kind: 'move', from: D(8), to: D(7) });

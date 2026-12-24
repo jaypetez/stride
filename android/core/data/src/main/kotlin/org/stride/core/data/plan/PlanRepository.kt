@@ -27,13 +27,13 @@ import org.stride.core.database.StrideDatabase
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceGoal as AppRaceGoal
+import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.Activity
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
 import org.stride.core.science.plan.validatePlan
@@ -285,10 +285,7 @@ class PlanRepository @Inject constructor(
     internal suspend fun recordGoal(before: TrainingPlan, after: TrainingPlan) {
         val goal = after.goal
         val date = goal.date
-        val same = goal.distance == before.goal.distance &&
-            goal.customDistanceM == before.goal.customDistanceM &&
-            goal.goalTimeSec == before.goal.goalTimeSec &&
-            date == before.goal.date
+        val same = before.goal.copy(name = goal.name, preferences = goal.preferences) == goal
         if (same || date == null || after.kind == PlanKind.BUILD || holder.isDemo) return
         val profile = prefs.current().profile
         prefs.updateProfile(profile.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(goal), date, goal.goalTimeSec)))
