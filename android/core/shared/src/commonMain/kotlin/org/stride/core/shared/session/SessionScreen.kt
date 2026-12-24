@@ -1,37 +1,25 @@
 package org.stride.core.shared.session
 
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
-import org.stride.core.science.model.RepeatStep
-import org.stride.core.science.model.SimpleStep
-import org.stride.core.science.model.StepIntensity
-import org.stride.core.science.model.StepKind
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.model.TrainingPlan
-import org.stride.core.science.model.Units
-import org.stride.core.science.model.WorkoutStep
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
-import org.stride.core.science.plan.describeSteps
+import org.stride.core.science.plan.canEditDay
+import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.util.DateKeys
+import org.stride.core.shared.plan.PlanModels
+import org.stride.core.shared.plan.SessionAction
+import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
-import org.stride.core.shared.today.TodayFormat
 import org.stride.core.shared.today.TodaySessionView
 import org.stride.core.shared.today.sessionView
-
-/** One line of the session: "3 min", at what effort, in what pace range. The app names [kind] and [intensity]. */
-data class SessionStepRow(
-    val kind: StepKind,
-    val intensity: StepIntensity,
-    /** "2 km" or "3 min". */
-    val amount: String,
-    /** "4:20–4:12 /km"; null for a jog, a walk or a rest. */
-    val paceText: String?,
-    val note: String? = null
-)
-
-/** Lines run once, or [repeat] times over. */
-data class SessionStepBlock(val repeat: Int, val rows: List<SessionStepRow>)
 
 /** Where the page's session comes from. */
 enum class SessionSource {
@@ -42,25 +30,29 @@ enum class SessionSource {
     SUGGESTION
 }
 
-/** The session page (RVP-022). */
+/** A day the session could go to. [taken]: it holds a run already, so the two days would swap. */
+data class SessionMoveDay(val date: String, val taken: Boolean)
+
+/** The session page (RVP-022): [session] as the hero draws it, and the plan's own [detail] of the same session. */
 data class SessionScreenModel(
     /** YYYY-MM-DD. */
     val date: String,
     val source: SessionSource,
     val session: TodaySessionView,
+    /** The steps, the purpose and why, in the plan screens' words. */
+    val detail: SessionModel,
     /** `<date>.<index>`, for marking it done or skipped; null for a suggestion. */
     val key: String?,
     /** Null while it is still to come. */
     val status: PlanSessionStatus?,
     val isToday: Boolean,
     val isPast: Boolean,
-    val blocks: List<SessionStepBlock>,
     /** What today's rules changed; only on today's session. */
     val change: SessionChange?,
-    /** Why this session: the engine's rationale. */
-    val why: String?,
-    /** The plan week's focus. */
-    val weekFocus: String?,
+    /** The days it can move to, soonest first; empty when it cannot move. */
+    val moveDays: List<SessionMoveDay>,
+    /** The lengths it can be cut to, in minutes, longest first; empty when it cannot be shortened. */
+    val shorterMinutes: List<Int>,
     /** Long enough, or a race: worth planning what to eat and drink. */
     val needsFuel: Boolean
 )
@@ -79,8 +71,19 @@ sealed interface SessionScreenState {
     data class Waiting(val date: String) : SessionScreenState
 }
 
-/** Builds the session page from what Today already knows ([answer]) and the saved plan. */
+/** Builds the session page from what Today already knows and the saved plan. */
 object SessionScreens {
+    /** A session is offered in steps of this many minutes when it is cut short. */
+    private const val SHORTER_STEP_MIN = 10
+
+    /** The shortest cut offered; below this the choice is to skip. */
+    private const val SHORTEST_MIN = 20
+    private const val MAX_SHORTER = 4
+    private const val SECONDS_PER_MINUTE = 60.0
+
+    /** How far ahead and back a session is offered to move. The engine still refuses a move that breaks a limit. */
+    private const val MOVE_WINDOW_DAYS = 6
+
     /**
      * Session [index] of [date] as of [today]. Today's own sessions come from [answer], so this page and Today can never
      * disagree; other days read the plan. A halted [answer] hides every day's session.
@@ -96,80 +99,94 @@ object SessionScreens {
         imperial: Boolean
     ): SessionScreenState {
         if (answer.kind == TodayAnswerKind.HALTED) return SessionScreenState.Halted(answer.messages)
+        val asked = Asked(date, index, today, plan, progress, imperial)
         if (date == today) {
             if (answer.kind == TodayAnswerKind.WAITING) return SessionScreenState.Waiting(date)
             val view = (listOfNotNull(answer.session) + answer.others).firstOrNull { it.index == index }
                 ?: return SessionScreenState.None(date)
             val source = if (answer.kind == TodayAnswerKind.SUGGESTED) SessionSource.SUGGESTION else SessionSource.PLAN
-            return SessionScreenState.Session(model(date, today, view, source, answer.change, plan, progress, imperial))
+            return asked.page(view, source, answer.change)
         }
-        val session = plan?.weeks.orEmpty().flatMap { it.days }.firstOrNull { it.date == date }?.sessions?.getOrNull(index)
+        val session = plan?.let { p -> p.weeks.firstNotNullOfOrNull { w -> w.days.firstOrNull { planDayDate(p, w, it) == date } } }
+            ?.sessions?.getOrNull(index)
         if (session == null || session.type == WorkoutType.REST) return SessionScreenState.None(date)
         val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index }
-        val view = sessionView(session, index, entry, imperial)
-        return SessionScreenState.Session(model(date, today, view, SessionSource.PLAN, null, plan, progress, imperial))
+        return asked.page(sessionView(session, index, entry, imperial), SessionSource.PLAN, null)
     }
 
-    @Suppress("LongParameterList") // the page's parts
-    private fun model(
-        date: String,
-        today: String,
-        view: TodaySessionView,
-        source: SessionSource,
-        change: SessionChange?,
-        plan: TrainingPlan?,
-        progress: PlanProgress?,
-        imperial: Boolean
-    ): SessionScreenModel {
-        val s = view.session
-        val week = plan?.takeIf { source == SessionSource.PLAN }?.weeks?.firstOrNull { w -> w.days.any { it.date == date } }
-        return SessionScreenModel(
-            date = date,
-            source = source,
-            session = view,
-            key = "$date.${view.index}".takeIf { source == SessionSource.PLAN },
-            status = progress?.entries?.firstOrNull { it.date == date && it.index == view.index }?.status
-                .takeIf { source == SessionSource.PLAN },
-            isToday = date == today,
-            isPast = date < today,
-            blocks = blocks(s, imperial),
-            change = change,
-            why = s.rationale.ifBlank { null },
-            weekFocus = week?.focus?.ifBlank { null },
-            needsFuel = s.type == WorkoutType.LONG || s.type == WorkoutType.RACE
+    private class Asked(
+        val date: String,
+        val index: Int,
+        val today: String,
+        val plan: TrainingPlan?,
+        val progress: PlanProgress?,
+        val imperial: Boolean
+    ) {
+        fun page(view: TodaySessionView, source: SessionSource, change: SessionChange?): SessionScreenState {
+            val s = view.session
+            val planned = plan.takeIf { source == SessionSource.PLAN }
+            // The plan with the session shown in the asked session's place: today's rules may have changed it.
+            val shown = planned?.with(date, index, s) ?: only(s)
+            val key = "$date.$index"
+            val detail = PlanModels.session(shown, progress, key, today, imperial) ?: return SessionScreenState.None(date)
+            val actions = if (planned == null) emptyList() else detail.actions
+            return SessionScreenState.Session(
+                SessionScreenModel(
+                    date = date,
+                    source = source,
+                    session = view,
+                    detail = detail.copy(actions = actions),
+                    key = key.takeIf { planned != null },
+                    status = progress?.entries?.firstOrNull { it.key == key }?.status.takeIf { planned != null },
+                    isToday = date == today,
+                    isPast = date < today,
+                    change = change,
+                    moveDays = if (planned != null && SessionAction.MOVE in actions) moveDays(planned) else emptyList(),
+                    shorterMinutes = if (SessionAction.SHORTEN in actions) shorter(s) else emptyList(),
+                    needsFuel = s.type == WorkoutType.LONG || s.type == WorkoutType.RACE
+                )
+            )
+        }
+
+        private fun moveDays(plan: TrainingPlan): List<SessionMoveDay> {
+            val from = maxOf(today, DateKeys.addDays(date, -MOVE_WINDOW_DAYS))
+            val to = DateKeys.addDays(date, MOVE_WINDOW_DAYS)
+            return plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }
+                .filter { (d, day) ->
+                    d != date && d in from..to && day.sessions.none { it.type == WorkoutType.RACE } && canEditDay(plan, progress, d, today)
+                }
+                .map { (d, day) -> SessionMoveDay(d, taken = day.sessions.any { it.type != WorkoutType.REST }) }
+                .sortedBy { it.date }
+        }
+
+        /** A suggestion as the only session of a plan, so the plan screens' words fit it too. */
+        private fun only(s: WorkoutSuggestion) = TrainingPlan(
+            id = "",
+            createdAt = "",
+            goal = RaceGoal(),
+            startDate = date,
+            weeks = listOf(PlanWeek(1, PlanPhase.BASE, "", days = listOf(PlanDay(1, date, List(index + 1) { s }))))
         )
     }
 
-    private fun blocks(s: WorkoutSuggestion, imperial: Boolean): List<SessionStepBlock> {
-        val out = mutableListOf<SessionStepBlock>()
-        s.steps.orEmpty().forEach { step ->
-            when (step) {
-                is RepeatStep -> out += SessionStepBlock(step.repeat, step.steps.map { row(it, imperial) })
-
-                is SimpleStep -> {
-                    val last = out.lastOrNull()
-                    // Single steps in a row share one block.
-                    if (last != null && last.repeat == 1) {
-                        out[out.lastIndex] = last.copy(rows = last.rows + row(step, imperial))
+    private fun TrainingPlan.with(date: String, index: Int, s: WorkoutSuggestion) = copy(
+        weeks = weeks.map { w ->
+            w.copy(
+                days = w.days.map { d ->
+                    if (planDayDate(this, w, d) != date) {
+                        d
                     } else {
-                        out += SessionStepBlock(1, listOf(row(step, imperial)))
+                        // Today's rules can leave fewer or other sessions than the plan stored.
+                        val before = d.sessions.take(index) + List(maxOf(0, index - d.sessions.size)) { s }
+                        d.copy(sessions = before + s + d.sessions.drop(index + 1))
                     }
                 }
-            }
+            )
         }
-        return out
-    }
+    )
 
-    private fun row(step: SimpleStep, imperial: Boolean): SessionStepRow {
-        val pace = step.paceRange?.let { r ->
-            val fast = TodayFormat.paceFromSecPerKm(r.fastSecPerKm, imperial)
-            val slow = TodayFormat.paceFromSecPerKm(r.slowSecPerKm, imperial)
-            "${if (fast == slow) fast else "$slow–$fast"} ${TodayFormat.paceUnit(imperial)}"
-        }
-        return SessionStepRow(step.kind, step.intensity, amount(step, imperial), pace, step.note)
+    private fun shorter(s: WorkoutSuggestion): List<Int> {
+        val minutes = (s.targetDurationSec ?: return emptyList()) / SECONDS_PER_MINUTE
+        return generateSequence(SHORTEST_MIN) { it + SHORTER_STEP_MIN }.takeWhile { it < minutes }.toList().asReversed().take(MAX_SHORTER)
     }
-
-    /** The engine's own wording of the amount, without its effort letter. */
-    private fun amount(step: SimpleStep, imperial: Boolean): String =
-        describeSteps(listOf<WorkoutStep>(step), if (imperial) Units.IMPERIAL else Units.METRIC).substringBeforeLast(' ')
 }

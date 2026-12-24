@@ -53,9 +53,9 @@ class TodayScreenTest {
         show(state, TodayActions(onCheckInOpen = { opened++ }))
         compose.onNodeWithText("Stop and see a clinician").assertIsDisplayed()
         compose.onAllNodesWithText(title, substring = true).assertCountEquals(0)
-        for (gone in listOf(OPEN_SESSION_TAG, OPEN_PLAN_TAG, ADJUST_TAG, COACH_TAG, ASK_COACH_TAG, READINESS_TAG, FEEL_TAG, WEEK_TAG, LAST_RUN_TAG)) {
-            compose.onAllNodesWithTag(gone).assertCountEquals(0)
-        }
+        val gone = listOf(OPEN_SESSION_TAG, OPEN_PLAN_TAG, ADJUST_TAG, COACH_TAG, ASK_COACH_TAG) +
+            listOf(READINESS_TAG, FEEL_TAG, WEEK_TAG, LAST_RUN_TAG)
+        gone.forEach { compose.onAllNodesWithTag(it).assertCountEquals(0) }
         compose.onNodeWithTag(TestTags.TODAY_CHECK_IN).performClick()
         assertEquals(1, opened)
     }

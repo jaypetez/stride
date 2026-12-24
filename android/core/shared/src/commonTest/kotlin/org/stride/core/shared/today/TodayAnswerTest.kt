@@ -92,7 +92,7 @@ class TodayAnswerTest {
         val a = answer(data(planned(tempo), next = easy))
         assertEquals(TodayAnswerKind.SESSION, a.kind)
         val s = assertNotNull(a.session)
-        assertEquals("Threshold 3 × 2 km", s.title)
+        assertEquals("Tempo run", s.title)
         assertEquals("11.2" to "km", s.number to s.unit)
         assertEquals("58m", s.durationText)
         assertTrue(s.isHard)
@@ -205,15 +205,15 @@ class TodayAnswerTest {
         // Readiness eased today: the page shows the eased run, not the plan's stored tempo.
         val a = answer(data(planned(easy)), change = eased)
         val today = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
-        assertEquals("Easy 8 km", today.model.session.title)
+        assertEquals("Easy run", today.model.session.title)
+        assertEquals("Easy run", today.model.detail.title)
         assertEquals(eased, today.model.change)
         assertEquals("$day.0", today.model.key)
 
         val saturday = SessionScreens.build("2026-12-26", 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
-        assertEquals("Easy 8 km", saturday.model.session.title)
+        assertEquals("Easy run", saturday.model.session.title)
         assertNull(saturday.model.change)
         assertFalse(saturday.model.isToday || saturday.model.isPast)
-        assertEquals("Build the base", saturday.model.weekFocus)
 
         for ((date, index) in listOf("2026-12-25" to 0, "2026-12-26" to 3, "2027-05-01" to 0, day to 4)) {
             val page = SessionScreens.build(date, index, day, a, plan(), null, imperial = false)
@@ -225,12 +225,23 @@ class TodayAnswerTest {
     fun theStepsKeepTheirRepeatsAmountsAndPaces() {
         val a = answer(data(planned(tempo)))
         val page = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
-        val blocks = page.model.blocks
-        assertEquals(listOf(1, 3, 1), blocks.map { it.repeat })
-        val work = blocks[1].rows
-        assertEquals(listOf("2 km", "2 min"), work.map { it.amount })
-        assertEquals("4:20–4:12 /km", work[0].paceText)
+        val steps = page.model.detail.steps
+        assertEquals(listOf(1, 3, 1), steps.map { it.repeat })
+        val work = steps[1].parts
+        assertEquals(listOf("2 km", "2 min"), work.map { it.amountText })
+        assertEquals("4:20–4:12/km", work[0].paceText)
         assertNull(work[1].paceText)
+        // 58 minutes can be cut to these; 20 is the shortest.
+        assertEquals(listOf(50, 40, 30, 20), page.model.shorterMinutes)
+    }
+
+    @Test
+    fun aSessionMovesOnlyToDaysStillAhead() {
+        val a = answer(data(planned(tempo)))
+        val page = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
+        val days = page.model.moveDays
+        assertEquals(listOf("2026-12-25", "2026-12-26", "2026-12-27"), days.map { it.date })
+        assertEquals(listOf(false, true, false), days.map { it.taken })
     }
 
     @Test
@@ -239,6 +250,7 @@ class TodayAnswerTest {
         val page = SessionScreens.build(day, 0, day, a, null, null, imperial = false) as SessionScreenState.Session
         assertEquals(SessionSource.SUGGESTION, page.model.source)
         assertNull(page.model.key)
+        assertTrue(page.model.detail.actions.isEmpty() && page.model.moveDays.isEmpty() && page.model.shorterMinutes.isEmpty())
         assertNull(page.model.status)
     }
 }

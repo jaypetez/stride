@@ -36,19 +36,10 @@
         <item quantity="one">%1$d time</item>
         <item quantity="other">%1$d times</item>
     </plurals>
-    <string name="session_kind_warmup">Warm up</string>
-    <string name="session_kind_cooldown">Cool down</string>
-    <string name="session_effort_e">Easy</string>
-    <string name="session_effort_m">Marathon pace</string>
-    <string name="session_effort_t">Threshold</string>
-    <string name="session_effort_i">Hard interval</string>
-    <string name="session_effort_r">Fast and relaxed</string>
-    <string name="session_effort_jog">Jog</string>
-    <string name="session_effort_walk">Walk</string>
-    <string name="session_effort_rest">Stand still</string>
+    <!-- Warm-up, easy -->
+    <string name="session_step">%1$s, %2$s</string>
 
     <string name="session_why">Why this session</string>
-    <string name="session_week_focus">This week: %1$s</string>
 
     <string name="session_heat">Hot out there?</string>
     <string name="session_heat_hint">Enter the weather and your paces adjust. They only ever get slower.</string>
@@ -64,6 +55,29 @@
     <string name="session_fuel_hint">What to eat and drink on the way</string>
     <string name="session_coach">Ask the coach</string>
     <string name="session_coach_hint">About this session</string>
-    <string name="session_change">Move or change it</string>
-    <string name="session_change_hint">Another day, shorter, or time off</string>
+
+    <!-- Move and shorten: pick, preview, confirm -->
+    <string name="session_move">Move</string>
+    <string name="session_move_tile_hint">To another day</string>
+    <string name="session_move_title">Move it to</string>
+    <string name="session_move_hint">You see what it does to your plan before anything changes.</string>
+    <string name="session_move_free">No run that day</string>
+    <string name="session_move_swap">Swaps with that day\'s run</string>
+    <string name="session_shorten">Shorten</string>
+    <string name="session_shorten_tile_hint">Short on time?</string>
+    <string name="session_shorten_title">How long do you have?</string>
+    <string name="session_shorten_hint">The warm-up and cool-down stay; the middle gets shorter.</string>
+    <string name="session_shorten_to">%1$d minutes</string>
+    <string name="session_edit_checking">Checking it against your plan…</string>
+    <string name="session_edit_fits">It fits</string>
+    <string name="session_edit_adjusted">It fits, with some easing</string>
+    <string name="session_edit_refused">That does not fit</string>
+    <string name="session_edit_more">And %1$d more days</string>
+    <string name="session_edit_apply">Change my plan</string>
+    <string name="session_edit_apply_eased">Change it, with the easing</string>
+    <string name="session_edit_cancel">Keep my plan</string>
+    <string name="session_edited">Plan changed</string>
+    <string name="session_undo">Undo</string>
+    <string name="session_undone">Your plan is back as it was</string>
+    <string name="session_plan_changed">Your plan changed in the meantime. Try again.</string>
 </resources>

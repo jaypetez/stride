@@ -3,20 +3,24 @@ package org.stride.feature.session
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +55,6 @@ import org.stride.core.navigation.ActivityDetailRoute
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.LocalNavigator
-import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.PlanRoute
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
@@ -73,7 +76,8 @@ class SessionActions(
     val onMark: (key: String, action: PlanProgressAction) -> Unit = { _, _ -> },
     val onOpenRun: (Long) -> Unit = {},
     val onOpenPlan: () -> Unit = {},
-    val onChangePlan: () -> Unit = {},
+    val onEdit: (SessionEditKind) -> Unit = {},
+    val edit: SessionEditActions = SessionEditActions(),
     val onOpenFuel: () -> Unit = {},
     val onOpenCoach: () -> Unit = {}
 )
@@ -95,12 +99,18 @@ fun SessionFlow(
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
-            if (effect == SessionEffect.FAILED) haptics.reject() else haptics.confirm()
-            snackbar.showSnackbar(resources.getString(effect.message))
+            if (effect == SessionEffect.Failed || effect == SessionEffect.PlanChanged) haptics.reject() else haptics.confirm()
+            val edited = effect is SessionEffect.Edited
+            val answer = snackbar.showSnackbar(
+                message = if (effect is SessionEffect.Edited) effect.title else resources.getString(effect.message),
+                actionLabel = if (edited) resources.getString(R.string.session_undo) else null,
+                duration = if (edited) SnackbarDuration.Long else SnackbarDuration.Short
+            )
+            if (answer == SnackbarResult.ActionPerformed) viewModel.undoEdit()
         }
     }
     SessionScreen(
-        date = date,
+        date = state.date ?: date,
         index = index,
         state = state,
         snackbar = snackbar,
@@ -110,9 +120,16 @@ fun SessionFlow(
             onMark = viewModel::mark,
             onOpenRun = { navigator.navigate(ActivityDetailRoute(it)) },
             onOpenPlan = { navigator.navigate(PlanRoute) },
-            onChangePlan = { navigator.navigate(PlanEditRoute) },
+            onEdit = viewModel::openEdit,
+            edit = SessionEditActions(
+                onClose = viewModel::closeEdit,
+                onMoveTo = viewModel::previewMove,
+                onShorten = viewModel::previewShorter,
+                onApply = viewModel::applyEdit,
+                onAlternative = viewModel::previewAlternative
+            ),
             onOpenFuel = { navigator.navigate(FuelRoute) },
-            onOpenCoach = { navigator.navigate(CoachRoute(sessionDate = date)) }
+            onOpenCoach = { navigator.navigate(CoachRoute(sessionDate = state.date ?: date)) }
         ),
         modifier = modifier
     )
@@ -121,10 +138,13 @@ fun SessionFlow(
 @get:StringRes
 private val SessionEffect.message: Int
     get() = when (this) {
-        SessionEffect.DONE -> R.string.session_marked_done
-        SessionEffect.SKIPPED -> R.string.session_marked_skipped
-        SessionEffect.CLEARED -> R.string.session_marked_cleared
-        SessionEffect.FAILED -> R.string.session_mark_failed
+        SessionEffect.Done -> R.string.session_marked_done
+        SessionEffect.Skipped -> R.string.session_marked_skipped
+        SessionEffect.Cleared -> R.string.session_marked_cleared
+        is SessionEffect.Edited -> R.string.session_edited
+        SessionEffect.Undone -> R.string.session_undone
+        SessionEffect.PlanChanged -> R.string.session_plan_changed
+        SessionEffect.Failed -> R.string.session_mark_failed
     }
 
 /** The session page (RVP-022): what to run, step by step, why, and what to do with it. After a safety stop, only the stop. */
@@ -193,14 +213,16 @@ fun SessionScreen(
                 screen is SessionScreenState.Session -> sessionItems(screen.model, index, state.units == UnitSystem.IMPERIAL, actions)
             }
         }
+        val model = (state.screen as? SessionScreenState.Session)?.model
+        if (state.edit != null && model != null) SessionEditSheet(state.edit, model, actions.edit)
     }
 }
 
 private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, imperial: Boolean, actions: SessionActions) {
     item(key = "hero") { SessionHero(model, index, actions) }
     item(key = "actions") { SecondActions(model, actions) }
-    if (model.blocks.isNotEmpty()) item(key = "steps") { StepsCard(model.blocks) }
-    item(key = "why") { WhyCard(model) }
+    if (model.detail.steps.isNotEmpty()) item(key = "steps") { StepsCard(model.detail.steps) }
+    item(key = "why") { WhyCard(model.detail) }
     // Only for a run still to come: heat after the fact changes nothing.
     val open = model.status == null || model.status == PlanSessionStatus.MISSED
     if (open && !model.isPast && model.session.session.targetPaceSecPerKm != null) {
@@ -217,15 +239,28 @@ private fun LazyListScope.sessionItems(model: SessionScreenModel, index: Int, im
             )
         }
     }
-    if (model.source == SessionSource.PLAN && open) {
+    if (model.moveDays.isNotEmpty() || model.shorterMinutes.isNotEmpty()) {
         item(key = "change") {
-            ActionTile(
-                title = stringResource(R.string.session_change),
-                subtitle = stringResource(R.string.session_change_hint),
-                icon = Icons.Outlined.EditCalendar,
-                onClick = actions.onChangePlan,
-                modifier = Modifier.testTag("session.change")
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (model.moveDays.isNotEmpty()) {
+                    ActionTile(
+                        title = stringResource(R.string.session_move),
+                        subtitle = stringResource(R.string.session_move_tile_hint),
+                        icon = Icons.Outlined.EditCalendar,
+                        onClick = { actions.onEdit(SessionEditKind.MOVE) },
+                        modifier = Modifier.weight(1f).testTag("session.move")
+                    )
+                }
+                if (model.shorterMinutes.isNotEmpty()) {
+                    ActionTile(
+                        title = stringResource(R.string.session_shorten),
+                        subtitle = stringResource(R.string.session_shorten_tile_hint),
+                        icon = Icons.Outlined.ContentCut,
+                        onClick = { actions.onEdit(SessionEditKind.SHORTEN) },
+                        modifier = Modifier.weight(1f).testTag("session.shorten")
+                    )
+                }
+            }
         }
     }
     item(key = "coach") {

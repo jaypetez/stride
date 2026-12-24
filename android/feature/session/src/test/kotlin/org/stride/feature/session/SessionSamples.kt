@@ -8,7 +8,12 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DanielsPlanParams
+import org.stride.core.science.plan.PlanEditRequest
+import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.shared.plan.PlanEditPreview
+import org.stride.core.shared.plan.PreviewAlternative
+import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.readiness.SessionChangeKind
 import org.stride.core.shared.session.SessionScreenModel
@@ -38,8 +43,10 @@ internal object SessionSamples {
 
     val DATE: String = checkNotNull(quality.date)
 
-    private fun build(date: String, today: String, source: TrainingPlan = plan) =
-        SessionScreens.build(date, 0, today, TodayAnswer(TodayAnswerKind.REST, today), source, null, imperial = false) as SessionScreenState.Session
+    private fun build(date: String, today: String, source: TrainingPlan = plan): SessionScreenState.Session {
+        val rest = TodayAnswer(TodayAnswerKind.REST, today)
+        return SessionScreens.build(date, 0, today, rest, source, null, imperial = false) as SessionScreenState.Session
+    }
 
     /** The quality session as today's, after [edit]. */
     fun session(edit: (WorkoutSuggestion) -> WorkoutSuggestion = { it }): SessionScreenState.Session {
@@ -71,4 +78,29 @@ internal object SessionSamples {
     }
 
     fun longRun() = build(checkNotNull(long.date), today = DATE)
+
+    val adjusted = PlanEditPreview(
+        status = PlanEditStatus.ADJUSTED,
+        title = "Move the threshold run from Wed 2 Dec to Fri 4 Dec",
+        message = "On its own this would be too much, so some running is eased to make it safe.",
+        limits = listOf("Week 5: Two hard days would be back to back."),
+        changes = listOf(
+            PreviewDay("2026-12-02", "Wed 2 Dec", "Threshold run, 58m · 11.2 km", "Rest day", "Moved."),
+            PreviewDay("2026-12-04", "Fri 4 Dec", "Rest day", "Threshold run, 58m · 11.2 km", "Moved."),
+            PreviewDay("2026-12-05", "Sat 5 Dec", "Interval run, 50m · 9.4 km", "Easy run, 45m · 7.8 km", "Eased.")
+        ),
+        weeks = emptyList(),
+        notes = emptyList(),
+        alternative = null,
+        canApply = true
+    )
+
+    val refused = adjusted.copy(
+        status = PlanEditStatus.REFUSED,
+        message = "It would put your long run the day before your race.",
+        limits = emptyList(),
+        changes = emptyList(),
+        alternative = PreviewAlternative("Move it to Thu 3 Dec", PlanEditRequest.Move("2026-12-02", "2026-12-03")),
+        canApply = false
+    )
 }

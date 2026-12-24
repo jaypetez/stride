@@ -1,5 +1,6 @@
 package org.stride.feature.session
 
+import androidx.compose.material3.Surface
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -74,7 +75,11 @@ class SessionScreenTest {
 
     @Test
     fun aSuggestionHasNoMarks() {
-        show(SessionSamples.edit { it.copy(source = SessionSource.SUGGESTION, key = null) })
+        show(
+            SessionSamples.edit {
+                it.copy(source = SessionSource.SUGGESTION, key = null, moveDays = emptyList(), shorterMinutes = emptyList())
+            }
+        )
         for (gone in listOf(DONE_TAG, SKIP_TAG, CLEAR_TAG)) compose.onAllNodesWithTag(gone).assertCountEquals(0)
     }
 
@@ -83,7 +88,8 @@ class SessionScreenTest {
     fun aStopShowsNothingElse() {
         show(SessionScreenState.Halted(listOf("Stop and see a clinician first.")))
         compose.onNodeWithText("Stop and see a clinician first.").assertIsDisplayed()
-        val gone = listOf("session.hero", "session.steps", "session.why", "session.heat", "session.coach", DONE_TAG, SKIP_TAG, SEND_TO_WATCH_TAG)
+        val gone = listOf("session.hero", "session.steps", "session.why", "session.heat", "session.coach") +
+            listOf(DONE_TAG, SKIP_TAG, SEND_TO_WATCH_TAG)
         gone.forEach { compose.onAllNodesWithTag(it).assertCountEquals(0) }
     }
 
@@ -139,6 +145,29 @@ class SessionScreenshotTest {
 
     @Test
     fun longRunAhead() = snap("long_ahead", SessionSamples.longRun())
+
+    private fun sheet(name: String, edit: SessionEditState) {
+        for (dark in listOf(false, true)) {
+            val path = "src/test/screenshots/session_edit_${name}_${if (dark) "dark" else "light"}.png"
+            captureScreenshot(path, accessibilityChecks = !dark) {
+                StrideTheme(darkTheme = dark) {
+                    Surface { SessionEditContent(edit, SessionSamples.session().model, SessionEditActions()) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun move() = sheet("move", SessionEditState(SessionEditKind.MOVE))
+
+    @Test
+    fun shorten() = sheet("shorten", SessionEditState(SessionEditKind.SHORTEN))
+
+    @Test
+    fun previewOfAnAdjustedMove() = sheet("adjusted", SessionEditState(SessionEditKind.MOVE, preview = SessionSamples.adjusted))
+
+    @Test
+    fun previewOfARefusedMove() = sheet("refused", SessionEditState(SessionEditKind.MOVE, preview = SessionSamples.refused))
 
     @Test
     @Config(qualifiers = ScreenshotDefaults.PHONE)

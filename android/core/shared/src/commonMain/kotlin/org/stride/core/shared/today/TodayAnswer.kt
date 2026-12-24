@@ -10,6 +10,7 @@ import org.stride.core.science.plan.GLYPH_LEVELS
 import org.stride.core.science.plan.GlyphZone
 import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.plan.PlanDayView
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanSessionView
 import org.stride.core.shared.plan.PlanViews
 import org.stride.core.shared.readiness.SessionChange
@@ -55,6 +56,7 @@ data class TodayStep(val zone: String?, val weight: Double, val intensity: Doubl
 data class TodaySessionView(
     /** Its position in the day, for `SessionRoute`. */
     val index: Int,
+    /** "Threshold run": plain words, not the workout's notation. */
     val title: String,
     /** "11.2" and "km", or "45" and "min" without a distance; null when the session has neither. */
     val number: String?,
@@ -102,7 +104,7 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
     val plan = data.plan
     if (plan != null && plan.halted) return TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
     if (data.hasPlan && plan == null) return TodayAnswer(TodayAnswerKind.WAITING, data.today)
-    val changed = change?.takeIf { it.kind == SessionChangeKind.EASED || it.kind == SessionChangeKind.MOVED || it.kind == SessionChangeKind.REST }
+    val changed = change?.takeIf { it.kind in CHANGES }
     if (plan != null && plan.scheduled) return planAnswer(plan, progress, changed, imperial)
     val next = data.nextWorkout ?: return TodayAnswer(TodayAnswerKind.NONE, data.today)
     if (next.type == WorkoutType.REST) return TodayAnswer(TodayAnswerKind.REST, data.today, change = changed, why = next.rationale)
@@ -147,8 +149,9 @@ internal fun sessionView(s: WorkoutSuggestion, index: Int, entry: PlanProgressEn
     val seconds = entry?.actualDurationSec?.takeIf { done } ?: s.targetDurationSec?.takeIf { it > 0 }
     return TodaySessionView(
         index = index,
-        title = s.title,
-        number = metres?.let { TodayFormat.distance(it, imperial, 1).removeSuffix(".0") } ?: seconds?.let { formatFixed(it / SECONDS_PER_MINUTE, 0) },
+        title = PlanModels.titleOf(s),
+        number = metres?.let { TodayFormat.distance(it, imperial, 1).removeSuffix(".0") }
+            ?: seconds?.let { formatFixed(it / SECONDS_PER_MINUTE, 0) },
         unit = if (metres != null) TodayFormat.distanceUnit(imperial) else seconds?.let { "min" },
         durationText = seconds?.takeIf { metres != null }?.let(TodayFormat::durationShort),
         paceText = entry?.actualPaceSecPerKm?.takeIf { done }?.let { pace(it, imperial) } ?: paceText(s, view, imperial),
@@ -162,11 +165,13 @@ internal fun sessionView(s: WorkoutSuggestion, index: Int, entry: PlanProgressEn
     )
 }
 
-private fun pace(secPerKm: Double, imperial: Boolean) = "${TodayFormat.paceFromSecPerKm(secPerKm, imperial)} ${TodayFormat.paceUnit(imperial)}"
+private fun pace(secPerKm: Double, imperial: Boolean) =
+    "${TodayFormat.paceFromSecPerKm(secPerKm, imperial)} ${TodayFormat.paceUnit(imperial)}"
 
 private fun paceText(s: WorkoutSuggestion, view: PlanSessionView, imperial: Boolean): String? {
     val range = view.paces.firstOrNull { it.letter == view.quality } ?: view.paces.firstOrNull()
-    return range?.let { "${it.label} ${TodayFormat.paceUnit(imperial)}" } ?: s.targetPaceSecPerKm?.takeIf { it > 0 }?.let { pace(it, imperial) }
+    return range?.let { "${it.label} ${TodayFormat.paceUnit(imperial)}" }
+        ?: s.targetPaceSecPerKm?.takeIf { it > 0 }?.let { pace(it, imperial) }
 }
 
 /** The plan screen's glyph as bars; empty without steps. */
@@ -246,3 +251,6 @@ private fun weekDay(day: PlanDayView, date: String, answer: TodayAnswer): TodayW
 }
 
 private const val SECONDS_PER_MINUTE = 60.0
+
+/** What a rule can do to today's session that the hero must say. */
+private val CHANGES = setOf(SessionChangeKind.EASED, SessionChangeKind.MOVED, SessionChangeKind.REST)

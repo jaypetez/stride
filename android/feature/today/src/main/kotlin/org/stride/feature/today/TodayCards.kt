@@ -244,7 +244,7 @@ internal fun WeekCard(week: TodayWeekProgress, onOpen: () -> Unit, modifier: Mod
     ) {
         val planned = week.plannedText
         Text(
-            text = if (planned != null) stringResource(R.string.today_week_progress, week.doneText.substringBefore(' '), planned) else week.doneText,
+            text = planned?.let { stringResource(R.string.today_week_progress, week.doneText.substringBefore(' '), it) } ?: week.doneText,
             style = StrideTheme.numerals.stat
         )
         week.fraction?.let { WeekLane(it.toFloat()) }

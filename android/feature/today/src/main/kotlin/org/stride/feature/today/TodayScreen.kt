@@ -267,7 +267,8 @@ private fun subtitle(content: TodayContent): String {
         Format.day(content.answer.date),
         week?.takeIf { !content.halted }?.let { (n, of) -> stringResource(R.string.today_week_of, n, of) },
         content.race?.takeIf { !content.halted }?.let { r ->
-            if (r.daysToGo == 0) stringResource(R.string.today_race_today) else pluralStringResource(R.plurals.today_days_to_race, r.daysToGo, r.daysToGo)
+            val days = r.daysToGo
+            if (days == 0) stringResource(R.string.today_race_today) else pluralStringResource(R.plurals.today_days_to_race, days, days)
         }
     )
     return parts.joinToString(" · ")

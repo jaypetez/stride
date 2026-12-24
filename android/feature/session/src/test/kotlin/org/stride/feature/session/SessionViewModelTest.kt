@@ -34,7 +34,7 @@ class SessionViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel(date: String, index: Int = 0) = SessionViewModel(date, index, today, planProgress)
+    private fun DemoDataFixture.viewModel(date: String, index: Int = 0) = SessionViewModel(date, index, today, planProgress, planEditing)
 
     private suspend fun DemoDataFixture.qualityDay() = openPlanDay { day -> day.any { it.type in QUALITY_TYPES } }
 
@@ -51,19 +51,72 @@ class SessionViewModelTest {
         val vm = fx.viewModel(fx.qualityDay())
         vm.uiState.test {
             val model = awaitModel()
-            assertTrue(model.isToday && model.blocks.isNotEmpty())
+            assertTrue(model.isToday && model.detail.steps.isNotEmpty())
             assertNull(model.status)
             val key = assertNotNull(model.key)
             vm.effects.test {
                 vm.mark(key, PlanProgressAction.DONE)
-                assertEquals(SessionEffect.DONE, awaitItem())
+                assertEquals(SessionEffect.Done, awaitItem())
                 vm.mark("2020-01-01.0", PlanProgressAction.DONE)
-                assertEquals(SessionEffect.FAILED, awaitItem())
+                assertEquals(SessionEffect.Failed, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
             assertTrue(awaitModel { it.status == PlanSessionStatus.COMPLETED }.session.done)
             vm.mark(key, PlanProgressAction.UNLINK)
             awaitModel { it.status == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Nothing changes before Apply; then the page follows the session to its new day, and Undo brings both back. */
+    @Test
+    fun movingPreviewsAppliesFollowsAndUndoes() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.qualityDay()
+        val vm = fx.viewModel(date)
+        vm.uiState.test {
+            val title = awaitModel().session.title
+            var moved: String? = null
+            for (day in awaitDays(vm)) {
+                vm.openEdit(SessionEditKind.MOVE)
+                vm.previewMove(day)
+                var state = awaitItem()
+                while (state.edit?.preview == null) state = awaitItem()
+                val before = fx.plans.current()
+                if (state.edit?.preview?.canApply == true) {
+                    vm.applyEdit()
+                    moved = day.date
+                    break
+                }
+                assertEquals(before, fx.plans.current(), "a preview changes nothing")
+                vm.closeEdit()
+            }
+            assertNotNull(moved, "the plan refuses every other day")
+            val there = awaitModel { it.date == moved }
+            assertEquals(title, there.session.title)
+            vm.undoEdit()
+            assertEquals(title, awaitModel { it.date == date }.session.title)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun awaitDays(vm: SessionViewModel) =
+        assertIs<SessionScreenState.Session>(vm.uiState.value.screen).model.moveDays.also { assertTrue(it.isNotEmpty()) }
+
+    @Test
+    fun shorteningTakesTimeOff() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val vm = fx.viewModel(fx.qualityDay())
+        vm.uiState.test {
+            val model = awaitModel()
+            val before = assertNotNull(model.session.session.targetDurationSec)
+            vm.openEdit(SessionEditKind.SHORTEN)
+            vm.previewShorter(model.shorterMinutes.last())
+            var state = awaitItem()
+            while (state.edit?.preview == null) state = awaitItem()
+            assertTrue(assertNotNull(state.edit?.preview).canApply)
+            vm.applyEdit()
+            awaitModel { (it.session.session.targetDurationSec ?: before) < before }
             cancelAndIgnoreRemainingEvents()
         }
     }
