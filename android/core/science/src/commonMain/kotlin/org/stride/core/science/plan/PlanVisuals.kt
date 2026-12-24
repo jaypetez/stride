@@ -312,6 +312,7 @@ data class SeasonStrip(
 fun seasonStrip(plan: TrainingPlan, progress: List<StripProgressEntry>?, asOf: String): SeasonStrip {
     val today = DateKeys.toDateKey(asOf)
     val goalDate = plan.goal.date?.let { DateKeys.toDateKey(it) }
+    val tuneUps = plan.tuneUps.orEmpty().map { DateKeys.toDateKey(it.date) }.toSet()
     val weeks = plan.weeks.sortedBy { it.weekNumber }
     val out = weeks.map { week ->
         val (start, end) = planWeekRange(plan, week.weekNumber)
@@ -320,7 +321,8 @@ fun seasonStrip(plan: TrainingPlan, progress: List<StripProgressEntry>?, asOf: S
         var race = goalDate != null && inWeek(goalDate)
         for (day in week.days.sortedBy { it.day }) {
             for (s in day.sessions) {
-                if (s.type == WorkoutType.RACE) race = true
+                // A tune-up race is not the plan's race week.
+                if (s.type == WorkoutType.RACE && planDayDate(plan, week, day) !in tuneUps) race = true
                 qualityLetter(s)?.let { letters += it }
             }
         }

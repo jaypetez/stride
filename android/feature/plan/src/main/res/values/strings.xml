@@ -75,8 +75,8 @@
     <string name="plan_created">Your plan is ready</string>
     <string name="plan_created_eased">Your plan is ready. Some weeks were made easier to keep you safe.</string>
     <string name="plan_error_goal_time">Enter the goal time as h:mm:ss or mm:ss.</string>
-    <string name="plan_error_distance_km">Enter a distance from 1.6 to 50 km.</string>
-    <string name="plan_error_distance_mi">Enter a distance from 1 to 31 miles.</string>
+    <string name="plan_error_distance_km">Enter a distance from 1 to 100 km.</string>
+    <string name="plan_error_distance_mi">Enter a distance from 1 to 62 miles.</string>
     <string name="plan_error_invalid">%1$s</string>
     <string name="plan_not_saved">This plan would be too much</string>
     <string name="plan_not_saved_hint">Nothing was saved. Try a later race day, a shorter distance or fewer running days.</string>

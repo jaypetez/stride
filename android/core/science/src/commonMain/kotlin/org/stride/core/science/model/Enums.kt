@@ -373,3 +373,26 @@ enum class PlanProgressSource {
     @SerialName("user")
     USER
 }
+
+/** What a plan hold leaves of its days. Mirrors packages/schemas/src/coach.ts#PlanHold.kind. */
+@Serializable
+enum class PlanHoldKind {
+    @SerialName("rest")
+    REST,
+
+    @SerialName("easy")
+    EASY,
+
+    @SerialName("light")
+    LIGHT
+}
+
+/** Why a plan holds days. Mirrors packages/schemas/src/coach.ts#PlanHold.cause. */
+@Serializable
+enum class PlanHoldCause {
+    @SerialName("time_off")
+    TIME_OFF,
+
+    @SerialName("pain")
+    PAIN
+}
