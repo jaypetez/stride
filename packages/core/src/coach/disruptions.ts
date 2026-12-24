@@ -1798,3 +1798,26 @@ export function adaptPlanForToday(input: TodayAdaptationInput): TodayAdaptation 
     checkpoint,
   };
 }
+
+/**
+ * @internal The day-editing helpers the plan edits share (`plan-keep.ts`,
+ * `plan-edit.ts`, `pain.ts`). One object, so none of these general names
+ * joins the package's public exports.
+ */
+export const planEditKit = {
+  ranEntries,
+  isRun,
+  easyInstead,
+  scaledSession,
+  restInstead,
+  daysByDate,
+  editable,
+  applyEdits,
+  finalize,
+  diffChanges,
+  stampRevision,
+  guardCtx,
+  boundedSession,
+};
+/** @internal Per-date session edits, with the reason for each. */
+export type PlanDayEdits = Edits;
