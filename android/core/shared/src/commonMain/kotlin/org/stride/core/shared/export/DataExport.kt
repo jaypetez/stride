@@ -11,7 +11,11 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.race.RaceConditions
 
 /**
@@ -41,13 +45,27 @@ data class StrideExport(
     val timeTrials: List<VdotTimeTrial> = emptyList(),
     /** Conditions typed in for races; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val raceConditions: List<ExportedRaceConditions> = emptyList()
+    val raceConditions: List<ExportedRaceConditions> = emptyList(),
+    /** The training plan with its progress and adaptation log; left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: ExportedPlan? = null,
+    /** The raw text of a stored plan the app could not read; left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"
         const val VERSION = 1
     }
 }
+
+/** The saved plan and what cannot be worked out again from the runs: the athlete's marks and the plan's changes. */
+@Serializable
+data class ExportedPlan(
+    val plan: TrainingPlan,
+    /** The guardrail inputs the plan was checked against. */
+    val context: PlanGuardrailContext,
+    val progress: PlanProgress? = null,
+    val adaptation: AdaptationLog? = null
+)
 
 /** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
 @Serializable

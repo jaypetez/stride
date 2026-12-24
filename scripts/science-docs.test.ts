@@ -27,6 +27,7 @@ import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
 import * as fuelling from '../packages/core/src/science/fuelling.ts';
+import * as load from '../packages/core/src/science/load.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
 import * as predictions from '../packages/core/src/science/predictions.ts';
 import * as readinessV2 from '../packages/core/src/science/readiness-v2.ts';
@@ -348,6 +349,7 @@ const VALUES: Record<string, string> = {
   GUT_MIN_RUN_MIN: `${fuelling.GUT_MIN_RUN_MIN} min`,
   FUEL_MIN_INTERVAL_MIN: `${fuelling.FUEL_MIN_INTERVAL_MIN} min`,
   FUEL_TIME_ROUND_MIN: `${fuelling.FUEL_TIME_ROUND_MIN} min`,
+  WALK_HIKE_EASY_IF: `${load.WALK_HIKE_EASY_IF}`,
   LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
   LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
 };

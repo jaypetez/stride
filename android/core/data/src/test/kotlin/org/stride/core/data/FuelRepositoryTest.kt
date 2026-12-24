@@ -104,7 +104,7 @@ class FuelRepositoryTest {
         fuel.setGoal(70.0)
         fuel.setDone(RACE, "bib", done = true)
 
-        val json = DataExporter(env.holder, env.prefs, env.clock, dispatcher).exportJson()
+        val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher).exportJson()
         val exported = checkNotNull(DataExporter.EXPORT_JSON.decodeFromString(StrideExport.serializer(), json).fuel)
         assertEquals("Gel", exported.products.single().name)
         assertEquals(75.0, exported.log.single().takenG)

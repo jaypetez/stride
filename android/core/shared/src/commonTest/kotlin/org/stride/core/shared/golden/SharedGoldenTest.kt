@@ -30,6 +30,7 @@ import org.stride.core.shared.coach.buildActivityFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.buildTrendFacts
 import org.stride.core.shared.coach.checkReplyNumbers
+import org.stride.core.shared.coach.coachUserPrompt
 import org.stride.core.shared.coach.unverifiedNumbers
 import org.stride.core.shared.demo.DemoActivity
 import org.stride.core.shared.demo.DemoDataGenerator
@@ -223,6 +224,78 @@ class SharedGoldenTest {
         },
         buildJsonArray { unverifiedNumbers(sentence, AllowedFacts(facts)).forEach { add(JsonPrimitive(it)) } }
     )
+
+    /** Today's facts as the Today screen shows the day: the adapted sessions, or only the safety message. */
+    private fun adaptedPlanCase(name: String, note: String? = null, tired: Boolean = false): JsonObject {
+        val facts = buildPlanFacts(
+            Samples.danielsPlan,
+            PLAN_TODAY,
+            UnitSystem.METRIC,
+            Samples.vdotResolution,
+            adapted = Samples.adapted(note, tired)
+        )
+        return case(
+            name,
+            "buildPlanFacts",
+            buildJsonObject {
+                put("planParams", json.encodeToJsonElement(DanielsPlanParams.serializer(), Samples.danielsParams))
+                put("today", PLAN_TODAY)
+                put("note", note)
+                put("lowReadiness", tired)
+            },
+            buildJsonObject {
+                put("facts", facts(facts))
+                put("prompt", coachUserPrompt(facts).substringBefore("FACTS:\n"))
+                put("safetyMessage", facts.safetyMessage())
+            }
+        )
+    }
+
+    @Test
+    fun coachPlanTodayGolden() {
+        checkKotlinGolden(
+            "coach-plan-today.json",
+            doc(
+                "The coach's plan facts on a day Today shows differently from the saved plan: the day's sessions, what was " +
+                    "planned and why it changed; after a safety stop only the safety message, which the apps show without " +
+                    "asking the model.",
+                listOf(
+                    adaptedPlanCase("nothing changed: the saved plan's facts"),
+                    adaptedPlanCase("low readiness moves the quality session", tired = true),
+                    adaptedPlanCase("a cold makes the day easy", note = "runny nose"),
+                    adaptedPlanCase("chest pain stops coaching", note = "chest pain on the stairs")
+                )
+            )
+        )
+    }
+
+    @Test
+    fun coachNumberCheckGolden() {
+        val trend = facts(buildTrendFacts(Samples.today, 48.27, UnitSystem.METRIC))
+        val run = facts(buildActivityFacts(Samples.detail, UnitSystem.METRIC, TimeZone.UTC))
+        val plan = facts(buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution))
+        checkKotlinGolden(
+            "coach-number-check.json",
+            doc(
+                "The unit-aware number check: a number with a unit must be a fact of that unit, number words count, and only a " +
+                    "percentage may be 100 times a fraction. Outputs are the numbers that are not facts (empty: the sentence stays).",
+                listOf(
+                    unverifiedCase("4 runs and 52.4 fitness are not weeks or km", "Aim for 4 more weeks at 52 km a week.", trend),
+                    unverifiedCase("the facts' own quantities pass", "You ran 32.4 km in 4 easy runs, about 3 hours.", trend),
+                    unverifiedCase("a fraction is not minutes", "Run for 116 minutes.", trend),
+                    unverifiedCase("a fraction as a percentage passes", "This week is 116% of your usual load.", trend),
+                    unverifiedCase("number words with a unit", "Add ten percent next week and take two rest days.", trend),
+                    unverifiedCase("number words that are facts", "Four runs this week, three runs last week.", trend),
+                    unverifiedCase("ordinary words are not numbers", "One easy day is one of two good habits.", trend),
+                    unverifiedCase("method windows and periods", "Your 42-day fitness rose over the past two weeks.", trend),
+                    unverifiedCase("another distance unit", "You ran 10 miles at 5:00 per mile.", run),
+                    unverifiedCase("the run's own numbers", "10 km in 50 minutes at 5:00 per km, 151 bpm, on 1 November.", run),
+                    unverifiedCase("plan weeks", "This is week 5 of 12.", plan),
+                    unverifiedCase("a plan week that is not", "Peak volume comes in week 9.", plan)
+                )
+            )
+        )
+    }
 
     @Test
     fun coachFactsGolden() {

@@ -1,8 +1,11 @@
 package org.stride.core.data.plan
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,13 +14,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.common.StrideLog
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
@@ -65,6 +72,32 @@ data class StoredPlan(
 @Serializable
 data class PreviousPlan(val plan: TrainingPlan, val context: PlanGuardrailContext)
 
+/** Why a stored plan cannot be used. */
+enum class UnreadablePlanReason {
+    /** The file itself was damaged; only some of its text may be left. */
+    DAMAGED_FILE,
+
+    /** The plan's JSON does not decode. */
+    UNDECODABLE,
+
+    /** It decodes, but breaks a guardrail this version of Stride checks. */
+    FAILS_GUARDRAILS
+}
+
+/** What the plan store holds. */
+sealed interface SavedPlan {
+    /** No plan was made, or it was deleted. */
+    data object None : SavedPlan
+
+    data class Ready(val stored: StoredPlan) : SavedPlan
+
+    /**
+     * There is a plan, but it cannot be shown. Its raw text is kept ([PlanRepository.unreadableCopy]) and survives the
+     * plan built in its place.
+     */
+    data class Unreadable(val reason: UnreadablePlanReason) : SavedPlan
+}
+
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
     /** The previous revision is back; [undone] was the automatic change it reverted (null for a manual one). */
@@ -77,7 +110,8 @@ sealed interface UndoResult {
 /**
  * The user's training plan (MVP-018), stored as JSON in its own DataStore file
  * ([FILE_NAME]). Only plans that pass `validatePlan` are saved, and [plan]
- * re-checks on read, so the UI never shows a plan that breaks the guardrails.
+ * re-checks on read, so the UI never shows a plan that breaks the guardrails. One that cannot be read is
+ * [SavedPlan.Unreadable] in [saved], never silently "no plan", and its raw text is kept before anything overwrites it.
  *
  * In demo mode (#911) the plan lives in memory with the demo database it was made on, never in [dataStore], and a
  * race plan leaves the profile's race goal alone: the real plan and goal are untouched and back when demo ends.
@@ -98,14 +132,57 @@ class PlanRepository @Inject constructor(
 
     private val demoPlan = MutableStateFlow<DemoPlan?>(null)
 
-    /** The saved plan with the guardrail context it passed, re-checked on read (null when absent or now invalid). */
-    val stored: Flow<StoredPlan?> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
-        val saved = if (holder.isDemo) {
-            demo?.takeIf { it.db === db }?.stored
+    /** One stored text and what it read as. */
+    private class Read(val raw: String, val plan: SavedPlan)
+
+    private val reading = Mutex()
+    private var lastRead: Read? = null
+
+    /** Decodes and validates [raw] once: every collector and [current] share the result until the text changes. */
+    private suspend fun read(raw: String): SavedPlan = reading.withLock {
+        lastRead?.takeIf { it.raw == raw }?.plan ?: decode(raw).also { lastRead = Read(raw, it) }
+    }
+
+    private fun decode(raw: String): SavedPlan {
+        val stored = runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }
+            .onFailure { StrideLog.w(TAG, "the saved plan does not decode", it) }
+            .getOrNull() ?: return SavedPlan.Unreadable(UnreadablePlanReason.UNDECODABLE)
+        // The guardrails can throw on a plan that decodes but makes no sense (a date that is not one).
+        val valid = runCatching { validatePlan(stored.plan, stored.context).valid }.getOrDefault(false)
+        return if (valid) SavedPlan.Ready(stored) else SavedPlan.Unreadable(UnreadablePlanReason.FAILS_GUARDRAILS)
+    }
+
+    private suspend fun read(p: Preferences): SavedPlan = p[PLAN]?.let { read(it) }
+        ?: if (p[DAMAGED] == true) SavedPlan.Unreadable(UnreadablePlanReason.DAMAGED_FILE) else SavedPlan.None
+
+    /** The saved plan, none, or one that cannot be read. Decoded and validated off the main thread, once per change. */
+    val saved: Flow<SavedPlan> = combine(dataStore.data, holder.current, demoPlan) { p, db, demo ->
+        if (holder.isDemo) {
+            // Validated when it was saved; it never leaves memory.
+            demo?.takeIf { it.db === db }?.stored?.let(SavedPlan::Ready) ?: SavedPlan.None
         } else {
-            p[PLAN]?.let { raw -> runCatching { json.decodeFromString(StoredPlan.serializer(), raw) }.getOrNull() }
+            read(p)
         }
-        saved?.takeIf { validatePlan(it.plan, it.context).valid }
+    }.flowOn(dispatcher)
+
+    /** The saved plan with the guardrail context it passed, re-checked on read (null when absent or unreadable). */
+    val stored: Flow<StoredPlan?> = saved.map { (it as? SavedPlan.Ready)?.stored }
+
+    /**
+     * The raw text of the plan that cannot be read, or of the last one a new plan replaced; null when there is none (or
+     * in demo mode, which never shows the real plan). For "Save a copy" and the data export.
+     */
+    suspend fun unreadableCopy(): String? {
+        if (holder.isDemo) return null
+        val p = dataStore.data.first()
+        val raw = p[PLAN]?.takeIf { read(it) is SavedPlan.Unreadable }
+        return (raw ?: p[UNREADABLE])?.takeIf { it.isNotBlank() }
+    }
+
+    /** Keeps the stored text before it is replaced or removed, when it is a plan that cannot be read. */
+    private suspend fun MutablePreferences.keepUnreadable() {
+        this[PLAN]?.takeIf { read(it) is SavedPlan.Unreadable }?.let { this[UNREADABLE] = it }
+        remove(DAMAGED)
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
@@ -221,7 +298,10 @@ class PlanRepository @Inject constructor(
         if (holder.isDemo) {
             demoPlan.value = DemoPlan(db, stored)
         } else {
-            dataStore.edit { it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored) }
+            dataStore.edit {
+                it.keepUnreadable()
+                it[PLAN] = json.encodeToString(StoredPlan.serializer(), stored)
+            }
         }
         // PLAN-062: progress is keyed by plan id, so a new plan drops the old plan's progress and overrides.
         db.planProgressDao().clearExcept(stored.plan.id)
@@ -229,12 +309,35 @@ class PlanRepository @Inject constructor(
 
     suspend fun delete() {
         val db = holder.db
-        if (holder.isDemo) demoPlan.value = DemoPlan(db, null) else dataStore.edit { it.remove(PLAN) }
+        if (holder.isDemo) {
+            demoPlan.value = DemoPlan(db, null)
+        } else {
+            dataStore.edit {
+                it.keepUnreadable()
+                it.remove(PLAN)
+            }
+        }
         db.planProgressDao().clearAll()
+    }
+
+    /** "Delete all data": the plan and any kept copy of an unreadable one. */
+    suspend fun wipe() {
+        delete()
+        dataStore.edit { it.clear() }
     }
 
     companion object {
         const val FILE_NAME = "stride_plan"
+        private const val TAG = "PlanRepository"
         private val PLAN = stringPreferencesKey("plan_json")
+
+        /** The raw text of a plan that could not be read. */
+        private val UNREADABLE = stringPreferencesKey("plan_unreadable")
+
+        /** The store's file was damaged and nothing was saved since. */
+        private val DAMAGED = booleanPreferencesKey("plan_file_damaged")
+
+        /** What replaces a damaged store file: [text] is whatever could still be read from it. */
+        internal fun damagedStore(text: String): Preferences = mutablePreferencesOf(DAMAGED to true, UNREADABLE to text)
     }
 }

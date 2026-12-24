@@ -20,6 +20,7 @@ import {
   predictRaceTimeSec,
   thresholdSpeedFromVdot,
   vdotFromEffort,
+  WALK_HIKE_EASY_IF,
 } from '../src/science/index';
 
 /** A daily-load series of `days` consecutive days each carrying `tss`. */
@@ -230,10 +231,32 @@ describe('load methods (HR / TRIMP / treadmill)', () => {
       streams: undefined,
     };
     expect(computeActivityLoad(noHr, profile).method).toBe('duration');
-    // Walks and hikes are on foot and keep pace scoring.
-    expect(
-      computeActivityLoad({ ...ride, sportType: 'walk', averageSpeed: 1.4 }, profile).method,
-    ).toBe('rtss');
+  });
+
+  it('never scores a walk or hike by running pace', () => {
+    const profile: AthleteProfile = { ...demoProfile(), thresholdSpeedMps: 4.0, lthr: 165 };
+    // A 5 h mountain hike at 4 km/h and 130 bpm: rTSS was (1.11/4)^2 * 5 * 100 ≈ 39, a recovery jog.
+    const hike: Activity = { ...runWithHr(1.11, 130, 5 * 3600), sportType: 'hike' };
+    const load = computeActivityLoad({ ...hike, streams: undefined }, profile);
+    expect(load.method).toBe('hrtss');
+    expect(load.tss).toBeGreaterThan(200);
+    // With streams the heart-rate stream is used, never the speed stream.
+    expect(computeActivityLoad(hike, profile).method).toBe('hrtss');
+
+    const noHr: Activity = {
+      ...hike,
+      averageHeartrate: undefined,
+      hasHeartrate: false,
+      streams: undefined,
+    };
+    for (const sportType of ['walk', 'hike'] as const) {
+      const guess = computeActivityLoad({ ...noHr, sportType }, profile);
+      expect(guess.method).toBe('duration');
+      expect(guess.intensityFactor).toBe(WALK_HIKE_EASY_IF);
+      expect(guess.tss).toBeCloseTo(WALK_HIKE_EASY_IF ** 2 * 5 * 100);
+    }
+    // A run without heart rate still scores by pace.
+    expect(computeActivityLoad({ ...noHr, sportType: 'run' }, profile).method).toBe('rtss');
   });
 
   it('computes Banister TRIMP with sex-specific weighting', () => {

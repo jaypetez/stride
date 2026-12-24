@@ -1,5 +1,7 @@
 package org.stride.feature.plan
 
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.DayOfWeek
@@ -21,6 +23,7 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.RaceGoal
@@ -78,6 +81,28 @@ class PlanViewModelTest {
 
             vm.delete()
             assertNull(awaitWhere { it.plan == null }.plan)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anUnreadablePlanIsShownAsOneAndItsCopyCanBeSaved() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.plansStore.edit { it[stringPreferencesKey("plan_json")] = "not a plan" }
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            val state = awaitWhere { !it.isLoading }
+            assertNull(state.plan)
+            assertEquals(UnreadablePlanReason.UNDECODABLE, state.unreadable)
+
+            val copy = java.io.File(tmp.root, "copy.json")
+            vm.saveUnreadableCopy(android.net.Uri.fromFile(copy))
+            assertEquals(PlanEffect.UnreadableCopySaved(ok = true), vm.effects.first())
+            assertEquals("not a plan", copy.readText())
+
+            vm.setKind(PlanKind.BUILD)
+            vm.create()
+            assertNull(awaitWhere { it.plan != null }.unreadable)
             cancelAndIgnoreRemainingEvents()
         }
     }

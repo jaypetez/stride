@@ -50,8 +50,10 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val wellness = WellnessRepository(holder)
     val fitness = FitnessRepository(holder)
     val races = RaceRepository(holder, clock, dispatcher)
+    val plansStore =
+        PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "${PlanRepository.FILE_NAME}.preferences_pb") }
     val plans = PlanRepository(
-        PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "${PlanRepository.FILE_NAME}.preferences_pb") },
+        plansStore,
         holder,
         prefs,
         clock,

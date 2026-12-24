@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.UnreadablePlanReason
 import org.stride.core.data.plan.generateLegacyPlan
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
@@ -227,6 +228,21 @@ class PlanScreenshotTest {
             }
         }
     }
+
+    /** A stored plan that cannot be read: the card sits above the form that builds a new one. */
+    @Test
+    fun unreadable() = snap("unreadable", unreadableState())
+
+    @Test
+    fun unreadableFont200() = snap("unreadable", unreadableState(), ScreenshotVariant.FONT_200)
+
+    private fun unreadableState() = PlanUiState(
+        isLoading = false,
+        today = "2026-11-01",
+        unreadable = UnreadablePlanReason.UNDECODABLE,
+        form = form,
+        earliestRaceDate = LocalDate.parse("2026-11-08")
+    )
 
     @Test
     fun form() = snap(

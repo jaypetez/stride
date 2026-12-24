@@ -1026,3 +1026,4 @@ that its value matches the code.
 | `FUEL_TIME_ROUND_MIN` | 5 min | fuelling.ts | Intake times are rounded to this |
 | `LONG_RUN_WINDOW_WEEKS` | 12 weeks | coach/long-runs.ts | Long runs are counted over this many weeks |
 | `LONG_RUN_TOLERANCE` | 99% | coach/long-runs.ts | Share of the threshold a run needs to count as long (watch error) |
+| `WALK_HIKE_EASY_IF` | 0.5 | load.ts | Assumed intensity of a walk or hike without heart rate |
