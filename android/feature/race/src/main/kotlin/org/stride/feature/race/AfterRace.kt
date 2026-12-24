@@ -65,9 +65,14 @@ internal fun PassedRace(hub: RaceHub.Passed, actions: RaceActions, modifier: Mod
         val wanted = hub.inputs.recoveryWanted ?: (hub.outcome == RaceOutcome.FINISHED)
         when {
             hub.outcome == null || hub.outcome == RaceOutcome.NOT_STARTED -> Unit
+
             recovery != null -> RecoveryCard(recovery, onStop = { actions.onRecovery(false) })
+
             !wanted -> OfferRecovery(hub.outcome, onStart = { actions.onRecovery(true) })
-            else -> StrideCard(title = stringResource(R.string.race_recovery_title)) { BodyText(stringResource(R.string.race_recovery_tomorrow)) }
+
+            else -> StrideCard(title = stringResource(R.string.race_recovery_title)) {
+                BodyText(stringResource(R.string.race_recovery_tomorrow))
+            }
         }
         if (hub.outcome != null) NextGoal(recovery, actions.onPlan)
         // A wrong tap, or a run that was not the race, can always be put right.
@@ -146,7 +151,11 @@ private fun RecoveryCard(recovery: RecoveryModel, onStop: () -> Unit) {
         title = stringResource(if (over) R.string.race_recovery_done else R.string.race_recovery_title),
         subtitle = if (over) null else stringResource(R.string.race_recovery_day, recovery.dayNumber, recovery.totalDays)
     ) {
-        if (block.seeProfessional || block.status == RecoveryStatus.HALTED) BodyText(stringResource(R.string.race_recovery_professional), muted = false)
+        if (block.seeProfessional ||
+            block.status == RecoveryStatus.HALTED
+        ) {
+            BodyText(stringResource(R.string.race_recovery_professional), muted = false)
+        }
         val today = recovery.today
         if (today != null && block.status == RecoveryStatus.ACTIVE) {
             Text(text = advice(today), style = MaterialTheme.typography.titleLarge)

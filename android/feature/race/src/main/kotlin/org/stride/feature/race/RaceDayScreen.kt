@@ -162,7 +162,12 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
             onDismiss = { editing = null }
         )
     }
-    if (adding) ItemDialog(item = null, onSave = { text, day -> actions.onAdd(text.orEmpty(), day) }, onRemove = null, onDismiss = { adding = false })
+    if (adding) {
+        ItemDialog(item = null, onSave = { text, day -> actions.onAdd(text.orEmpty(), day) }, onRemove = null, onDismiss = {
+            adding =
+                false
+        })
+    }
     if (pickingTime) StartTimeDialog(ahead?.inputs?.startTime, actions.onStartTime, onDismiss = { pickingTime = false })
 }
 
@@ -338,7 +343,13 @@ private fun ItemDialog(item: RaceChecklistItem?, onSave: (String?, Int) -> Unit,
                 )
                 Stepper(
                     label = stringResource(R.string.raceday_when),
-                    value = if (day == 0) stringResource(R.string.raceday_on_day) else pluralStringResource(R.plurals.raceday_days_before, day, day),
+                    value = if (day ==
+                        0
+                    ) {
+                        stringResource(R.string.raceday_on_day)
+                    } else {
+                        pluralStringResource(R.plurals.raceday_days_before, day, day)
+                    },
                     lessLabel = stringResource(R.string.raceday_later),
                     moreLabel = stringResource(R.string.raceday_earlier),
                     onLess = { day-- },

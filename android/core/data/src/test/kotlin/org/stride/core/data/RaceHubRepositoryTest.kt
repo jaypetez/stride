@@ -92,7 +92,14 @@ class RaceHubRepositoryTest {
         assertEquals(RaceWeekPhase.BEFORE, first.week.week.phase)
         val course = listOf(ElevationPoint(0.0, 12.5), ElevationPoint(21_000.0, 60.0), ElevationPoint(42_195.0, 10.0))
         s.racePlans.update(RACE) {
-            it.copy(targetSec = 13_000.0, negativeSplit = true, conditions = ExpectedConditions(22.0, 16.0), course = course, courseName = "c.gpx", mileSplits = true)
+            it.copy(
+                targetSec = 13_000.0,
+                negativeSplit = true,
+                conditions = ExpectedConditions(22.0, 16.0),
+                course = course,
+                courseName = "c.gpx",
+                mileSplits = true
+            )
         }
         val changed = s.ahead()
         assertEquals(course, changed.inputs.course)

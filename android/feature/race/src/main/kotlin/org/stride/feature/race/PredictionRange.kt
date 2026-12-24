@@ -74,11 +74,19 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(text = stringResource(R.string.race_prediction_label), style = MaterialTheme.typography.labelMedium, color = muted)
-        Text(text = prediction.rangeText, style = StrideTheme.numerals.stat, modifier = Modifier.shrinkToFit(), maxLines = 1, softWrap = false)
+        Text(
+            text = prediction.rangeText,
+            style = StrideTheme.numerals.stat,
+            modifier = Modifier.shrinkToFit(),
+            maxLines = 1,
+            softWrap = false
+        )
         val large = stacks()
         val goalSec = goal.timeSec
         if (goalSec != null && !large) {
-            LaneLabels(listOf(LaneText(scale.at(goalSec), goalText.orEmpty(), StrideTheme.colors.achievement, MaterialTheme.typography.labelLarge)))
+            LaneLabels(
+                listOf(LaneText(scale.at(goalSec), goalText.orEmpty(), StrideTheme.colors.achievement, MaterialTheme.typography.labelLarge))
+            )
         }
         RangeCanvas(scale, prediction, goalSec)
         if (large) {
@@ -86,8 +94,18 @@ internal fun PredictionRange(goal: CockpitGoal, prediction: CockpitPrediction?, 
         } else {
             LaneLabels(
                 listOf(
-                    LaneText(scale.at(prediction.lowSec), stringResource(R.string.race_range_fast), muted, MaterialTheme.typography.labelMedium),
-                    LaneText(scale.at(prediction.highSec), stringResource(R.string.race_range_slow), muted, MaterialTheme.typography.labelMedium)
+                    LaneText(
+                        scale.at(prediction.lowSec),
+                        stringResource(R.string.race_range_fast),
+                        muted,
+                        MaterialTheme.typography.labelMedium
+                    ),
+                    LaneText(
+                        scale.at(prediction.highSec),
+                        stringResource(R.string.race_range_slow),
+                        muted,
+                        MaterialTheme.typography.labelMedium
+                    )
                 )
             )
         }

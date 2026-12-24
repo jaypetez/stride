@@ -290,5 +290,11 @@ internal fun FuelLane(
 @Composable
 internal fun FixedText(text: String, color: Color, sizeDp: Int, modifier: Modifier = Modifier) {
     val size = with(LocalDensity.current) { sizeDp.dp.toSp() }
-    Text(text = text, modifier = modifier, color = color, style = StrideTheme.numerals.row.copy(fontSize = size, lineHeight = size), maxLines = 1)
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        style = StrideTheme.numerals.row.copy(fontSize = size, lineHeight = size),
+        maxLines = 1
+    )
 }

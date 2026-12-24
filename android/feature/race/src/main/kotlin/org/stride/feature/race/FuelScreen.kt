@@ -196,11 +196,18 @@ private fun NextRunHero(next: FuelSessionModel?, noProducts: Boolean) {
             )
         },
         title = stringResource(R.string.fuel_run_title, Format.day(step.date), Format.durationShort(step.durationMin * SECONDS_PER_MINUTE)),
-        supporting = listOf(stringResource(R.string.fuel_rate_carbs, Format.number(step.gPerHour, 0)), changeText(step.change)).joinToString(". ")
+        supporting = listOf(
+            stringResource(R.string.fuel_rate_carbs, Format.number(step.gPerHour, 0)),
+            changeText(step.change)
+        ).joinToString(". ")
     ) {
         if (schedule.intakes.isEmpty()) {
             if (noProducts) {
-                Text(text = stringResource(R.string.fuel_no_products), style = MaterialTheme.typography.bodyMedium, color = StrideTheme.colors.onHeroMuted)
+                Text(
+                    text = stringResource(R.string.fuel_no_products),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StrideTheme.colors.onHeroMuted
+                )
             }
         } else {
             FuelLane(
@@ -232,7 +239,11 @@ private fun Intakes(intakes: List<FuelIntake>) {
     val units = LocalUnitSystem.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         intakes.forEach { intake ->
-            Row(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                },
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(text = RaceClocks.atText(intake.atMin), style = StrideTheme.numerals.row)
                 Text(text = servings(intake), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 intake.atDistanceM?.let { Text(text = Format.distanceWithUnit(it, units, 1), style = StrideTheme.numerals.row) }
@@ -314,7 +325,10 @@ private const val RATE_STEP = 5
 @Composable
 private fun RaceCard(race: RaceFuel, schedule: FuelSchedule?, onRate: (Double) -> Unit) {
     val range = race.range
-    StrideCard(title = stringResource(R.string.fuel_race_title), subtitle = stringResource(R.string.fuel_race_target, Format.number(race.raceGPerHour, 0))) {
+    StrideCard(
+        title = stringResource(R.string.fuel_race_title),
+        subtitle = stringResource(R.string.fuel_race_target, Format.number(race.raceGPerHour, 0))
+    ) {
         if (range.highGPerHour == 0) {
             BodyText(stringResource(R.string.fuel_race_none))
             return@StrideCard
@@ -382,7 +396,11 @@ private fun LogHistory(hub: FuelHub, onOpen: (FuelLogEntry) -> Unit) {
                 modifier = Modifier.testTag("fuel.entry")
             )
         }
-        if (!all && log.size > LOG_SHOWN) StrideTextButton(text = stringResource(R.string.fuel_history_all, log.size), onClick = { all = true })
+        if (!all &&
+            log.size > LOG_SHOWN
+        ) {
+            StrideTextButton(text = stringResource(R.string.fuel_history_all, log.size), onClick = { all = true })
+        }
         if (!hub.model.seeProfessional) {
             StrideTextButton(
                 text = stringResource(R.string.fuel_history_add),
@@ -475,7 +493,12 @@ private fun EntryDialog(entry: FuelLogEntry, onSave: (FuelLogEntry) -> Unit, onD
 }
 
 @Composable
-private fun ProductDialog(product: FuelProduct?, onSave: (String, Double, String?) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit) {
+private fun ProductDialog(
+    product: FuelProduct?,
+    onSave: (String, Double, String?) -> Unit,
+    onDelete: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     var name by remember { mutableStateOf(product?.name.orEmpty()) }
     var grams by remember { mutableStateOf(product?.carbsG?.let { Format.number(it, 0) }.orEmpty()) }
     val carbs = grams.trim().replace(',', '.').toDoubleOrNull()

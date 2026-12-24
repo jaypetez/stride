@@ -195,7 +195,9 @@ class RaceHubRepository @Inject constructor(
         }.distinctUntilChanged()
     }
 
-    private fun PlanProgress.raceEntry(plan: TrainingPlan) = planSessions(plan).lastOrNull { it.session.type == WorkoutType.RACE }?.let { race ->
+    private fun PlanProgress.raceEntry(plan: TrainingPlan) = planSessions(plan).lastOrNull {
+        it.session.type == WorkoutType.RACE
+    }?.let { race ->
         entries.firstOrNull { it.key == race.key && it.status == PlanSessionStatus.COMPLETED }
     }
 

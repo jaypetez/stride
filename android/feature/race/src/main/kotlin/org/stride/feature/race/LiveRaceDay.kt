@@ -102,10 +102,17 @@ private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, action
     val start = startTimeText(hub.inputs.startTime)
     if (start == null) {
         Big(label = stringResource(R.string.raceday_start_time), value = stringResource(R.string.raceday_not_set))
-        HeroButton(text = stringResource(R.string.raceday_set_time), onClick = onPickTime, quiet = false, modifier = Modifier.testTag(RaceTags.DAY_START_TIME))
+        HeroButton(
+            text = stringResource(R.string.raceday_set_time),
+            onClick = onPickTime,
+            quiet = false,
+            modifier = Modifier.testTag(RaceTags.DAY_START_TIME)
+        )
     } else {
         Big(
-            label = clock.toStartText?.let { stringResource(R.string.raceday_starts_in, it) } ?: stringResource(R.string.raceday_start_time),
+            label = clock.toStartText?.let {
+                stringResource(R.string.raceday_starts_in, it)
+            } ?: stringResource(R.string.raceday_start_time),
             value = start
         )
     }
@@ -113,7 +120,11 @@ private fun ColumnScope.BeforeStart(hub: RaceHub.Ahead, clock: RaceClock, action
     when {
         pacing == null -> Unit
 
-        pacing.byEffort -> Medium(stringResource(R.string.raceday_target), stringResource(R.string.raceday_by_feel), stringResource(R.string.pacing_too_hot))
+        pacing.byEffort -> Medium(
+            stringResource(R.string.raceday_target),
+            stringResource(R.string.raceday_by_feel),
+            stringResource(R.string.pacing_too_hot)
+        )
 
         else -> {
             val first = pacing.splits.firstOrNull { it.index == FIRST_SPLIT } ?: pacing.splits.first()
@@ -215,7 +226,11 @@ private fun ScreenOnRow(on: Boolean, onChange: (Boolean) -> Unit) {
             .testTag(RaceTags.DAY_SCREEN_ON),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = stringResource(R.string.raceday_screen_on), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            text = stringResource(R.string.raceday_screen_on),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
         Switch(checked = on, onCheckedChange = null)
     }
 }

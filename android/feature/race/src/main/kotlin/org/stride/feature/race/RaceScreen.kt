@@ -173,7 +173,7 @@ private fun CountdownHero(cockpit: RaceCockpit, isRaceWeek: Boolean, actions: Ra
                 )
             }
         },
-        visual = { PredictionRange(goal = cockpit.goal, prediction = cockpit.prediction, modifier = Modifier.testTag(RaceTags.PREDICTION)) },
+        visual = { PredictionRange(cockpit.goal, cockpit.prediction, Modifier.testTag(RaceTags.PREDICTION)) },
         actions = {
             if (isRaceWeek) {
                 val label = if (days == 0) R.string.race_open_day else R.string.race_open_week
@@ -256,7 +256,14 @@ private fun TaperCard(taper: CockpitTaper) {
     }
 }
 
-private class Todo(val id: String, val title: String, val status: CockpitStatus, val statusText: String, val text: String, val onClick: () -> Unit)
+private class Todo(
+    val id: String,
+    val title: String,
+    val status: CockpitStatus,
+    val statusText: String,
+    val text: String,
+    val onClick: () -> Unit
+)
 
 @Composable
 private fun ChecklistCard(hub: RaceHub.Ahead, actions: RaceActions) {

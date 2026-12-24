@@ -48,7 +48,9 @@ class RaceViewModelsTest {
     }
 
     /** Keeps the state flowing for the test; [until] waits for a state on real Room threads. */
-    private fun <T> CoroutineScope.keep(state: StateFlow<T>) = launch(UnconfinedTestDispatcher(main.testDispatcher.scheduler)) { state.collect { } }
+    private fun <T> CoroutineScope.keep(
+        state: StateFlow<T>
+    ) = launch(UnconfinedTestDispatcher(main.testDispatcher.scheduler)) { state.collect { } }
 
     private suspend fun <T> StateFlow<T>.until(wanted: (T) -> Boolean): T = first(wanted)
 
@@ -80,7 +82,9 @@ class RaceViewModelsTest {
         vm.setReady(true)
         val ready = vm.state.until { it.race.ahead?.inputs?.splitsReady == true && it.race.ahead?.pacing?.byEffort == false }
         assertNull(ready.race.ahead?.inputs?.conditions)
-        vm.state.until { state -> state.race.ahead?.week?.week?.days.orEmpty().flatMap { it.items }.any { it.id == "pace_plan" && it.done } }
+        vm.state.until { state ->
+            state.race.ahead?.week?.week?.days.orEmpty().flatMap { it.items }.any { it.id == "pace_plan" && it.done }
+        }
 
         vm.importCourse("half.gpx") { gpx(points = 211).byteInputStream() }
         val wrong = vm.state.until { it.courseError != null }
@@ -99,7 +103,9 @@ class RaceViewModelsTest {
 
     /** A straight line north with a gentle hill, a point every 100 m. */
     private fun gpx(points: Int): String {
-        val track = (0 until points).joinToString("") { i -> "<trkpt lat=\"${10 + i * 100 / 111_195.0}\" lon=\"5\"><ele>${20 + i % 40}</ele></trkpt>" }
+        val track = (0 until points).joinToString("") { i ->
+            "<trkpt lat=\"${10 + i * 100 / 111_195.0}\" lon=\"5\"><ele>${20 + i % 40}</ele></trkpt>"
+        }
         return "<?xml version=\"1.0\"?><gpx version=\"1.1\"><trk><trkseg>$track</trkseg></trk></gpx>"
     }
 
@@ -120,7 +126,10 @@ class RaceViewModelsTest {
         fun items(state: RaceDayUiState) = state.race.ahead?.week?.week?.days.orEmpty().flatMap { it.items }
         vm.tick("bib", true)
         vm.addItem("Meet the others", 0)
-        val own = vm.state.until { state -> items(state).any { it.text == "Meet the others" } && items(state).any { it.id == "bib" && it.done } }
+        val own = vm.state.until { state ->
+            items(state).any { it.text == "Meet the others" } &&
+                items(state).any { it.id == "bib" && it.done }
+        }
         vm.removeItem(items(own).first { it.text == "Meet the others" }.id, own = true)
         vm.removeItem("travel", own = false)
         vm.state.until { state -> items(state).none { it.text == "Meet the others" || it.id == "travel" } }

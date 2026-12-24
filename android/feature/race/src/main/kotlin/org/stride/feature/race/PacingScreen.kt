@@ -177,7 +177,10 @@ private fun Pacing(hub: RaceHub.Ahead, state: PacingUiState, actions: PacingActi
     BandCard(model, actions)
     model.form?.let { form ->
         StrideCard(title = stringResource(R.string.pacing_form_title), subtitle = stringResource(R.string.pacing_form_estimate)) {
-            Text(text = stringResource(R.string.pacing_form_value, form.statusText, form.formText), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(R.string.pacing_form_value, form.statusText, form.formText),
+                style = MaterialTheme.typography.titleMedium
+            )
             BodyText(form.note)
         }
     }
@@ -248,7 +251,13 @@ private fun CourseCard(hub: RaceHub.Ahead, model: RaceDayModel, state: PacingUiS
     val course = hub.inputs.course
     StrideCard(
         title = stringResource(R.string.pacing_course),
-        subtitle = if (course == null) null else listOfNotNull(hub.inputs.courseName, model.course?.text).joinToString(" · ").ifEmpty { null }
+        subtitle = if (course ==
+            null
+        ) {
+            null
+        } else {
+            listOfNotNull(hub.inputs.courseName, model.course?.text).joinToString(" · ").ifEmpty { null }
+        }
     ) {
         if (course == null) {
             BodyText(stringResource(R.string.pacing_course_help))
