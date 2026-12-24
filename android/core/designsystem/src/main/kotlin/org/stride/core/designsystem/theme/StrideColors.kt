@@ -41,6 +41,8 @@ data class StrideColors(
     val onTodayMuted: Color,
     /** The normal-range stretch of a [org.stride.core.designsystem.component.RangeLane]. */
     val normalBand: Color,
+    /** Fill of things you press that are not buttons (segment tracks, action tiles): visible on the page and on a card. */
+    val control: Color,
     /** The lime achievement fill (leaning tags, done bars) and the text on it; the same in both themes. */
     val achievement: Color = Lime400,
     val onAchievement: Color = Navy900,
@@ -91,7 +93,8 @@ internal val LightStrideColors = StrideColors(
     todayContainer = Cyan200,
     onToday = Navy900,
     onTodayMuted = Navy500,
-    normalBand = Cyan600.copy(alpha = 0.35f)
+    normalBand = Cyan600.copy(alpha = 0.35f),
+    control = FloodControlLight
 )
 
 internal val DarkStrideColors = StrideColors(
@@ -117,7 +120,8 @@ internal val DarkStrideColors = StrideColors(
     todayContainer = Teal800,
     onToday = FloodText,
     onTodayMuted = FloodMuted,
-    normalBand = Cyan400.copy(alpha = 0.35f)
+    normalBand = Cyan400.copy(alpha = 0.35f),
+    control = Flood850
 )
 
 val LocalStrideColors = staticCompositionLocalOf { LightStrideColors }
@@ -149,10 +153,13 @@ fun StrideTone.textColor(): Color = with(StrideTheme.colors) {
     }
 }
 
-/** The hero's mood: train as planned, take care, stop, or a calm day (rest, nothing planned). */
-enum class HeroTone(internal val start: Color, internal val end: Color) {
-    Go(HeroGoStart, HeroGoEnd),
-    Caution(HeroCautionStart, HeroCautionEnd),
-    Stop(HeroStopStart, HeroStopEnd),
-    Calm(Flood800, Teal700)
+/**
+ * The hero's mood: train as planned, take care, stop, or a calm day (rest, nothing planned). [accent] fills its tag and
+ * main button, with navy text; lime means "go", so only [Go] has it.
+ */
+enum class HeroTone(internal val start: Color, internal val end: Color, internal val accent: Color) {
+    Go(HeroGoStart, HeroGoEnd, Lime400),
+    Caution(HeroCautionStart, HeroCautionEnd, Amber400),
+    Stop(HeroStopStart, HeroStopEnd, Danger200),
+    Calm(Flood800, Teal700, Cyan200)
 }

@@ -1,6 +1,7 @@
 package org.stride.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -109,7 +110,8 @@ private fun RollingText(text: String, style: TextStyle, color: Color, animate: B
                         modifier = Modifier.alignByBaseline(),
                         transitionSpec = {
                             (slideInVertically(motion.spatialFast()) { it / 2 } + fadeIn(motion.effects())) togetherWith
-                                (slideOutVertically(motion.spatialFast()) { -it / 2 } + fadeOut(motion.effects()))
+                                (slideOutVertically(motion.spatialFast()) { -it / 2 } + fadeOut(motion.effects())) using
+                                SizeTransform(clip = false)
                         },
                         label = DIGIT_LABEL
                     ) { digit ->
