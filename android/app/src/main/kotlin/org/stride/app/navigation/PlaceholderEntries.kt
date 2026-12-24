@@ -30,13 +30,21 @@ import org.stride.core.navigation.WeekRoute
 @StringRes
 private fun placeholderTitle(key: NavKey): Int = when (key) {
     is SessionRoute -> R.string.placeholder_session
+
     is WeekRoute -> R.string.placeholder_week
+
     RaceRoute -> R.string.placeholder_race
+
     RaceDayRoute -> R.string.placeholder_race_day
+
     PlanEditRoute -> R.string.placeholder_plan_edit
+
     FuelRoute -> R.string.placeholder_fuel
+
     is StrengthRoute -> R.string.placeholder_strength
+
     ReadinessRoute -> R.string.placeholder_readiness
+
     // A route from an older saved back stack that no longer has a screen.
     else -> R.string.placeholder_other
 }

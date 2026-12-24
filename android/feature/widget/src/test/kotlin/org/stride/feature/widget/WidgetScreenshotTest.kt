@@ -47,8 +47,21 @@ class WidgetScreenshotTest(private val theme: String) {
 
     private fun capture(name: String, shots: List<Shot>) = runTest {
         RuntimeEnvironment.setQualifiers(if (theme == "dark") "+night" else "+notnight")
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val wall = FrameLayout(activity).apply { setBackgroundColor(if (theme == "dark") Color.rgb(40, 44, 52) else Color.rgb(196, 204, 214)) }
+        val activity = Robolectric.buildActivity(Activity::class.java)
+            .apply { get().setTheme(android.R.style.Theme_DeviceDefault_NoActionBar) }
+            .setup()
+            .get()
+        val wall = FrameLayout(activity).apply {
+            setBackgroundColor(
+                if (theme ==
+                    "dark"
+                ) {
+                    Color.rgb(40, 44, 52)
+                } else {
+                    Color.rgb(196, 204, 214)
+                }
+            )
+        }
         var top = activity.px(CELL_GAP.toFloat())
         val views = shots.map { shot ->
             val remote = GlanceRemoteViews().compose(activity, shot.size, content = shot.content).remoteViews
@@ -86,9 +99,10 @@ class WidgetScreenshotTest(private val theme: String) {
         "widget_today_session",
         listOf(
             today(sessionDay, TodayGlanceWidget.SMALL),
+            today(sessionDay, TodayGlanceWidget.SQUARE),
             today(sessionDay, TodayGlanceWidget.WIDE),
-            today(sessionDay, TodayGlanceWidget.TALL),
-            today(sessionDay, TodayGlanceWidget.LARGE)
+            today(sessionDay, TodayGlanceWidget.LARGE),
+            today(sessionDay, TodayGlanceWidget.HUGE)
         )
     )
 
@@ -105,6 +119,7 @@ class WidgetScreenshotTest(private val theme: String) {
         listOf(
             race(sessionDay, RaceGlanceWidget.FLAT),
             race(sessionDay, RaceGlanceWidget.SMALL),
+            race(sessionDay, RaceGlanceWidget.SQUARE),
             race(sessionDay, RaceGlanceWidget.WIDE),
             race(haltedDay, RaceGlanceWidget.WIDE),
             race(sessionDay.copy(race = race.copy(daysToGo = 0)), RaceGlanceWidget.SMALL),

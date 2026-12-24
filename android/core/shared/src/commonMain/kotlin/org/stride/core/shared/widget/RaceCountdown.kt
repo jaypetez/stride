@@ -48,7 +48,7 @@ object RaceCountdowns {
             customDistanceText = goal.customDistanceText,
             goalTimeText = goal.goalTimeSec?.takeIf { !halted }?.let(PlanViews::duration),
             weekNumber = week,
-            weekCount = week?.let { plan?.weeks?.size },
+            weekCount = week?.let { plan.weeks.size },
             halted = halted
         )
     }
