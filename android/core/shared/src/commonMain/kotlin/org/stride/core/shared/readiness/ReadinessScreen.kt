@@ -200,8 +200,14 @@ private fun List<WorkoutSuggestion>?.sessions(): List<WorkoutSuggestion> = orEmp
 
 private fun titles(sessions: List<WorkoutSuggestion>): String? = sessions.joinToString(" + ") { it.title }.ifEmpty { null }
 
-private fun change(kind: SessionChangeKind, sentence: String, planned: String?, today: String?, movedTo: String? = null, by: Boolean = true) =
-    SessionChange(kind, kind.word, sentence, planned, today, movedTo, by)
+private fun change(
+    kind: SessionChangeKind,
+    sentence: String,
+    planned: String?,
+    today: String?,
+    movedTo: String? = null,
+    by: Boolean = true
+) = SessionChange(kind, kind.word, sentence, planned, today, movedTo, by)
 
 private fun weekday(date: String): String = LocalDate.parse(date).dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
 
