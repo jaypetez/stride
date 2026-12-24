@@ -141,7 +141,12 @@ class OnboardingViewModel @Inject constructor(
             .distinctUntilChanged()
             .flatMapLatest { source ->
                 if (source == null) return@flatMapLatest flowOf(ImportState.NotConnected)
-                combine(secrets.garminConnection, prefs.settings, sync.progress, importedRuns.observe()) { garmin, settings, progress, found ->
+                combine(secrets.garminConnection, prefs.settings, sync.progress, importedRuns.observe()) {
+                        garmin,
+                        settings,
+                        progress,
+                        found
+                    ->
                     importState(source, garmin.connected, settings, progress, found)
                 }
             }

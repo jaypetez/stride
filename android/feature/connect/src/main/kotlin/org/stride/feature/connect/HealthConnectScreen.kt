@@ -178,10 +178,22 @@ private fun Permissions(state: HealthConnectUiState, actions: HealthConnectActio
     // An older Health Connect has the limits but not the permissions that lift them.
     val missing = state.access.missing
     if (HealthConnectPermission.HISTORY !in granted) {
-        Limit(R.string.health_connect_last_30_days, R.string.health_connect_allow_past_data.takeIf { HealthConnectPermission.HISTORY in missing })
+        Limit(
+            R.string.health_connect_last_30_days,
+            R.string.health_connect_allow_past_data.takeIf {
+                HealthConnectPermission.HISTORY in
+                    missing
+            }
+        )
     }
     if (HealthConnectPermission.BACKGROUND !in granted) {
-        Limit(R.string.health_connect_only_open, R.string.health_connect_allow_background.takeIf { HealthConnectPermission.BACKGROUND in missing })
+        Limit(
+            R.string.health_connect_only_open,
+            R.string.health_connect_allow_background.takeIf {
+                HealthConnectPermission.BACKGROUND in
+                    missing
+            }
+        )
     }
 }
 

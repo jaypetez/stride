@@ -47,7 +47,9 @@ class ZonesViewModel @Inject constructor(
     recomputer: ScienceMetricsRecomputer
 ) : ViewModel() {
     /** Worked out again whenever the profile or a run changes; null until they are read. */
-    val zones: StateFlow<Zones?> = combine(prefs.settings, activities.observeActivities()) { _, _ -> computeZones(recomputer.resolvedProfile()) }
+    val zones: StateFlow<Zones?> = combine(prefs.settings, activities.observeActivities()) { _, _ ->
+        computeZones(recomputer.resolvedProfile())
+    }
         // An unreadable profile is the page's own error state.
         .catch { }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), null)

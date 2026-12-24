@@ -289,7 +289,9 @@ private fun TrainingRows(state: SettingsUiState, onNavigate: (NavKey) -> Unit) {
             title = stringResource(R.string.settings_connections),
             subtitle = when {
                 state.demoMode -> stringResource(R.string.you_connections_demo)
+
                 !state.canSync -> stringResource(R.string.you_connections_none)
+
                 else -> listOfNotNull(state.lastSync, state.healthConnectLastRead).maxOrNull()
                     ?.let { stringResource(R.string.settings_last_sync, Format.dateTime(it, state.zone, is24Hour)) }
                     ?: stringResource(R.string.you_connections_first)

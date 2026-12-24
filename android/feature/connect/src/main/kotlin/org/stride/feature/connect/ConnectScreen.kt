@@ -229,8 +229,11 @@ private fun ConnectionHero(state: ConnectUiState, onDone: () -> Unit) {
         },
         supporting = when {
             rejected -> stringResource(R.string.connect_rejected_text)
+
             state.expired -> stringResource(R.string.connect_expired_hint)
+
             state.expiringSoon -> stringResource(R.string.connect_expiring_hint)
+
             else -> state.lastSync?.let {
                 stringResource(R.string.connect_last_sync, Format.dateTime(it, state.zone, LocalIs24HourClock.current))
             } ?: stringResource(R.string.connect_first_sync)

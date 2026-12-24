@@ -160,7 +160,12 @@ class OnboardingScreenshotTest {
         dark: Boolean = false,
         variant: ScreenshotVariant = ScreenshotVariant.DEFAULT,
         atMs: Long = 3_000
-    ) = captureScreenshot("src/test/screenshots/onboarding_$name.png", advanceTimeMs = atMs, variant = variant, accessibilityChecks = !dark) {
+    ) = captureScreenshot(
+        "src/test/screenshots/onboarding_$name.png",
+        advanceTimeMs = atMs,
+        variant = variant,
+        accessibilityChecks = !dark
+    ) {
         StrideTheme(darkTheme = dark) { OnboardingScreen(state = state, onEvent = {}) }
     }
 }

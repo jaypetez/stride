@@ -94,7 +94,17 @@ fun importState(
     found: ImportFound
 ): ImportState = when (source) {
     OnboardingSource.GARMIN -> if (garminConnected) garminImport(settings, progress, found) else ImportState.NotConnected
-    OnboardingSource.HEALTH_CONNECT -> if (settings.healthConnectEnabled) healthImport(settings, progress, found) else ImportState.NotConnected
+
+    OnboardingSource.HEALTH_CONNECT -> if (settings.healthConnectEnabled) {
+        healthImport(
+            settings,
+            progress,
+            found
+        )
+    } else {
+        ImportState.NotConnected
+    }
+
     OnboardingSource.DEMO, OnboardingSource.NONE, null -> ImportState.NotConnected
 }
 
