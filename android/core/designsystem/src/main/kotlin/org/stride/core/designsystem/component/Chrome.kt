@@ -140,7 +140,7 @@ fun StrideAvatar(name: String, modifier: Modifier = Modifier) {
 /** Persistent banner shown while the app is running on the bundled demo dataset. */
 @Composable
 fun DemoBanner(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
-    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier = modifier.fillMaxWidth(), color = tileColor()) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

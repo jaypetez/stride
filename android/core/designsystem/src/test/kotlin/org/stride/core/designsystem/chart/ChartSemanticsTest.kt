@@ -173,7 +173,7 @@ class ChartSemanticsTest {
         chart.performTouchInput { swipeRight(startX = width * 0.4f, endX = width - 1f) }
         compose.runOnIdle {
             assertEquals(10, picked.last())
-            assertEquals(picked.map { it!! }.sorted().distinct(), picked)
+            assertEquals(picked.filterNotNull().sorted().distinct(), picked.toList<Int?>())
         }
         chart.performTouchInput { click(Offset(width - 1f, height / 2f)) }
         compose.runOnIdle { assertEquals(null, picked.last()) }

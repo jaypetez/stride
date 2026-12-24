@@ -68,7 +68,12 @@ class ChartMathTest {
         assertTrue(1777 in kept, "the spike is drawn")
         assertEquals(kept.sorted().distinct(), kept.toList())
         assertEquals(listOf(0, 1, 2), ChartMath.thin(listOf(1.0, 2.0, 3.0), 100).toList())
-        for (n in 3..60) for (max in 3..20) ChartMath.thin(List(n) { it.toDouble() }, max).let { assertEquals(it.sorted().distinct(), it.toList()) }
+        for (n in 3..60) {
+            for (max in 3..20) {
+                val indices = ChartMath.thin(List(n) { it.toDouble() }, max).toList()
+                assertEquals(indices.sorted().distinct(), indices)
+            }
+        }
     }
 
     @Test
