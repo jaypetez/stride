@@ -2,7 +2,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { LocalStore, loadConfig, MAX_NOTE_LENGTH, StravaApiError } from '@stride/core';
 import { describe, expect, it } from 'vitest';
-import { type ApiOptions, buildApp } from '../src/app';
+import { type ApiOptions, buildApp, PACE_PLAN_MAX_PROFILE_POINTS } from '../src/app';
+import { DEFAULT_BODY_LIMIT_BYTES, PACE_PLAN_BODY_LIMIT_BYTES } from '../src/security';
 
 let n = 0;
 function tmpDir(): string {
@@ -190,6 +191,51 @@ describe('AUD-011 secure headers and body limit', () => {
       body: JSON.stringify({ demo: true, start: 'x'.repeat(70 * 1024) }),
     });
     expect(res.status).toBe(413);
+  });
+});
+
+describe('POST /pace-plan body limit (#1029)', () => {
+  const course = (points: number) =>
+    JSON.stringify({
+      demo: true,
+      // As long as a point gets: unrounded numbers, a high course.
+      profile: Array.from({ length: points }, (_, i) => ({
+        distanceM: i * 100 + 0.12345678901,
+        elevationM: 4321 + Math.sin(i) / 3,
+      })),
+    });
+  const send = (path: string, payload: string) =>
+    makeApp().request(path, { method: 'POST', headers: JSON_HEADERS, body: payload });
+
+  it('accepts the documented 10,000 course points', async () => {
+    const payload = course(PACE_PLAN_MAX_PROFILE_POINTS);
+    expect(payload.length).toBeGreaterThan(DEFAULT_BODY_LIMIT_BYTES);
+    const res = await send('/pace-plan', payload);
+    expect(res.status).toBe(200);
+    expect((await body(res)).course).toEqual({ source: 'profile', points: 10_000 });
+  });
+
+  it('answers one point more with a 400 that says why, not a 413', async () => {
+    const res = await send('/pace-plan', course(PACE_PLAN_MAX_PROFILE_POINTS + 1));
+    expect(res.status).toBe(400);
+    expect((await body(res)).error).toMatch(/profile/);
+  });
+
+  it('is still bounded: 413 one byte over the limit, not at it', async () => {
+    const pad = (bytes: number) => {
+      const start = '{"demo":true}';
+      return start + ' '.repeat(bytes - start.length);
+    };
+    expect((await send('/pace-plan', pad(PACE_PLAN_BODY_LIMIT_BYTES))).status).toBe(200);
+    const res = await send('/pace-plan', pad(PACE_PLAN_BODY_LIMIT_BYTES + 1));
+    expect(res.status).toBe(413);
+    expect(typeof (await body(res)).requestId).toBe('string');
+  });
+
+  it('leaves every other route on the small default', async () => {
+    for (const path of ['/plan', '/wellness', '/profile/screening', '/pace-plan/', '/nope']) {
+      expect((await send(path, course(3000))).status, path).toBe(413);
+    }
   });
 });
 
