@@ -158,7 +158,8 @@ class GarminSyncer @Inject constructor(
         }
         val sinceLastSync = lastFetchedDay?.minusDays(1) ?: today
         val recentStart = maxOf(target, minOf(today.minusDays(INCREMENTAL_DAYS - 1L), sinceLastSync))
-        dateWindows(recentStart, today, WINDOW_DAYS).forEach { w -> fetchWindow(db, w.start, w.end, changes) }
+        // Oldest first: cut short, the newest stored run then still marks how far the fetch got (lastFetchedDay above).
+        dateWindows(recentStart, today, WINDOW_DAYS).asReversed().forEach { w -> fetchWindow(db, w.start, w.end, changes) }
         // Summary-level load (duration + HR) needs no FIT file: show fitness now (MVP-024).
         recomputeCheckpoint(changes)
 

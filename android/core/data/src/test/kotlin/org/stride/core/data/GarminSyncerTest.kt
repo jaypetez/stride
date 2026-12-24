@@ -148,6 +148,31 @@ class GarminSyncerTest {
     }
 
     @Test
+    fun aCatchUpCutShortAfterAnUnfinishedFirstSyncLeavesNoGap() = runTest(UnconfinedTestDispatcher()) {
+        // The catch-up after a gap of more than 28 days ran newest first: cut short, its newest runs hid the older ones.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        // The first sync stops partway through the backfill, so no success is stored.
+        val first = FakeGarminClient(history, wellness).apply { failActivitiesOnCall = 4 }
+        assertEquals(SyncOutcome.Retry(SyncFailure.OFFLINE), env.syncer(first).sync())
+
+        // Forty days later: a run every fifth day since.
+        val gapRuns = (5L..40L step 5).map { day ->
+            history.first().copy(
+                id = 7000L + day,
+                name = "Gap run $day",
+                startEpochSec = today.plusDays(day).atTime(7, 0).toEpochSecond(ZoneOffset.UTC)
+            )
+        }
+        env.clock.instant = today.plusDays(40).atTime(9, 0).toInstant(ZoneOffset.UTC)
+        val cutShort = FakeGarminClient(history + gapRuns, wellness).apply { failActivitiesOnCall = 2 }
+        assertEquals(SyncOutcome.Retry(SyncFailure.OFFLINE), env.syncer(cutShort).sync())
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history + gapRuns, wellness)).sync())
+
+        val missing = gapRuns.filter { env.db.activityDao().get(it.id) == null }.map { it.name }
+        assertEquals(emptyList(), missing, "every run since the first sync is imported")
+    }
+
+    @Test
     fun enteringDemoMidSyncKeepsRealRunsOutOfTheDemoDatabase() = runTest(UnconfinedTestDispatcher()) {
         // #882: fetchWindow read holder.db for every window, so after "Try demo" the backfill wrote real runs
         // into the demo database while the real cursor moved past them. The real database stays open for the
