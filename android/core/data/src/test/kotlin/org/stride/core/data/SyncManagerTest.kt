@@ -1,6 +1,7 @@
 package org.stride.core.data
 
 import android.content.Context
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.BackoffPolicy
 import androidx.work.Configuration
@@ -8,10 +9,14 @@ import androidx.work.NetworkType
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
 import androidx.work.impl.WorkManagerImpl
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -20,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -84,6 +90,44 @@ class SyncManagerTest {
         assertEquals(first.id, infos(SyncManager.NOW).single().id)
         assertTrue(infos(SyncManager.PERIODIC).isEmpty(), "sync now does not create the daily schedule")
         assertEquals(2, health.now, "Health Connect is read too, as its own job")
+    }
+
+    @Test
+    fun syncNowRunsOnAndroid11AndOlder() {
+        // Before Android 12 WorkManager starts expedited work as a foreground service, which needs a notification from the
+        // worker: without one the work failed before the sync began.
+        val runs = AtomicInteger()
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            context,
+            Configuration.Builder()
+                .setExecutor(SynchronousExecutor())
+                .setTaskExecutor(SynchronousExecutor())
+                .setWorkerFactory(object : WorkerFactory() {
+                    override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
+                        CountingWorker(appContext, workerParameters, runs)
+                })
+                .build()
+        )
+        workManager = WorkManager.getInstance(context)
+        val sdk = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.R)
+        try {
+            manager.syncNow()
+            val id = infos(SyncManager.NOW).single().id
+            assertNotNull(WorkManagerTestInitHelper.getTestDriver(context)).setAllConstraintsMet(id)
+            assertEquals(WorkInfo.State.SUCCEEDED, infos(SyncManager.NOW).single().state)
+            assertEquals(1, runs.get())
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
+        }
+    }
+
+    /** Stands in for [SyncWorker], which has no foreground notification either. */
+    private class CountingWorker(context: Context, params: WorkerParameters, private val runs: AtomicInteger) : Worker(context, params) {
+        override fun doWork(): Result {
+            runs.incrementAndGet()
+            return Result.success()
+        }
     }
 
     @Test
