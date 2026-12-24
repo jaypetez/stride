@@ -36,6 +36,9 @@ data class CoachFacts(
     /** NAV-022: one Progress metric's facts (`MetricFacts.kt`). */
     val metric: MetricFacts? = null
 ) {
+    /** The safety message when coaching is stopped: show it as it is, and never ask the model. Null otherwise. */
+    fun safetyMessage(): String? = plan?.safetyStop?.joinToString(" ")
+
     fun toJson(): String = FACTS_JSON.encodeToString(serializer(), this)
 
     companion object {

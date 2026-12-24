@@ -85,6 +85,8 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
             add(R.string.coach_fact_paces, paces.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${paces.unit}")
         }
         p.today.forEach { s -> add(R.string.coach_fact_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
+        p.plannedToday?.forEach { s -> add(R.string.coach_fact_planned_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
+        add(R.string.coach_fact_today_reasons, p.todayReasons?.joinToString(" "))
         if (p.adaptations.isNotEmpty()) add(R.string.coach_fact_adaptations, p.adaptations.joinToString("; "))
     }
     metric?.let { m -> describeMetric(res, m).forEach { (label, value) -> add(label, value) } }

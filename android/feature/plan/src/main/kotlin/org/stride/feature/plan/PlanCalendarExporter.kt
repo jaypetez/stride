@@ -41,6 +41,12 @@ class PlanCalendarExporter @Inject constructor(
         file.writeText(ics, Charsets.UTF_8)
         calendarShareIntent(FileProvider.getUriForFile(context, calendarAuthority(context), file), chooserTitle)
     }
+
+    /** Writes [text] to a document the user picked with the Storage Access Framework. */
+    suspend fun save(uri: Uri, text: String) = withContext(io) {
+        val stream = checkNotNull(context.contentResolver.openOutputStream(uri, "wt")) { "Could not open the document" }
+        stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+    }
 }
 
 /**
