@@ -32,6 +32,13 @@ export function dedupeWellness(days: WellnessDay[]): WellnessDay[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Why a check-in can't be saved for `date`, or null: a day after today has not happened yet (#1055). */
+export function checkInDateError(date: string, todayKey: string): string | null {
+  return toDateKey(date) > toDateKey(todayKey)
+    ? `A check-in cannot be dated after today (${toDateKey(todayKey)}).`
+    : null;
+}
+
 /** Insert or replace the reading for `day.date`, returning the deduped, sorted series. */
 export function upsertWellnessDay(days: WellnessDay[], day: WellnessDay): WellnessDay[] {
   return dedupeWellness([...days, day]);

@@ -239,7 +239,11 @@ describe('wellnessAddCommand', () => {
     process.exitCode = undefined;
     await wellnessAddCommand({ rhr: '50', sleep: 'lots' });
     expect(process.exitCode).toBe(1);
-    expect(err).toHaveBeenCalled();
+    process.exitCode = undefined;
+    // #1055: a day that has not happened yet, as `time-trial add` refuses it.
+    await wellnessAddCommand({ rhr: '50', date: '2026-07-10' });
+    expect(process.exitCode).toBe(1);
+    expect(err.mock.calls.flat().join('\n')).toContain('cannot be dated after today (2026-07-09)');
     const store = new LocalStore(process.env.STRIDE_DATA_DIR as string);
     expect(await store.loadWellness()).toEqual([]);
   });

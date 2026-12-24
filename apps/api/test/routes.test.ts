@@ -947,6 +947,14 @@ const ROUTE_TESTS: Record<
         ]) {
           await expectEnvelope(await app.request('/wellness', json(bad)), 400, /Invalid request/);
         }
+        // #1055: a day that has not happened yet, as POST /time-trials refuses it.
+        for (const demo of [false, true]) {
+          await expectEnvelope(
+            await app.request('/wellness', json({ demo, restingHr: 50, date: '2026-07-10' })),
+            400,
+            /cannot be dated after today \(2026-07-09\)/,
+          );
+        }
         expect(await store.loadWellness()).toEqual([]);
       },
     },
