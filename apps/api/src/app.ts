@@ -743,12 +743,16 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           422,
         );
       }
-      if (!demo) {
+      // A STOP: the week of rest is returned, but never replaces the stored
+      // plan and goal (#1060).
+      const halted = result.halted === true;
+      const saved = !demo && !halted;
+      if (saved) {
         await store.savePlan(result.plan);
         if (!build) await store.saveGoal(goal);
       }
       // PLAN-043: the new plan's view (additive). Demo plans have no progress.
-      const visuals = demo
+      const visuals = !saved
         ? planView(result.plan, undefined, asOfDate, profile.units)
         : (await loadPlanView(store, asOfDate, result.plan))?.visuals;
       return c.json({
@@ -759,6 +763,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         ...(result.seed ? { seed: result.seed } : {}),
         goalAssessment,
         visuals,
+        saved,
+        ...(halted ? { halted } : {}),
       });
     })
     .get('/wellness', zValidator('query', WellnessQuery, onInvalid), async (c) => {

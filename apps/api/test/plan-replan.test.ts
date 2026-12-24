@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -42,6 +42,37 @@ async function expectEnvelope(res: Response, status: number, error?: RegExp) {
   expect(res.headers.get('x-request-id')).toBe(body.requestId);
   return body;
 }
+
+describe('POST /plan with a STOP note (#1060)', () => {
+  it('returns the week of rest and changes nothing in the store', async () => {
+    const { store, dir } = await tempStore();
+    const app = buildApp({ config, store, llm: null });
+    const made = (await (
+      await app.request('/plan', post({ race: '10k', weeks: 8 }))
+    ).json()) as any;
+    expect(made.saved).toBe(true);
+    expect(made.halted).toBeUndefined();
+    await app.request('/plan/replan', post({ reason: 'missed a week' }));
+    const snapshot = async () =>
+      Promise.all(
+        (await readdir(dir))
+          .sort()
+          .map(async (f) => [f, await readFile(path.join(dir, f), 'utf8')]),
+      );
+    const before = await snapshot();
+    expect(before.map(([f]) => f)).toEqual(
+      expect.arrayContaining(['goal.json', 'plan-progress.json', 'plan.json', 'plan.prev.json']),
+    );
+
+    const res = await app.request('/plan', post({ race: '5k', note: 'chest pain on the hills' }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body).toMatchObject({ saved: false, halted: true });
+    expect(body.plan.weeks).toHaveLength(1);
+    expect(body.flags[0]).toMatch(/Stop exercising/);
+    expect(await snapshot()).toEqual(before);
+  });
+});
 
 describe('POST /plan/replan', () => {
   it('demo: deterministic, valid and read-only', async () => {
