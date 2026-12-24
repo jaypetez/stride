@@ -273,6 +273,29 @@ class MigrationTest {
         }
     }
 
+    /** Fuel products, log, settings and race checklists: new empty tables, nothing else touched. */
+    @Test
+    fun migrate7To8() {
+        helper.createDatabase(DB_7_8, 7).use { db ->
+            db.execSQL("INSERT INTO daily_wellness (date, resting_hr, source) VALUES ('2026-11-04', 48, 'GARMIN')")
+        }
+        // Validates the migrated schema against 8.json.
+        helper.runMigrationsAndValidate(DB_7_8, 8, true, FUEL_MIGRATION_7_8).use { db ->
+            db.execSQL("INSERT INTO fuel_product (id, name, carbs_g, created_at) VALUES ('p', 'Gel', 25, '2026-11-04T08:00:00Z')")
+            db.execSQL(
+                "INSERT INTO fuel_log (id, date, duration_min, planned_g, taken_g, comfort) VALUES ('l', '2026-11-04', 120, 80, 75, 'good')"
+            )
+            db.execSQL("INSERT INTO race_checklist (race_date, item_id, hidden) VALUES ('2026-11-08', 'bib', 0)")
+            listOf("daily_wellness" to 1, "fuel_product" to 1, "fuel_log" to 1, "fuel_settings" to 0, "race_checklist" to 1).forEach { (table, n) ->
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(n, c.getInt(0), table)
+                }
+            }
+            assertEquals(8, db.version)
+        }
+    }
+
     @Test
     fun everyVersionBumpShipsATestedMigration() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -302,7 +325,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 7
+        const val HIGHEST_TESTED_VERSION = 8
 
         const val DB = "migration-test-1-2"
 
@@ -315,5 +338,7 @@ class MigrationTest {
         const val DB_5_6 = "migration-test-5-6"
 
         const val DB_6_7 = "migration-test-6-7"
+
+        const val DB_7_8 = "migration-test-7-8"
     }
 }
