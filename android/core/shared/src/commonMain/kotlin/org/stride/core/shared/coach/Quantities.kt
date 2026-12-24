@@ -147,10 +147,15 @@ internal data class Quantity(
         val to = fact.unit
         return when {
             unit == null -> near(value, fact.value, written)
+
             to == null -> false
+
             unit.kind == QuantityKind.PERCENT && to.kind == QuantityKind.RATIO -> near(value, fact.value * HUNDRED, written)
+
             unit.kind != to.kind -> false
+
             unit.factor == to.factor -> near(value, fact.value, written)
+
             else -> {
                 val base = fact.value * to.factor
                 near(value * unit.factor, base, min(written * unit.factor, abs(base) * CONVERTED_TOLERANCE + EPSILON))
@@ -223,13 +228,11 @@ private fun findQuantity(text: String, m: MatchResult): Found {
 
 /** "1 hour 20 minutes", "1h20" and "5 min 30 s" as one time; null when [a] and [b] are not one. */
 private fun compoundTime(text: String, a: Found, b: Found): Found? {
-    val big = a.quantity.unit?.takeIf { it.kind == QuantityKind.MINUTES && it.factor >= 1.0 } ?: return null
     val gap = text.substring(a.end, b.start)
-    val small = b.quantity.unit
-        ?: QuantityUnit(QuantityKind.MINUTES, big.factor / SECONDS_PER_MINUTE).takeIf { gap.isEmpty() }
-        ?: return null
-    if (small.kind != QuantityKind.MINUTES || small.factor >= big.factor) return null
-    if (gap.isNotBlank() && !AND.matches(gap)) return null
+    val big = a.quantity.unit
+    val small = b.quantity.unit ?: MINUTES.takeIf { gap.isEmpty() && big == HOURS }
+    val isTime = big?.kind == QuantityKind.MINUTES && small?.kind == QuantityKind.MINUTES && small.factor < big.factor
+    if (!isTime || !(gap.isBlank() || AND.matches(gap))) return null
     val q = Quantity(
         text = text.substring(a.start, b.end).trim(),
         value = (a.quantity.value * big.factor + b.quantity.value * small.factor) / small.factor,

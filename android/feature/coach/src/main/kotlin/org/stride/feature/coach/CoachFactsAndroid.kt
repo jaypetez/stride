@@ -10,6 +10,8 @@ import org.stride.core.model.ActivityDetail
 import org.stride.core.model.UnitSystem
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.MetricFacts
+import org.stride.core.shared.coach.PlanFacts
+import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.TrendInputs
 import org.stride.core.shared.coach.VdotFacts
 import org.stride.core.shared.coach.WeekFacts
@@ -77,19 +79,23 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         add(R.string.coach_fact_last_week, week(f.lastWeek))
         add(R.string.coach_fact_vdot, f.vdot)
     }
-    plan?.let { p ->
-        add(R.string.coach_fact_date, p.date)
-        add(R.string.coach_fact_plan_week, res.getString(R.string.coach_fact_plan_week_value, p.week, p.weeksTotal, p.phase))
-        add(R.string.coach_fact_vdot, p.vdot?.let { v -> describeVdot(res, v) })
-        p.paces?.let { paces ->
-            add(R.string.coach_fact_paces, paces.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${paces.unit}")
-        }
-        p.today.forEach { s -> add(R.string.coach_fact_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
-        p.plannedToday?.forEach { s -> add(R.string.coach_fact_planned_today, listOfNotNull(s.title, s.steps).joinToString(": ")) }
-        add(R.string.coach_fact_today_reasons, p.todayReasons?.joinToString(" "))
-        if (p.adaptations.isNotEmpty()) add(R.string.coach_fact_adaptations, p.adaptations.joinToString("; "))
-    }
+    plan?.let { p -> describePlan(res, p).forEach { (label, value) -> add(label, value) } }
     metric?.let { m -> describeMetric(res, m).forEach { (label, value) -> add(label, value) } }
+}
+
+/** The plan's lines (PLAN-066): the week, VDOT and paces, then today, what was planned instead and why. */
+private fun describePlan(res: Resources, p: PlanFacts): List<Pair<Int, String?>> {
+    fun titled(s: SessionFacts) = listOfNotNull(s.title, s.steps).joinToString(": ")
+    return buildList {
+        add(R.string.coach_fact_date to p.date)
+        add(R.string.coach_fact_plan_week to res.getString(R.string.coach_fact_plan_week_value, p.week, p.weeksTotal, p.phase))
+        add(R.string.coach_fact_vdot to p.vdot?.let { v -> describeVdot(res, v) })
+        add(R.string.coach_fact_paces to p.paces?.let { l -> l.paces.joinToString(" · ") { "${it.zone} ${it.pace}" } + " ${l.unit}" })
+        p.today.forEach { add(R.string.coach_fact_today to titled(it)) }
+        p.plannedToday?.forEach { add(R.string.coach_fact_planned_today to titled(it)) }
+        add(R.string.coach_fact_today_reasons to p.todayReasons?.joinToString(" "))
+        add(R.string.coach_fact_adaptations to p.adaptations.joinToString("; ").ifEmpty { null })
+    }
 }
 
 /** The metric's lines (NAV-022): its name, then each value as sent, with the unit key it is sent in. */

@@ -1,0 +1,342 @@
+{
+  "meta": {
+    "generator": "android/core/shared SharedGoldenTest (Kotlin; no TypeScript twin)",
+    "update": "./android/gradlew -p android :core:shared:jvmTest -PupdateGoldens=true",
+    "description": "The coach's plan facts on a day Today shows differently from the saved plan: the day's sessions, what was planned and why it changed; after a safety stop only the safety message, which the apps show without asking the model."
+  },
+  "cases": [
+    {
+      "name": "nothing changed: the saved plan's facts",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "today": "2026-12-10",
+        "note": null,
+        "lowReadiness": false
+      },
+      "output": {
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 48.0,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "adaptations": []
+          }
+        },
+        "prompt": "Explain today in my training plan: this week's phase and what it is for, today's session and its steps, and why its paces are what they are (they come from my VDOT). If the plan was adapted, say why. Name the Daniels phases (I-IV) and what each is for, and refer to paces by zone letter (E, M, T, I, R). Quote a number only exactly as it appears below.\n\n",
+        "safetyMessage": null
+      }
+    },
+    {
+      "name": "low readiness moves the quality session",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "today": "2026-12-10",
+        "note": null,
+        "lowReadiness": true
+      },
+      "output": {
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 45.7,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "easy",
+                "title": "Easy run (39 min)",
+                "zone": "E",
+                "distance": 6.44,
+                "duration_min": 39.0
+              }
+            ],
+            "adaptations": [
+              "Low readiness on 2026-12-10: 7-8 × 2 min H w/1 min jg moved to 2026-12-11 (deferral 1 of 2)."
+            ],
+            "planned_today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ]
+          }
+        },
+        "prompt": "Explain today in my training plan: this week's phase and what it is for, today's session and its steps, and why its paces are what they are (they come from my VDOT). If the plan was adapted, say why. Today's session (FACTS.plan.today, empty for a rest day) replaces what was planned (planned_today): say what was planned, what it is now and why (today_reasons). Do not suggest doing the planned session today. Name the Daniels phases (I-IV) and what each is for, and refer to paces by zone letter (E, M, T, I, R). Quote a number only exactly as it appears below.\n\n",
+        "safetyMessage": null
+      }
+    },
+    {
+      "name": "a cold makes the day easy",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "today": "2026-12-10",
+        "note": "runny nose",
+        "lowReadiness": false
+      },
+      "output": {
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "Phase II (early quality)",
+            "week_focus": "Phase II, early quality: half-marathon rotation, Q1 an M run, Q2 threshold (T), Q3 intervals (I).",
+            "week_distance": 45.6,
+            "vdot": {
+              "current": 46.2,
+              "source": "profile",
+              "age_days": 39,
+              "freshness": "fresh",
+              "plan_vdot": 45.0
+            },
+            "paces": {
+              "unit": "/km",
+              "paces": [
+                {
+                  "zone": "E",
+                  "pace": "6:03–5:23",
+                  "per_400m": "2:25–2:09"
+                },
+                {
+                  "zone": "M",
+                  "pace": "4:57",
+                  "per_400m": "1:59"
+                },
+                {
+                  "zone": "T",
+                  "pace": "4:38",
+                  "per_400m": "1:51"
+                },
+                {
+                  "zone": "I",
+                  "pace": "4:16",
+                  "per_400m": "1:42"
+                },
+                {
+                  "zone": "R",
+                  "pace": "3:55",
+                  "per_400m": "1:34"
+                }
+              ]
+            },
+            "today": [
+              {
+                "type": "easy",
+                "title": "Easy run (39 min)",
+                "zone": "E",
+                "distance": 6.44,
+                "duration_min": 39.0
+              }
+            ],
+            "adaptations": [
+              "Head cold (above the neck, no fever): easy running only, at most 45 min, and no M, T, I or R work until you have been symptom-free for 24 hours. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
+            ],
+            "planned_today": [
+              {
+                "type": "interval",
+                "title": "7-8 × 2 min H w/1 min jg",
+                "zone": "I",
+                "library_id": "I-B1",
+                "distance": 7.53,
+                "duration_min": 39.0,
+                "steps": "10 min E + 4 × 20 s R w/40 s jg + 5 × 2 min I w/1 min jg + 10 min E"
+              }
+            ],
+            "today_reasons": [
+              "Check in again when you are symptom-free; until then the next 2 days follow these rules."
+            ]
+          }
+        },
+        "prompt": "Explain today in my training plan: this week's phase and what it is for, today's session and its steps, and why its paces are what they are (they come from my VDOT). If the plan was adapted, say why. Today's session (FACTS.plan.today, empty for a rest day) replaces what was planned (planned_today): say what was planned, what it is now and why (today_reasons). Do not suggest doing the planned session today. Name the Daniels phases (I-IV) and what each is for, and refer to paces by zone letter (E, M, T, I, R). Quote a number only exactly as it appears below.\n\n",
+        "safetyMessage": null
+      }
+    },
+    {
+      "name": "chest pain stops coaching",
+      "fn": "buildPlanFacts",
+      "input": {
+        "planParams": {
+          "goal": {
+            "distance": "half",
+            "date": "2027-01-31",
+            "goalTimeSec": 6300.0
+          },
+          "vdot": 45.0,
+          "recentWeeklyKm": 40.0,
+          "startDate": "2026-11-09",
+          "weeks": 12,
+          "asOf": "2026-11-05T07:00:00Z",
+          "planId": "coach-facts"
+        },
+        "today": "2026-12-10",
+        "note": "chest pain on the stairs",
+        "lowReadiness": false
+      },
+      "output": {
+        "facts": {
+          "subject": "plan",
+          "distance_unit": "km",
+          "plan": {
+            "date": "2026-12-10",
+            "methodology": "daniels",
+            "week": 5,
+            "weeks_total": 12,
+            "phase": "",
+            "week_focus": "",
+            "today": [],
+            "adaptations": [],
+            "safety_stop": [
+              "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing.",
+              "No return-to-running plan is made until a clinician has cleared you."
+            ]
+          }
+        },
+        "prompt": "Coaching is stopped today for safety. Repeat the message in FACTS.plan.safety_stop in plain words and nothing else. Do not explain, describe or suggest any session, pace or plan.\n\n",
+        "safetyMessage": "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. Stop exercising and seek advice from a medical professional before continuing. No return-to-running plan is made until a clinician has cleared you."
+      }
+    }
+  ]
+}

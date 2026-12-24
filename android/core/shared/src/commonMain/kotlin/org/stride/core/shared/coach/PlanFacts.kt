@@ -178,7 +178,9 @@ fun buildPlanFacts(
 ): CoachFacts {
     val view = adapted?.takeIf { it.date == today }
     if (view?.halted == true) return safetyStopFacts(plan, today, units, view.reasons)
-    val shown = shownPlanFacts(view?.plan ?: plan, today, units, vdot, adaptations)
+    // The day's view writes its reason into its copy of the plan; the saved plan keeps its own, so each is said once.
+    val seen = view?.plan?.copy(replanReason = plan.replanReason) ?: plan
+    val shown = shownPlanFacts(seen, today, units, vdot, adaptations)
     if (view == null) return shown
     val facts = shown.plan ?: return shown
     val planned = sessionsOn(plan, today, units)
