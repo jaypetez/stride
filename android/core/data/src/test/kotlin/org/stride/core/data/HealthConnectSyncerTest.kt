@@ -40,6 +40,7 @@ import org.stride.core.data.sync.SyncOutcome
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.datastore.HealthConnectCursor
+import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.garmin.GarminError
 import org.stride.core.model.Activity
@@ -227,12 +228,14 @@ class HealthConnectSyncerTest {
         client.putRun()
         env.read()
         env.db.raceDao().upsertOverride(RaceOverrideEntity(run, "confirmed", "2026-10-27T08:00:00Z"))
+        env.db.runFeelDao().upsert(RunFeelEntity(run, 5, "Fine", "2026-10-27T08:00:00Z"))
         client.delete("run-1")
         env.read()
         assertTrue(env.runs().isEmpty())
         assertTrue(env.db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(env.db.metricsDao().allDailyLoads().all { it.load == 0.0 })
         assertTrue(env.db.raceDao().allOverrides().isEmpty())
+        assertTrue(env.db.runFeelDao().all().isEmpty(), "how it felt goes with the run")
     }
 
     @Test
@@ -346,11 +349,13 @@ class HealthConnectSyncerTest {
         env.read()
         val phoneId = HealthImport.activityId("phone")
         env.db.raceDao().upsertOverride(RaceOverrideEntity(phoneId, "confirmed", "2026-10-27T08:00:00Z"))
+        env.db.runFeelDao().upsert(RunFeelEntity(phoneId, 7, null, "2026-10-27T08:00:00Z"))
         client.putRun()
         client.put(heartRateSpeed("speed-1"))
         assertEquals(0, env.read().newRuns, "it was already there")
         assertEquals(listOf(run), env.runs().map { it.id })
         assertEquals(listOf(run), env.db.raceDao().allOverrides().map { it.activityId }, "the user's answer moves over")
+        assertEquals(listOf(run to 7), env.db.runFeelDao().all().map { it.activityId to it.effort }, "and so does how it felt")
 
         // Both again, as after an expired token: still the same one.
         client.expireTokens()

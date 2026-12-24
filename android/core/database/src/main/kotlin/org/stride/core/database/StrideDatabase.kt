@@ -12,6 +12,7 @@ import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
 import org.stride.core.database.dao.RouteDao
 import org.stride.core.database.dao.SelfReportDao
+import org.stride.core.database.dao.RunFeelDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
@@ -27,6 +28,7 @@ import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
 import org.stride.core.database.entity.SelfReportEntity
+import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -45,9 +47,10 @@ import org.stride.core.database.entity.SyncStateEntity
         PlanProgressEntity::class,
         PlanProgressOverrideEntity::class,
         RouteEntity::class,
-        SelfReportEntity::class
+        SelfReportEntity::class,
+        RunFeelEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -72,6 +75,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun routeDao(): RouteDao
 
     abstract fun selfReportDao(): SelfReportDao
+
+    abstract fun runFeelDao(): RunFeelDao
 
     companion object {
         const val NAME = "stride.db"

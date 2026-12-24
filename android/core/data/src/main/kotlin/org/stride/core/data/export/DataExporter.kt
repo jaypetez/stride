@@ -53,7 +53,8 @@ class DataExporter @Inject constructor(
             wellness = db.wellnessDao().all().map { it.toModel() },
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
             raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) },
-            selfReports = db.selfReportDao().all().map { ExportedSelfReport(it.date, it.energy, it.soreness, it.stress, it.recordedAt) }
+            selfReports = db.selfReportDao().all().map { ExportedSelfReport(it.date, it.energy, it.soreness, it.stress, it.recordedAt) },
+            runFeels = db.runFeelDao().all().map { it.toModel() }
         )
     }
 
