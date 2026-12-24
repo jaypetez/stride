@@ -60,10 +60,10 @@ import org.stride.core.shared.runs.PlannedSessionLink
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
-import org.stride.core.ui.labelRes
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
+import org.stride.core.ui.labelRes
 import org.stride.core.ui.listContentPadding
 import org.stride.core.ui.progress.ProgressTopBar
 
@@ -140,7 +140,7 @@ private fun RunsList(state: ActivitiesUiState, actions: ActivitiesActions, modif
         }
         state.months.forEach { month ->
             stickyHeader(key = "month-${month.key}", contentType = "header") { MonthHeader(month) }
-            itemsIndexed(month.activities, key = { _, it -> it.activity.id }, contentType = { _, _ -> "activity" }) { i, item ->
+            itemsIndexed(month.activities, key = { _, item -> item.activity.id }, contentType = { _, _ -> "activity" }) { i, item ->
                 val id = item.activity.id
                 ActivityRow(
                     item = item,

@@ -235,8 +235,15 @@ private fun RouteTiles(
         state.events.collect { event ->
             when (event) {
                 is MapEvent.StyleLoadFailed -> fail()
+
                 is MapEvent.SourceDataFailed -> missing = true
-                is MapEvent.Idle -> if (fitted && missing) fail() else if (fitted) show()
+
+                is MapEvent.Idle -> if (fitted && missing) {
+                    fail()
+                } else if (fitted) {
+                    show()
+                }
+
                 else -> Unit
             }
         }

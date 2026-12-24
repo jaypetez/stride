@@ -1,60 +1,42 @@
 package org.stride.feature.activities
 
-/**
- * The colours of one [StrideMapStyle], as CSS hex. Land stays close to the page so the route is the brightest thing on
- * the map; water leans to the brand's teal; roads are only a step above land.
+/*
+ * The colours of the map, as CSS hex, by their name in the template. Land stays close to the page so the route is the
+ * brightest thing on the map; water leans to the brand's teal; roads are only a step above land.
  */
-internal class MapPalette(
-    val land: String,
-    val built: String,
-    val green: String,
-    val water: String,
-    val building: String,
-    val path: String,
-    val road: String,
-    val roadEdge: String,
-    val rail: String,
-    val border: String,
-    val label: String,
-    val quietLabel: String,
-    val waterLabel: String,
-    val halo: String
-) {
-    companion object {
-        val Dark = MapPalette(
-            land = "#0a1120",
-            built = "#0d1628",
-            green = "#0d2729",
-            water = "#0a3040",
-            building = "#121d33",
-            path = "#2c3d5e",
-            road = "#22304d",
-            roadEdge = "#0a1120",
-            rail = "#1c2740",
-            border = "#33456b",
-            label = "#b4c2d8",
-            quietLabel = "#8093b3",
-            waterLabel = "#5fa3b5",
-            halo = "#0a1120"
-        )
-        val Light = MapPalette(
-            land = "#eef1f6",
-            built = "#e7ebf2",
-            green = "#dcebdf",
-            water = "#b9dfe9",
-            building = "#dfe4ed",
-            path = "#c3ccda",
-            road = "#ffffff",
-            roadEdge = "#d5dbe6",
-            rail = "#ccd3df",
-            border = "#a9b4c6",
-            label = "#334155",
-            quietLabel = "#5b6a80",
-            waterLabel = "#1f6f83",
-            halo = "#f6f8fb"
-        )
-    }
-}
+private val Dark = mapOf(
+    "land" to "#0a1120",
+    "built" to "#0d1628",
+    "green" to "#0d2729",
+    "water" to "#0a3040",
+    "building" to "#121d33",
+    "path" to "#2c3d5e",
+    "road" to "#22304d",
+    "roadEdge" to "#0a1120",
+    "rail" to "#1c2740",
+    "border" to "#33456b",
+    "label" to "#b4c2d8",
+    "quietLabel" to "#8093b3",
+    "waterLabel" to "#5fa3b5",
+    "halo" to "#0a1120"
+)
+
+private val Light = mapOf(
+    "land" to "#eef1f6",
+    "built" to "#e7ebf2",
+    "green" to "#dcebdf",
+    "water" to "#b9dfe9",
+    "building" to "#dfe4ed",
+    "path" to "#c3ccda",
+    "road" to "#ffffff",
+    "roadEdge" to "#d5dbe6",
+    "rail" to "#ccd3df",
+    "border" to "#a9b4c6",
+    "label" to "#334155",
+    "quietLabel" to "#5b6a80",
+    "waterLabel" to "#1f6f83",
+    "halo" to "#f6f8fb"
+)
 
 /**
  * Stride's own look for the route map, dark and light (RVP-040): OpenFreeMap's public, keyless vector tiles, with the
@@ -63,30 +45,14 @@ internal class MapPalette(
  * the tiles on screen are fetched, and a shown map always carries the credit in `run_route_attribution`.
  */
 internal object StrideMapStyle {
-    fun json(dark: Boolean): String = json(if (dark) MapPalette.Dark else MapPalette.Light)
-
-    fun json(palette: MapPalette): String = with(palette) {
-        listOf(
-            "@land" to land,
-            "@built" to built,
-            "@green" to green,
-            "@waterLabel" to waterLabel,
-            "@water" to water,
-            "@building" to building,
-            "@path" to path,
-            "@roadEdge" to roadEdge,
-            "@road" to road,
-            "@rail" to rail,
-            "@border" to border,
-            "@label" to label,
-            "@quietLabel" to quietLabel,
-            "@halo" to halo
-        ).fold(TEMPLATE) { json, (key, colour) -> json.replace("\"$key\"", "\"$colour\"") }.replace("\"@name\"", NAME)
-    }
+    fun json(dark: Boolean): String = (if (dark) Dark else Light).entries
+        .fold(TEMPLATE) { json, (name, colour) -> json.replace("\"@$name\"", "\"$colour\"") }
+        .replace("\"@name\"", NAME)
 
     /** The name to print: Latin script first with the local one after it, as OpenFreeMap's styles do. */
     private const val NAME =
-        """["case",["has","name:nonlatin"],["concat",["get","name:latin"]," ",["get","name:nonlatin"]],["coalesce",["get","name_en"],["get","name"]]]"""
+        """["case",["has","name:nonlatin"],["concat",["get","name:latin"]," ",["get","name:nonlatin"]],
+        ["coalesce",["get","name_en"],["get","name"]]]"""
 
     private const val TEMPLATE = """{
 "version": 8,

@@ -69,28 +69,33 @@ internal fun traceRange(values: List<Double>, minSpan: Double): ClosedFloatingPo
  */
 internal fun routeWithTimes(route: ActivityRoute, streams: ActivityStreams?): ActivityRoute {
     if (route.timeSec != null && route.distanceM != null) return route
-    val distance = streams?.distanceM ?: return route
-    val samples = streams.timeSec.indices.filter { it < distance.size && distance[it].isFinite() && streams.timeSec[it].isFinite() }
-    val points = Polyline.route(route.polyline)?.points ?: return route
-    if (samples.size < 2) return route
+    val points = Polyline.route(route.polyline)?.points
+    val run = streams?.distanceSamples().orEmpty()
+    if (points == null || run.size < 2) return route
     val along = DoubleArray(points.size)
     for (i in 1 until points.size) along[i] = along[i - 1] + Polyline.gpsDistanceM(points[i - 1], points[i])
-    val run = distance[samples.last()]
     val line = along.last()
-    if (line <= 0 || run <= 0 || abs(line / run - 1) > MAX_LENGTH_GAP) return route
+    val total = run.last().distanceM
+    if (line <= 0 || total <= 0 || abs(line / total - 1) > MAX_LENGTH_GAP) return route
     val time = DoubleArray(points.size)
     var next = 1
     for (i in points.indices) {
-        along[i] = along[i] / line * run
-        while (next < samples.lastIndex && distance[samples[next]] < along[i]) next++
-        val before = samples[next - 1]
-        val after = samples[next]
-        val gap = distance[after] - distance[before]
-        val share = if (gap > 0) ((along[i] - distance[before]) / gap).coerceIn(0.0, 1.0) else 1.0
-        time[i] = streams.timeSec[before] + (streams.timeSec[after] - streams.timeSec[before]) * share
+        along[i] = along[i] / line * total
+        while (next < run.lastIndex && run[next].distanceM < along[i]) next++
+        val from = run[next - 1]
+        val to = run[next]
+        val gap = to.distanceM - from.distanceM
+        val share = if (gap > 0) ((along[i] - from.distanceM) / gap).coerceIn(0.0, 1.0) else 1.0
+        time[i] = from.timeSec + (to.timeSec - from.timeSec) * share
     }
     return route.copy(timeSec = time, distanceM = along)
 }
+
+private class DistanceSample(val timeSec: Double, val distanceM: Double)
+
+private fun ActivityStreams.distanceSamples(): List<DistanceSample> = distanceM?.let { distance ->
+    timeSec.zip(distance) { t, d -> DistanceSample(t, d) }.filter { it.timeSec.isFinite() && it.distanceM.isFinite() }
+}.orEmpty()
 
 private const val MAX_LENGTH_GAP = 0.15
 

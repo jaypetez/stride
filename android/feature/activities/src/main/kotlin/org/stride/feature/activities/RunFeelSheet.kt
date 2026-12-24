@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -148,7 +149,7 @@ internal fun FeelForm(feel: RunFeelView?, onSave: (Int?, String?) -> Unit, modif
             verticalArrangement = Arrangement.spacedBy(8.dp),
             maxItemsInEachRow = EFFORTS_PER_ROW
         ) {
-            (RunFeel.MIN_EFFORT..RunFeel.MAX_EFFORT).forEach { value ->
+            for (value in RunFeel.MIN_EFFORT..RunFeel.MAX_EFFORT) {
                 EffortChoice(
                     value = value,
                     selected = effort == value,
