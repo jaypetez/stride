@@ -1,0 +1,248 @@
+package org.stride.core.shared.today
+
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.GLYPH_LEVELS
+import org.stride.core.science.plan.GlyphZone
+import org.stride.core.science.util.formatFixed
+import org.stride.core.shared.plan.PlanDayView
+import org.stride.core.shared.plan.PlanSessionView
+import org.stride.core.shared.plan.PlanViews
+import org.stride.core.shared.readiness.SessionChange
+import org.stride.core.shared.readiness.SessionChangeKind
+
+/*
+ * Today's one answer (RVP-020): what to run, said once. The plan's session after the adaptation rules wins; the suggested
+ * workout stands in only when no plan covers today; a safety stop replaces everything. The screen draws this and never
+ * weighs two sources itself, so it cannot show two answers.
+ */
+
+/** What today is. Exactly one holds. */
+enum class TodayAnswerKind {
+    /** The safety layer stopped coaching: only [TodayAnswer.messages], no session at all. */
+    HALTED,
+
+    /** A plan is saved but today's session is not worked out yet. */
+    WAITING,
+
+    /** Every session of today is done. */
+    DONE,
+
+    /** The runner chose to skip what is left of today. */
+    SKIPPED,
+    RACE,
+    SESSION,
+
+    /** A recovery run. */
+    RECOVERY,
+    REST,
+
+    /** No plan covers today: the engine's suggested workout. */
+    SUGGESTED,
+
+    /** Nothing to go on yet. */
+    NONE
+}
+
+/** One bar of a session's shape. [zone] is the pace band's letter ("E".."R"), null for a jog, walk or stand. */
+data class TodayStep(val zone: String?, val weight: Double, val intensity: Double, val isWork: Boolean)
+
+/** One session as the hero shows it. */
+data class TodaySessionView(
+    /** Its position in the day, for `SessionRoute`. */
+    val index: Int,
+    val title: String,
+    /** "11.2" and "km", or "45" and "min" without a distance; null when the session has neither. */
+    val number: String?,
+    val unit: String?,
+    /** "58m", when [number] is the distance. */
+    val durationText: String?,
+    /** The pace that matters, "4:20–4:12 /km": the work's on a hard day, else the easy range. */
+    val paceText: String?,
+    /** The session in the engine's words. */
+    val description: String,
+    val steps: List<TodayStep>,
+    val isHard: Boolean,
+    /** Already done today. */
+    val done: Boolean,
+    /** The runner marked it skipped. */
+    val skipped: Boolean,
+    /** The run it was done as. */
+    val runId: Long?,
+    /** The session itself, for the watch file. */
+    val session: WorkoutSuggestion
+)
+
+/** Today's single answer. */
+data class TodayAnswer(
+    val kind: TodayAnswerKind,
+    /** YYYY-MM-DD. */
+    val date: String,
+    /** The one the hero is about; null on a rest day, when halted, waiting or empty. */
+    val session: TodaySessionView? = null,
+    /** The day's other sessions, in order. */
+    val others: List<TodaySessionView> = emptyList(),
+    /** Set only when a rule changed today: what was planned and why, in plain words. */
+    val change: SessionChange? = null,
+    /** The safety message when [TodayAnswerKind.HALTED], else empty. */
+    val messages: List<String> = emptyList(),
+    /** Why this session (the engine's rationale); null without a session. */
+    val why: String? = null
+)
+
+/**
+ * Today's answer from [data]. [progress] is the saved plan's stored progress (what is done already) and [change] what the
+ * rules did to today's session, from the readiness screen.
+ */
+fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {
+    val plan = data.plan
+    if (plan != null && plan.halted) return TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
+    if (data.hasPlan && plan == null) return TodayAnswer(TodayAnswerKind.WAITING, data.today)
+    val changed = change?.takeIf { it.kind == SessionChangeKind.EASED || it.kind == SessionChangeKind.MOVED || it.kind == SessionChangeKind.REST }
+    if (plan != null && plan.scheduled) return planAnswer(plan, progress, changed, imperial)
+    val next = data.nextWorkout ?: return TodayAnswer(TodayAnswerKind.NONE, data.today)
+    if (next.type == WorkoutType.REST) return TodayAnswer(TodayAnswerKind.REST, data.today, change = changed, why = next.rationale)
+    return TodayAnswer(
+        kind = TodayAnswerKind.SUGGESTED,
+        date = data.today,
+        session = sessionView(next, 0, null, imperial),
+        change = changed,
+        why = next.rationale.ifBlank { null }
+    )
+}
+
+private fun planAnswer(plan: TodayPlan, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {
+    val views = plan.todaySessions.mapIndexed { i, s ->
+        sessionView(s, i, progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }, imperial)
+    }
+    // The first session still to run leads; with none left, the last one done, then the last one skipped.
+    val lead = views.firstOrNull { !it.done && !it.skipped } ?: views.lastOrNull { it.done } ?: views.lastOrNull()
+        ?: return TodayAnswer(TodayAnswerKind.REST, plan.date, change = change)
+    val kind = when {
+        lead.done -> TodayAnswerKind.DONE
+        lead.skipped -> TodayAnswerKind.SKIPPED
+        lead.session.type == WorkoutType.RACE -> TodayAnswerKind.RACE
+        lead.session.type == WorkoutType.RECOVERY -> TodayAnswerKind.RECOVERY
+        else -> TodayAnswerKind.SESSION
+    }
+    return TodayAnswer(
+        kind = kind,
+        date = plan.date,
+        session = lead,
+        others = views - lead,
+        change = change.takeIf { kind != TodayAnswerKind.DONE && kind != TodayAnswerKind.SKIPPED },
+        why = lead.session.rationale.ifBlank { null }
+    )
+}
+
+internal fun sessionView(s: WorkoutSuggestion, index: Int, entry: PlanProgressEntry?, imperial: Boolean): TodaySessionView {
+    val view = PlanViews.session(s, index, imperial)
+    val done = entry?.status == PlanSessionStatus.COMPLETED || entry?.status == PlanSessionStatus.PARTIAL
+    // Once done, the number is what was run.
+    val metres = entry?.actualDistanceM?.takeIf { done } ?: s.targetDistanceM?.takeIf { it > 0 }
+    val seconds = entry?.actualDurationSec?.takeIf { done } ?: s.targetDurationSec?.takeIf { it > 0 }
+    return TodaySessionView(
+        index = index,
+        title = s.title,
+        number = metres?.let { TodayFormat.distance(it, imperial, 1).removeSuffix(".0") } ?: seconds?.let { formatFixed(it / SECONDS_PER_MINUTE, 0) },
+        unit = if (metres != null) TodayFormat.distanceUnit(imperial) else seconds?.let { "min" },
+        durationText = seconds?.takeIf { metres != null }?.let(TodayFormat::durationShort),
+        paceText = entry?.actualPaceSecPerKm?.takeIf { done }?.let { pace(it, imperial) } ?: paceText(s, view, imperial),
+        description = s.description,
+        steps = steps(view),
+        isHard = view.quality != null || s.type == WorkoutType.RACE,
+        done = done,
+        skipped = entry?.status == PlanSessionStatus.SKIPPED,
+        runId = entry?.activityId?.toLongOrNull(),
+        session = s
+    )
+}
+
+private fun pace(secPerKm: Double, imperial: Boolean) = "${TodayFormat.paceFromSecPerKm(secPerKm, imperial)} ${TodayFormat.paceUnit(imperial)}"
+
+private fun paceText(s: WorkoutSuggestion, view: PlanSessionView, imperial: Boolean): String? {
+    val range = view.paces.firstOrNull { it.letter == view.quality } ?: view.paces.firstOrNull()
+    return range?.let { "${it.label} ${TodayFormat.paceUnit(imperial)}" } ?: s.targetPaceSecPerKm?.takeIf { it > 0 }?.let { pace(it, imperial) }
+}
+
+/** The plan screen's glyph as bars; empty without steps. */
+private fun steps(view: PlanSessionView): List<TodayStep> = view.glyph?.segments.orEmpty().map { g ->
+    TodayStep(
+        zone = g.zone.name.takeIf { g.zoneIndex != null },
+        weight = g.w,
+        intensity = g.level.toDouble() / GLYPH_LEVELS,
+        isWork = g.zoneIndex != null && g.zone != GlyphZone.E
+    )
+}
+
+// --- The week ---
+
+/** What a day of the week holds, for its mark. The words come from the app. */
+enum class TodayDayMark { DONE, PARTIAL, MISSED, SKIPPED, PLANNED, REST }
+
+data class TodayWeekDay(val date: String, val mark: TodayDayMark, val isToday: Boolean, val isHard: Boolean)
+
+/** The week so far against its plan; without a plan [plannedText], [fraction] and [days] are empty. */
+data class TodayWeekProgress(
+    val weekNumber: Int? = null,
+    val weekCount: Int? = null,
+    /** "31.0 km". */
+    val doneText: String,
+    val plannedText: String? = null,
+    /** Done over planned, 0 to 1. */
+    val fraction: Double? = null,
+    /** Monday first; empty without a plan week. */
+    val days: List<TodayWeekDay> = emptyList(),
+    /** Last week's distance, "42.1 km". */
+    val lastWeekText: String
+)
+
+/** This week for [data]'s day. [answer] decides today's own mark, so the week never contradicts the hero. */
+fun todayWeek(data: TodayData, answer: TodayAnswer, plan: TrainingPlan?, progress: PlanProgress?, imperial: Boolean): TodayWeekProgress {
+    val f = TodayFormat
+    val last = f.distanceWithUnit(data.lastWeek.distanceM, imperial, 1)
+    val view = plan?.let { PlanViews.build(it, data.today, imperial, progress) }
+    val week = view?.currentWeekIndex?.let(view.weeks::getOrNull)
+    val column = view?.strip?.todayIndex?.let(view.strip.columns::getOrNull)
+    if (view == null || week == null || column == null) {
+        return TodayWeekProgress(doneText = f.distanceWithUnit(data.thisWeek.distanceM, imperial, 1), lastWeekText = last)
+    }
+    return TodayWeekProgress(
+        weekNumber = week.weekNumber,
+        weekCount = view.weekCount,
+        doneText = column.completedText,
+        plannedText = column.plannedText,
+        fraction = if (column.plannedFraction > 0) (column.completedFraction / column.plannedFraction).coerceIn(0.0, 1.0) else null,
+        days = week.days.mapNotNull { day -> day.date?.let { weekDay(day, it, answer) } },
+        lastWeekText = last
+    )
+}
+
+private fun weekDay(day: PlanDayView, date: String, answer: TodayAnswer): TodayWeekDay {
+    val runs = day.sessions.filter { !it.rest }
+    if (day.isToday) {
+        val mark = when (answer.kind) {
+            TodayAnswerKind.DONE -> TodayDayMark.DONE
+            TodayAnswerKind.SKIPPED -> TodayDayMark.SKIPPED
+            TodayAnswerKind.REST, TodayAnswerKind.HALTED -> TodayDayMark.REST
+            else -> TodayDayMark.PLANNED
+        }
+        return TodayWeekDay(date, mark, isToday = true, isHard = answer.session?.isHard == true)
+    }
+    val statuses = runs.map { it.status }
+    val mark = when {
+        runs.isEmpty() -> TodayDayMark.REST
+        statuses.all { it == "completed" } -> TodayDayMark.DONE
+        statuses.any { it == "completed" || it == "partial" } -> TodayDayMark.PARTIAL
+        statuses.any { it == "missed" } -> TodayDayMark.MISSED
+        statuses.any { it == "skipped" } -> TodayDayMark.SKIPPED
+        else -> TodayDayMark.PLANNED
+    }
+    return TodayWeekDay(date, mark, isToday = false, isHard = runs.any { it.quality != null })
+}
+
+private const val SECONDS_PER_MINUTE = 60.0

@@ -1,0 +1,244 @@
+package org.stride.core.shared.today
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.stride.core.science.model.PlanDay
+import org.stride.core.science.model.PlanPhase
+import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressEntry
+import org.stride.core.science.model.PlanProgressSource
+import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.PlanWeek
+import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.RepeatStep
+import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.model.StepIntensity
+import org.stride.core.science.model.StepKind
+import org.stride.core.science.model.StepPaceRange
+import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.readiness.SessionChange
+import org.stride.core.shared.readiness.SessionChangeKind
+import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.session.SessionScreens
+import org.stride.core.shared.session.SessionSource
+
+/** RVP-020/022: Today has one answer, the session page repeats it, and a safety stop hides every workout. */
+class TodayAnswerTest {
+    private val day = "2026-12-24"
+    private val easy = workout(WorkoutType.EASY, "Easy 8 km", 8_000.0, 2_700.0)
+    private val tempo = workout(WorkoutType.TEMPO, "Threshold 3 × 2 km", 11_200.0, 3_480.0).copy(
+        steps = listOf(
+            SimpleStep(StepKind.WARMUP, StepIntensity.E, distanceM = 2_000.0, paceRange = StepPaceRange(320.0, 360.0)),
+            RepeatStep(
+                3,
+                listOf(
+                    SimpleStep(StepKind.WORK, StepIntensity.T, distanceM = 2_000.0, paceRange = StepPaceRange(252.0, 260.0)),
+                    SimpleStep(StepKind.RECOVERY, StepIntensity.JOG, durationSec = 120.0)
+                )
+            ),
+            SimpleStep(StepKind.COOLDOWN, StepIntensity.E, distanceM = 2_000.0, paceRange = StepPaceRange(320.0, 360.0))
+        )
+    )
+    private val rest = workout(WorkoutType.REST, "Rest", null, null)
+
+    private fun workout(type: WorkoutType, title: String, metres: Double?, seconds: Double?) = WorkoutSuggestion(
+        type = type,
+        title = title,
+        description = "$title.",
+        targetDistanceM = metres,
+        targetDurationSec = seconds,
+        rationale = "Why $title."
+    )
+
+    private fun data(plan: TodayPlan?, next: WorkoutSuggestion? = easy, hasPlan: Boolean = plan != null) = TodayData(
+        today = day, isEmpty = false, form = null, band = null, acwr = null, acwrFlag = null, lastRun = null,
+        thisWeek = TodayVolume(31_000.0, 10_000.0, 200.0, 3), lastWeek = TodayVolume(42_100.0, 13_000.0, 280.0, 4),
+        wellness = null, nextWorkout = next, readiness = null, hasPlan = hasPlan, plan = plan
+    )
+
+    private fun planned(vararg sessions: WorkoutSuggestion, halted: Boolean = false, scheduled: Boolean = true) = TodayPlan(
+        date = day, sessions = sessions.map { it.title }, planned = emptyList(), deferredTitle = null, deferredTo = null,
+        reasons = if (halted) listOf("Stop and see a clinician.") else emptyList(), halted = halted,
+        todaySessions = sessions.toList(), scheduled = scheduled
+    )
+
+    private fun progress(vararg entries: Pair<Int, PlanSessionStatus>) = PlanProgress(
+        planId = "p",
+        updatedAt = "",
+        entries = entries.map { (i, status) ->
+            val ran = status == PlanSessionStatus.COMPLETED || status == PlanSessionStatus.PARTIAL
+            PlanProgressEntry(
+                "$day.$i", day, i, status, activityId = "7$i".takeIf { ran }, actualDistanceM = 8_130.0.takeIf { ran },
+                actualDurationSec = 2_720.0.takeIf { ran }, actualPaceSecPerKm = 334.6.takeIf { ran }, source = PlanProgressSource.MATCHER
+            )
+        }
+    )
+
+    private fun answer(data: TodayData, progress: PlanProgress? = null, change: SessionChange? = null) =
+        todayAnswer(data, progress, change, imperial = false)
+
+    private val eased = SessionChange(SessionChangeKind.EASED, "Made easier", "Tempo became easy.", "Threshold 3 × 2 km", "Easy 8 km", null, true)
+
+    @Test
+    fun thePlansSessionBeatsTheSuggestion() {
+        val a = answer(data(planned(tempo), next = easy))
+        assertEquals(TodayAnswerKind.SESSION, a.kind)
+        val s = assertNotNull(a.session)
+        assertEquals("Threshold 3 × 2 km", s.title)
+        assertEquals("11.2" to "km", s.number to s.unit)
+        assertEquals("58m", s.durationText)
+        assertTrue(s.isHard)
+        assertTrue(s.steps.any { it.isWork } && s.steps.any { !it.isWork })
+        assertEquals("Why Threshold 3 × 2 km.", a.why)
+        assertNull(a.change)
+    }
+
+    @Test
+    fun aHaltHasOnlyTheMessageAndTheSessionPageHidesEveryDay() {
+        val a = answer(data(planned(halted = true)), change = eased)
+        assertEquals(TodayAnswer(TodayAnswerKind.HALTED, day, messages = listOf("Stop and see a clinician.")), a)
+        for (date in listOf(day, "2026-12-26")) {
+            val page = SessionScreens.build(date, 0, day, a, plan(), null, imperial = false)
+            assertEquals(SessionScreenState.Halted(listOf("Stop and see a clinician.")), page)
+        }
+    }
+
+    @Test
+    fun aPlanNotWorkedOutYetWaitsInsteadOfShowingTheSuggestion() {
+        assertEquals(TodayAnswer(TodayAnswerKind.WAITING, day), answer(data(plan = null, hasPlan = true)))
+    }
+
+    @Test
+    fun theOtherKinds() {
+        assertEquals(TodayAnswerKind.RACE, answer(data(planned(workout(WorkoutType.RACE, "Race", 21_097.5, null)))).kind)
+        assertEquals(TodayAnswerKind.RECOVERY, answer(data(planned(workout(WorkoutType.RECOVERY, "Recovery", 5_000.0, 1_900.0)))).kind)
+        assertEquals(TodayAnswerKind.REST, answer(data(planned())).kind)
+        assertEquals(TodayAnswerKind.SUGGESTED, answer(data(plan = null)).kind)
+        assertEquals(TodayAnswerKind.REST, answer(data(plan = null, next = rest)).kind)
+        assertEquals(TodayAnswerKind.NONE, answer(data(plan = null, next = null)).kind)
+    }
+
+    /** Before the plan starts, or after it ends, the suggestion answers, on Today and in the morning report alike. */
+    @Test
+    fun aPlanThatDoesNotCoverTodayLeavesItToTheSuggestion() {
+        val outside = data(planned(scheduled = false))
+        assertEquals(TodayAnswerKind.SUGGESTED, answer(outside).kind)
+        val report = morningReport(outside, emptyList(), imperial = false)
+        assertTrue("Easy 8 km" in report.body, report.body)
+        assertFalse("rest" in report.body.lowercase(), report.body)
+    }
+
+    @Test
+    fun aChangeIsSaidOnlyWhenARuleChangedToday() {
+        assertEquals(eased, answer(data(planned(easy)), change = eased).change)
+        assertNull(answer(data(planned(easy)), change = eased.copy(kind = SessionChangeKind.KEPT)).change)
+        assertNull(answer(data(planned(easy)), progress(0 to PlanSessionStatus.COMPLETED), eased).change, "it is done")
+    }
+
+    @Test
+    fun aDoneSessionShowsWhatWasRunAndTheNextOneLeads() {
+        val done = answer(data(planned(easy)), progress(0 to PlanSessionStatus.COMPLETED))
+        assertEquals(TodayAnswerKind.DONE, done.kind)
+        assertEquals("8.1", done.session?.number)
+        assertEquals(70L, done.session?.runId)
+        val double = answer(data(planned(easy, tempo)), progress(0 to PlanSessionStatus.COMPLETED))
+        assertEquals(TodayAnswerKind.SESSION, double.kind)
+        assertEquals(1, double.session?.index)
+        assertEquals(listOf(0), double.others.map { it.index })
+    }
+
+    @Test
+    fun aSkippedSessionIsNotAskedForAgain() {
+        assertEquals(TodayAnswerKind.SKIPPED, answer(data(planned(tempo)), progress(0 to PlanSessionStatus.SKIPPED)).kind)
+        val oneLeft = answer(data(planned(tempo, easy)), progress(0 to PlanSessionStatus.SKIPPED))
+        assertEquals(TodayAnswerKind.SESSION to 1, oneLeft.kind to oneLeft.session?.index)
+    }
+
+    private fun plan() = TrainingPlan(
+        id = "p",
+        createdAt = "2026-12-20T00:00:00Z",
+        goal = RaceGoal(distance = RaceDistance.HALF, date = "2027-02-28"),
+        startDate = "2026-12-21",
+        weeks = listOf(
+            PlanWeek(
+                weekNumber = 1,
+                phase = PlanPhase.BASE,
+                focus = "Build the base",
+                days = (1..7).map { d ->
+                    PlanDay(d, "2026-12-${20 + d}", listOf(if (d == 4) tempo else if (d % 2 == 0) easy else rest))
+                }
+            )
+        )
+    )
+
+    @Test
+    fun theWeekMarksEachDayAndTodayFollowsTheHero() {
+        val d = data(planned(tempo))
+        val stored = PlanProgress(
+            "p",
+            "",
+            listOf(PlanProgressEntry("2026-12-22.0", "2026-12-22", 0, PlanSessionStatus.COMPLETED, source = PlanProgressSource.MATCHER))
+        )
+        val week = todayWeek(d, answer(d), plan(), stored, imperial = false)
+        assertEquals(1 to 1, week.weekNumber to week.weekCount)
+        val marks = week.days.map { it.mark }
+        assertEquals(7, marks.size)
+        assertEquals(listOf(TodayDayMark.REST, TodayDayMark.DONE, TodayDayMark.REST, TodayDayMark.PLANNED), marks.take(4))
+        assertTrue(week.days[3].isToday && week.days[3].isHard)
+        val easedDay = data(planned(easy))
+        assertFalse(todayWeek(easedDay, answer(easedDay), plan(), null, imperial = false).days[3].isHard, "today was eased")
+        val none = todayWeek(d, answer(d), null, null, imperial = false)
+        assertEquals("31.0 km" to "42.1 km", none.doneText to none.lastWeekText)
+        assertTrue(none.days.isEmpty() && none.fraction == null)
+    }
+
+    @Test
+    fun theSessionPageShowsTodaysAnswerAndThePlansOtherDays() {
+        // Readiness eased today: the page shows the eased run, not the plan's stored tempo.
+        val a = answer(data(planned(easy)), change = eased)
+        val today = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
+        assertEquals("Easy 8 km", today.model.session.title)
+        assertEquals(eased, today.model.change)
+        assertEquals("$day.0", today.model.key)
+
+        val saturday = SessionScreens.build("2026-12-26", 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
+        assertEquals("Easy 8 km", saturday.model.session.title)
+        assertNull(saturday.model.change)
+        assertFalse(saturday.model.isToday || saturday.model.isPast)
+        assertEquals("Build the base", saturday.model.weekFocus)
+
+        for ((date, index) in listOf("2026-12-25" to 0, "2026-12-26" to 3, "2027-05-01" to 0, day to 4)) {
+            val page = SessionScreens.build(date, index, day, a, plan(), null, imperial = false)
+            assertEquals(SessionScreenState.None(date), page)
+        }
+    }
+
+    @Test
+    fun theStepsKeepTheirRepeatsAmountsAndPaces() {
+        val a = answer(data(planned(tempo)))
+        val page = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false) as SessionScreenState.Session
+        val blocks = page.model.blocks
+        assertEquals(listOf(1, 3, 1), blocks.map { it.repeat })
+        val work = blocks[1].rows
+        assertEquals(listOf("2 km", "2 min"), work.map { it.amount })
+        assertEquals("4:20–4:12 /km", work[0].paceText)
+        assertNull(work[1].paceText)
+    }
+
+    @Test
+    fun aSuggestionHasNothingToMark() {
+        val a = answer(data(plan = null))
+        val page = SessionScreens.build(day, 0, day, a, null, null, imperial = false) as SessionScreenState.Session
+        assertEquals(SessionSource.SUGGESTION, page.model.source)
+        assertNull(page.model.key)
+        assertNull(page.model.status)
+    }
+}

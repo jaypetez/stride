@@ -38,7 +38,9 @@ const val GENERIC_TITLE = "Your morning report is ready"
  */
 fun morningReport(data: TodayData, wellness: List<DailyWellness>, imperial: Boolean): MorningReport {
     val lastNight = wellness.firstOrNull { it.date == data.today && (it.sleepSec ?: 0) > 0 }
-    return morningReport(todayScreen(data, imperial), lastNight?.sleepSec)
+    // A plan that has not started, or is over, says nothing about today.
+    val covered = data.copy(plan = data.plan?.takeIf { it.scheduled })
+    return morningReport(todayScreen(covered, imperial), lastNight?.sleepSec)
 }
 
 /** The morning report for a Today session: its date, its wellness rows and its screen in the user's units. */

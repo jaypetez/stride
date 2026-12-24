@@ -126,7 +126,9 @@ data class TodayPlan(
      * Today's sessions after the rules, rest days left out (empty when halted): what the Today widget and the Siri answer
      * word with the plan screen's step text (IOS-092). The screen and the morning report read only [sessions].
      */
-    val todaySessions: List<WorkoutSuggestion> = emptyList()
+    val todaySessions: List<WorkoutSuggestion> = emptyList(),
+    /** False when the plan has nothing to say about today: it has not started, or it is over. */
+    val scheduled: Boolean = true
 )
 
 /** Everything Today shows, computed by the shared engine (Android feature:today `TodayContent` + `PlanTodayUi`). */
