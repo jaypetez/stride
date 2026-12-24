@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { formatFixed } from '../format';
 import {
   AXIS_LINE,
   AXIS_TICK,
@@ -51,7 +52,7 @@ const SERIES = [
 const ATL_DASH = '8 5';
 const SYNC_ID = 'pmc';
 
-const fmt = (v: number) => v.toFixed(0);
+const fmt = (v: number) => formatFixed(v);
 
 /** One sample per week (plus the latest day) for the screen-reader data table. */
 function weeklySamples(data: PmcPoint[]): PmcPoint[] {

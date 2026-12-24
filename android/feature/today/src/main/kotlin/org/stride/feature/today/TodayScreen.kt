@@ -136,7 +136,9 @@ fun TodayScreen(
                         else -> {
                             item(key = "form") { FormCard(content.form, content.band) }
                             content.readiness?.let { item(key = "readiness") { ReadinessCard(it) } }
-                            content.nextWorkout?.let { item(key = "next") { NextWorkoutCard(it, date = it.date ?: content.today) } }
+                            // Stopped by the safety layer, no workout is suggested: only the plan card's safety message.
+                            val next = content.nextWorkout.takeUnless { state.planToday?.halted == true }
+                            next?.let { item(key = "next") { NextWorkoutCard(it, date = it.date ?: content.today) } }
                             if (state.hasPlan) {
                                 item(key = "plan") {
                                     PlanTodayCard(state.planToday, content.readiness, onCheckIn = { onCheckInOpen(true) })

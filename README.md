@@ -11,7 +11,7 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/jaypetez/stride/badge)](https://securityscorecards.dev/viewer/?uri=github.com/jaypetez/stride)
 [![OpenSSF Best Practices](https://img.shields.io/badge/OpenSSF_Best_Practices-not_yet_registered-inactive.svg)](https://www.bestpractices.dev/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](.nvmrc)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen.svg)](.nvmrc)
 
 <!-- TODO(maintainer): register Stride at https://www.bestpractices.dev/ and replace the
      placeholder badge above with the real project badge (GOAL.md §10 Phase 3). -->
@@ -95,7 +95,7 @@ prose. See [`docs/architecture.md`](docs/architecture.md) for the design.
 
 ## Quickstart
 
-Prerequisites: **Node.js 22+** and **pnpm 10+** (`corepack enable`).
+Prerequisites: **Node.js 22.12+** and **pnpm 10+** (`corepack enable`).
 
 ```bash
 pnpm install

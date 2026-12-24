@@ -40,10 +40,23 @@ const MS_PER_DAY = 86_400_000;
 const RETENTION_DAYS = 7;
 const RUN_TYPES = new Set(['run', 'trail_run', 'treadmill_run']);
 
-/** Overlap the incremental `after` watermark by ~a day to catch late edits. */
-const INCREMENTAL_OVERLAP_SEC = 24 * 60 * 60;
+/**
+ * An incremental sync lists activities from this long before the watermark, so a
+ * run uploaded days after it was done is still found (#1026). Not longer than
+ * {@link RETENTION_DAYS}: everything in the window is then still cached if an
+ * earlier sync saw it, and no day whose raw has expired is counted again.
+ */
+const INCREMENTAL_OVERLAP_SEC = RETENTION_DAYS * 24 * 60 * 60;
+/** Cached activities this close to the watermark are refreshed, to catch late edits. */
+const REFRESH_OVERLAP_MS = MS_PER_DAY;
 const DEFAULT_BACKFILL_PAGES = 20;
-const DEFAULT_INCREMENTAL_PAGES = 2;
+/**
+ * The page budget of one incremental sync. Paging stops at the first short page,
+ * so a normal sync still makes one list call. The budget must cover the whole gap
+ * since the watermark: a sync that stops early starts from the same place next
+ * time, whichever order Strava lists in, and would never catch up (#1053).
+ */
+const DEFAULT_INCREMENTAL_PAGES = DEFAULT_BACKFILL_PAGES;
 const DEFAULT_ENRICH_COUNT = 15;
 
 const log = createLogger('sync');
@@ -107,6 +120,11 @@ function resolveMode(params: SyncParams, state: SyncState): SyncMode {
   return 'incremental';
 }
 
+/** Whether Strava can have streams for this activity: a recorded run, not a manual entry. */
+function hasStreams(a: Activity): boolean {
+  return RUN_TYPES.has(a.sportType) && !a.manual;
+}
+
 function oldestStartEpochSec(activities: Activity[]): number | undefined {
   let min: number | undefined;
   for (const a of activities) {
@@ -125,7 +143,8 @@ function oldestStartEpochSec(activities: Activity[]): number | undefined {
  *
  *   1. migration-seed the durable series from existing raw (upgrade safety);
  *   2. fetch (backfill newest→oldest, incremental via `after`, or rebuild);
- *   3. enrich recent runs with streams (run-only, budgeted) and simplify the
+ *   3. enrich recent runs with streams (run-only, budgeted; a run whose streams
+ *      a rate limit skipped is tried again while it is cached) and simplify the
  *      GPS stream into the stored route (MAP-030); fetch the shoe
  *      list from `/athlete` (best-effort);
  *   4. merge into retained raw (preserving prior streams and routes) + prune
@@ -173,6 +192,9 @@ async function runSync(
   });
 
   const fetchedAt = params.fetchedAt ?? new Date(nowMs).toISOString();
+  // The athlete's local "today", as the dates of runs and plan sessions are
+  // (#864, #1054); `fetchedAt` stays the true UTC timestamp.
+  const todayIso = params.fetchedAt ?? localWallClockIso(nowMs);
   const profile = (await store.loadProfile()) ?? AthleteProfile.parse({});
   const state = (await store.loadSyncState()) ?? SyncState.parse({});
   const mode = resolveMode(params, state);
@@ -191,9 +213,24 @@ async function runSync(
   // (2) Fetch.
   const fetch = await fetchActivities(client, params, state, mode, fetchedAt);
 
+  // (2b) An incremental list reaches back a week. Of its older part, take only
+  // what is new or still lacks streams (a rate limit skipped them, #1027).
+  const cached = new Map(existingRaw.map((a) => [a.id, a]));
+  const refreshFromMs =
+    mode === 'incremental' && state.lastSyncedAt
+      ? Date.parse(state.lastSyncedAt) - REFRESH_OVERLAP_MS
+      : Number.NEGATIVE_INFINITY;
+  const isSettled = (a: Activity) => Date.parse(a.startDate) <= refreshFromMs && cached.has(a.id);
+  const summaries = fetch.summaries.filter(
+    (a) => !isSettled(a) || (hasStreams(a) && !cached.get(a.id)?.streams),
+  );
+
   // (3) Enrich recent runs with streams (run-only, budgeted). Degrade on limit.
   const enrichCount = params.enrichCount ?? DEFAULT_ENRICH_COUNT;
-  const toEnrich = fetch.summaries.filter((a) => RUN_TYPES.has(a.sportType)).slice(0, enrichCount);
+  const toEnrich = summaries
+    .filter(hasStreams)
+    .sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate))
+    .slice(0, enrichCount);
   let enriched = 0;
   let rateLimited = fetch.rateLimited;
   for (const activity of toEnrich) {
@@ -233,7 +270,9 @@ async function runSync(
   // enforce the 7-day raw cache limit.
   const startRaw = mode === 'rebuild' ? [] : existingRaw;
   const byId = new Map(startRaw.map((a) => [a.id, a]));
-  for (const activity of fetch.summaries) {
+  for (const activity of summaries) {
+    // Still without streams: keep the cached copy, so its 7 days are not extended.
+    if (isSettled(activity) && !activity.streams) continue;
     const prev = byId.get(activity.id);
     byId.set(activity.id, {
       ...activity,
@@ -387,7 +426,7 @@ async function runSync(
     const priorEfforts = await store.loadBestEfforts();
     const prsBefore = buildPersonalRecords(
       [...priorEfforts, ...raceEfforts(resolveRaceResults(priorResults, overrides))],
-      fetchedAt,
+      todayIso,
     );
     const efforts =
       streamed.length > 0 || deletedIds.size > 0
@@ -397,7 +436,7 @@ async function runSync(
             deletedIds,
           )
         : priorEfforts;
-    const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], fetchedAt);
+    const prsAfter = buildPersonalRecords([...efforts, ...raceEfforts(resolvedRaces)], todayIso);
     newPrs = newPersonalRecords(prsBefore, prsAfter);
   }
 
@@ -408,7 +447,7 @@ async function runSync(
   const recalibration = recalibrateAnchorsFromRaces(
     currentProfile,
     resolvedRaces,
-    fetchedAt,
+    todayIso,
     await store.loadDailyLoads(),
   );
   if (recalibration) {
@@ -425,11 +464,8 @@ async function runSync(
   // and store each match durably BEFORE its raw activity expires (same
   // ordering argument as above). Matches of already-pruned activities are
   // kept; reconciled deletions are dropped; user overrides always win.
-  // The plan's today is the athlete's local day, as its sessions' and the
-  // activities' dates are (#864); `fetchedAt` stays the true UTC timestamp.
-  const planNowIso = params.fetchedAt ?? localWallClockIso(nowMs);
   const planProgress = await refreshPlanProgress(store, {
-    nowIso: planNowIso,
+    nowIso: todayIso,
     activities: retained,
     profile: currentProfile,
     removedActivityIds: deletedIds,
@@ -441,7 +477,7 @@ async function runSync(
   let planCheckpoint: PlanCheckpointRun | null = null;
   if (planProgress) {
     try {
-      planCheckpoint = await checkpointStoredPlan(store, planNowIso);
+      planCheckpoint = await checkpointStoredPlan(store, todayIso);
     } catch (err) {
       log.warn('VDOT checkpoint failed; the plan is unchanged', {
         error: err instanceof Error ? err.message : String(err),
@@ -484,7 +520,7 @@ async function runSync(
   await store.saveSyncState(nextState);
 
   return {
-    fetched: fetch.summaries.length,
+    fetched: summaries.length,
     enriched,
     total: retained.length,
     pruned,

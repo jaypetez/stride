@@ -11,7 +11,7 @@ run/verify → observe — locally with **no secrets and no network**.
 
 ## Setup
 
-- Node.js **>= 22** (repo dev uses 24; CI uses 22), pnpm **10** (`corepack enable`).
+- Node.js **>= 22.12** (repo dev uses 24; CI uses 22), pnpm **10** (`corepack enable`).
 - `pnpm install` — deps are committed in the lockfile; esbuild is pre-approved.
 - No `.env` is required for tests, demos, or the gate. Copy `.env.example` → `.env`
   only for *live* Strava/Anthropic paths.

@@ -97,7 +97,11 @@ const deps = (state: McpState) => ({
  * the coach's tool runner both go through this same toolset, so the facts MCP
  * serves are byte-identical to the coach's (GOAL §8).
  */
-export async function buildProvider(state: McpState, demo: boolean): Promise<CoachDataProvider> {
+export async function buildProvider(
+  state: McpState,
+  demo: boolean,
+  recentLimit?: number,
+): Promise<CoachDataProvider> {
   const { profile, activities, goal, dailyLoads, wellness } = await loadCtx(state, demo);
   const context = buildCoachContext({
     activities,
@@ -107,6 +111,7 @@ export async function buildProvider(state: McpState, demo: boolean): Promise<Coa
     ...(demo ? {} : { today: localTodayKey(state.config) }),
     dailyLoads,
     wellness,
+    recentLimit,
   });
   const zones = computeZones(profile);
   // RACE-012: demo scores the bundled history (read-only); live reads the
@@ -134,9 +139,22 @@ export async function factTool(
   args: { demo?: boolean } & Record<string, unknown>,
 ): Promise<ToolResult> {
   const { demo, ...input } = args;
-  const provider = await buildProvider(state, demo ?? false);
+  // The context is cut to 10 activities unless a tool asks for more (#1052).
+  const provider = await buildProvider(
+    state,
+    demo ?? false,
+    typeof input.limit === 'number' ? input.limit : undefined,
+  );
   const res = await runCoachTool(provider, name, input);
   return { text: res.summary, data: res.data };
+}
+
+/**
+ * The summary line with the safety flags first, as the CLI prints them, so a
+ * STOP or a warning can't be missed (#1051).
+ */
+function flagsFirst(flags: string[], text: string): string {
+  return [...flags, text].join(' ');
 }
 
 export async function toolAnalyze(
@@ -150,7 +168,15 @@ export async function toolAnalyze(
     demo || !id || id === 'last'
       ? [...activities].sort((a, b) => b.startDate.localeCompare(a.startDate))[0]
       : activities.find((a) => a.id === id);
-  if (!activity) return { text: `Activity "${id}" not found.`, data: null };
+  if (!activity) {
+    return {
+      text:
+        !id || id === 'last'
+          ? 'No activities yet (sync activities first, or use demo mode).'
+          : `Activity "${id}" not found.`,
+      data: null,
+    };
+  }
   const context = buildCoachContext({
     activities,
     profile,
@@ -161,7 +187,10 @@ export async function toolAnalyze(
   });
   const metrics = computeActivityMetrics(activity, profile);
   const analysis = await analyzeWorkout({ activity, profile, context, note, deps: deps(state) });
-  return { text: analysis.headline, data: { metrics, analysis, disclaimer: analysis.disclaimer } };
+  return {
+    text: flagsFirst(analysis.flags, analysis.headline),
+    data: { metrics, analysis, disclaimer: analysis.disclaimer },
+  };
 }
 
 export async function toolNext(state: McpState, demo: boolean, note?: string): Promise<ToolResult> {
@@ -176,7 +205,9 @@ export async function toolNext(state: McpState, demo: boolean, note?: string): P
     wellness,
   });
   const workout = await suggestNextWorkout({ context, profile, note, deps: deps(state) });
-  return { text: `${workout.title}: ${workout.rationale}`, data: workout };
+  // On a STOP the rationale already is the stop message.
+  const flags = workout.flags.filter((f) => f !== workout.rationale);
+  return { text: flagsFirst(flags, `${workout.title}: ${workout.rationale}`), data: workout };
 }
 
 /**
@@ -246,7 +277,7 @@ export async function toolPlan(
   const goalAssessment = args.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed } = await generatePlan({
+  const { plan, validation, disclaimer, flags, seed, halted } = await generatePlan({
     profile,
     goal,
     weeks,
@@ -270,14 +301,27 @@ export async function toolPlan(
       isError: true,
     };
   }
+  if (halted) {
+    // A STOP: the coach returned a week of rest.
+    return {
+      text: flagsFirst(
+        flags,
+        'No training plan was made, only a week of rest. A saved plan is not changed.',
+      ),
+      data: { plan, validation, disclaimer, flags, seed, goalAssessment, halted },
+    };
+  }
   const rating =
     goalAssessment.rating === null
       ? ''
       : ` Goal time: ${goalAssessment.rating}${goalAssessment.suggestedGoalSec !== undefined ? ` (suggested ${formatRaceTime(goalAssessment.suggestedGoalSec)})` : ''}.`;
   return {
-    text: build
-      ? `${plan.weeks.length}-week fitness build (valid${seed ? `; ${seedSummary(seed)}` : ''}).`
-      : `${plan.weeks.length}-week ${goal.name ?? goal.distance} plan (valid).${rating}`,
+    text: flagsFirst(
+      flags,
+      build
+        ? `${plan.weeks.length}-week fitness build (valid${seed ? `; ${seedSummary(seed)}` : ''}).`
+        : `${plan.weeks.length}-week ${goal.name ?? goal.distance} plan (valid).${rating}`,
+    ),
     data: { plan, validation, disclaimer, flags, seed, goalAssessment },
   };
 }

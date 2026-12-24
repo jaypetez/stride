@@ -65,6 +65,58 @@ describe('StravaClient 429 handling', () => {
   });
 });
 
+describe('StravaClient token expiry during a rate-limit wait (#1025)', () => {
+  /** A Strava whose clock moves with every sleep; the first token lives 10 minutes. */
+  function setup(first: () => Response) {
+    let now = 900_001; // 1 s into a window: the wait is 899 s
+    const expiresAt = now + 600;
+    const used: string[] = [];
+    const saved: string[] = [];
+    const client = new StravaClient({
+      config,
+      tokens: { ...tokens, accessToken: 'old', expiresAt },
+      now: () => now,
+      sleep: async (ms) => {
+        now += ms / 1000;
+      },
+      onTokensRefreshed: (t) => {
+        saved.push(t.accessToken);
+      },
+      fetchImpl: async (url, init) => {
+        if (url.includes('/oauth/token')) {
+          return jsonResponse({
+            access_token: 'new',
+            refresh_token: 'r2',
+            expires_at: now + 21_600,
+          });
+        }
+        const auth = new Headers(init?.headers).get('authorization') ?? '';
+        used.push(auth);
+        if (auth === 'Bearer old' && now >= expiresAt) return jsonResponse({}, 401);
+        return used.length === 1 ? first() : jsonResponse({ id: 42 }, 200, LOW_HEADERS);
+      },
+    });
+    return { client, used, saved };
+  }
+
+  it('refreshes before retrying a 429', async () => {
+    const { client, used, saved } = setup(() => jsonResponse({ message: 'rate' }, 429));
+    expect((await client.getAthlete()).id).toBe(42);
+    expect(used).toEqual(['Bearer old', 'Bearer new']);
+    expect(saved).toEqual(['new']);
+  });
+
+  it('refreshes after a proactive wait', async () => {
+    const { client, used, saved } = setup(() =>
+      jsonResponse({ id: 1 }, 200, { ...LOW_HEADERS, 'x-ratelimit-usage': '199,50' }),
+    );
+    await client.getAthlete();
+    expect((await client.getAthlete()).id).toBe(42);
+    expect(used).toEqual(['Bearer old', 'Bearer new']);
+    expect(saved).toEqual(['new']);
+  });
+});
+
 describe('StravaClient proactive throttle', () => {
   it('sleeps to the next 15-min window when near the short limit', async () => {
     const sleeps: number[] = [];

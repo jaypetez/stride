@@ -391,6 +391,20 @@ describe('App', () => {
   });
 });
 
+describe('Current form (#1031)', () => {
+  it('shows values that round to zero without a minus sign', async () => {
+    mockApi.pmc.mockResolvedValue({
+      ...fixtures.pmc,
+      latest: { date: '2026-07-08', ctl: 40, atl: 40.3, tsb: -0.3 },
+      rampRatePerWeek: -0.04,
+    });
+    renderApp();
+    await waitFor(() => expect(card('Current form')).toHaveTextContent(/Form \(TSB\)0/));
+    expect(card('Current form')).toHaveTextContent(/Ramp \/ wk0\.0/);
+    expect(card('Current form')).not.toHaveTextContent('-0');
+  });
+});
+
 describe('activity list thumbnails (MAP-031)', () => {
   it('draws an SVG route thumbnail for runs with a line, none for runs without', async () => {
     mockApi.activities.mockResolvedValue([
@@ -532,6 +546,26 @@ describe('plan form', () => {
     expect(within(card('Training plan')).getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
+  it('live: a new plan refreshes the saved plan and the pacing card beside it (#1039)', async () => {
+    renderApp('plan');
+    fireEvent.click(screen.getByRole('button', { name: 'My data' }));
+    const pacing = () => mockApi.pacePlan.mock.calls.filter(([b]) => !b.demo).length;
+    const stored = () => mockApi.storedPlan.mock.calls.filter(([demo]) => !demo).length;
+    await waitFor(() => expect([pacing(), stored()]).toEqual([1, 1]));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
+    // The plan and its goal race were saved: both cards read them.
+    await waitFor(() => expect([pacing(), stored()]).toEqual([2, 2]));
+  });
+
+  it('demo: a new plan is not saved, so nothing is fetched again', async () => {
+    renderApp('plan');
+    await waitFor(() => expect(mockApi.pacePlan).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }));
+    expect(await screen.findByText('Test plan')).toBeInTheDocument();
+    expect(mockApi.pacePlan).toHaveBeenCalledTimes(1);
+    expect(mockApi.storedPlan).toHaveBeenCalledTimes(1);
+  });
+
   it('lists guardrail violations', async () => {
     mockApi.plan.mockResolvedValue(
       fixtures.plan({
@@ -659,6 +693,28 @@ describe('readiness and resting-HR check-in (RACE-023)', () => {
     fireEvent.change(rhrBox(), { target: { value: '55' } });
     fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
     await waitFor(() => expect(mockApi.checkIn).toHaveBeenCalledWith({ restingHr: 55 }));
+  });
+
+  it('live: a saved check-in refreshes readiness and the advice, not the rest', async () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'My data' }));
+    const live = (fn: { mock: { calls: unknown[][] } }) =>
+      fn.mock.calls.filter(([demo]) => demo === false).length;
+    const counts = () => [live(mockApi.wellness), live(mockApi.next), live(mockApi.pmc)];
+    await waitFor(() => expect(counts()).toEqual([1, 1, 1]));
+    fireEvent.change(rhrBox(), { target: { value: '55' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    await waitFor(() => expect(counts()).toEqual([2, 2, 1]));
+  });
+
+  it('live: a check-in that fails says why and keeps the advice', async () => {
+    mockApi.checkIn.mockRejectedValue(new Error('offline'));
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'My data' }));
+    fireEvent.change(rhrBox(), { target: { value: '55' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    expect(await screen.findByText('API unavailable.')).toBeInTheDocument();
+    expect(within(card('Next workout')).getByText(NEXT_TITLE)).toBeInTheDocument();
   });
 
   it('rejects an out-of-range resting HR without calling the API', () => {

@@ -10,6 +10,7 @@ import {
   buildTimeTrial,
   CALENDAR_MAX_WEEKS,
   CustomDistanceM,
+  checkInDateError,
   computeActivityMetrics,
   computeZones,
   createLogger,
@@ -36,6 +37,7 @@ import {
   demoShoes,
   demoVdotHistoryView,
   demoWellness,
+  detectRedFlags,
   FORM_BANDS,
   findRaceEntry,
   GoalTimeSec,
@@ -123,6 +125,7 @@ import {
   DEFAULT_RATE_LIMITS,
   hostGuard,
   limitBody,
+  PACE_PLAN_BODY_LIMIT_BYTES,
   type RateLimitOptions,
   rateLimit,
   requestId,
@@ -454,7 +457,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .use('*', cors({ origin: config.webOrigin }))
     .use('*', bearerToken(config.apiToken))
     .use('*', requireJson())
-    .use('*', limitBody(options.bodyLimitBytes))
+    .use('*', limitBody(options.bodyLimitBytes, { '/pace-plan': PACE_PLAN_BODY_LIMIT_BYTES }))
     .use('/sync', rateLimit({ ...DEFAULT_RATE_LIMITS.sync, ...options.rateLimits?.sync }))
     .use('/analyze/*', llmLimit)
     .use('/next', llmLimit)
@@ -741,12 +744,16 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
           422,
         );
       }
-      if (!demo) {
+      // A STOP: the week of rest is returned, but never replaces the stored
+      // plan and goal (#1060).
+      const halted = result.halted === true;
+      const saved = !demo && !halted;
+      if (saved) {
         await store.savePlan(result.plan);
         if (!build) await store.saveGoal(goal);
       }
       // PLAN-043: the new plan's view (additive). Demo plans have no progress.
-      const visuals = demo
+      const visuals = !saved
         ? planView(result.plan, undefined, asOfDate, profile.units)
         : (await loadPlanView(store, asOfDate, result.plan))?.visuals;
       return c.json({
@@ -757,6 +764,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
         ...(result.seed ? { seed: result.seed } : {}),
         goalAssessment,
         visuals,
+        saved,
+        ...(halted ? { halted } : {}),
       });
     })
     .get('/wellness', zValidator('query', WellnessQuery, onInvalid), async (c) => {
@@ -771,6 +780,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const demo = demoFlag ?? false;
       const asOf = demo ? demoNow() : localNowIso();
       const day = WellnessDay.parse({ ...reading, date: date ?? asOf.slice(0, 10) });
+      const dateError = checkInDateError(day.date, asOf);
+      if (dateError) return c.json({ error: dateError, requestId: c.get('requestId') }, 400);
       // Demo is read-only (like POST /plan {demo:true}): merge in memory only.
       const wellness = demo
         ? upsertWellnessDay(demoWellness(asOf), day)
@@ -794,10 +805,13 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       if ('error' in built) {
         return c.json({ error: built.error, requestId: c.get('requestId') }, 400);
       }
+      // The result is recorded whatever the note says; its red flags are shown.
+      const flags = detectRedFlags({ text: built.trial.note }).map((f) => f.message);
       // Demo is read-only (like POST /wellness {demo:true}): resolved in memory only.
       if (demo) {
         return c.json({
           timeTrial: built.trial,
+          flags,
           saved: false,
           timeTrials: [built.trial],
           vdot: demoCurrentVdot(asOf, [built.trial]),
@@ -806,6 +820,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const timeTrials = await store.upsertTimeTrial(built.trial);
       return c.json({
         timeTrial: built.trial,
+        flags,
         saved: true,
         timeTrials,
         vdot: await loadCurrentVdot(store, asOf),
@@ -1021,7 +1036,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     )
     // PLAN-031: rebuild the rest of the saved plan from the current VDOT and
     // the recent runs, keeping every past day and every run already done. 404
-    // without a saved plan, 409 when the plan is over or misaligned, 422 when
+    // without a saved plan, 409 when the plan is over or misaligned or the
+    // reason describes a STOP symptom (the error is the stop message), 422 when
     // the re-planned weeks fail the guardrails (nothing is written then).
     .post('/plan/replan', zValidator('json', PlanReplanBody, onInvalid), async (c) => {
       const { demo: demoFlag, reason } = c.req.valid('json');

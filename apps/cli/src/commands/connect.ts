@@ -16,12 +16,16 @@ import { dim, errorMsg, info, success, warn } from '../ui';
 const DEFAULT_OAUTH_TIMEOUT_MS = 5 * 60_000;
 
 function openBrowser(url: string): void {
+  const [command, ...args] =
+    process.platform === 'win32'
+      ? ['cmd', '/c', 'start', '', url]
+      : [process.platform === 'darwin' ? 'open' : 'xdg-open', url];
   try {
-    if (process.platform === 'win32')
-      spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
-    else if (process.platform === 'darwin')
-      spawn('open', [url], { detached: true, stdio: 'ignore' });
-    else spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
+    const child = spawn(command, args, { detached: true, stdio: 'ignore' });
+    // A missing program is an `error` event, not a throw: without a listener it
+    // ends the process while it waits for the callback (#1038).
+    child.on('error', () => {});
+    child.unref();
   } catch {
     // If we can't open a browser, the user can copy the printed URL.
   }

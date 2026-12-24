@@ -29,10 +29,10 @@ Each suite owns its thresholds in its own Vitest config, as literal numbers
 | `@stride/core` | `packages/core/vitest.config.ts` | 92 | 89 | 88 | 79 |
 | `@stride/schemas` | `packages/schemas/vitest.config.ts` | 100 | 100 | 100 | 100 |
 | `@stride/api` | `apps/api/vitest.config.ts` | 99 | 99 | 97 | 96 |
-| `@stride/cli` | `apps/cli/vitest.config.ts` | 40 | 37 | 43 | 30 |
-| `@stride/mcp` | `apps/mcp/vitest.config.ts` | 80 | 81 | 80 | 85 |
-| `@stride/web` | `apps/web/vitest.config.ts` | 64 | 62 | 52 | 64 |
-| `@stride/factory` | `tools/factory/vitest.config.ts` | 67 | 63 | 56 | 51 |
+| `@stride/cli` | `apps/cli/vitest.config.ts` | 89 | 87 | 86 | 77 |
+| `@stride/mcp` | `apps/mcp/vitest.config.ts` | 99 | 99 | 100 | 89 |
+| `@stride/web` | `apps/web/vitest.config.ts` | 96 | 95 | 95 | 88 |
+| `@stride/factory` | `tools/factory/vitest.config.ts` | 97 | 94 | 97 | 86 |
 | repo scripts | `vitest.config.mts` (root) | 94 | 95 | 98 | 92 |
 
 The configs are the source of truth; this table is a snapshot from when the

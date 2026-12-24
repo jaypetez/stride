@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 
 /**
@@ -54,6 +55,34 @@ test('a course GPX replaces the demo course', async ({ page }) => {
   });
   await expect(pacing.getByText('Course GPX: flat.gpx')).toBeVisible();
   await expect(pacing.locator('tbody tr').nth(2)).not.toContainText('+3%');
+});
+
+test('the same GPX can be picked again after Clear course (#1030)', async ({ page }, testInfo) => {
+  const file = testInfo.outputPath('course.gpx');
+  const pts = [37, 37.045, 37.0899].map(
+    (lat) => `<trkpt lat="${lat}" lon="-122"><ele>10</ele></trkpt>`,
+  );
+  await writeFile(file, `<gpx><trk><trkseg>${pts.join('')}</trkseg></trk></gpx>`);
+  await page.goto('/#plan');
+  const pacing = card(page, 'Race-day pacing');
+  await expect(pacing.locator('tbody tr')).toHaveCount(10);
+  // Playwright's setInputFiles always fires a change event. The DevTools call
+  // picks like a person does: no event when the input already holds the file.
+  const cdp = await page.context().newCDPSession(page);
+  const pick = async () => {
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector', {
+      nodeId: root.nodeId,
+      selector: '.gpx-upload input[type=file]',
+    });
+    await cdp.send('DOM.setFileInputFiles', { nodeId, files: [file] });
+  };
+  await pick();
+  await expect(pacing.getByText('Course GPX: course.gpx')).toBeVisible();
+  await pacing.getByRole('button', { name: 'Clear course' }).click();
+  await expect(pacing.getByText('Demo rolling course')).toBeVisible();
+  await pick();
+  await expect(pacing.getByText('Course GPX: course.gpx')).toBeVisible();
 });
 
 test('live mode with no data shows the reason instead of splits', async ({ page }) => {

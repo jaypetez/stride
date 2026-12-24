@@ -96,7 +96,10 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
     },
     // A live plan is saved: the next load (and a reload) reads it back.
     onSuccess: (_data, p) => {
-      if (!p.demo) void queryClient.invalidateQueries({ queryKey: ['plan', false] });
+      if (p.demo) return;
+      void queryClient.invalidateQueries({ queryKey: ['plan', false] });
+      // The pacing card reads the saved goal race and plan (#1039).
+      void queryClient.invalidateQueries({ queryKey: ['pace-plan', false] });
     },
   });
 
@@ -282,6 +285,12 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
       {shown && (
         <>
           {generated && <SafetyFlags flags={generated.flags} />}
+          {generated?.halted && (
+            <p className="muted">
+              No training plan was made, only this week of rest. Nothing was saved: a plan and goal
+              you already have are unchanged.
+            </p>
+          )}
           {builtPlan && (
             <p className="seed-summary">
               {generated?.seed ? `${seedSummary(generated.seed)}.` : NO_SEED_TEXT}
@@ -308,6 +317,7 @@ export function PlanCard({ demo, note }: { demo: boolean; note: string }) {
             </p>
           )}
           {generated &&
+            !generated.halted &&
             (generated.validation.valid ? (
               <p className="ok">
                 <Icon name="medal" size={18} /> Passes all guardrails.

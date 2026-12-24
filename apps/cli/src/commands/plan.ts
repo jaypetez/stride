@@ -242,7 +242,7 @@ export async function planCommand(opts: {
   const goalAssessment = opts.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(app.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed } = await generatePlan({
+  const { plan, validation, disclaimer, flags, seed, halted } = await generatePlan({
     profile,
     goal,
     weeks,
@@ -277,7 +277,10 @@ export async function planCommand(opts: {
     return;
   }
 
-  if (!opts.demo) {
+  // A STOP: the week of rest is shown, but never replaces the stored plan and
+  // goal, or a calendar or workout files exported earlier (#1060).
+  const saved = !opts.demo && !halted;
+  if (saved) {
     await app.store.savePlan(plan);
     if (!build) await app.store.saveGoal(goal);
   }
@@ -286,7 +289,7 @@ export async function planCommand(opts: {
   // as the plan, so the file is byte-identical across runs with STRIDE_NOW pinned.
   // Live, DTSTAMP is a true UTC timestamp, not the local-day clock.
   let icsPath: string | undefined;
-  if (opts.ics !== undefined) {
+  if (opts.ics !== undefined && !halted) {
     icsPath = path.resolve(opts.ics);
     await writeFile(
       icsPath,
@@ -299,7 +302,7 @@ export async function planCommand(opts: {
   // sessions without steps get none), only `--week` when given. The bytes
   // carry no clock, so demo files are byte-identical with STRIDE_NOW pinned.
   let fitFiles: string[] | undefined;
-  if (opts.fitWorkouts !== undefined) {
+  if (opts.fitWorkouts !== undefined && !halted) {
     const dir = path.resolve(opts.fitWorkouts);
     await mkdir(dir, { recursive: true });
     fitFiles = [];
@@ -320,6 +323,7 @@ export async function planCommand(opts: {
           flags,
           seed,
           goalAssessment,
+          ...(halted ? { halted, saved } : {}),
           ...(fitFiles ? { fitWorkouts: fitFiles } : {}),
         },
         null,
@@ -329,7 +333,7 @@ export async function planCommand(opts: {
     return;
   }
 
-  if (!opts.demo) success(`Saved plan to ${app.store.dir}`);
+  if (saved) success(`Saved plan to ${app.store.dir}`);
   if (icsPath) success(`Wrote calendar to ${icsPath}`);
   if (fitFiles) {
     success(
@@ -340,12 +344,17 @@ export async function planCommand(opts: {
   }
   // Safety flags (esp. a STOP) go first so they can't be missed.
   printFlags(flags);
+  if (halted) {
+    warn(
+      'No training plan was made, only this week of rest. Nothing was saved: a plan and goal you already have are unchanged.',
+    );
+  }
   const goalLine = goalAssessmentLine(goalAssessment);
   if (goalLine) {
     if (goalAssessment.rating === 'realistic') dim(`  ${goalLine}`);
     else warn(goalLine);
   }
-  if (build) {
+  if (build && !halted) {
     console.log(
       seed
         ? `  ${seedSummary(seed)}.`

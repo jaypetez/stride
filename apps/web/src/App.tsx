@@ -42,7 +42,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { TrainingCalendarCard } from './components/TrainingCalendarCard';
 import { VdotCard } from './components/VdotCard';
 import { YouSection } from './components/YouSection';
-import { formatDuration, formatKm, formatPace } from './format';
+import { formatDuration, formatFixed, formatKm, formatPace } from './format';
 import { hrefFor, navigate, SECTION_LABELS, useHashRoute } from './routes';
 
 export type Mode = 'demo' | 'live';
@@ -413,14 +413,14 @@ function FormCard({ demo }: { demo: boolean }) {
           <StatTile
             icon="heartbeat"
             label="Fitness (CTL)"
-            value={data.latest.ctl.toFixed(0)}
+            value={formatFixed(data.latest.ctl)}
             tone="accent"
           />
-          <StatTile icon="fire" label="Fatigue (ATL)" value={data.latest.atl.toFixed(0)} />
+          <StatTile icon="fire" label="Fatigue (ATL)" value={formatFixed(data.latest.atl)} />
           <StatTile
             icon="sneaker-move"
             label="Form (TSB)"
-            value={data.latest.tsb.toFixed(0)}
+            value={formatFixed(data.latest.tsb)}
             tone="accent2"
           />
           <StatTile
@@ -430,7 +430,11 @@ function FormCard({ demo }: { demo: boolean }) {
             sub={acwr?.flag.replace('_', ' ')}
             tone={acwr ? ACWR_TONE[acwr.flag] : 'default'}
           />
-          <StatTile icon="mountains" label="Ramp / wk" value={data.rampRatePerWeek.toFixed(1)} />
+          <StatTile
+            icon="mountains"
+            label="Ramp / wk"
+            value={formatFixed(data.rampRatePerWeek, 1)}
+          />
         </StatGrid>
       )}
       {data && !data.latest && <EmptyState art={runnerArt}>No training data yet.</EmptyState>}
