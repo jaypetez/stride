@@ -17,8 +17,10 @@ import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideArtImage
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
+import org.stride.core.designsystem.theme.HeroTone
 import org.stride.core.designsystem.theme.MetricTextStyle
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.designsystem.theme.StrideTone
 
 /**
  * Showcases used by both IDE previews and Roborazzi screenshot tests, so every
@@ -88,6 +90,96 @@ object ComponentShowcase {
     }
 
     @Composable
+    fun Hero() = Showcase {
+        val lime = StrideTheme.colors.achievement
+        StrideHero(
+            tag = "Today",
+            title = "Long run with marathon pace",
+            supporting = "16 km at 4:58 /km, about 2 h 18",
+            number = { HeroNumber(value = "26", unit = "km") },
+            visual = {
+                StepBars(
+                    steps = listOf(StepBar(1500.0, 0.4f), StepBar(4770.0, 1f, lime), StepBar(1500.0, 0.4f)),
+                    contentDescription = "5 km easy, 16 km at marathon pace, 5 km easy"
+                )
+            },
+            actions = {
+                HeroButton(text = "See the session", onClick = {})
+                HeroButton(text = "Adjust", onClick = {}, quiet = true)
+            }
+        )
+        StrideHero(
+            tone = HeroTone.Caution,
+            tag = "Changed",
+            title = "Easy run",
+            number = { HeroNumber(value = "8", unit = "km", size = HeroNumberSize.Display) }
+        )
+    }
+
+    @Composable
+    fun Body() = Showcase {
+        StrideCard(title = "Ready to go") {
+            RangeLane("Resting HR", "46", "Normal", RangeLaneScale(46.0, 44.0, 49.0), tone = StrideTone.Positive)
+            RangeLane("HRV", "52", "Lower than usual", RangeLaneScale(52.0, 58.0, 74.0), tone = StrideTone.Caution)
+            RangeLane("Sleep", "6h 34", "No range yet", scale = null)
+        }
+        StatRow(
+            listOf(
+                StatItem("Distance", "20.5", "km"),
+                StatItem("Pace", "5:36", "/km"),
+                StatItem("Form", "+6", caption = "Fresh", tone = StrideTone.Accent)
+            )
+        )
+        SeasonBars(
+            weeks = List(17) { i ->
+                val planned = 30.0 + i * 2 - if (i % 4 == 3) 10 else 0
+                val kind = if (i == 8) {
+                    SeasonBarKind.Current
+                } else if (i == 16) {
+                    SeasonBarKind.Race
+                } else {
+                    SeasonBarKind.Normal
+                }
+                SeasonBar(
+                    planned,
+                    done = if (i < 8) {
+                        planned * 0.95
+                    } else if (i == 8) {
+                        planned * 0.5
+                    } else {
+                        0.0
+                    },
+                    kind = kind
+                )
+            },
+            contentDescription = "Week 9 of 17",
+            startLabel = "2 Nov",
+            endLabel = "28 Feb"
+        )
+        val colors = StrideTheme.colors
+        SplitBars(
+            listOf(
+                SplitBar("1", 339.0, "5:39", colors.routeBand("E"), "E"),
+                SplitBar("2", 298.0, "4:58", colors.routeBand("M"), "M"),
+                SplitBar("3", 301.0, "5:01", colors.routeBand("M"), "M")
+            )
+        )
+    }
+
+    @Composable
+    fun Controls() = Showcase {
+        SegmentedSwitch(options = listOf("Overview", "Runs", "Records"), selected = "Runs", onSelect = {}, label = { it })
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Send to watch", onClick = {}, icon = StrideIcon.Watch.vector, modifier = Modifier.weight(1f), subtitle = "FIT file")
+            ActionTile("Ask coach", onClick = {}, icon = StrideIcon.Lightning.vector, modifier = Modifier.weight(1f))
+        }
+        ChecklistRow("Gels packed", checked = true, onCheckedChange = {})
+        ChecklistRow("Pin the bib", checked = false, onCheckedChange = {}, supporting = "The night before")
+        StrideLargeTopAppBar(title = "Today", subtitle = "Thu 24 Dec, week 9 of 17")
+        SkeletonCard()
+    }
+
+    @Composable
     private fun Showcase(content: @Composable () -> Unit) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
@@ -114,3 +206,15 @@ private fun ChromePreview() = StrideTheme { ComponentShowcase.Chrome() }
 @ThemePreviews
 @Composable
 private fun IconographyPreview() = StrideTheme { ComponentShowcase.Iconography() }
+
+@ThemePreviews
+@Composable
+private fun HeroPreview() = StrideTheme { ComponentShowcase.Hero() }
+
+@ThemePreviews
+@Composable
+private fun BodyPreview() = StrideTheme { ComponentShowcase.Body() }
+
+@ThemePreviews
+@Composable
+private fun ControlsPreview() = StrideTheme { ComponentShowcase.Controls() }
