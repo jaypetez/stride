@@ -256,7 +256,8 @@ fun gutTrainingPlan(p: GutTrainingParams): GutTrainingPlan {
         }
         val spaced = changedOn?.let { DateKeys.daysBetween(it, run.date) >= GUT_STEP_MIN_DAYS } ?: true
         val early = lastStepUp == null || run.date <= lastStepUp
-        if (canStepUp && spaced && early && rate < goal) {
+        val mayStepUp = canStepUp && spaced && early
+        if (mayStepUp && rate < goal) {
             rate = min(goal, rate + GUT_STEP_G_PER_HOUR)
             change = GutChange.UP
         }
