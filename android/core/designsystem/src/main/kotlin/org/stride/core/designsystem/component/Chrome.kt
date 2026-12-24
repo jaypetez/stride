@@ -11,24 +11,30 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.R
+import org.stride.core.designsystem.theme.StrideTheme
 
-/** Top app bar with an optional back arrow and actions. */
+/** Small top app bar with a start-aligned title, an optional back arrow and actions. Tabs use [StrideLargeTopAppBar]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StrideTopAppBar(
@@ -37,21 +43,57 @@ fun StrideTopAppBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {}
 ) {
-    CenterAlignedTopAppBar(
+    TopAppBar(
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = modifier,
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ds_back))
-                }
-            }
-        },
+        navigationIcon = { BackButton(onBack) },
         actions = { actions() }
     )
 }
 
-/** Small section heading inside a scrolling screen. */
+@Composable
+private fun BackButton(onBack: (() -> Unit)?) {
+    if (onBack != null) {
+        IconButton(onClick = onBack) {
+            Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ds_back))
+        }
+    }
+}
+
+/**
+ * The large, start-aligned title that collapses as the page scrolls. Make [scrollBehavior] with
+ * [rememberStrideTopBarScroll] and give the Scaffold `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)`;
+ * without one the bar stays large.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StrideLargeTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    actions: @Composable () -> Unit = {}
+) {
+    val subtitleSlot: (@Composable () -> Unit)? = subtitle?.let {
+        { Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    LargeFlexibleTopAppBar(
+        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier,
+        subtitle = subtitleSlot,
+        navigationIcon = { BackButton(onBack) },
+        actions = { actions() },
+        scrollBehavior = scrollBehavior
+    )
+}
+
+/** The collapse behaviour for [StrideLargeTopAppBar]: large at the top, small once scrolled. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberStrideTopBarScroll(): TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+/** Section heading inside a scrolling screen, announced as a heading. Cyan is kept for things you can press. */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Row(
@@ -60,9 +102,9 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: (@Compos
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f)
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).semantics { heading() }
         )
         action?.invoke()
     }
@@ -98,7 +140,7 @@ fun StrideAvatar(name: String, modifier: Modifier = Modifier) {
 /** Persistent banner shown while the app is running on the bundled demo dataset. */
 @Composable
 fun DemoBanner(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
-    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.tertiaryContainer) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -107,13 +149,13 @@ fun DemoBanner(modifier: Modifier = Modifier, onExit: (() -> Unit)? = null) {
             Icon(
                 imageVector = Icons.Outlined.Science,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                tint = StrideTheme.colors.warning,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = stringResource(R.string.ds_demo_banner),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             if (onExit != null) {
