@@ -286,7 +286,13 @@ class MigrationTest {
                 "INSERT INTO fuel_log (id, date, duration_min, planned_g, taken_g, comfort) VALUES ('l', '2026-11-04', 120, 80, 75, 'good')"
             )
             db.execSQL("INSERT INTO race_checklist (race_date, item_id, hidden) VALUES ('2026-11-08', 'bib', 0)")
-            listOf("daily_wellness" to 1, "fuel_product" to 1, "fuel_log" to 1, "fuel_settings" to 0, "race_checklist" to 1).forEach { (table, n) ->
+            listOf(
+                "daily_wellness" to 1,
+                "fuel_product" to 1,
+                "fuel_log" to 1,
+                "fuel_settings" to 0,
+                "race_checklist" to 1
+            ).forEach { (table, n) ->
                 db.query("SELECT COUNT(*) FROM $table").use { c ->
                     assertTrue(c.moveToFirst())
                     assertEquals(n, c.getInt(0), table)

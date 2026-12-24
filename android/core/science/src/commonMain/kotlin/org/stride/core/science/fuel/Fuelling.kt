@@ -245,7 +245,8 @@ fun gutTrainingPlan(p: GutTrainingParams): GutTrainingPlan {
     var canStepUp = state.last?.comfort == StomachComfort.GOOD
     val runs = p.runs
         .map { it.copy(date = DateKeys.toDateKey(it.date)) }
-        .filter { it.durationMin >= GUT_MIN_RUN_MIN && it.date >= today && (raceDate == null || it.date < raceDate) }
+        .filter { it.durationMin >= GUT_MIN_RUN_MIN && it.date >= today }
+        .filter { raceDate == null || it.date < raceDate }
         .sortedBy { it.date }
     val steps = runs.mapIndexed { i, run ->
         var change = when {

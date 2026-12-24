@@ -111,7 +111,12 @@ class FuelModelsTest {
         assertEquals(RecoveryStatus.DONE, over.block.status)
         assertTrue(over.offerNextGoal)
         assertNull(over.today)
-        val tooSoon = marathon.copy(startDate = "2027-05-31", weeks = marathon.weeks.map { w -> w.copy(days = w.days.map { it.copy(date = null) }) })
+        val tooSoon = marathon.copy(
+            startDate = "2027-05-31",
+            weeks = marathon.weeks.map { w ->
+                w.copy(days = w.days.map { it.copy(date = null) })
+            }
+        )
         assertTrue(assertNotNull(RecoveryScreens.build(base.copy(nextPlan = tooSoon))).conflicts.isNotEmpty())
     }
 
