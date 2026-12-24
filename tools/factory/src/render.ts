@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { renderStageReadme, STAGE_PROJECTS, type StageProject } from './projects.ts';
+import {
+  type ProjectTarget,
+  renderStageReadme,
+  renderWorkstreamReadme,
+  STAGE_PROJECTS,
+  WORKSTREAM_PROJECTS,
+} from './projects.ts';
 import {
   type Epic,
   type Issue,
@@ -150,12 +156,13 @@ export function renderEpicBody(
   return stamp(e.key, parts.join('\n'));
 }
 
-/** README of a managed Project: the Orchestrator (`null`) or a stage Project. */
+/** README of a managed Project: a stage Project, a workstream Project or else the Orchestrator. */
 export function renderProjectReadme(
-  stage: StageProject | null,
+  target: Pick<ProjectTarget, 'stage' | 'workstream'>,
   backlogs: WorkstreamBacklog[],
 ): string {
-  if (stage) return renderStageReadme(stage, backlogs);
+  if (target.stage) return renderStageReadme(target.stage, backlogs);
+  if (target.workstream) return renderWorkstreamReadme(target.workstream, backlogs);
   return [
     '# Stride Factory — Orchestrator',
     '',
@@ -166,6 +173,9 @@ export function renderProjectReadme(
     '',
     '## Stage Projects',
     ...STAGE_PROJECTS.map((s) => `- **${s.title}**: ${s.phases.join(', ')}`),
+    '',
+    '## Workstream Projects',
+    ...WORKSTREAM_PROJECTS.map((p) => `- **${p.title}**: ${p.workstreams.join(', ')}`),
     '',
     '## Workstreams',
     ...backlogs.map((b) => `- **${b.workstream.title}** (\`area:${b.workstream.area}\`)`),
