@@ -123,6 +123,18 @@ describe('POST /plan/replan', () => {
     await expectEnvelope(await app.request('/plan/replan/undo', post({})), 404, /Nothing to undo/);
   });
 
+  it('a reason with a STOP symptom is refused and changes nothing (#1061)', async () => {
+    const { store, dir } = await tempStore();
+    await store.savePlan(demoReplanPlan(NOW));
+    const app = buildApp({ config, store, llm: null });
+    for (const demo of [false, true]) {
+      const res = await app.request('/plan/replan', post({ demo, reason: 'chest pain, fainted' }));
+      await expectEnvelope(res, 409, /Stop exercising.*The plan was not changed\./);
+    }
+    expect(await store.loadPlan()).toEqual(demoReplanPlan(NOW));
+    expect(await readdir(dir)).toEqual(['plan.json']);
+  });
+
   it('404 without a saved plan, 409 for a finished plan, 400 for a bad body', async () => {
     const { store } = await tempStore();
     const app = buildApp({ config, store, llm: null });

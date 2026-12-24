@@ -37,6 +37,7 @@ import {
   demoShoes,
   demoVdotHistoryView,
   demoWellness,
+  detectRedFlags,
   FORM_BANDS,
   findRaceEntry,
   GoalTimeSec,
@@ -804,10 +805,13 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       if ('error' in built) {
         return c.json({ error: built.error, requestId: c.get('requestId') }, 400);
       }
+      // The result is recorded whatever the note says; its red flags are shown.
+      const flags = detectRedFlags({ text: built.trial.note }).map((f) => f.message);
       // Demo is read-only (like POST /wellness {demo:true}): resolved in memory only.
       if (demo) {
         return c.json({
           timeTrial: built.trial,
+          flags,
           saved: false,
           timeTrials: [built.trial],
           vdot: demoCurrentVdot(asOf, [built.trial]),
@@ -816,6 +820,7 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
       const timeTrials = await store.upsertTimeTrial(built.trial);
       return c.json({
         timeTrial: built.trial,
+        flags,
         saved: true,
         timeTrials,
         vdot: await loadCurrentVdot(store, asOf),
@@ -1031,7 +1036,8 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     )
     // PLAN-031: rebuild the rest of the saved plan from the current VDOT and
     // the recent runs, keeping every past day and every run already done. 404
-    // without a saved plan, 409 when the plan is over or misaligned, 422 when
+    // without a saved plan, 409 when the plan is over or misaligned or the
+    // reason describes a STOP symptom (the error is the stop message), 422 when
     // the re-planned weeks fail the guardrails (nothing is written then).
     .post('/plan/replan', zValidator('json', PlanReplanBody, onInvalid), async (c) => {
       const { demo: demoFlag, reason } = c.req.valid('json');
