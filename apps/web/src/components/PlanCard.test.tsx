@@ -326,6 +326,17 @@ describe('PlanCard saved plan and plan view (PLAN-043)', () => {
     expect(mockApi.plan).not.toHaveBeenCalled();
   });
 
+  it('a safety stop says that nothing was saved, and claims no guardrail pass (#1060)', async () => {
+    mockApi.plan.mockResolvedValue(
+      planResult({ halted: true, saved: false, flags: ['Stop exercising and seek advice.'] }),
+    );
+    renderCard(false);
+    fireEvent.click(await screen.findByRole('button', { name: 'Generate plan' }));
+    expect(await screen.findByText(/Nothing was saved: a plan and goal/)).toBeInTheDocument();
+    expect(screen.getByText(/Stop exercising and seek advice/)).toBeInTheDocument();
+    expect(screen.queryByText(/Passes all guardrails/)).not.toBeInTheDocument();
+  });
+
   it('a generated plan replaces the saved one on screen', async () => {
     mockApi.storedPlan.mockResolvedValue(stored());
     renderCard();
