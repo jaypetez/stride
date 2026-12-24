@@ -261,10 +261,18 @@ class ScenarioIsolationTest {
     fun onlyExactLinksDoAnything() {
         assertEquals("loaded", DemoSwitch.scenarioName("stride://debug/demo/loaded"))
         listOf(
-            "stride://debug", "stride://debug/demo", "stride://debug/demo/", "stride://debug/demo/loaded/x",
+            "stride://debug",
+            "stride://debug/demo",
+            "stride://debug/demo/",
+            "stride://debug/demo/loaded/x",
             "stride://debug/wipe/loaded",
-            "stride://debug/demo/loaded?x=1", "stride://debug/demo/loaded#x", "stride://user@debug/demo/loaded", "https://debug/demo/loaded",
-            "stride://today", "not a link", ""
+            "stride://debug/demo/loaded?x=1",
+            "stride://debug/demo/loaded#x",
+            "stride://user@debug/demo/loaded",
+            "https://debug/demo/loaded",
+            "stride://today",
+            "not a link",
+            ""
         ).forEach { assertNull(DemoSwitch.scenarioName(it), it) }
         assertFalse(env.switch.intercept("stride://debug/demo/unknown"), "an unknown scenario is left to the app")
         assertFalse(env.holder.isDemo)
