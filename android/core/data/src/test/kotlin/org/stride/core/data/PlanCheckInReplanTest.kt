@@ -106,6 +106,33 @@ class PlanCheckInReplanTest {
     }
 
     @Test
+    fun aSyncKeepsTodaysCheckInUntilTheNextAnswerOrDay() = runTest(UnconfinedTestDispatcher()) {
+        // The loop after a sync published today's view without the check-in: a cardiac STOP went back to the session.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.planRunUntil(before = "2026-11-11", today = "2026-11-11")
+
+        assertTrue(assertNotNull(env.adaptation.checkIn(CheckInSymptom.CARDIAC)).halted)
+        env.adaptation.afterSync()
+        assertTrue(assertNotNull(env.adaptation.state.first()?.today).halted, "still halted after a sync")
+        assertTrue(assertNotNull(env.adaptation.todayView()).halted, "the morning report and a reopened Today read it too")
+
+        assertNotNull(env.adaptation.checkIn(CheckInSymptom.SYSTEMIC))
+        env.adaptation.afterSync()
+        assertEquals(IllnessKind.SYSTEMIC, env.adaptation.state.first()?.today?.illness)
+
+        // "I feel fine" is an answer too: later syncs show the plan again.
+        assertNotNull(env.adaptation.checkIn(CheckInSymptom.NONE))
+        env.adaptation.afterSync()
+        assertEquals(IllnessKind.NONE, env.adaptation.state.first()?.today?.illness)
+
+        // An answer is for its day only.
+        assertNotNull(env.adaptation.checkIn(CheckInSymptom.CARDIAC))
+        env.clock.instant = Instant.parse("2026-11-12T18:00:00Z")
+        env.adaptation.afterSync()
+        assertFalse(assertNotNull(env.adaptation.state.first()?.today).halted, "a new day starts without the check-in")
+    }
+
+    @Test
     fun replanNowSavesARevisionThatUndoRestoresExactly() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         val plan = env.planRunUntil(before = "2026-11-16", today = "2026-11-18")
