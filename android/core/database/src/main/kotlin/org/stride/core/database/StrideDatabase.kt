@@ -11,6 +11,7 @@ import org.stride.core.database.dao.MetricsDao
 import org.stride.core.database.dao.PlanProgressDao
 import org.stride.core.database.dao.RaceDao
 import org.stride.core.database.dao.RouteDao
+import org.stride.core.database.dao.SelfReportDao
 import org.stride.core.database.dao.StreamDao
 import org.stride.core.database.dao.SyncStateDao
 import org.stride.core.database.dao.WellnessDao
@@ -25,6 +26,7 @@ import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
 
@@ -42,9 +44,10 @@ import org.stride.core.database.entity.SyncStateEntity
         BestEffortEntity::class,
         PlanProgressEntity::class,
         PlanProgressOverrideEntity::class,
-        RouteEntity::class
+        RouteEntity::class,
+        SelfReportEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class StrideDatabase : RoomDatabase() {
@@ -67,6 +70,8 @@ abstract class StrideDatabase : RoomDatabase() {
     abstract fun planProgressDao(): PlanProgressDao
 
     abstract fun routeDao(): RouteDao
+
+    abstract fun selfReportDao(): SelfReportDao
 
     companion object {
         const val NAME = "stride.db"
@@ -129,6 +134,16 @@ abstract class StrideDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE daily_wellness ADD COLUMN `health_connect_fields` TEXT")
+            }
+        }
+
+        /** v7 → v8 (revamp): the daily "how do you feel" answers readiness v2 reads. The table starts empty. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `self_report` (`date` TEXT NOT NULL, `energy` INTEGER NOT NULL, " +
+                        "`soreness` INTEGER NOT NULL, `stress` INTEGER NOT NULL, `recorded_at` TEXT NOT NULL, PRIMARY KEY(`date`))"
+                )
             }
         }
 

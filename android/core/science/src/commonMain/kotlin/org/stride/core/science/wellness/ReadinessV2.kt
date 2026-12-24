@@ -269,10 +269,10 @@ private fun restingHrSignal(days: List<RecoveryDay>, asOf: String): ReadinessSig
     val t = restingHrTrend(readingsOf(days) { it.restingHr }.map { WellnessDay(it.date, it.value) }, asOf)
     val low = t.bandLow
     val high = t.bandHigh
-    val latest = t.latest
-    if (t.flag == RhrFlag.INSUFFICIENT_DATA || low == null || high == null || latest == null) {
-        return noData(ReadinessSignalId.RESTING_HR, t.reason, t.baselineCount, RHR_MIN_BASELINE_READINGS, latest)
+    if (t.flag == RhrFlag.INSUFFICIENT_DATA || low == null || high == null) {
+        return noData(ReadinessSignalId.RESTING_HR, t.reason, t.baselineCount, RHR_MIN_BASELINE_READINGS, t.latest)
     }
+    val latest = t.latest ?: high // never null once judged
     // The number that decided: the latest reading, or the 7-day mean when only that is raised.
     val raised = t.flag == RhrFlag.ELEVATED
     val value = if (raised && latest <= high) t.mean7 ?: latest else latest
@@ -352,7 +352,7 @@ private fun sleepSignal(days: List<RecoveryDay>, asOf: String): ReadinessSignal 
     val weekShort = week != null && week < low
     // The number that decided: last night, unless only the week is short or last night is missing.
     val byWeek = last == null || (weekShort && !lastShort)
-    val value = if (byWeek) week!! else last!!
+    val value = (if (byWeek) week else last) ?: centre // one of them is known here
     val strained = lastShort || weekShort
     val band = "${hoursText(low)} to ${hoursText(high)}"
     val what = if (byWeek) {
@@ -390,6 +390,7 @@ private fun loadSignal(loads: List<LoadDay>, asOf: String): ReadinessSignal {
         if (d < asOf && l.load > 0) byDate[d] = (byDate[d] ?: 0.0) + l.load
     }
     val first = byDate.keys.minOrNull()
+
     // Load of the 7 days ending 7 * k + 1 days before asOf (k = 0: the last 7 days).
     fun week(k: Int): Double = (1..7).sumOf { byDate[DateKeys.addDays(asOf, -(7 * k + it))] ?: 0.0 }
     val weeks = (1..LOAD_BASELINE_WEEKS).filter { k -> first != null && first <= DateKeys.addDays(asOf, -7 * (k + 1)) }.map(::week)

@@ -26,7 +26,9 @@ data class StrideExport(
     val wellness: List<DailyWellness>,
     val dailyLoads: List<DailyLoadPoint>,
     /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
-    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+    val raceOverrides: List<ExportedRaceOverride> = emptyList(),
+    /** The user's "how do you feel" answers, one per day. */
+    val selfReports: List<ExportedSelfReport> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -37,6 +39,10 @@ data class StrideExport(
 /** One race verdict: `confirmed` or `rejected`, set at [setAt] (ISO). */
 @Serializable
 data class ExportedRaceOverride(val activityId: Long, val verdict: String, val setAt: String)
+
+/** One day's self-report, each answer 1-5, saved at [recordedAt] (ISO). */
+@Serializable
+data class ExportedSelfReport(val date: String, val energy: Int, val soreness: Int, val stress: Int, val recordedAt: String)
 
 @Serializable
 data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)

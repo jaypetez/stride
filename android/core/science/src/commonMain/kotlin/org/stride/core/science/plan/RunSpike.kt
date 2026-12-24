@@ -125,8 +125,9 @@ fun runSpike(run: RunDistance, history: List<RunDistance>, units: Units = Units.
         percentLonger = percent,
         runs = n,
         sentence = when {
-            status.isSpike -> "$what $percent% longer than $than. Runs like this were followed by more injuries in a large study, " +
-                "so keep the next days easy."
+            status.isSpike ->
+                "$what $percent% longer than $than. Runs like this were followed by more injuries in a large study, " +
+                    "so keep the next days easy."
 
             ratio > 1 -> "$what about as long as $than."
 

@@ -32,7 +32,9 @@ import org.stride.core.science.pmc.PmcOptions
 import org.stride.core.science.pmc.buildPmcSeries
 import org.stride.core.science.pmc.toDailyLoads
 import org.stride.core.science.route.Polyline
+import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.readiness
+import org.stride.core.science.wellness.readinessV2
 import org.stride.core.shared.demo.DemoRoutes
 
 /** The pipeline stores exactly what core:science computes, over the demo dataset (MVP-012/020). */
@@ -146,7 +148,7 @@ class RecomputePipelineTest {
 
     /** RACE-024: Garmin resting HR feeds readiness; an elevated reading downgrades the on-device suggestion. */
     @Test
-    fun elevatedGarminRestingHrMakesReadinessLowAndDowngradesNextWorkout() = runTest(UnconfinedTestDispatcher()) {
+    fun elevatedGarminRestingHrWithLowHrvDowngradesNextWorkoutButNotAlone() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
         val insights = env.insights(UnconfinedTestDispatcher(testScheduler))
@@ -162,8 +164,14 @@ class RecomputePipelineTest {
         val baseline = assertNotNull(rhr.trend.baseline)
         val sick = (0L..2L).map { DailyWellness(date = today.minusDays(it).toString(), restingHr = (baseline + 15).toInt()) }
         env.db.wellnessDao().upsert(sick.map { it.toEntity() })
+        // Resting HR alone: readiness v2 watches, and the suggestion stays.
+        val watched = insights.today()
+        assertEquals(ReadinessVerdict.WATCH, readinessV2(watched.readinessInput).verdict)
+        assertEquals(watched.suggestedWorkout, watched.nextWorkout)
 
+        env.db.wellnessDao().upsert(sick.map { it.copy(hrvLastNightMs = 25.0).toEntity() })
         val after = insights.today()
+        assertEquals(ReadinessVerdict.EASE, readinessV2(after.readinessInput).verdict)
         val ready = assertNotNull(after.readiness)
         assertEquals(ReadinessLevel.LOW, ready.level)
         assertTrue(ready.reasons.first().startsWith("Resting HR"), ready.reasons.first())

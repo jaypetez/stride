@@ -97,6 +97,9 @@ private fun emptyHealthDay(date: String) = DailyWellnessEntity(
     source = DataSource.HEALTH_CONNECT.name
 )
 
+/** How long before a session another one that overlaps it can have started. */
+internal const val LONGEST_SESSION_SEC = 24L * 3600
+
 /**
  * Removes the stored Health Connect copies of [synced] Garmin activities and returns them. A race the user confirmed or
  * rejected keeps that answer. Call it in the transaction that stores [synced].
@@ -105,8 +108,8 @@ internal suspend fun StrideDatabase.replaceHealthRuns(synced: List<Activity>): L
     if (synced.isEmpty()) return emptyList()
     val health = activityDao().startedBetween(
         DataSource.HEALTH_CONNECT.name,
-        synced.minOf { it.startEpochSec } - FitImport.SAME_START_TOLERANCE_SEC,
-        synced.maxOf { it.startEpochSec } + FitImport.SAME_START_TOLERANCE_SEC
+        synced.minOf { it.startEpochSec } - LONGEST_SESSION_SEC,
+        synced.maxOf { it.startEpochSec + it.durationSec.toLong() } + FitImport.SAME_START_TOLERANCE_SEC
     ).map { it.toModel() }
     val replaced = HealthImport.replacedBy(synced, health)
     replaced.forEach { (from, to) -> replaceActivity(from, to) }

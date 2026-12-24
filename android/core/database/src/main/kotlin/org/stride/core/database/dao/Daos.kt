@@ -17,6 +17,7 @@ import org.stride.core.database.entity.PlanProgressOverrideEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.RouteEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.RoutePolylineRow
 import org.stride.core.database.entity.StreamEntity
 import org.stride.core.database.entity.SyncStateEntity
@@ -350,3 +351,25 @@ interface PlanProgressDao {
 
 /** SQLite's default bound-parameter limit on older Android versions. */
 private const val MAX_SQL_ARGS = 900
+
+/** The daily "how do you feel" answers (one row per day). */
+@Dao
+interface SelfReportDao {
+    @Upsert
+    suspend fun upsert(report: SelfReportEntity)
+
+    @Query("DELETE FROM self_report WHERE date = :date")
+    suspend fun delete(date: String)
+
+    @Query("SELECT * FROM self_report WHERE date = :date")
+    fun observe(date: String): Flow<SelfReportEntity?>
+
+    @Query("SELECT * FROM self_report ORDER BY date DESC LIMIT 1")
+    fun observeLatest(): Flow<SelfReportEntity?>
+
+    @Query("SELECT * FROM self_report WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun between(from: String, to: String): List<SelfReportEntity>
+
+    @Query("SELECT * FROM self_report ORDER BY date")
+    suspend fun all(): List<SelfReportEntity>
+}

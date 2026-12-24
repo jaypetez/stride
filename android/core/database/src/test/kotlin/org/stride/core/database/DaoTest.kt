@@ -20,6 +20,7 @@ import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
@@ -282,5 +283,20 @@ class DaoTest {
             )
         )
         assertEquals("2026-10-01", dao.get()!!.backfillCursorDate)
+    }
+
+    @Test
+    fun aSelfReportIsOneRowPerDay() = runTest {
+        val dao = db.selfReportDao()
+        dao.upsert(SelfReportEntity("2026-11-01", 3, 3, 3, "2026-11-01T06:00:00Z"))
+        val answer = SelfReportEntity("2026-11-01", 4, 2, 1, "2026-11-01T07:00:00Z")
+        dao.upsert(answer)
+        dao.upsert(SelfReportEntity("2026-10-20", 2, 4, 4, "2026-10-20T06:00:00Z"))
+        assertEquals(answer, dao.observe("2026-11-01").first())
+        assertEquals(answer, dao.observeLatest().first())
+        assertEquals(listOf("2026-10-20", "2026-11-01"), dao.all().map { it.date })
+        assertEquals(listOf(answer), dao.between("2026-10-25", "2026-11-01"))
+        dao.delete("2026-11-01")
+        assertNull(dao.observe("2026-11-01").first())
     }
 }
