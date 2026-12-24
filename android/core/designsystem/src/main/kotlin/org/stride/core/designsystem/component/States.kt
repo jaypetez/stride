@@ -1,5 +1,6 @@
 package org.stride.core.designsystem.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -25,17 +32,18 @@ import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.R
 import org.stride.core.designsystem.icon.StrideArt
 import org.stride.core.designsystem.icon.StrideArtImage
+import org.stride.core.designsystem.theme.StrideTheme
 
 /**
- * Nothing to show yet, with an optional action to fix that. Shows Fluent Emoji [art] above
- * the text, or a tinted Material [icon] when [art] is null.
+ * Nothing to show yet, with an optional action to fix that. Shows [icon] inside an empty track, or the older Fluent
+ * Emoji [art] when a screen still asks for it.
  */
 @Composable
 fun EmptyState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
-    art: StrideArt? = StrideArt.RunningShoe,
+    art: StrideArt? = null,
     icon: ImageVector = Icons.Outlined.DirectionsRun,
     actionLabel: String? = null,
     onAction: () -> Unit = {}
@@ -45,12 +53,7 @@ fun EmptyState(
             if (art != null) {
                 StrideArtImage(art = art)
             } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
-                )
+                TrackGraphic(icon = icon)
             }
         },
         title = title,
@@ -116,7 +119,7 @@ private fun MessageState(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         graphic()
-        Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
@@ -126,5 +129,30 @@ private fun MessageState(
         if (actionLabel != null) {
             StrideOutlinedButton(text = actionLabel, onClick = onAction)
         }
+    }
+}
+
+private val TrackWidth = 176.dp
+private val TrackHeight = 96.dp
+
+/** An empty running track: three stadium lanes, the inner one lit in the logo gradient, around [icon]. Decorative. */
+@Composable
+private fun TrackGraphic(icon: ImageVector, modifier: Modifier = Modifier) {
+    val lane = MaterialTheme.colorScheme.surfaceContainerHighest
+    val colors = StrideTheme.colors
+    Box(modifier = modifier.size(TrackWidth, TrackHeight), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val stroke = 3.dp.toPx()
+            val step = 11.dp.toPx()
+            repeat(3) { i ->
+                val inset = stroke / 2 + i * step
+                val laneSize = Size(size.width - 2 * inset, size.height - 2 * inset)
+                val radius = CornerRadius(laneSize.height / 2)
+                val lit = i == 2
+                val brush = if (lit) Brush.linearGradient(listOf(colors.fitness, colors.form)) else SolidColor(lane)
+                drawRoundRect(brush, Offset(inset, inset), laneSize, radius, style = Stroke(stroke))
+            }
+        }
+        Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
     }
 }

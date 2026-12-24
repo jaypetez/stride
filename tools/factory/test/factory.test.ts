@@ -10,6 +10,7 @@ import {
   STAGE_PROJECTS,
   stageFor,
   staleProjectTitles,
+  WORKSTREAM_PROJECTS,
 } from '../src/projects.ts';
 import {
   factoryLabels,
@@ -142,21 +143,33 @@ describe('render', () => {
 });
 
 describe('renderProjectReadme', () => {
-  it('lists every stage Project in the Orchestrator README', () => {
-    const readme = renderProjectReadme(null, BACKLOG);
-    for (const s of STAGE_PROJECTS) expect(readme).toContain(s.title);
+  it('lists every stage and workstream Project in the Orchestrator README', () => {
+    const readme = renderProjectReadme({ stage: null, workstream: null }, BACKLOG);
+    for (const s of [...STAGE_PROJECTS, ...WORKSTREAM_PROJECTS]) expect(readme).toContain(s.title);
   });
   it('gives every stage Project a README with its phases and the runbook', () => {
     for (const stage of STAGE_PROJECTS) {
-      const readme = renderProjectReadme(stage, BACKLOG);
+      const readme = renderProjectReadme({ stage, workstream: null }, BACKLOG);
       expect(readme).toContain('docs/factory/README.md');
       expect(readme.startsWith(`# ${stage.title.slice(PROJECT_PREFIX.length)}`)).toBe(true);
     }
   });
   it('names only the workstreams with work in that stage', () => {
-    const now = renderProjectReadme(stageFor('MVP'), BACKLOG);
+    const now = renderProjectReadme({ stage: stageFor('MVP'), workstream: null }, BACKLOG);
     expect(now).toContain('`area:mvp`');
     expect(now).not.toContain('`area:chat`');
+  });
+  it('gives a workstream Project a README with its workstream and epics only', () => {
+    for (const workstream of WORKSTREAM_PROJECTS) {
+      const readme = renderProjectReadme({ stage: null, workstream }, BACKLOG);
+      expect(readme.startsWith(`# ${workstream.title.slice(PROJECT_PREFIX.length)}`)).toBe(true);
+      expect(readme).toContain('docs/factory/README.md');
+      for (const b of BACKLOG)
+        for (const e of b.epics)
+          expect(readme.includes(`**${e.key}**`), e.key).toBe(
+            workstream.workstreams.includes(b.workstream.key),
+          );
+    }
   });
 });
 
@@ -241,7 +254,7 @@ describe('seed (dry run against an empty repo)', () => {
     const epics = BACKLOG.reduce((n, b) => n + b.epics.length, 0);
     const issues = BACKLOG.reduce((n, b) => n + b.issues.length, 0);
     expect(stats['issue.create']).toBe(epics + issues);
-    expect(stats['project.create']).toBe(STAGE_PROJECTS.length + 1);
+    expect(stats['project.create']).toBe(STAGE_PROJECTS.length + WORKSTREAM_PROJECTS.length + 1);
     expect(stats['subissue.add']).toBe(issues);
     expect(mutations).toEqual([]);
   });
@@ -307,12 +320,13 @@ describe('stage Projects', () => {
   const issues = BACKLOG.flatMap((b) => b.issues);
   const epics = BACKLOG.flatMap((b) => b.epics);
 
-  it('are Now (MVP), Next (Next) and Groups (P0–P6, Later), plus the Orchestrator', () => {
+  it('are Now (MVP), Next (Next) and Groups (P0–P6, Later), plus Orchestrator and revamp', () => {
     expect(targets.map((t) => t.title)).toEqual([
       ORCHESTRATOR_TITLE,
       'Stride · Now: Solo app v1',
       'Stride · Next: Solo after v1',
       'Stride · Groups (parked)',
+      'Stride · Android revamp',
     ]);
     expect(stageFor('MVP').key).toBe('now');
     expect(stageFor('Next').key).toBe('next');
@@ -369,6 +383,46 @@ describe('stage Projects', () => {
       'Stride · Cloud Core',
       'Stride · MVP — Solo Garmin',
     ]);
+  });
+});
+
+describe('workstream Projects', () => {
+  const targets = projectTargets(BACKLOG);
+  const itemsOf = (b: WorkstreamBacklog) => [...b.issues, ...b.epics];
+
+  it('follow known workstreams, with unique titles and short descriptions', () => {
+    const known = new Set(BACKLOG.map((b) => b.workstream.key));
+    for (const p of WORKSTREAM_PROJECTS) {
+      expect(p.workstreams.filter((k) => !known.has(k))).toEqual([]);
+      expect(p.title.startsWith(PROJECT_PREFIX)).toBe(true);
+      expect(p.description.length).toBeLessThanOrEqual(250);
+    }
+    expect(new Set(targets.map((t) => t.title)).size).toBe(targets.length);
+  });
+
+  it('put every RVP epic and issue, and nothing else, in the Android revamp Project', () => {
+    const revamp = targets.find((t) => t.title === 'Stride · Android revamp')!;
+    const rvp = BACKLOG.find((b) => b.workstream.key === 'RVP')!;
+    expect([...revamp.keys].sort()).toEqual(
+      itemsOf(rvp)
+        .map((x) => x.key)
+        .sort(),
+    );
+    // Both phases are held, and each item is still in its stage Project too.
+    for (const x of itemsOf(rvp)) {
+      expect(targets.find((t) => t.stage === stageFor(x.phase))!.keys).toContain(x.key);
+    }
+    expect(new Set(itemsOf(rvp).map((x) => x.phase))).toEqual(new Set(['MVP', 'Next']));
+  });
+
+  it('are left out when none of their workstreams is in the backlog', () => {
+    const others = BACKLOG.filter((b) => b.workstream.key !== 'RVP');
+    expect(projectTargets(others).some((t) => t.workstream)).toBe(false);
+  });
+
+  it('are never stale', () => {
+    const open = targets.map((t) => t.title);
+    expect(staleProjectTitles(open, targets, BACKLOG)).toEqual([]);
   });
 });
 
@@ -469,6 +523,8 @@ describe('seed: milestones, stage Project items and stale Projects', () => {
     projects?: string[];
     /** Project title → content ids of its items. */
     items?: Record<string, string[]>;
+    /** Keys of the factory issues on GitHub. */
+    keys?: string[];
   }
   const fakeGh = (o: FakeOpts = {}) => {
     const mutations: string[] = [];
@@ -502,7 +558,7 @@ describe('seed: milestones, stage Project items and stale Projects', () => {
             repository: {
               issues: {
                 pageInfo: { hasNextPage: false, endCursor: null },
-                nodes: ['AAA-E1', 'AAA-001', 'AAA-002', 'ZZZ-001'].map(node),
+                nodes: (o.keys ?? ['AAA-E1', 'AAA-001', 'AAA-002', 'ZZZ-001']).map(node),
               },
             },
           };
@@ -587,6 +643,32 @@ describe('seed: milestones, stage Project items and stale Projects', () => {
     expect(removal[0]).toContain('item:N-ZZZ-001');
     expect(removal[0]).not.toContain('item:N-AAA-001');
     expect(removal[0]).not.toContain('item:N-human');
+  });
+
+  it('fills a workstream Project and removes factory issues of other workstreams from it', () => {
+    const REVAMP = 'Stride · Android revamp';
+    const rvp: WorkstreamBacklog[] = [
+      ...backlog,
+      {
+        workstream: { key: 'RVP', title: 'R', area: 'r', description: 'd' },
+        epics: [{ key: 'RVP-E1', title: 'E', phase: 'MVP', summary: 's' }],
+        issues: [issue('RVP-001', { phase: 'Next' })],
+      },
+    ];
+    const f = fakeGh({
+      projects: [...allTargets, REVAMP],
+      items: { [REVAMP]: ['N-RVP-E1', 'N-AAA-001', 'N-human'] },
+      keys: ['AAA-E1', 'AAA-001', 'AAA-002', 'RVP-E1', 'RVP-001'],
+    });
+    seed(f.gh, rvp, { owner: 'o', repo: 'r', dryRun: false, log: () => {} });
+    const inRevamp = f.mutations.filter((m) => m.includes(`"P:${REVAMP}"`));
+    const added = inRevamp.filter((m) => m.includes('addProjectV2ItemById')).join();
+    expect(added).toContain('"N-RVP-001"');
+    expect(added).not.toContain('AAA');
+    const removed = inRevamp.filter((m) => m.includes('deleteProjectV2Item')).join();
+    expect(removed).toContain('item:N-AAA-001');
+    expect(removed).not.toContain('item:N-RVP-E1');
+    expect(removed).not.toContain('item:N-human');
   });
 
   it('only lists stale Projects without --close-stale-projects', () => {
