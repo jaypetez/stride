@@ -126,6 +126,8 @@ interface MockOptions {
   retryAfter?: string;
   /** Answer the stream call of this activity id with this HTTP status. */
   streamStatus?: Record<number, number>;
+  /** List oldest first when `after` is given (Strava does not document the order). */
+  afterOldestFirst?: boolean;
 }
 
 function mockStrava(opts: MockOptions) {
@@ -154,6 +156,7 @@ function mockStrava(opts: MockOptions) {
           return true;
         })
         .sort((a, b) => b.start_date.localeCompare(a.start_date)); // newest first
+      if (after !== undefined && opts.afterOldestFirst) filtered.reverse();
       const slice = filtered.slice((page - 1) * perPage, (page - 1) * perPage + perPage);
       return jsonResponse(slice, 200, RL_HEADERS);
     }
@@ -636,6 +639,70 @@ describe('syncStrava — incremental stopped by the page budget (AUD-006)', () =
     const full = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T2 });
     expect(full.fetched).toBeGreaterThanOrEqual(250);
     expect((await store.loadSyncState())?.lastSyncedAt).toBe(new Date(T2).toISOString());
+  });
+});
+
+describe('syncStrava — more activities waiting than two pages (#1053)', () => {
+  const T0 = Date.parse('2026-07-08T00:00:00Z');
+
+  it.each([
+    ['newest first', false],
+    ['oldest first', true],
+  ])('catches up on 450 runs listed %s', async (_order, afterOldestFirst) => {
+    const store = await seededStore();
+    const raw = history(Date.parse('2026-07-06T06:00:00Z'), 6, 2);
+    const { fetchImpl } = mockStrava({ raw, afterOldestFirst });
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+
+    for (let i = 0; i < 450; i++) raw.push(rawRun(20_000 + i, T0 + (i + 1) * (DAY / 2)));
+    const T1 = T0 + 226 * DAY;
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T1 });
+
+    const ids = new Set((await store.loadActivities()).map((a) => a.id));
+    expect(raw.filter((r) => r.id >= 20_000 && !ids.has(String(r.id)))).toEqual([]);
+    expect((await store.loadSyncState())?.lastSyncedAt).toBe(new Date(T1).toISOString());
+  });
+
+  it('a normal incremental sync still makes a single list call', async () => {
+    const store = await seededStore();
+    const raw = history(Date.parse('2026-07-06T06:00:00Z'), 6, 2);
+    const { fetchImpl, calls } = mockStrava({ raw });
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 });
+    raw.push(rawRun(20_000, T0 + 3_600_000));
+    calls.activityQueries.length = 0;
+    await syncStrava({ ...baseParams(store, fetchImpl), nowMs: T0 + DAY });
+    expect(calls.activityQueries).toHaveLength(1);
+  });
+});
+
+describe("syncStrava — a race on the athlete's local day (#1054)", () => {
+  const tz = process.env.TZ;
+  afterEach(() => {
+    if (tz === undefined) delete process.env.TZ;
+    else process.env.TZ = tz;
+  });
+
+  it.each([
+    // [zone, start (UTC), start (local), synced at]: all on Sunday 12 July locally.
+    ['Pacific/Auckland', '2026-07-11T21:00:00Z', '2026-07-12T09:00:00', '2026-07-11T23:00:00Z'],
+    ['America/Los_Angeles', '2026-07-12T16:00:00Z', '2026-07-12T09:00:00', '2026-07-13T03:00:00Z'],
+  ])('reports the record and recalibrates in the same sync (%s)', async (zone, utc, local, now) => {
+    process.env.TZ = zone;
+    const store = await seededStore();
+    const race = {
+      ...rawRun(900, Date.parse(utc)),
+      start_date_local: local,
+      name: 'City 5k',
+      workout_type: 1,
+      distance: 5000,
+      moving_time: 1000,
+      elapsed_time: 1000,
+    };
+    const { fetchImpl } = mockStrava({ raw: [race] });
+    const r = await syncStrava({ ...baseParams(store, fetchImpl), nowMs: Date.parse(now) });
+    expect(r.races).toBe(1);
+    expect(r.newPrs).toContain('5k');
+    expect(r.anchorRecalibration).toMatchObject({ kind: 'race', date: '2026-07-12' });
   });
 });
 
