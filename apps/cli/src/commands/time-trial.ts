@@ -1,12 +1,13 @@
 import {
   buildTimeTrial,
+  detectRedFlags,
   formatRaceTime,
   loadCurrentVdot,
   parseRaceTime,
   type VdotResolution,
 } from '@stride/core';
 import { loadApp, refNowIso, todayKey } from '../app';
-import { dim, errorMsg, heading, info, success } from '../ui';
+import { dim, errorMsg, heading, info, printFlags, success } from '../ui';
 
 /** Parse an optional numeric flag; `undefined` stays undefined, garbage is an error. */
 function num(raw: string | undefined, flag: string): number | undefined | { error: string } {
@@ -74,12 +75,17 @@ export async function timeTrialAddCommand(opts: {
     return;
   }
   const timeTrials = await app.store.upsertTimeTrial(built.trial);
+  // The result is recorded whatever the note says; its red flags are shown first.
+  const flags = detectRedFlags({ text: built.trial.note }).map((f) => f.message);
   const vdot = await loadCurrentVdot(app.store, refNowIso(app.config, false));
 
   if (opts.json) {
-    console.log(JSON.stringify({ timeTrial: built.trial, saved: true, timeTrials, vdot }, null, 2));
+    console.log(
+      JSON.stringify({ timeTrial: built.trial, flags, saved: true, timeTrials, vdot }, null, 2),
+    );
     return;
   }
+  printFlags(flags);
   const t = built.trial;
   success(`Saved time trial: ${t.distanceM} m in ${formatRaceTime(t.timeSec)} on ${t.date}.`);
   heading('Current VDOT');
