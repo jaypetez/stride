@@ -79,9 +79,9 @@
             "title": "Long run (80 min)",
             "stateText": "Done",
             "activityId": 9000000113,
-            "resultStatus": "a_little_fast",
-            "resultStatusText": "A little fast",
-            "resultText": "A little faster than easy. Slower is fine on easy days."
+            "resultStatus": "on_target",
+            "resultStatusText": "On target",
+            "resultText": "Longer than planned. Keep the next easy day easy."
           }
         ],
         "vitals": [
@@ -209,9 +209,9 @@
             "title": "Long run (80 min)",
             "stateText": "Done",
             "activityId": 9000000113,
-            "resultStatus": "a_little_fast",
-            "resultStatusText": "A little fast",
-            "resultText": "A little faster than easy. Slower is fine on easy days."
+            "resultStatus": "on_target",
+            "resultStatusText": "On target",
+            "resultText": "Longer than planned. Keep the next easy day easy."
           }
         ],
         "vitals": [
@@ -330,7 +330,7 @@
             "activityId": 9000000116,
             "resultStatus": "cut_short",
             "resultStatusText": "Cut short",
-            "resultText": "0 of 5 faster parts on target; 1 a little fast, 1 a little slow, 2 cut short, 1 not found in the data."
+            "resultText": "Of 5 faster parts: 1 a little fast, 1 a little slow, 2 cut short, 1 not found in the data."
           },
           {
             "key": "2026-12-13.0",
