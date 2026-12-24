@@ -13,14 +13,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.icon.StrideIcon
 import org.stride.core.designsystem.icon.vector
 import org.stride.core.designsystem.theme.StatValueTextStyle
+
+/** Whether the content sits on a [StrideCard] rather than on the page. */
+private val LocalInCard = staticCompositionLocalOf { false }
+
+/** The fill of a quiet tile: a step away from what it sits on. In light, that is white on the page and grey on a card. */
+@Composable
+internal fun tileColor(): Color {
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.surfaceContainerLow.luminance() > 0.5f
+    return if (light && !LocalInCard.current) scheme.surfaceContainerLow else scheme.surfaceContainerHigh
+}
 
 /** A titled surface that groups related content on a screen: tier 1 of three, set off from the page by tone, not by a line. */
 @Composable
@@ -35,25 +49,27 @@ fun StrideCard(
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val shape = MaterialTheme.shapes.large
     val body: @Composable ColumnScope.() -> Unit = {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (title != null || trailing != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        if (title != null) {
-                            Text(text = title, style = MaterialTheme.typography.titleMedium)
+        CompositionLocalProvider(LocalInCard provides true) {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (title != null || trailing != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            if (title != null) {
+                                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                            }
+                            if (subtitle != null) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        if (subtitle != null) {
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        trailing?.invoke()
                     }
-                    trailing?.invoke()
                 }
+                content()
             }
-            content()
         }
     }
     if (onClick != null) {
@@ -79,7 +95,7 @@ fun StatTile(
 ) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = tileColor()),
         shape = MaterialTheme.shapes.medium
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

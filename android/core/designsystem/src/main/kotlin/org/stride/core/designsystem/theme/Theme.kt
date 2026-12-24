@@ -48,9 +48,8 @@ val LightScheme: ColorScheme = lightColorScheme(
     surfaceContainerLowest = White,
     surfaceContainerLow = White,
     surfaceContainer = Navy100,
-    // Stat tiles sit on white cards in surfaceContainerHigh: the page tint keeps the light
-    // chart colours (e.g. fitness cyan) above 3:1 on the tile.
-    surfaceContainerHigh = FloodPageLight,
+    // Tiles inside a white card. On the page itself tiles are white too (tileColor()).
+    surfaceContainerHigh = FloodTileLight,
     surfaceContainerHighest = Navy200,
     surfaceDim = Navy100,
     surfaceBright = White,
