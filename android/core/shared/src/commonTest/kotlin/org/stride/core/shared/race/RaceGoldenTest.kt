@@ -154,7 +154,7 @@ class RaceGoldenTest {
                             RaceGoal(distance = RaceDistance.TEN_K),
                             2700.0,
                             imperial = false,
-                            conditions = ExpectedConditions(36.0, 28.0)
+                            conditions = ExpectedConditions(36.0, 30.0)
                         )
                     )
                 )
