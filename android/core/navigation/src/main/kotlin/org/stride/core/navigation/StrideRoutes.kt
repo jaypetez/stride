@@ -67,9 +67,37 @@ data object RacesRoute : NavKey
 @Serializable
 data class MethodsRoute(val anchor: String? = null) : NavKey
 
-/** Settings → Edit profile (MVP-021). */
+/** You → Profile and zones (MVP-021, RVP-044). */
 @Serializable
 data object ProfileEditRoute : NavKey
+
+/** You → Goal race (RVP-044): the one place to set the race that is not in a plan yet. */
+@Serializable
+data object GoalRoute : NavKey
+
+/** You → Units and appearance (RVP-044). */
+@Serializable
+data object AppearanceRoute : NavKey
+
+/** You → Notifications (RVP-044). */
+@Serializable
+data object NotificationsRoute : NavKey
+
+/** You → Connections (RVP-044): Garmin, Health Connect, how far back to sync, and the demo. */
+@Serializable
+data object ConnectionsRoute : NavKey
+
+/** Connect Health Connect (RVP-045): what is allowed and the last read; also opened from onboarding. */
+@Serializable
+data object ConnectHealthRoute : NavKey
+
+/** You → Data and privacy (RVP-044): what is stored, export and "Delete all data". */
+@Serializable
+data object DataPrivacyRoute : NavKey
+
+/** You → About and licences (RVP-044). */
+@Serializable
+data object AboutRoute : NavKey
 
 /**
  * Progress → one metric's page (NAV-020): [metricId] is the engine's metric id (`form`, `loadRatio`, …,

@@ -51,6 +51,21 @@ class UserPreferencesTest {
         assertEquals(0, prefs.current().routeTrimM)
     }
 
+    /** RVP-044: the app follows the phone until a theme is chosen, and again after a wipe. */
+    @Test
+    fun themeFollowsThePhoneUntilSet() = runTest(UnconfinedTestDispatcher()) {
+        val file = tmp.newFile("theme.preferences_pb").also { it.delete() }
+        val prefs = UserPreferences(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
+        assertEquals(ThemeChoice.SYSTEM, prefs.current().theme)
+        ThemeChoice.entries.forEach {
+            prefs.setTheme(it)
+            assertEquals(it, prefs.current().theme)
+        }
+        prefs.setTheme(ThemeChoice.DARK)
+        prefs.wipe()
+        assertEquals(ThemeChoice.SYSTEM, prefs.current().theme)
+    }
+
     @Test
     fun morningReportIsOffAt0630UntilSet() = runTest(UnconfinedTestDispatcher()) {
         val file = tmp.newFile("morning.preferences_pb").also { it.delete() }

@@ -25,6 +25,8 @@ data class UserSettings(
     val demoMode: Boolean = false,
     val syncWindowDays: Int = DEFAULT_SYNC_WINDOW_DAYS,
     val dynamicColor: Boolean = false,
+    /** You → Units and appearance (RVP-044): light, dark, or as the phone is set. */
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val coachEnabled: Boolean = false,
     val lastSyncEpochSec: Long? = null,
     /** Set when Garmin rejected the key during sync; the Connect screen shows it (MVP-008). */
@@ -58,6 +60,18 @@ data class UserSettings(
     }
 }
 
+/** The app's light or dark look; persisted by name. */
+enum class ThemeChoice {
+    SYSTEM,
+    LIGHT,
+    DARK;
+
+    companion object {
+        /** The persisted name back to a choice; unknown names follow the phone. */
+        fun fromName(name: String?): ThemeChoice = entries.firstOrNull { it.name == name } ?: SYSTEM
+    }
+}
+
 /** The two things read from Health Connect, each with its own changes token, so losing one never disturbs the other. */
 enum class HealthConnectData { RUNS, WELLNESS }
 
@@ -83,6 +97,7 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
             demoMode = p[DEMO] ?: false,
             syncWindowDays = p[SYNC_WINDOW] ?: UserSettings.DEFAULT_SYNC_WINDOW_DAYS,
             dynamicColor = p[DYNAMIC_COLOR] ?: false,
+            theme = ThemeChoice.fromName(p[THEME]),
             coachEnabled = p[COACH] ?: false,
             lastSyncEpochSec = p[LAST_SYNC],
             garminKeyRejected = p[KEY_REJECTED] ?: false,
@@ -127,6 +142,10 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         dataStore.edit { it[DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setTheme(theme: ThemeChoice) {
+        dataStore.edit { it[THEME] = theme.name }
     }
 
     suspend fun setCoachEnabled(enabled: Boolean) {
@@ -238,6 +257,7 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val DEMO = booleanPreferencesKey("demo_mode")
         private val SYNC_WINDOW = intPreferencesKey("sync_window_days")
         private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        private val THEME = stringPreferencesKey("theme")
         private val COACH = booleanPreferencesKey("coach_enabled")
         private val LAST_SYNC = longPreferencesKey("last_sync_epoch_sec")
         private val KEY_REJECTED = booleanPreferencesKey("garmin_key_rejected")

@@ -7,13 +7,20 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.time.temporal.TemporalAdjusters
+import org.stride.core.navigation.AboutRoute
 import org.stride.core.navigation.ActivityDetailRoute
+import org.stride.core.navigation.AppearanceRoute
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.ConnectGarminRoute
+import org.stride.core.navigation.ConnectHealthRoute
+import org.stride.core.navigation.ConnectionsRoute
+import org.stride.core.navigation.DataPrivacyRoute
 import org.stride.core.navigation.FuelRoute
+import org.stride.core.navigation.GoalRoute
 import org.stride.core.navigation.LicencesRoute
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
+import org.stride.core.navigation.NotificationsRoute
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.ProfileEditRoute
 import org.stride.core.navigation.ProgressView
@@ -48,6 +55,8 @@ import org.stride.feature.plan.MethodsAnchor
  * | `stride://progress/runs`, `progress/runs/<activityId>` | Progress, Runs / → that run |
  * | `stride://progress/records` | Progress, Records |
  * | `stride://you` (or `settings`), `you/profile`, `you/licences`, `you/garmin` | You / Edit profile, Licences, Connect Garmin |
+ * | `stride://you/goal`, `you/appearance`, `you/notifications`, `you/data`, `you/about` | You → that page |
+ * | `stride://you/connections`, `you/health` | You → Connections / → Connections → Health Connect |
  * | `stride://you/methods`, `you/methods/<anchor>` | You → Methods |
  *
  * Old links keep working: `stride://runs` → Progress, Runs; `runs/<activityId>` → that run; `runs/races` → Records;
@@ -188,10 +197,23 @@ object DeepLink {
             "profile" -> ProfileEditRoute.takeIf { segments.size == 1 }
             "licences" -> LicencesRoute.takeIf { segments.size == 1 }
             "garmin" -> ConnectGarminRoute.takeIf { segments.size == 1 }
+            "health" -> return NavigationTarget(TopLevelDestination.You, path = listOf(ConnectionsRoute, ConnectHealthRoute))
+                .takeIf { segments.size == 1 }
             "methods" -> methods(segments.drop(1))
-            else -> null
+            else -> youPage(segments[0]).takeIf { segments.size == 1 }
         }
         return route?.let { NavigationTarget(TopLevelDestination.You, path = listOf(it)) }
+    }
+
+    /** The sub-pages of You (RVP-044). */
+    private fun youPage(name: String): NavKey? = when (name) {
+        "goal" -> GoalRoute
+        "appearance" -> AppearanceRoute
+        "notifications" -> NotificationsRoute
+        "connections" -> ConnectionsRoute
+        "data" -> DataPrivacyRoute
+        "about" -> AboutRoute
+        else -> null
     }
 
     /** `methods` with no anchor, or one of the anchors the app links to. */

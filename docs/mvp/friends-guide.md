@@ -11,7 +11,7 @@ version: install **Obtainium**, add `https://github.com/jaypetez/stride` with th
 tag filter `^android-v`, and tap **Install**. Obtainium keeps you updated.
 
 ## Try it without Garmin: demo mode
-On the last onboarding step tap **Try demo**. Stride loads six months of
+On the second setup step pick **Look around first**. Stride loads six months of
 **synthetic** runs (not a real person's data) and computes everything exactly as
 it would for you. A "Demo mode" banner stays at the top; tap **Exit demo** to
 delete the demo data.
@@ -23,7 +23,7 @@ Stride uses Garmin's free **Personal API**, which needs a key that only you can 
    opens it).
 2. Create a key and choose how long it lasts: 30, 90 or 180 days, or 1 year.
    **Garmin shows the key only once** — copy it.
-3. In Stride, open **Connect Garmin**, paste the key, set the expiry date, and tap
+3. In Stride, open **You → Connections → Garmin** (setup takes you there too), paste the key, set the expiry date, and tap
    **Connect**. Stride checks the key with Garmin before saving it.
 4. The first sync imports up to 180 days of history in the background.
 
@@ -33,7 +33,7 @@ two weeks before it expires; then create a new key and connect again.
 ## Runs from another watch: Health Connect
 If your watch or running app saves to Android's **Health Connect**, Stride can read it from there, with or
 without Garmin:
-1. In Stride, open **You → Connections** and turn on **Health Connect**.
+1. In Stride, open **You → Connections → Health Connect** and tap **Turn on**.
 2. Choose what Stride may read: runs, distance, heart rate, speed, resting HR, HRV and sleep. Anything you refuse is
    left out; the rest still works. Past data (older than 30 days) and background access are optional.
 
@@ -59,9 +59,9 @@ Stride is not medical advice. If anything in the health screening applies to you
 talk to a doctor before increasing your training.
 
 ## Delete your data
-- **You → Garmin → Disconnect** removes your key (and optionally all synced data, Health Connect's too; while Health
+- **You → Connections → Garmin → Disconnect** removes your key (and optionally all synced data, Health Connect's too; while Health
   Connect is on, it is read again).
-- **You → Delete all data** wipes everything Stride stored on the phone.
+- **You → Data and privacy → Delete all data** wipes everything Stride stored on the phone.
 - Uninstalling the app also removes everything.
 
 ## Feedback
