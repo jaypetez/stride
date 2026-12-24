@@ -6,6 +6,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import org.stride.core.designsystem.R
 
@@ -69,7 +71,9 @@ val MetricTextStyle = TextStyle(
     fontWeight = FontWeight.Bold,
     fontSize = 48.sp,
     lineHeight = 52.sp,
-    fontFeatureSettings = TABULAR
+    fontFeatureSettings = TABULAR,
+    // Signs stay in front of the number in a right-to-left layout: "+6", not "6+".
+    textDirection = TextDirection.ContentOrLtr
 )
 
 /** Headline values on stat tiles, in Barlow Condensed. */
@@ -78,7 +82,8 @@ val StatValueTextStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 30.sp,
     lineHeight = 36.sp,
-    fontFeatureSettings = TABULAR
+    fontFeatureSettings = TABULAR,
+    textDirection = TextDirection.ContentOrLtr
 )
 
 private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.Bold) = TextStyle(
@@ -86,7 +91,10 @@ private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    fontFeatureSettings = TABULAR
+    // Without this a line height below the font's own is ignored on a single line.
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    fontFeatureSettings = TABULAR,
+    textDirection = TextDirection.ContentOrLtr
 )
 
 /**

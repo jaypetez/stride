@@ -340,7 +340,7 @@ fun SettingsScreen(
                     Icons.Outlined.FileDownload,
                     stringResource(R.string.settings_export),
                     stringResource(R.string.settings_export_subtitle),
-                    onExport
+                    onClick = onExport
                 )
                 ActionRow(
                     Icons.Outlined.DeleteForever,

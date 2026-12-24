@@ -7,12 +7,15 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -92,6 +95,16 @@ class WidgetUpdaterTest {
     private fun test(host: FakeHost = FakeHost(), block: suspend TestScope.(Env) -> Unit) =
         runTest(UnconfinedTestDispatcher()) { block(Env(this, host)) }
 
+    /** Runs the virtual clock on until [check] holds; suspends, so Room's threads and the updater get their turn. */
+    private suspend fun TestScope.eventually(message: String, check: () -> Boolean) {
+        repeat(500) {
+            if (check()) return
+            advanceTimeBy(1_000)
+            withContext(Dispatchers.Default) { delay(10) }
+        }
+        assertTrue(check(), message)
+    }
+
     @Test
     fun beforeSetupThereIsNothingToRead() = test { env ->
         val snapshot = assertNotNull(env.source().snapshot())
@@ -117,7 +130,7 @@ class WidgetUpdaterTest {
         env.savePlan()
         env.updater.start(backgroundScope)
         assertEquals(true, env.adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted)
-        advanceTimeBy(2_000)
+        eventually("the stop is kept") { env.stops.isStopped(env.today, demo = false) }
 
         val now = assertNotNull(env.source().snapshot())
         assertEquals(TodayWidgetKind.HALTED, now.kind)
@@ -144,16 +157,15 @@ class WidgetUpdaterTest {
     fun drawsAgainWhenThePlanChangesAndNotOtherwise() = test { env ->
         env.loadAsOwn()
         env.updater.start(backgroundScope)
-        advanceTimeBy(5_000)
+        eventually("the first draw") { env.host.redraws > 0 }
         val before = env.host.redraws
         env.updater.refresh()
         assertEquals(before, env.host.redraws, "nothing changed")
         assertNull(env.updater.snapshots.value?.today?.week?.weekNumber)
 
         env.savePlan()
-        advanceTimeBy(5_000)
-        assertTrue(env.host.redraws > before)
-        assertNotNull(env.updater.snapshots.value?.today?.week?.weekNumber)
+        eventually("the plan's week is drawn") { env.updater.snapshots.value?.today?.week?.weekNumber != null }
+        eventually("and the widgets with it") { env.host.redraws > before }
     }
 
     @Test
@@ -162,11 +174,10 @@ class WidgetUpdaterTest {
         env.savePlan()
         env.updater.start(backgroundScope)
         env.adaptation.checkIn(CheckInSymptom.CARDIAC)
-        advanceTimeBy(5_000)
+        eventually("the stop is kept") { env.stops.isStopped(env.today, demo = false) }
         env.updater.onDayChanged()
         assertEquals(0, env.host.redraws)
         assertNull(env.updater.snapshots.value)
-        assertTrue(env.stops.isStopped(env.today, demo = false))
     }
 
     @Test
@@ -204,7 +215,6 @@ class WidgetUpdaterTest {
         env.updater.start(backgroundScope)
         assertTrue(env.stops.isStopped(env.today, demo = false))
         env.data.prefs.wipe()
-        advanceTimeBy(1_000)
-        assertFalse(env.stops.isStopped(env.today, demo = false))
+        eventually("the stop is forgotten") { !env.stops.isStopped(env.today, demo = false) }
     }
 }

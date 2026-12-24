@@ -96,9 +96,10 @@ class WidgetScreenshotTest(private val theme: String) {
         "widget_today_session",
         listOf(
             today(sessionDay, TodayGlanceWidget.SMALL),
+            today(sessionDay, TodayGlanceWidget.SQUARE),
             today(sessionDay, TodayGlanceWidget.WIDE),
-            today(sessionDay, TodayGlanceWidget.TALL),
-            today(sessionDay, TodayGlanceWidget.LARGE)
+            today(sessionDay, TodayGlanceWidget.LARGE),
+            today(sessionDay, TodayGlanceWidget.HUGE)
         )
     )
 
@@ -115,6 +116,7 @@ class WidgetScreenshotTest(private val theme: String) {
         listOf(
             race(sessionDay, RaceGlanceWidget.FLAT),
             race(sessionDay, RaceGlanceWidget.SMALL),
+            race(sessionDay, RaceGlanceWidget.SQUARE),
             race(sessionDay, RaceGlanceWidget.WIDE),
             race(haltedDay, RaceGlanceWidget.WIDE),
             race(sessionDay.copy(race = race.copy(daysToGo = 0)), RaceGlanceWidget.SMALL),

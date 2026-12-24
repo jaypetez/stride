@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -79,8 +80,9 @@ class ComponentBehaviourTest {
             Setting(fontScale = 2f) { HeroNumber(value = "26", modifier = Modifier.testTag("large")) }
         }
         val normal = compose.onNodeWithTag("normal").getUnclippedBoundsInRoot().height
+        assertTrue(normal < 90.dp, "the line height is tighter than the font's own: $normal")
         val large = compose.onNodeWithTag("large").getUnclippedBoundsInRoot().height
-        assertTrue(large > normal && large < normal * 1.35f, "$normal then $large")
+        assertTrue(large >= normal && large < normal * 1.35f, "$normal then $large")
     }
 
     private fun frames(still: Boolean): Pair<Boolean, Boolean> {
@@ -90,6 +92,7 @@ class ComponentBehaviourTest {
         compose.mainClock.advanceTimeBy(1_000)
         val before = pixels()
         value = "26"
+        Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(64)
         compose.onNodeWithText("26").assertExists()
         val during = pixels()

@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.designsystem.theme.StrideTone
@@ -257,12 +255,13 @@ fun <T> SegmentedSwitch(
             ) {
                 Text(
                     text = label(option),
+                    // A long word shrinks a little at a large font instead of breaking in the middle.
+                    modifier = Modifier.shrinkToFit(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

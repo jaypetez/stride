@@ -49,7 +49,11 @@ internal fun openIntent(context: Context, link: String): Intent = Intent(Intent.
 internal fun WidgetFrame(link: String, spoken: String, content: @Composable ColumnScope.() -> Unit) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val padding = if (size.width < NARROW || size.height < SHORT) 12.dp else 16.dp
+    val padding = when {
+        size.height < SHORT -> 6.dp
+        size.width < ROOMY || size.height < ROOMY -> 12.dp
+        else -> 16.dp
+    }
     GlanceTheme(colors = WidgetColors) {
         Column(
             modifier = GlanceModifier
@@ -65,7 +69,7 @@ internal fun WidgetFrame(link: String, spoken: String, content: @Composable Colu
     }
 }
 
-private val NARROW = 180.dp
+private val ROOMY = 180.dp
 private val SHORT = 100.dp
 
 /** The widget's label, in the action colour. */
@@ -75,21 +79,26 @@ internal fun Eyebrow(text: String, modifier: GlanceModifier = GlanceModifier) {
 }
 
 @Composable
-internal fun Headline(text: String, maxLines: Int = 2, large: Boolean = false) {
-    val size = if (large) 22.sp else 18.sp
-    Text(text, style = TextStyle(GlanceTheme.colors.onSurface, size, FontWeight.Bold), maxLines = maxLines)
+internal fun Headline(text: String, maxLines: Int = 2) {
+    Text(text, style = TextStyle(GlanceTheme.colors.onSurface, 18.sp, FontWeight.Bold), maxLines = maxLines)
 }
 
 @Composable
-internal fun Body(text: String, maxLines: Int = 1, color: ColorProvider = GlanceTheme.colors.onSurface, strong: Boolean = false) {
+internal fun Body(
+    text: String,
+    maxLines: Int = 1,
+    color: ColorProvider = GlanceTheme.colors.onSurface,
+    strong: Boolean = false,
+    small: Boolean = false
+) {
     val weight = if (strong) FontWeight.Medium else FontWeight.Normal
-    Text(text, style = TextStyle(color = color, fontSize = 14.sp, fontWeight = weight), maxLines = maxLines)
+    Text(text, style = TextStyle(color = color, fontSize = if (small) 12.sp else 14.sp, fontWeight = weight), maxLines = maxLines)
 }
 
 @Composable
 internal fun Quiet(text: String, maxLines: Int = 1) = Body(text, maxLines, GlanceTheme.colors.onSurfaceVariant)
 
 @Composable
-internal fun Gap(height: Dp = 4.dp) {
+internal fun Gap(height: Dp = 2.dp) {
     Spacer(GlanceModifier.height(height))
 }

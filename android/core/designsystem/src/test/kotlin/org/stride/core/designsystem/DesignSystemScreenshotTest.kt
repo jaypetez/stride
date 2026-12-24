@@ -30,6 +30,8 @@ class DesignSystemScreenshotTest {
 
     @Test fun hero() = snap("hero") { ComponentShowcase.Hero() }
 
+    @Test fun quietHeroes() = snap("quiet_heroes") { ComponentShowcase.QuietHeroes() }
+
     @Test fun body() = snap("body") { ComponentShowcase.Body() }
 
     @Test fun controls() = snap("controls") { ComponentShowcase.Controls() }
