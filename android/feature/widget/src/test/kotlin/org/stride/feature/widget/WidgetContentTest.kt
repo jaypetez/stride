@@ -3,8 +3,8 @@ package org.stride.feature.widget
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
-import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.glance.testing.unit.hasText
+import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
 import kotlin.test.assertEquals
 import org.junit.Test
@@ -37,7 +37,7 @@ class WidgetContentTest {
     fun smallShowsTheSessionItsTotalsAndTheReadinessWord() = today(
         sessionDay,
         TodayGlanceWidget.SMALL,
-        present = listOf("2 × 10 min T w/2 min jg", "52m · 10.0 km", "Readiness: High"),
+        present = listOf("2 × 10 min T w/2 min jg", "52m · 10.0 km", "High readiness"),
         absent = listOf("4:52", "Week 7")
     )
 
@@ -57,19 +57,19 @@ class WidgetContentTest {
 
     @Test
     fun aSafetyStopShowsNoWorkoutNoReadinessAndNotWhy() {
-        for (size in listOf(TodayGlanceWidget.SMALL, TodayGlanceWidget.WIDE, TodayGlanceWidget.TALL, TodayGlanceWidget.LARGE)) {
+        for (size in listOf(TodayGlanceWidget.SMALL, TodayGlanceWidget.SQUARE, TodayGlanceWidget.WIDE, TodayGlanceWidget.HUGE)) {
             today(
                 haltedDay,
                 size,
                 present = listOf("Coaching is paused today"),
-                absent = listOf("10 min T", "Readiness", "Week 7", "Chest pain")
+                absent = listOf("10 min T", "readiness", "Week 7", "Chest pain")
             )
         }
     }
 
     @Test
     fun restEmptySetUpAndLoadingSaySo() {
-        today(restDay, TodayGlanceWidget.WIDE, listOf("Rest day", "No run planned today.", "Readiness: High"))
+        today(restDay, TodayGlanceWidget.WIDE, listOf("Rest day", "No run planned today.", "High readiness"))
         today(emptyDay, TodayGlanceWidget.WIDE, listOf("Nothing planned yet"))
         today(WidgetSnapshot(DAY, setUp = false), TodayGlanceWidget.WIDE, listOf("Set up Stride"))
         today(null, TodayGlanceWidget.WIDE, listOf("Open Stride to see today."))
@@ -77,13 +77,13 @@ class WidgetContentTest {
 
     @Test
     fun demoModeSaysSo() {
-        today(sessionDay.copy(demo = true), TodayGlanceWidget.SMALL, listOf("· Demo"))
+        today(sessionDay.copy(demo = true), TodayGlanceWidget.SQUARE, listOf("· Demo"))
         race(sessionDay.copy(demo = true), RaceGlanceWidget.SMALL, listOf("Half marathon · Demo"))
     }
 
     @Test
     fun theRaceCountsDown() {
-        race(sessionDay, RaceGlanceWidget.WIDE, listOf("Half marathon", "44", "days to go", "Week 7 of 12 · Goal 1:45:00"))
+        race(sessionDay, RaceGlanceWidget.WIDE, listOf("Half marathon · Sat", "44", "days to go", "Week 7 of 12 · Goal 1:45:00"))
         race(sessionDay, RaceGlanceWidget.FLAT, listOf("44", "days to go"), absent = listOf("Half marathon"))
         race(sessionDay.copy(race = race.copy(daysToGo = 1)), RaceGlanceWidget.SMALL, listOf("day to go"))
     }
