@@ -277,7 +277,7 @@ export async function toolPlan(
   const goalAssessment = args.demo
     ? demoPlanGoalAssessment(ratedGoal, asOfDate)
     : await loadPlanGoalAssessment(state.store, ratedGoal, profile, asOfDate);
-  const { plan, validation, disclaimer, flags, seed } = await generatePlan({
+  const { plan, validation, disclaimer, flags, seed, halted } = await generatePlan({
     profile,
     goal,
     weeks,
@@ -301,11 +301,14 @@ export async function toolPlan(
       isError: true,
     };
   }
-  if (plan.summary && flags.includes(plan.summary)) {
-    // A STOP: the coach returned a week of rest whose summary is the stop message.
+  if (halted) {
+    // A STOP: the coach returned a week of rest.
     return {
-      text: flagsFirst(flags, 'No training plan was made, only a week of rest.'),
-      data: { plan, validation, disclaimer, flags, seed, goalAssessment },
+      text: flagsFirst(
+        flags,
+        'No training plan was made, only a week of rest. A saved plan is not changed.',
+      ),
+      data: { plan, validation, disclaimer, flags, seed, goalAssessment, halted },
     };
   }
   const rating =

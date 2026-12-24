@@ -3,11 +3,12 @@
 // (android/build-logic/.../CoverageFloors.kt, AUD-038).
 //
 //   xcrun xccov view --report --json Test.xcresult > coverage.json   # macOS, CI
-//   node scripts/ios-coverage.mjs coverage.json                      # any OS
+//   node scripts/ios-coverage.mjs coverage.json [more.json ...]      # any OS
 //
 // The iOS workflow runs the app's tests with coverage on (the Stride scheme sets
-// `gatherCoverageData`), has `xccov` write its report as JSON, and feeds that
-// file here. This script only reads JSON, so its rules are unit-tested in
+// `gatherCoverageData`), has `xccov` write one JSON report per device (each runs
+// on its own Mac, IOS-106), and feeds those files here. Several reports are
+// combined by `combineReports`, which can only understate the joint coverage. This script only reads JSON, so its rules are unit-tested in
 // `pnpm test:scripts` on Windows and Ubuntu.
 //
 // The app is one Xcode target (Stride.app), so the floors apply to the folders
@@ -78,15 +79,41 @@ export function tierFor(unit) {
 }
 
 /**
- * Sums an `xccov view --report --json` report into per-unit line counts for
- * the app target. Throws when the target is missing (coverage was not gathered).
+ * Combines the reports of several test runs of the same app (iPhone and iPad).
+ * The JSON has line counts, not which lines ran, so per file the best single run
+ * counts: the lines both runs cover together are at least that many. The result
+ * can be lower than the true joint coverage, never higher, so a floor that
+ * passes here holds. Files only one report has are kept.
  */
-export function summarize(report, target = APP_TARGET) {
+export function combineReports(reports, target = APP_TARGET) {
+  const files = new Map();
+  for (const report of reports) {
+    const app = appTarget(report, target);
+    for (const file of app.files ?? []) {
+      const key = file.path ?? file.name ?? '';
+      const seen = files.get(key);
+      const better = !seen || (Number(file.coveredLines) || 0) > (Number(seen.coveredLines) || 0);
+      if (better) files.set(key, file);
+    }
+  }
+  return { targets: [{ name: target, files: [...files.values()] }] };
+}
+
+function appTarget(report, target) {
   const app = report?.targets?.find((t) => t.name === target);
   if (!app) {
     const names = (report?.targets ?? []).map((t) => t.name).join(', ') || 'none';
     throw new Error(`no "${target}" target in the coverage report (targets: ${names})`);
   }
+  return app;
+}
+
+/**
+ * Sums an `xccov view --report --json` report into per-unit line counts for
+ * the app target. Throws when the target is missing (coverage was not gathered).
+ */
+export function summarize(report, target = APP_TARGET) {
+  const app = appTarget(report, target);
   const units = new Map();
   const total = { covered: 0, executable: 0 };
   for (const file of app.files ?? []) {
@@ -171,16 +198,17 @@ export function renderMarkdown({ rows, failed, unknownRatchets }) {
   return lines.join('\n');
 }
 
+const readReport = (file) => JSON.parse(readFileSync(file, 'utf8'));
+
 /** CLI entry: returns the exit code. */
 export function main(argv, env = process.env, out = console) {
-  const file = argv[0];
-  if (!file || argv.includes('--help')) {
-    out.error('usage: node scripts/ios-coverage.mjs <xccov-report.json>');
+  if (argv.length === 0 || argv.includes('--help')) {
+    out.error('usage: node scripts/ios-coverage.mjs <xccov-report.json> [more reports...]');
     return 2;
   }
   let result;
   try {
-    result = evaluate(summarize(JSON.parse(readFileSync(file, 'utf8'))));
+    result = evaluate(summarize(combineReports(argv.map(readReport))));
   } catch (error) {
     out.error(`ios-coverage: ${error.message}`);
     if (env.GITHUB_ACTIONS) out.log(`::error::ios-coverage: ${error.message}`);
