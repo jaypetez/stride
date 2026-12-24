@@ -335,21 +335,22 @@ async function runSync(
   let anchors: EstimatedAnchors | undefined;
   let currentProfile = profile;
   if (!profile.thresholdSpeedMps || !profile.lthr) {
-    anchors = estimateAnchors(merged);
-    const nowIso = fetchedAt;
-    currentProfile = AthleteProfile.parse({
-      ...profile,
+    const estimated = estimateAnchors(merged);
+    anchors = estimated;
+    // Filled into the profile as it is NOW, not as it was when the sync started:
+    // a screening or an edit saved meanwhile must survive (#1015).
+    currentProfile = await store.updateProfile((stored) => ({
+      ...stored,
       // PLAN-004: a stored threshold pace wins over the VDOT, so never fill it
       // from a training estimate when the athlete already set a VDOT.
       thresholdSpeedMps:
-        profile.thresholdSpeedMps ?? (profile.vdot ? undefined : anchors.thresholdSpeedMps),
-      vdot: profile.vdot ?? anchors.vdot,
-      maxHr: profile.maxHr ?? anchors.maxHr,
-      lthr: profile.lthr ?? anchors.lthr,
-      anchorsUpdatedAt: nowIso,
-      updatedAt: nowIso,
-    });
-    await store.saveProfile(currentProfile);
+        stored.thresholdSpeedMps ?? (stored.vdot ? undefined : estimated.thresholdSpeedMps),
+      vdot: stored.vdot ?? estimated.vdot,
+      maxHr: stored.maxHr ?? estimated.maxHr,
+      lthr: stored.lthr ?? estimated.lthr,
+      anchorsUpdatedAt: fetchedAt,
+      updatedAt: fetchedAt,
+    }));
   }
 
   // (6b) Race detection (RACE-011). Score every still-retained run and persist
@@ -403,6 +404,7 @@ async function runSync(
   // A race that beats the current VDOT anchor, or a finished break (DRF4
   // Table 9.1), recalibrates it (documented in `recalibrateAnchorsFromRaces`:
   // recent, confirmed-after-overrides races; breaks from the durable loads).
+  currentProfile = (await store.loadProfile()) ?? currentProfile;
   const recalibration = recalibrateAnchorsFromRaces(
     currentProfile,
     resolvedRaces,
@@ -410,14 +412,13 @@ async function runSync(
     await store.loadDailyLoads(),
   );
   if (recalibration) {
-    currentProfile = AthleteProfile.parse({
-      ...currentProfile,
+    currentProfile = await store.updateProfile((stored) => ({
+      ...stored,
       vdot: recalibration.vdot,
       thresholdSpeedMps: recalibration.thresholdSpeedMps,
       anchorsUpdatedAt: fetchedAt,
       updatedAt: fetchedAt,
-    });
-    await store.saveProfile(currentProfile);
+    }));
   }
 
   // (6d) Plan progress (PLAN-030). Match the retained runs to the saved plan

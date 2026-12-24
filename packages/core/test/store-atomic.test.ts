@@ -72,6 +72,17 @@ describe('atomic writeJson', () => {
   });
 });
 
+describe('updateProfile (#1015)', () => {
+  it('keeps both of two changes made at once', async () => {
+    const store = tmpStore();
+    await Promise.all([
+      store.updateProfile((p) => ({ ...p, vdot: 48 })),
+      store.updateProfile((p) => ({ ...p, healthFlags: ['chest pain'] })),
+    ]);
+    expect(await store.loadProfile()).toMatchObject({ vdot: 48, healthFlags: ['chest pain'] });
+  });
+});
+
 describe('race overrides (#866)', () => {
   it('keeps both verdicts when two are saved at once', async () => {
     const store = tmpStore();

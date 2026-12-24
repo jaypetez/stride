@@ -494,14 +494,12 @@ export function buildApp(state: ApiState, options: ApiOptions = {}) {
     .post('/profile/screening', zValidator('json', ScreeningBody, onInvalid), async (c) => {
       const { answers } = c.req.valid('json');
       const screening = screenReadiness(answers);
-      const current = await loadProfile();
-      const profile = AthleteProfile.parse({
+      const profile = await store.updateProfile((current) => ({
         ...current,
         medicalClearance: screening.cleared,
         healthFlags: screening.healthFlags,
         updatedAt: nowIso(),
-      });
-      await store.saveProfile(profile);
+      }));
       return c.json({ screening, profile });
     })
     .get('/activities', zValidator('query', ActivitiesQuery, onInvalid), async (c) => {
