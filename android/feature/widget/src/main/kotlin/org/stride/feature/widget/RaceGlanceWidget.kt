@@ -114,7 +114,7 @@ private fun Countdown(race: RaceCountdown, wide: Boolean, roomy: Boolean) {
 private fun BigNumber(value: Int, roomy: Boolean) {
     Text(
         text = Format.number(value.toDouble(), 0),
-        style = TextStyle(GlanceTheme.colors.onSurface, if (roomy) 36.sp else 24.sp, FontWeight.Bold),
+        style = TextStyle(GlanceTheme.colors.onSurface, if (roomy) 36.sp else 20.sp, FontWeight.Bold),
         maxLines = 1
     )
 }

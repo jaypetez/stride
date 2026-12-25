@@ -7,9 +7,7 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.stride.core.common.ApplicationScope
 import org.stride.core.common.StrideLog
@@ -20,6 +18,7 @@ import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.CheckInSymptom
 import org.stride.feature.widget.WidgetUpdater
 
 @HiltAndroidApp
@@ -68,12 +67,12 @@ class StrideApplication :
             // PLAN-063: the first open of a new day runs the plan adaptation loop (best effort, off the main thread).
             adaptPlanOnOpen()
         }
-        appScope.launch { withdrawReportWhenHalted() }
+        appScope.launch { withdrawReportWhenIll() }
     }
 
-    /** A check-in that stops coaching also takes back a morning report that still names today's workout. */
-    private suspend fun withdrawReportWhenHalted() {
-        planAdaptation.state.map { it?.today?.halted == true }.distinctUntilChanged().filter { it }.collect { morningNotifier.cancel() }
+    /** A check-in that reports an illness takes back a morning report that may still name the workout it rules out. */
+    private suspend fun withdrawReportWhenIll() {
+        planAdaptation.answered.filter { it != CheckInSymptom.NONE }.collect { morningNotifier.cancel() }
     }
 
     @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown

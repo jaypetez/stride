@@ -4,8 +4,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -28,6 +32,8 @@ import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.plan.CheckpointEvaluation
@@ -125,10 +131,15 @@ class PlanAdaptation @Inject constructor(
     private val holder: DatabaseHolder,
     private val clock: StrideClock,
     private val recomputer: ScienceMetricsRecomputer,
-    @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
+    @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher,
+    private val checkIns: CheckInStore = InMemoryCheckInStore()
 ) : PlanAdapter {
     private val mutex = Mutex()
     private val lastToday = MutableStateFlow<TodayView?>(null)
+    private val answers = MutableSharedFlow<CheckInSymptom>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Each check-in as it is answered, once it is kept. */
+    val answered: SharedFlow<CheckInSymptom> = answers.asSharedFlow()
 
     /**
      * The saved plan's adaptation state; null without a plan. The date ticker re-checks [PlanAdaptationState.today] at
@@ -163,26 +174,47 @@ class PlanAdaptation @Inject constructor(
     }
 
     /**
-     * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064); a
-     * cardiac red flag halts. Null without a plan.
+     * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064), else
+     * today's [checkIn] applies; a cardiac red flag halts. Null without a plan.
      */
     suspend fun adapt(note: String? = null): AdaptationRun? = withContext(dispatcher) {
         mutex.withLock { run(note) }
     }
 
-    /** Today's adapted session, read-only, for [note]; null without a plan. Nothing is saved. */
+    /** Today's adapted session, read-only, for [note], else today's [checkIn]; null without a plan. The plan is not changed. */
     suspend fun todayView(note: String? = null): TodayAdaptation? = withContext(dispatcher) {
-        mutex.withLock {
-            val stored = plans.current() ?: return@withLock null
-            view(stored, inputs(stored.plan), note).also { publish(stored.plan, it) }
-        }
+        mutex.withLock { readToday(note) }
     }
+
+    private suspend fun readToday(note: String?): TodayAdaptation? {
+        val stored = plans.current() ?: return null
+        return view(stored, inputs(stored.plan), note ?: noteToday()).also { publish(stored.plan, it) }
+    }
+
+    /** Today's check-in as the note the rules read; null when there was none today or the athlete feels fine. Forgets an old one. */
+    private suspend fun noteToday(): String? {
+        val today = clock.today().toString()
+        val last = checkIns.read(holder.isDemo) ?: return null
+        if (last.date == today) return checkInNote(last.symptom)
+        checkIns.write(DayCheckIn(today, CheckInSymptom.NONE), holder.isDemo)
+        return null
+    }
+
+    /** What today's [checkIn] reported, with or without a plan. Surfaces that show a workout must keep to it. */
+    suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { classifyIllness(noteToday()) } }
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red
-     * flag halts with the safety message and no plan. Null without a plan.
+     * flag halts with the safety message and no plan. The answer holds until the next one or midnight, so neither a sync
+     * nor a new process brings the session back. Null without a plan.
      */
-    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = todayView(checkInNote(symptom))?.toCheckInOutcome(symptom)
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = withContext(dispatcher) {
+        mutex.withLock {
+            checkIns.write(DayCheckIn(clock.today().toString(), symptom), holder.isDemo)
+            answers.emit(symptom)
+            readToday(note = null)?.toCheckInOutcome(symptom)
+        }
+    }
 
     /**
      * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of today ([PlanAdapt.replanNow]). Saved as a new
@@ -219,8 +251,9 @@ class PlanAdaptation @Inject constructor(
         }
     }
 
-    private suspend fun run(note: String?): AdaptationRun? {
+    private suspend fun run(given: String?): AdaptationRun? {
         val stored = plans.current() ?: return null
+        val note = given ?: noteToday()
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val d = PlanAdapt.decide(stored.toAdapt(), inputs, note, today)

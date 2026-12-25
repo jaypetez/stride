@@ -7,6 +7,7 @@ import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,8 +19,13 @@ import org.stride.core.testing.ScreenshotDefaults
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
 class WidgetContentTest {
+    private companion object {
+        /** The first composition loads the class path, which takes longer than Glance's own limit on a busy runner. */
+        val TIMEOUT = 30.seconds
+    }
+
     private fun check(size: DpSize, content: @Composable () -> Unit, present: List<String>, absent: List<String> = emptyList()) =
-        runGlanceAppWidgetUnitTest {
+        runGlanceAppWidgetUnitTest(TIMEOUT) {
             setContext(ApplicationProvider.getApplicationContext())
             setAppWidgetSize(size)
             provideComposable(content)
@@ -89,7 +95,7 @@ class WidgetContentTest {
     }
 
     @Test
-    fun raceDayAndNoRace() = runGlanceAppWidgetUnitTest {
+    fun raceDayAndNoRace() = runGlanceAppWidgetUnitTest(TIMEOUT) {
         setContext(ApplicationProvider.getApplicationContext())
         setAppWidgetSize(RaceGlanceWidget.SMALL)
         provideComposable { RaceWidgetContent(sessionDay.copy(race = race.copy(daysToGo = 0))) }
