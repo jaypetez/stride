@@ -343,7 +343,10 @@ private fun After(state: StrengthSessionUiState, actions: StrengthSessionActions
         style = MaterialTheme.typography.headlineMedium,
         modifier = Modifier.semantics { heading() }
     )
-    Text(text = stringResource(R.string.strength_after_sets, state.done.size, state.totalSets), style = MaterialTheme.typography.bodyLarge)
+    Text(
+        text = pluralStringResource(R.plurals.strength_after_sets, state.totalSets, state.done.size, state.totalSets),
+        style = MaterialTheme.typography.bodyLarge
+    )
     if (!StrengthRepository.countsAsDone(state.done.size, state.totalSets)) {
         Text(
             text = stringResource(R.string.strength_after_short),

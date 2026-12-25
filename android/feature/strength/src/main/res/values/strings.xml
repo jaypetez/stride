@@ -67,8 +67,14 @@
         <item quantity="other">%1$d exercises</item>
     </plurals>
     <string name="strength_safety">Stop if something hurts. Choose the easier way any time.</string>
-    <string name="strength_dose_reps">%1$d × %2$d reps</string>
-    <string name="strength_dose_seconds">%1$d × %2$d seconds</string>
+    <plurals name="strength_dose_reps">
+        <item quantity="one">%1$d × %2$d rep</item>
+        <item quantity="other">%1$d × %2$d reps</item>
+    </plurals>
+    <plurals name="strength_dose_seconds">
+        <item quantity="one">%1$d × %2$d second</item>
+        <item quantity="other">%1$d × %2$d seconds</item>
+    </plurals>
     <plurals name="strength_dose_one_set">
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
@@ -102,7 +108,10 @@
 
     <!-- After -->
     <string name="strength_after_title">How did it feel?</string>
-    <string name="strength_after_sets">%1$d of %2$d sets done</string>
+    <plurals name="strength_after_sets">
+        <item quantity="one">%1$d of %2$d set done</item>
+        <item quantity="other">%1$d of %2$d sets done</item>
+    </plurals>
     <string name="strength_after_short">With fewer than half the sets done, the session stays open in your week.</string>
     <string name="strength_feel_easy">Easy</string>
     <string name="strength_feel_right">About right</string>

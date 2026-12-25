@@ -58,10 +58,11 @@ internal val StrengthStatus.tone: StrideTone
 @Composable
 internal fun doseText(item: StrengthItem): String {
     val seconds = item.seconds
+    val reps = item.reps ?: 0
     val dose = when {
-        seconds == null -> stringResource(R.string.strength_dose_reps, item.sets, item.reps ?: 0)
+        seconds == null -> pluralStringResource(R.plurals.strength_dose_reps, reps, item.sets, reps)
         item.sets == 1 -> pluralStringResource(R.plurals.strength_dose_one_set, seconds, seconds)
-        else -> stringResource(R.string.strength_dose_seconds, item.sets, seconds)
+        else -> pluralStringResource(R.plurals.strength_dose_seconds, seconds, item.sets, seconds)
     }
     return if (strengthExercise(item.exerciseId).perSide) stringResource(R.string.strength_dose_each_side, dose) else dose
 }
