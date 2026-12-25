@@ -9,6 +9,7 @@ import {
   LLM_LIMITS,
   type LlmLimits,
   suggestNextWorkout,
+  withLlmBudget,
 } from '../src/coach/index';
 import { loadConfig } from '../src/config';
 import { DEMO_PROFILE, demoActivity } from '../src/fixtures';
@@ -126,6 +127,34 @@ describe('a Claude API that stalls (#1063)', () => {
       });
     expect(await plan(stalledLlm())).toEqual(await plan());
     expect(requests).toBe(2);
+  });
+
+  it('one budget covers every call of a request, then the plan is still complete', async () => {
+    mode = 'silent';
+    const patient = { attemptMs: 20_000, totalMs: 20_000 };
+    const slow = stalledLlm({
+      prose: patient,
+      proposal: patient,
+      classify: patient,
+      maxRetries: 0,
+    });
+    const plan = (llm?: CoachLLM) =>
+      generatePlan({
+        profile: DEMO_PROFILE,
+        goal: { distance: '10k', date: '2026-09-06' },
+        weeks: 8,
+        startDate: '2026-07-13',
+        note: 'legs feel a bit heavy',
+        currentVdot: { vdot: 45, source: 'race' },
+        context: { generatedAt: NOW, profile: DEMO_PROFILE, recentActivities: [] },
+        deps: { llm, nowIso: () => NOW },
+      });
+    const expected = await plan();
+    const start = performance.now();
+    expect(await plan(withLlmBudget(slow, 700))).toEqual(expected);
+    // Three calls of 20 seconds each without the budget.
+    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(requests).toBe(1);
   });
 
   it('the shipped limits stay far below the SDK default of 10 minutes', () => {

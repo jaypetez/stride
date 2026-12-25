@@ -42,6 +42,8 @@ export interface CompleteOptions {
   maxTokens?: number;
   /** Logical path label for audit logging (e.g. 'analyze', 'next'). */
   path?: string;
+  /** Stops the call early, on top of its own {@link LlmCallLimit}. */
+  signal?: AbortSignal;
 }
 
 export interface ParseOptions extends CompleteOptions {}
@@ -174,6 +176,22 @@ export const LLM_LIMITS: LlmLimits = {
 };
 
 /**
+ * `llm` with one time budget for all its calls together, counted from now. A
+ * plan makes up to three calls in a row; the ones the budget cuts off fall back
+ * to the deterministic text. For callers that wait only so long for an answer.
+ */
+export function withLlmBudget(llm: CoachLLM, totalMs: number): CoachLLM {
+  const signal = AbortSignal.timeout(totalMs);
+  const { classify, runTools } = llm;
+  return {
+    complete: (opts) => llm.complete({ ...opts, signal }),
+    parse: (opts, schema) => llm.parse({ ...opts, signal }, schema),
+    ...(classify ? { classify: (opts) => classify.call(llm, { ...opts, signal }) } : {}),
+    ...(runTools ? { runTools: (opts) => runTools.call(llm, { ...opts, signal }) } : {}),
+  };
+}
+
+/**
  * Create a Claude-backed CoachLLM, or null if no API key is configured.
  * `limits` is for tests; the apps use {@link LLM_LIMITS}.
  */
@@ -192,9 +210,9 @@ export function createCoachLLM(
     }) as unknown as AnthropicLike);
 
   /** The SDK request options for one call; the total starts counting now. */
-  const within = ({ attemptMs, totalMs }: LlmCallLimit) => ({
+  const within = ({ attemptMs, totalMs }: LlmCallLimit, signal?: AbortSignal) => ({
     timeout: attemptMs,
-    signal: AbortSignal.timeout(totalMs),
+    signal: AbortSignal.any([AbortSignal.timeout(totalMs), ...(signal ? [signal] : [])]),
   });
 
   // Per-tier adaptive thinking + effort. NEVER send temperature/budget_tokens
@@ -228,7 +246,7 @@ export function createCoachLLM(
   return {
     async complete(opts: CompleteOptions): Promise<CompleteResult> {
       // Interactive paths stream and take the final message.
-      const stream = client.messages.stream(baseParams(opts), within(limits.prose));
+      const stream = client.messages.stream(baseParams(opts), within(limits.prose, opts.signal));
       const message = await stream.finalMessage();
       const refused = message?.stop_reason === 'refusal';
       const result: CompleteResult = {
@@ -251,7 +269,7 @@ export function createCoachLLM(
 
     async parse<T>(opts: ParseOptions, schema: z.ZodType<T>): Promise<ParseResult<T>> {
       const params = baseParams(opts, { format: zodOutputFormat(schema) });
-      const message = await client.messages.parse(params, within(limits.proposal));
+      const message = await client.messages.parse(params, within(limits.proposal, opts.signal));
       const refused = message?.stop_reason === 'refusal';
       const value = refused ? undefined : ((message?.parsed_output ?? undefined) as T | undefined);
       const result: ParseResult<T> = {
@@ -276,7 +294,7 @@ export function createCoachLLM(
       // Haiku, no thinking/effort. Plain create (short, cheap).
       const message = await client.messages.create(
         baseParams({ maxTokens: 256, ...opts }),
-        within(limits.classify),
+        within(limits.classify, opts.signal),
       );
       const refused = message?.stop_reason === 'refusal';
       const result: ClassifyResult = {
@@ -323,7 +341,7 @@ export function createCoachLLM(
           ...(tier.thinking ? { thinking: tier.thinking } : {}),
           ...(tier.effort ? { output_config: { effort: tier.effort } } : {}),
         },
-        within(limits.proposal),
+        within(limits.proposal, opts.signal),
       );
       const refused = message?.stop_reason === 'refusal';
       const result: CompleteResult = {
