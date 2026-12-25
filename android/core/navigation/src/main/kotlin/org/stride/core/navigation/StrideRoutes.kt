@@ -67,16 +67,53 @@ data object RacesRoute : NavKey
 @Serializable
 data class MethodsRoute(val anchor: String? = null) : NavKey
 
-/** Settings → Edit profile (MVP-021). */
+/** You → Profile and zones (MVP-021, RVP-044). */
 @Serializable
 data object ProfileEditRoute : NavKey
+
+/** You → Goal race (RVP-044): the one place to set the race that is not in a plan yet. */
+@Serializable
+data object GoalRoute : NavKey
+
+/** You → Units and appearance (RVP-044). */
+@Serializable
+data object AppearanceRoute : NavKey
+
+/** You → Notifications (RVP-044). */
+@Serializable
+data object NotificationsRoute : NavKey
+
+/** You → Connections (RVP-044): Garmin, Health Connect, how far back to sync, and the demo. */
+@Serializable
+data object ConnectionsRoute : NavKey
+
+/** Connect Health Connect (RVP-045): what is allowed and the last read; also opened from onboarding. */
+@Serializable
+data object ConnectHealthRoute : NavKey
+
+/** You → Data and privacy (RVP-044): what is stored, export and "Delete all data". */
+@Serializable
+data object DataPrivacyRoute : NavKey
+
+/** You → About and licences (RVP-044). */
+@Serializable
+data object AboutRoute : NavKey
 
 /**
  * Progress → one metric's page (NAV-020): [metricId] is the engine's metric id (`form`, `loadRatio`, …,
  * core:shared `MetricId.wire`), so the key stays a plain string across process death.
  */
 @Serializable
-data class MetricDetailRoute(val metricId: String) : NavKey
+data class MetricDetailRoute(val metricId: String) : NavKey {
+    companion object {
+        /** Two pages that are not metrics of the shared catalogue: running load beside total load, and long-run durability. */
+        const val RUNNING_LOAD = "runningLoad"
+        const val DURABILITY = "durability"
+
+        /** Every id the page opens besides the engine's metric ids. */
+        val EXTRA_PAGES: Set<String> = setOf(RUNNING_LOAD, DURABILITY)
+    }
+}
 
 /** One planned session's page (RVP): [date] is ISO `yyyy-MM-dd`, [index] its position in that day. */
 @Serializable
@@ -93,6 +130,10 @@ data object RaceRoute : NavKey
 /** Race week and race-day mode (RVP): checklist, form, pacing and fuel. */
 @Serializable
 data object RaceDayRoute : NavKey
+
+/** Race-day pacing (RVP): target, course file, weather, splits and a pace band to share. */
+@Serializable
+data object RacePacingRoute : NavKey
 
 /** Edit the saved plan (RVP): move sessions, block days, change race date, goal or run days. */
 @Serializable

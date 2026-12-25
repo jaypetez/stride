@@ -140,6 +140,7 @@ class CoachViewModel @Inject constructor(
             CoachEvent.Enable -> enable()
 
             CoachEvent.Disable -> viewModelScope.launch {
+                if (!secrets.mayDelete()) return@launch
                 // Turn the coach off first, so it stays off even if deleting the key fails.
                 prefs.setCoachEnabled(false)
                 // The chat has its own consent and shares the key: a key added later must not switch it back on.
@@ -231,6 +232,11 @@ class CoachViewModel @Inject constructor(
             // Checked again: the check-in may have been answered since the facts were read.
             safetyStop()?.let { stop ->
                 state.update { it.copy(asking = false, facts = null, safetyStop = stop) }
+                return@launch
+            }
+            // Read now, not from the screen's state: a demo never uses the runner's key or the network.
+            if (prefs.current().demoMode) {
+                state.update { it.copy(asking = false) }
                 return@launch
             }
             val key = secrets.anthropicKey()

@@ -5,7 +5,12 @@ import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AppliedAdaptation
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdaptationState
+import org.stride.core.data.plan.PlanEditing
+import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.datastore.UserPreferences
+import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanCheckpoint
 import org.stride.core.science.model.PlanCheckpointSource
 import org.stride.core.science.model.PlanProgress
@@ -18,7 +23,9 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.DanielsPlanParams
 import org.stride.core.science.plan.DisruptionChange
+import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.shared.race.ExpectedConditions
 
 /** The plan adaptation loop (PLAN-063) over the fixture's real repositories. */
 internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(
@@ -30,6 +37,30 @@ internal fun DemoDataFixture.planAdaptation() = PlanAdaptation(
     dispatcher,
     checkIns
 )
+
+/** The athlete's own edits over the fixture's real repositories. */
+internal fun DemoDataFixture.planEditing() = PlanEditing(plans, planAdaptation(), planProgress, prefs, clock, dispatcher)
+
+internal fun DemoDataFixture.calendarFiles() = PlanCalendarExporter(context, dispatcher)
+
+internal fun DemoDataFixture.planViewModel(prefs: UserPreferences = this.prefs) =
+    PlanViewModel(plans, planEditing(), planProgress, prefs, clock, calendarFiles(), planAdaptation())
+
+internal fun DemoDataFixture.builderViewModel() = PlanBuilderViewModel(plans, prefs, clock, calendarFiles())
+
+/** The plan screen's state for [plan] on [today], without a repository. */
+internal fun screenState(
+    plan: TrainingPlan,
+    today: String,
+    progress: PlanProgress? = null,
+    adaptation: PlanAdaptationState? = null,
+    units: UnitSystem = UnitSystem.METRIC
+): PlanUiState = planState(SavedPlan.Ready(StoredPlan(plan, PlanGuardrailContext())), progress, units, LocalDate.parse(today))
+    .copy(adaptation = adaptation)
+
+/** The paces page's state for [plan] on [today]. */
+internal fun pacesFor(plan: TrainingPlan, today: String, conditions: ExpectedConditions? = null) =
+    pacesState(plan, LocalDate.parse(today), UnitSystem.METRIC, conditions)
 
 /**
  * A deterministic adapted plan (PLAN-064) for screenshots and the a11y tests: a 12-week half plan on Saturday of week 3,
@@ -78,6 +109,11 @@ internal object AdaptSamples {
                     date = s.first,
                     index = s.second,
                     status = status,
+                    actualDistanceM = when (status) {
+                        PlanSessionStatus.COMPLETED -> 8_100.0
+                        PlanSessionStatus.PARTIAL -> 4_200.0
+                        else -> null
+                    },
                     source = if (status == PlanSessionStatus.SKIPPED) PlanProgressSource.USER else PlanProgressSource.MATCHER
                 )
             }

@@ -8,12 +8,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
+import java.util.Optional
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,6 +34,14 @@ annotation class SecretsStore
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class PrefsStore
+
+/**
+ * Wraps the preferences store. Only the debug build binds one (`feature:debug`): its demo scenarios keep their own
+ * settings in another file, so the real ones are never written while a scenario is on. Release builds have none.
+ */
+fun interface PrefsOverlay {
+    fun over(real: DataStore<Preferences>): DataStore<Preferences>
+}
 
 /**
  * A preferences DataStore that survives a corrupt file (AUD-027): instead of throwing
@@ -60,8 +70,15 @@ object DataStoreModule {
     @Provides
     @Singleton
     @PrefsStore
-    fun prefsDataStore(@ApplicationContext context: Context, @ApplicationScope scope: CoroutineScope): DataStore<Preferences> =
-        resilientPreferencesDataStore(scope, UserPreferences.FILE_NAME) { context.preferencesDataStoreFile(UserPreferences.FILE_NAME) }
+    fun prefsDataStore(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+        overlay: Optional<PrefsOverlay>
+    ): DataStore<Preferences> {
+        val real =
+            resilientPreferencesDataStore(scope, UserPreferences.FILE_NAME) { context.preferencesDataStoreFile(UserPreferences.FILE_NAME) }
+        return if (overlay.isPresent) overlay.get().over(real) else real
+    }
 
     // Lazy and self-healing: a broken Keystore keyset must not crash injection in Application.onCreate (AUD-027).
     @Provides
@@ -78,12 +95,24 @@ object DataStoreModule {
     fun secretStore(
         @SecretsStore dataStore: DataStore<Preferences>,
         cipher: dagger.Lazy<SecretCipher>,
-        @Dispatcher(StrideDispatchers.IO) io: CoroutineDispatcher
-    ): SecretStore = SecretStore(dataStore, LazySecretCipher(cipher::get), io)
+        @Dispatcher(StrideDispatchers.IO) io: CoroutineDispatcher,
+        demoLock: Optional<DemoLock>
+    ): SecretStore = SecretStore(dataStore, LazySecretCipher(cipher::get), io, demoLock.orElse(null))
 
     @Provides
     @Singleton
     fun userPreferences(@PrefsStore dataStore: DataStore<Preferences>): UserPreferences = UserPreferences(dataStore)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class PrefsOverlayModule {
+    @BindsOptionalOf
+    abstract fun prefsOverlay(): PrefsOverlay
+
+    /** core:data binds it; this module's own tests have none. */
+    @BindsOptionalOf
+    abstract fun demoLock(): DemoLock
 }
 
 @Module

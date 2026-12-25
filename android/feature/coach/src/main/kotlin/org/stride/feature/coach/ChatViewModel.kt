@@ -334,9 +334,12 @@ class ChatViewModel @Inject constructor(
     private fun turnOff() {
         cancel()
         viewModelScope.launch {
+            val deletesKey = !prefs.current().coachEnabled
+            // A demo keeps the runner's own key (the shell says so).
+            if (deletesKey && !secrets.mayDelete()) return@launch
             // Consent first, so the chat stays off even if deleting the key fails.
             store.setConsent(false)
-            if (!prefs.current().coachEnabled) secrets.clearAnthropicKey()
+            if (deletesKey) secrets.clearAnthropicKey()
         }
     }
 

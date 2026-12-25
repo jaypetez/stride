@@ -55,7 +55,7 @@
     <string name="profile_resting_hr">Resting HR (bpm)</string>
     <string name="profile_threshold_hr">Threshold HR (bpm)</string>
     <string name="profile_race_goal">Race goal (optional)</string>
-    <string name="profile_race_none">None</string>
+    <string name="profile_race_none">General fitness</string>
     <string name="profile_race_day">Race day: %1$s</string>
     <string name="profile_pick_race_date">Pick race date</string>
     <string name="race_5k">5K</string>

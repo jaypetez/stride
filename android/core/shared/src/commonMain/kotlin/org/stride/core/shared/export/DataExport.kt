@@ -19,6 +19,7 @@ import org.stride.core.science.strength.StrengthPreferences
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.race.RaceConditions
+import org.stride.core.shared.race.RacePlanInputs
 
 /**
  * You → Export all data (MVP-021 on Android, IOS-050 on iOS): one document shape for both apps. The export holds
@@ -56,7 +57,9 @@ data class StrideExport(
     val runFeels: List<RunFeel> = emptyList(),
     /** Strength preferences and log (Android, RVP); left out of the document when strength was never set up. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val strength: ExportedStrength? = null
+    val strength: ExportedStrength? = null,
+    /** Target, forecast, course and outcome per race; left out when there are none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val racePlans: List<RacePlanInputs> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"

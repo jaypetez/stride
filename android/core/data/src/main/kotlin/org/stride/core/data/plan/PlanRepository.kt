@@ -281,7 +281,7 @@ class PlanRepository @Inject constructor(
             if (request.kind == PlanKind.RACE && raceDate != null && !holder.isDemo) {
                 val saved = prefs.current().profile
                 prefs.updateProfile(
-                    saved.copy(raceGoal = AppRaceGoal(raceDistanceM(request.distance), raceDate.toString(), request.goalTimeSec))
+                    saved.copy(raceGoal = AppRaceGoal(resolveRaceDistanceM(result.plan.goal), raceDate.toString(), request.goalTimeSec))
                 )
             }
         }
@@ -337,6 +337,7 @@ class PlanRepository @Inject constructor(
      */
     suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
         if (current() != from) return@withLock false
+        // The marathon numbers follow the edited weeks, as in saveRevision.
         val measured = next.copy(marathon = next.marathon?.let { remeasureMarathonInfo(it, next.plan) })
         write(if (revision) measured.copy(previous = PreviousPlan(from.plan, from.context)) else measured)
         true

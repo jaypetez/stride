@@ -16,15 +16,24 @@ object TestTags {
 
     // Onboarding: one tag per step on its content, then its controls.
     const val ONBOARDING_WELCOME = "onboarding.step.welcome"
+    const val ONBOARDING_SOURCE = "onboarding.step.source"
     const val ONBOARDING_PROFILE = "onboarding.step.profile"
     const val ONBOARDING_HEALTH = "onboarding.step.parq"
     const val ONBOARDING_DISCLAIMER = "onboarding.step.disclaimer"
+    const val ONBOARDING_GOAL = "onboarding.step.goal"
     const val ONBOARDING_FINISH = "onboarding.step.finish"
     const val ONBOARDING_NEXT = "onboarding.next"
     const val ONBOARDING_ACCEPT = "onboarding.accept"
     const val ONBOARDING_DEMO = "onboarding.demo"
+    const val ONBOARDING_BACK = "onboarding.back"
+    const val ONBOARDING_CONNECT = "onboarding.connect"
+    const val ONBOARDING_IMPORT = "onboarding.import"
+    const val ONBOARDING_PLAN = "onboarding.plan"
+    const val ONBOARDING_TODAY = "onboarding.today"
     const val PROFILE_NAME = "profile.name"
     const val PROFILE_BIRTH_YEAR = "profile.birthYear"
+    const val PROFILE_RACE_DATE = "profile.raceDate"
+    const val PROFILE_SAVE = "profile.save"
 
     // Today.
     const val TODAY_READY = "today.ready"
@@ -68,9 +77,26 @@ object TestTags {
 
     // You.
     const val YOU_SCREEN = "you.screen"
+    const val YOU_PROFILE = "you.profile"
+    const val YOU_GOAL = "you.goal"
+    const val YOU_ATTENTION = "you.attention"
+    const val YOU_CONNECTIONS = "you.connections"
+    const val YOU_APPEARANCE = "you.appearance"
+    const val YOU_NOTIFICATIONS = "you.notifications"
+    const val YOU_COACH = "you.coach"
+    const val YOU_STRENGTH = "you.strength"
+    const val YOU_DATA = "you.data"
+    const val YOU_METHODS = "you.methods"
+    const val YOU_ABOUT = "you.about"
     const val YOU_DELETE = "you.delete"
     const val YOU_DELETE_CONFIRM = "you.delete.confirm"
     const val YOU_DELETE_CANCEL = "you.delete.cancel"
+
+    /** One source on onboarding's second step: `onboarding.source.demo`. */
+    fun onboardingSource(name: String): String = "onboarding.source.${name.lowercase()}"
+
+    /** One race distance of the goal form: `profile.race.half`. */
+    fun profileRace(name: String): String = "profile.race.${name.lowercase()}"
 
     /** One check-in answer: `checkin.option.cardiac`. */
     fun checkInOption(name: String): String = "checkin.option.${name.lowercase()}"

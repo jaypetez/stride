@@ -81,7 +81,9 @@ fun CoachFlow(
     LaunchedEffect(viewModel, activityId, metricId, sessionDate) { viewModel.setEntry(ChatEntry.of(activityId, metricId, sessionDate)) }
     LaunchedEffect(viewModel, navigator) { viewModel.effects.collect { navigator.navigate(PlanEditRoute) } }
 
-    when (chosen ?: if (state.explainOnly) CoachPage.EXPLAIN else CoachPage.CHAT) {
+    val page = chosen ?: if (state.explainOnly) CoachPage.EXPLAIN else CoachPage.CHAT
+    // The explanations are Claude's and need a key, so a demo has only the chat.
+    when (if (state.demo && page == CoachPage.EXPLAIN) CoachPage.CHAT else page) {
         CoachPage.EXPLAIN -> ExplainFlow(activityId, metricId, onOpenChat = { chosen = CoachPage.CHAT }, modifier = modifier)
 
         CoachPage.SETTINGS -> ChatSettingsScreen(

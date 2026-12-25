@@ -7,14 +7,13 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
-import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -107,24 +106,28 @@ class MethodsPageTest {
                 planId = "why"
             )
         ).plan
-        val state = PlanUiState(
-            isLoading = false,
-            today = "2026-12-10",
-            plan = plan,
-            form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
-            earliestRaceDate = LocalDate.parse("2026-11-09")
-        )
         val opened = mutableListOf<MethodsAnchor>()
-        compose.setContent { StrideTheme { PlanScreen(state = state, actions = PlanActions(onWhy = { opened += it })) } }
-        val list = compose.onNode(hasScrollAction())
-        list.performScrollToNode(hasText("How the season is built"))
-        compose.onNodeWithText("How the season is built").performClick()
-        list.performScrollToNode(hasText("How the caps work"))
-        compose.onNodeWithText("How the caps work").performClick()
-        list.performScrollToNode(hasText("Where does my VDOT come from?"))
-        compose.onNodeWithText("Where does my VDOT come from?").performClick()
-        compose.onAllNodesWithText("Why this pace?").onFirst().performClick()
-        assertEquals(listOf(MethodsAnchor.SEASON, MethodsAnchor.CAPS, MethodsAnchor.VDOT, MethodsAnchor.PACES), opened)
+        compose.setContent {
+            StrideTheme {
+                PlanScreen(
+                    state = screenState(plan, "2026-12-10"),
+                    paces = pacesFor(plan, "2026-12-10"),
+                    actions = PlanActions(onWhy = { opened += it }),
+                    paceActions = PaceActions()
+                )
+            }
+        }
+        fun open(link: String) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(link))
+            compose.onNodeWithText(link).performClick()
+        }
+        open("How these limits work")
+        compose.onNodeWithTag("plan.segment.season").performClick()
+        open("How the season is built")
+        compose.onNodeWithTag("plan.segment.paces").performClick()
+        open("Where does my fitness score come from?")
+        open("Why this pace?")
+        assertEquals(listOf(MethodsAnchor.CAPS, MethodsAnchor.SEASON, MethodsAnchor.VDOT, MethodsAnchor.PACES), opened)
         assertIs<MethodsAnchor>(MethodsAnchor.of("paces"))
     }
 }

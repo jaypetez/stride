@@ -2,6 +2,7 @@ package org.stride.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,14 +42,19 @@ import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.LoadingState
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideTopAppBar
+import org.stride.core.designsystem.component.TrackScene
+import org.stride.core.designsystem.component.TrackSceneKind
 import org.stride.core.model.AthleteProfile
 import org.stride.core.navigation.LocalNavigator
+import org.stride.core.science.model.Zones
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.UiText
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.profile.ProfileField
 import org.stride.core.ui.profile.ProfileForm
 import org.stride.core.ui.profile.ProfileFormState
+import org.stride.core.ui.profile.ProfileSection
 import org.stride.core.ui.profile.validate
 
 data class ProfileEditUiState(
@@ -124,13 +131,42 @@ class ProfileEditViewModel @Inject constructor(
     }
 }
 
+/** You → Profile and zones: who you are and the heart rates Stride works from, then the zones they give. */
 @Composable
-fun ProfileEditFlow(modifier: Modifier = Modifier, viewModel: ProfileEditViewModel = hiltViewModel()) {
+fun ProfileEditFlow(
+    modifier: Modifier = Modifier,
+    viewModel: ProfileEditViewModel = hiltViewModel(),
+    zonesViewModel: ZonesViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val zones by zonesViewModel.zones.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     LaunchedEffect(viewModel, navigator) { viewModel.saved.collect { navigator.goBack() } }
     ProfileEditScreen(
         state = state,
+        onChange = viewModel::onChange,
+        onSave = viewModel::save,
+        onBack = { navigator.goBack() },
+        zones = zones,
+        onRetry = viewModel::load,
+        modifier = modifier
+    )
+}
+
+/** You → Goal race: the one place for a race that is not in a plan (RVP-044). */
+@Composable
+fun GoalFlow(
+    modifier: Modifier = Modifier,
+    viewModel: ProfileEditViewModel = hiltViewModel(),
+    goalViewModel: YouGoalViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val goal by goalViewModel.goal.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    LaunchedEffect(viewModel, navigator) { viewModel.saved.collect { navigator.goBack() } }
+    GoalScreen(
+        state = state,
+        planHasRace = goal.fromPlan,
         onChange = viewModel::onChange,
         onSave = viewModel::save,
         onBack = { navigator.goBack() },
@@ -140,53 +176,98 @@ fun ProfileEditFlow(modifier: Modifier = Modifier, viewModel: ProfileEditViewMod
 }
 
 @Composable
-fun ProfileEditScreen(
+fun GoalScreen(
     state: ProfileEditUiState,
+    planHasRace: Boolean,
     onChange: (ProfileFormState) -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {}
 ) {
-    Scaffold(modifier = modifier, topBar = {
-        StrideTopAppBar(title = stringResource(R.string.settings_edit_profile), onBack = onBack)
-    }) { padding ->
-        if (state.loadFailed) {
-            ErrorState(
+    ProfilePage(stringResource(R.string.settings_goal_title), state, onBack, onRetry, modifier) {
+        TrackScene(TrackSceneKind.FinishTape)
+        ProfileForm(state = state.form, onChange = onChange, errors = state.errors, sections = setOf(ProfileSection.GOAL))
+        SaveButton(state, onSave)
+        Note(stringResource(if (planHasRace) R.string.you_goal_plan_note else R.string.you_goal_note))
+    }
+}
+
+@Composable
+fun ProfileEditScreen(
+    state: ProfileEditUiState,
+    onChange: (ProfileFormState) -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    zones: Zones? = null,
+    onRetry: () -> Unit = {}
+) {
+    ProfilePage(stringResource(R.string.settings_profile_title), state, onBack, onRetry, modifier) {
+        ProfileForm(
+            state = state.form,
+            onChange = onChange,
+            errors = state.errors,
+            sections = setOf(ProfileSection.ABOUT, ProfileSection.HEART_RATE)
+        )
+        SaveButton(state, onSave)
+        Note(stringResource(R.string.settings_profile_save_note))
+        zones?.let { ZoneTable(it, state.form.units) }
+    }
+}
+
+/** The frame of the two pages that edit the profile. */
+@Composable
+private fun ProfilePage(
+    title: String,
+    state: ProfileEditUiState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Scaffold(modifier = modifier, topBar = { StrideTopAppBar(title = title, onBack = onBack) }) { padding ->
+        when {
+            state.loadFailed -> ErrorState(
                 title = stringResource(CoreUiR.string.load_error_title),
                 message = stringResource(CoreUiR.string.load_error_message),
                 onRetry = onRetry,
                 modifier = Modifier.padding(padding)
             )
-        } else if (state.loading) {
-            LoadingState(Modifier.padding(padding).fillMaxSize())
-        } else {
-            Column(
+
+            state.loading -> LoadingState(Modifier.padding(padding).fillMaxSize())
+
+            else -> Column(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
                     .formInsets()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ProfileForm(state = state.form, onChange = onChange, errors = state.errors)
-                state.saveError?.let {
-                    Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                }
-                Text(
-                    stringResource(R.string.settings_profile_save_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                StrideButton(
-                    text = stringResource(R.string.settings_save),
-                    onClick = onSave,
-                    loading = state.saving,
-                    enabled = !state.saving,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content
+            )
         }
     }
+}
+
+@Composable
+private fun SaveButton(state: ProfileEditUiState, onSave: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.saveError?.let {
+            Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+        StrideButton(
+            text = stringResource(R.string.settings_save),
+            onClick = onSave,
+            loading = state.saving,
+            enabled = !state.saving,
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.PROFILE_SAVE)
+        )
+    }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

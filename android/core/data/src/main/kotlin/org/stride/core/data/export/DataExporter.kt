@@ -13,6 +13,7 @@ import org.stride.core.data.fuel.exportedFuel
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.toConditions
+import org.stride.core.data.repository.toInputs
 import org.stride.core.data.repository.toModel
 import org.stride.core.data.repository.toTrial
 import org.stride.core.data.strength.exportStrength
@@ -71,7 +72,8 @@ class DataExporter @Inject constructor(
             plan = plans.current()?.let { ExportedPlan(it.plan, it.context, progress.progress.first(), it.adaptation) },
             unreadablePlan = plans.unreadableCopy(),
             runFeels = db.runFeelDao().all().map { it.toModel() },
-            strength = exportStrength(db)
+            strength = exportStrength(db),
+            racePlans = db.racePlanDao().all().map { it.toInputs() }
         )
     }
 

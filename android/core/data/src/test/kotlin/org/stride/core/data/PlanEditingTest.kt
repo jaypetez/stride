@@ -115,6 +115,16 @@ class PlanEditingTest {
         assertEquals("2027-01-10", env.prefs.current().profile.raceGoal?.date)
     }
 
+    /** A race of any distance is the profile's goal too, not a 10 km one. */
+    @Test
+    fun aCustomRaceDistanceReachesTheProfile() = runTest(UnconfinedTestDispatcher()) {
+        val env = env()
+        env.clock.instant = PLAN_CREATED_AT
+        val request = PlanRequest(RaceDistance.CUSTOM, LocalDate.parse("2027-01-10"), customDistanceM = 15_000.0)
+        assertIs<PlanResult.Created>(env.plans.create(request))
+        assertEquals(15_000.0, env.prefs.current().profile.raceGoal?.distanceM)
+    }
+
     @Test
     fun aPainCheckInRestsThePlanAndAReplanKeepsTheRest() = runTest(UnconfinedTestDispatcher()) {
         val env = env()

@@ -1,17 +1,12 @@
 package org.stride.core.data.strength
 
-import java.time.LocalDate
 import org.stride.core.database.StrideDatabase
 import org.stride.core.database.entity.StrengthLogEntity
 import org.stride.core.database.entity.StrengthPreferencesEntity
 import org.stride.core.science.strength.STRENGTH_EASED_MAX_MINUTES
 import org.stride.core.science.strength.STRENGTH_MINUTES
 import org.stride.core.science.strength.StrengthEquipment
-import org.stride.core.science.strength.StrengthInput
 import org.stride.core.science.strength.StrengthPreferences
-import org.stride.core.science.strength.StrengthStatus
-import org.stride.core.science.strength.strengthSession
-import org.stride.core.science.strength.strengthWeek
 import org.stride.core.shared.export.ExportedStrength
 import org.stride.core.shared.export.ExportedStrengthSession
 
@@ -41,31 +36,4 @@ internal suspend fun exportStrength(db: StrideDatabase): ExportedStrength? {
         ExportedStrengthSession(it.date, it.sessionId, it.durationSec, it.completed, it.feel, it.loggedAt)
     }
     return if (preferences == null && sessions.isEmpty()) null else ExportedStrength(preferences, sessions)
-}
-
-private const val DEMO_WEEKS = 8L
-
-/** The demo runner has done strength twice a week for eight weeks; the sessions already due this week and last are logged. */
-internal suspend fun seedDemoStrength(db: StrideDatabase, today: LocalDate) {
-    val preferences = StrengthPreferences(
-        sessionsPerWeek = 2,
-        equipment = StrengthEquipment.LIGHT,
-        startedOn = today.minusWeeks(DEMO_WEEKS).toString()
-    )
-    val input = StrengthInput(asOf = today.toString(), preferences = preferences)
-    val due = listOf(today.minusWeeks(1), today).flatMap { strengthWeek(input, it.toString()).days }
-        .filter { it.status == StrengthStatus.MISSED }
-    db.strengthDao().upsertPreferences(preferences.toEntity())
-    db.strengthDao().insertLogs(
-        due.map {
-            StrengthLogEntity(
-                date = it.date,
-                sessionId = it.sessionId,
-                durationSec = strengthSession(it.sessionId)?.estimatedSec ?: 0,
-                completed = true,
-                feel = StrengthFeel.RIGHT.wire,
-                loggedAt = "${it.date}T18:00:00Z"
-            )
-        }
-    )
 }

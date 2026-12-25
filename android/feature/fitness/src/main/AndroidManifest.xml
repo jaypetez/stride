@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- RVP: shares a week's picture from the cache dir with a read-only URI grant. No permission. -->
+        <provider
+            android:name="org.stride.feature.fitness.WeekImageProvider"
+            android:authorities="${applicationId}.weekimages"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/week_image_paths" />
+        </provider>
+    </application>
+</manifest>

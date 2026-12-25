@@ -1,0 +1,125 @@
+# The loaded demo (debug builds): fresh install → stride://debug/demo/loaded →
+# a screenshot of every tab full of data → You → Demo and debug → Exit → the
+# app is not set up, as before. docs/design/revamp/DEMO.md lists the scenarios.
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
+# Run: maestro test android/maestro/demo-loaded.yaml   (debug build installed, offline)
+appId: org.stride.app.debug
+name: Loaded demo
+tags:
+  - offline
+---
+- clearState
+- launchApp
+- setOrientation: PORTRAIT
+# Slow CI emulators sometimes show a system ANR dialog for the launcher.
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.welcome"
+    timeout: 20000
+
+# No onboarding: the link brings its own set-up athlete. The plan is saved last,
+# so its open week on the Plan tab means everything is loaded.
+- openLink: "stride://debug/demo/loaded"
+- extendedWaitUntil:
+    visible:
+      id: "demo.banner"
+    timeout: 30000
+- tapOn:
+    id: "nav.plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.week.12"
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: loaded-plan
+
+- tapOn:
+    id: "nav.today"
+- extendedWaitUntil:
+    visible:
+      id: "today.ready"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "today.session"
+    timeout: 60000
+- takeScreenshot: loaded-today-plan
+
+- tapOn:
+    id: "nav.progress"
+- extendedWaitUntil:
+    visible:
+      id: "progress.overview"
+    timeout: 60000
+- takeScreenshot: loaded-progress
+- tapOn:
+    id: "progress.segment.records"
+- extendedWaitUntil:
+    visible:
+      id: "progress.records"
+    timeout: 20000
+- takeScreenshot: loaded-records
+- tapOn:
+    id: "progress.segment.runs"
+- extendedWaitUntil:
+    visible:
+      id: "progress.runs.row"
+    timeout: 20000
+- takeScreenshot: loaded-runs
+
+- tapOn:
+    id: "nav.you"
+- extendedWaitUntil:
+    visible:
+      id: "you.screen"
+    timeout: 15000
+- takeScreenshot: loaded-you
+- scrollUntilVisible:
+    element:
+      id: "you.demo-and-debug"
+    timeout: 60000
+- tapOn:
+    id: "you.demo-and-debug"
+- extendedWaitUntil:
+    visible:
+      id: "debug.demo.loaded"
+    timeout: 15000
+- takeScreenshot: demo-and-debug
+
+# The top of Today, after the relaunch the scenario must survive.
+- killApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "demo.banner"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "today.ready"
+    timeout: 60000
+- takeScreenshot: loaded-today
+
+# Out again: nothing was set up before, and nothing is now.
+- tapOn:
+    id: "nav.you"
+- scrollUntilVisible:
+    element:
+      id: "you.demo-and-debug"
+    timeout: 60000
+- tapOn:
+    id: "you.demo-and-debug"
+- scrollUntilVisible:
+    element:
+      id: "debug.demo.exit"
+    timeout: 60000
+- tapOn:
+    id: "debug.demo.exit"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.welcome"
+    timeout: 20000

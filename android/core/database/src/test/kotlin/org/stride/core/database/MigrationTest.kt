@@ -408,6 +408,25 @@ class MigrationTest {
         }
     }
 
+    /** The runner's race plan: a new empty table, nothing else touched. */
+    @Test
+    fun migrate12To13() {
+        helper.createDatabase(DB_12_13, 12).use { db ->
+            db.execSQL("INSERT INTO race_checklist (race_date, item_id, hidden) VALUES ('2026-11-08', 'bib', 0)")
+        }
+        // Validates the migrated schema against 13.json.
+        helper.runMigrationsAndValidate(DB_12_13, 13, true, RACE_PLAN_MIGRATION_12_13).use { db ->
+            db.execSQL("INSERT INTO race_plan (race_date, negative_split, splits_ready) VALUES ('2026-11-08', 1, 0)")
+            for (table in listOf("race_checklist", "race_plan")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(1, c.getInt(0), table)
+                }
+            }
+            assertEquals(13, db.version)
+        }
+    }
+
     /** An installed v7 app updates straight to the newest version: one database through every later step. */
     @Test
     fun migrate7ToNewest() {
@@ -454,7 +473,7 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with `@Database(version)` and a new `migrate{N-1}To{N}` test. */
-        const val HIGHEST_TESTED_VERSION = 12
+        const val HIGHEST_TESTED_VERSION = 13
 
         const val DB = "migration-test-1-2"
 
@@ -477,6 +496,8 @@ class MigrationTest {
         const val DB_10_11 = "migration-test-10-11"
 
         const val DB_11_12 = "migration-test-11-12"
+
+        const val DB_12_13 = "migration-test-12-13"
 
         const val DB_7_NEWEST = "migration-test-7-newest"
     }

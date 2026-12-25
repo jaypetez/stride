@@ -49,7 +49,9 @@ class SecretStore(
     private val dataStore: DataStore<Preferences>,
     private val cipher: SecretCipher,
     /** Where to decrypt: the first use loads the Keystore keyset, so production passes the IO dispatcher. */
-    private val io: CoroutineContext = EmptyCoroutineContext
+    private val io: CoroutineContext = EmptyCoroutineContext,
+    /** Refuses to delete keys while a demo is on. */
+    private val demoLock: DemoLock? = null
 ) : GarminKeyProvider,
     TokenCache {
     val garminConnection: Flow<GarminConnection> = dataStore.data.map { prefs ->
@@ -82,8 +84,12 @@ class SecretStore(
         }
     }
 
-    /** Clears the key, its expiry and the cached token together. */
+    /** False while a demo is on: ask before offering to remove a key or delete data. The runner is told why. */
+    suspend fun mayDelete(): Boolean = demoLock?.allowsDeleting() ?: true
+
+    /** Clears the key, its expiry and the cached token together; throws [DemoLockedException] in a demo. */
     suspend fun clearGarminKey() {
+        demoLock?.requireDeletingAllowed()
         dataStore.edit { prefs ->
             prefs.remove(GARMIN_KEY)
             prefs.remove(GARMIN_KEY_EXPIRY)
@@ -126,12 +132,15 @@ class SecretStore(
 
     suspend fun anthropicKey(): String? = read(ANTHROPIC_KEY)
 
+    /** Throws [DemoLockedException] in a demo. */
     suspend fun clearAnthropicKey() {
+        demoLock?.requireDeletingAllowed()
         dataStore.edit { it.remove(ANTHROPIC_KEY) }
     }
 
-    /** Removes every secret (Settings → Delete all data). */
+    /** Removes every secret (Settings → Delete all data); throws [DemoLockedException] in a demo. */
     suspend fun wipe() {
+        demoLock?.requireDeletingAllowed()
         dataStore.edit { it.clear() }
     }
 

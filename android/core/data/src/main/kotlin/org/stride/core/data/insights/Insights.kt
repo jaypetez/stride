@@ -56,6 +56,7 @@ import org.stride.core.science.model.LoadMethod
 import org.stride.core.science.model.PaceZone
 import org.stride.core.science.model.PmcPoint
 import org.stride.core.science.model.Readiness
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.RecentActivity
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.WellnessDay
@@ -368,6 +369,22 @@ class InsightsRepository @Inject constructor(
             load = load,
             runSpike = runSpike(sportLoads, profile.units, today.toString())
         )
+    }
+
+    /**
+     * The days from [from] through [to] whose readiness was low, from the stored rows as they stand (the recovery block
+     * after a race holds those days). At most a recovery block long, so a query per day is fine.
+     */
+    suspend fun lowReadinessDays(from: LocalDate, to: LocalDate): List<String> = withContext(dispatcher) {
+        val db = holder.db
+        val loads = db.metricsDao().allDailyLoads()
+        val ratios = dailyLoads(db).let { if (it.isEmpty()) emptyList() else buildAcwrSeries(it, AcwrOptions(throughDate = to.toString())) }
+            .associateBy { it.date }
+        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList().filter { day ->
+            val key = day.toString()
+            val form = loads.lastOrNull { it.date <= key }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, key) }
+            restingHr(db, day)?.let { readiness(it.trend, tsb = form?.tsb, acwrFlag = ratios[key]?.flag) }?.level == ReadinessLevel.LOW
+        }.map { it.toString() }
     }
 
     private fun loadOverview(loads: List<SportLoad>, today: String): LoadOverview? =

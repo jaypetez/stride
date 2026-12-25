@@ -31,5 +31,5 @@ internal object FitnessSamples {
 @ThemePreviews
 @Composable
 private fun ProgressHubPreview() {
-    StrideTheme { ProgressHubScreen(state = FitnessSamples.state, onOpenMetric = {}) }
+    StrideTheme { ProgressHubScreen(state = FitnessSamples.state, onOpenPage = {}) }
 }

@@ -110,14 +110,7 @@ class PlanScreenTest {
         fx.loadDemo()
         val created = assertIs<PlanResult.Created>(fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))))
         fx.clock.instant = Instant.parse("2026-11-18T07:00:00Z")
-        val vm = PlanViewModel(
-            fx.plans,
-            fx.planProgress,
-            fx.prefs,
-            fx.clock,
-            PlanCalendarExporter(fx.context, fx.dispatcher),
-            fx.planAdaptation()
-        )
+        val vm = fx.planViewModel()
         backgroundScope.launch { vm.uiState.collect {} } // uiState is WhileSubscribed
         vm.uiState.first { it.plan != null }
         vm.shareCalendar("Add")
@@ -131,14 +124,7 @@ class PlanScreenTest {
     @Test
     fun legacyPlansWithoutStepsStillExport() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        val vm = PlanViewModel(
-            fx.plans,
-            fx.planProgress,
-            fx.prefs,
-            fx.clock,
-            PlanCalendarExporter(fx.context, fx.dispatcher),
-            fx.planAdaptation()
-        )
+        val vm = fx.planViewModel()
         val legacy = buildPlanSkeleton(
             PlanSkeletonParams(
                 AthleteProfile(thresholdSpeedMps = 3.6),
@@ -167,29 +153,30 @@ class PlanScreenTest {
             )
         )
         var shared = 0
-        val state = PlanUiState(
-            isLoading = false,
-            today = "2026-12-09",
-            plan = plan,
-            form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
-            earliestRaceDate = LocalDate.parse("2026-12-13")
-        )
-        compose.setContent { StrideTheme { PlanScreen(state, PlanActions(onShareCalendar = { shared++ })) } }
-        compose.onNodeWithContentDescription(context.getString(R.string.plan_add_to_calendar)).performClick()
+        compose.setContent {
+            StrideTheme {
+                PlanScreen(
+                    state = screenState(plan, "2026-12-09"),
+                    paces = pacesFor(plan, "2026-12-09"),
+                    actions = PlanActions(onShareCalendar = { shared++ }),
+                    paceActions = PaceActions()
+                )
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.plan_more)).performClick()
+        compose.onNodeWithText(context.getString(R.string.plan_add_to_calendar)).performClick()
         assertEquals(1, shared)
     }
 
     @Test
     fun anUnreadablePlanSaysSoAboveTheFormAndOffersACopy() {
         var saves = 0
-        val state = PlanUiState(
-            isLoading = false,
-            today = "2026-12-09",
+        val state = PlanBuilderUiState(
             unreadable = UnreadablePlanReason.DAMAGED_FILE,
             form = PlanForm(raceDate = LocalDate.parse("2027-01-31")),
             earliestRaceDate = LocalDate.parse("2026-12-13")
         )
-        compose.setContent { StrideTheme { PlanScreen(state, PlanActions(onSaveUnreadableCopy = { saves++ })) } }
+        compose.setContent { StrideTheme { PlanBuilderScreen(state, PlanBuilderActions(onSaveUnreadableCopy = { saves++ })) } }
         compose.onNodeWithTag(PLAN_UNREADABLE_TAG).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.plan_unreadable_title)).assertIsDisplayed()
         compose.onNodeWithTag(PLAN_UNREADABLE_SAVE_TAG).performClick()

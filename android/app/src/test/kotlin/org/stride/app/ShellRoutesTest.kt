@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -29,7 +28,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.stride.app.navigation.DeepLink
 import org.stride.app.navigation.NavigationTarget
-import org.stride.app.navigation.PLACEHOLDER_TAG
 import org.stride.app.navigation.StrideNavigationState
 import org.stride.app.navigation.TopLevelDestination
 import org.stride.app.navigation.rememberStrideNavigationState
@@ -39,21 +37,16 @@ import org.stride.core.designsystem.theme.LocalStrideAnimatedScope
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
-import org.stride.core.navigation.FuelRoute
-import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.PlanRoute
-import org.stride.core.navigation.RaceDayRoute
-import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.SettingsRoute
 import org.stride.core.navigation.TodayRoute
-import org.stride.core.navigation.WeekRoute
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
 
-/** The revamp's shell: pages without a screen yet, the check-in link, scroll to top and the shared-element scopes. */
+/** The revamp's shell: page links, the check-in link, scroll to top and the shared-element scopes. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
 class ShellRoutesTest {
@@ -103,28 +96,7 @@ class ShellRoutesTest {
     }
 
     @Test
-    fun pagesWithoutAScreenOpenAPlaceholderAndGoBack() {
-        show()
-        val pages: List<Pair<NavKey, String>> = listOf(
-            WeekRoute() to "Week",
-            RaceRoute to "Race",
-            RaceDayRoute to "Race day",
-            PlanEditRoute to "Change your plan",
-            FuelRoute to "Fuel",
-        )
-        for ((route, title) in pages) {
-            compose.runOnUiThread { nav.navigate(route) }
-            compose.waitForIdle()
-            compose.onNodeWithTag(PLACEHOLDER_TAG).assertIsDisplayed()
-            compose.onNodeWithText(title).assertIsDisplayed()
-            compose.onNodeWithText("Go back").performClick()
-            compose.waitForIdle()
-            assertEquals(1, nav.currentStack.size, title)
-        }
-    }
-
-    @Test
-    fun aRealScreenReplacesItsPlaceholder() {
+    fun aPageLinkOpensItsScreenOnItsTab() {
         show({ entry<SessionRoute> { key -> Text("Session on ${key.date}") } })
         open("stride://plan/day/2026-12-17")
         compose.onNodeWithText("Session on 2026-12-17").assertIsDisplayed()
@@ -153,10 +125,11 @@ class ShellRoutesTest {
 
     @Test
     fun aTapBackFromAPageKeepsTheScrollPosition() {
-        show()
+        show({ entry<ReadinessRoute> { Text("Readiness screen") } })
         compose.onNodeWithTag("list").performScrollToIndex(80)
         compose.runOnUiThread { nav.navigate(ReadinessRoute) }
         compose.waitForIdle()
+        compose.onNodeWithText("Readiness screen").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.NAV_TODAY).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Row 80").assertIsDisplayed()

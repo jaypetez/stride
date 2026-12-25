@@ -41,7 +41,6 @@ import org.stride.app.R
 import org.stride.app.navigation.NavigationTarget
 import org.stride.app.navigation.StrideNavigationState
 import org.stride.app.navigation.TopLevelDestination
-import org.stride.app.navigation.placeholderEntry
 import org.stride.app.navigation.rememberProgressListDetailSceneStrategy
 import org.stride.app.navigation.rememberStrideNavigationState
 import org.stride.core.designsystem.component.DemoBanner
@@ -75,8 +74,8 @@ fun StrideApp(
     /** Opens the check-in over the app (`stride://today/checkin`: a launcher shortcut, the morning report). */
     onCheckIn: () -> Unit = {}
 ) {
-    // A route no feature has a screen for yet opens a placeholder instead of crashing (PlaceholderEntries.kt).
-    val provider = entryProvider<NavKey>(fallback = ::placeholderEntry) { installers.forEach { install -> install() } }
+    // Every route has a screen (EveryRouteHasAScreenTest).
+    val provider = entryProvider<NavKey> { installers.forEach { install -> install() } }
     // Where the shell should open once onboarding hands over (e.g. ConnectGarminRoute).
     var handoff by remember { mutableStateOf<NavKey?>(null) }
 

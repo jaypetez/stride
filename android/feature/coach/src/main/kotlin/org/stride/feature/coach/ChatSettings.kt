@@ -207,7 +207,7 @@ fun ChatSettingsScreen(
                     modifier = Modifier.testTag("coach.history.delete")
                 )
             }
-            StrideTextButton(text = stringResource(R.string.chat_open_explain), onClick = onOpenExplain)
+            if (!state.demo) StrideTextButton(text = stringResource(R.string.chat_open_explain), onClick = onOpenExplain)
             if (state.enabled && !state.demo) {
                 StrideTextButton(
                     text = stringResource(R.string.chat_turn_off),

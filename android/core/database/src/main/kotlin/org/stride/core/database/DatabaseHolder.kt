@@ -89,7 +89,8 @@ class DatabaseHolder(
             StrideDatabase.MIGRATION_8_9,
             StrideDatabase.MIGRATION_9_10,
             RUN_FEEL_MIGRATION_10_11,
-            STRENGTH_MIGRATION_11_12
+            STRENGTH_MIGRATION_11_12,
+            RACE_PLAN_MIGRATION_12_13
         )
 
         @Suppress("SpreadOperator") // copied once, when the database opens

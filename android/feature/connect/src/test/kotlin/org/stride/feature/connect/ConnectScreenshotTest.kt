@@ -1,7 +1,9 @@
 package org.stride.feature.connect
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -17,7 +19,12 @@ import org.stride.core.testing.captureScreenshot
 @Config(sdk = [ScreenshotDefaults.SDK], qualifiers = ScreenshotDefaults.PHONE)
 class ConnectScreenshotTest {
     private val today = LocalDate.of(2026, 11, 1)
-    private val base = ConnectUiState(loading = false, today = today, expiry = today.plusDays(90))
+    private val base = ConnectUiState(loading = false, today = today, expiry = today.plusDays(90), zone = ZoneOffset.UTC)
+    private val connected = base.copy(
+        connected = true,
+        keyExpiry = today.plusDays(120),
+        lastSync = Instant.parse("2026-11-01T07:00:00Z")
+    )
 
     @Test fun empty() = snap("empty", base)
 
@@ -25,13 +32,25 @@ class ConnectScreenshotTest {
 
     @Test fun networkError() = snap("network_error", base.copy(keyInput = "key", error = ConnectError.Network), dark = true)
 
-    @Test fun connected() = snap("connected", base.copy(connected = true, keyExpiry = today.plusDays(120)))
+    @Test fun connected() = snap("connected", connected)
+
+    @Test fun connectedDark() = snap("connected_dark", connected, dark = true)
+
+    @Test fun expired() = snap("expired", base.copy(connected = true, keyExpiry = today.minusDays(2)))
+
+    @Test fun keyLost() = snap("key_lost", base.copy(keyLost = true))
 
     @Test fun expiring() = snap("expiring", base.copy(connected = true, keyExpiry = today.plusDays(9)))
 
     @Test fun rejected() = snap("rejected", base.copy(connected = true, keyExpiry = today.plusDays(60), keyRejected = true))
 
     @Test fun disconnectDialog() = snap("disconnect", base.copy(connected = true, keyExpiry = today.plusDays(120), showDisconnect = true))
+
+    @Test fun expiringFont200() = snap(
+        "expiring_font200",
+        base.copy(connected = true, keyExpiry = today.plusDays(9)),
+        variant = ScreenshotVariant.FONT_200
+    )
 
     /** AUD-032: the connection state could not be read. */
     @Test fun loadError() = snap("load_error", base.copy(loadFailed = true))

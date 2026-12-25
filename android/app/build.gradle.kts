@@ -97,6 +97,7 @@ dependencies {
     implementation(project(":feature:plan"))
     implementation(project(":feature:strength"))
     implementation(project(":feature:widget"))
+    implementation(project(":feature:race"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
@@ -113,6 +114,8 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.profileinstaller)
 
+    // Demo scenarios (docs/design/revamp/DEMO.md): debug builds only, checked by checkReleaseModules.
+    debugImplementation(project(":feature:debug"))
     debugImplementation(libs.leakcanary.android)
 
     testImplementation(project(":core:testing"))

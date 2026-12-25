@@ -37,3 +37,17 @@ val LocalNavigator = staticCompositionLocalOf<StrideNavigator> { NoOpNavigator }
  * screens opt in with `ScrollToTopOnReselect(listState)` (core:ui) rather than collecting it themselves.
  */
 val LocalTabReselected = staticCompositionLocalOf<Flow<Unit>> { emptyFlow() }
+
+/**
+ * An extra row at the top of the You tab, contributed with Hilt `@IntoSet`: opens [route]. Only the debug build adds
+ * one today ("Demo and debug"). [title] and [subtitle] are string resources.
+ */
+data class YouEntry(val title: Int, val subtitle: Int, val route: NavKey, val testTag: String)
+
+/**
+ * Sees a `stride://` link before the shell routes it; true when it handled the link, and the shell then opens Today.
+ * Contributed with Hilt `@IntoSet`. Release builds have none.
+ */
+fun interface LinkInterceptor {
+    fun intercept(link: String): Boolean
+}

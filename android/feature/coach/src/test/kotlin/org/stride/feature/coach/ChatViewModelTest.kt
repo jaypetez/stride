@@ -10,6 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
@@ -21,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.testing.InMemoryPreferences
+import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
@@ -56,10 +58,11 @@ class ChatViewModelTest {
         val llm: FakeChatLlm = FakeChatLlm(),
         val source: FakeChatFacts = FakeChatFacts(),
         val checkIn: FakeCheckIn = FakeCheckIn(),
-        val preview: CoachPlanPreview? = null
+        val preview: CoachPlanPreview? = null,
+        lock: DemoLock? = null
     ) {
         val prefs = UserPreferences(InMemoryPreferences())
-        val secrets = SecretStore(InMemoryPreferences(), Cipher)
+        val secrets = SecretStore(InMemoryPreferences(), Cipher, demoLock = lock)
         val store = ChatStore(InMemoryPreferences())
         val clock = FakeStrideClock()
 
@@ -144,6 +147,23 @@ class ChatViewModelTest {
         advanceUntilIdle()
         assertNull(env.secrets.anthropicKey())
         assertFalse(vm.uiState.value.enabled)
+    }
+
+    /** A demo keeps the runner's own key, and the chat that uses it stays as it was. */
+    @Test
+    fun turningOffIsRefusedInADemoWhenItWouldDeleteTheKey() = runTest(main.testDispatcher) {
+        val lock = object : DemoLock {
+            override val refusals = emptyFlow<Unit>()
+
+            override suspend fun allowsDeleting() = false
+        }
+        val env = Env(lock = lock).turnedOn()
+        val vm = env.vm()
+        vm.uiState.first { it.enabled }
+        vm.onEvent(ChatEvent.TurnOff)
+        advanceUntilIdle()
+        assertEquals("sk-ant-1", env.secrets.anthropicKey())
+        assertTrue(env.store.stored.first().consent)
     }
 
     @Test
