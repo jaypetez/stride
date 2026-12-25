@@ -143,6 +143,7 @@ Changing the plan (`PlanEditRoute`):
 | `progress.segment.overview`, `.runs`, `.records` | The view switch; `selected` is set |
 | `progress.overview`, `progress.runs`, `progress.records` | Each view's scrolling content |
 | `progress.tile.<metric>` | A metric tile, by its wire name (`weeklyVolume`) |
+| `metric.<metric>` | A metric's page, once it has loaded |
 | `progress.runs.row` | One run in the list |
 | `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
 

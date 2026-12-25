@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -118,7 +119,7 @@ fun MetricDetailScreen(
 
                 state.isLoading || detail == null -> SkeletonScreen(modifier = Modifier.padding(padding))
 
-                else -> PageColumn(Modifier.padding(padding)) {
+                else -> PageColumn(Modifier.padding(padding).testTag("metric.${metric.wire}")) {
                     var picked by remember(detail) { mutableStateOf(initialPick) }
                     Headline(detail, state, picked?.let(detail.series::getOrNull))
                     RangeSwitch(metric.wire, state.range, onSelectRange)

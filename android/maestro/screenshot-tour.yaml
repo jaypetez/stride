@@ -1,0 +1,246 @@
+# A screenshot of every main screen full of data (debug builds): fresh install → stride://debug/demo/loaded → each page
+# by its link, three screenshots down it. Then the race page and race day of the race-day scenario. For people to look
+# at; the only check is that each page opens. docs/design/revamp/DEMO.md lists the scenarios.
+# Run: maestro test android/maestro/screenshot-tour.yaml   (debug build installed, offline)
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
+appId: org.stride.app.debug
+name: Screenshot tour
+tags:
+  - offline
+---
+- clearState
+- launchApp
+- setOrientation: PORTRAIT
+# Slow CI emulators sometimes show a system ANR dialog for the launcher (the system's own text, so no tag).
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.step.welcome"
+    timeout: 20000
+
+# The plan is saved last, so its open week means everything is loaded.
+- openLink: "stride://debug/demo/loaded"
+- extendedWaitUntil:
+    visible:
+      id: "demo.banner"
+    timeout: 60000
+- tapOn:
+    id: "nav.plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.week.12"
+    timeout: 180000
+
+# Today, the check-in, readiness and the coach
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://today"
+      WAIT: "today.ready"
+      NAME: "tour-today"
+- openLink: "stride://today/checkin"
+- extendedWaitUntil:
+    visible:
+      id: "checkin.sheet"
+    timeout: 20000
+- takeScreenshot: tour-checkin
+- back
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://today/readiness"
+      WAIT: "readiness.page"
+      NAME: "tour-readiness"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://coach"
+      WAIT: "coach\\..*"
+      NAME: "tour-coach"
+
+# Plan: the week, a session ahead, the season, the paces and an edit's preview
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan"
+      WAIT: "plan.week.12"
+      NAME: "tour-plan-week"
+- openLink: "stride://plan"
+- scrollUntilVisible:
+    element:
+      id: "plan.session.*pending"
+    timeout: 60000
+- tapOn:
+    id: "plan.session.*pending"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "session.page"
+    timeout: 60000
+- runFlow:
+    file: common/shot-here.yaml
+    env:
+      NAME: "tour-session"
+- openLink: "stride://plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.segment.season"
+    timeout: 60000
+- tapOn:
+    id: "plan.segment.season"
+- extendedWaitUntil:
+    visible:
+      id: "plan.season"
+    timeout: 60000
+- runFlow:
+    file: common/shot-here.yaml
+    env:
+      NAME: "tour-plan-season"
+- openLink: "stride://plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.segment.paces"
+    timeout: 60000
+- tapOn:
+    id: "plan.segment.paces"
+- extendedWaitUntil:
+    visible:
+      id: "plan.paces"
+    timeout: 60000
+- runFlow:
+    file: common/shot-here.yaml
+    env:
+      NAME: "tour-plan-paces"
+- openLink: "stride://plan/edit"
+- extendedWaitUntil:
+    visible:
+      id: "plan.edit.screen"
+    timeout: 60000
+- takeScreenshot: tour-plan-edit
+- scrollUntilVisible:
+    element:
+      id: "plan.edit.timeOff"
+    timeout: 60000
+- tapOn:
+    id: "plan.edit.timeOff"
+- scrollUntilVisible:
+    element:
+      id: "plan.off.preview"
+    timeout: 60000
+- tapOn:
+    id: "plan.off.preview"
+- extendedWaitUntil:
+    visible:
+      id: "plan.preview"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: tour-plan-edit-preview
+- back
+
+# Race, race day, fuel and strength
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/race"
+      WAIT: "race.hero"
+      NAME: "tour-race"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/race/day"
+      WAIT: "raceday.*"
+      NAME: "tour-race-day"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/fuel"
+      WAIT: "fuel.hero"
+      NAME: "tour-fuel"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/strength"
+      WAIT: "strength.hero"
+      NAME: "tour-strength"
+
+# Progress: the hub, one metric, a run, the records and the week review
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://progress"
+      WAIT: "progress.overview"
+      NAME: "tour-progress"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://progress/metric/form"
+      WAIT: "metric.form"
+      NAME: "tour-metric-form"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://progress/records"
+      WAIT: "progress.records"
+      NAME: "tour-records"
+- openLink: "stride://progress/runs"
+- extendedWaitUntil:
+    visible:
+      id: "progress.runs.row"
+    timeout: 60000
+- takeScreenshot: tour-runs
+- tapOn:
+    id: "progress.runs.row"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "run.detail"
+    timeout: 60000
+- runFlow:
+    file: common/shot-here.yaml
+    env:
+      NAME: "tour-run"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/week"
+      WAIT: "week.screen"
+      NAME: "tour-week"
+
+# You
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://you"
+      WAIT: "you.screen"
+      NAME: "tour-you"
+
+# Race day itself
+- openLink: "stride://debug/demo/race-day"
+- tapOn:
+    id: "nav.plan"
+- extendedWaitUntil:
+    visible:
+      id: "plan.week.18"
+    timeout: 180000
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://today"
+      WAIT: "today.ready"
+      NAME: "tour-raceday-today"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/race"
+      WAIT: "race.hero"
+      NAME: "tour-raceday-race"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      LINK: "stride://plan/race/day"
+      WAIT: "raceday.*"
+      NAME: "tour-raceday-live"

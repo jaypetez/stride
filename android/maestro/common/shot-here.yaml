@@ -1,0 +1,14 @@
+# Shared subflow of screenshot-tour.yaml: three screenshots down the page that is open, ${NAME}-1, -2 and -3.
+appId: org.stride.app.debug
+---
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${NAME}-1
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${NAME}-2
+- scroll
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${NAME}-3
