@@ -69,6 +69,8 @@ import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.strength.StrengthEquipment
 import org.stride.core.science.strength.StrengthInput
 import org.stride.core.science.strength.StrengthPreferences
@@ -355,6 +357,42 @@ class ScenarioIsolationTest {
         assertTrue(due.isNotEmpty())
         assertEquals(due.map { it.date }, logged)
         assertTrue(due.all { it.doneOn == it.date }, "$due")
+        env.demo.exit()
+    }
+
+    /** "How did it feel?" fits the session: a threshold run is never "easy". In every scenario and in "Try demo". */
+    @Test
+    fun theDemosEffortFitsTheKindOfSession() = runBlocking {
+        val expected = mapOf(
+            WorkoutType.EASY to 2..4, WorkoutType.RECOVERY to 2..4, WorkoutType.LONG to 4..6, WorkoutType.TEMPO to 6..8,
+            WorkoutType.THRESHOLD to 6..8, WorkoutType.INTERVAL to 7..9, WorkoutType.REPETITION to 7..9, WorkoutType.RACE to 8..10
+        )
+        val demos = DemoScenario.entries.map<DemoScenario, Pair<String, suspend () -> Unit>> { it.id to { env.enter(it) } } +
+            ("try-demo" to { env.demo.enter() })
+        for ((name, enter) in demos) {
+            enter()
+            val db = env.holder.db
+            val planned = env.plans.current()?.plan?.let(::planSessions).orEmpty().filter { it.index == 0 }.associateBy { it.date }
+            val runs = db.activityDao().allChronological().associateBy { it.id }
+            val feels = db.runFeelDao().all()
+            assertEquals(name == DemoScenario.NEW_USER.id, feels.isEmpty(), name)
+            val kinds = feels.map { feel ->
+                val run = runs.getValue(feel.activityId)
+                val type = when {
+                    run.isRaceFlagged -> WorkoutType.RACE
+                    // The first day back after being ill is an easy run, whatever the plan had.
+                    run.name.startsWith("Easy run, back") -> WorkoutType.EASY
+                    planned[run.localDate] != null -> planned.getValue(run.localDate).session.type
+                    "×" in run.name -> WorkoutType.INTERVAL
+                    "Tempo" in run.name -> WorkoutType.TEMPO
+                    "Long" in run.name -> WorkoutType.LONG
+                    else -> WorkoutType.EASY
+                }
+                expected[type]?.let { assertTrue(feel.effort in it, "$name, ${run.localDate} ${run.name}: ${feel.effort} for $type") }
+                type
+            }
+            if (feels.isNotEmpty()) assertTrue(kinds.toSet().size >= 4, "$name covers easy, long, hard and race days: ${kinds.toSet()}")
+        }
         env.demo.exit()
     }
 

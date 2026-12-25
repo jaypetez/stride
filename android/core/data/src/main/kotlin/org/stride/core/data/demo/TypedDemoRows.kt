@@ -8,6 +8,9 @@ import org.stride.core.database.entity.FuelProductEntity
 import org.stride.core.database.entity.FuelSettingsEntity
 import org.stride.core.database.entity.RunFeelEntity
 import org.stride.core.database.entity.SelfReportEntity
+import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.planSessions
 
 /** The debug scenario of someone who has just started: nothing typed in yet. */
 internal const val NEW_USER_SCENARIO = "new-user"
@@ -103,25 +106,45 @@ class RunFeelDemoRows @Inject constructor() : DemoRows {
     override suspend fun load(target: DemoTarget) {
         if (target.scenario == NEW_USER_SCENARIO) return
         val from = target.today.minusWeeks(WEEKS).toString()
+        val planned = target.plan?.let(::planSessions).orEmpty().filter { it.index == 0 }.associate { it.date to it.session }
         target.runs().filter { it.localDate >= from && it.localDate < target.today.toString() }.forEachIndexed { i, run ->
-            val long = run.durationSec >= LONG_RUN_MIN * SEC_PER_MIN
-            val effort = when {
-                run.isRaceFlagged -> 9
-                long -> 6
-                else -> 3 + i % 3
-            }
+            val type = typeOf(run, planned[run.localDate])
+            val long = type == WorkoutType.LONG
+            val effort = LOWEST_EFFORT.getValue(type) + i % 3
             val note = when {
                 run.isRaceFlagged -> "Started calm and held on at the end."
                 long && i % 2 == 0 -> "Legs felt good until the last part."
-                i % 7 == 3 -> "Windy, kept it relaxed."
+                type == WorkoutType.EASY && i % 7 == 3 -> "Windy, kept it relaxed."
                 else -> null
             }
             target.db.runFeelDao().upsert(RunFeelEntity(run.id, effort, note, "${run.localDate}T19:00:00Z"))
         }
     }
 
+    /** What kind of session [run] was: the plan's own word for it, else what the demo calls the run. */
+    private fun typeOf(run: ActivityEntity, planned: WorkoutSuggestion?): WorkoutType = when {
+        run.isRaceFlagged -> WorkoutType.RACE
+        planned?.title == run.name && planned.type in LOWEST_EFFORT -> planned.type
+        "intervals" in run.name -> WorkoutType.INTERVAL
+        run.name.startsWith("Tempo") -> WorkoutType.TEMPO
+        run.durationSec >= LONG_RUN_MIN * SEC_PER_MIN -> WorkoutType.LONG
+        else -> WorkoutType.EASY
+    }
+
     private companion object {
         const val WEEKS = 13L
         const val LONG_RUN_MIN = 80
+
+        /** The lowest effort (of 10) each kind of session gets; the answers vary over this and the two above it. */
+        val LOWEST_EFFORT = mapOf(
+            WorkoutType.EASY to 2,
+            WorkoutType.RECOVERY to 2,
+            WorkoutType.LONG to 4,
+            WorkoutType.TEMPO to 6,
+            WorkoutType.THRESHOLD to 6,
+            WorkoutType.INTERVAL to 7,
+            WorkoutType.REPETITION to 7,
+            WorkoutType.RACE to 8
+        )
     }
 }
