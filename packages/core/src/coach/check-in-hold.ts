@@ -13,8 +13,9 @@
  * clock or the time zone moved back) counts as the day of the answer, so a
  * clock change never ends a hold early.
  */
-import type { WorkoutSuggestion } from '@stride/schemas';
+import type { TrainingPlan, WorkoutSuggestion } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from '../science/dates';
+import { danielsWeekTotals } from './daniels-plan';
 import {
   easyInstead,
   ILLNESS_ABOVE_NECK_CLEAR_DAYS,
@@ -23,6 +24,9 @@ import {
   ILLNESS_SYSTEMIC_CLEAR_DAYS,
   isQualitySession,
 } from './disruptions';
+import { sessionKey } from './matching';
+import { makeSession, thresholdFromSession } from './planner';
+import { planDayDate } from './replan';
 import type { IllnessKind } from './safety';
 
 /** The check-in to keep: what was reported, when, and since when without a break. */
@@ -127,4 +131,68 @@ export function suggestionInHold(
   if (easy && (next.targetDurationSec ?? Number.POSITIVE_INFINITY) <= maxMin * 60) return next;
   const eased = easyInstead(next, EASY_FOR_NOW, maxMin);
   return eased.type === 'easy' || eased.type === 'rest' ? eased : null;
+}
+
+/** Why a held day has no run. These may reach a home screen too, so they name no symptom. */
+export const PAUSED_FOR_NOW = 'Training is paused.';
+export const NO_RUNNING_FOR_NOW = 'No running for now.';
+/** Said on a race inside a hold, in place of its targets. */
+export const NO_RACE_WHILE_PAUSED = 'Do not race while training is paused.';
+export const NO_RACE_FOR_NOW = 'Do not race while you are recovering.';
+
+/** The planned minutes a session title ends with, e.g. "Race (22 min)": a target too. */
+const TITLE_MINUTES = / \(\d+ min\)$/;
+
+/** The race stays in the plan, with its distance (that is the event), but without a pace, a time or steps to chase. */
+function raceInHold(race: WorkoutSuggestion, hold: CheckInHold): WorkoutSuggestion {
+  const why = hold.phase === 'stopped' ? NO_RACE_WHILE_PAUSED : NO_RACE_FOR_NOW;
+  return {
+    type: race.type,
+    title: race.title.replace(TITLE_MINUTES, ''),
+    ...(race.date !== undefined ? { date: race.date } : {}),
+    ...(race.targetDistanceM !== undefined ? { targetDistanceM: race.targetDistanceM } : {}),
+    description: why,
+    rationale: why,
+  };
+}
+
+function sessionInHold(s: WorkoutSuggestion, hold: CheckInHold): WorkoutSuggestion {
+  if (s.type === 'rest') return s;
+  if (s.type === 'race') return raceInHold(s, hold);
+  const held = suggestionInHold(s, hold);
+  if (held) return held === s ? s : { ...held, ...(s.date !== undefined ? { date: s.date } : {}) };
+  const rationale = hold.phase === 'stopped' ? PAUSED_FOR_NOW : NO_RUNNING_FOR_NOW;
+  return makeSession('rest', 0, thresholdFromSession(s), { date: s.date, rationale });
+}
+
+/**
+ * `plan` as `hold` leaves it, worked out from the hold alone: every day it still covers from `today` on is rested or
+ * eased, and a stop, which no date ends, covers all of them. A surface can always show it, also when the adapted plan
+ * of today is missing or failed, and it never undoes what that plan already eased. A day with a session the runner has
+ * already run (`ran`, session keys) stays. For showing only: the saved plan never changes.
+ */
+export function planInHold(
+  plan: TrainingPlan,
+  hold: CheckInHold | null,
+  today: string,
+  ran: readonly string[] = [],
+): TrainingPlan {
+  if (!hold) return plan;
+  const from = checked(today);
+  const done = new Set(ran);
+  return {
+    ...plan,
+    weeks: plan.weeks.map((week) => {
+      const days = week.days.map((day) => {
+        const date = planDayDate(plan, week, day);
+        const held = date >= from && (hold.until === null || date <= hold.until);
+        if (!held || day.sessions.some((_, i) => done.has(sessionKey(date, i)))) return day;
+        const running = hold.restUntil === null || date > hold.restUntil ? 'easy' : 'rest';
+        const phase = hold.phase === 'stopped' ? 'stopped' : running;
+        const sessions = day.sessions.map((s) => sessionInHold(s, { ...hold, phase }));
+        return sessions.every((s, i) => s === day.sessions[i]) ? day : { ...day, sessions };
+      });
+      return days.every((d, i) => d === week.days[i]) ? week : danielsWeekTotals({ ...week, days });
+    }),
+  };
 }
