@@ -49,6 +49,7 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.readiness.RecoveryReadiness
 import org.stride.core.shared.today.CHECK_IN_UNREADABLE
@@ -99,6 +100,9 @@ sealed interface ManualReplanResult {
 
     /** No plan is saved. */
     data object NoPlan : ManualReplanResult
+
+    /** A check-in has stopped training: nothing is rebuilt until it ends. */
+    data object Paused : ManualReplanResult
 }
 
 /** The adaptation state the plan screen and its banner read (PLAN-064). */
@@ -113,7 +117,11 @@ data class PlanAdaptationState(
     /** Today's adapted session from the last run of the loop, when it was for this plan revision and today. */
     val today: TodayAdaptation?,
     /** Days ahead whose run the athlete moved: "Re-plan now" puts these back where the plan wants them. */
-    val movedDays: List<String> = emptyList()
+    val movedDays: List<String> = emptyList(),
+    /** [lastChange] while it is worth showing first (`isNews`); null once it is history. */
+    val news: AppliedAdaptation? = lastChange,
+    /** The changes that are not [news] any more, newest first. */
+    val history: List<AppliedAdaptation> = emptyList()
 )
 
 /**
@@ -159,15 +167,19 @@ class PlanAdaptation @Inject constructor(
     val state: Flow<PlanAdaptationState?> = combine(plans.stored, lastToday.asStateFlow(), clock.dates()) { stored, view, _ ->
         stored?.let { s ->
             val revision = s.plan.revision ?: 1
+            val last = s.adaptation?.lastChange
+            val news = last?.takeIf { it.isNews(s.plan.startDate, clock.today().toString()) }
             PlanAdaptationState(
                 planId = s.plan.id,
                 revision = revision,
-                lastChange = s.adaptation?.lastChange,
+                lastChange = last,
                 pending = s.adaptation?.pending ?: emptyList(),
-                canUndo = s.previous != null,
+                canUndo = s.previous != null && news == last,
                 // The plan itself, not its id and revision: an undo gives a number free again, and demo plans share both.
                 today = view?.takeIf { it.plan == s.plan && it.view.date == clock.today().toString() }?.view,
-                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty()
+                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty(),
+                news = news,
+                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty()
             )
         }
     }
@@ -272,16 +284,17 @@ class PlanAdaptation @Inject constructor(
         mutex.withLock { manualReplan(reason) }
     }
 
-    /** Undoes the last revision (one level) and re-matches progress against the restored plan. */
-    suspend fun undo(): UndoResult = withContext(dispatcher) {
+    /** Undoes the last change (one level) and re-matches progress; [revision] as in [PlanRepository.undo]. */
+    suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) {
         mutex.withLock {
-            val out = plans.undo()
+            val out = plans.undo(revision)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
     }
 
     private suspend fun manualReplan(reason: String?): ManualReplanResult {
+        if (holds.now().stopped) return ManualReplanResult.Paused
         val stored = plans.current() ?: return ManualReplanResult.NoPlan
         val today = clock.today().toString()
         return when (val r = PlanAdapt.replanNow(stored.toAdapt(), inputs(stored.plan), reason, today)) {

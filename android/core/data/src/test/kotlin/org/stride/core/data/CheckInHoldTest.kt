@@ -133,7 +133,7 @@ class CheckInHoldTest {
         app.at("2026-11-03")
         app.adaptation.adaptIfNewDay()
         app.assertStopped("after midnight")
-        assertIs<ManualReplanResult.Replanned>(app.adaptation.replanNow())
+        assertEquals(ManualReplanResult.Paused, app.adaptation.replanNow(), "nothing is rebuilt while training is stopped")
         app.assertStopped("after a re-plan")
         app.adaptation.undo()
         app.assertStopped("after an undo")

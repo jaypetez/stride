@@ -108,7 +108,8 @@ internal fun WhyCard(model: SessionScreenModel, modifier: Modifier = Modifier) {
     StrideCard(modifier = modifier.testTag("session.why"), title = stringResource(R.string.session_why)) {
         Text(text = model.detail.purpose, style = MaterialTheme.typography.bodyLarge)
         val why = model.detail.why.takeIf { it.isNotBlank() && (model.source == SessionSource.SUGGESTION || model.change != null) }
-        if (why != null) {
+        // The hero has said it already.
+        if (why != null && why != model.change?.sentence) {
             Text(text = why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

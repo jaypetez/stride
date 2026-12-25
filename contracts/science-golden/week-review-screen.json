@@ -20,7 +20,7 @@
         "weekEnd": "2026-12-06",
         "inProgress": false,
         "hasPlan": true,
-        "headline": "You did 6 of the 7 things the plan asked for, rest days included.",
+        "headline": "You did 4 of the 5 runs the plan asked for.",
         "lines": [
           "2 rest days taken as planned. Rest is when your body gets stronger.",
           "1 session did not happen. The plan carries on from here; there is nothing to make up.",
@@ -28,8 +28,8 @@
           "Your resting heart rate was normal for you.",
           "1 new record this week."
         ],
-        "keptText": "6 of 7",
-        "keptFraction": 0.8571428571428571,
+        "keptText": "4 of 5 runs",
+        "keptFraction": 0.8,
         "tiles": [
           {
             "label": "Distance",
@@ -150,7 +150,7 @@
         "weekEnd": "2026-12-06",
         "inProgress": false,
         "hasPlan": true,
-        "headline": "You did 6 of the 7 things the plan asked for, rest days included.",
+        "headline": "You did 4 of the 5 runs the plan asked for.",
         "lines": [
           "2 rest days taken as planned. Rest is when your body gets stronger.",
           "1 session did not happen. The plan carries on from here; there is nothing to make up.",
@@ -158,8 +158,8 @@
           "Your resting heart rate was normal for you.",
           "1 new record this week."
         ],
-        "keptText": "6 of 7",
-        "keptFraction": 0.8571428571428571,
+        "keptText": "4 of 5 runs",
+        "keptFraction": 0.8,
         "tiles": [
           {
             "label": "Distance",
@@ -280,15 +280,15 @@
         "weekEnd": "2026-12-13",
         "inProgress": true,
         "hasPlan": true,
-        "headline": "You did 3 of the 4 things the plan asked for so far, rest days included.",
+        "headline": "You did 2 of the 3 runs the plan asked for so far.",
         "lines": [
           "1 rest day taken as planned. Rest is when your body gets stronger.",
           "1 session did not happen. The plan carries on from here; there is nothing to make up.",
           "Your sleep was about normal for you.",
           "Your resting heart rate was normal for you."
         ],
-        "keptText": "3 of 4",
-        "keptFraction": 0.75,
+        "keptText": "2 of 3 runs",
+        "keptFraction": 0.6666666666666666,
         "tiles": [
           {
             "label": "Distance",

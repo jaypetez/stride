@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import java.time.LocalTime
 import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.ChecklistRow
@@ -222,7 +223,7 @@ private fun RaceWeek(
         supporting = if (before) {
             stringResource(R.string.raceday_week_starts, Format.day(week.days.first().date))
         } else {
-            hub.cockpit.raceDateText
+            Format.dayWithYear(LocalDate.parse(hub.cockpit.raceDate))
         }
     ) {
         Text(

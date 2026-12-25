@@ -118,6 +118,8 @@ fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = 
 
                     PlanEditEffect.Undone -> snackbar.showSnackbar(res.getString(R.string.plan_undone))
 
+                    PlanEditEffect.UndoRefused -> snackbar.showSnackbar(res.getString(R.string.plan_undo_refused))
+
                     PlanEditEffect.Failed -> snackbar.showSnackbar(res.getString(R.string.plan_edit_failed))
                 }
             }
@@ -179,6 +181,14 @@ internal fun PlanEditScreen(
                 )
 
                 state.isLoading -> SkeletonScreen(modifier = Modifier.padding(padding))
+
+                state.paused -> EmptyState(
+                    title = stringResource(R.string.plan_paused_title),
+                    message = stringResource(R.string.plan_paused_text),
+                    actionLabel = stringResource(R.string.plan_edit_none_action),
+                    onAction = actions.onBack,
+                    modifier = Modifier.padding(padding).testTag("plan.paused")
+                )
 
                 !state.hasPlan -> EmptyState(
                     title = stringResource(R.string.plan_edit_none),

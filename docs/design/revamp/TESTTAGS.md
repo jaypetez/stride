@@ -117,9 +117,12 @@ After a safety stop only `today.session` and `checkin.hold` are on the page. A c
 | `plan.mark.done` | Mark done, in that menu |
 | `plan.session.<date>.<status>` | A session's status: `completed`, `partial`, `missed`, `skipped`, `pending` |
 | `plan.notice`, `plan.notice.undo` | What the plan changed by itself, and its undo |
+| `checkin.hold` | The health check-in that holds the plan, on the week it covers |
+| `plan.paused` | In place of the pages (and of the edit page) while a check-in has stopped training |
 | `plan.changes` | The card about changes to the plan |
 | `plan.changes.edit`, `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
 | `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |
+| `plan.history`, `plan.history.more` | Season: the changes that are over, and the button that shows all of them |
 | `plan.season`, `plan.season.bars`, `plan.season.week.<n>` | The season; a week's row opens it |
 | `plan.paces`, `plan.pace.<letter>`, `plan.heat.switch` | The paces and the heat switch |
 | `plan.trial.add`, `plan.trial.sheet`, `plan.trial.save` | Time trials |

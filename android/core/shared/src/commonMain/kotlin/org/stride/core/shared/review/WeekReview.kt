@@ -191,7 +191,7 @@ data class ReviewSessions(
     val restDaysTaken: Int
 )
 
-/** Rest days taken plus sessions done or partly done, of those plus the sessions that did not happen. */
+/** Runs done or partly done, of those plus the runs that did not happen. Rest days have their own count and line. */
 @Serializable
 data class ReviewKept(val done: Int, val of: Int)
 
@@ -360,17 +360,11 @@ private fun nextWeek(all: List<PlannedSession>, week: Week): ReviewNextWeek? {
 
 private fun headline(week: Week, runs: Int, kept: ReviewKept, unmatched: Boolean): String = when {
     unmatched -> "This week is not lined up with your plan yet."
-
     kept.of == 0 && runs > 0 -> "${count(runs, "run", "runs")} ${if (week.inProgress) "so far this week" else "this week"}."
-
     kept.of == 0 -> if (week.inProgress) "Your week is just starting." else "A week without running. Rest counts too."
-
     kept.done == kept.of -> if (week.inProgress) "Everything planned so far is done." else "You did the whole week as planned."
-
-    else -> {
-        val soFar = if (week.inProgress) " so far" else ""
-        "You did ${kept.done} of the ${kept.of} things the plan asked for$soFar, rest days included."
-    }
+    kept.done == 0 -> "No runs from the plan ${if (week.inProgress) "so far this week" else "this week"}."
+    else -> "You did ${kept.done} of the ${count(kept.of, "run", "runs")} the plan asked for${if (week.inProgress) " so far" else ""}."
 }
 
 private fun sessionLines(sessions: ReviewSessions): List<String> = buildList {
@@ -395,7 +389,7 @@ fun weekReview(input: WeekReviewInput): WeekReview {
     val states = sessionsOf(input, planned)
     val rest = restDays(input.plan, week)
     val sessions = countSessions(states, rest, runs.map { it.date }.toSet(), week)
-    val keptDone = sessions.done + sessions.partlyDone + sessions.restDaysTaken
+    val keptDone = sessions.done + sessions.partlyDone
     val kept = ReviewKept(keptDone, keptDone + sessions.notDone + sessions.skipped)
 
     val sleep = vital(input.wellness.mapNotNull { w -> w.sleepHours?.let { w.date to it } }, week, REVIEW_SLEEP_HOURS, ::sleepText)

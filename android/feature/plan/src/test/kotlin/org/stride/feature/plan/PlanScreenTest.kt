@@ -40,6 +40,7 @@ import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
 import org.stride.core.science.plan.PlanSkeletonParams
 import org.stride.core.science.plan.buildPlanSkeleton
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.testing.ScreenshotDefaults
 
 /** PLAN-067: "Add to calendar" shares the plan's `.ics` through a FileProvider, with no new permission. */
@@ -135,7 +136,7 @@ class PlanScreenTest {
                 "2026-11-01T07:00:00Z"
             )
         )
-        val ics = vm.calendarIcs(legacy, UnitSystem.IMPERIAL).replace("\r\n ", "")
+        val ics = assertNotNull(vm.calendarIcs(HeldPlan(legacy), UnitSystem.IMPERIAL)).replace("\r\n ", "")
         assertTrue(ics.contains("BEGIN:VEVENT") && ics.contains("Pace: ") && !ics.contains("Steps:"), ics.take(400))
         assertTrue(ics.contains(" mi"), "in the display units")
     }

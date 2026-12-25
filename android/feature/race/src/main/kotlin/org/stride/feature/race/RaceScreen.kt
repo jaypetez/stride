@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import org.stride.core.data.race.RaceHub
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.HeroButton
@@ -170,7 +171,8 @@ private const val GOAL_AHEAD = "goal_ahead"
 private fun CountdownHero(cockpit: RaceCockpit, isRaceWeek: Boolean, actions: RaceActions) {
     val days = cockpit.daysToRace
     val name = cockpit.eventName ?: cockpit.raceName
-    val details = listOfNotNull(cockpit.raceName.takeIf { it != name }, cockpit.raceDateText).joinToString(" · ")
+    val date = Format.dayWithYear(LocalDate.parse(cockpit.raceDate))
+    val details = listOfNotNull(cockpit.raceName.takeIf { it != name }, date).joinToString(" · ")
     StrideHero(
         modifier = Modifier.testTag(RaceTags.HERO),
         tag = stringResource(if (isRaceWeek) R.string.race_tag_week else R.string.race_tag),

@@ -374,7 +374,7 @@ private fun SecondActions(model: SessionScreenModel, actions: SessionActions) {
     val key = model.key
     val open = model.status == null && !model.isPast
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (open) SendToWatchButton(model.session.session, model.date)
+        if (open && model.canSend) SendToWatchButton(model.session.session, model.date)
         if (key != null && open && !model.isToday) {
             StrideOutlinedButton(
                 text = stringResource(R.string.session_skip),

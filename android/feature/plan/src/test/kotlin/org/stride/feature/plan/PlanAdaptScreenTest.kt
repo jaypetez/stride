@@ -123,6 +123,18 @@ class PlanAdaptScreenTest {
         assertEquals(listOf(session.key to PlanProgressAction.DONE, session.key to PlanProgressAction.SKIPPED), marks)
     }
 
+    /** An old change is not shown first and offers no Undo, neither on a notice nor among the changes. */
+    @Test
+    fun anOldChangeLeavesTheWeek() {
+        show(PlanActions(), screenState(AdaptSamples.plan, "2026-12-25", adaptation = AdaptSamples.settled))
+        compose.onNodeWithTag("plan.notice").assertDoesNotExist()
+        compose.onNodeWithText("Made easier after your break").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.PLAN_UNDO).assertDoesNotExist()
+        compose.onNodeWithTag("plan.segment.season").performClick()
+        compose.onNodeWithTag("plan.season").performScrollToNode(hasTestTag("plan.history"))
+        compose.onNodeWithText("Made easier after your break").assertIsDisplayed()
+    }
+
     @Test
     fun aSyncedPastSessionSaysMissed() {
         show(PlanActions())

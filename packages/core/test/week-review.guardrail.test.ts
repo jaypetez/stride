@@ -47,7 +47,7 @@ describe('week review guardrail', () => {
         wellness: reviewWellness(50, 7.5, 56, 6),
       });
       expect(words(r)).not.toMatch(BLAME);
-      expect(r.kept.done).toBeGreaterThanOrEqual(2);
+      expect(r.kept.of).toBeLessThanOrEqual(5);
       expect(r.sessions.restDaysTaken).toBe(2);
       if (r.sessions.notDone + r.sessions.skipped > 0) {
         expect(words(r)).toContain('nothing to make up');
@@ -64,7 +64,7 @@ describe('week review guardrail', () => {
       progress: reviewProgress(Object.fromEntries(DATES.map((d) => [d, 'completed']))),
       activities: [...DATES, '2026-07-03'].map((d) => reviewRun(d, 6)),
     });
-    expect(r.kept).toEqual({ done: 6, of: 6 });
+    expect(r.kept).toEqual({ done: 5, of: 5 });
   });
 
   it('has plain labels', () => {

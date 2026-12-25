@@ -105,7 +105,7 @@ class WeekReviewTest {
         hasPlan = true,
         headline = "You did the whole week as planned.",
         lines = emptyList(),
-        keptText = "7 of 7",
+        keptText = "5 of 5 runs",
         keptFraction = 1.0,
         tiles = emptyList(),
         keySessions = listOf(

@@ -44,6 +44,7 @@ import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.plan.PainCheckIn
+import org.stride.core.ui.Format
 import org.stride.core.ui.R
 import org.stride.core.ui.feel.SelfReportForm
 
@@ -180,12 +181,12 @@ private fun PainAdvice(advice: PainCheckIn, state: PainState, onApply: () -> Uni
         advice.messages.forEachIndexed { i, message ->
             Text(message, style = if (i == 0) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium)
         }
-        advice.recheckText?.let {
-            Text(stringResource(R.string.checkin_pain_recheck, it), style = MaterialTheme.typography.labelLarge)
+        advice.recheckOn?.let {
+            Text(stringResource(R.string.checkin_pain_recheck, Format.day(it)), style = MaterialTheme.typography.labelLarge)
         }
         advice.changes.take(SHOWN_CHANGES).forEach { c ->
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                Text(c.dateText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(Format.day(c.date), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.checkin_change, c.before, c.after), style = MaterialTheme.typography.bodyMedium)
             }
         }

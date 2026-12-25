@@ -33,6 +33,8 @@ import org.stride.core.science.plan.planDayDate
 import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.plan.HeldDay
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.readiness.SessionChange
@@ -423,10 +425,14 @@ class TodayAnswerTest {
     @Test
     fun nothingMovesOntoADayACheckInHolds() {
         val a = answer(data(planned(tempo)))
-        fun days(until: String) = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false, heldUntil = until)
-            .let { (it as SessionScreenState.Session).model.moveDays }.map { it.date }
-        assertEquals(listOf("2026-12-27"), days("2026-12-26"))
-        assertEquals(emptyList(), days("2026-12-27"))
+        fun days(vararg held: String): List<String> {
+            val under = HeldPlan(plan(), until = held.last(), days = held.associateWith { HeldDay(it, emptyList(), emptyList()) })
+            val page = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false, held = under)
+            return (page as SessionScreenState.Session).model.moveDays.map { it.date }
+        }
+        assertEquals(listOf("2026-12-27"), days("2026-12-25", "2026-12-26"))
+        assertEquals(emptyList(), days("2026-12-25", "2026-12-26", "2026-12-27"))
+        assertEquals(emptyList(), days(day), "nor off one")
     }
 
     @Test
