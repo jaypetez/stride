@@ -184,7 +184,9 @@ private fun RestHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroAc
             null
         },
         title = change?.word?.takeIf { rest } ?: stringResource(if (rest) R.string.today_rest_title else R.string.today_none_title),
-        supporting = answer.why ?: stringResource(if (rest) R.string.today_rest_message else R.string.today_none_message),
+        // A changed day gives its own reason below.
+        supporting = answer.why
+            ?: stringResource(if (rest) R.string.today_rest_message else R.string.today_none_message).takeIf { change == null },
         actions = if (hasPlan) {
             {
                 HeroButton(

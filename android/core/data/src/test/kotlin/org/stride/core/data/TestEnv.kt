@@ -12,9 +12,9 @@ import org.stride.core.data.healthconnect.HealthConnectSyncer
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanAdaptation
-import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.sync.GarminSyncer
 import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncSources
