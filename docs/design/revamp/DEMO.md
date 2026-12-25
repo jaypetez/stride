@@ -48,7 +48,7 @@ abstract class FuelDemoModule {
 }
 ```
 
-- Write only to `target.db`. It is empty of your rows each time, and is deleted on exit.
+- Write only to `target.db`. It is empty of your rows each time, and is deleted on exit. A feature that keeps something for the demo outside the database, in a place of the demo's own, empties that here (`ChatDemoReset`: the demo's conversation and check-in), so nothing carries over to the next demo.
 - Use `target.today`, not a clock, and seed any random numbers, so the same day gives the same rows.
 - The plan is saved after your rows, so do not read it here.
 - Invented names only.

@@ -1,5 +1,6 @@
 package org.stride.feature.coach
 
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import java.util.Optional
 import kotlin.test.assertContains
@@ -10,9 +11,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -27,6 +30,7 @@ import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.AnswerStyle
 import org.stride.core.shared.coach.ChatUsage
 import org.stride.core.shared.coach.CoachPlanPreview
@@ -48,6 +52,8 @@ class ChatViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
 
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
     private object Cipher : SecretCipher {
         override fun encrypt(plaintext: String, associatedData: String) = "enc:" + plaintext.reversed()
 
@@ -57,14 +63,18 @@ class ChatViewModelTest {
     private class Env(
         val llm: FakeChatLlm = FakeChatLlm(),
         val source: FakeChatFacts = FakeChatFacts(),
-        val checkIn: FakeCheckIn = FakeCheckIn(),
+        val checkIn: CoachCheckIn = FakeCheckIn(),
         val preview: CoachPlanPreview? = null,
+        private val realFile: InMemoryPreferences = InMemoryPreferences(),
         lock: DemoLock? = null
     ) {
+        private val demoFile = InMemoryPreferences()
         val prefs = UserPreferences(InMemoryPreferences())
         val secrets = SecretStore(InMemoryPreferences(), Cipher, demoLock = lock)
-        val store = ChatStore(InMemoryPreferences())
+        val store get() = ChatStore(realFile, demoFile)
         val clock = FakeStrideClock()
+        val fakeCheckIn get() = checkIn as FakeCheckIn
+        val reported get() = fakeCheckIn.reported
 
         fun vm() = ChatViewModel(
             prefs,
@@ -77,6 +87,18 @@ class ChatViewModelTest {
             Optional.ofNullable(preview),
             clock
         )
+
+        /** The next start of the app over the runner's same file, with another check-in. */
+        fun copy(checkIn: CoachCheckIn) = Env(checkIn = checkIn, realFile = realFile)
+
+        /** As `DemoMode` does it: the data first, then the setting. */
+        suspend fun demo(on: Boolean) {
+            (checkIn as? FakeCheckIn)?.side?.value = on
+            if (on) store.startDemo()
+            prefs.setDemoMode(on)
+        }
+
+        suspend fun realFile() = realFile.data.first()
 
         suspend fun turnedOn(): Env {
             secrets.saveAnthropicKey("sk-ant-1")
@@ -187,13 +209,13 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun aRedFlagSendsNothingAndHaltsForTheDay() = runTest(main.testDispatcher) {
+    fun aRedFlagSendsNothingAndHalts() = runTest(main.testDispatcher) {
         val env = Env(checkIn = FakeCheckIn(reasons = listOf("Stop training today."))).turnedOn()
         val vm = env.vm()
         ask(vm, "I had chest pain today, can I still do my intervals?")
         assertTrue(env.llm.bodies.isEmpty())
         assertTrue(env.source.calls.isEmpty())
-        assertEquals(listOf(CheckInSymptom.CARDIAC), env.checkIn.reported)
+        assertEquals(listOf(CheckInSymptom.CARDIAC), env.reported)
         val state = vm.uiState.value
         assertTrue(state.halted)
         assertEquals(ReplyKind.SAFETY, state.turns.single().kind)
@@ -202,60 +224,193 @@ class ChatViewModelTest {
         ask(vm, "How is my fitness?")
         assertTrue(env.llm.bodies.isEmpty(), "nothing is answered while halted")
 
-        // A new screen on the same day is still halted; the runner can clear it.
+        // A new screen is still halted; moments later the runner can still say it was a mistake.
         val again = env.vm()
         assertTrue(again.uiState.first { !it.loading }.halted)
-        again.onEvent(ChatEvent.ClearHalt)
+        assertTrue(again.uiState.value.canTakeBack)
+        again.onEvent(ChatEvent.TakeBack)
         advanceUntilIdle()
         assertFalse(again.uiState.value.halted)
-        assertEquals(1, env.checkIn.takenBack)
-        assertEquals(listOf(CheckInSymptom.CARDIAC), env.checkIn.reported, "a mistake is not an answer")
+        assertEquals(listOf(CheckInSymptom.CARDIAC), env.reported, "a mistake is not an answer")
     }
 
+    /** The check-in could not take it: it stands past midnight and a restart, until the check-in has it and it ends there. */
     @Test
-    fun theHaltStandsWhenTheCheckInFails() = runTest(main.testDispatcher) {
+    fun aStopTheCheckInMissedIsGivenToItAgain() = runTest(main.testDispatcher) {
         val env = Env(checkIn = FakeCheckIn(fails = true)).turnedOn()
         val vm = env.vm()
         ask(vm, "I fainted")
         assertTrue(vm.uiState.value.halted)
+        assertFalse(vm.uiState.value.canTakeBack)
         assertEquals(ReplyKind.SAFETY, vm.uiState.value.turns.single().kind)
+        vm.onEvent(ChatEvent.TakeBack)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.halted, "the chat never ends it itself")
+
+        env.clock.instant = env.clock.instant.plusSeconds(86_400)
+        assertTrue(env.vm().uiState.first { !it.loading }.halted, "the next day too")
+
+        val works = FakeCheckIn()
+        val later = env.copy(works).vm()
+        assertTrue(later.uiState.first { !it.loading }.halted)
+        advanceUntilIdle()
+        assertEquals(listOf(CheckInSymptom.CARDIAC), works.reported, "once")
+        assertNull(env.store.stored.first().real.haltedOn, "the check-in decides now")
+        assertEquals(ChatHold.STOPPED, later.uiState.value.hold)
+        works.real.value = WELL
+        advanceUntilIdle()
+        assertFalse(later.uiState.value.halted, "cleared on Today")
     }
 
     @Test
-    fun aHaltFromTheTodayScreenClosesTheChatToo() = runTest(main.testDispatcher) {
+    fun aStopFromTheTodayScreenClosesTheChatAndOnlyTodayEndsIt() = runTest(main.testDispatcher) {
+        for ((state, hold) in listOf(checkedIn(IllnessKind.CARDIAC) to ChatHold.STOPPED, CANNOT_READ to ChatHold.UNREADABLE)) {
+            val env = Env().turnedOn()
+            env.fakeCheckIn.real.value = state
+            val vm = env.vm()
+            ask(vm, "How is my fitness?")
+            assertEquals(hold, vm.uiState.value.hold)
+            assertTrue(env.llm.bodies.isEmpty() && env.source.calls.isEmpty())
+            assertFalse(vm.uiState.value.canTakeBack)
+            vm.onEvent(ChatEvent.TakeBack)
+            advanceUntilIdle()
+            assertEquals(hold, vm.uiState.value.hold)
+            assertTrue(env.reported.isEmpty(), "the chat answers no check-in for the runner")
+        }
+    }
+
+    /** The button follows the check-in's own limit, and an event sent after it does nothing. */
+    @Test
+    fun theWayBackEndsWithTheCheckIns() = runTest(main.testDispatcher) {
         val env = Env().turnedOn()
-        env.checkIn.haltedToday.value = true
         val vm = env.vm()
+        ask(vm, "I had chest pain")
+        assertTrue(vm.uiState.value.canTakeBack)
+        env.fakeCheckIn.real.value = checkedIn(IllnessKind.CARDIAC)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.canTakeBack)
+        vm.onEvent(ChatEvent.TakeBack)
+        advanceUntilIdle()
+        assertEquals(ChatHold.STOPPED, vm.uiState.value.hold)
+    }
+
+    private val healthWords = Regex("(?i)\\b(ill|illness|sick|fever|symptoms?|cold|chest|neck)\\b")
+
+    @Test
+    fun illnessAndPainStayOnThePhoneAndTheChatStaysOpen() = runTest(main.testDispatcher) {
+        val env = Env(FakeChatLlm(says("Steady."), says("Rest is training too."), says("Steady again."))).turnedOn()
+        val vm = env.vm()
+        ask(vm, "My knee pain is back")
+        assertTrue(env.llm.bodies.isEmpty() && env.reported.isEmpty())
+        assertEquals(ChatHold.NONE, vm.uiState.value.hold)
+        ask(vm, "How is my week?")
+        assertFalse("knee" in env.llm.bodies.single().toString())
+
+        ask(vm, "I have a fever, should I run?")
+        assertEquals(listOf(CheckInSymptom.SYSTEMIC), env.reported)
+        assertEquals(ReplyKind.SAFETY, vm.uiState.value.turns.last().kind)
+        assertEquals(1, env.llm.bodies.size)
+        assertEquals(ChatHold.REST, vm.uiState.value.hold)
+        assertFalse(vm.uiState.value.halted)
+
         ask(vm, "How is my fitness?")
-        assertTrue(vm.uiState.value.halted)
-        assertTrue(env.llm.bodies.isEmpty())
-        assertFalse(vm.uiState.value.canClearHalt, "only Today ends it now")
-        vm.onEvent(ChatEvent.ClearHalt)
+        val sent = env.llm.bodies.last().getValue("messages").toString()
+        assertContains(sent, "no running today")
+        assertFalse(healthWords.containsMatchIn(sent), sent)
+        assertFalse("How is my week?" in sent, "nothing said before the check-in")
+        assertEquals(ChatHold.REST, vm.uiState.value.turns.last().hold)
+
+        vm.onEvent(ChatEvent.TakeBack)
         advanceUntilIdle()
-        assertTrue(vm.uiState.value.halted)
-        env.checkIn.canTakeBack.value = true
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value.canClearHalt)
+        ask(vm, "How is my form?")
+        val after = env.llm.bodies.last().getValue("messages").toString()
+        assertFalse("TRAINING LIMIT" in after || "How is my fitness?" in after)
+        assertContains(after, "How is my week?")
+    }
+
+    /** Each phase that leaves questions, for the runner and in a demo: the hold is known, the screening still runs. */
+    @Test
+    fun restAndEasyDaysAreAnsweredWithinTheHold() = runTest(main.testDispatcher) {
+        val phases = listOf(
+            Triple(checkedIn(IllnessKind.SYSTEMIC), ChatHold.REST, "no running today"),
+            Triple(checkedIn(IllnessKind.SYSTEMIC, answeredOn = "2026-10-30"), ChatHold.EASY, "easy running only"),
+            Triple(checkedIn(IllnessKind.ABOVE_NECK), ChatHold.EASY, "easy running only")
+        )
+        for ((state, hold, rule) in phases) {
+            for (demo in listOf(false, true)) {
+                val env = Env(FakeChatLlm(says("Steady."))).turnedOn()
+                env.demo(demo)
+                (if (demo) env.fakeCheckIn.inDemo else env.fakeCheckIn.real).value = state
+                val vm = env.vm()
+                ask(vm, "How is my fitness?")
+                val case = "$hold, demo $demo"
+                assertEquals(hold, vm.uiState.value.turns.single().hold, case)
+                if (demo) {
+                    val advice = checkNotNull(heldRes(hold))
+                    assertContains(vm.uiState.value.turns.single().answer, context.getString(advice))
+                    assertTrue(env.llm.bodies.isEmpty(), case)
+                } else {
+                    assertContains(env.llm.bodies.single().toString(), rule)
+                }
+                ask(vm, "I fainted")
+                assertEquals(ChatHold.STOPPED, vm.uiState.value.hold, case)
+                assertTrue(env.llm.bodies.size <= 1, case)
+            }
+        }
+    }
+
+    /** A stop and an unreadable answer, in demo mode too, and on a screen that has not heard of it yet. */
+    @Test
+    fun noAnswerWhileTrainingIsStopped() = runTest(main.testDispatcher) {
+        for (stop in listOf(checkedIn(IllnessKind.CARDIAC), CANNOT_READ)) {
+            for (demo in listOf(false, true)) {
+                var now = WELL
+                val checkIn = object : CoachCheckIn {
+                    override val demo = demo
+                    override val hold = flowOf(WELL)
+
+                    override suspend fun current() = now
+
+                    override suspend fun report(symptom: CheckInSymptom) = emptyList<String>()
+
+                    override suspend fun takeBack() = false
+                }
+                val env = Env(checkIn = checkIn, preview = PendingPlanPreview()).turnedOn()
+                env.prefs.setDemoMode(demo)
+                val vm = env.vm()
+                vm.uiState.first { !it.loading }
+                now = stop
+                ask(vm, "Can I move my long run?")
+                assertTrue(env.llm.bodies.isEmpty() && env.source.calls.isEmpty(), "$stop, demo $demo")
+                assertTrue(vm.uiState.value.turns.isEmpty() && vm.uiState.value.pending == null)
+            }
+        }
     }
 
     @Test
-    fun illnessAndPainStayOnThePhoneAndAreNeverSentLater() = runTest(main.testDispatcher) {
-        val env = Env(FakeChatLlm(says("Steady."))).turnedOn()
-        val vm = env.vm()
-        ask(vm, "I have a fever, should I run?")
-        ask(vm, "My knee pain is back")
-        assertTrue(env.llm.bodies.isEmpty())
-        assertEquals(listOf(CheckInSymptom.SYSTEMIC), env.checkIn.reported)
-        assertFalse(vm.uiState.value.halted)
-        ask(vm, "How is my week?")
-        val sent = env.llm.bodies.single().toString()
-        assertFalse("fever" in sent || "knee" in sent)
+    fun aCheckInMadeMeanwhileEndsTheAnswer() = runTest(main.testDispatcher) {
+        for (kind in listOf(IllnessKind.ABOVE_NECK, IllnessKind.CARDIAC)) {
+            val checkIn = FakeCheckIn()
+            val env = Env(checkIn = checkIn).turnedOn()
+            env.llm.endless = flow {
+                emit(ChatLlmEvent.Text("Your fitness is 52.4. "))
+                delay(1_000)
+                checkIn.real.value = checkedIn(kind)
+                says("Go and run hard.").forEach { emit(it) }
+            }
+            val vm = env.vm()
+            ask(vm, "How is my fitness?")
+            assertEquals(kind == IllnessKind.CARDIAC, vm.uiState.value.halted)
+            assertNull(vm.uiState.value.pending)
+            assertTrue(vm.uiState.value.turns.isEmpty())
+            assertEquals("How is my fitness?", vm.uiState.value.input, "it can be asked again")
+        }
     }
 
     @Test
     fun demoModeNeverUsesTheNetworkOrTheKey() = runTest(main.testDispatcher) {
         val env = Env().turnedOn()
-        env.prefs.setDemoMode(true)
+        env.demo(true)
         val vm = env.vm()
         ask(vm, "How is my fitness?")
         vm.onEvent(ChatEvent.Suggested(CoachQuestion.PACES, "What are my training paces?"))
@@ -267,10 +422,133 @@ class ChatViewModelTest {
         assertTrue(turns.all { it.kind == ReplyKind.DEMO })
         assertContains(turns.first().answer, "52.4")
         assertEquals(0, vm.uiState.value.questions)
-        assertTrue(env.store.stored.first().turns.isEmpty(), "the demo's conversation is kept apart")
+        assertTrue(env.store.stored.first().real.turns.isEmpty(), "the demo's conversation is kept apart")
 
         ask(vm, "I had chest pain")
         assertTrue(vm.uiState.value.halted, "the safety screen runs in demo mode too")
+    }
+
+    /** Whether the check-in takes the answer or not, and after a restart (a new screen over the same files). */
+    @Test
+    fun aStopInADemoStaysInThatDemo() = runTest(main.testDispatcher) {
+        for (fails in listOf(false, true)) {
+            val env = Env(FakeChatLlm(says("Steady.")), checkIn = FakeCheckIn(fails = fails)).turnedOn()
+            val before = env.realFile()
+            env.demo(true)
+            val vm = env.vm()
+            ask(vm, "I had chest pain")
+            assertTrue(vm.uiState.value.halted, "fails $fails")
+            val restarted = env.vm()
+            assertTrue(restarted.uiState.first { !it.loading }.halted, "the demo is still on after a restart")
+            assertEquals(1, restarted.uiState.value.turns.size)
+            assertEquals(before, env.realFile(), "nothing of a demo is written to the runner's own file")
+
+            env.demo(false)
+            for (real in listOf(vm, env.vm())) {
+                val state = real.uiState.first { !it.loading && !it.demo }
+                assertFalse(state.halted, "fails $fails")
+                assertTrue(state.turns.isEmpty() && state.pending == null)
+            }
+            ask(vm, "How is my week?")
+            assertEquals(ReplyKind.COACH, vm.uiState.value.turns.single().kind)
+        }
+    }
+
+    @Test
+    fun aRealStopIsNeitherClearedNorHiddenByADemo() = runTest(main.testDispatcher) {
+        for (fails in listOf(false, true)) {
+            val env = Env(checkIn = FakeCheckIn(fails = fails)).turnedOn()
+            val vm = env.vm()
+            ask(vm, "I fainted")
+            assertTrue(vm.uiState.value.halted)
+
+            env.demo(true)
+            assertFalse(vm.uiState.first { it.demo }.halted, "the demo is not the runner")
+            assertTrue(vm.uiState.value.turns.isEmpty(), "nor shows what they wrote")
+            ask(vm, "How is my fitness?")
+            assertEquals(ReplyKind.DEMO, vm.uiState.value.turns.single().kind)
+            // Stopped and cleared in the demo: only the demo's.
+            ask(vm, "I had chest pain")
+            vm.onEvent(ChatEvent.TakeBack)
+            vm.onEvent(ChatEvent.DeleteConversation)
+            advanceUntilIdle()
+
+            env.demo(false)
+            assertTrue(vm.uiState.first { !it.demo }.halted, "fails $fails")
+            val restarted = env.vm()
+            assertTrue(restarted.uiState.first { !it.loading }.halted, "after a restart, fails $fails")
+            assertEquals("I fainted", restarted.uiState.value.turns.single().question)
+            ask(restarted, "How is my fitness?")
+            assertTrue(env.llm.bodies.isEmpty())
+        }
+    }
+
+    @Test
+    fun theNextDemoStartsWithItsOwnEmptyChat() = runTest(main.testDispatcher) {
+        val env = Env(checkIn = FakeCheckIn(fails = true))
+        env.demo(true)
+        val vm = env.vm()
+        ask(vm, "I had chest pain")
+        val old = env.store.stored.first().space(demoMode = true)
+        vm.onEvent(ChatEvent.InputChanged("half a question"))
+        assertTrue(vm.uiState.value.halted)
+
+        env.store.startDemo()
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertFalse(state.halted)
+        assertTrue(state.turns.isEmpty() && state.input.isEmpty())
+        // An answer still on its way in the demo before it goes nowhere.
+        env.store.add(ChatTurn(day = CHAT_TODAY, question = "late", answer = "a", kind = ReplyKind.DEMO), old)
+        env.store.setHaltedOn(CHAT_TODAY, old)
+        assertEquals(ChatConversation(), env.store.stored.first().demo)
+    }
+
+    @Test
+    fun aDemoNeitherShowsNorChangesTheRunnersChatSettings() = runTest(main.testDispatcher) {
+        val env = Env(FakeChatLlm(says("Steady."))).turnedOn()
+        env.store.setStyle(AnswerStyle.BRIEF)
+        val vm = env.vm()
+        ask(vm, "How is my week?")
+        val mine = vm.uiState.value
+        assertTrue(mine.questions == 1 && mine.spentNanoUsd > 0)
+        val before = env.realFile()
+
+        env.demo(true)
+        val state = vm.uiState.first { it.demo }
+        assertFalse(state.enabled)
+        assertEquals(AnswerStyle.NORMAL, state.style)
+        assertTrue(state.questions == 0 && state.spentNanoUsd == 0L && state.turns.isEmpty())
+        vm.onEvent(ChatEvent.StyleChosen(AnswerStyle.DETAILED))
+        vm.onEvent(ChatEvent.Accepted(true))
+        vm.onEvent(ChatEvent.TurnOn)
+        vm.onEvent(ChatEvent.TurnOff)
+        ask(vm, "How is my fitness?")
+        assertEquals(before, env.realFile())
+        assertEquals("sk-ant-1", env.secrets.anthropicKey())
+
+        env.demo(false)
+        val back = vm.uiState.first { !it.demo }
+        assertEquals(listOf(mine.turns, mine.style, mine.questions), listOf(back.turns, back.style, back.questions))
+        assertTrue(back.enabled)
+    }
+
+    /** `DemoMode` opens the demo's data some seconds before it changes the setting. */
+    @Test
+    fun aStopWhileADemoOpensIsKeptForTheRunner() = runTest(main.testDispatcher) {
+        val env = Env().turnedOn()
+        val vm = env.vm()
+        vm.uiState.first { it.enabled }
+        env.fakeCheckIn.side.value = true
+        ask(vm, "How is my fitness?")
+        assertTrue(env.llm.bodies.isEmpty() && env.source.calls.isEmpty(), "never the demo's data with the runner's key")
+        vm.onEvent(ChatEvent.DismissError)
+        ask(vm, "I fainted")
+        assertTrue(env.reported.isEmpty(), "not the demo's check-in")
+        env.demo(true)
+        assertFalse(vm.uiState.first { it.demo }.halted)
+        env.demo(false)
+        assertTrue(vm.uiState.first { !it.demo }.halted)
     }
 
     @Test
@@ -383,9 +661,9 @@ class ChatViewModelTest {
             (1..6).map { turn(CHAT_TODAY, ReplyKind.COACH, "q$it") }
         assertEquals(listOf("q3", "q4", "q5", "q6"), ChatViewModel.history(turns, CHAT_TODAY).map { it.question })
 
-        val store = ChatStore(InMemoryPreferences())
-        repeat(ChatStore.MAX_TURNS + 5) { store.add(turn(CHAT_TODAY, ReplyKind.COACH, "q$it"), demo = false) }
-        val stored = store.stored.first().turns
+        val store = ChatStore(InMemoryPreferences(), InMemoryPreferences())
+        repeat(ChatStore.MAX_TURNS + 5) { store.add(turn(CHAT_TODAY, ReplyKind.COACH, "q$it"), ChatSpace.Real) }
+        val stored = store.stored.first().real.turns
         assertEquals(ChatStore.MAX_TURNS, stored.size)
         assertEquals(stored.size, stored.map { it.id }.distinct().size)
         assertEquals("q5", stored.first().question)
@@ -401,5 +679,76 @@ class ChatViewModelTest {
         assertContains(assertNotNull(vm.uiState.value.example), "\"fitness_ctl\": 52.4")
         assertTrue(CoachToolCall.Simple(CoachTool.TRAINING_LOAD) in env.source.calls)
         assertTrue(env.llm.bodies.isEmpty())
+    }
+
+    /** An answer beyond the hold becomes Stride's own: never shown, kept, or sent with the next question. */
+    @Test
+    fun anAnswerBeyondTheHoldBecomesStridesOwn() = runTest(main.testDispatcher) {
+        val phases = listOf(
+            checkedIn(IllnessKind.SYSTEMIC) to "Run easy today.",
+            checkedIn(IllnessKind.SYSTEMIC, answeredOn = "2026-10-30") to "Do your intervals today.",
+            checkedIn(IllnessKind.ABOVE_NECK) to "You can push a little today."
+        )
+        for ((state, wrong) in phases) {
+            val move = calls("propose_plan_change", """{"kind":"skip_session","date":"2026-11-03"}""")
+            val llm = FakeChatLlm(calls("get_training_load"), move, says(wrong), says("Your fitness is 52.4."))
+            val env = Env(llm, preview = PendingPlanPreview()).turnedOn()
+            env.fakeCheckIn.real.value = state
+            val hold = state.chatHold()
+            val vm = env.vm()
+            ask(vm, "How is my fitness?")
+            val turn = vm.uiState.value.turns.single()
+            assertEquals(ReplyKind.FACTS, turn.kind, "$hold")
+            assertContains(turn.answer, context.getString(checkNotNull(heldRes(hold))))
+            assertContains(turn.answer, "52.4", message = "with the facts it asked for")
+            assertNull(turn.proposal, "its suggestion goes with it")
+            assertFalse(wrong in env.realFile().toString(), "$hold")
+
+            ask(vm, "And my form?")
+            assertFalse(wrong in env.llm.bodies.last().toString(), "$hold")
+            assertEquals(ReplyKind.COACH, vm.uiState.value.turns.last().kind, "$hold")
+        }
+    }
+
+    /** The chat's own unsaved stop against a clearance on Today: only one confirmed after it ends it. */
+    @Test
+    fun aClearanceAfterAnUnsavedStopEndsItAndAnEarlierOneDoesNot() = runTest(main.testDispatcher) {
+        val cases = listOf(
+            Triple(0, 1, true) to "typed, then cleared",
+            Triple(2, 3, true) to "typed after two clearances, then a third",
+            Triple(1, 1, false) to "cleared, then typed",
+            Triple(null, 1, false) to "not known when it was typed",
+            Triple(0, null, false) to "clearances cannot be read now",
+            Triple(3, 1, false) to "the count was lost in between"
+        )
+        for ((order, case) in cases) {
+            val (typedAfter, now, ends) = order
+            val env = Env(checkIn = FakeCheckIn(fails = true).also { it.clearances = typedAfter }).turnedOn()
+            ask(env.vm(), "I fainted")
+            assertEquals(CHAT_TODAY to typedAfter, env.store.stored.first().real.let { it.haltedOn to it.haltedAfter }, case)
+
+            // The app starts again; Today may have been used in between.
+            val works = FakeCheckIn().also { it.clearances = now }
+            val vm = env.copy(works).vm()
+            vm.uiState.first { !it.loading }
+            advanceUntilIdle()
+            assertNull(env.store.stored.first().real.haltedOn, case)
+            assertEquals(if (ends) emptyList() else listOf(CheckInSymptom.CARDIAC), works.reported, case)
+            assertEquals(if (ends) ChatHold.NONE else ChatHold.STOPPED, vm.uiState.value.hold, case)
+        }
+    }
+
+    /** While the check-in still cannot take it, a stop typed after the last clearance stays on, start after start. */
+    @Test
+    fun aStopOfUnknownOrderStaysWhileTheCheckInFails() = runTest(main.testDispatcher) {
+        val env = Env().turnedOn()
+        // As an earlier version kept it: the day only.
+        env.store.setHaltedOn(CHAT_TODAY, ChatSpace.Real)
+        repeat(2) {
+            val vm = env.copy(FakeCheckIn(fails = true).also { it.clearances = 5 }).vm()
+            vm.uiState.first { !it.loading }
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.halted)
+        }
     }
 }

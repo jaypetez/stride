@@ -32,13 +32,14 @@ import org.stride.core.ui.progress.metricNameRes
 class ChatAnswers @Inject constructor(@ApplicationContext private val context: Context) {
     private val res: Resources get() = context.resources
 
-    /** Demo mode's answer to [question]: the facts, then the coaching point behind them. */
-    fun scripted(question: CoachQuestion, facts: List<ChatFacts>): String {
+    /** Demo mode's answer to [question]: the facts, then the coaching point behind them, or under a [hold] what it leaves. */
+    fun scripted(question: CoachQuestion, facts: List<ChatFacts>, hold: ChatHold = ChatHold.NONE): String {
         val lines = if (question == CoachQuestion.LONG_RUN || question == CoachQuestion.MOVE_LONG_RUN) {
             facts.flatMap(::longRun)
         } else {
             facts.flatMap(::lines)
         }
+        heldRes(hold)?.let { return (lines + text(it)).joinToString("\n") }
         val stopped = facts.any { it.today?.halted == true }
         val nothing = lines.isEmpty()
         val advice = if (stopped || nothing) null else text(adviceRes(question))
@@ -51,6 +52,11 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
         if (lines.isEmpty()) return text(R.string.chat_unverified_no_facts)
         return (listOf(text(R.string.chat_unverified)) + lines).joinToString("\n")
     }
+
+    /** What [hold] leaves of training, then the facts, in place of an answer that may have gone beyond it. */
+    fun withinHold(facts: List<ChatFacts>, hold: ChatHold): String =
+        (listOf(text(R.string.chat_over_limit)) + listOfNotNull(heldRes(hold)?.let { text(it) }) + facts.flatMap(::lines).distinct())
+            .joinToString("\n")
 
     fun demoUnmatched(): String = text(R.string.chat_demo_unmatched)
 
@@ -82,7 +88,8 @@ class ChatAnswers @Inject constructor(@ApplicationContext private val context: C
 
     private fun trainingLines(f: ChatFacts): List<String> = buildList {
         f.readiness?.let { r ->
-            r.score?.let { add(text(R.string.chat_say_readiness, it, r.level)) }
+            add(text(R.string.chat_say_readiness, r.status))
+            add(r.headline)
             addAll(r.reasons)
         }
         f.fitness?.let { addAll(fitness(it, f.distanceUnit)) }
@@ -228,6 +235,14 @@ internal fun adviceRes(question: CoachQuestion): Int = when (question) {
     CoachQuestion.PACES -> R.string.chat_a_paces
     CoachQuestion.RECORDS -> R.string.chat_a_records
     CoachQuestion.MOVE_LONG_RUN -> R.string.chat_a_move
+}
+
+/** The coaching point under a hold: the usual ones talk about sessions it has taken out. */
+@StringRes
+internal fun heldRes(hold: ChatHold): Int? = when (hold) {
+    ChatHold.EASY -> R.string.chat_a_held_easy
+    ChatHold.REST -> R.string.chat_a_held_rest
+    ChatHold.NONE, ChatHold.STOPPED, ChatHold.UNREADABLE -> null
 }
 
 /** What a proposal card says: written by the app from the checked proposal, never by the model. */

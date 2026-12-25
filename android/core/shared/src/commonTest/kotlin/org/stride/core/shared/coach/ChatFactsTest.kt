@@ -88,11 +88,16 @@ class ChatFactsTest {
                 tool = "get_next_workout_inputs",
                 asOf = PLAN_TODAY,
                 distanceUnit = "km",
-                readiness = ReadinessFacts(score = 41, level = "low", reasons = listOf("Resting heart rate is 9 bpm above your baseline."))
+                readiness = ReadinessFacts(
+                    status = "Ease off",
+                    headline = "3 signals are outside your normal range. Take it easy today.",
+                    reasons = listOf("Resting heart rate is 9 bpm above your baseline.")
+                )
             )
         )
-        val checked = checkChatReply("Your readiness is 41. Resting heart rate is 9 bpm above normal. Sleep 11 hours.", facts)
-        assertEquals("Your readiness is 41. Resting heart rate is 9 bpm above normal.", checked.text)
+        val checked =
+            checkChatReply("You have 3 signals outside your range. Resting heart rate is 9 bpm above normal. Sleep 11 hours.", facts)
+        assertEquals("You have 3 signals outside your range. Resting heart rate is 9 bpm above normal.", checked.text)
         assertEquals(listOf("Sleep 11 hours."), checked.removed)
     }
 

@@ -6,6 +6,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
@@ -52,8 +54,17 @@ interface CheckInStore {
     /** What is kept, and again after each change. Never fails: what cannot be read is [KeptCheckIn.Unreadable]. */
     fun kept(demo: Boolean): Flow<KeptCheckIn>
 
-    /** Keeps [kept]. If saving fails it still holds until the app closes, and the failure is thrown. */
-    suspend fun write(kept: KeptCheckIn, demo: Boolean)
+    /**
+     * Keeps [kept]. If saving fails it still holds until the app closes, and the failure is thrown. [cleared] counts one
+     * more confirmed clearance, saved together with it.
+     */
+    suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean = false)
+
+    /**
+     * How many clearances the runner has confirmed, or null when it cannot be read. A stop kept elsewhere remembers this
+     * number: when it has grown, a clearance came after that stop. Counted, not timed, so a changed clock cannot mislead it.
+     */
+    suspend fun clearances(demo: Boolean): Int?
 
     /** "Delete all data": forgets every answer. */
     suspend fun clear()
@@ -65,10 +76,18 @@ class InMemoryCheckInStore : CheckInStore {
 
     override fun kept(demo: Boolean): Flow<KeptCheckIn> = answers.map { it[demo] ?: KeptCheckIn.None }.distinctUntilChanged()
 
-    override suspend fun write(kept: KeptCheckIn, demo: Boolean) = answers.update { it + (demo to kept) }
+    private val cleared = MutableStateFlow<Map<Boolean, Int>>(emptyMap())
+
+    override suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean) {
+        if (cleared) this.cleared.update { it + (demo to (it[demo] ?: 0) + 1) }
+        answers.update { it + (demo to kept) }
+    }
+
+    override suspend fun clearances(demo: Boolean): Int = cleared.value[demo] ?: 0
 
     override suspend fun clear() {
         answers.value = emptyMap()
+        cleared.value = emptyMap()
     }
 }
 
@@ -92,7 +111,7 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         return combine(saved, unsaved) { s, u -> u[demo] ?: s }.distinctUntilChanged()
     }
 
-    override suspend fun write(kept: KeptCheckIn, demo: Boolean) {
+    override suspend fun write(kept: KeptCheckIn, demo: Boolean, cleared: Boolean) {
         unsaved.update { it + (demo to kept) }
         file.edit { p ->
             when (kept) {
@@ -100,8 +119,16 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
                 KeptCheckIn.Unreadable -> p[key(demo)] = UNREADABLE
                 is KeptCheckIn.Answer -> p[key(demo)] = Json.encodeToString(CheckInAnswer.serializer(), kept.answer)
             }
+            if (cleared) p[clearedKey(demo)] = (p[clearedKey(demo)] ?: 0) + 1
         }
         unsaved.update { it - demo }
+    }
+
+    override suspend fun clearances(demo: Boolean): Int? = try {
+        file.data.first()[clearedKey(demo)] ?: 0
+    } catch (e: IOException) {
+        StrideLog.w(TAG, "the clearances could not be read: ${e::class.simpleName}")
+        null
     }
 
     override suspend fun clear() {
@@ -133,7 +160,12 @@ class SavedCheckInStore @Inject constructor(@CheckInFile private val file: DataS
         private val REAL = stringPreferencesKey("answer")
         private val DEMO = stringPreferencesKey("demo_answer")
 
+        private val REAL_CLEARED = intPreferencesKey("clearances")
+        private val DEMO_CLEARED = intPreferencesKey("demo_clearances")
+
         private fun key(demo: Boolean) = if (demo) DEMO else REAL
+
+        private fun clearedKey(demo: Boolean) = if (demo) DEMO_CLEARED else REAL_CLEARED
 
         /** What replaces a damaged file: both answers may have been in it. */
         internal fun damaged(): Preferences = preferencesOf(REAL to UNREADABLE, DEMO to UNREADABLE)

@@ -18,7 +18,8 @@ class DemoTarget(val db: StrideDatabase, val today: LocalDate, val scenario: Str
  * Contribute one with Hilt `@Binds @IntoSet` in the module that owns the table; it runs on every load of a demo
  * dataset, after the metrics are computed. The database is empty of your rows each time. Rules:
  *
- * - write only to [DemoTarget.db], never to preferences, files or another database;
+ * - write only to [DemoTarget.db], never to preferences, files or another database (a feature that keeps something for the
+ *   demo outside it, in a place of the demo's own, empties that here);
  * - be deterministic for a given day and scenario (no clock, no unseeded random);
  * - invented names only.
  *

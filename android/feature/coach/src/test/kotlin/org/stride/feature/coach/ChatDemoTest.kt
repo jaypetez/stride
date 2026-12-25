@@ -20,6 +20,7 @@ import org.stride.core.data.insights.MetricRangeStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
@@ -42,8 +43,10 @@ class ChatDemoTest {
 
     private fun DemoDataFixture.adaptation() = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
 
-    private fun DemoDataFixture.source(adaptation: PlanAdaptation = adaptation()) =
-        RepositoryChatFactsSource(activities, insights, races, plans, adaptation, recomputer, MetricRangeStore(), prefs, clock)
+    private fun DemoDataFixture.source(adaptation: PlanAdaptation = adaptation()): RepositoryChatFactsSource {
+        val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
+        return RepositoryChatFactsSource(activities, insights, races, plans, adaptation, readiness, MetricRangeStore(), prefs, clock)
+    }
 
     private suspend fun DemoDataFixture.createPlan() =
         assertIs<PlanResult.Created>(plans.create(PlanRequest(RaceDistance.HALF, LocalDate.parse("2027-02-28"))))
@@ -123,7 +126,7 @@ class ChatDemoTest {
         // Inside the plan, which starts on the next Monday.
         fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
         val adaptation = fx.adaptation()
-        val checkIn = PlanCoachCheckIn(adaptation)
+        val checkIn = PlanCoachCheckIn(adaptation, fx.holder)
         val source = fx.source(adaptation)
         suspend fun today() = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.TODAY))?.today)
         assertFalse(today().halted)
@@ -132,13 +135,41 @@ class ChatDemoTest {
         assertTrue(today().halted)
         assertTrue(today().sessions.isEmpty())
         assertEquals(listOf(COACH_PAUSED), today().adaptations, "why stays on the phone")
-        assertTrue(checkIn.haltedToday.first(), "reading the facts must not lift the halt")
+        assertTrue(checkIn.hold.first().stopped, "reading the facts must not lift the halt")
 
         checkIn.report(CheckInSymptom.NONE)
-        assertTrue(checkIn.haltedToday.first(), "feeling fine is not clearance")
-        checkIn.takeBack()
-        assertFalse(checkIn.haltedToday.first())
+        assertTrue(checkIn.current().stopped, "feeling fine is not clearance")
+        assertTrue(checkIn.takeBack())
+        assertFalse(checkIn.current().stopped)
         assertFalse(today().halted)
+    }
+
+    /** Under a hold every scripted answer ends with what the hold leaves, and gives no pace but the easy one. */
+    @Test
+    fun everyScriptedAnswerKeepsToTheHold() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        fx.createPlan()
+        fx.clock.instant = Instant.parse("2026-11-10T07:00:00Z")
+        val adaptation = fx.adaptation()
+        val source = fx.source(adaptation)
+        val answers = ChatAnswers(fx.context)
+        for ((symptom, hold) in listOf(CheckInSymptom.ABOVE_NECK to ChatHold.EASY, CheckInSymptom.SYSTEMIC to ChatHold.REST)) {
+            adaptation.checkIn(symptom)
+            assertEquals(hold, adaptation.holdToday().chatHold())
+            assertTrue(source.situation().held)
+            CoachQuestion.entries.forEach { question ->
+                val facts = question.calls.map { assertNotNull(source.run(it), question.name) }
+                val answer = answers.scripted(question, facts, hold)
+                assertEquals(emptyList(), checkChatReply(answer, facts).removed, "$question, $hold: $answer")
+                assertTrue(answer.endsWith(fx.context.getString(assertNotNull(heldRes(hold)))), answer)
+                val zones = facts.flatMap { f -> f.paces?.paces.orEmpty() + f.plan?.paces?.paces.orEmpty() }.map { it.zone }.toSet()
+                assertTrue(zones.all { it == "E" } && (hold == ChatHold.EASY || zones.isEmpty()), "$question, $hold: $zones")
+            }
+            val paces = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.TRAINING_PACES)))
+            assertEquals(if (hold == ChatHold.EASY) 1 else null, paces.paces?.paces?.size)
+            assertNull(source.run(CoachToolCall.Simple(CoachTool.PACE_ZONES))?.paceZones)
+        }
     }
 
     /** The same hard day as a fever's last rest day, its first and last easy day, and the day after it. */

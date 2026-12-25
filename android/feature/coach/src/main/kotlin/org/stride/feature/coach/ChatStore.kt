@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -8,7 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -49,10 +50,29 @@ data class ChatTurn(
     val removed: Int = 0,
     /** The facts behind the answer; for [ReplyKind.COACH] and [ReplyKind.FACTS], what was sent to Anthropic. */
     val facts: List<ChatFacts> = emptyList(),
-    val proposal: PlanProposal? = null
+    val proposal: PlanProposal? = null,
+    /** The hold it was answered under, said above it. */
+    val hold: ChatHold = ChatHold.NONE
 )
 
-/** Everything the chat keeps, apart from the API key (SecretStore). */
+/** Whose chat it is: the runner's own, or that of one demo. Neither ever reads or changes the other's. */
+sealed interface ChatSpace {
+    data object Real : ChatSpace
+
+    /** The demo loaded as number [id]; the next demo or scenario is another one, and starts empty. */
+    data class Demo(val id: Int) : ChatSpace
+}
+
+/** What one [ChatSpace] keeps. */
+data class ChatConversation(
+    val turns: List<ChatTurn> = emptyList(),
+    /** The day a red flag stopped this chat before the check-in had it; closed until the check-in has it and decides. */
+    val haltedOn: String? = null,
+    /** How many clearances had been confirmed when that was typed ([CoachCheckIn.clearances]); null when unknown. */
+    val haltedAfter: Int? = null
+)
+
+/** Everything the chat keeps, apart from the API key (SecretStore). Consent, style and cost are the runner's own only. */
 data class ChatStored(
     /** The chat's own opt-in; the explanations have theirs (`coachEnabled`). */
     val consent: Boolean = false,
@@ -60,25 +80,47 @@ data class ChatStored(
     val spentNanoUsd: Long = 0,
     /** Questions that cost something. */
     val questions: Int = 0,
-    /** The day a red flag stopped the chat; it stays closed that day until the runner clears it. */
-    val haltedOn: String? = null,
-    val turns: List<ChatTurn> = emptyList(),
-    /** Demo mode's conversation, kept apart so neither shows up in the other. */
-    val demoTurns: List<ChatTurn> = emptyList()
-)
+    val real: ChatConversation = ChatConversation(),
+    val demo: ChatConversation = ChatConversation(),
+    val demoId: Int = 0
+) {
+    fun space(demoMode: Boolean): ChatSpace = if (demoMode) ChatSpace.Demo(demoId) else ChatSpace.Real
 
-/** The chat's settings, spending and conversations, in their own file on this phone only. */
-class ChatStore(private val store: DataStore<Preferences>) : LocalDataCleaner {
-    val stored: Flow<ChatStored> = store.data.map { p ->
+    /** What [space] keeps; nothing for a demo that is over. */
+    fun of(space: ChatSpace): ChatConversation = when (space) {
+        ChatSpace.Real -> real
+        is ChatSpace.Demo -> if (space.id == demoId) demo else ChatConversation()
+    }
+}
+
+/** The chat's settings, spending and conversations on this phone only: the runner's in [store], a demo's in [demoStore]. */
+class ChatStore(private val store: DataStore<Preferences>, private val demoStore: DataStore<Preferences>) : LocalDataCleaner {
+    val stored: Flow<ChatStored> = combine(store.data, demoStore.data) { p, demo ->
         ChatStored(
             consent = p[CONSENT] ?: false,
             style = AnswerStyle.entries.firstOrNull { it.name == p[STYLE] } ?: AnswerStyle.NORMAL,
             spentNanoUsd = p[SPENT] ?: 0,
             questions = p[QUESTIONS] ?: 0,
-            haltedOn = p[HALTED_ON],
-            turns = decode(p[TURNS]),
-            demoTurns = decode(p[DEMO_TURNS])
+            real = conversation(p),
+            demo = conversation(demo),
+            demoId = demo[DEMO_ID] ?: 0
         )
+    }
+
+    /** A new demo or scenario starts with an empty chat; what an earlier one still writes is dropped. */
+    suspend fun startDemo() {
+        demoStore.edit {
+            val next = (it[DEMO_ID] ?: 0) + 1
+            it.clear()
+            it[DEMO_ID] = next
+        }
+    }
+
+    private suspend fun edit(space: ChatSpace, change: (MutablePreferences) -> Unit) {
+        when (space) {
+            ChatSpace.Real -> store.edit(change)
+            is ChatSpace.Demo -> demoStore.edit { if ((it[DEMO_ID] ?: 0) == space.id) change(it) }
+        }
     }
 
     suspend fun setConsent(consent: Boolean) {
@@ -89,8 +131,10 @@ class ChatStore(private val store: DataStore<Preferences>) : LocalDataCleaner {
         store.edit { it[STYLE] = style.name }
     }
 
-    suspend fun setHaltedOn(day: String?) {
-        store.edit { if (day == null) it.remove(HALTED_ON) else it[HALTED_ON] = day }
+    /** Keeps a stop typed on [day] after [clearances] confirmed ones, or with null ends it. */
+    suspend fun setHaltedOn(day: String?, space: ChatSpace, clearances: Int? = null) = edit(space) {
+        if (day == null) it.remove(HALTED_ON) else it[HALTED_ON] = day
+        if (day == null || clearances == null) it.remove(HALTED_AFTER) else it[HALTED_AFTER] = clearances
     }
 
     /** Adds one request's cost; [firstOfQuestion] counts the question once however many requests it takes. */
@@ -101,21 +145,20 @@ class ChatStore(private val store: DataStore<Preferences>) : LocalDataCleaner {
         }
     }
 
-    suspend fun add(turn: ChatTurn, demo: Boolean) {
-        val key = if (demo) DEMO_TURNS else TURNS
-        store.edit {
-            val turns = decode(it[key])
-            it[key] = JSON.encodeToString(SERIALIZER, (turns + turn.copy(id = (turns.lastOrNull()?.id ?: 0) + 1)).takeLast(MAX_TURNS))
-        }
+    suspend fun add(turn: ChatTurn, space: ChatSpace) = edit(space) {
+        val turns = decode(it[TURNS])
+        it[TURNS] = JSON.encodeToString(SERIALIZER, (turns + turn.copy(id = (turns.lastOrNull()?.id ?: 0) + 1)).takeLast(MAX_TURNS))
     }
 
-    suspend fun deleteTurns(demo: Boolean) {
-        store.edit { it.remove(if (demo) DEMO_TURNS else TURNS) }
-    }
+    suspend fun deleteTurns(space: ChatSpace) = edit(space) { it.remove(TURNS) }
 
     override suspend fun clean() {
         store.edit { it.clear() }
+        demoStore.edit { it.clear() }
     }
+
+    private fun conversation(p: Preferences) =
+        ChatConversation(turns = decode(p[TURNS]), haltedOn = p[HALTED_ON], haltedAfter = p[HALTED_AFTER])
 
     private fun decode(json: String?): List<ChatTurn> = try {
         json?.let { JSON.decodeFromString(SERIALIZER, it) }.orEmpty()
@@ -127,6 +170,7 @@ class ChatStore(private val store: DataStore<Preferences>) : LocalDataCleaner {
 
     companion object {
         const val FILE_NAME = "stride_coach"
+        const val DEMO_FILE_NAME = "stride_coach_demo"
 
         /** Older questions drop off: this is a chat, not an archive. */
         const val MAX_TURNS = 40
@@ -138,7 +182,8 @@ class ChatStore(private val store: DataStore<Preferences>) : LocalDataCleaner {
         private val SPENT = longPreferencesKey("spent_nano_usd")
         private val QUESTIONS = intPreferencesKey("questions")
         private val HALTED_ON = stringPreferencesKey("halted_on")
+        private val HALTED_AFTER = intPreferencesKey("halted_after")
         private val TURNS = stringPreferencesKey("turns")
-        private val DEMO_TURNS = stringPreferencesKey("demo_turns")
+        private val DEMO_ID = intPreferencesKey("demo_id")
     }
 }

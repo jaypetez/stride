@@ -32,6 +32,8 @@
     <string name="coach_error_key_empty">Paste your Anthropic API key.</string>
     <string name="coach_error_key_characters">That key has characters an Anthropic API key can\'t contain. Copy it again from the Anthropic Console.</string>
     <string name="coach_error_key_missing">Add your Anthropic API key again.</string>
+    <string name="coach_error_over_rest">Claude\'s explanation may not have fitted your check-in, so it is not shown. Rest today. Missed sessions do not need to be made up.</string>
+    <string name="coach_error_over_easy">Claude\'s explanation may not have fitted your check-in, so it is not shown. Keep any run easy, and stop if you feel worse. Hard sessions wait.</string>
     <string name="coach_error_numbers">The coach\'s answer quoted numbers Stride didn\'t compute, so it was hidden. Try asking again.</string>
     <string name="coach_error_invalid_key">Anthropic rejected your API key. Check it in the coach settings.</string>
     <string name="coach_error_rate_limited">Anthropic is rate-limiting your key. Try again in a minute.</string>
@@ -73,6 +75,7 @@
     <string name="coach_fact_today">Today</string>
     <string name="coach_fact_planned_today">Planned for today</string>
     <string name="coach_fact_today_reasons">Why today changed</string>
+    <string name="coach_fact_readiness">Readiness today</string>
     <string name="coach_fact_adaptations">Plan changes</string>
     <string name="coach_fact_metric">Metric</string>
     <string name="coach_fact_metric_value">Value</string>
@@ -114,12 +117,16 @@
     <string name="chat_facts_hide">Hide numbers</string>
     <string name="chat_facts_sent_note">Your question went to Anthropic with these facts, and with today\'s earlier questions and answers.</string>
 
-    <string name="chat_halted_title">Coaching is paused today</string>
-    <string name="chat_halted_message">You described a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
-    <string name="chat_halted_ends">Open Today to see since when, and how to end the pause.</string>
-    <string name="chat_halted_clear">That was a mistake, I feel well</string>
+    <string name="chat_halted_title">Coaching is paused</string>
+    <string name="chat_halted_message">You reported a warning sign. Please get medical advice before you run again. If this is an emergency, call your local emergency number.</string>
+    <string name="chat_halted_ends">This does not end here. It ends on Today, when you confirm that a clinician has cleared you to train.</string>
+    <string name="chat_take_back">That was a mistake</string>
+    <string name="chat_open_today">Open Today</string>
+    <string name="chat_hold_ask">You can still ask about your training.</string>
+    <string name="chat_hold_rest">No running for now. Rest comes first.</string>
+    <string name="chat_hold_easy">Easy running only for now.</string>
     <string name="chat_safety_halt">Your question was not sent to anyone. If this is an emergency, call your local emergency number.</string>
-    <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor.</string>
+    <string name="chat_safety_illness">Your question was not sent to anyone. Rest comes first when you are ill. If you feel worse or it does not pass, see a doctor. You can still ask about your training here.</string>
     <string name="chat_safety_pain">Your question was not sent to anyone. The coach can\'t judge pain or injuries. If it changes how you run, or it doesn\'t pass, see a doctor or physiotherapist.</string>
 
     <string name="chat_optin_title">Chat with an AI coach</string>
@@ -197,8 +204,11 @@
     <string name="chat_a_paces">Easy pace is for most of your running. The faster ones belong only in the sessions that ask for them.</string>
     <string name="chat_a_records">Best times come from good weeks in a row. Let them happen in races and planned hard sessions.</string>
     <string name="chat_a_move">Keep an easy day on either side of the long run. The plan editor checks a move before you confirm it.</string>
+    <string name="chat_a_held_rest">Rest today. Missed sessions do not need to be made up.</string>
+    <string name="chat_a_held_easy">Keep any run easy, and stop if you feel worse. Hard sessions wait.</string>
     <string name="chat_demo_unmatched">The demo can only answer set questions. Try one about today\'s session, your week, your last run, your fitness, your paces, your best times or your race.</string>
     <string name="chat_unverified">Claude\'s answer used numbers Stride couldn\'t verify, so here are the facts instead.</string>
+    <string name="chat_over_limit">Claude\'s answer may not have fitted your check-in, so here is Stride\'s own.</string>
     <string name="chat_unverified_no_facts">Claude\'s answer used numbers Stride couldn\'t verify, so it is not shown. Try asking in another way.</string>
 
     <!-- Facts in sentences. Every number is the engine's. -->
@@ -215,7 +225,7 @@
     </plurals>
     <string name="chat_say_goal_time">Goal time: %1$s.</string>
     <string name="chat_say_plan_week">Plan week %1$d of %2$d: %3$s.</string>
-    <string name="chat_say_readiness">Readiness is %1$d (%2$s).</string>
+    <string name="chat_say_readiness">Readiness today: %1$s.</string>
     <string name="chat_say_fitness">Your fitness is %1$s, your fatigue %2$s and your form %3$s.</string>
     <string name="chat_say_weeks">You ran %1$s this week and %2$s last week.</string>
     <string name="chat_say_activity">%1$s: %2$s.</string>

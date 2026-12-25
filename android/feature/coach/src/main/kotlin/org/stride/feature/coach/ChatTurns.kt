@@ -1,5 +1,6 @@
 package org.stride.feature.coach
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ internal fun Turn(turn: ChatTurn, onEvent: (ChatEvent) -> Unit, modifier: Modifi
         QuestionBubble(turn.question)
         StrideCard(modifier = Modifier.testTag("coach.answer.${turn.kind.name.lowercase()}")) {
             Source(turn.kind)
+            holdLine(turn.hold)?.let { Text(stringResource(it), style = MaterialTheme.typography.titleSmall) }
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     turn.answer.lines().filter { it.isNotBlank() }.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -52,6 +54,14 @@ internal fun Turn(turn: ChatTurn, onEvent: (ChatEvent) -> Unit, modifier: Modifi
         }
         turn.proposal?.let { ProposalCard(it, onOpen = { onEvent(ChatEvent.OpenProposal(it)) }) }
     }
+}
+
+/** Stride's own words, first in every answer given under a hold. */
+@StringRes
+private fun holdLine(hold: ChatHold): Int? = when (hold) {
+    ChatHold.EASY -> R.string.chat_hold_easy
+    ChatHold.REST -> R.string.chat_hold_rest
+    ChatHold.NONE, ChatHold.STOPPED, ChatHold.UNREADABLE -> null
 }
 
 @Composable

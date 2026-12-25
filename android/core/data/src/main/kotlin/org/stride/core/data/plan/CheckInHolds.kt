@@ -139,17 +139,20 @@ internal class CheckInHolds(private val store: CheckInStore, private val clock: 
     }
 
     /** The runner confirmed that a clinician has cleared them: the only end of a cardiac hold. */
-    suspend fun clearedByClinician(): Boolean = forget { it.symptom == IllnessKind.CARDIAC }
+    suspend fun clearedByClinician(): Boolean = forget(cleared = true) { it.symptom == IllnessKind.CARDIAC }
+
+    /** How often that was confirmed ([CheckInStore.clearances]). */
+    suspend fun clearances(): Int? = store.clearances(holder.isDemo)
 
     /** Deletes the saved answer. A cardiac one is refused: deleting it would lift the hold without a clinician. */
     suspend fun delete(): Boolean = forget { it.symptom != IllnessKind.CARDIAC }
 
-    private suspend fun forget(which: (CheckInAnswer) -> Boolean): Boolean {
+    private suspend fun forget(cleared: Boolean = false, which: (CheckInAnswer) -> Boolean): Boolean {
         val demo = holder.isDemo
         val kept = store.kept(demo).first() as? KeptCheckIn.Answer ?: return false
         if (!which(kept.answer)) return false
         last.value = null
-        store.write(KeptCheckIn.None, demo)
+        store.write(KeptCheckIn.None, demo, cleared)
         return true
     }
 

@@ -1,5 +1,6 @@
 package org.stride.feature.coach
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,6 +11,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -20,7 +22,9 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.checkReplyNumbers
+import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.UiText
 
@@ -39,7 +43,7 @@ data class CoachUiState(
     val facts: CoachFacts? = null,
     val noData: Boolean = false,
     /** The safety layer stopped coaching today: its message replaces the facts, the button and any answer. */
-    val safetyStop: String? = null,
+    val safetyStop: SafetyStop? = null,
     val asking: Boolean = false,
     val answer: CheckedReply? = null,
     val error: UiText? = null,
@@ -92,6 +96,19 @@ class CoachViewModel @Inject constructor(
     private val retryable = Retryable()
 
     init {
+        viewModelScope.launch {
+            // A check-in answered or cleared elsewhere, with this screen still open below: drop what it shows.
+            var seen: ChatHold? = null
+            factsSource.holds().catch { StrideLog.w(TAG, "the check-in could not be followed", it) }.collect { hold ->
+                val changed = seen != null && seen != hold
+                seen = hold
+                if (changed || safetyStop() != state.value.safetyStop) {
+                    askJob?.cancel()
+                    state.update { it.copy(asking = false, answer = null) }
+                    loadFacts()
+                }
+            }
+        }
         viewModelScope.launch {
             retryable.flow(onError = { null }) {
                 combine(prefs.settings, secrets.hasAnthropicKey) { settings, hasKey -> settings.coachEnabled && hasKey }
@@ -213,14 +230,14 @@ class CoachViewModel @Inject constructor(
         }
     }
 
-    /** Read apart from the facts: a failure there is logged and never hides the coach. */
-    private suspend fun safetyStop(): String? = try {
+    /** A failure to read the check-in counts as a check-in that cannot be read: it may have been a warning sign. */
+    private suspend fun safetyStop(): SafetyStop? = try {
         factsSource.safetyStop()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
         StrideLog.w(TAG, "the safety check could not be read", e)
-        null
+        UNREADABLE_STOP
     }
 
     private fun ask() {
@@ -250,9 +267,10 @@ class CoachViewModel @Inject constructor(
             when (result) {
                 is CoachLlmResult.Ok -> {
                     val checked = checkReplyNumbers(result.text, Json.parseToJsonElement(facts.toJson()))
+                    val problem = overLimit(result.text, facts) ?: R.string.coach_error_numbers.takeIf { checked.rejected }
                     state.update {
-                        if (checked.rejected) {
-                            it.copy(asking = false, error = UiText(R.string.coach_error_numbers))
+                        if (problem != null) {
+                            it.copy(asking = false, error = UiText(problem))
                         } else {
                             it.copy(asking = false, answer = checked)
                         }
@@ -261,6 +279,24 @@ class CoachViewModel @Inject constructor(
 
                 is CoachLlmResult.Err -> state.update { it.copy(asking = false, error = result.error.message) }
             }
+        }
+    }
+
+    /** What to say instead of [text] when it may go beyond what the check-in leaves; null when it surely does not. */
+    @StringRes
+    private suspend fun overLimit(text: String, facts: CoachFacts): Int? {
+        val limit = try {
+            factsSource.hold().let { if (it.closed) TrainingLimit.REST else it.limit }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            StrideLog.w(TAG, "the check-in could not be read", e)
+            TrainingLimit.REST
+        }
+        return when {
+            limit == null || keepsToLimit(text, limit, facts.plan?.paces) -> null
+            limit == TrainingLimit.REST -> R.string.coach_error_over_rest
+            else -> R.string.coach_error_over_easy
         }
     }
 

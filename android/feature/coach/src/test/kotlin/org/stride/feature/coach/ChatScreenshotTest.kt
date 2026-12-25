@@ -7,6 +7,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.designsystem.theme.StrideTheme
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
@@ -42,7 +43,7 @@ class ChatScreenshotTest {
         facts = listOf(FITNESS)
     )
     private val halted = on.copy(
-        halted = true,
+        hold = ChatHold.STOPPED,
         turns = listOf(
             ChatTurn(
                 id = 1,
@@ -74,6 +75,35 @@ class ChatScreenshotTest {
     @Test fun proposalRtl() = chat("proposal", on.copy(turns = listOf(answer)), variant = ScreenshotVariant.RTL)
 
     @Test fun haltedToday() = chat("halted", halted)
+
+    @Test fun haltedJustNow() = chat("halted_now", halted.copy(canTakeBack = true))
+
+    @Test fun unreadable() = chat("unreadable", on.copy(hold = ChatHold.UNREADABLE))
+
+    private val rest = on.copy(
+        hold = ChatHold.REST,
+        checkIn = checkedIn(IllnessKind.SYSTEMIC).hold,
+        canTakeBack = true,
+        suggestions = listOf(CoachQuestion.TAKE_IT_EASY, CoachQuestion.TODAY, CoachQuestion.WEEK, CoachQuestion.FITNESS),
+        turns = listOf(demoAnswer.copy(kind = ReplyKind.COACH, hold = ChatHold.REST))
+    )
+
+    @Test fun rest() = chat("rest", rest)
+
+    @Test fun restDark() = chat("rest", rest, dark = true)
+
+    @Test fun restLargeText() = chat("rest", rest, variant = ScreenshotVariant.FONT_200)
+
+    @Test
+    fun easy() = chat(
+        "easy",
+        rest.copy(
+            hold = ChatHold.EASY,
+            checkIn = checkedIn(IllnessKind.ABOVE_NECK).hold,
+            canTakeBack = false,
+            turns = listOf(answer, demoAnswer.copy(id = 2, kind = ReplyKind.COACH, hold = ChatHold.EASY))
+        )
+    )
 
     @Test
     fun streaming() = chat("streaming", on.copy(pending = ChatPending("How is my fitness?", text = "Your fitness is 52.4.")))

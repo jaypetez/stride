@@ -20,11 +20,15 @@ import org.stride.core.shared.coach.ChatUsage
 import org.stride.core.shared.coach.CheckedReply
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
+import org.stride.core.shared.coach.PaceFacts
 import org.stride.core.shared.coach.PlanProposal
+import org.stride.core.shared.coach.TrainingLimit
 import org.stride.core.shared.coach.chatUserTurn
 import org.stride.core.shared.coach.checkChatReply
 import org.stride.core.shared.coach.finishedSentences
+import org.stride.core.shared.coach.keepsToLimit
 import org.stride.core.shared.coach.parseCoachToolCall
+import org.stride.core.shared.coach.quotesPace
 import org.stride.core.shared.coach.streamedPreview
 
 /** An earlier question and its (checked) answer. Only the text is sent again; [facts] are what a new answer may still quote. */
@@ -41,7 +45,9 @@ data class ChatAsk(
     /** Facts sent with the question: the screen the chat was opened from. */
     val context: List<ChatFacts> = emptyList(),
     /** Whether a plan editor can preview a change; without one the tool is not offered. */
-    val canPropose: Boolean = false
+    val canPropose: Boolean = false,
+    /** What a check-in's hold leaves of training; null without one. */
+    val limit: TrainingLimit? = null
 )
 
 sealed interface ChatProgress {
@@ -57,6 +63,9 @@ sealed interface ChatProgress {
     /** The answer after the number check, with every fact this question sent. */
     data class Answered(val reply: CheckedReply, val facts: List<ChatFacts>, val proposal: PlanProposal?) : ChatProgress
 
+    /** The answer did not surely keep to [ChatAsk.limit]: nothing of it is passed on, only the facts it was sent. */
+    data class OverLimit(val facts: List<ChatFacts>) : ChatProgress
+
     data class Failed(val error: CoachLlmError, val retryAfterSec: Int? = null) : ChatProgress
 }
 
@@ -70,16 +79,17 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
         val facts = ask.context.toMutableList()
         val earlier = ask.history.flatMap { it.facts }
         val messages = openingMessages(ask).toMutableList()
+        val limit = LimitCheck(ask.limit)
         var proposal: PlanProposal? = null
         for (round in 1..MAX_ROUNDS) {
-            val done = request(ask, messages, earlier + facts, lastRound = round == MAX_ROUNDS) ?: return@flow
+            val done = request(ask, messages, earlier + facts, limit, lastRound = round == MAX_ROUNDS) ?: return@flow
             if (done.stopReason == "refusal") {
                 emit(ChatProgress.Failed(CoachLlmError.Refused))
                 return@flow
             }
             val calls = done.content.filter { it.text("type") == "tool_use" }
             if (done.stopReason != "tool_use" || calls.isEmpty()) {
-                answer(done, facts, earlier, proposal)
+                answer(done, facts, earlier, limit, proposal)
                 return@flow
             }
             emit(ChatProgress.Reading)
@@ -100,6 +110,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
         ask: ChatAsk,
         messages: List<JsonObject>,
         facts: List<ChatFacts>,
+        limit: LimitCheck,
         lastRound: Boolean
     ): ChatLlmEvent.Completed? {
         var written = ""
@@ -109,7 +120,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
             when (event) {
                 is ChatLlmEvent.Text -> {
                     written += event.delta
-                    val preview = streamedPreview(written, facts)
+                    val preview = if (limit.keeps(finishedSentences(written))) streamedPreview(written, facts) else ""
                     if (preview != shown) {
                         shown = preview
                         emit(ChatProgress.Writing(preview))
@@ -130,15 +141,32 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
         done: ChatLlmEvent.Completed,
         facts: List<ChatFacts>,
         earlier: List<ChatFacts>,
+        limit: LimitCheck,
         proposal: PlanProposal?
     ) {
         val written = done.content.filter { it.text("type") == "text" }.joinToString("") { it.text("text").orEmpty() }.trim()
         // Cut off at the token limit: the last sentence is unfinished, so it cannot be checked.
         val whole = if (done.stopReason == "max_tokens") finishedSentences(written) else written
-        if (whole.isEmpty()) {
-            emit(ChatProgress.Failed(CoachLlmError.Failed("empty reply")))
-        } else {
-            emit(ChatProgress.Answered(checkChatReply(whole, earlier + facts), facts.toList(), proposal))
+        when {
+            whole.isEmpty() -> emit(ChatProgress.Failed(CoachLlmError.Failed("empty reply")))
+            limit.keeps(whole) -> emit(ChatProgress.Answered(checkChatReply(whole, earlier + facts), facts.toList(), proposal))
+            else -> emit(ChatProgress.OverLimit(facts.toList()))
+        }
+    }
+
+    /** What is written under [limit] must keep to it. A sentence that does not stays, so the rest is refused as well. */
+    private inner class LimitCheck(private val limit: TrainingLimit?) {
+        private var asked = false
+        private var paces: PaceFacts? = null
+
+        suspend fun keeps(text: String): Boolean {
+            if (limit == null) return true
+            // Read once, and only for an answer with a pace in it.
+            if (limit == TrainingLimit.EASY && !asked && quotesPace(text)) {
+                paces = source.run(CoachToolCall.Simple(CoachTool.TRAINING_PACES))?.paces
+                asked = true
+            }
+            return keepsToLimit(text, limit, paces)
         }
     }
 
@@ -170,7 +198,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
 
         internal fun openingMessages(ask: ChatAsk): List<JsonObject> = ask.history.flatMap {
             listOf(message("user", JsonPrimitive(it.question)), message("assistant", JsonPrimitive(it.answer)))
-        } + message("user", JsonPrimitive(chatUserTurn(ask.question, ask.today, ask.style, ask.context)))
+        } + message("user", JsonPrimitive(chatUserTurn(ask.question, ask.today, ask.style, ask.context, ask.limit)))
 
         internal fun chatRequest(messages: List<JsonObject>, canPropose: Boolean, lastRound: Boolean): JsonObject = buildJsonObject {
             put("model", OkHttpAnthropicClient.DEFAULT_MODEL)

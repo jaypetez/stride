@@ -2,11 +2,14 @@ package org.stride.feature.coach
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.coach.ChatFacts
 import org.stride.core.shared.coach.ChatSituation
 import org.stride.core.shared.coach.ChatUsage
@@ -14,6 +17,8 @@ import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.FitnessFacts
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.WeekFacts
+import org.stride.core.shared.today.CheckInAnswer
+import org.stride.core.shared.today.checkInHold
 
 internal const val CHAT_TODAY = "2026-11-01"
 
@@ -83,21 +88,48 @@ internal class FakeChatFacts(
     override suspend fun proposalProblem(proposal: PlanProposal) = problem
 }
 
+/** What the check-in says on [today] after [kind] was reported on [answeredOn]. */
+internal fun checkedIn(
+    kind: IllnessKind,
+    today: String = CHAT_TODAY,
+    answeredOn: String = CHAT_TODAY,
+    canTakeBack: Boolean = false
+) = CheckInHoldState(hold = checkInHold(CheckInAnswer(kind, answeredOn, answeredOn), today), canTakeBack = canTakeBack)
+
+internal val WELL = CheckInHoldState()
+internal val CANNOT_READ = CheckInHoldState(unreadable = true)
+
 internal class FakeCheckIn(private val reasons: List<String> = emptyList(), private val fails: Boolean = false) : CoachCheckIn {
     val reported = mutableListOf<CheckInSymptom>()
-    override val haltedToday = MutableStateFlow(false)
-    override val canTakeBack = MutableStateFlow(false)
-    var takenBack = 0
-        private set
+
+    /** The runner's own hold, and the demo's. */
+    val real = MutableStateFlow(WELL)
+    val inDemo = MutableStateFlow(WELL)
+    val side = MutableStateFlow(false)
+
+    /** How often Today confirmed a clearance; null when it cannot be read. */
+    var clearances: Int? = 0
+    private var before = WELL
+    private val now get() = if (demo) inDemo else real
+    override val demo get() = side.value
+
+    override val hold = combine(side, real, inDemo) { demo, r, d -> if (demo) d else r }
+
+    override suspend fun current() = now.value
+
+    override suspend fun clearances() = clearances
 
     override suspend fun report(symptom: CheckInSymptom): List<String> {
         reported += symptom
         check(!fails) { "no check-in" }
+        before = now.value
+        now.value = checkedIn(IllnessKind.valueOf(symptom.name), canTakeBack = true)
         return reasons
     }
 
-    override suspend fun takeBack() {
-        takenBack++
-        if (canTakeBack.value) haltedToday.value = false
+    override suspend fun takeBack(): Boolean {
+        if (!now.value.canTakeBack) return false
+        now.value = before
+        return true
     }
 }

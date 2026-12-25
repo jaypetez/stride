@@ -49,6 +49,8 @@ data class ChatSituation(
     val longRunSoon: Boolean = false,
     val daysToRace: Int? = null,
     val lowReadiness: Boolean = false,
+    /** A check-in leaves only rest or easy running for now. */
+    val held: Boolean = false,
     /** A plan editor can preview a change. */
     val canPropose: Boolean = false,
     /** The question about the screen the coach was opened from, if any. */
@@ -59,10 +61,13 @@ data class ChatSituation(
 const val RACE_WEEK_DAYS = 7
 const val SUGGESTION_COUNT = 4
 
+/** Questions that ask how to do more than a hold allows. */
+private val NOT_WHILE_HELD = setOf(CoachQuestion.LONG_RUN, CoachQuestion.MOVE_LONG_RUN, CoachQuestion.PACES)
+
 /** The [SUGGESTION_COUNT] best questions for now, most pressing first. */
 fun suggestQuestions(s: ChatSituation): List<CoachQuestion> = buildList {
     s.entry?.let(::add)
-    if (s.lowReadiness) add(CoachQuestion.TAKE_IT_EASY)
+    if (s.lowReadiness || s.held) add(CoachQuestion.TAKE_IT_EASY)
     if (s.daysToRace != null && s.daysToRace in 0..RACE_WEEK_DAYS) add(CoachQuestion.RACE_WEEK)
     if (s.ranToday) add(CoachQuestion.LAST_RUN)
     if (s.longRunSoon) add(CoachQuestion.LONG_RUN)
@@ -70,7 +75,7 @@ fun suggestQuestions(s: ChatSituation): List<CoachQuestion> = buildList {
     if (s.hasPlan && s.canPropose) add(CoachQuestion.MOVE_LONG_RUN)
     if (s.daysToRace != null) add(CoachQuestion.RACE_GOAL)
     if (s.hasRuns) addAll(listOf(CoachQuestion.FITNESS, CoachQuestion.LAST_RUN, CoachQuestion.PACES, CoachQuestion.RECORDS))
-}.distinct().take(SUGGESTION_COUNT)
+}.distinct().filterNot { s.held && it in NOT_WHILE_HELD }.take(SUGGESTION_COUNT)
 
 /** Keywords, most specific question first. Whole words, English only: demo mode says so when nothing matches. */
 private val KEYWORDS: List<Pair<CoachQuestion, Regex>> = listOf(

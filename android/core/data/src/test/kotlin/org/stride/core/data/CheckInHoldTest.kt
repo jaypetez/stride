@@ -336,6 +336,30 @@ class CheckInHoldTest {
         assertEquals(CheckInHoldState(), app.hold())
     }
 
+    /** Counted with the clearance itself, so a stop the chat kept can tell whether one came after it. */
+    @Test
+    fun onlyAConfirmedClearanceIsCounted() = test { app ->
+        assertEquals(0, app.adaptation.clearances())
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertTrue(app.adaptation.takeBackCheckIn())
+        app.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        assertTrue(app.adaptation.deleteCheckIn())
+        assertFalse(app.adaptation.confirmClearedByClinician(), "there is nothing to clear")
+        assertEquals(0, app.adaptation.clearances(), "a mistake and a deletion are none")
+
+        app.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertTrue(app.adaptation.confirmClearedByClinician())
+        app.at("2026-10-01")
+        app.restart()
+        assertEquals(1, app.adaptation.clearances(), "whatever the clock says")
+        app.env.holder.switchTo(true)
+        assertEquals(0, app.adaptation.clearances(), "the demo counts its own")
+        app.env.holder.switchTo(false)
+        assertNull(SavedCheckInStore(BrokenDisk).clearances(demo = false), "unknown, not none")
+        app.store.clear()
+        assertEquals(0, app.adaptation.clearances())
+    }
+
     private companion object {
         /** A Sunday; the plans here start the next day. */
         const val DAY = "2026-11-01"
