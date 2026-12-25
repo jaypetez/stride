@@ -399,7 +399,10 @@ private fun StopHero(messages: List<String>) {
         tone = HeroTone.Stop,
         tag = stringResource(R.string.session_tag_stop),
         title = stringResource(CoreUiR.string.checkin_stop_title),
-        content = { messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) } }
+        content = {
+            Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
+            messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+        }
     )
 }
 

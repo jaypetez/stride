@@ -13,11 +13,15 @@
  * clock or the time zone moved back) counts as the day of the answer, so a
  * clock change never ends a hold early.
  */
+import type { WorkoutSuggestion } from '@stride/schemas';
 import { addDays, daysBetween, toDateKey } from '../science/dates';
 import {
+  easyInstead,
   ILLNESS_ABOVE_NECK_CLEAR_DAYS,
+  ILLNESS_ABOVE_NECK_MAX_MIN,
   ILLNESS_MIN_EASY_DAYS,
   ILLNESS_SYSTEMIC_CLEAR_DAYS,
+  isQualitySession,
 } from './disruptions';
 import type { IllnessKind } from './safety';
 
@@ -99,4 +103,28 @@ export function recordCheckIn(
   if (symptom === 'none') return null;
   const continues = active?.symptom === symptom && active.since <= day;
   return { symptom, answeredOn: day, since: continues ? active.since : day };
+}
+
+/** Why a suggestion was eased. It may reach a home screen, so it names no symptom. */
+export const EASY_FOR_NOW = 'Easy running only for now.';
+
+/**
+ * The suggested workout under `hold`, by the rules `adaptForIllness` gives the plan: nothing while training is stopped,
+ * no run on a rest day, and on an easy day an easy run in place of a harder or longer one. A rest day stays one. Null:
+ * nothing to suggest.
+ */
+export function suggestionInHold(
+  next: WorkoutSuggestion,
+  hold: CheckInHold | null,
+): WorkoutSuggestion | null {
+  if (!hold) return next;
+  if (hold.phase === 'stopped') return null;
+  if (next.type === 'rest') return next;
+  if (hold.phase === 'rest') return null;
+  const maxMin =
+    hold.symptom === 'above_neck' ? ILLNESS_ABOVE_NECK_MAX_MIN : Number.POSITIVE_INFINITY;
+  const easy = (next.type === 'easy' || next.type === 'recovery') && !isQualitySession(next);
+  if (easy && (next.targetDurationSec ?? Number.POSITIVE_INFINITY) <= maxMin * 60) return next;
+  const eased = easyInstead(next, EASY_FOR_NOW, maxMin);
+  return eased.type === 'easy' || eased.type === 'rest' ? eased : null;
 }

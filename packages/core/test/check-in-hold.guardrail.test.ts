@@ -5,7 +5,9 @@ import {
   adaptPlanForToday,
   type CheckInAnswer,
   checkInHold,
+  ILLNESS_ABOVE_NECK_MAX_MIN,
   recordCheckIn,
+  suggestionInHold,
 } from '../src/coach/index';
 import { addDays, eachDay } from '../src/science/dates';
 import { buildPlan, GOALS, PROFILE, START } from './disruptions.fixtures';
@@ -100,6 +102,39 @@ describe('a kept answer on later days', () => {
       if (hold) for (const s of adapted.today ?? []) expect(allowed).toContain(s.type);
       expect(adapted.illness).toBe(hold ? 'systemic' : 'none');
     }
+  });
+});
+
+describe('suggestionInHold', () => {
+  const hard = {
+    type: 'threshold',
+    title: 'Threshold',
+    description: '',
+    rationale: '',
+    targetDurationSec: 3600,
+  } as const;
+  const on = (kept: CheckInAnswer, offset: number) =>
+    suggestionInHold({ ...hard }, checkInHold(kept, addDays(DAY, offset)));
+
+  it('offers nothing on a rest day, an easy run on the easy days, and the session again after them', () => {
+    const fever = answer('systemic');
+    expect([1, 2, 3, 4].map((d) => on(fever, d)?.type ?? null)).toEqual([
+      null,
+      'easy',
+      'easy',
+      'threshold',
+    ]);
+  });
+
+  it('never makes the run longer, and keeps a head cold within its cap', () => {
+    const cold = on(answer('above_neck'), 0);
+    expect(cold?.type).toBe('easy');
+    expect(cold?.targetDurationSec).toBeLessThanOrEqual(ILLNESS_ABOVE_NECK_MAX_MIN * 60);
+    expect(on(answer('systemic'), 2)?.targetDurationSec).toBeLessThanOrEqual(3600);
+  });
+
+  it('suggests nothing while training is stopped, not even rest', () => {
+    expect(on(answer('cardiac'), 400)).toBeNull();
   });
 });
 

@@ -1,5 +1,6 @@
 package org.stride.feature.widget
 
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,6 +31,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.RaceGoal
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -156,6 +158,30 @@ class WidgetUpdaterTest {
         env.assertResting(env.source().snapshot(), "feeling fine does not end the recovery days")
         assertTrue(env.adaptation.takeBackCheckIn())
         assertEquals(TodayWidgetKind.SESSION, env.source().snapshot()?.kind, "the answer was a mistake")
+    }
+
+    /** The same hard day as a fever's last rest day, its first and last easy day, and the day after it. */
+    @Test
+    fun aFeversEasyDaysOfferAnEasyRunAndNeverAHardOne() = test { env ->
+        env.loadAsOwn()
+        env.savePlan()
+        val plan = assertNotNull(env.data.plans.current()).plan
+        val hard = plan.weeks.flatMap { it.days }.first { d -> d.sessions.any(::isPlannedQuality) }
+        val titles = hard.sessions.filter(::isPlannedQuality).map { it.title }
+        val noon = Instant.parse("${hard.date}T12:00:00Z")
+        for (since in 1L..4L) {
+            env.data.clock.instant = noon.minus(Duration.ofDays(since))
+            env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            env.data.clock.instant = noon
+            val snapshot = env.source().snapshot()
+            val shown = snapshot?.today?.sessions.orEmpty().map { it.title }
+            when (since) {
+                1L -> env.assertResting(snapshot, "on the last rest day")
+                4L -> assertTrue(shown.any { it in titles }, "the day after: $shown")
+                else -> assertTrue(shown.any { it.startsWith("Easy") } && shown.none { it in titles }, "$since days on: $shown")
+            }
+            env.adaptation.deleteCheckIn()
+        }
     }
 
     /** Moves the clock to the plan's first day with a session: on a rest day nothing would have to change. */

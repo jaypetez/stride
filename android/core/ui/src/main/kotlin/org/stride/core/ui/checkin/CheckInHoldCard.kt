@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
@@ -43,7 +44,7 @@ class CheckInHoldActions(
 /**
  * The check-in's hold on today (#1134, #1135): what is paused, why, since when and how it ends. [hold] null with
  * [unreadable] asks again; with neither, nothing is drawn. For the app's own screens only: it names the symptoms, which
- * no notification or widget may.
+ * no notification or widget may. [emergency] false: the screen has just said what to do in an emergency.
  */
 @Composable
 fun CheckInHoldCard(
@@ -51,7 +52,8 @@ fun CheckInHoldCard(
     unreadable: Boolean,
     canTakeBack: Boolean,
     actions: CheckInHoldActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    emergency: Boolean = true
 ) {
     if (unreadable) {
         StrideCard(modifier = modifier.testTag(TestTags.CHECK_IN_HOLD), title = stringResource(R.string.checkin_hold_unreadable_title)) {
@@ -68,6 +70,7 @@ fun CheckInHoldCard(
     StrideCard(modifier = modifier.testTag(TestTags.CHECK_IN_HOLD), title = stringResource(hold.phase.title())) {
         // Read as one: what, why, since when, until when.
         Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (emergency && hold.symptom == IllnessKind.CARDIAC) Emergency()
             Body(what(hold))
             Body(stringResource(R.string.checkin_hold_why, stringResource(hold.symptom.reported()), Format.day(hold.since)))
             Body(ends(hold))
@@ -80,6 +83,15 @@ fun CheckInHoldCard(
         )
     }
 }
+
+/** First on every cardiac stop. No number: it differs per country. */
+@Composable
+internal fun Emergency() = Text(
+    text = stringResource(R.string.checkin_emergency),
+    style = MaterialTheme.typography.bodyLarge,
+    fontWeight = FontWeight.Bold,
+    color = MaterialTheme.colorScheme.onSurface
+)
 
 @Composable
 private fun Body(text: String) = Text(text = text, style = MaterialTheme.typography.bodyLarge)

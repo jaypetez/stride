@@ -142,12 +142,9 @@ class TodayRepository @Inject constructor(
         val today = insight.after(illness, phase)
         val adapted = plan.today.takeIf { plan.saved is SavedPlan.Ready }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
-        val view = today.toTodayData(adapted, latest, illness)
+        val view = today.toTodayData(adapted, latest, illness, phase)
         val data = view.copy(
-            checkInPhase = phase,
             plan = if (plan.hold.unreadable) unreadableToday(today.today) else view.plan,
-            // Unlike the widget and the morning report, Today says what the check-in still allows, and why.
-            nextWorkout = today.nextWorkout,
             isEmpty = all.isEmpty() && today.form == null,
             // Known before today's session is, so a plan is never passed over for the suggestion.
             hasPlan = plan.saved is SavedPlan.Ready,

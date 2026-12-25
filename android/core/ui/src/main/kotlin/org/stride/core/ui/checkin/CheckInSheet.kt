@@ -57,9 +57,12 @@ data class CheckInState(
     val failed: Boolean = false
 )
 
-/** An earlier answer that still holds: its [card], and whether it [stopped] all training. */
+/**
+ * An earlier answer that still holds: its [card], and whether it [stopped] all training. The card gets false when the
+ * sheet has already said what to do in an emergency.
+ */
 @Immutable
-class CheckInHeld(val stopped: Boolean, val card: @Composable () -> Unit)
+class CheckInHeld(val stopped: Boolean, val card: @Composable (emergency: Boolean) -> Unit)
 
 /** The neck-check answers, in the order the sheet lists them. */
 private val OPTIONS = listOf(
@@ -124,7 +127,7 @@ fun CheckInContent(
         val stop = outcome?.takeIf { it.halted }?.reasons ?: body?.takeIf { it.halted }?.pain?.advice?.messages
         if (stop != null || hold?.stopped == true) {
             stop?.let { SafetyMessage(it) }
-            hold?.takeIf { it.stopped }?.card?.invoke()
+            hold?.takeIf { it.stopped }?.card?.invoke(stop == null)
             StrideTextButton(
                 text = stringResource(R.string.checkin_close),
                 onClick = onClose,
@@ -146,7 +149,7 @@ fun CheckInContent(
             return@Column
         }
         val held = hold?.takeIf { outcome == null }
-        held?.card?.invoke()
+        held?.card?.invoke(true)
         Text(text = stringResource(R.string.checkin_intro), style = MaterialTheme.typography.bodyMedium)
         Column(modifier = Modifier.selectableGroup()) {
             OPTIONS.forEach { (symptom, label) ->
@@ -203,6 +206,7 @@ private fun SafetyMessage(messages: List<String>) {
             .testTag(TestTags.CHECK_IN_STOP)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
     ) {
+        Emergency()
         messages.forEach { reason ->
             Text(text = reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }

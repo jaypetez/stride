@@ -33,9 +33,8 @@ internal class TodayHeroActions(
     val onOpenRun: (Long) -> Unit = {},
     val onOpenPlan: () -> Unit = {},
     val onAdjust: () -> Unit = {},
-    /** Checking in from the stop; null while the hold's own card says how it ends. */
-    val onCheckInAgain: (() -> Unit)? = null,
-    /** The stop is there because the saved check-in could not be read. */
+    /** Answers again, only when the saved check-in could not be read ([unreadable]). */
+    val onCheckInAgain: () -> Unit = {},
     val unreadable: Boolean = false,
     /** The runner has run today: a suggestion is for the next run. */
     val ranToday: Boolean = false
@@ -252,20 +251,26 @@ private fun StopHero(messages: List<String>, actions: TodayHeroActions, modifier
         title = stringResource(
             if (actions.unreadable) CoreUiR.string.checkin_hold_unreadable_title else CoreUiR.string.checkin_stop_title
         ),
-        actions = actions.onCheckInAgain?.let { again ->
+        actions = if (!actions.unreadable) {
+            null
+        } else {
             {
                 HeroButton(
-                    stringResource(R.string.today_check_in_again),
-                    onClick = again,
+                    stringResource(CoreUiR.string.checkin_submit),
+                    onClick = actions.onCheckInAgain,
                     quiet = true,
-                    modifier = Modifier.testTag(TestTags.TODAY_CHECK_IN)
+                    modifier = Modifier.testTag(TestTags.CHECK_IN_AGAIN)
                 )
             }
         },
         content = {
-            // The unreadable one also says which answer to give again.
-            val said = if (actions.unreadable) listOf(stringResource(CoreUiR.string.checkin_hold_unreadable)) else messages
-            said.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+            if (actions.unreadable) {
+                // Also says which answer to give again.
+                Text(text = stringResource(CoreUiR.string.checkin_hold_unreadable), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
+                messages.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
+            }
         }
     )
 }

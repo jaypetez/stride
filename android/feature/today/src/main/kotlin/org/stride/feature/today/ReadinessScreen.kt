@@ -201,7 +201,10 @@ private fun StoppedHero(model: ReadinessScreenModel) {
         tone = HeroTone.Stop,
         tag = stringResource(R.string.today_tag_stop),
         title = stringResource(CoreUiR.string.checkin_stop_title),
-        supporting = model.change.sentence
+        content = {
+            Text(text = stringResource(CoreUiR.string.checkin_emergency), style = MaterialTheme.typography.titleMedium)
+            Text(text = model.change.sentence, style = MaterialTheme.typography.bodyLarge)
+        }
     )
 }
 

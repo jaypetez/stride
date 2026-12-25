@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.science.wellness.ReadinessSignalStatus
 import org.stride.core.science.wellness.ReadinessSignalId
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ class TodayScreenTest {
         val done = mutableListOf<String>()
         show(state, TodayActions(onCleared = { done += "cleared" }, onTakeBack = { done += "back" }))
         compose.onNodeWithText("Stop and see a clinician").assertIsDisplayed()
+        compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)
         compose.onAllNodesWithText(title, substring = true).assertCountEquals(0)
         val gone = listOf(TestTags.TODAY_CHECK_IN, OPEN_SESSION_TAG, OPEN_PLAN_TAG, ADJUST_TAG, COACH_TAG, ASK_COACH_TAG) +
             listOf(READINESS_TAG, FEEL_TAG, WEEK_TAG, LAST_RUN_TAG)
@@ -88,6 +90,21 @@ class TodayScreenTest {
         compose.onNodeWithTag(ADJUST_TAG).performClick()
         compose.onNodeWithTag("$ADJUST_TAG.plan").performClick()
         assertEquals(listOf("${answer.date}/${answer.session?.index}", "edit"), opened)
+    }
+
+    /** A check-in that cannot be read is the one stop that is answered again, from the hero. */
+    @Test
+    fun onlyAnUnreadableCheckInIsAnsweredAgain() {
+        val stopped = todayState(tmp.root) {
+            openPlanDay(::isQuality)
+            adaptation.checkIn(CheckInSymptom.CARDIAC)
+        }
+        var opened = 0
+        show(stopped.copy(hold = CheckInHoldState(unreadable = true)), TodayActions(onCheckInOpen = { opened++ }))
+        compose.onNodeWithText("Please check in again").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.CHECK_IN_AGAIN).performClick()
+        assertEquals(1, opened)
+        compose.onAllNodesWithTag(OPEN_SESSION_TAG).assertCountEquals(0)
     }
 
     /** "One signal is outside your range" never stands over signals that are all normal: the one meant is on the card. */

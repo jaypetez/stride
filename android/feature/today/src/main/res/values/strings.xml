@@ -54,7 +54,6 @@
     <string name="today_rest_message">Rest is when training turns into fitness. Sleep, eat, and enjoy it.</string>
     <string name="today_none_title">Nothing to suggest yet</string>
     <string name="today_none_message">Record or import a few runs and Stride suggests the next one here.</string>
-    <string name="today_check_in_again">Check in again</string>
     <string name="today_plan_unreadable_title">Your plan can\'t be read</string>
     <string name="today_plan_unreadable_message">It is kept safe. Open Plan to see what you can do.</string>
 

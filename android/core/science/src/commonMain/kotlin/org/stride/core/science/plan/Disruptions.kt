@@ -382,7 +382,7 @@ private fun boundedSession(
 }
 
 /** E running instead of [s], at most [maxMin] minutes and [fraction] of its load. */
-internal fun easyInstead(
+fun easyInstead(
     s: WorkoutSuggestion,
     rationale: String,
     maxMin: Double = Double.POSITIVE_INFINITY,

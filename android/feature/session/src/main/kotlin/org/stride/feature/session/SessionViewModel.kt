@@ -98,10 +98,14 @@ class SessionViewModel @AssistedInject constructor(
 
     val uiState: StateFlow<SessionUiState> = retryable.flow(onError = { SessionUiState(loadFailed = true) }) {
         combine(today.observe(), shownDate, edit) { now, day, e ->
+            val screen = SessionScreens.build(
+                day, index, now.data.today, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, now.hold.hold?.until
+            )
             SessionUiState(
-                screen = SessionScreens.build(day, index, now.data.today, now.answer, now.shownPlan, now.progress, now.imperial, now.plan),
+                screen = screen,
                 units = now.settings.unitSystem,
-                edit = e,
+                // A stop also closes a change that was being made.
+                edit = e.takeIf { screen !is SessionScreenState.Halted },
                 date = day
             )
         }

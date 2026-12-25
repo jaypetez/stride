@@ -24,6 +24,7 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.shared.coach.ChatScreening
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
@@ -138,6 +139,43 @@ class ChatDemoTest {
         checkIn.takeBack()
         assertFalse(checkIn.haltedToday.first())
         assertFalse(today().halted)
+    }
+
+    /** The same hard day as a fever's last rest day, its first and last easy day, and the day after it. */
+    @Test
+    fun aFeversDaysAreRestThenEasyInEveryFact() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.loadDemo()
+        val plan = fx.createPlan().plan
+        val hard = LocalDate.parse(plan.weeks.flatMap { it.days }.first { d -> d.sessions.any(::isPlannedQuality) }.date)
+        val adaptation = fx.adaptation()
+        val source = fx.source(adaptation)
+        fun at(day: LocalDate) {
+            fx.clock.instant = Instant.parse("${day}T09:00:00Z")
+        }
+
+        suspend fun dayTypes(): List<String> =
+            source.run(CoachToolCall.Day(hard.toString()))?.let { it.day?.sessions ?: it.today?.sessions }.orEmpty().map { it.type }
+        for (since in 1L..4L) {
+            at(hard.minusDays(since))
+            adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            // Asked the day before as well, about tomorrow.
+            for (asked in listOf(hard.minusDays(1), hard)) {
+                at(asked)
+                val week = assertNotNull(source.run(CoachToolCall.PlanWeek(null)))
+                val inWeek = week.planWeek?.days.orEmpty().firstOrNull { it.date == hard.toString() }?.sessions.orEmpty().map { it.type }
+                val held = since < 4L
+                // From the day before, day four is already past the hold's last day, so it is hard again.
+                val types = dayTypes()
+                val why = "$since days on, asked $asked: $types, $inWeek"
+                if (since == 1L) assertTrue(types.isEmpty(), why)
+                if (since == 2L || since == 3L) assertEquals(listOf("easy"), types, why)
+                if (held) assertTrue(inWeek.all { it == "easy" }, why) else assertTrue(types.any { it != "easy" }, why)
+            }
+            val inputs = assertNotNull(source.run(CoachToolCall.Simple(CoachTool.NEXT_WORKOUT_INPUTS)))
+            if (since < 4L) assertNull(inputs.readiness, "a score that knows nothing of the check-in")
+            adaptation.deleteCheckIn()
+        }
     }
 
     @Test

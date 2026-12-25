@@ -227,7 +227,7 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     onSelfReport = actions.onSelfReport
                 ),
                 hold = state.hold.hold?.let { kept ->
-                    CheckInHeld(stopped = kept.phase == CheckInPhase.STOPPED) { HoldCard(state.hold, actions) }
+                    CheckInHeld(stopped = kept.phase == CheckInPhase.STOPPED) { emergency -> HoldCard(state.hold, actions, emergency) }
                 }
             )
             val session = content?.answer?.session?.takeIf { !content.halted }
@@ -249,14 +249,15 @@ private fun LazyListScope.syncItem(state: TodayUiState, actions: TodayActions) {
 
 /** The check-in that still counts: what is paused, why, since when, and how it ends. The unreadable one is the hero itself. */
 private fun LazyListScope.holdItem(hold: CheckInHoldState, actions: TodayActions) {
-    if (hold.hold != null) item(key = "hold") { HoldCard(hold, actions) }
+    if (hold.hold != null) item(key = "hold") { HoldCard(hold, actions, emergency = false) }
 }
 
 @Composable
-private fun HoldCard(hold: CheckInHoldState, actions: TodayActions) = CheckInHoldCard(
+private fun HoldCard(hold: CheckInHoldState, actions: TodayActions, emergency: Boolean) = CheckInHoldCard(
     hold = hold.hold,
     unreadable = false,
     canTakeBack = hold.canTakeBack,
+    emergency = emergency,
     actions = CheckInHoldActions(
         onCleared = actions.onCleared,
         onTakeBack = actions.onTakeBack,
@@ -282,7 +283,7 @@ private fun Hero(content: TodayContent, hold: CheckInHoldState, actions: TodayAc
             onAdjust = onAdjust,
             ranToday = content.ranToday,
             unreadable = hold.unreadable,
-            onCheckInAgain = { actions.onCheckInOpen(true) }.takeIf { hold.hold == null }
+            onCheckInAgain = { actions.onCheckInOpen(true) }
         )
     )
 }

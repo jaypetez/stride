@@ -1,5 +1,12 @@
 package org.stride.feature.today
 
+import org.stride.core.shared.readiness.SessionChangeKind
+import org.stride.core.data.plan.KeptCheckIn
+import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.session.SessionScreenState
+import org.stride.core.shared.session.SessionScreens
+import kotlin.test.assertIs
+import java.time.temporal.ChronoUnit
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.Instant
@@ -330,6 +337,75 @@ class TodayViewModelTest {
             assertNull(cleared.hold.hold)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /**
+     * The same hard day as a fever's last rest day, its first and last easy day and the day after: Today, the readiness
+     * page and the session page agree, and nothing asks for more than the day allows.
+     */
+    @Test
+    fun aFeversDaysAreRestThenEasyThenThePlanAgain() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        val morning = fx.clock.instant
+        val hard = assertNotNull(fx.settled().answer.session).title
+        for (since in 1L..4L) {
+            fx.clock.instant = morning.minus(since, ChronoUnit.DAYS)
+            fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+            fx.clock.instant = morning
+            fx.adaptation.todayView()
+            val now = fx.settled()
+            val why = "$since days on: ${now.answer}"
+            val session = now.answer.session
+            val page = SessionScreens.build(
+                date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, now.hold.hold?.until
+            )
+            when (since) {
+                1L -> {
+                    assertEquals(TodayAnswerKind.REST, now.answer.kind, why)
+                    assertNull(session, why)
+                    assertIs<SessionScreenState.None>(page, why)
+                    assertEquals(CheckInPhase.REST, now.hold.hold?.phase)
+                    assertEquals(ReadinessVerdict.EASE, now.readiness.verdict)
+                }
+
+                2L, 3L -> {
+                    assertEquals(WorkoutType.EASY, assertNotNull(session, why).session.type, why)
+                    assertFalse(session.isHard, why)
+                    assertTrue(now.answer.others.none { it.isHard }, why)
+                    val model = assertIs<SessionScreenState.Session>(page, why).model
+                    assertEquals(WorkoutType.EASY, model.session.session.type)
+                    assertTrue(model.moveDays.isEmpty() && model.shorterMinutes.isEmpty(), "the eased session is not the plan's to edit")
+                    assertEquals(CheckInPhase.EASY, now.hold.hold?.phase)
+                    assertEquals(ReadinessVerdict.EASE, now.readiness.verdict)
+                }
+
+                else -> {
+                    assertEquals(hard, session?.title, why)
+                    assertNull(now.hold.hold, why)
+                    assertIs<SessionScreenState.Session>(page, why)
+                }
+            }
+            fx.adaptation.deleteCheckIn()
+        }
+    }
+
+    /** An answer that cannot be read stops training until the runner answers again. */
+    @Test
+    fun anUnreadableCheckInStopsUntilItIsAnsweredAgain() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        val date = fx.openPlanDay(::isQuality)
+        fx.checkIns.write(KeptCheckIn.Unreadable, demo = true)
+        fx.adaptation.todayView()
+        val now = fx.settled()
+        assertTrue(now.hold.unreadable)
+        assertEquals(TodayAnswerKind.HALTED, now.answer.kind)
+        assertNull(now.answer.session)
+        assertEquals(SessionChangeKind.STOPPED, now.readiness.change.kind)
+        val page = SessionScreens.build(date, 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan)
+        assertIs<SessionScreenState.Halted>(page)
+        fx.adaptation.checkIn(CheckInSymptom.NONE)
+        assertEquals(TodayAnswerKind.SESSION, fx.settled().answer.kind)
     }
 
     /** A check-in before the first sync stops training too: Today says so instead of "no runs yet". */

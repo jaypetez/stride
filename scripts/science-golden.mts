@@ -19,7 +19,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkInHold, recordCheckIn } from '../packages/core/src/coach/check-in-hold.ts';
+import {
+  checkInHold,
+  recordCheckIn,
+  suggestionInHold,
+} from '../packages/core/src/coach/check-in-hold.ts';
 import {
   checkpointFor,
   checkpointVdot,
@@ -9810,12 +9814,47 @@ function checkInHoldFile(): GoldenFile {
       }
     }
   }
+  // The last rest day, the first and the last easy day of a fever, the day after, and the other answers.
+  const next = (type: WorkoutSuggestion['type'], minutes: number): WorkoutSuggestion => ({
+    type,
+    title: `Suggested ${type}`,
+    description: 'From the training data.',
+    rationale: 'Form is fine.',
+    targetDurationSec: minutes * 60,
+    targetDistanceM: minutes * 200,
+    targetPaceSecPerKm: 300,
+    targetTss: minutes,
+  });
+  const suggestions = [
+    next('threshold', 60),
+    next('interval', 50),
+    next('long', 110),
+    next('easy', 40),
+    next('easy', 70),
+    next('recovery', 30),
+    next('race', 45),
+    next('rest', 0),
+  ];
+  for (const symptom of symptoms) {
+    for (const offset of symptom === 'systemic' ? [1, 2, 3, 4] : [0, 1]) {
+      const hold = checkInHold({ symptom, answeredOn: day, since: day }, addDays(day, offset));
+      for (const s of suggestions) {
+        run(
+          cases,
+          `${symptom}, day ${offset}, ${s.type} ${(s.targetDurationSec ?? 0) / 60} min`,
+          'suggestionInHold',
+          { next: s, hold },
+          (i) => suggestionInHold(i.next, i.hold),
+        );
+      }
+    }
+  }
   const src = 'packages/core/src/coach/check-in-hold.ts';
   return {
     file: 'check-in-hold.json',
     description:
       'How long an illness check-in holds: a cardiac stop until a clinician clears the runner, a fever for its rest and easy days, a head cold for the day.',
-    functions: { checkInHold: src, recordCheckIn: src },
+    functions: { checkInHold: src, recordCheckIn: src, suggestionInHold: src },
     cases,
   };
 }

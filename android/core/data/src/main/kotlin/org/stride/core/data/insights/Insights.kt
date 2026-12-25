@@ -1,5 +1,6 @@
 package org.stride.core.data.insights
 
+import org.stride.core.shared.today.suggestionInHold
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -96,7 +97,6 @@ import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.today.CheckInPhase
-import org.stride.core.shared.today.allows
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -134,15 +134,15 @@ data class TodayInsights(
     val recovering: Boolean = false
 ) {
     /**
-     * The same day after a check-in of [illness], in [phase] of its hold: readiness knows of it, and no suggestion is
-     * left that it rules out.
+     * The same day after a check-in of [illness], in [phase] of its hold: readiness knows of it, and a suggestion it
+     * rules out is eased or gone.
      */
     fun after(illness: IllnessKind, phase: CheckInPhase? = null): TodayInsights {
         // After a fever's rest days come easy ones; "rest until you are better" would no longer be true.
         val recovering = illness == IllnessKind.SYSTEMIC && phase == CheckInPhase.EASY
         return copy(
-            nextWorkout = nextWorkout?.takeIf { illness.allows(it, phase) },
-            suggestedWorkout = suggestedWorkout?.takeIf { illness.allows(it, phase) },
+            nextWorkout = nextWorkout?.let { illness.suggestionInHold(it, phase) },
+            suggestedWorkout = suggestedWorkout?.let { illness.suggestionInHold(it, phase) },
             readinessInput = readinessInput.copy(illness = if (recovering) IllnessKind.ABOVE_NECK else illness),
             recovering = recovering
         )

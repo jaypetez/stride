@@ -92,7 +92,8 @@ object SessionScreens {
      * session can be run or skipped, but not moved or shortened, because that would start from the one ruled out.
      *
      * Session [index] of [date] as of [today]. Today's own sessions come from [answer], so this page and Today can never
-     * disagree; other days read the plan. A halted [answer] hides every day's session.
+     * disagree; other days read the plan. A halted [answer] hides every day's session, and nothing moves onto a day up to
+     * [heldUntil], the last day of a check-in's hold.
      */
     @Suppress("LongParameterList") // the session asked for, and what is known about it
     fun build(
@@ -103,10 +104,11 @@ object SessionScreens {
         plan: TrainingPlan?,
         progress: PlanProgress?,
         imperial: Boolean,
-        saved: TrainingPlan? = plan
+        saved: TrainingPlan? = plan,
+        heldUntil: String? = null
     ): SessionScreenState {
         if (answer.kind == TodayAnswerKind.HALTED) return SessionScreenState.Halted(answer.messages)
-        val asked = Asked(date, index, today, plan, progress, imperial, saved)
+        val asked = Asked(date, index, today, plan, progress, imperial, saved, heldUntil)
         return if (date == today) asked.today(answer) else asked.otherDay()
     }
 
@@ -117,7 +119,8 @@ object SessionScreens {
         val plan: TrainingPlan?,
         val progress: PlanProgress?,
         val imperial: Boolean,
-        val saved: TrainingPlan?
+        val saved: TrainingPlan?,
+        val heldUntil: String?
     ) {
         fun today(answer: TodayAnswer): SessionScreenState {
             if (answer.kind == TodayAnswerKind.WAITING) return SessionScreenState.Waiting(date)
@@ -175,7 +178,8 @@ object SessionScreens {
             val to = DateKeys.addDays(date, MOVE_WINDOW_DAYS)
             return plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }
                 .filter { (d, day) ->
-                    val open = d != date && d in from..to && canEditDay(plan, progress, d, today)
+                    val held = heldUntil != null && d <= heldUntil
+                    val open = !held && d != date && d in from..to && canEditDay(plan, progress, d, today)
                     // Never onto a day a check-in rests, nor onto a race.
                     open && saved?.on(d)?.sessions == day.sessions && day.sessions.none { it.type == WorkoutType.RACE }
                 }
