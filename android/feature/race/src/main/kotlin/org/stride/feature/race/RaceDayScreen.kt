@@ -14,7 +14,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -209,7 +209,7 @@ private fun RaceWeek(
         }
     ) {
         Text(
-            text = stringResource(R.string.raceday_done_count, week.doneCount, week.itemCount),
+            text = pluralStringResource(R.plurals.raceday_done_count, week.itemCount, week.doneCount, week.itemCount),
             style = MaterialTheme.typography.labelLarge
         )
         if (week.itemCount > 0) LeanProgress(week.doneCount.toFloat() / week.itemCount, onHero = true)
@@ -394,7 +394,8 @@ private fun StartTimeDialog(current: String?, onPick: (LocalTime) -> Unit, onDis
         modifier = Modifier.dialogTags(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.raceday_start_time)) },
-        text = { TimePicker(state = picker) },
+        // Typed, not the clock face: its edge numbers are smaller than a finger, and a start time is known exactly.
+        text = { TimeInput(state = picker) },
         confirmButton = {
             StrideTextButton(
                 text = stringResource(R.string.race_save),

@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -213,7 +215,7 @@ private fun NextRunHero(next: FuelSessionModel?, noProducts: Boolean) {
         } else {
             FuelLane(
                 marks = schedule.intakes.map { (it.atMin / step.durationMin).toFloat() },
-                description = stringResource(R.string.fuel_lane_spoken, schedule.intakes.size),
+                description = pluralStringResource(R.plurals.fuel_lane_spoken, schedule.intakes.size, schedule.intakes.size),
                 track = Color.Black.copy(alpha = 0.24f),
                 dot = StrideTheme.colors.achievement
             )
@@ -313,7 +315,7 @@ private fun Progression(hub: FuelHub) {
     if (training.steps.isEmpty() || training.goalGPerHour <= 0) return
     StrideCard(
         title = stringResource(R.string.fuel_progress_title),
-        subtitle = hub.practice?.let { stringResource(R.string.fuel_progress_count, it.done, it.total) }
+        subtitle = hub.practice?.let { pluralStringResource(R.plurals.fuel_progress_count, it.total, it.done, it.total) }
     ) {
         BodyText(stringResource(R.string.fuel_progress_help, Format.number(training.goalGPerHour, 0)))
         training.steps.take(STEPS_SHOWN).forEach { step ->
@@ -325,7 +327,7 @@ private fun Progression(hub: FuelHub) {
             )
         }
         val more = training.steps.size - STEPS_SHOWN
-        if (more > 0) Footnote(stringResource(R.string.fuel_progress_more, more))
+        if (more > 0) Footnote(pluralStringResource(R.plurals.fuel_progress_more, more, more))
     }
 }
 
@@ -439,8 +441,8 @@ private const val MINUTES_STEP = 5.0
 
 @Composable
 private fun EntryDialog(entry: FuelLogEntry, onSave: (FuelLogEntry) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
-    var taken by remember { mutableStateOf(entry.takenG) }
-    var minutes by remember { mutableStateOf(entry.durationMin) }
+    var taken by remember { mutableDoubleStateOf(entry.takenG) }
+    var minutes by remember { mutableDoubleStateOf(entry.durationMin) }
     var comfort by remember { mutableStateOf(entry.comfort) }
     AlertDialog(
         modifier = Modifier.dialogTags(),

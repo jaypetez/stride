@@ -32,14 +32,10 @@
     <string name="race_longest">Longest run</string>
     <string name="race_marathon_pace">At marathon pace</string>
     <string name="race_fuel_practice">Fuel practice</string>
-    <string name="race_practice_count">%1$d of %2$d runs</string>
     <string name="race_taper">Taper</string>
     <string name="race_taper_week">Week %1$d</string>
     <string name="race_todo_title">What still needs doing</string>
-    <string name="race_todo_count">%1$d of %2$d done</string>
-    <string name="race_todo_fuel">%1$d of %2$d practice runs logged.</string>
     <string name="race_todo_fuel_log">Your last long run is waiting: say what you took.</string>
-    <string name="race_todo_week">%1$d of %2$d things ticked for race week.</string>
     <string name="race_worth_knowing">Worth knowing</string>
     <string name="race_estimate_note">Finish times are estimates from your own runs. They never change your training paces by themselves.</string>
     <!-- After the race -->
@@ -64,8 +60,6 @@
     <string name="race_recovery_day">Day %1$d of %2$d</string>
     <string name="race_recovery_rest">Rest today</string>
     <string name="race_recovery_held">Rest today: your body asked for it</string>
-    <string name="race_recovery_easy">Rest, or an easy run of up to %1$d minutes</string>
-    <string name="race_recovery_spoken">Day %1$d of %2$d. %3$d rest days in all.</string>
     <string name="race_recovery_rest_letter">R</string>
     <string name="race_recovery_legend">R is a rest day. A number is the longest easy run, in minutes.</string>
     <string name="race_recovery_basis">Based on your race distance and your usual week. Easy days after a race are a running custom, not proven science. Do less if you feel tired or sore.</string>
@@ -147,7 +141,6 @@
     <!-- Race week and race day -->
     <string name="raceday_week_title">Race week</string>
     <string name="raceday_week_starts">Race week starts %1$s. You can tick things off early.</string>
-    <string name="raceday_done_count">%1$d of %2$d done</string>
     <string name="raceday_details">On the day</string>
     <string name="raceday_start_time">Start time</string>
     <string name="raceday_set">Set</string>
@@ -217,7 +210,6 @@
     <string name="fuel_run_title">%1$s, a run of %2$s</string>
     <string name="fuel_no_products">Add what you use below and Stride shows when to take it.</string>
     <string name="fuel_target_near">The target is %1$d g. Whole servings stay a little under it.</string>
-    <string name="fuel_lane_spoken">%1$d servings spread over the run</string>
     <string name="fuel_change_start">A gentle first try</string>
     <string name="fuel_change_up">A little more than last time</string>
     <string name="fuel_change_hold">The same as last time</string>
@@ -241,9 +233,7 @@
     <string name="fuel_comfort_mild">A bit off</string>
     <string name="fuel_comfort_bad">Bad</string>
     <string name="fuel_progress_title">Practice</string>
-    <string name="fuel_progress_count">%1$d of %2$d runs logged</string>
     <string name="fuel_progress_help">Working up to %1$s g an hour, one small step at a time.</string>
-    <string name="fuel_progress_more">And %1$d more after that.</string>
     <string name="fuel_race_title">On race day</string>
     <string name="fuel_race_target">%1$s g an hour</string>
     <string name="fuel_race_goal">Work towards</string>
@@ -287,5 +277,45 @@
     <plurals name="raceday_days_before">
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="race_practice_count">
+        <item quantity="one">%1$d of %2$d run</item>
+        <item quantity="other">%1$d of %2$d runs</item>
+    </plurals>
+    <plurals name="race_todo_count">
+        <item quantity="one">%1$d of %2$d done</item>
+        <item quantity="other">%1$d of %2$d done</item>
+    </plurals>
+    <plurals name="race_todo_fuel">
+        <item quantity="one">%1$d of %2$d practice run logged.</item>
+        <item quantity="other">%1$d of %2$d practice runs logged.</item>
+    </plurals>
+    <plurals name="race_todo_week">
+        <item quantity="one">%1$d of %2$d thing ticked for race week.</item>
+        <item quantity="other">%1$d of %2$d things ticked for race week.</item>
+    </plurals>
+    <plurals name="race_recovery_easy">
+        <item quantity="one">Rest, or an easy run of up to %1$d minute</item>
+        <item quantity="other">Rest, or an easy run of up to %1$d minutes</item>
+    </plurals>
+    <plurals name="race_recovery_spoken">
+        <item quantity="one">Day %1$d of %2$d. %3$d rest day in all.</item>
+        <item quantity="other">Day %1$d of %2$d. %3$d rest days in all.</item>
+    </plurals>
+    <plurals name="raceday_done_count">
+        <item quantity="one">%1$d of %2$d done</item>
+        <item quantity="other">%1$d of %2$d done</item>
+    </plurals>
+    <plurals name="fuel_lane_spoken">
+        <item quantity="one">%1$d serving during the run</item>
+        <item quantity="other">%1$d servings spread over the run</item>
+    </plurals>
+    <plurals name="fuel_progress_count">
+        <item quantity="one">%1$d of %2$d run logged</item>
+        <item quantity="other">%1$d of %2$d runs logged</item>
+    </plurals>
+    <plurals name="fuel_progress_more">
+        <item quantity="one">And %1$d more after that.</item>
+        <item quantity="other">And %1$d more after that.</item>
     </plurals>
 </resources>

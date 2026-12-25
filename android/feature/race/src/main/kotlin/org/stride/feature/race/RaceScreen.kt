@@ -133,9 +133,11 @@ private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier =
         BuildCard(hub, actions)
         ChecklistCard(hub, actions)
         cockpit.taper?.let { TaperCard(it) }
-        if (cockpit.advisories.isNotEmpty()) {
+        // Without a rating there is nothing to call the goal too fast by.
+        val advisories = cockpit.advisories.filter { cockpit.goal.rating != null || it.id != GOAL_AHEAD }
+        if (advisories.isNotEmpty()) {
             StrideCard(title = stringResource(R.string.race_worth_knowing)) {
-                cockpit.advisories.forEach { note ->
+                advisories.forEach { note ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.WarningAmber,
@@ -151,6 +153,8 @@ private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier =
         Footnote(stringResource(R.string.race_estimate_note))
     }
 }
+
+private const val GOAL_AHEAD = "goal_ahead"
 
 @Composable
 private fun CountdownHero(cockpit: RaceCockpit, isRaceWeek: Boolean, actions: RaceActions) {
@@ -231,7 +235,7 @@ private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
         hub.fuel.practice?.let { practice ->
             FactRow(
                 label = stringResource(R.string.race_fuel_practice),
-                value = stringResource(R.string.race_practice_count, practice.done, practice.total),
+                value = pluralStringResource(R.plurals.race_practice_count, practice.total, practice.done, practice.total),
                 fraction = share(practice.done, practice.total),
                 onClick = actions.onFuel
             )
@@ -274,7 +278,7 @@ private fun ChecklistCard(hub: RaceHub.Ahead, actions: RaceActions) {
     StrideCard(
         modifier = Modifier.testTag(RaceTags.CHECKLIST),
         title = stringResource(R.string.race_todo_title),
-        subtitle = stringResource(R.string.race_todo_count, done, todos.size)
+        subtitle = pluralStringResource(R.plurals.race_todo_count, todos.size, done, todos.size)
     ) {
         Column {
             sorted.forEachIndexed { i, todo ->
@@ -318,7 +322,7 @@ private fun fuelTodo(hub: RaceHub.Ahead, actions: RaceActions): Todo? {
     val text = if (hub.fuel.draft != null) {
         stringResource(R.string.race_todo_fuel_log)
     } else {
-        stringResource(R.string.race_todo_fuel, practice.done, practice.total)
+        pluralStringResource(R.plurals.race_todo_fuel, practice.total, practice.done, practice.total)
     }
     return Todo("fuel", stringResource(R.string.race_fuel_practice), status, status.label, text, actions.onFuel)
 }
@@ -331,7 +335,7 @@ private fun weekTodo(hub: RaceHub.Ahead, actions: RaceActions): Todo {
         hub.week.isRaceWeek -> CockpitStatus.TO_DO
         else -> CockpitStatus.LATER
     }
-    val text = stringResource(R.string.race_todo_week, week.doneCount, week.itemCount)
+    val text = pluralStringResource(R.plurals.race_todo_week, week.itemCount, week.doneCount, week.itemCount)
     return Todo("race_week", stringResource(R.string.raceday_week_title), status, status.label, text, actions.onRaceDay)
 }
 

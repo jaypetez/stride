@@ -1,8 +1,6 @@
 package org.stride.feature.race
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyDescendant
@@ -12,7 +10,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
@@ -23,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.stride.core.data.race.RaceHub
@@ -40,6 +38,7 @@ import org.stride.core.testing.variantPath
 
 private const val TALL = "en-rGB-w411dp-h2700dp-hdpi"
 private const val SHORT = "en-rGB-w411dp-h1200dp-hdpi"
+private const val DIALOG_FRAMES = 5
 private const val TALL_LARGE_TEXT = "en-rGB-w411dp-h5000dp-hdpi"
 
 /** Every race screen and state, from a real marathon season on the demo store. */
@@ -290,15 +289,17 @@ class RaceScreenshotTest {
         for (dark in listOf(false, true)) {
             runComposeUiTest {
                 mainClock.autoAdvance = false
-                setContent {
-                    val density = LocalDensity.current
-                    CompositionLocalProvider(LocalDensity provides Density(density.density, variant.fontScale)) {
-                        StrideTheme(darkTheme = dark) { content() }
-                    }
-                }
+                // A dialog is its own window, so the font size has to be the device's.
+                RuntimeEnvironment.setFontScale(variant.fontScale)
+                setContent { StrideTheme(darkTheme = dark) { content() } }
                 mainClock.advanceTimeBy(1_000)
                 onAllNodesWithTag(tag).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-                mainClock.autoAdvance = true
+                // Never idle: a text field's cursor blinks for ever.
+                repeat(DIALOG_FRAMES) {
+                    mainClock.advanceTimeByFrame()
+                    waitForIdle()
+                }
+                mainClock.advanceTimeBy(1_000)
                 // Fails when no dialog opened, rather than capturing the page behind it.
                 val window = onNode(isRoot() and hasAnyDescendant(isDialog()))
                 window.assertExists()
@@ -319,21 +320,33 @@ class RaceScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun fuelEntryDialog() = fuelDialog("dialog_fuel_entry", "fuel.log.manual")
 
     @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun fuelEntryDialogFont200() = fuelDialog("dialog_fuel_entry", "fuel.log.manual", ScreenshotVariant.FONT_200)
 
     @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun checklistItemDialogFont200() {
+        val state = week()
+        dialog("dialog_item", RaceTags.DAY_ADD, ScreenshotVariant.FONT_200) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun productDialog() = fuelDialog("dialog_product", RaceTags.FUEL_ADD_PRODUCT)
 
     @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun checklistItemDialog() {
         val state = week()
         dialog("dialog_item", RaceTags.DAY_ADD) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
     }
 
     @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun startTimeDialog() {
         val state = week()
         dialog("dialog_start_time", RaceTags.DAY_START_TIME) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }

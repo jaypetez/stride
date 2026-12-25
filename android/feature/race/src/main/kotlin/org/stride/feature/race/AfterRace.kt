@@ -161,7 +161,7 @@ private fun RecoveryCard(recovery: RecoveryModel, onStop: () -> Unit) {
         }
         if (!over) {
             val rest = block.days.count { it.type == WorkoutType.REST }
-            val spoken = stringResource(R.string.race_recovery_spoken, recovery.dayNumber, recovery.totalDays, rest)
+            val spoken = pluralStringResource(R.plurals.race_recovery_spoken, rest, recovery.dayNumber, recovery.totalDays, rest)
             FlowRow(
                 modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -190,7 +190,7 @@ private const val DAYS_PER_WEEK = 7
 private fun advice(day: RecoveryDay): String = when {
     day.held -> stringResource(R.string.race_recovery_held)
     day.type == WorkoutType.REST -> stringResource(R.string.race_recovery_rest)
-    else -> stringResource(R.string.race_recovery_easy, day.maxMinutes)
+    else -> pluralStringResource(R.plurals.race_recovery_easy, day.maxMinutes, day.maxMinutes)
 }
 
 /** A day of the block: filled when done, lime today; "R" is rest, a number the longest easy run in minutes. */
