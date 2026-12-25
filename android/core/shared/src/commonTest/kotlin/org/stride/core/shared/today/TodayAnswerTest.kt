@@ -115,6 +115,19 @@ class TodayAnswerTest {
         assertNull(a.change)
     }
 
+    /** The plan keeps a race inside a hold, but Today never sends an ill runner to it. */
+    @Test
+    fun aRaceIsNotOfferedWhileACheckInHolds() {
+        val race = workout(WorkoutType.RACE, "Race", 10_000.0, null)
+        assertEquals(TodayAnswerKind.RACE, answer(data(planned(race))).kind)
+        for (illness in listOf(IllnessKind.SYSTEMIC, IllnessKind.ABOVE_NECK)) {
+            val held = answer(data(planned(race)).copy(illness = illness))
+            assertEquals(TodayAnswerKind.REST, held.kind)
+            assertNull(held.session)
+            assertEquals("No racing today", held.change?.word)
+        }
+    }
+
     /** An easy run shows the whole easy range that Paces shows, not only its slow end. */
     @Test
     fun anEasyRunShowsItsWholeRange() {

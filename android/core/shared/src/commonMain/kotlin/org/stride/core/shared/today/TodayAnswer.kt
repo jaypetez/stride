@@ -1,5 +1,6 @@
 package org.stride.core.shared.today
 
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.Units
 import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.StepIntensity
@@ -126,7 +127,7 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
     return when {
         plan != null && plan.halted -> TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
         data.hasPlan && plan == null -> TodayAnswer(TodayAnswerKind.WAITING, data.today)
-        plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial)
+        plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial, held = data.illness != IllnessKind.NONE)
         else -> suggestion(data, changed, imperial)
     }
 }
@@ -223,13 +224,24 @@ fun answerAfterPain(answer: TodayAnswer, pain: PainCheckIn?, imperial: Boolean):
     }
 }
 
-private fun planAnswer(plan: TodayPlan, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {
+private fun planAnswer(
+    plan: TodayPlan,
+    progress: PlanProgress?,
+    change: SessionChange?,
+    imperial: Boolean,
+    held: Boolean
+): TodayAnswer {
     val views = plan.todaySessions.mapIndexed { i, s ->
         sessionView(s, i, progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }, imperial)
     }
     // The first session still to run leads; with none left, the last one done, then the last one skipped.
     val lead = views.firstOrNull { !it.done && !it.skipped } ?: views.lastOrNull { it.done } ?: views.lastOrNull()
         ?: return TodayAnswer(TodayAnswerKind.REST, plan.date, change = change)
+    if (held && lead.session.type == WorkoutType.RACE && !lead.done && !lead.skipped) {
+        // The plan keeps the race, but nobody races while a check-in holds: the day says so and offers no run.
+        val why = SessionChange(SessionChangeKind.REST, "No racing today", lead.session.rationale, planned = lead.title)
+        return TodayAnswer(TodayAnswerKind.REST, plan.date, change = why)
+    }
     val kind = when {
         lead.done -> TodayAnswerKind.DONE
         lead.skipped -> TodayAnswerKind.SKIPPED

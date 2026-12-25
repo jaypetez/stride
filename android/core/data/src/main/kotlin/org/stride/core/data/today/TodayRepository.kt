@@ -1,5 +1,6 @@
 package org.stride.core.data.today
 
+import org.stride.core.data.plan.planInHold
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -65,13 +66,13 @@ data class TodaySnapshot(
     val hold: CheckInHoldState,
     /** A run today is not matched to the plan: ask whether it replaced [answer]'s session before offering that. */
     val askIfDone: Boolean,
-    private val adaptedPlan: TrainingPlan?,
+    private val heldPlan: TrainingPlan?,
     private val painPlan: TrainingPlan?
 ) {
     val plan: TrainingPlan? get() = (saved as? SavedPlan.Ready)?.stored?.plan
 
     /** [plan] with today's check-ins applied: what any screen may offer to run. */
-    val shownPlan: TrainingPlan? get() = planAfterCheckIns(adaptedPlan ?: plan, painPlan, ill = data.illness != IllnessKind.NONE)
+    val shownPlan: TrainingPlan? get() = planAfterCheckIns(heldPlan, painPlan, ill = data.illness != IllnessKind.NONE)
     val imperial: Boolean get() = settings.unitSystem == UnitSystem.IMPERIAL
 }
 
@@ -163,7 +164,9 @@ class TodayRepository @Inject constructor(
             settings = settings,
             hold = plan.hold,
             askIfDone = runMayReplaceSession(data, answer, plan.progress, stillToDoFor),
-            adaptedPlan = adapted?.plan,
+            heldPlan = (plan.saved as? SavedPlan.Ready)?.stored?.plan?.let { saved ->
+                if (illness == IllnessKind.NONE) adapted?.plan ?: saved else adapted.planInHold(saved, plan.hold, today.today, done)
+            },
             painPlan = plan.pain?.next?.plan
         )
     }.flowOn(dispatcher)
