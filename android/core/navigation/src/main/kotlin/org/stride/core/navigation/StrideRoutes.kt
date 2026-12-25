@@ -76,7 +76,16 @@ data object ProfileEditRoute : NavKey
  * core:shared `MetricId.wire`), so the key stays a plain string across process death.
  */
 @Serializable
-data class MetricDetailRoute(val metricId: String) : NavKey
+data class MetricDetailRoute(val metricId: String) : NavKey {
+    companion object {
+        /** Two pages that are not metrics of the shared catalogue: running load beside total load, and long-run durability. */
+        const val RUNNING_LOAD = "runningLoad"
+        const val DURABILITY = "durability"
+
+        /** Every id the page opens besides the engine's metric ids. */
+        val EXTRA_PAGES: Set<String> = setOf(RUNNING_LOAD, DURABILITY)
+    }
+}
 
 /** One planned session's page (RVP): [date] is ISO `yyyy-MM-dd`, [index] its position in that day. */
 @Serializable

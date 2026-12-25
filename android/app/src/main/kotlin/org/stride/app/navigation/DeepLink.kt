@@ -162,7 +162,8 @@ object DeepLink {
         null, ProgressView.Overview.wire -> if (segments.size <= 1) progress(ProgressView.Overview) else null
 
         "metric" -> if (segments.size == 2) {
-            MetricId.of(segments[1])?.let { progress(ProgressView.Overview, MetricDetailRoute(it.wire)) }
+            (MetricId.of(segments[1])?.wire ?: segments[1].takeIf { it in MetricDetailRoute.EXTRA_PAGES })
+                ?.let { progress(ProgressView.Overview, MetricDetailRoute(it)) }
         } else {
             null
         }

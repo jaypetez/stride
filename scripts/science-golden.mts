@@ -246,6 +246,7 @@ import {
   type MetricInput,
 } from '../packages/core/src/metrics/input.ts';
 import { metricDetail, metricTiles } from '../packages/core/src/metrics/tiles.ts';
+import { metricTrend, weeklyLoadSplit } from '../packages/core/src/metrics/trends.ts';
 import {
   activitySegmentEfforts,
   bestEfforts,
@@ -3184,6 +3185,63 @@ function loadSeriesFile(): GoldenFile {
     notes: [
       'splitLoads: total sums every row by date, running only run, trail_run and treadmill_run; a day keeps the strongest load method. loadOverview: fatigue and form are ATL and TSB of the total PMC, the running numbers are the PMC and ACWR of the running series, both through asOf.',
       'runSpike: compared with the longest of the runs dated run-30..run-1 (latest wins a tie); at least 3 runs. The limit is singleRunLimitM plus 1 m of slack; above 1.3x and 2x the longest are the higher steps.',
+    ],
+    cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// metric-trends.json — the Progress charts' trend line and weekly load split (revamp)
+// ---------------------------------------------------------------------------
+
+function metricTrendsFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const day0 = '2026-05-01';
+  const series = (values: Array<number | null>) =>
+    values.map((value, i) => ({ date: addDays(day0, i), value }));
+  const trends: Array<[string, Array<number | null>]> = [
+    ['a hard/easy saw-tooth', Array.from({ length: 28 }, (_, i) => ((i * 13) % 17) - 8.4)],
+    [
+      'gaps are skipped',
+      [48, null, 49, null, null, 52, 50, null, null, null, null, null, null, 47],
+    ],
+    ['too few values', [6.5, null, null, 7.5]],
+    ['no values', [null, null, null]],
+    ['empty', []],
+  ];
+  for (const [name, values] of trends) {
+    run(cases, name, 'metricTrend', { series: series(values) }, (i) => metricTrend(i.series));
+  }
+  const rows = Array.from({ length: 40 }, (_, i) => ({
+    id: `a${i}`,
+    date: addDays(day0, i),
+    sportType: (i % 4 === 1 ? 'other' : i % 9 === 0 ? 'walk' : 'run') as 'other' | 'walk' | 'run',
+    tss: 25.25 + ((i * 7) % 31),
+    durationSec: 3000,
+    distanceM: 8000,
+    method: 'rtss' as const,
+  }));
+  const splits: Array<[string, typeof rows, string, number]> = [
+    ['runs, rides and walks', rows, '2026-06-09', 12],
+    ['only the newest weeks', rows, '2026-06-09', 2],
+    ['no training in the newest weeks', rows, '2026-06-25', 4],
+    ['no load yet', [], '2026-06-09', 12],
+  ];
+  for (const [name, r, asOf, weeks] of splits) {
+    run(cases, name, 'weeklyLoadSplit', { rows: r, asOf, weeks }, (i) =>
+      weeklyLoadSplit(splitLoads(i.rows), i.asOf, i.weeks),
+    );
+  }
+  return {
+    file: 'metric-trends.json',
+    description: 'The 7-day trend line of a daily metric and the weekly running/other load split.',
+    functions: {
+      metricTrend: 'packages/core/src/metrics/trends.ts',
+      weeklyLoadSplit: 'packages/core/src/metrics/trends.ts',
+    },
+    notes: [
+      'metricTrend: trailing 7-day mean of the values present, 2 dp; null with fewer than 3 values in the window.',
+      'weeklyLoadSplit: 7-day windows ending on asOf, oldest first, none that ends before the first load; input is splitLoads(rows).',
     ],
     cases,
   };
@@ -10106,6 +10164,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     readinessFile(now),
     readinessV2File(now),
     loadSeriesFile(),
+    metricTrendsFile(),
     heatFile(),
     bestEffortsFile(now),
     predictionsFile(now),

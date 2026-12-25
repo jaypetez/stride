@@ -12,12 +12,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
+import org.stride.core.data.insights.ProgressRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.FitnessRepository
 import org.stride.core.data.repository.RaceRepository
+import org.stride.core.data.repository.RunFeelRepository
+import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.WellnessRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
@@ -62,6 +65,18 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     )
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
+    val runReviews = RunReviewRepository(
+        activities,
+        races,
+        RunFeelRepository(holder, clock, dispatcher),
+        plans,
+        planProgress,
+        holder,
+        prefs,
+        clock,
+        dispatcher
+    )
+    val progress = ProgressRepository(insights, runReviews, holder, prefs, clock, dispatcher)
     val sync = FakeSyncController()
 
     /** Preferences over the same file whose first [failures] reads throw (AUD-032 error states). */

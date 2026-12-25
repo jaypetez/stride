@@ -4,23 +4,12 @@
     <string name="fitness_calculating">Calculating fitness…</string>
     <string name="fitness_importing_history">Still importing your history — fitness will fill in as older runs arrive.</string>
 
-    <string name="fitness_pmc_title">Fitness, fatigue &amp; form</string>
-    <string name="fitness_pmc_ramp">Fitness ramp %1$s CTL/week</string>
-    <string name="fitness_ctl">Fitness (CTL)</string>
-    <string name="fitness_atl">Fatigue (ATL)</string>
-    <string name="fitness_tsb">Form (TSB)</string>
-    <plurals name="fitness_pmc_description">
-        <item quantity="one">Performance management chart over %1$d day. Latest fitness %2$s, fatigue %3$s, form %4$s.</item>
-        <item quantity="other">Performance management chart over %1$d days. Latest fitness %2$s, fatigue %3$s, form %4$s.</item>
-    </plurals>
-    <string name="fitness_pmc_no_data">Performance management chart, no data</string>
-    <string name="fitness_pmc_explanation">Fitness is your 42-day training load, fatigue the 7-day load; form is yesterday\'s fitness minus fatigue.</string>
 
-    <string name="fitness_acwr_sweet_spot">sweet spot</string>
-    <string name="fitness_acwr_spike">spike</string>
+    <string name="fitness_acwr_sweet_spot">Usual range</string>
+    <string name="fitness_acwr_spike">Very high</string>
 
-    <string name="fitness_rhr_band">normal range</string>
-    <string name="fitness_rhr_baseline">baseline</string>
+    <string name="fitness_rhr_band">Your normal</string>
+    <string name="fitness_rhr_baseline">Your average</string>
 
     <string name="fitness_intensity_title">Intensity distribution</string>
     <string name="fitness_intensity_subtitle">Easy share this week %1$s %% · target ~%2$s %%</string>
@@ -77,12 +66,6 @@
     <string name="fitness_slower_than">slower than %1$s</string>
 
     <string name="fitness_calendar_title">Training calendar</string>
-    <plurals name="fitness_calendar_subtitle">
-        <item quantity="one">%1$d active day in the last %2$d weeks</item>
-        <item quantity="other">%1$d active days in the last %2$d weeks</item>
-    </plurals>
-    <string name="fitness_streak_days">Day streak</string>
-    <string name="fitness_streak_weeks">Week streak</string>
     <string name="fitness_streak_longest">Longest %1$d</string>
     <string name="fitness_calendar_less">Less</string>
     <string name="fitness_calendar_more">More</string>
@@ -90,10 +73,10 @@
     <!-- NAV-020: the Progress hub and the metric pages. Numbers, status words, empty reasons and explanations come from
          the engine (core:shared metrics); these are the labels around them. -->
     <string name="progress_loading">Loading progress</string>
-    <string name="progress_group_form_load">Form and load</string>
+    <string name="progress_group_form_load">Load</string>
     <string name="progress_group_body">Body</string>
-    <string name="progress_group_performance">Performance</string>
-    <string name="progress_group_history">History</string>
+    <string name="progress_group_performance">Race fitness</string>
+    <string name="progress_group_history">Consistency</string>
 
     <string name="metric_race_prediction_at">%1$s estimate</string>
 
@@ -132,9 +115,9 @@
     <string name="metric_tile_no_data">no data yet</string>
     <string name="metric_opens_details">Opens details</string>
 
-    <string name="metric_range_4w">4w</string>
-    <string name="metric_range_3m">3m</string>
-    <string name="metric_range_1y">1y</string>
+    <string name="metric_range_4w">4 wk</string>
+    <string name="metric_range_3m">3 mo</string>
+    <string name="metric_range_1y">1 yr</string>
     <string name="metric_range_all">All</string>
     <string name="metric_range_4w_spoken">4 weeks</string>
     <string name="metric_range_3m_spoken">3 months</string>
@@ -151,4 +134,112 @@
     <string name="metric_ask_coach">Ask the coach about this</string>
     <string name="metric_not_found">This metric does not exist.</string>
 
+    <string name="metric_each_day">Each day</string>
+    <string name="metric_latest_day">Latest day</string>
+    <string name="metric_trend">7-day average</string>
+    <string name="metric_picked_day">On this day. Tap the chart again to go back.</string>
+    <string name="metric_target">Target</string>
+    <string name="metric_see_running_load">See running load beside total load</string>
+
+    <!-- The hero: what fitness, fatigue and form say together. General information, never medical advice. -->
+    <string name="hero_today">Today</string>
+    <string name="hero_form_fresh">You are fresh</string>
+    <string name="hero_form_fresh_means">Your fitness is above your fatigue: a good time for a race or a hard session.</string>
+    <string name="hero_form_neutral">You are in balance</string>
+    <string name="hero_form_neutral_means">You started today neither rested nor worn down. Train as planned.</string>
+    <string name="hero_form_building">You are building fitness</string>
+    <string name="hero_form_building_means">Fatigue is above your fitness, as it should be in the middle of training.</string>
+    <string name="hero_form_tired">You are carrying a lot of fatigue</string>
+    <string name="hero_form_tired_means">Fatigue is far above your fitness. Easy days and rest help most now.</string>
+    <string name="hero_empty">Your fitness will show here</string>
+    <string name="hero_chart_description">Fitness and fatigue from %1$s to %2$s. Fitness went from %3$s to %4$s. Fatigue is %5$s now.</string>
+
+    <string name="fitness_streak_weeks">Weeks in a row</string>
+    <string name="fitness_calendar_days_trained">Days trained</string>
+    <plurals name="fitness_calendar_in_weeks">
+        <item quantity="one">in %1$d week</item>
+        <item quantity="other">in %1$d weeks</item>
+    </plurals>
+    <string name="fitness_calendar_rest_day">No training. Rest days count too.</string>
+    <string name="fitness_calendar_load">load %1$s</string>
+    <string name="fitness_calendar_see_week">See that week</string>
+
+    <!-- Running load beside total load. -->
+    <string name="page_running_load">Running load</string>
+    <string name="running_load_of_total">of %1$s total in 7 days</string>
+    <string name="running_load_of_total_week">of %1$s total that week</string>
+    <string name="running_load_running">Running</string>
+    <string name="running_load_other">Other sports</string>
+    <plurals name="running_load_chart">
+        <item quantity="one">Training load of %1$d week, running and other sports.</item>
+        <item quantity="other">Training load of the last %1$d weeks, running and other sports.</item>
+    </plurals>
+    <string name="running_load_ratio">Your running this week is %1$s times what you have been used to: %2$s.</string>
+    <string name="running_load_no_ratio">Not enough weeks of running yet to compare this week with your usual.</string>
+    <string name="running_load_spike_title">Longest run this week</string>
+    <string name="running_load_no_spike">No big jump</string>
+    <string name="running_load_no_spike_means">No run of the last 7 days was much longer than your longest of the 30 days before it.</string>
+    <string name="running_load_empty">No running load yet</string>
+
+    <!-- Long-run durability. -->
+    <string name="page_durability">Long-run durability</string>
+    <string name="durability_improving">Holding on better</string>
+    <string name="durability_steady">Steady</string>
+    <string name="durability_slipping">Fading a little more</string>
+    <string name="durability_not_enough">No trend yet</string>
+    <string name="durability_reading">Reading your long runs…</string>
+    <string name="durability_tile_detail">lost late in your last long run</string>
+    <string name="durability_tile_gained">gained late in your last long run</string>
+    <string name="durability_gained_on">gained late in your long run on %1$s</string>
+    <string name="durability_gained">%1$s%% gained late on</string>
+    <string name="durability_lost_on">lost late in your long run on %1$s</string>
+    <string name="durability_lost">%1$s%% lost late on</string>
+    <string name="durability_series">Lost late in the run</string>
+    <string name="durability_held">Held steady</string>
+    <string name="durability_some_fade">Faded a little</string>
+    <string name="durability_faded">Faded</string>
+    <plurals name="durability_chart">
+        <item quantity="one">Pace per heartbeat lost late in %1$d long run, in percent. Less is better.</item>
+        <item quantity="other">Pace per heartbeat lost late in %1$d long runs, in percent. Less is better.</item>
+    </plurals>
+    <string name="durability_compared">Runs compared</string>
+    <string name="durability_left_out">Runs left out</string>
+    <plurals name="durability_left_out_count">
+        <item quantity="one">%1$d long run could not be compared fairly</item>
+        <item quantity="other">%1$d long runs could not be compared fairly</item>
+    </plurals>
+    <string name="durability_method">For each steady run of 75 minutes or more in the last %1$d weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with hills taken out. The first 10 minutes are left out as a warm-up.</string>
+    <string name="durability_empty">No long runs to compare yet</string>
+    <string name="open_run">Open the run</string>
+    <string name="open_session">Open the session</string>
+
+    <!-- The week review. Sentences about the week come from the engine; these are the labels around them. -->
+    <string name="date_range">%1$s – %2$s</string>
+    <string name="week_card_title">Your week</string>
+    <string name="week_card_loading">Looking at your week…</string>
+    <string name="week_title">Week review</string>
+    <string name="week_this">This week</string>
+    <string name="week_last">Last week</string>
+    <string name="week_previous">Previous week</string>
+    <string name="week_next">Next week</string>
+    <string name="week_so_far">So far</string>
+    <string name="week_figures">The week in numbers</string>
+    <string name="week_planned_done">Planned and done</string>
+    <string name="week_of_planned">of %1$s planned</string>
+    <string name="week_key_sessions">Key sessions</string>
+    <string name="week_body">How your body did</string>
+    <string name="week_your_normal">your normal %1$s</string>
+    <string name="week_records">Records</string>
+    <string name="week_new_record">New record</string>
+    <string name="week_changes">What changed in your plan</string>
+    <string name="week_next_title">What matters next week</string>
+    <string name="week_next_distance">%1$s planned in all</string>
+    <string name="week_kept_label">Plan kept</string>
+    <string name="week_share">Share this week</string>
+    <string name="week_share_title">Share this week</string>
+    <string name="week_share_privacy">The picture is made on your phone and holds only what you see here: no name, no route, no heart rate and no sleep.</string>
+    <string name="week_share_send">Choose where to share</string>
+    <string name="week_share_picture">Picture of your week</string>
+    <string name="week_share_tag">My week</string>
+    <string name="week_share_brand">Stride</string>
 </resources>

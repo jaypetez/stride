@@ -29,6 +29,7 @@ import * as strengthLibrary from '../packages/core/src/coach/strength-library';
 import * as taper from '../packages/core/src/coach/taper.ts';
 import * as weekReview from '../packages/core/src/coach/week-review.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
+import * as metricTrends from '../packages/core/src/metrics/trends.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
 import * as durability from '../packages/core/src/science/durability.ts';
@@ -365,6 +366,7 @@ const VALUES: Record<string, string> = {
   READINESS_EASE_SIGNALS: `${readinessV2.READINESS_EASE_SIGNALS} signals`,
   READINESS_MIN_JUDGED: `${readinessV2.READINESS_MIN_JUDGED} signals`,
   RUN_SPIKE_MIN_RUNS: `${runSpike.RUN_SPIKE_MIN_RUNS} runs`,
+  METRIC_TREND_MIN_VALUES: `${metricTrends.METRIC_TREND_MIN_VALUES} values`,
   RECOVERY_BLOCK_FACTOR: `${recovery.RECOVERY_BLOCK_FACTOR}`,
   RECOVERY_EASY_DAYS_PER_REST_DAY: `${recovery.RECOVERY_EASY_DAYS_PER_REST_DAY} days`,
   RECOVERY_DEFAULT_WEEKLY_MIN: `${recovery.RECOVERY_DEFAULT_WEEKLY_MIN} min`,

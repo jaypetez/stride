@@ -1,83 +1,66 @@
 package org.stride.feature.fitness
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stride.core.data.insights.ACWR_SPIKE
-import org.stride.core.data.insights.ACWR_SWEET_SPOT_MAX
-import org.stride.core.data.insights.ACWR_SWEET_SPOT_MIN
+import org.stride.core.data.insights.FRESH_MIN_TSB
 import org.stride.core.data.insights.FitnessInsights
+import org.stride.core.data.insights.NEUTRAL_MIN_TSB
+import org.stride.core.data.insights.PRODUCTIVE_MIN_TSB
+import org.stride.core.designsystem.chart.ChartMath
 import org.stride.core.designsystem.chart.HorizontalBand
 import org.stride.core.designsystem.chart.LineChart
 import org.stride.core.designsystem.chart.LineSeries
+import org.stride.core.designsystem.chart.StackedBar
+import org.stride.core.designsystem.chart.StackedBarChart
 import org.stride.core.designsystem.chart.ThresholdLine
 import org.stride.core.designsystem.component.ErrorState
-import org.stride.core.designsystem.component.LoadingState
-import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.SkeletonScreen
 import org.stride.core.designsystem.component.StrideTopAppBar
-import org.stride.core.designsystem.theme.StatValueTextStyle
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.UnitSystem
 import org.stride.core.navigation.CoachRoute
 import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.MethodsRoute
 import org.stride.core.navigation.MetricDetailRoute
-import org.stride.core.shared.fitness.pmcWindow
+import org.stride.core.navigation.WeekRoute
 import org.stride.core.shared.metrics.METRIC_EMPTY_TEXT
 import org.stride.core.shared.metrics.MetricDetail
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.metrics.MetricRange
+import org.stride.core.shared.metrics.MetricSeriesPoint
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.shared.metrics.MetricUnit
 import org.stride.core.shared.metrics.metricDefinition
 import org.stride.core.shared.metrics.metricMethod
+import org.stride.core.shared.metrics.metricStatusWord
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
-import org.stride.core.ui.R as CoreUiR
 
-/** Chart width-to-height: 2:1 on phones, 3:1 from 600 dp up (docs/design/progress.md §3). */
-private const val PHONE_CHART_RATIO = 2
-private const val WIDE_CHART_RATIO = 3
-private val WIDE_WIDTH = 600.dp
+/** The page of a `MetricDetailRoute`: one of the engine's metrics, or one of the two extra pages. */
+@Composable
+fun MetricDetailFlow(metricId: String, modifier: Modifier = Modifier) = when (metricId) {
+    MetricDetailRoute.RUNNING_LOAD -> RunningLoadFlow(modifier)
+    MetricDetailRoute.DURABILITY -> DurabilityFlow(modifier)
+    else -> MetricFlow(metricId, modifier)
+}
 
 @Composable
-fun MetricDetailFlow(metricId: String, modifier: Modifier = Modifier) {
+private fun MetricFlow(metricId: String, modifier: Modifier = Modifier) {
     val viewModel = hiltViewModel<MetricDetailViewModel, MetricDetailViewModel.Factory>(
         key = "metric-$metricId",
         creationCallback = { it.create(metricId) }
@@ -92,16 +75,18 @@ fun MetricDetailFlow(metricId: String, modifier: Modifier = Modifier) {
         onOpenMethods = { navigator.navigate(MethodsRoute(it)) },
         // The coach gets this metric's engine facts (NAV-022).
         onAskCoach = { navigator.navigate(CoachRoute(metricId = metricId)) },
+        onOpenWeek = { navigator.navigate(WeekRoute(it)) },
+        onOpenRunningLoad = { navigator.navigate(MetricDetailRoute(MetricDetailRoute.RUNNING_LOAD)) },
         onRetry = viewModel::retry,
         modifier = modifier
     )
 }
 
 /**
- * One metric's page (NAV-020, docs/design/progress.md §3): the headline as on the tile, the range switch and the
- * engine's series for that range, "What it means" from the engine's template, how Stride works it out with a link to
- * the Methods page (hidden without an anchor), the Fitness cards that belong to the metric, related tiles and "Ask the
- * coach about this".
+ * One metric's page (NAV-020, docs/design/progress.md §3): the headline as on the tile, one chart for the chosen range
+ * that moves the headline while a day is picked, "What it means" from the engine's template, how Stride works it out
+ * with a link to the Methods page (hidden without an anchor), the cards that belong to the metric, related tiles and
+ * "Ask the coach about this".
  */
 @Composable
 fun MetricDetailScreen(
@@ -112,7 +97,10 @@ fun MetricDetailScreen(
     onOpenMethods: (String) -> Unit,
     onAskCoach: () -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onOpenWeek: (String) -> Unit = {},
+    onOpenRunningLoad: () -> Unit = {},
+    initialPick: Int? = null
 ) {
     val metric = state.metric
     val title = metric?.let { metricName(it, state.predictionDistanceM) } ?: stringResource(R.string.fitness_title)
@@ -126,219 +114,175 @@ fun MetricDetailScreen(
                     modifier = Modifier.padding(padding)
                 )
 
-                state.loadFailed -> ErrorState(
-                    title = stringResource(CoreUiR.string.load_error_title),
-                    message = stringResource(CoreUiR.string.load_error_message),
-                    onRetry = onRetry,
-                    modifier = Modifier.padding(padding)
-                )
+                state.loadFailed -> PageError(onRetry, Modifier.padding(padding))
 
-                state.isLoading || detail == null -> LoadingState(modifier = Modifier.padding(padding))
+                state.isLoading || detail == null -> SkeletonScreen(modifier = Modifier.padding(padding))
 
-                else -> BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
-                    val wide = maxWidth >= WIDE_WIDTH
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = if (wide) WIDE_PADDING else PHONE_PADDING, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Headline(detail, state)
-                        RangeSwitch(metric, state.range, onSelectRange)
-                        MetricChart(detail, title, state.range, state.units, wide)
-                        state.fitness?.let { FitnessCardsFor(metric, state.range, it) }
+                else -> PageColumn(Modifier.padding(padding)) {
+                    var picked by remember(detail) { mutableStateOf(initialPick) }
+                    Headline(detail, state, picked?.let(detail.series::getOrNull))
+                    RangeSwitch(metric.wire, state.range, onSelectRange)
+                    MetricChart(state, detail, title, picked) { picked = it }
+                    // Without readings the headline has already said why.
+                    state.explanation?.takeIf { it != METRIC_EMPTY_TEXT[detail.headline.emptyReason] }?.let {
                         SectionTitle(stringResource(R.string.metric_section_means))
-                        state.explanation?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
-                            ?: detail.headline.emptyReason?.let { EmptyReason(it.let { r -> METRIC_EMPTY_TEXT[r] }.orEmpty()) }
-                        SectionTitle(stringResource(R.string.metric_section_method))
-                        Text(text = metricMethod(detail), style = MaterialTheme.typography.bodyLarge)
-                        detail.methodsAnchor?.let { anchor ->
-                            StrideTextButton(text = stringResource(R.string.metric_read_method), onClick = { onOpenMethods(anchor) })
-                        }
-                        if (state.related.isNotEmpty()) {
-                            SectionTitle(stringResource(R.string.metric_section_related))
-                            MetricTileGrid(
-                                tiles = state.related,
-                                units = state.units,
-                                predictionDistanceM = state.predictionDistanceM,
-                                onOpen = onOpenMetric
-                            )
-                        }
-                        AskCoachButton(onAskCoach, Modifier.padding(top = 12.dp, bottom = 16.dp))
+                        Text(text = it, style = MaterialTheme.typography.bodyLarge)
                     }
+                    if (metric == MetricId.LOAD_RATIO || metric == MetricId.FATIGUE) {
+                        InlineLink(stringResource(R.string.metric_see_running_load), onOpenRunningLoad)
+                    }
+                    state.fitness?.let { FitnessCardsFor(metric, it, onOpenWeek) }
+                    MethodSection(metricMethod(detail), detail.methodsAnchor, onOpenMethods)
+                    if (state.related.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.metric_section_related))
+                        MetricTileGrid(
+                            tiles = state.related,
+                            units = state.units,
+                            predictionDistanceM = state.predictionDistanceM,
+                            onOpen = onOpenMetric,
+                            sparks = state.sparks
+                        )
+                    }
+                    AskCoachButton(onAskCoach)
                 }
             }
         }
     }
 }
 
-/** The headline: the tile's parts at the larger sizes, one spoken label; the empty reason when the metric has none. */
+/** The headline: the tile's parts at the larger size, or the [day] picked on the chart with its date. */
 @Composable
-private fun Headline(detail: MetricDetail, state: MetricDetailUiState) {
+private fun Headline(detail: MetricDetail, state: MetricDetailUiState, day: MetricSeriesPoint?) {
     val text = metricTileText(detail.headline, state.units, state.predictionDistanceM)
-    val spoken = text.spoken(stringResource(R.string.metric_tile_no_data))
-    val (statusColor, _) = toneColors(detail.headline.tone)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
-        val empty = text.empty
-        if (empty != null) {
-            EmptyReason(empty)
-            return@Column
-        }
-        text.value?.let { v ->
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = v.text, style = HeadlineValueStyle, color = MaterialTheme.colorScheme.onSurface)
-                v.unit?.let {
-                    Text(text = it, style = MaterialTheme.typography.titleMedium, color = muted, modifier = Modifier.padding(bottom = 8.dp))
-                }
-            }
-        }
-        text.status?.let {
-            Text(text = it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = statusColor)
-        }
-        text.change?.let { Text(text = it.first, style = MaterialTheme.typography.bodyMedium, color = muted) }
+    if (text.empty != null) {
+        EmptyReason(text.empty)
+        return
     }
-}
-
-private val HeadlineValueStyle = StatValueTextStyle.copy(fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 52.sp)
-
-@Composable
-private fun EmptyReason(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** A section heading (type.xl semibold), a heading for assistive tech. */
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-            .semantics { heading() }
+    val spoken = text.spoken(stringResource(R.string.metric_tile_no_data))
+    val shown = if (day == null) text.value else day.value?.let { metricValueText(detail.id, it, state.units) }
+    PageHeadline(
+        value = shown?.text ?: NO_VALUE,
+        unit = shown?.unit,
+        status = if (day == null) text.status else shortDate(day.date),
+        statusColor = if (day == null) toneColors(detail.headline.tone).first else MaterialTheme.colorScheme.onSurface,
+        detail = if (day == null) text.change?.first else stringResource(R.string.metric_picked_day),
+        spoken = spoken
     )
 }
 
-/** Test tag (and Maestro id) of a range segment. */
-internal fun rangeTag(metric: MetricId, range: MetricRange): String = "metric.${metric.wire}.range.${range.wire}"
-
-/**
- * The range switch (docs/design/progress.md §4): four equal segments, the selected one filled and bold and announced
- * as selected; radio buttons, as it filters the page rather than changing it.
- */
+/** The metric's chart: weekly distance as bars, everything else as a line over what is normal or aimed for. */
 @Composable
-private fun RangeSwitch(metric: MetricId, selected: MetricRange, onSelect: (MetricRange) -> Unit) {
-    val shape = MaterialTheme.shapes.medium
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-            .padding(2.dp)
-            .selectableGroup()
-    ) {
-        MetricRange.entries.forEach { range ->
-            val isSelected = range == selected
-            val (labelRes, spokenRes) = rangeLabelRes(range)
-            val spoken = stringResource(spokenRes)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                        MaterialTheme.shapes.small
-                    )
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(range) })
-                    .semantics { contentDescription = spoken }
-                    .testTag(rangeTag(metric, range))
-            ) {
-                Text(
-                    text = stringResource(labelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+private fun MetricChart(state: MetricDetailUiState, detail: MetricDetail, name: String, picked: Int?, onPick: (Int?) -> Unit) {
+    val values = detail.series.map { it.value ?: Double.NaN }
+    // The headline already says why there is nothing to draw.
+    if (values.none { it.isFinite() }) return
+    val unit = metricDefinition(detail.id).unit
+    val yLabel = { v: Double -> axisLabel(unit, v, state.units) }
+    val rangeSpoken = stringResource(rangeLabelRes(state.range).second)
+    val description = pluralStringResource(R.plurals.metric_chart_description, values.size, name, rangeSpoken, values.size)
+    if (detail.id == MetricId.WEEKLY_VOLUME) {
+        StackedBarChart(
+            bars = detail.series.map { StackedBar(shortDate(it.date), listOf(it.value ?: 0.0)) },
+            segmentColors = listOf(StrideTheme.colors.fitness),
+            segmentNames = listOf(name),
+            contentDescription = description,
+            labelEvery = labelEvery(values.size),
+            height = CHART_HEIGHT,
+            selectedIndex = picked,
+            onSelectedIndexChange = onPick,
+            showBubble = false,
+            yLabel = yLabel
+        )
+        return
+    }
+    val color = seriesColor(detail.id)
+    val trend = state.trend
+    LineChart(
+        series = if (trend == null) {
+            listOf(LineSeries(name, values, color))
+        } else {
+            listOf(
+                LineSeries(stringResource(R.string.metric_trend), trend.map { it.value ?: Double.NaN }, color),
+                LineSeries(stringResource(R.string.metric_each_day), values, StrideTheme.colors.neutral, faint = true),
+                // The headline's number, which the average is not.
+                LineSeries(stringResource(R.string.metric_latest_day), latestOnly(values), MaterialTheme.colorScheme.onSurface)
+            )
+        },
+        contentDescription = description,
+        xLabels = dateLabels(detail.series.map { it.date }),
+        bands = if (detail.id == MetricId.FORM) formBands(values) else normalBand(state, detail.id),
+        thresholds = targets(detail),
+        zeroLine = detail.id == MetricId.FORM,
+        invertY = unit == MetricUnit.SECONDS || unit == MetricUnit.SEC_PER_KM,
+        showLegend = trend != null,
+        directLabels = false,
+        height = CHART_HEIGHT,
+        selectedIndex = picked,
+        onSelectedIndexChange = onPick,
+        showBubble = false,
+        yLabel = yLabel
+    )
+}
+
+@Composable
+private fun seriesColor(id: MetricId): Color = with(StrideTheme.colors) {
+    when (id) {
+        MetricId.FORM, MetricId.STREAK -> form
+        MetricId.FATIGUE, MetricId.RESTING_HR -> fatigue
+        MetricId.INTENSITY -> zone2
+        else -> fitness
     }
 }
 
-/**
- * The engine's series for the range in the design system's line chart, with the marks the old Fitness cards drew
- * (form's zero line, the load ratio's sweet spot and spike line, the resting-HR and HRV normal range from the engine's
- * explanation values, the sleep and easy-share targets). Nothing to draw: the engine's empty reason instead.
- */
+/** [values] with only the last reading left: a dot of its own on the chart. */
+internal fun latestOnly(values: List<Double>): List<Double> {
+    val last = values.indexOfLast { it.isFinite() }
+    return values.mapIndexed { i, v -> if (i == last) v else Double.NaN }
+}
+
+/** The normal range, named as the runner knows it. */
 @Composable
-private fun MetricChart(detail: MetricDetail, name: String, range: MetricRange, units: UnitSystem, wide: Boolean) {
-    val values = detail.series.map { it.value ?: Double.NaN }
-    if (values.none { it.isFinite() }) {
-        detail.headline.emptyReason?.let { EmptyReason(METRIC_EMPTY_TEXT[it].orEmpty()) }
-        return
-    }
-    val id = detail.id
-    val def = metricDefinition(id)
+private fun normalBand(state: MetricDetailUiState, id: MetricId): List<HorizontalBand> {
+    val name = stringResource(if (id == MetricId.LOAD_RATIO) R.string.fitness_acwr_sweet_spot else R.string.fitness_rhr_band)
+    return listOfNotNull(state.normal?.let { HorizontalBand(it.start, it.endInclusive, StrideTheme.colors.normalBand, name) })
+}
+
+/** Form's zones, each cut to the chart's axis, with the engine's status words. */
+@Composable
+private fun formBands(values: List<Double>): List<HorizontalBand> {
+    val colors = StrideTheme.colors
+    val shown = values.filter { it.isFinite() }
+    // To the edges of the plot, so no zone stops half way.
+    val axis = ChartMath.scale(shown, listOf(0.0), targetTicks = 3)
+    val low = axis.min
+    val high = axis.max
+    return listOf(
+        HorizontalBand(FRESH_MIN_TSB, high, colors.fresh, metricStatusWord(MetricId.FORM, "fresh")),
+        HorizontalBand(NEUTRAL_MIN_TSB, FRESH_MIN_TSB, colors.neutral, metricStatusWord(MetricId.FORM, "neutral")),
+        HorizontalBand(PRODUCTIVE_MIN_TSB, NEUTRAL_MIN_TSB, colors.productive, metricStatusWord(MetricId.FORM, "optimal")),
+        HorizontalBand(low, PRODUCTIVE_MIN_TSB, colors.overreaching, metricStatusWord(MetricId.FORM, "overreaching"))
+    ).map { it.copy(from = it.from.coerceAtLeast(low), to = it.to.coerceAtMost(high)) }.filter { it.from < it.to }
+}
+
+/** The lines the metric aims at or stays under. */
+@Composable
+private fun targets(detail: MetricDetail): List<ThresholdLine> {
     val colors = StrideTheme.colors
     val ev = detail.explanationValues
-    val bandLow = ev["bandLow"]
-    val bandHigh = ev["bandHigh"]
-    val normalBand = if (bandLow != null && bandHigh != null) {
-        HorizontalBand(bandLow, bandHigh, colors.fresh, stringResource(R.string.fitness_rhr_band))
-    } else {
-        null
-    }
-    val band = when (id) {
-        MetricId.LOAD_RATIO -> HorizontalBand(
-            ACWR_SWEET_SPOT_MIN,
-            ACWR_SWEET_SPOT_MAX,
-            colors.fresh,
-            stringResource(R.string.fitness_acwr_sweet_spot)
-        )
-
-        MetricId.RESTING_HR, MetricId.HRV -> normalBand
-
-        else -> null
-    }
-    val thresholds = when (id) {
+    return when (detail.id) {
         MetricId.LOAD_RATIO -> listOf(ThresholdLine(ACWR_SPIKE, colors.overreaching, stringResource(R.string.fitness_acwr_spike)))
 
         MetricId.RESTING_HR -> listOfNotNull(
-            ev["baseline"]?.let {
-                ThresholdLine(it, colors.neutral, stringResource(R.string.fitness_rhr_baseline))
-            }
+            ev["baseline"]?.let { ThresholdLine(it, colors.neutral, stringResource(R.string.fitness_rhr_baseline)) }
         )
 
-        MetricId.SLEEP -> listOfNotNull(ev["target"]?.let { ThresholdLine(it, colors.positive) })
+        MetricId.SLEEP -> listOfNotNull(ev["target"]?.let { ThresholdLine(it, colors.positive, stringResource(R.string.metric_target)) })
 
-        MetricId.INTENSITY -> listOfNotNull(ev["targetPct"]?.let { ThresholdLine(it, colors.positive, "80/20") })
+        MetricId.INTENSITY -> listOfNotNull(
+            ev["targetPct"]?.let { ThresholdLine(it, colors.positive, stringResource(R.string.metric_target)) }
+        )
 
         else -> emptyList()
-    }
-    val color = when (id) {
-        MetricId.FORM, MetricId.STREAK -> colors.form
-        MetricId.FATIGUE, MetricId.RESTING_HR -> colors.fatigue
-        MetricId.SLEEP -> colors.neutral
-        MetricId.INTENSITY -> colors.zone2
-        else -> colors.fitness
-    }
-    val rangeSpoken = stringResource(rangeLabelRes(range).second)
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        LineChart(
-            series = listOf(LineSeries(name, values, color)),
-            contentDescription = pluralStringResource(R.plurals.metric_chart_description, values.size, name, rangeSpoken, values.size),
-            xLabels = dateLabels(detail.series.map { it.date }),
-            band = band,
-            thresholds = thresholds,
-            zeroLine = id == MetricId.FORM,
-            invertY = def.unit == MetricUnit.SECONDS || def.unit == MetricUnit.SEC_PER_KM,
-            showLegend = false,
-            height = maxWidth / if (wide) WIDE_CHART_RATIO else PHONE_CHART_RATIO,
-            yLabel = { axisLabel(def.unit, it, units) }
-        )
     }
 }
 
@@ -347,25 +291,20 @@ private fun axisLabel(unit: MetricUnit, v: Double, units: UnitSystem): String = 
     MetricUnit.SECONDS -> Format.duration(v)
     MetricUnit.SEC_PER_KM -> Format.paceFromSecPerKm(v, units)
     MetricUnit.KM -> Format.distance(v * METRES_PER_KM, units, 0)
-    MetricUnit.RATIO -> Format.number(v, 1)
+    MetricUnit.RATIO, MetricUnit.HOURS -> Format.number(v, 1)
     else -> Format.number(v, 0)
 }
 
 private const val METRES_PER_KM = 1000.0
 
 /**
- * The Fitness cards that belong to a metric (docs/design/progress.md, Android tab map): the PMC under form, fitness
- * and fatigue (over the page's range), the VDOT history and race estimates under VDOT and the race estimate, the
- * training calendar under weekly volume and streak, the intensity split and HR zones under intensity, the pace zones
- * under training paces.
+ * The cards that belong to a metric (docs/design/progress.md, Android tab map): the VDOT history and race estimates
+ * under VDOT and the race estimate, the training calendar under weekly volume and streak, the intensity split and HR
+ * zones under intensity, the pace zones under training paces.
  */
 @Composable
-private fun FitnessCardsFor(metric: MetricId, range: MetricRange, fitness: FitnessInsights) {
+private fun FitnessCardsFor(metric: MetricId, fitness: FitnessInsights, onOpenWeek: (String) -> Unit) {
     when (metric) {
-        MetricId.FORM, MetricId.FITNESS, MetricId.FATIGUE -> if (fitness.pmc.isNotEmpty()) {
-            PmcCard(pmcWindow(fitness.pmc, range.days ?: fitness.pmc.size), fitness.rampRatePerWeek)
-        }
-
         MetricId.VDOT, MetricId.RACE_PREDICTION ->
             if (fitness.vdotHistory?.steps?.isNotEmpty() == true || fitness.predictions.isNotEmpty()) {
                 VdotCard(fitness.vdotHistory, fitness.currentVdot, fitness.predictions)
@@ -374,7 +313,9 @@ private fun FitnessCardsFor(metric: MetricId, range: MetricRange, fitness: Fitne
         MetricId.WEEKLY_VOLUME, MetricId.STREAK -> {
             val calendar = fitness.calendar
             val streaks = fitness.streaks
-            if (calendar != null && streaks != null && calendar.weeks.isNotEmpty()) CalendarCard(calendar, streaks)
+            if (calendar != null && streaks != null && calendar.activeDays > 0) {
+                CalendarCard(calendar, streaks, onOpenWeek = onOpenWeek)
+            }
         }
 
         MetricId.INTENSITY -> {
@@ -384,19 +325,6 @@ private fun FitnessCardsFor(metric: MetricId, range: MetricRange, fitness: Fitne
 
         MetricId.TRAINING_PACES -> ZoneTablesCard(fitness, showHr = false)
 
-        MetricId.LOAD_RATIO, MetricId.RESTING_HR, MetricId.HRV, MetricId.SLEEP -> Unit
-    }
-}
-
-/** "Ask the coach about this": a secondary button, full width on phones. */
-@Composable
-private fun AskCoachButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Text(text = stringResource(R.string.metric_ask_coach), color = StrideTheme.colors.accentText)
+        else -> Unit
     }
 }

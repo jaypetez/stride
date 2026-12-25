@@ -48,7 +48,6 @@ import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.SettingsRoute
 import org.stride.core.navigation.TodayRoute
-import org.stride.core.navigation.WeekRoute
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
@@ -107,7 +106,6 @@ class ShellRoutesTest {
         show()
         val pages: List<Pair<NavKey, String>> = listOf(
             SessionRoute("2026-12-17") to "Session",
-            WeekRoute() to "Week",
             RaceRoute to "Race",
             RaceDayRoute to "Race day",
             PlanEditRoute to "Change your plan",
