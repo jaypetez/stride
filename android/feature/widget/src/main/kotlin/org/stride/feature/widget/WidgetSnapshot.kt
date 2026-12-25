@@ -14,7 +14,7 @@ data class WidgetSnapshot(
     /** Demo mode is on, and the widgets say so. */
     val demo: Boolean = false,
     val today: TodayWidget? = null,
-    /** Today's readiness; null when it is not known and after a safety stop. */
+    /** Today's readiness; null when it is not known and after a check-in that reports an illness. */
     val readiness: ReadinessLevel? = null,
     val race: RaceCountdown? = null
 ) {

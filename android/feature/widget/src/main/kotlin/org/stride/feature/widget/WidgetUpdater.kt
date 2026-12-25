@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,7 +24,6 @@ import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.database.DatabaseHolder
 import org.stride.core.datastore.UserPreferences
 
 /** What can change a widget: a sync, the plan, a check-in, the settings and demo mode, and the date. */
@@ -35,25 +32,16 @@ class WidgetTriggers @Inject constructor(
     private val adaptation: PlanAdaptation,
     private val plans: PlanRepository,
     private val progress: PlanProgressRepository,
-    private val holder: DatabaseHolder,
-    private val prefs: UserPreferences,
-    private val clock: StrideClock
+    private val prefs: UserPreferences
 ) {
-    /** Emits after each change. Reads the database, so it is collected only while a widget is placed. */
+    /** Emits after each change; a check-in is one of the preferences, so it counts without a plan too. Reads the database, so it is collected only while a widget is placed. */
     fun changes(): Flow<Unit> =
         combine(insights.observeToday(), adaptation.state, plans.plan, progress.progress, prefs.settings) { _, _, _, _, _ -> }
-
-    /** The day and mode a safety stop is for, whenever today's view is halted. */
-    fun safetyStops(): Flow<Pair<String, Boolean>?> =
-        adaptation.state.map { s -> if (s?.today?.halted == true) clock.today().toString() to holder.isDemo else null }
-
-    /** False until onboarding is done, and again after "Delete all data". */
-    fun setUp(): Flow<Boolean> = prefs.settings.map { it.onboardingComplete || it.demoMode }
 }
 
 /**
  * Keeps the placed widgets current. The app starts it once per process ([start]); with no widget on a home screen it
- * only remembers safety stops. Midnight and clock changes come through [DayChangeReceiver].
+ * reads nothing. Midnight and clock changes come through [DayChangeReceiver].
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @Singleton
@@ -61,7 +49,6 @@ class WidgetUpdater @Inject constructor(
     private val source: WidgetSource,
     private val triggers: WidgetTriggers,
     private val host: WidgetHost,
-    private val stops: SafetyStops,
     private val clock: StrideClock
 ) {
     private val latest = MutableStateFlow<WidgetSnapshot?>(null)
@@ -73,10 +60,8 @@ class WidgetUpdater @Inject constructor(
 
     fun start(scope: CoroutineScope) {
         placed.value = host.isPlaced()
-        scope.launch { triggers.safetyStops().collect { stop -> stop?.let { (date, demo) -> stops.record(date, demo) } } }
-        scope.launch { triggers.setUp().distinctUntilChanged().collect { if (!it) stops.clear() } }
         scope.launch {
-            placed.flatMapLatest { on -> if (on) combine(triggers.changes(), stops.changes) { _, _ -> } else emptyFlow() }
+            placed.flatMapLatest { on -> if (on) triggers.changes() else emptyFlow() }
                 .debounce(SETTLE_MS)
                 .collect { refresh() }
         }
@@ -86,6 +71,8 @@ class WidgetUpdater @Inject constructor(
     fun onPlacementChanged() {
         val on = host.isPlaced()
         placed.value = on
+        // Nothing follows the changes without a widget, so the next one placed must not start from an old day's text.
+        if (!on) latest.value = null
         host.wakeAt(if (on) nextMidnight() else null)
     }
 

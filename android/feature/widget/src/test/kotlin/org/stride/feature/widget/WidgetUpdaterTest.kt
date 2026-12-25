@@ -25,10 +25,13 @@ import org.robolectric.annotation.Config
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.RaceGoal
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.widget.TodayWidgetKind
 import org.stride.core.testing.ScreenshotDefaults
 
@@ -57,10 +60,19 @@ class WidgetUpdaterTest {
 
     private inner class Env(scope: TestScope, val host: FakeHost = FakeHost()) {
         val data = DemoDataFixture(scope, tmp.root)
-        val adaptation = PlanAdaptation(data.plans, data.planProgress, data.holder, data.clock, data.recomputer, data.dispatcher)
-        val stops = SafetyStops(data.context)
+        val adaptation = newAdaptation()
 
-        /** As a new process: only what is on disk survives. */
+        /** As a new process has it: only what is on disk survives. */
+        fun newAdaptation() = PlanAdaptation(
+            data.plans,
+            data.planProgress,
+            data.holder,
+            data.clock,
+            data.recomputer,
+            data.dispatcher,
+            PrefsCheckInStore(data.prefs)
+        )
+
         fun source(adaptation: PlanAdaptation = this.adaptation) = RoomWidgetSource(
             data.insights,
             adaptation,
@@ -68,14 +80,13 @@ class WidgetUpdaterTest {
             data.planProgress,
             data.holder,
             data.prefs,
-            stops,
             data.clock,
             data.dispatcher
         )
 
         val triggers =
-            WidgetTriggers(data.insights, adaptation, data.plans, data.planProgress, data.holder, data.prefs, data.clock)
-        val updater = WidgetUpdater(source(), triggers, host, stops, data.clock)
+            WidgetTriggers(data.insights, adaptation, data.plans, data.planProgress, data.prefs)
+        val updater = WidgetUpdater(source(), triggers, host, data.clock)
 
         val today: String get() = data.clock.today().toString()
 
@@ -125,32 +136,72 @@ class WidgetUpdaterTest {
     }
 
     @Test
-    fun aSafetyStopLastsTheDayAndANewProcess() = test { env ->
+    fun aCardiacStopShowsNoWorkoutAfterASyncOrANewProcess() = test { env ->
+        env.loadAsOwn()
+        env.savePlan()
+        assertEquals(true, env.adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted)
+        env.assertHalted(env.source().snapshot(), "after the check-in")
+        env.adaptation.afterSync()
+        env.assertHalted(env.source().snapshot(), "after a sync")
+
+        val restarted = env.source(env.newAdaptation())
+        env.assertHalted(restarted.snapshot(), "after a restart")
+        env.data.clock.instant = env.data.clock.instant.plusSeconds(24 * 3600)
+        assertTrue(restarted.snapshot()?.kind != TodayWidgetKind.HALTED, "a new day starts afresh")
+    }
+
+    private fun Env.assertHalted(snapshot: WidgetSnapshot?, whenever: String) {
+        assertEquals(TodayWidgetKind.HALTED, snapshot?.kind, whenever)
+        assertTrue(snapshot?.today?.sessions.orEmpty().isEmpty(), "a halted plan must show no workout $whenever")
+        assertNull(snapshot?.readiness, whenever)
+        assertEquals(true, snapshot?.race?.halted, whenever)
+        assertEquals(WidgetLinks.TODAY, WidgetLinks.today(snapshot), whenever)
+    }
+
+    @Test
+    fun anIllnessShowsNoWorkoutItRulesOutAfterASyncOrANewProcess() = test { env ->
+        env.loadAsOwn()
+        env.savePlan()
+        // A day with a planned session, or resting would prove nothing.
+        val planned = assertNotNull(env.data.plans.current()).plan.weeks.flatMap { it.days }
+            .first { d -> d.sessions.any { it.type != WorkoutType.REST } && assertNotNull(d.date) > env.today }
+        env.data.clock.instant = Instant.parse("${planned.date}T09:00:00Z")
+        assertEquals(TodayWidgetKind.SESSION, env.source().snapshot()?.kind)
+
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        env.assertResting(env.source().snapshot(), "after the check-in")
+        env.adaptation.afterSync()
+        env.assertResting(env.source().snapshot(), "after a sync")
+        env.assertResting(env.source(env.newAdaptation()).snapshot(), "after a restart")
+
+        env.adaptation.checkIn(CheckInSymptom.NONE)
+        assertEquals(TodayWidgetKind.SESSION, env.source(env.newAdaptation()).snapshot()?.kind, "feeling fine again")
+    }
+
+    private fun Env.assertResting(snapshot: WidgetSnapshot?, whenever: String) {
+        assertEquals(TodayWidgetKind.REST, snapshot?.kind, whenever)
+        assertTrue(snapshot?.today?.sessions.orEmpty().isEmpty(), whenever)
+        assertNull(snapshot?.readiness, whenever)
+    }
+
+    @Test
+    fun withoutAPlanAnIllnessDropsTheSuggestionToo() = test { env ->
+        env.loadAsOwn()
+        env.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        assertEquals(TodayWidgetKind.EMPTY, env.source().snapshot()?.kind)
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        assertEquals(TodayWidgetKind.HALTED, env.source(env.newAdaptation()).snapshot()?.kind)
+    }
+
+    @Test
+    fun aCheckInRedrawsAPlacedWidget() = test { env ->
         env.loadAsOwn()
         env.savePlan()
         env.updater.start(backgroundScope)
-        assertEquals(true, env.adaptation.checkIn(CheckInSymptom.CARDIAC)?.halted)
-        eventually("the stop is kept") { env.stops.isStopped(env.today, demo = false) }
-
-        val now = assertNotNull(env.source().snapshot())
-        assertEquals(TodayWidgetKind.HALTED, now.kind)
-        assertNull(now.readiness)
-        assertEquals(true, now.race?.halted)
-
-        val restarted = PlanAdaptation(
-            env.data.plans,
-            env.data.planProgress,
-            env.data.holder,
-            env.data.clock,
-            env.data.recomputer,
-            env.data.dispatcher
-        )
-        val after = assertNotNull(env.source(restarted).snapshot())
-        assertEquals(TodayWidgetKind.HALTED, after.kind)
-        assertTrue(after.today?.sessions.orEmpty().isEmpty(), "a halted plan must show no workout")
-
-        env.data.clock.instant = env.data.clock.instant.plusSeconds(24 * 3600)
-        assertTrue(env.source(restarted).snapshot()?.kind != TodayWidgetKind.HALTED, "a new day starts afresh")
+        eventually("the first draw") { env.host.redraws > 0 }
+        val before = env.host.redraws
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
+        eventually("the stop is drawn") { env.updater.snapshots.value?.kind == TodayWidgetKind.HALTED && env.host.redraws > before }
     }
 
     @Test
@@ -161,20 +212,19 @@ class WidgetUpdaterTest {
         val before = env.host.redraws
         env.updater.refresh()
         assertEquals(before, env.host.redraws, "nothing changed")
-        assertNull(env.updater.snapshots.value?.today?.week?.weekNumber)
+        assertNull(env.updater.snapshots.value?.race)
 
         env.savePlan()
-        eventually("the plan's week is drawn") { env.updater.snapshots.value?.today?.week?.weekNumber != null }
+        eventually("the plan's race is drawn") { env.updater.snapshots.value?.race != null }
         eventually("and the widgets with it") { env.host.redraws > before }
     }
 
     @Test
-    fun withNoWidgetPlacedOnlyStopsAreKept() = test(FakeHost(placed = false)) { env ->
+    fun withNoWidgetPlacedNothingIsRead() = test(FakeHost(placed = false)) { env ->
         env.loadAsOwn()
-        env.savePlan()
         env.updater.start(backgroundScope)
         env.adaptation.checkIn(CheckInSymptom.CARDIAC)
-        eventually("the stop is kept") { env.stops.isStopped(env.today, demo = false) }
+        advanceTimeBy(5_000)
         env.updater.onDayChanged()
         assertEquals(0, env.host.redraws)
         assertNull(env.updater.snapshots.value)
@@ -209,12 +259,10 @@ class WidgetUpdaterTest {
     }
 
     @Test
-    fun deletingEverythingForgetsTheStop() = test { env ->
+    fun deletingEverythingForgetsTheCheckIn() = test { env ->
         env.loadAsOwn()
-        env.stops.record(env.today, demo = false)
-        env.updater.start(backgroundScope)
-        assertTrue(env.stops.isStopped(env.today, demo = false))
+        env.adaptation.checkIn(CheckInSymptom.CARDIAC)
         env.data.prefs.wipe()
-        eventually("the stop is forgotten") { !env.stops.isStopped(env.today, demo = false) }
+        assertEquals(IllnessKind.NONE, env.newAdaptation().illnessToday())
     }
 }
