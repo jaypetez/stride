@@ -12,9 +12,12 @@ object RaceTags {
     const val RECOVERY = "race.recovery"
     const val RECOVERY_OFF = "race.recovery.off"
     const val RECOVERY_ON = "race.recovery.on"
+    /** The health stop that replaces every target. */
+    const val STOP = "race.stop"
     const val NEXT_GOAL = "race.nextGoal"
 
     const val PACING_TARGET = "pacing.target"
+    const val PACING_USE_GOAL = "pacing.target.goal"
     const val PACING_IMPORT = "pacing.course.import"
     const val PACING_REMOVE = "pacing.course.remove"
     const val PACING_WEATHER = "pacing.weather"
@@ -30,7 +33,7 @@ object RaceTags {
     const val DAY_EDIT = "raceday.edit"
     const val DAY_START_TIME = "raceday.startTime"
     const val DAY_START = "raceday.start"
-    const val DAY_UNDO_START = "raceday.start.undo"
+    const val DAY_CORRECT = "raceday.start.correct"
     const val DAY_FINISH = "raceday.finish"
     const val DAY_SCREEN_ON = "raceday.screenOn"
 

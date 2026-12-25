@@ -109,7 +109,7 @@ class PacingViewModel @Inject constructor(
 
     fun retry() = source.retry()
 
-    /** Paces for [seconds]; null goes back to the goal, else the prediction. */
+    /** Paces for [seconds]; null goes back to the default ([org.stride.core.shared.race.RaceTargets]). */
     fun setTarget(seconds: Double?) = change { it.copy(targetSec = seconds) }
 
     /** Moves the target from what is stored, or from what is on screen before the first change. */
@@ -240,7 +240,10 @@ class RaceDayViewModel @Inject constructor(
         if (own) fuel.removeItem(it, itemId) else fuel.setHidden(it, itemId, hidden = true)
     }
 
-    fun setStartTime(time: LocalTime) = checklist { date -> racePlans.update(date) { it.copy(startTime = time.toString()) } }
+    /** The typed time is the truth: it replaces a start that was tapped. */
+    fun setStartTime(time: LocalTime) = checklist { date ->
+        racePlans.update(date) { it.copy(startTime = time.toString(), startedAt = null) }
+    }
 
     fun start() {
         val now = clock.now().toString()

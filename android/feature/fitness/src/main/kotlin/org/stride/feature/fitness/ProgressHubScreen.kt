@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -32,6 +33,8 @@ import org.stride.core.navigation.ProgressView
 import org.stride.core.shared.metrics.MetricTile
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.ScrollToTopOnReselect
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.progress.ProgressTopBar
 
 /** Page side padding: 16 dp on phones, 24 dp from 600 dp up (docs/design/progress.md, Columns). */
@@ -64,6 +67,8 @@ fun ProgressHubScreen(
     onRetry: () -> Unit = {},
     onSelectView: (ProgressView) -> Unit = {}
 ) {
+    val scroll = rememberScrollState()
+    ScrollToTopOnReselect(scroll)
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
             modifier = modifier,
@@ -90,7 +95,8 @@ fun ProgressHubScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .testTag(TestTags.PROGRESS_OVERVIEW)
+                            .verticalScroll(scroll)
                             .padding(horizontal = side, vertical = 8.dp)
                     ) {
                         if (state.showImportingNote) ImportingHistoryNote()

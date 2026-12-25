@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.race.RaceHub
 import org.stride.core.data.testing.DemoDataFixture
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.fuel.StomachComfort
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.pacing.ElevationPoint
@@ -47,6 +48,14 @@ internal class RaceSeason(val data: DemoDataFixture) {
         dao.allChronological().forEach { dao.delete(it.id) }
         data.recomputer.recompute(null, null)
     }
+
+    /** Today's check-in names a heart warning sign. */
+    suspend fun warningSign() {
+        data.checkIns.checkIn(CheckInSymptom.CARDIAC)
+    }
+
+    /** The goal, picked although it is rated too fast. */
+    suspend fun pickGoal() = data.racePlans.update(RACE_DATE) { it.copy(targetSec = GOAL_SEC) }
 
     suspend fun hub(): RaceHub = data.raceHub.observe().first()
 

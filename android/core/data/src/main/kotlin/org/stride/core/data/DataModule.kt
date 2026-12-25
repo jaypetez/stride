@@ -18,6 +18,8 @@ import org.stride.core.data.local.LocalDataCleaner
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.CheckInStore
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
@@ -68,6 +70,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun planAdapter(impl: PlanAdaptation): PlanAdapter
+
+    @Binds
+    abstract fun checkInStore(impl: InMemoryCheckInStore): CheckInStore
 
     /** What feature modules add to "Delete all data"; may be empty. */
     @Multibinds

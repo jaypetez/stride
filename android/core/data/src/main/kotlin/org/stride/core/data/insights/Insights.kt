@@ -94,6 +94,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.readiness.RecoveryReadiness
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -350,19 +351,14 @@ class InsightsRepository @Inject constructor(
     }
 
     /**
-     * The days from [from] through [to] whose readiness was low, from the stored rows as they stand (the recovery block
+     * The days from [from] through [to] whose readiness (v2, as Today shows it) was low, from the stored rows as they stand (the recovery block
      * after a race holds those days). At most a recovery block long, so a query per day is fine.
      */
     suspend fun lowReadinessDays(from: LocalDate, to: LocalDate): List<String> = withContext(dispatcher) {
         val db = holder.db
-        val loads = db.metricsDao().allDailyLoads()
-        val ratios = dailyLoads(db).let { if (it.isEmpty()) emptyList() else buildAcwrSeries(it, AcwrOptions(throughDate = to.toString())) }
-            .associateBy { it.date }
-        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList().filter { day ->
-            val key = day.toString()
-            val form = loads.lastOrNull { it.date <= key }?.let { formOnDay(it.date, it.ctl, it.atl, it.tsb, key) }
-            restingHr(db, day)?.let { readiness(it.trend, tsb = form?.tsb, acwrFlag = ratios[key]?.flag) }?.level == ReadinessLevel.LOW
-        }.map { it.toString() }
+        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList()
+            .filter { RecoveryReadiness.day(db.recoverySources(it), it.toString()).level == ReadinessLevel.LOW }
+            .map { it.toString() }
     }
 
     private fun loadOverview(loads: List<SportLoad>, today: String): LoadOverview? =

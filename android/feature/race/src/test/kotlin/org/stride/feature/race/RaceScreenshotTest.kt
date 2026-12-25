@@ -121,6 +121,14 @@ class RaceScreenshotTest {
 
     @Test
     @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pageStop() = race("page_stop", midway { warningSign() })
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pacingStop() = pacing("pacing_stop", midway { warningSign() })
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun pageNoRace() = race("page_no_race", RaceHub.NoRace(hasPlan = false))
 
     private fun after(day: String, raceSec: Double?, block: suspend RaceSeason.() -> Unit = {}): RaceHub = season(tmp.root) {
@@ -181,6 +189,18 @@ class RaceScreenshotTest {
     fun pacingFlat() = pacing("pacing_flat", midway())
 
     @Test
+    fun pacingGoalPicked() = pacing("pacing_goal_picked", midway { pickGoal() })
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun pacingGoalDialog() {
+        val hub = midway()
+        dialog("dialog_fast_goal", RaceTags.PACING_USE_GOAL) {
+            PacingScreen(PacingUiState(RaceUiState(isLoading = false, hub = hub)), PacingActions(), onBack = {})
+        }
+    }
+
+    @Test
     fun pacingTooHot() = pacing(
         "pacing_too_hot",
         midway { data.racePlans.update(RACE_DATE) { it.copy(conditions = ExpectedConditions(37.0, 31.0)) } }
@@ -213,13 +233,14 @@ class RaceScreenshotTest {
     fun raceWeekRtl() = raceDay("week", week(), ScreenshotVariant.RTL)
 
     /** Race day at [time] UTC with the gun at 09:30. */
-    private fun live(time: String): RaceDayUiState {
+    private fun live(time: String, block: suspend RaceSeason.() -> Unit = {}): RaceDayUiState {
         val hub = season(tmp.root) {
             marathon()
             products()
             practice("2026-12-27" to 90.0, "2027-01-03" to 100.0)
             until(RACE_DATE)
             data.racePlans.update(RACE_DATE) { it.copy(startTime = "09:30") }
+            block()
             hub()
         }
         val ahead = assertIs<RaceHub.Ahead>(hub)
@@ -243,6 +264,26 @@ class RaceScreenshotTest {
     @Test
     @Config(qualifiers = ScreenshotDefaults.PHONE)
     fun raceDayRunningRtl() = raceDay("day_running", live("10:41"), ScreenshotVariant.RTL)
+
+    /** The goal picked although it is too fast: race day says so. */
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun raceDayGoalPicked() = raceDay("day_goal_picked", live("10:41") { pickGoal() })
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun raceDayStop() = raceDay("day_stop", live("10:41") { warningSign() })
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h1300dp-hdpi")
+    fun raceDayStopFont200() = raceDay("day_stop", live("10:41") { warningSign() }, ScreenshotVariant.FONT_200)
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun correctStartDialog() {
+        val state = live("10:41")
+        dialog("dialog_correct_start", RaceTags.DAY_CORRECT) { RaceDayScreen(state, RaceDayActions(), onBack = {}) }
+    }
 
     private fun fuel(name: String, variant: ScreenshotVariant = ScreenshotVariant.DEFAULT, block: suspend RaceSeason.() -> Unit) {
         val hub = season(tmp.root) {
@@ -286,6 +327,14 @@ class RaceScreenshotTest {
         marathon()
         practice("2026-10-25" to 40.0)
         data.prefs.flagHealth()
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDefaults.PHONE)
+    fun fuelStop() = fuel("fuel_stop") {
+        marathon()
+        practice("2026-10-25" to 40.0)
+        warningSign()
     }
 
     private suspend fun UserPreferences.flagHealth() = completeOnboarding(AthleteProfile(), parqFlagged = true)

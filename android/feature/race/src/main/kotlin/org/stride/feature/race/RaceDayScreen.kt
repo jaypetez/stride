@@ -57,6 +57,11 @@ import org.stride.core.science.plan.RACE_WEEK_DAYS
 import org.stride.core.science.plan.RaceChecklistItem
 import org.stride.core.science.plan.RaceWeekPhase
 import org.stride.core.science.plan.RaceWeekViewDay
+import org.stride.core.shared.plan.SessionModel
+import org.stride.core.shared.plan.SessionStepModel
+import org.stride.core.shared.race.RaceDayModel
+import org.stride.core.shared.race.RaceTarget
+import org.stride.core.shared.race.RaceTargetSource
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.R as CoreUiR
@@ -150,7 +155,11 @@ fun RaceDayScreen(state: RaceDayUiState, actions: RaceDayActions, onBack: () -> 
                     onAction = actions.onRace
                 )
 
-                is RaceHub.Ahead -> RaceWeek(hub, actions, { pickingTime = true }, { editing = it }, { adding = true })
+                is RaceHub.Ahead -> if (hub.halted) {
+                    HealthStop()
+                } else {
+                    RaceWeek(hub, actions, { pickingTime = true }, { editing = it }, { adding = true })
+                }
             }
         }
     }
@@ -225,7 +234,7 @@ private fun RaceWeek(
             FactRow(
                 label = stringResource(R.string.pacing_title),
                 value = if (pacing.byEffort) stringResource(R.string.raceday_by_feel) else pacing.targetText,
-                caption = if (pacing.byEffort) null else pacing.averagePaceText,
+                caption = if (pacing.byEffort) null else "${pacing.averagePaceText} · ${targetSource(hub.target, pacing)}",
                 onClick = actions.onPacing,
                 modifier = Modifier.testTag(RaceTags.OPEN_PACING)
             )
@@ -239,7 +248,9 @@ private fun RaceWeek(
             )
         }
     }
-    week.days.forEach { DayCard(it, actions.onTick, onEdit = onEdit) }
+    // Each kind of run is explained once, on its first day.
+    val explained = week.days.flatMap { hub.sessions[it.date].orEmpty() }.distinctBy { it.type }.map { it.key }.toSet()
+    week.days.forEach { DayCard(it, hub.sessions[it.date].orEmpty(), actions.onTick, explained = explained, onEdit = onEdit) }
     StrideOutlinedButton(
         text = stringResource(R.string.raceday_add),
         onClick = onAdd,
@@ -252,18 +263,22 @@ private fun RaceWeek(
 @Composable
 internal fun DayCard(
     day: RaceWeekViewDay,
+    sessions: List<SessionModel>,
     onTick: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    explained: Set<String> = emptySet(),
     onEdit: ((RaceChecklistItem) -> Unit)? = null
 ) {
-    if (day.items.isEmpty() && day.sessions.isEmpty()) return
+    if (day.items.isEmpty() && sessions.isEmpty()) return
     val name = Format.day(day.date)
     val title = when {
         day.isToday -> stringResource(R.string.raceday_today, name)
         day.daysBefore == 0 -> stringResource(R.string.raceday_race_day, name)
         else -> name
     }
-    StrideCard(modifier = modifier, title = title, subtitle = day.sessions.joinToString(" + ") { it.title }.ifEmpty { null }) {
+    val planned = sessions.joinToString(" + ") { listOfNotNull(it.title, it.totalsText).joinToString(" · ") }
+    StrideCard(modifier = modifier, title = title, subtitle = planned.ifEmpty { null }) {
+        sessions.forEach { SessionDetail(it, explain = it.key in explained) }
         if (day.items.isNotEmpty()) {
             Column {
                 day.items.forEach { item ->
@@ -289,6 +304,45 @@ internal fun DayCard(
             }
         }
     }
+}
+
+/** What the session is for, and its steps when there is more to it than one steady run. */
+@Composable
+private fun SessionDetail(session: SessionModel, explain: Boolean) {
+    val steps = session.steps.takeIf { all -> all.size > 1 || all.any { it.repeat > 1 } }.orEmpty()
+    if (!explain && steps.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (explain) BodyText(session.purpose)
+        steps.forEach { BodyText(stepText(it), muted = false) }
+    }
+}
+
+/** "Warm-up: 3.2 km easy", or "4 times: 800 m comfortably hard, then 2 min slow jog". */
+@Composable
+private fun stepText(step: SessionStepModel): String {
+    val name = if (step.repeat > 1) {
+        pluralStringResource(R.plurals.raceday_times, step.repeat, step.repeat)
+    } else {
+        step.parts.first().name
+    }
+    val parts = step.parts.map { part -> listOfNotNull("${part.amountText} ${part.effort}", part.paceText).joinToString(", ") }
+    var text = parts.first()
+    parts.drop(1).forEach { text = stringResource(R.string.raceday_step_then, text, it) }
+    return stringResource(R.string.raceday_step, name, text)
+}
+
+/** Which time is being paced for: a goal that is too fast is never used without saying so. */
+@Composable
+internal fun targetSource(target: RaceTarget?, pacing: RaceDayModel): String {
+    val source = stringResource(
+        when (target?.source) {
+            RaceTargetSource.GOAL -> if (target?.goalTooFast == true) R.string.raceday_source_goal_fast else R.string.raceday_source_goal
+            RaceTargetSource.PREDICTION -> R.string.raceday_source_prediction
+            RaceTargetSource.CHOSEN, null -> R.string.raceday_source_chosen
+        }
+    )
+    val slowed = pacing.targetText != pacing.goalText
+    return if (slowed) stringResource(R.string.raceday_source_heat, source) else source
 }
 
 /** The runner's wording, else the app's for a default item. */

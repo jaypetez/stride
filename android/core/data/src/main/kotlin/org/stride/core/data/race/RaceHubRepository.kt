@@ -20,8 +20,10 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.observeIllness
 import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.data.repository.RaceRepository
@@ -31,6 +33,7 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
@@ -44,6 +47,7 @@ import org.stride.core.shared.fuel.RaceWeekScreens
 import org.stride.core.shared.fuel.RecoveryInputs
 import org.stride.core.shared.fuel.RecoveryModel
 import org.stride.core.shared.fuel.RecoveryScreens
+import org.stride.core.shared.plan.SessionModel
 import org.stride.core.shared.race.RaceCockpit
 import org.stride.core.shared.race.RaceDayModel
 import org.stride.core.shared.race.RaceDayOutcome
@@ -51,6 +55,7 @@ import org.stride.core.shared.race.RaceFinish
 import org.stride.core.shared.race.RaceFinishes
 import org.stride.core.shared.race.RaceOutcome
 import org.stride.core.shared.race.RacePlanInputs
+import org.stride.core.shared.race.RaceTarget
 
 /** Where the runner stands with their goal race. */
 sealed interface RaceHub {
@@ -64,7 +69,13 @@ sealed interface RaceHub {
         val week: RaceWeekModel,
         val fuel: FuelHub,
         /** The splits as the runner set them up, or why they cannot be made; null when there is no time to pace for. */
-        val outcome: RaceDayOutcome?
+        val outcome: RaceDayOutcome?,
+        /** The time the splits and the fuel are for, and where it comes from. */
+        val target: RaceTarget?,
+        /** Race week's planned sessions by date, in plain words. */
+        val sessions: Map<String, List<SessionModel>>,
+        /** Today's check-in named a heart warning sign: no target, split or serving is shown, only the stop. */
+        val halted: Boolean
     ) : RaceHub {
         val pacing: RaceDayModel? get() = (outcome as? RaceDayOutcome.Ready)?.model
     }
@@ -103,6 +114,7 @@ class RaceHubRepository @Inject constructor(
     private val insights: InsightsRepository,
     private val fuel: FuelRepository,
     private val fuelHub: FuelHubRepository,
+    private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     fun observe(): Flow<RaceHub> = combine(plans.plan, clock.dates()) { plan, today -> plan to today.toString() }
@@ -128,23 +140,32 @@ class RaceHubRepository @Inject constructor(
         val inputs = racePlans.observe(raceDate)
         val cockpit = inputs.map { it.conditions to it.splitsReady }.distinctUntilChanged()
             .flatMapLatest { (conditions, ready) -> cockpits.observe(conditions, hasPacingPlan = ready) }
-        val units = prefs.settings.map { it.unitSystem }.distinctUntilChanged()
-        val pacing = combine(inputs.distinctUntilChanged { a, b -> a.paces == b.paces }, units) { entered, _ -> entered }
-            .mapLatest { pacing(it) }
-        return combine(cockpit, inputs, pacing, fuelHub.observe(), fuel.checklist(raceDate)) { c, entered, splits, fuelled, edits ->
-            val week = RaceWeekScreens.build(today, plan, edits, fuelled.model)
+        val pacing = inputs.distinctUntilChanged { a, b -> a.paces == b.paces }.flatMapLatest(cockpits::observePacing)
+        val fuelled = combine(fuelHub.observe(), fuel.checklist(raceDate)) { hub, edits -> hub to edits }
+        val units = prefs.settings.map { it.unitSystem == UnitSystem.IMPERIAL }.distinctUntilChanged()
+        val now = combine(progress.progress, units, adaptation.observeIllness(holder, clock)) { done, imperial, illness ->
+            Triple(done, imperial, illness)
+        }
+        return combine(cockpit, inputs, pacing, fuelled, now) { c, entered, paced, (fuelNow, edits), (done, imperial, illness) ->
+            val week = RaceWeekScreens.build(today, plan, edits, fuelNow.model)
+            val halted = illness == IllnessKind.CARDIAC
             // The plan flow moves first when a plan is deleted; keep the last state until the outer flow follows.
-            if (c == null || week == null) null else RaceHub.Ahead(c, entered, week, fuelled, splits)
+            if (c == null || week == null) {
+                null
+            } else {
+                RaceHub.Ahead(
+                    cockpit = c,
+                    inputs = entered,
+                    week = week,
+                    fuel = fuelNow,
+                    outcome = paced?.outcome.takeUnless { halted },
+                    target = paced?.target.takeUnless { halted },
+                    sessions = RaceWeekScreens.sessions(plan, done, week.week, today, imperial),
+                    halted = halted
+                )
+            }
         }.filterNotNull()
     }
-
-    private suspend fun pacing(inputs: RacePlanInputs): RaceDayOutcome? = cockpits.raceDay(
-        targetSec = inputs.targetSec,
-        strategy = inputs.strategy,
-        profile = inputs.course,
-        conditions = inputs.conditions,
-        imperial = inputs.mileSplits
-    )
 
     private fun passed(plan: TrainingPlan, raceDate: String, today: String, inputs: RacePlanInputs, finish: RaceFinish?): Flow<RaceHub> {
         // A run that stopped short does not count as a finish: the page asks instead.
@@ -159,12 +180,17 @@ class RaceHubRepository @Inject constructor(
             flowOf(null)
         } else {
             holder.current.flatMapLatest { db ->
-                combine(db.wellnessDao().observeLatest(), db.metricsDao().observeLatestDailyLoad()) { _, _ -> }.mapLatest {
+                combine(
+                    db.wellnessDao().observeLatest(),
+                    db.metricsDao().observeLatestDailyLoad(),
+                    db.selfReportDao().observeLatest(),
+                    adaptation.observeIllness(holder, clock)
+                ) { _, _, _, illness -> illness }.mapLatest { illness ->
                     val runs = db.activityDao().allChronological().map { it.toModel() }.filter { it.sport.isRun }.map { a ->
                         RecoveryRun(a.localDate(clock.zone()), (a.movingTimeSec ?: a.durationSec) / SECONDS_PER_MINUTE)
                     }
-                    val low = lowDays(raceDate, today)
-                    val signals = low.map { RecoverySignal(it, lowReadiness = true) }
+                    val low = lowDays(raceDate, today).map { RecoverySignal(it, lowReadiness = true) }
+                    val signals = low + RecoverySignal(today, illness = illness)
                     RecoveryScreens.build(RecoveryInputs(today, plan, raceRun = true, runs = runs, signals = signals))
                 }
             }

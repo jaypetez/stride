@@ -9,13 +9,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +40,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.stride.core.data.race.FuelHub
 import org.stride.core.designsystem.component.HeroButton
 import org.stride.core.designsystem.component.HeroNumber
@@ -56,6 +64,7 @@ import org.stride.core.science.fuel.FUEL_PRODUCT_MIN_CARBS_G
 import org.stride.core.science.fuel.FuelIntake
 import org.stride.core.science.fuel.FuelProduct
 import org.stride.core.science.fuel.FuelSchedule
+import org.stride.core.science.fuel.FuelVisibility
 import org.stride.core.science.fuel.GutChange
 import org.stride.core.science.fuel.RaceFuel
 import org.stride.core.science.fuel.StomachComfort
@@ -122,6 +131,8 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
         val hub = state.hub ?: return@RacePage
         val model = hub.model
         when {
+            model.visibility == FuelVisibility.STOP -> HealthStop()
+
             model.seeProfessional -> StrideHero(
                 modifier = Modifier.testTag(RaceTags.FUEL_HERO),
                 tone = HeroTone.Calm,
@@ -152,6 +163,7 @@ fun FuelScreen(state: FuelUiState, actions: FuelActions, onBack: () -> Unit, mod
     entry?.let { open ->
         EntryDialog(
             entry = open,
+            today = LocalDate.parse(state.hub?.today ?: open.date),
             onSave = actions.onSaveEntry,
             onDelete = if (open.id.isBlank()) null else ({ actions.onDeleteEntry(open.id) }),
             onDismiss = { entry = null }
@@ -198,7 +210,11 @@ private fun NextRunHero(next: FuelSessionModel?, noProducts: Boolean) {
                 contentDescription = stringResource(R.string.fuel_carbs_spoken, Format.number(planned, 0))
             )
         },
-        title = stringResource(R.string.fuel_run_title, Format.day(step.date), Format.durationShort(step.durationMin * SECONDS_PER_MINUTE)),
+        title = stringResource(
+            R.string.fuel_run_title,
+            Format.day(step.date),
+            RaceClocks.durationText(step.durationMin * SECONDS_PER_MINUTE)
+        ),
         supporting = listOf(
             stringResource(R.string.fuel_rate_carbs, Format.number(step.gPerHour, 0)),
             changeText(step.change)
@@ -248,8 +264,17 @@ private fun changeText(change: GutChange): String = stringResource(
 @Composable
 private fun Intakes(intakes: List<FuelIntake>) {
     val units = LocalUnitSystem.current
+    val stacks = stacks()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         intakes.forEach { intake ->
+            if (stacks) {
+                val at = listOfNotNull(RaceClocks.atText(intake.atMin), intake.atDistanceM?.let { Format.distanceWithUnit(it, units, 1) })
+                Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                    Text(text = at.joinToString(" · "), style = StrideTheme.numerals.row)
+                    Text(text = servings(intake), style = MaterialTheme.typography.bodyLarge)
+                }
+                return@forEach
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                 },
@@ -403,7 +428,7 @@ private fun LogHistory(hub: FuelHub, onOpen: (FuelLogEntry) -> Unit) {
             FactRow(
                 label = Format.day(entry.date),
                 value = stringResource(R.string.fuel_grams_exact, Format.number(entry.takenG, 0)),
-                caption = "${Format.durationShort(entry.durationMin * SECONDS_PER_MINUTE)} · ${comfortText(entry.comfort)}",
+                caption = "${RaceClocks.durationText(entry.durationMin * SECONDS_PER_MINUTE)} · ${comfortText(entry.comfort)}",
                 onClick = { onOpen(entry) },
                 modifier = Modifier.testTag("fuel.entry")
             )
@@ -440,16 +465,34 @@ private const val TAKEN_STEP = 5.0
 private const val MINUTES_STEP = 5.0
 
 @Composable
-private fun EntryDialog(entry: FuelLogEntry, onSave: (FuelLogEntry) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+private fun EntryDialog(
+    entry: FuelLogEntry,
+    today: LocalDate,
+    onSave: (FuelLogEntry) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit
+) {
+    var date by remember { mutableStateOf(entry.date) }
+    var pickingDay by remember { mutableStateOf(false) }
+    if (pickingDay) DayPicker(LocalDate.parse(date), today, onPick = { date = it.toString() }, onDismiss = { pickingDay = false })
     var taken by remember { mutableDoubleStateOf(entry.takenG) }
     var minutes by remember { mutableDoubleStateOf(entry.durationMin) }
     var comfort by remember { mutableStateOf(entry.comfort) }
     AlertDialog(
         modifier = Modifier.dialogTags(),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.fuel_entry_title, Format.day(entry.date))) },
+        title = { Text(stringResource(R.string.fuel_entry_title, Format.day(date))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // A run from the watch already knows its day and how long it took.
+                if (entry.activityId == null) {
+                    FactRow(
+                        label = stringResource(R.string.fuel_entry_day),
+                        value = Format.day(date),
+                        onClick = { pickingDay = true },
+                        modifier = Modifier.testTag("fuel.entry.day")
+                    )
+                }
                 Stepper(
                     label = stringResource(R.string.fuel_entry_taken),
                     value = stringResource(R.string.fuel_grams_exact, Format.number(taken, 0)),
@@ -460,11 +503,10 @@ private fun EntryDialog(entry: FuelLogEntry, onSave: (FuelLogEntry) -> Unit, onD
                     lessEnabled = taken > 0,
                     tag = "fuel.entry.taken"
                 )
-                // A run from the watch already knows how long it took.
                 if (entry.activityId == null) {
                     Stepper(
                         label = stringResource(R.string.fuel_entry_minutes),
-                        value = Format.durationShort(minutes * SECONDS_PER_MINUTE),
+                        value = RaceClocks.durationText(minutes * SECONDS_PER_MINUTE),
                         lessLabel = stringResource(R.string.fuel_entry_minutes_less),
                         moreLabel = stringResource(R.string.fuel_entry_minutes_more),
                         onLess = { minutes = (minutes - MINUTES_STEP).coerceAtLeast(MINUTES_STEP) },
@@ -495,13 +537,39 @@ private fun EntryDialog(entry: FuelLogEntry, onSave: (FuelLogEntry) -> Unit, onD
                 text = stringResource(R.string.race_save),
                 modifier = Modifier.testTag(RaceTags.FUEL_SAVE_AMOUNT),
                 onClick = {
-                    onSave(entry.copy(takenG = taken, durationMin = minutes, comfort = comfort))
+                    onSave(entry.copy(date = date, takenG = taken, durationMin = minutes, comfort = comfort))
                     onDismiss()
                 }
             )
         },
         dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
     )
+}
+
+/** Today or any day before it: nothing is logged ahead of the run. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayPicker(initial: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val last = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val picker = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= last
+        }
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            StrideTextButton(
+                text = stringResource(CoreUiR.string.common_ok),
+                onClick = {
+                    picker.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    onDismiss()
+                }
+            )
+        },
+        dismissButton = { StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = onDismiss) }
+    ) { DatePicker(state = picker) }
 }
 
 @Composable

@@ -111,7 +111,7 @@ data class CockpitLongRuns(
     val plannedText: String,
     val marathonPaceDoneSec: Double,
     val marathonPacePlannedSec: Double,
-    /** "42m of 3h 10m at marathon pace"; null when the plan has none. */
+    /** "42 min of 3 h 10 min at marathon pace"; null when the plan has none. */
     val marathonPaceText: String?
 )
 
@@ -282,7 +282,7 @@ object RaceCockpits {
             add(
                 CockpitNote(
                     "long_run_short",
-                    "The longest run in the last $MARATHON_READINESS_WINDOW_WEEKS weeks of this plan is " +
+                    "The longest run planned for the last $MARATHON_READINESS_WINDOW_WEEKS weeks before the race is " +
                         "${RaceText.distance(m.longestFinalWeeksM, imperial)}. That is short for a marathon, so start slower than " +
                         "your goal pace."
                 )
@@ -394,7 +394,7 @@ private class Checklist(
 
     private fun longRun(): CockpitItem {
         val longest = longRuns.longestM?.let { RaceText.distance(it, r.imperial) }
-        val soFar = if (longest == null) "No run in the last 12 weeks." else "Longest in the last 12 weeks: $longest."
+        val soFar = if (longest == null) "No run in the last 12 weeks." else "Longest done in the last 12 weeks: $longest."
         val status = when {
             longRuns.plannedCount > 0 -> CockpitStatus.ON_TRACK
             longRuns.count > 0 -> CockpitStatus.DONE

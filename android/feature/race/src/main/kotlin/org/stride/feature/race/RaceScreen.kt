@@ -54,9 +54,9 @@ import org.stride.core.navigation.RacesRoute
 import org.stride.core.shared.race.CockpitItem
 import org.stride.core.shared.race.CockpitStatus
 import org.stride.core.shared.race.CockpitTaper
+import org.stride.core.shared.race.RaceClocks
 import org.stride.core.shared.race.RaceCockpit
 import org.stride.core.shared.race.RaceOutcome
-import org.stride.core.ui.Format
 
 /** Where the race page can send the runner, and what it can change. */
 class RaceActions(
@@ -127,6 +127,10 @@ internal fun NoRace(hasPlan: Boolean, onPlan: () -> Unit, modifier: Modifier = M
 @Composable
 private fun Ahead(hub: RaceHub.Ahead, actions: RaceActions, modifier: Modifier = Modifier) {
     val cockpit = hub.cockpit
+    if (hub.halted) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.lg)) { HealthStop() }
+        return
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StrideTheme.spacing.lg)) {
         CountdownHero(cockpit, hub.week.isRaceWeek, actions)
         GoalCard(cockpit)
@@ -227,7 +231,7 @@ private fun BuildCard(hub: RaceHub.Ahead, actions: RaceActions) {
         runs.marathonPaceText?.let { text ->
             FactRow(
                 label = stringResource(R.string.race_marathon_pace),
-                value = Format.durationShort(runs.marathonPaceDoneSec),
+                value = RaceClocks.durationText(runs.marathonPaceDoneSec),
                 caption = "$text.",
                 fraction = (runs.marathonPaceDoneSec / runs.marathonPacePlannedSec).toFloat()
             )

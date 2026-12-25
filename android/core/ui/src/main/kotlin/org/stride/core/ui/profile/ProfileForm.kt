@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -38,6 +39,7 @@ import org.stride.core.model.Sex
 import org.stride.core.model.UnitSystem
 import org.stride.core.ui.Format
 import org.stride.core.ui.R
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.UiText
 
 /**
@@ -64,14 +66,16 @@ fun ProfileForm(
             value = state.name,
             onValueChange = { edit { form -> form.copy(name = it) } },
             error = errors[ProfileField.NAME],
-            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
+            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            modifier = Modifier.testTag(TestTags.PROFILE_NAME)
         )
         FormField(
             label = stringResource(R.string.profile_birth_year),
             value = state.birthYear,
             onValueChange = { edit { form -> form.copy(birthYear = ProfileField.BIRTH_YEAR.digits(it)) } },
             error = errors[ProfileField.BIRTH_YEAR],
-            keyboard = NUMBER
+            keyboard = NUMBER,
+            modifier = Modifier.testTag(TestTags.PROFILE_BIRTH_YEAR)
         )
 
         SectionHeader(stringResource(R.string.profile_sex))
@@ -177,7 +181,14 @@ internal class SentForm(var form: ProfileFormState) {
 }
 
 @Composable
-private fun FormField(label: String, value: String, onValueChange: (String) -> Unit, error: UiText?, keyboard: KeyboardOptions) {
+private fun FormField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    error: UiText?,
+    keyboard: KeyboardOptions,
+    modifier: Modifier = Modifier
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -186,7 +197,7 @@ private fun FormField(label: String, value: String, onValueChange: (String) -> U
         isError = error != null,
         supportingText = error?.let { { Text(it.resolve()) } },
         keyboardOptions = keyboard,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }
 

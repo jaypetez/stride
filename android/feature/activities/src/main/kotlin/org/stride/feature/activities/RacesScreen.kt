@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -21,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +54,8 @@ import org.stride.core.science.race.formatEffortTime
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.ScrollToTopOnReselect
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.listContentPadding
 import org.stride.core.ui.progress.ProgressTopBar
 
@@ -123,7 +127,14 @@ fun RacesScreen(state: RacesUiState, actions: RacesActions, modifier: Modifier =
 @Composable
 private fun RacesList(state: RacesUiState, actions: RacesActions, modifier: Modifier = Modifier) {
     var showPossible by rememberSaveable { mutableStateOf(state.showPossible) }
-    LazyColumn(modifier = modifier, contentPadding = listContentPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
+    LazyColumn(
+        state = listState,
+        modifier = modifier.testTag(TestTags.RECORDS_LIST),
+        contentPadding = listContentPadding(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         item(key = "records-header", contentType = "header") { SectionHeader(title = stringResource(R.string.races_records_title)) }
         if (state.records.records.isEmpty()) {
             item(key = "records-empty", contentType = "note") { Note(stringResource(R.string.races_records_empty)) }

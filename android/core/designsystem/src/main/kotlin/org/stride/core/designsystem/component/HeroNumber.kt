@@ -1,6 +1,7 @@
 package org.stride.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -16,6 +17,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -70,7 +74,8 @@ fun HeroNumber(
                 .clearAndSetSemantics {
                     if (contentDescription != null) this.contentDescription = contentDescription else text = AnnotatedString(spoken)
                 }
-                .shrinkToFit(),
+                .shrinkToFit()
+                .trimToCaps(style.fontSize),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             RollingText(value, style, color, animateChanges, Modifier.alignByBaseline())
@@ -89,6 +94,28 @@ fun HeroNumber(
 }
 
 private const val UNIT_RATIO = 0.4f
+
+/** Barlow Condensed's capitals and digits, in em, and the room kept above and below them (a unit's "g" or "/"). */
+private const val CAP_HEIGHT = 0.7f
+private const val ROOM_ABOVE = 0.08f
+private const val ROOM_BELOW = 0.1f
+
+/**
+ * Reports the height of the numerals instead of the font's whole line (1.2 em), which a smaller line height does not
+ * change. Nothing is clipped: the text still draws in full around its baseline.
+ */
+private fun Modifier.trimToCaps(fontSize: TextUnit): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val baseline = placeable[FirstBaseline]
+    if (baseline == AlignmentLine.Unspecified) {
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    } else {
+        val em = fontSize.toPx()
+        val above = (em * (CAP_HEIGHT + ROOM_ABOVE)).roundToInt()
+        val height = above + (em * ROOM_BELOW).roundToInt()
+        layout(placeable.width, height) { placeable.place(0, above - baseline) }
+    }
+}
 
 /** [text] with each changed character rolling up into place. Digits always run left to right. */
 @Composable
@@ -109,7 +136,8 @@ private fun RollingText(text: String, style: TextStyle, color: Color, animate: B
                         modifier = Modifier.alignByBaseline(),
                         transitionSpec = {
                             (slideInVertically(motion.spatialFast()) { it / 2 } + fadeIn(motion.effects())) togetherWith
-                                (slideOutVertically(motion.spatialFast()) { -it / 2 } + fadeOut(motion.effects()))
+                                (slideOutVertically(motion.spatialFast()) { -it / 2 } + fadeOut(motion.effects())) using
+                                SizeTransform(clip = false)
                         },
                         label = DIGIT_LABEL
                     ) { digit ->

@@ -16,6 +16,7 @@ import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.race.FuelHubRepository
@@ -79,19 +80,24 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val fuel = FuelRepository(holder, clock, dispatcher)
     val racePlans = RacePlanRepository(holder, dispatcher)
     val raceInputs = RaceInputsRepository(holder, clock, dispatcher)
-    val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, dispatcher)
+    private val cockpits = RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher)
+
+    /** The check-in the race pages read; a cardiac answer stops them. */
+    val checkIns = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher)
+    val fuelHub = FuelHubRepository(holder, prefs, clock, plans, planProgress, fuel, racePlans, cockpits, checkIns, dispatcher)
     val raceHub = RaceHubRepository(
         holder,
         prefs,
         clock,
         plans,
         planProgress,
-        RaceCockpitRepository(holder, prefs, clock, recomputer, plans, planProgress, dispatcher),
+        cockpits,
         racePlans,
         races,
         insights,
         fuel,
         fuelHub,
+        checkIns,
         dispatcher
     )
 

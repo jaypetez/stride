@@ -16,13 +16,17 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.fuel.FuelRepository
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
+import org.stride.core.data.plan.observeIllness
+import org.stride.core.data.repository.RaceCockpitRepository
 import org.stride.core.data.repository.RacePlanRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.localDate
 import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
@@ -59,22 +63,32 @@ class FuelHubRepository @Inject constructor(
     private val progress: PlanProgressRepository,
     private val fuel: FuelRepository,
     private val racePlans: RacePlanRepository,
+    private val cockpits: RaceCockpitRepository,
+    private val adaptation: PlanAdaptation,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     fun observe(): Flow<FuelHub> {
         val entered = combine(fuel.products, fuel.log, fuel.goalGPerHour) { products, log, goal -> Triple(products, log, goal) }
         val target = plans.plan.map { it?.raceDate() }.distinctUntilChanged().flatMapLatest { date ->
-            if (date == null) flowOf(null) else racePlans.observe(date).map { it.targetSec }.distinctUntilChanged()
+            if (date == null) {
+                flowOf(null)
+            } else {
+                // The same time the splits are for, so the last serving never falls after the finish.
+                racePlans.observe(date).map { it.targetSec }.distinctUntilChanged().flatMapLatest(cockpits::observeTarget).map { it?.sec }
+            }
         }
         val plan = combine(plans.plan, target) { saved, seconds -> saved to seconds }
         val flagged = prefs.settings.map { it.parqFlagged }.distinctUntilChanged()
-        return combine(clock.dates(), entered, plan, flagged, recentRuns()) { today, (products, log, goal), (saved, seconds), flag, runs ->
+        val health = combine(flagged, adaptation.observeIllness(holder, clock)) { flag, illness -> flag to illness }
+        return combine(clock.dates(), entered, plan, health, recentRuns()) { today, typed, (saved, seconds), (flag, illness), runs ->
+            val (products, log, goal) = typed
             val inputs = FuelInputs(
                 today = today.toString(),
                 plan = saved,
                 products = products,
                 logs = log,
                 hasHealthFlags = flag,
+                halted = illness == IllnessKind.CARDIAC,
                 raceDurationMin = seconds?.div(SECONDS_PER_MINUTE),
                 chosenGPerHour = goal
             )

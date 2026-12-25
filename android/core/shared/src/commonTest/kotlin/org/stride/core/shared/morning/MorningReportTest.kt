@@ -67,11 +67,14 @@ class MorningReportTest {
     fun thePlanWinsOverTheSuggestion() {
         val report = morningReport(data(plan = plan(listOf("Tempo 6 km", "Strides"))), listOf(lastNight), imperial = true)
         assertEquals("7h 12m sleep. Today: Tempo 6 km + Strides.", report.body)
+        assertTrue(report.planSession)
+        assertFalse(report.halted)
     }
 
     @Test
     fun restDays() {
         assertEquals("7h 12m sleep. Today: rest day.", morningReport(data(plan = plan(emptyList())), listOf(lastNight), false).body)
+        assertFalse(morningReport(data(plan = plan(emptyList())), listOf(lastNight), false).planSession)
         val rest = WorkoutSuggestion(type = WorkoutType.REST, title = "Rest day", description = "", rationale = "")
         assertEquals("7h 12m sleep. Today: rest day.", morningReport(data(next = rest), listOf(lastNight), false).body)
     }
@@ -80,6 +83,8 @@ class MorningReportTest {
     fun haltedCoachingSaysSo() {
         val report = morningReport(data(plan = plan(emptyList(), halted = true)), listOf(lastNight), false)
         assertEquals("7h 12m sleep. Coaching is paused today. Open Stride to see why.", report.body)
+        assertTrue(report.halted)
+        assertFalse(report.planSession)
     }
 
     @Test

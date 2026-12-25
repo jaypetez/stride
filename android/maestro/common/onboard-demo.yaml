@@ -1,42 +1,50 @@
 # Shared subflow (AUD-039): fresh install → onboarding → "Try demo" → Today.
 # Used by the flows in android/maestro/ through runFlow; it is in a subfolder so
 # `maestro test android/maestro/` does not run it on its own.
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
 appId: org.stride.app.debug
 ---
 - clearState
 - launchApp
 # A previous flow may have left the device rotated; every flow starts in portrait.
 - setOrientation: PORTRAIT
-# Slow CI emulators sometimes show a system ANR dialog for the launcher.
+# Slow CI emulators sometimes show a system ANR dialog for the launcher (the system's own text, so no tag).
 - runFlow:
     when:
       visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
 - extendedWaitUntil:
-    visible: "Welcome to Stride"
+    visible:
+      id: "onboarding.step.welcome"
     timeout: 20000
 - runFlow:
     when:
       visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
-- tapOn: "Get started"
+- tapOn:
+    id: "onboarding.next"
 
-# Profile ("About you"): name and birth year are required
+# Profile: name and birth year are required
 - extendedWaitUntil:
-    visible: "About you"
+    visible:
+      id: "onboarding.step.profile"
     timeout: 10000
-- tapOn: "Name"
+- tapOn:
+    id: "profile.name"
 - inputText: "Maestro"
-- tapOn: "Birth year"
+- tapOn:
+    id: "profile.birthYear"
 - inputText: "1990"
 - hideKeyboard
-- tapOn: "Continue"
+- tapOn:
+    id: "onboarding.next"
 
-# PAR-Q ("Health check"): answer "No" to every question
+# PAR-Q: answer "No" to every question
 - extendedWaitUntil:
-    visible: "Health check"
+    visible:
+      id: "onboarding.step.parq"
     timeout: 10000
 - scrollUntilVisible:
     element:
@@ -87,25 +95,34 @@ appId: org.stride.app.debug
 - tapOn:
     id: "parq_no_6"
     retryTapIfNoChange: true
-- tapOn: "Continue"
+- tapOn:
+    id: "onboarding.next"
 
-# Disclaimer ("Before you start")
+# Disclaimer
 - extendedWaitUntil:
-    visible: "Before you start"
+    visible:
+      id: "onboarding.step.disclaimer"
     timeout: 10000
 - scrollUntilVisible:
-    element: "I have read and accept this"
-- tapOn: "I have read and accept this"
-- tapOn: "Continue"
+    element:
+      id: "onboarding.accept"
+- tapOn:
+    id: "onboarding.accept"
+- tapOn:
+    id: "onboarding.next"
 
 # Finish: try the demo
 - extendedWaitUntil:
-    visible: "Try demo"
+    visible:
+      id: "onboarding.demo"
     timeout: 10000
-- tapOn: "Try demo"
+- tapOn:
+    id: "onboarding.demo"
 
 # Today (demo data goes through the real pipeline)
 - extendedWaitUntil:
-    visible: "Next workout"
+    visible:
+      id: "today.ready"
     timeout: 60000
-- assertVisible: "Exit demo"
+- assertVisible:
+    id: "demo.banner"
