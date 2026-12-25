@@ -9,6 +9,8 @@ import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.data.healthconnect.HealthConnectScheduling
+import org.stride.core.data.plan.CheckInStore
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
@@ -50,7 +52,8 @@ class RoomDataEraser @Inject constructor(
     private val morningNotifier: MorningReportNotifier,
     private val plans: PlanRepository,
     private val lock: SyncLock,
-    @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher
+    @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
+    private val checkIns: CheckInStore = InMemoryCheckInStore()
 ) : DataEraser {
     // Both erasers hold the sync lock, so a sync in flight finishes (or is cancelled) before
     // the tables are cleared and can never write rows back afterwards (AUD-026).
@@ -88,6 +91,7 @@ class RoomDataEraser @Inject constructor(
                 context.deleteDatabase(StrideDatabase.DEMO_NAME)
                 secrets.wipe()
                 plans.delete()
+                checkIns.clear()
                 prefs.wipe()
             }
         }

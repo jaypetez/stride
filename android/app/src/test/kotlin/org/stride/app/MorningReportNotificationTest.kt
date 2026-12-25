@@ -71,9 +71,10 @@ class MorningReportNotificationTest {
 
     @Test
     fun aHaltedPlanShowsNoWorkout() {
-        val halted = post(report.copy(planSession = false, halted = true, body = "7h 12m sleep. Coaching is paused today."))
+        val halted = post(report.copy(planSession = false, halted = true, body = "7h 12m sleep. Chest pain is a red flag."))
         assertEquals(listOf("Check in"), halted.links().map { it.first })
-        assertTrue("Coaching is paused today" in halted.text())
+        assertTrue("Coaching is paused today Open Stride to see why." in halted.text(), halted.text())
+        assertFalse("Chest pain" in halted.text(), "no reason on the lock screen")
         assertFalse("Readiness" in halted.text())
     }
 }

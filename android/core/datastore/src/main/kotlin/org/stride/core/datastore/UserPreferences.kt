@@ -205,15 +205,6 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** The last illness check-in as core:data's `CheckInStore` writes it; [demo] mode has its own. */
-    suspend fun checkIn(demo: Boolean): String? = dataStore.data.first()[if (demo) CHECK_IN_DEMO else CHECK_IN]
-
-    /** Replaces the last check-in, or forgets it with null. */
-    suspend fun setCheckIn(value: String?, demo: Boolean) {
-        val key = if (demo) CHECK_IN_DEMO else CHECK_IN
-        dataStore.edit { if (value == null) it.remove(key) else it[key] = value }
-    }
-
     /** Settings → Delete all data. */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
@@ -239,8 +230,6 @@ class UserPreferences(private val dataStore: DataStore<Preferences>) {
         private val HEALTH_CONNECT = booleanPreferencesKey("health_connect_enabled")
         private val HEALTH_CONNECT_LAST_SYNC = longPreferencesKey("health_connect_last_sync_epoch_sec")
         private val HEALTH_CONNECT_FAILURE = stringPreferencesKey("health_connect_failure")
-        private val CHECK_IN = stringPreferencesKey("check_in")
-        private val CHECK_IN_DEMO = stringPreferencesKey("check_in_demo")
         private const val CURSOR_TOKEN = "token"
         private const val CURSOR_SCOPE = "scope"
         private const val CURSOR_FROM = "from"
