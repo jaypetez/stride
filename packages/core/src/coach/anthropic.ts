@@ -38,6 +38,7 @@ export interface CompleteOptions {
   model: string;
   system: string;
   prompt: string;
+  /** The most output tokens, thinking included; default {@link PROSE_MAX_TOKENS}. */
   maxTokens?: number;
   /** Logical path label for audit logging (e.g. 'analyze', 'next'). */
   path?: string;
@@ -121,6 +122,13 @@ function parseLabels(text: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Output cap for prose. Thinking counts towards `max_tokens`, so a cap sized for
+ * the 2-3 sentences alone can be used up before the answer, which is then
+ * discarded. The prompt sets the length; this only stops a runaway.
+ */
+export const PROSE_MAX_TOKENS = 4096;
+
 /** How long one kind of call may take, in milliseconds. */
 export interface LlmCallLimit {
   /**
@@ -136,7 +144,7 @@ export interface LlmCallLimit {
 }
 
 export interface LlmLimits {
-  /** Streamed prose: analyze, next and the plan summary (at most 1024 tokens, thinking included). */
+  /** Streamed prose: analyze, next and the plan summary (at most {@link PROSE_MAX_TOKENS}). */
   prose: LlmCallLimit;
   /** The plan proposal and the tool runner: unstreamed, up to 4096 tokens with thinking on. */
   proposal: LlmCallLimit;
@@ -202,7 +210,7 @@ export function createCoachLLM(
     };
     return {
       model: opts.model,
-      max_tokens: opts.maxTokens ?? 1024,
+      max_tokens: opts.maxTokens ?? PROSE_MAX_TOKENS,
       system: cachedSystem(opts.system),
       messages: [{ role: 'user' as const, content: opts.prompt }],
       ...(tier.thinking ? { thinking: tier.thinking } : {}),
@@ -301,7 +309,7 @@ export function createCoachLLM(
       const message = await client.beta.messages.toolRunner(
         {
           model: opts.model,
-          max_tokens: opts.maxTokens ?? 1024,
+          max_tokens: opts.maxTokens ?? PROSE_MAX_TOKENS,
           system: cachedSystem(opts.system),
           messages: [{ role: 'user' as const, content: opts.prompt }],
           tools,

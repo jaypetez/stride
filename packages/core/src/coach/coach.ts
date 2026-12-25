@@ -258,7 +258,6 @@ export async function suggestNextWorkout(params: {
         model: models(deps).chat,
         system: SYSTEM_PROMPT,
         prompt: buildNextPrompt(context, suggestion.title),
-        maxTokens: 400,
         path: 'next',
       });
       if (res.text && !res.refused && res.stopReason !== 'max_tokens')
@@ -502,7 +501,6 @@ export async function generatePlan(params: {
           formatDanielsPlanFacts(result.plan, { goalAssessment: params.goalAssessment }) ||
             undefined,
         ),
-        maxTokens: 500,
         path: 'plan-summary',
       });
       if (res.text && !res.refused && res.stopReason !== 'max_tokens') {
