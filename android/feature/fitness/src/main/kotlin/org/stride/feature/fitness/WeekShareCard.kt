@@ -185,9 +185,9 @@ internal fun WeekShareCard(review: WeekReviewModel, modifier: Modifier = Modifie
 @Composable
 private fun ColumnScope.ShareFigures(review: WeekReviewModel, figures: List<Pair<String, String>>) {
     val kept = review.keptText?.let { stringResource(R.string.week_kept_label) to it }
-    Row(modifier = Modifier.align(Alignment.Start).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier = Modifier.align(Alignment.Start).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         (figures + listOfNotNull(kept)).forEach { (label, value) ->
-            Column(Modifier.weight(maxOf(label.length, value.length + 1).toFloat())) {
+            Column {
                 Text(text = label, style = MaterialTheme.typography.labelMedium, color = StrideTheme.colors.onHeroMuted)
                 HeroNumber(value = value, size = HeroNumberSize.Metric, animateChanges = false)
             }

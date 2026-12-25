@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import org.stride.core.designsystem.component.ErrorState
 import org.stride.core.designsystem.component.HeroNumber
 import org.stride.core.designsystem.component.HeroNumberSize
@@ -91,9 +92,12 @@ internal fun EmptyReason(text: String) {
 
 /**
  * Lets a [HeroNumber] sit in a row as tall as its tallest child: asked for its height at a given width, its shrinking
- * layout answers next to nothing, so this answers with the height at full size instead.
+ * layout answers next to nothing, so this answers with the numerals' share of the full-size line instead.
  */
 internal fun Modifier.fullIntrinsicHeight(): Modifier = this then FullIntrinsicHeight
+
+/** What [HeroNumber] keeps of its text line (1.2 em) once laid out: digits with a little room, rounded up. */
+private const val NUMERAL_SHARE = 0.8f
 
 private object FullIntrinsicHeight : LayoutModifier {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
@@ -102,10 +106,12 @@ private object FullIntrinsicHeight : LayoutModifier {
     }
 
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
-        measurable.minIntrinsicHeight(Constraints.Infinity)
+        numerals(measurable.minIntrinsicHeight(Constraints.Infinity))
 
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
-        measurable.maxIntrinsicHeight(Constraints.Infinity)
+        numerals(measurable.maxIntrinsicHeight(Constraints.Infinity))
+
+    private fun numerals(line: Int): Int = ceil(line * NUMERAL_SHARE).toInt()
 }
 
 /** A big number with a note on its baseline, or under it when both do not fit on one line. */
