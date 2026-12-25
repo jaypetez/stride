@@ -209,7 +209,7 @@ internal fun Chevron(modifier: Modifier = Modifier) {
     )
 }
 
-/** A value with a button on each side that moves it one step. */
+/** A value with a button on each side that moves it one step. [stacked] puts the label above, for a value made of words. */
 @Composable
 internal fun Stepper(
     label: String,
@@ -221,17 +221,19 @@ internal fun Stepper(
     modifier: Modifier = Modifier,
     lessEnabled: Boolean = true,
     moreEnabled: Boolean = true,
+    stacked: Boolean = stacks(),
     tag: String? = null
 ) {
     val name: @Composable (Modifier) -> Unit = { Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = it) }
     val buttons: @Composable (Modifier) -> Unit = { m ->
         Row(modifier = m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StepButton(Icons.Outlined.Remove, lessLabel, onLess, lessEnabled, tag?.let { "$it.less" })
-            Text(text = value, style = StrideTheme.numerals.stat, maxLines = 1)
+            // The value gives way, not the button after it.
+            Text(text = value, style = StrideTheme.numerals.stat, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
             StepButton(Icons.Outlined.Add, moreLabel, onMore, moreEnabled, tag?.let { "$it.more" })
         }
     }
-    if (stacks()) {
+    if (stacked) {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             name(Modifier)
             buttons(Modifier)

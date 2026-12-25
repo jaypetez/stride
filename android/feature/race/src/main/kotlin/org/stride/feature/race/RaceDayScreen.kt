@@ -383,7 +383,8 @@ internal fun ItemForm(text: String, day: Int, onText: (String) -> Unit, onDay: (
             onLess = { onDay(day - 1) },
             onMore = { onDay(day + 1) },
             lessEnabled = day > 0,
-            moreEnabled = day < RACE_WEEK_DAYS
+            moreEnabled = day < RACE_WEEK_DAYS,
+            stacked = true
         )
         if (onRemove != null) {
             StrideTextButton(text = stringResource(R.string.raceday_remove), onClick = onRemove)

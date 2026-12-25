@@ -72,7 +72,7 @@ class RaceHubRepositoryTest {
             fuelHub,
             d
         )
-        return Setup(env, racePlans, hub, DataExporter(env.holder, env.prefs, env.clock, d))
+        return Setup(env, racePlans, hub, DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, d))
     }
 
     private suspend fun Setup.marathon() =
