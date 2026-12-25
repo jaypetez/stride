@@ -8,6 +8,7 @@
     <string name="session_waiting_title">Working out today\'s session</string>
     <string name="session_waiting_message">One moment. Your plan is safe.</string>
     <string name="session_supporting">About %1$s at %2$s</string>
+    <string name="session_supporting_work">About %1$s, with %2$s at %3$s</string>
     <string name="session_supporting_time">About %1$s</string>
     <string name="session_supporting_pace">At %1$s</string>
 

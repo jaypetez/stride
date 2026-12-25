@@ -81,6 +81,7 @@ class TodayActions(
     val onOpenPlan: () -> Unit = {},
     val onEditPlan: () -> Unit = {},
     val onOpenReadiness: () -> Unit = {},
+    val onRunReplacedSession: (Boolean) -> Unit = {},
     val onOpenStrength: (id: String) -> Unit = {},
     val onOpenWeek: () -> Unit = {},
     val onOpenMetric: (String) -> Unit = {},
@@ -107,6 +108,7 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onOpenPlan = { navigator.navigate(PlanRoute) },
             onEditPlan = { navigator.navigate(PlanEditRoute) },
             onOpenReadiness = { navigator.navigate(ReadinessRoute) },
+            onRunReplacedSession = viewModel::answerRunReplacedSession,
             onOpenStrength = { navigator.navigate(StrengthRoute(it)) },
             onOpenWeek = { navigator.navigate(WeekRoute()) },
             onOpenMetric = { navigator.navigate(MetricDetailRoute(it)) },
@@ -229,6 +231,11 @@ private fun LazyListScope.syncItem(state: TodayUiState, actions: TodayActions) {
 
 @Composable
 private fun Hero(content: TodayContent, actions: TodayActions, onAdjust: () -> Unit) {
+    val session = content.answer.session
+    if (content.askIfDone && session != null) {
+        RanTodayHero(session, runDistance = content.screen.lastRun?.distance, onAnswer = actions.onRunReplacedSession)
+        return
+    }
     TodayHero(
         answer = content.answer,
         hasPlan = content.hasPlan,

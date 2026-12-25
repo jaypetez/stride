@@ -146,6 +146,20 @@ class TodayViewModel @Inject constructor(
         }
     }
 
+    /** Whether today's run replaced the planned session. */
+    @Suppress("TooGenericExceptionCaught") // the question stays on screen; cancellation is rethrown
+    fun answerRunReplacedSession(replaced: Boolean) {
+        viewModelScope.launch {
+            try {
+                today.runReplacedSession(replaced)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                StrideLog.w(TAG, "today's session was not marked", e)
+            }
+        }
+    }
+
     /** The 10-second self-report, each answer 1 to 5. It can ease today's session, never add to it. */
     @Suppress("TooGenericExceptionCaught") // the card says it failed; cancellation is rethrown
     fun saveSelfReport(energy: Int, soreness: Int, stress: Int) {

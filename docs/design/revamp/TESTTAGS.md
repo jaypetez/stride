@@ -40,6 +40,7 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | `today.session` | The session card |
 | `today.checkin` | The check-in entry; after a safety stop, the hero's "Check in again" |
 | `today.session.open`, `.run` | The hero's button: open the session, or the run it was done as |
+| `today.replaced`, `.yes`, `.no` | "Did this replace today's session?" and its two answers |
 | `today.session.change` | What a rule changed today, in the hero |
 | `today.adjust`, `today.adjust.sheet`, `.session`, `.checkin`, `.plan` | Adjust, its sheet and the choices |
 | `today.plan`, `today.plan.unreadable` | Open the plan on a rest day; the card for a plan that cannot be read |

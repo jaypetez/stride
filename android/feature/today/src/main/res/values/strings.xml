@@ -34,6 +34,12 @@
     <string name="today_done_title">%1$s, done</string>
     <!-- 58m at 4:20–4:12 /km -->
     <string name="today_supporting">About %1$s at %2$s</string>
+    <string name="today_supporting_work">About %1$s, with %2$s at %3$s</string>
+    <string name="today_replaced_title">Did this replace today\'s session?</string>
+    <string name="today_replaced_message">You ran %1$s today. Planned: %2$s.</string>
+    <string name="today_replaced_planned">You ran today. Planned: %1$s.</string>
+    <string name="today_replaced_yes">Yes, mark it done</string>
+    <string name="today_replaced_no">No, still to do</string>
     <string name="today_supporting_time">About %1$s</string>
     <string name="today_supporting_pace">At %1$s</string>
     <string name="today_also">Also today: %1$s</string>

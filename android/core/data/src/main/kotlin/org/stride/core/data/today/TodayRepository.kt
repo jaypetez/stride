@@ -1,5 +1,8 @@
 package org.stride.core.data.today
 
+import org.stride.core.science.model.PlanProgressAction
+import org.stride.core.shared.today.runMayReplaceSession
+import org.stride.core.shared.today.withTodaysRun
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -56,6 +59,8 @@ data class TodaySnapshot(
     val saved: SavedPlan,
     val progress: PlanProgress?,
     val settings: UserSettings,
+    /** A run today is not matched to the plan: ask whether it replaced [answer]'s session before offering that. */
+    val askIfDone: Boolean,
     private val adaptedPlan: TrainingPlan?,
     private val painPlan: TrainingPlan?
 ) {
@@ -125,9 +130,9 @@ class TodayRepository @Inject constructor(
         insights.observeToday(),
         activities.observeActivities(),
         wellness.observeLatest(),
-        prefs.settings,
+        combine(prefs.settings, prefs.stillToDoFor, ::Pair),
         planNow
-    ) { insight, all, latest, settings, plan ->
+    ) { insight, all, latest, (settings, stillToDoFor), plan ->
         val today = insight.after(plan.illness)
         val adapted = plan.today.takeIf { plan.saved is SavedPlan.Ready }
         val lastRun = all.filter { it.activity.sport.isRun }.maxByOrNull { it.activity.startEpochSec }
@@ -141,17 +146,31 @@ class TodayRepository @Inject constructor(
         )
         val ready = readiness.screen(today, adapted)
         val imperial = settings.unitSystem == UnitSystem.IMPERIAL
+        val done = plan.progress?.withTodaysRun(data)
+        val answer = answerAfterPain(todayAnswer(data, done, ready.change, imperial), plan.pain?.checkIn, imperial)
         TodaySnapshot(
             data = data,
-            answer = answerAfterPain(todayAnswer(data, plan.progress, ready.change, imperial), plan.pain?.checkIn, imperial),
+            answer = answer,
             readiness = ready,
             saved = plan.saved,
-            progress = plan.progress,
+            progress = done,
             settings = settings,
+            askIfDone = runMayReplaceSession(data, answer, plan.progress, stillToDoFor),
             adaptedPlan = adapted?.plan,
             painPlan = plan.pain?.next?.plan
         )
     }.flowOn(dispatcher)
+
+    /** The answer to [TodaySnapshot.askIfDone]: today's session is marked done, or stays to do and is not asked again. */
+    suspend fun runReplacedSession(replaced: Boolean) {
+        val now = observe().first()
+        val session = now.answer.session ?: return
+        if (replaced) {
+            progress.mark("${now.answer.date}.${session.index}", PlanProgressAction.DONE)
+        } else {
+            now.data.lastRun?.let { prefs.setStillToDoFor(it.activity.id) }
+        }
+    }
 
     /** The illness check-in (PLAN-064). It holds with a plan or without. */
     suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome = adaptation.checkIn(symptom) ?: checkInWithoutPlan(symptom)

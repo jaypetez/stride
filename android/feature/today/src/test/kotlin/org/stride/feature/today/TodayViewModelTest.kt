@@ -112,6 +112,24 @@ class TodayViewModelTest {
         }
     }
 
+    @Test
+    fun anUnmatchedRunAsksBeforeASecondOneIsOffered() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openPlanDay(ranToday = true, wanted = ::isQuality)
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            assertEquals(TodayAnswerKind.SESSION, awaitUntil { it.content?.askIfDone == true }.content?.answer?.kind)
+            vm.answerRunReplacedSession(replaced = false)
+            val kept = awaitUntil { it.content?.askIfDone == false }
+            assertEquals(TodayAnswerKind.SESSION, kept.content?.answer?.kind, "still to do")
+            vm.answerRunReplacedSession(replaced = true)
+            val done = assertNotNull(awaitUntil { it.content?.answer?.kind == TodayAnswerKind.DONE }.content)
+            assertFalse(done.askIfDone)
+            assertEquals(done.screen.lastRun?.activityId, done.answer.session?.runId, "done as today's run")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** The day's strength session is offered, and a check-in for illness, pain or a stop takes it away like the run. */
     @Test
     fun strengthFollowsTheCheckIns() = runTest {

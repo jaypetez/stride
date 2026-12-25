@@ -80,6 +80,10 @@ class TodayScreenshotTest {
     @Config(qualifiers = TALL)
     fun withStrength() = today("strength", state { openStrengthDay() })
 
+    /** A run today that the plan cannot match: ask, do not offer a second hard run. */
+    @Test
+    fun ranToday() = today("ran_today", state { openPlanDay(ranToday = true, wanted = ::isQuality) })
+
     @Test
     fun plannedFont150() = today("session", session(), ScreenshotVariant.FONT_150)
 

@@ -62,7 +62,9 @@ data class TodayContent(
     /** There is a run today already: a suggestion is for the next one. */
     val ranToday: Boolean,
     /** Today's strength session, still to do or done; null when there is none or a check-in rules it out. */
-    val strength: StrengthToday? = null
+    val strength: StrengthToday? = null,
+    /** Ask whether today's run replaced the session, instead of offering a second run. */
+    val askIfDone: Boolean = false
 ) {
     val halted: Boolean get() = answer.kind == TodayAnswerKind.HALTED
     val selfReport: SelfReport? get() = readiness.selfReport
@@ -86,6 +88,7 @@ internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): 
         hasPlan = now.plan != null,
         planUnreadable = now.saved is SavedPlan.Unreadable,
         ranToday = data.ranToday,
+        askIfDone = now.askIfDone,
         strength = strength?.takeIf { !halted && (it.day.status == StrengthStatus.PLANNED || it.day.status == StrengthStatus.DONE) }
     )
 }

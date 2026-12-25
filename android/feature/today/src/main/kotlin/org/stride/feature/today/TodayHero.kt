@@ -143,13 +143,15 @@ private fun SessionHero(
     )
 }
 
-/** "58m, 4:20–4:12 /km": the time and the pace that matters. */
+/** "About 58m, with 20 min at 4:20–4:12 /km": the time, and the pace of the part it is for. */
 @Composable
 private fun supporting(session: TodaySessionView): String? {
     val time = session.durationText
     val pace = session.paceText
+    val work = session.workText
     return when {
         session.done -> listOfNotNull(time, pace).joinToString(", ").ifEmpty { null }
+        time != null && pace != null && work != null -> stringResource(R.string.today_supporting_work, time, work, pace)
         time != null && pace != null -> stringResource(R.string.today_supporting, time, pace)
         time != null -> stringResource(R.string.today_supporting_time, time)
         pace != null -> stringResource(R.string.today_supporting_pace, pace)
@@ -170,6 +172,36 @@ private fun ChangeLine(planned: String?, sentence: String) {
         }
         Text(text = sentence, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/** The runner has run today, but not the planned session as far as the plan can tell: ask before offering a second run. */
+@Composable
+internal fun RanTodayHero(session: TodaySessionView, runDistance: String?, onAnswer: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val planned = listOfNotNull(session.title, session.number?.let { "$it ${session.unit}" }).joinToString(", ")
+    StrideHero(
+        modifier = modifier.testTag(ASK_DONE_TAG),
+        tone = HeroTone.Calm,
+        tag = stringResource(R.string.today_tag),
+        title = stringResource(R.string.today_replaced_title),
+        supporting = if (runDistance != null) {
+            stringResource(R.string.today_replaced_message, runDistance, planned)
+        } else {
+            stringResource(R.string.today_replaced_planned, planned)
+        },
+        actions = {
+            HeroButton(
+                stringResource(R.string.today_replaced_yes),
+                onClick = { onAnswer(true) },
+                modifier = Modifier.testTag("$ASK_DONE_TAG.yes")
+            )
+            HeroButton(
+                stringResource(R.string.today_replaced_no),
+                onClick = { onAnswer(false) },
+                quiet = true,
+                modifier = Modifier.testTag("$ASK_DONE_TAG.no")
+            )
+        }
+    )
 }
 
 /** A rest day, or nothing to suggest: calm, with no number to chase. */
@@ -226,6 +258,7 @@ private fun StopHero(messages: List<String>, onCheckIn: () -> Unit, modifier: Mo
     )
 }
 
+internal const val ASK_DONE_TAG = "today.replaced"
 internal const val OPEN_SESSION_TAG = "today.session.open"
 internal const val OPEN_RUN_TAG = "today.session.run"
 internal const val OPEN_PLAN_TAG = "today.plan"

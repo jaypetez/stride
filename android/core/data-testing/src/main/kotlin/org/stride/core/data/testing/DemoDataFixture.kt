@@ -122,11 +122,16 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         )
     }
 
+    private suspend fun deleteRunsOf(date: String) {
+        val dao = holder.db.activityDao()
+        dao.observeBetween(date, date).first().forEach { dao.delete(it.id) }
+    }
+
     /**
      * A half-marathon plan made on the demo season, then the season moved on to the plan's first day whose runs (rest left
-     * out) [wanted] accepts, at 7 in the morning. Returns that day.
+     * out) [wanted] accepts, at 7 in the morning, before the day's run unless [ranToday]. Returns that day.
      */
-    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String {
+    suspend fun openPlanDay(ranToday: Boolean = false, wanted: (List<WorkoutSuggestion>) -> Boolean): String {
         loadDemo()
         val start = clock.today()
         plans.create(PlanRequest(RaceDistance.HALF, start.plusWeeks(PLAN_WEEKS), goalTimeSec = 6_300.0))
@@ -138,6 +143,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         clock.instant = Instant.parse("${date}T07:00:00Z")
         holder.db.clearAllTables()
         loadDemo()
+        if (!ranToday) deleteRunsOf(date)
         return date
     }
 

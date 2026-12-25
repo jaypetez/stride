@@ -185,6 +185,19 @@ class TodayAnswerTest {
         assertTrue(checkInWithoutPlan(CheckInSymptom.NONE).reasons.isEmpty())
     }
 
+    /** The quality pace is for its part of the run, never for all of it. */
+    @Test
+    fun theQualityPaceNamesItsPart() {
+        val pace = StepPaceRange(290.0, 300.0)
+        val easyPace = StepPaceRange(350.0, 380.0)
+        val warmup = SimpleStep(StepKind.WARMUP, StepIntensity.E, durationSec = 600.0, paceRange = easyPace)
+        val steady = SimpleStep(StepKind.WORK, StepIntensity.T, durationSec = 1_200.0, paceRange = pace)
+        val rep = SimpleStep(StepKind.WORK, StepIntensity.T, distanceM = 1_000.0, paceRange = pace)
+        assertEquals("20 min", sessionView(tempo.copy(steps = listOf(warmup, steady)), 0, null, imperial = false).workText)
+        assertEquals("3.0 km", sessionView(tempo.copy(steps = listOf(warmup, RepeatStep(3, listOf(rep)))), 0, null, imperial = false).workText)
+        assertEquals(null, sessionView(easy.copy(steps = listOf(warmup)), 0, null, imperial = false).workText)
+    }
+
     /** Readiness speaks of "Threshold run", not of the engine's title. */
     @Test
     fun readinessNamesSessionsInPlainWords() {

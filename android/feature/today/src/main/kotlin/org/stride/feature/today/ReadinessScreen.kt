@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -142,7 +143,8 @@ private fun LazyListScope.readinessItems(model: ReadinessScreenModel, failed: Bo
             StrideTextButton(
                 text = stringResource(R.string.readiness_methods),
                 onClick = actions.onOpenMethods,
-                modifier = Modifier.testTag(METHODS_TAG)
+                // The button's own padding would indent it; its text lines up with the card's.
+                modifier = Modifier.offset(x = (-12).dp).testTag(METHODS_TAG)
             )
         }
     }
