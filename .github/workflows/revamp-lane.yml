@@ -18,7 +18,7 @@ concurrency:
 jobs:
   gradle:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     outputs:
       emulator: ${{ steps.plan.outputs.emulator }}
     steps:
