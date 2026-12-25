@@ -23,13 +23,17 @@ import * as replan from '../packages/core/src/coach/replan.ts';
 import * as runSpike from '../packages/core/src/coach/run-spike.ts';
 import * as season from '../packages/core/src/coach/season.ts';
 import * as taper from '../packages/core/src/coach/taper.ts';
+import * as weekReview from '../packages/core/src/coach/week-review.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
 import { danielsPaces } from '../packages/core/src/science/daniels.ts';
 import * as danielsAdjust from '../packages/core/src/science/daniels-adjust.ts';
+import * as durability from '../packages/core/src/science/durability.ts';
 import * as fuelling from '../packages/core/src/science/fuelling.ts';
+import * as load from '../packages/core/src/science/load.ts';
 import * as marathon from '../packages/core/src/science/marathon.ts';
 import * as predictions from '../packages/core/src/science/predictions.ts';
 import * as readinessV2 from '../packages/core/src/science/readiness-v2.ts';
+import * as runTrack from '../packages/core/src/science/run-track.ts';
 import * as vdotHistory from '../packages/core/src/science/vdot-history.ts';
 import * as resolver from '../packages/core/src/science/vdot-resolver.ts';
 
@@ -348,6 +352,25 @@ const VALUES: Record<string, string> = {
   GUT_MIN_RUN_MIN: `${fuelling.GUT_MIN_RUN_MIN} min`,
   FUEL_MIN_INTERVAL_MIN: `${fuelling.FUEL_MIN_INTERVAL_MIN} min`,
   FUEL_TIME_ROUND_MIN: `${fuelling.FUEL_TIME_ROUND_MIN} min`,
+  WALK_HIKE_EASY_IF: `${load.WALK_HIKE_EASY_IF}`,
+  DURABILITY_MIN_SEC: `${num(durability.DURABILITY_MIN_SEC)} s`,
+  DURABILITY_SETTLE_SEC: `${durability.DURABILITY_SETTLE_SEC} s`,
+  DURABILITY_HOT_PCT: `${durability.DURABILITY_HOT_PCT}%`,
+  DURABILITY_STOPPED_SHARE: pct(durability.DURABILITY_STOPPED_SHARE),
+  DURABILITY_LONG_STOP_SEC: `${durability.DURABILITY_LONG_STOP_SEC} s`,
+  DURABILITY_SPEED_CV: `${durability.DURABILITY_SPEED_CV}`,
+  DURABILITY_TREND_MIN_RUNS: `${durability.DURABILITY_TREND_MIN_RUNS} runs`,
+  DURABILITY_TREND_POINTS: `${durability.DURABILITY_TREND_POINTS} points`,
+  MIN_MOVING_MPS: `${runTrack.MIN_MOVING_MPS} m/s`,
+  MAX_RUN_MPS: `${runTrack.MAX_RUN_MPS} m/s`,
+  GRADE_WINDOW_M: `${runTrack.GRADE_WINDOW_M} m`,
+  HILLY_GAIN_M_PER_KM: `${runTrack.HILLY_GAIN_M_PER_KM} m/km`,
+  SPLIT_BAR_SPAN: `${runTrack.SPLIT_BAR_SPAN}`,
+  REVIEW_NORMAL_DAYS: `${weekReview.REVIEW_NORMAL_DAYS} days`,
+  REVIEW_NORMAL_MIN: `${weekReview.REVIEW_NORMAL_MIN} readings`,
+  REVIEW_WEEK_MIN: `${weekReview.REVIEW_WEEK_MIN} readings`,
+  REVIEW_SLEEP_HOURS: `${weekReview.REVIEW_SLEEP_HOURS} h`,
+  REVIEW_RESTING_HR_BPM: `${weekReview.REVIEW_RESTING_HR_BPM} bpm`,
   LONG_RUN_WINDOW_WEEKS: `${longRuns.LONG_RUN_WINDOW_WEEKS} weeks`,
   LONG_RUN_TOLERANCE: pct(longRuns.LONG_RUN_TOLERANCE),
 };

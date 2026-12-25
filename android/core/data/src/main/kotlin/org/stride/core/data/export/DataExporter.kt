@@ -9,9 +9,9 @@ import kotlinx.serialization.json.Json
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.fuel.exportedFuel
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
-import org.stride.core.data.fuel.exportedFuel
 import org.stride.core.data.repository.toConditions
 import org.stride.core.data.repository.toModel
 import org.stride.core.data.repository.toTrial
@@ -63,12 +63,13 @@ class DataExporter @Inject constructor(
             wellness = db.wellnessDao().all().map { it.toModel() },
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toModel() },
             raceOverrides = db.raceDao().allOverrides().map { ExportedRaceOverride(it.activityId, it.verdict, it.setAt) },
-            plan = plans.current()?.let { ExportedPlan(it.plan, it.context, progress.progress.first(), it.adaptation) },
-            unreadablePlan = plans.unreadableCopy(),
             fuel = db.exportedFuel(),
             selfReports = db.selfReportDao().all().map { ExportedSelfReport(it.date, it.energy, it.soreness, it.stress, it.recordedAt) },
             timeTrials = db.raceInputDao().allTimeTrials().map { it.toTrial() },
-            raceConditions = db.raceInputDao().allConditions().map { ExportedRaceConditions(it.activityId, it.toConditions(), it.setAt) }
+            raceConditions = db.raceInputDao().allConditions().map { ExportedRaceConditions(it.activityId, it.toConditions(), it.setAt) },
+            plan = plans.current()?.let { ExportedPlan(it.plan, it.context, progress.progress.first(), it.adaptation) },
+            unreadablePlan = plans.unreadableCopy(),
+            runFeels = db.runFeelDao().all().map { it.toModel() }
         )
     }
 

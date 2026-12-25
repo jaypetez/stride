@@ -11,11 +11,12 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
+import org.stride.core.model.RunFeel
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
-import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.science.vdot.VdotTimeTrial
+import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.race.RaceConditions
 
 /**
@@ -36,10 +37,6 @@ data class StrideExport(
     val dailyLoads: List<DailyLoadPoint>,
     /** The user's race verdicts (RACE-016): the only race data that can't be recomputed from the runs. */
     val raceOverrides: List<ExportedRaceOverride> = emptyList(),
-    /** The training plan with its progress and adaptation log; left out when there is none. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: ExportedPlan? = null,
-    /** The raw text of a stored plan the app could not read; left out when there is none. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null,
     /** The runner's fuel products, practice log and race checklist (Android); null when an app has none to export. */
     val fuel: ExportedFuel? = null,
     /** The user's "how do you feel" answers, one per day. */
@@ -49,7 +46,13 @@ data class StrideExport(
     val timeTrials: List<VdotTimeTrial> = emptyList(),
     /** Conditions typed in for races; left out when there are none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val raceConditions: List<ExportedRaceConditions> = emptyList()
+    val raceConditions: List<ExportedRaceConditions> = emptyList(),
+    /** The training plan with its progress and adaptation log; left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val plan: ExportedPlan? = null,
+    /** The raw text of a stored plan the app could not read; left out when there is none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null,
+    /** How runs felt, as the user entered it. */
+    val runFeels: List<RunFeel> = emptyList()
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -127,7 +130,8 @@ data class DataExportRequest(
     val laps: List<Lap> = emptyList(),
     val wellness: List<DailyWellness> = emptyList(),
     val dailyLoads: List<DailyLoadPoint> = emptyList(),
-    val raceOverrides: List<ExportedRaceOverride> = emptyList()
+    val raceOverrides: List<ExportedRaceOverride> = emptyList(),
+    val runFeels: List<RunFeel> = emptyList()
 )
 
 /** What a written export holds, for a check that it reads back. */
@@ -139,7 +143,8 @@ data class ExportSummary(
     val lapCount: Int,
     val wellnessCount: Int,
     val dailyLoadCount: Int,
-    val raceOverrideCount: Int
+    val raceOverrideCount: Int,
+    val runFeelCount: Int = 0
 )
 
 object DataExport {
@@ -166,7 +171,8 @@ object DataExport {
             },
             wellness = request.wellness,
             dailyLoads = request.dailyLoads,
-            raceOverrides = request.raceOverrides
+            raceOverrides = request.raceOverrides,
+            runFeels = request.runFeels
         )
     }
 
@@ -184,7 +190,8 @@ object DataExport {
             lapCount = export.activities.sumOf { it.laps.size },
             wellnessCount = export.wellness.size,
             dailyLoadCount = export.dailyLoads.size,
-            raceOverrideCount = export.raceOverrides.size
+            raceOverrideCount = export.raceOverrides.size,
+            runFeelCount = export.runFeels.size
         )
     }
 }
