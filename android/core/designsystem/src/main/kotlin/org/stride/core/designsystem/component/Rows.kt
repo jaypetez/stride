@@ -82,10 +82,10 @@ fun StatRow(stats: List<StatItem>, modifier: Modifier = Modifier) {
 private fun Stat(stat: StatItem, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Text(text = stat.label, style = MaterialTheme.typography.labelMedium, color = muted)
+        Text(text = isolated(stat.label), style = MaterialTheme.typography.labelMedium, color = muted)
         Row(modifier = Modifier.shrinkToFit(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = stat.value,
+                text = isolated(stat.value),
                 modifier = Modifier.alignByBaseline(),
                 style = StrideTheme.numerals.stat,
                 color = stat.tone?.textColor() ?: MaterialTheme.colorScheme.onSurface,
@@ -94,7 +94,7 @@ private fun Stat(stat: StatItem, modifier: Modifier = Modifier) {
             )
             if (stat.unit != null) {
                 Text(
-                    text = stat.unit,
+                    text = isolated(stat.unit),
                     modifier = Modifier.alignByBaseline(),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
@@ -103,7 +103,7 @@ private fun Stat(stat: StatItem, modifier: Modifier = Modifier) {
                 )
             }
         }
-        if (stat.caption != null) Text(text = stat.caption, style = MaterialTheme.typography.bodySmall, color = muted)
+        if (stat.caption != null) Text(text = isolated(stat.caption), style = MaterialTheme.typography.bodySmall, color = muted)
     }
 }
 
@@ -131,10 +131,10 @@ fun ActionTile(
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
             Column {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
+                Text(text = isolated(title), style = MaterialTheme.typography.titleSmall)
                 if (subtitle != null) {
                     Text(
-                        text = subtitle,
+                        text = isolated(subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -192,10 +192,10 @@ fun ChecklistRow(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = text, style = MaterialTheme.typography.bodyLarge)
+            Text(text = isolated(text), style = MaterialTheme.typography.bodyLarge)
             if (supporting != null) {
                 Text(
-                    text = supporting,
+                    text = isolated(supporting),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -254,7 +254,7 @@ fun <T> SegmentedSwitch(
                     .padding(horizontal = 4.dp)
             ) {
                 Text(
-                    text = label(option),
+                    text = isolated(label(option)),
                     // A long word shrinks a little at a large font instead of breaking in the middle.
                     modifier = Modifier.shrinkToFit(),
                     style = MaterialTheme.typography.labelLarge,

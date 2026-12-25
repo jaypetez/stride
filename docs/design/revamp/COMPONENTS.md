@@ -24,6 +24,9 @@ rememberStrideHaptics()  // StrideHaptics: tick(), confirm(), reject(), longPres
 | Things you press (segment track, action tile) | `StrideTheme.colors.control` |
 | Selected | `secondaryContainer` / `onSecondaryContainer` (teal) |
 
+`HeroNumber` reports the height of its digits, not the font's whole line, so the number sits close to the title. In a right-to-left layout
+the shared components keep the order of text such as "16 km at 4:58 /km"; wrap your own `Text` strings in `isolated(text)`.
+
 In light, tier 2 is grey and meant for the inside of a white card; directly on the page use tier 1 or `control`. `StatTile` picks the right one itself.
 
 No borders on cards. Shapes: `small` 12, `medium` 16 (tiles), `large` 24 (cards), `extraLarge` 32 (hero).

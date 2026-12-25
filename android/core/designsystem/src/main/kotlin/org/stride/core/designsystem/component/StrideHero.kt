@@ -78,10 +78,14 @@ fun StrideHero(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     number?.invoke()
                     if (title != null) {
-                        Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                        Text(
+                            text = isolated(title),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() }
+                        )
                     }
                     if (supporting != null) {
-                        Text(text = supporting, style = MaterialTheme.typography.bodyMedium, color = colors.onHeroMuted)
+                        Text(text = isolated(supporting), style = MaterialTheme.typography.bodyMedium, color = colors.onHeroMuted)
                     }
                 }
             }
