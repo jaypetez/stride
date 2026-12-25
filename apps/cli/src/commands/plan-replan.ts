@@ -11,6 +11,7 @@ import { dim, errorMsg, info, printPlan, success } from '../ui';
 
 function refusal(r: ReplanViewError): string {
   if (r.error === 'no_plan') return 'No saved plan. Run `stride plan` first.';
+  if (r.error === 'safety-stop') return `STOP — ${r.message}`;
   if (r.error === 'plan-finished') return 'The plan is over; make a new one with `stride plan`.';
   if (r.error === 'misaligned') {
     return "The plan's weeks do not end on its race date; make a new one with `stride plan`.";

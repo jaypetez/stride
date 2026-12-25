@@ -131,7 +131,8 @@ internal fun planToday(view: TodayAdaptation): PlanTodayUi {
         deferredTitle = view.deferred?.title,
         deferredTo = view.deferred?.to,
         reasons = view.reasons,
-        halted = view.halted
+        halted = view.halted,
+        illness = view.illness
     )
 }
 
