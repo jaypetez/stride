@@ -13,14 +13,22 @@ failed=0
 
 open_page() { maestro test -e PAGE="$1" "$flow" || { echo "::error::idle frames: could not open $1"; exit 1; }; }
 
+frames_drawn() { adb shell dumpsys gfxinfo "$app" | tr -d '\r' | awk '/^Total frames rendered:/ { print $4; exit }'; }
+
 open_page loaded
 for page in today progress run coach; do
   open_page "$page"
   sleep "$wait_sec"
+  # Opening the page drew frames, so a count of 0 here means that the counter does not work, not that nothing moved.
+  opening="$(frames_drawn)"
   adb shell dumpsys gfxinfo "$app" reset > /dev/null
   sleep "$wait_sec"
-  frames="$(adb shell dumpsys gfxinfo "$app" | tr -d '\r' | awk '/^Total frames rendered:/ { print $4; exit }')"
-  echo "idle frames: $page drew ${frames:-nothing readable} in ${wait_sec}s (at most $max_frames)"
+  frames="$(frames_drawn)"
+  echo "idle frames: $page drew ${opening:-nothing readable} while opening, then ${frames:-nothing readable} in ${wait_sec}s (at most $max_frames)"
+  if ! [[ "$opening" =~ ^[1-9][0-9]*$ ]]; then
+    echo "::error::idle frames: the counter saw nothing drawn while $page opened"
+    failed=1
+  fi
   if ! [[ "$frames" =~ ^[0-9]+$ ]]; then
     echo "::error::idle frames: no frame count for $page"
     failed=1

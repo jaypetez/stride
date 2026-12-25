@@ -240,6 +240,13 @@ tags:
 - openLink: "stride://debug/demo/race-day"
 - tapOn:
     id: "nav.plan"
+# The Plan tab keeps the part that was open, which is the paces since the photographs above.
+- extendedWaitUntil:
+    visible:
+      id: "plan.segment.week"
+    timeout: 60000
+- tapOn:
+    id: "plan.segment.week"
 - extendedWaitUntil:
     visible:
       id: "plan.week.18"
