@@ -12,8 +12,9 @@ extension StrideStore {
     /// the poorer health copies of the same run it `replacing`.
     func saveHealthRun(_ run: HealthImportedRun, replacing: [Int64], fallbackZone: TimeZone) throws {
         try write { db in
-            _ = try ActivityRecord.deleteAll(db, keys: replacing)
             let id = run.activity.id
+            try Self.replaceActivities(
+                Dictionary(uniqueKeysWithValues: Set(replacing).subtracting([id]).map { ($0, id) }), in: db)
             try ActivityRecord(run.activity, fallbackZone: fallbackZone).save(db)
             if let streams = run.streams {
                 try StreamRecord(streams).save(db)

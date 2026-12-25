@@ -14,6 +14,7 @@ import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.common.StrideResult
+import org.stride.core.data.healthconnect.deleteActivity
 import org.stride.core.data.healthconnect.orStored
 import org.stride.core.data.healthconnect.replaceHealthRuns
 import org.stride.core.data.metrics.MetricsRecomputer
@@ -21,6 +22,7 @@ import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
+import org.stride.core.database.entity.ActivityEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.database.localDate
 import org.stride.core.database.toEntity
@@ -249,6 +251,7 @@ class GarminSyncer @Inject constructor(
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
         }
+        val deleted = deletedOnGarmin(db, start, end, activities.map { it.id }.toSet())
         ensureStillOn(db)
         val existing = db.activityDao().existingIds(activities.map { it.id }).toSet()
         val stored = existing.mapNotNull { db.activityDao().get(it) }.associateBy { it.id }
@@ -260,6 +263,7 @@ class GarminSyncer @Inject constructor(
         // A stored activity edited on Garmin since (time, distance, HR, sport, name) is recomputed too (#919).
         val edited = entities.mapNotNull { e -> stored[e.id]?.takeIf { it != e } }
         val replaced = db.withTransaction {
+            deleted.forEach { db.deleteActivity(it.id) }
             db.activityDao().upsert(entities)
             // A day re-fetched while one Health endpoint failed (and was skipped) has nulls for that endpoint's
             // fields; keep what an earlier sync stored for them instead of erasing it (#918).
@@ -268,11 +272,29 @@ class GarminSyncer @Inject constructor(
             db.replaceHealthRuns(activities)
         }
         changes.note(
-            // The day an edited activity moved from is rewritten too.
-            activities + edited.map { it.toModel() } + replaced,
+            // The day an edited activity moved from, or a deleted one was on, is rewritten too.
+            activities + (edited + deleted).map { it.toModel() } + replaced,
             newIds = activities.map { it.id }.filterNot { it in existing }.toSet(),
             editedIds = edited.map { it.id }.toSet()
         )
+    }
+
+    /**
+     * The stored Garmin activities in the window that the athlete deleted on Garmin (#1141). Missing from the list is
+     * not enough: a malformed entry is skipped and an activity can sit on a neighbouring day. Only a 404 for the
+     * activity itself counts.
+     */
+    private suspend fun deletedOnGarmin(db: StrideDatabase, start: LocalDate, end: LocalDate, listed: Set<Long>): List<ActivityEntity> {
+        val missing = db.activityDao().between(start.toString(), end.toString())
+            .filter { it.source == DataSource.GARMIN.name && it.id !in listed }
+        val deleted = mutableListOf<ActivityEntity>()
+        for (activity in missing.take(MAX_DELETION_CHECKS)) {
+            val error = (client.activityDetail(activity.id) as? StrideResult.Err)?.error
+            if (error == GarminError.Http(HTTP_NOT_FOUND)) deleted += activity
+            // Throttled or a rejected key: the rest is checked by a later sync.
+            if (error?.isFatal() == true) break
+        }
+        return deleted
     }
 
     /**
@@ -385,6 +407,10 @@ class GarminSyncer @Inject constructor(
         private const val TAG = "GarminSyncer"
         const val WINDOW_DAYS = 28
         const val INCREMENTAL_DAYS = 7
+
+        /** Requests one window may spend on finding deleted activities, so an odd answer cannot flood Garmin. */
+        const val MAX_DELETION_CHECKS = 20
+        private const val HTTP_NOT_FOUND = 404
         val RUN_SPORTS = listOf("RUN", "TRAIL_RUN", "TREADMILL_RUN")
     }
 }

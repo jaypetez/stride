@@ -163,7 +163,7 @@ class HealthConnectSettingsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
-            Configuration.Builder().setExecutor(SynchronousExecutor()).build()
+            Configuration.Builder().setExecutor(SynchronousExecutor()).setTaskExecutor(SynchronousExecutor()).build()
         )
         val workManager = WorkManager.getInstance(context)
         fun info(name: String): WorkInfo = workManager.getWorkInfosForUniqueWork(name).get().single()

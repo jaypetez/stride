@@ -81,6 +81,10 @@ struct FitImportTests {
         let fit = try GarminFixtures.data("fit/gps-run-10min.fit")
         _ = try importer(harness).importData(fit).get()
         let imported = try #require(try activity(harness, Self.importId))
+        try harness.store.write { db in
+            try RaceOverrideRecord(activityId: Self.importId, verdict: "confirmed", setAt: "2026-12-01T00:00:00Z")
+                .save(db)
+        }
         // Garmin's copy starts a few seconds later and measures a little further, as two recordings do.
         let garmin = Self.garminCopy(of: imported, id: 21_000_000_002, offsetSec: 5, extraMetres: 20)
         let client = StubGarminClient(activities: [garmin], wellness: [], fit: fit)
@@ -93,6 +97,8 @@ struct FitImportTests {
         #expect(try activity(harness, Self.importId) == nil, "the import gave way to Garmin's copy")
         let synced = try #require(try activity(harness, 21_000_000_002))
         #expect(synced.source == "GARMIN" && synced.hasStreams)
+        // The user's race verdict belongs to the run, so it moved to the copy.
+        #expect(try harness.store.raceVerdicts().map(\.activityId) == [21_000_000_002])
         // The import's laps, streams, route and metrics went with it.
         let leftovers = try harness.store.read { db in
             try Int.fetchOne(

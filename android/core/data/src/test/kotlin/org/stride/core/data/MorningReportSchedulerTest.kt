@@ -41,6 +41,15 @@ class MorningReportSchedulerTest {
         workManager = WorkManager.getInstance(context)
     }
 
+    @Test
+    fun schedulingAgainInANewZoneMovesTheRunToThatZonesMorning() {
+        scheduler.schedule(390)
+        // 05:00 in London is midnight in New York: the next 06:30 there is 6.5 hours away, not 1.5.
+        val abroad = MorningReportScheduler(context, FakeStrideClock(clock.instant, ZoneId.of("America/New_York")))
+        abroad.schedule(390)
+        assertEquals(TimeUnit.MINUTES.toMillis(390), spec(pending().single()).initialDelay)
+    }
+
     private fun infos(): List<WorkInfo> = workManager.getWorkInfosForUniqueWork(MorningReportScheduler.NAME).get()
 
     private fun pending(): List<WorkInfo> = infos().filter { !it.state.isFinished }

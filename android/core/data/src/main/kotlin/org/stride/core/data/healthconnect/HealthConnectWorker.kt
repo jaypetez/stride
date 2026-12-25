@@ -5,7 +5,6 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -16,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import org.stride.core.data.sync.enqueueNow
 
 /** Runs [HealthConnectSyncer]; only an unexpected failure is retried, the others need the user. */
 @HiltWorker
@@ -60,7 +60,7 @@ class HealthConnectScheduler @Inject constructor(@ApplicationContext private val
         val request = OneTimeWorkRequestBuilder<HealthConnectWorker>()
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SEC, TimeUnit.SECONDS)
             .build()
-        workManager.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
+        workManager.enqueueNow(NOW, request)
     }
 
     override fun schedulePeriodic() {
