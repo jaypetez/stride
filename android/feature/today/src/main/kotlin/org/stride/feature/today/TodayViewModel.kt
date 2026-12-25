@@ -76,7 +76,7 @@ class TodayViewModel @Inject constructor(
 
     /**
      * PLAN-064: the illness check-in. Read-only: today's session follows the illness rules on this screen and the plan
-     * screen until the app restarts or the athlete checks in again; a cardiac red flag shows only the safety message.
+     * screen for as long as the shared check-in state holds it; a cardiac red flag shows only the safety message.
      */
     fun checkIn(symptom: CheckInSymptom) {
         viewModelScope.launch {

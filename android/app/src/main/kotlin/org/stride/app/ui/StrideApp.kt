@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -116,6 +120,12 @@ fun StrideApp(
     // navigationSuiteItems is not composable: resolve the tab labels first (AUD-034).
     val labels = TopLevelDestination.entries.associateWith { stringResource(it.labelRes) }
     val tabDescriptions = TopLevelDestination.entries.associateWith { stringResource(R.string.nav_tab, labels.getValue(it)) }
+    // Material colours a selected tab's label with the second accent; selection is teal here, label and pill alike.
+    val selectedLabel = MaterialTheme.colorScheme.primary
+    val tabColors = NavigationSuiteDefaults.itemColors(
+        navigationBarItemColors = NavigationBarItemDefaults.colors(selectedTextColor = selectedLabel),
+        navigationRailItemColors = NavigationRailItemDefaults.colors(selectedTextColor = selectedLabel)
+    )
     CompositionLocalProvider(LocalNavigator provides navigationState, LocalTabReselected provides navigationState.reselected) {
         NavigationSuiteScaffold(
             // Test tags are resource ids for Maestro and the benchmarks (docs/design/revamp/TESTTAGS.md).
@@ -134,6 +144,7 @@ fun StrideApp(
                             )
                         },
                         label = { Text(labels.getValue(destination)) },
+                        colors = tabColors,
                         modifier = Modifier
                             .testTag(destination.tag)
                             .semantics { contentDescription = tabDescriptions.getValue(destination) }

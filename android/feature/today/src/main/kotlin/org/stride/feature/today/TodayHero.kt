@@ -32,7 +32,9 @@ internal class TodayHeroActions(
     val onOpenRun: (Long) -> Unit = {},
     val onOpenPlan: () -> Unit = {},
     val onAdjust: () -> Unit = {},
-    val onCheckIn: () -> Unit = {}
+    val onCheckIn: () -> Unit = {},
+    /** The runner has run today: a suggestion is for the next run. */
+    val ranToday: Boolean = false
 )
 
 /** Today's one answer, as the screen's one hero. */
@@ -88,6 +90,7 @@ private fun SessionHero(
         answer.kind == TodayAnswerKind.DONE -> R.string.today_tag_done
         change != null -> R.string.today_tag_changed
         answer.kind == TodayAnswerKind.RACE -> R.string.today_tag_race
+        answer.kind == TodayAnswerKind.SUGGESTED && actions.ranToday -> R.string.today_tag_next
         answer.kind == TodayAnswerKind.SUGGESTED -> R.string.today_tag_suggested
         else -> R.string.today_tag
     }

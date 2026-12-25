@@ -97,7 +97,7 @@ fun HeroButton(
 @Composable
 fun StrideTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        Text(text = isolated(text), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -108,6 +108,6 @@ private fun ButtonContent(text: String, loading: Boolean, leadingIcon: ImageVect
             loading -> CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             leadingIcon != null -> Icon(imageVector = leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
         }
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        Text(text = isolated(text), style = MaterialTheme.typography.labelLarge)
     }
 }

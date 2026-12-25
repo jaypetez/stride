@@ -24,6 +24,7 @@
     <string name="today_tag_done">Done</string>
     <string name="today_tag_skipped">Skipped</string>
     <string name="today_skipped_message">You skipped this one. Your plan carries on, no catching up.</string>
+    <string name="today_tag_next">Next run</string>
     <string name="today_tag_suggested">Suggested</string>
     <string name="today_tag_stop">Stop</string>
     <string name="today_done_title">%1$s, done</string>

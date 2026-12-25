@@ -1,5 +1,7 @@
 package org.stride.feature.today
 
+import org.stride.core.shared.metrics.localDate
+import kotlinx.datetime.TimeZone
 import androidx.compose.runtime.Immutable
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.sync.SyncProgress
@@ -55,7 +57,9 @@ data class TodayContent(
     /** A plan is saved: the check-in and Adjust have something to act on. */
     val hasPlan: Boolean,
     /** A plan is saved but cannot be read; Plan says what can be done. */
-    val planUnreadable: Boolean
+    val planUnreadable: Boolean,
+    /** There is a run today already: a suggestion is for the next one. */
+    val ranToday: Boolean
 ) {
     val halted: Boolean get() = answer.kind == TodayAnswerKind.HALTED
     val selfReport: SelfReport? get() = readiness.selfReport
@@ -77,6 +81,7 @@ internal fun todayContent(now: TodaySnapshot): TodayContent? {
         race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted),
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,
-        planUnreadable = now.saved is SavedPlan.Unreadable
+        planUnreadable = now.saved is SavedPlan.Unreadable,
+        ranToday = data.lastRun?.activity?.localDate(TimeZone.currentSystemDefault()) == data.today
     )
 }

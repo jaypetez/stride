@@ -208,6 +208,7 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     onDismiss = { adjusting = false },
                     onOpenSession = { actions.onOpenSession(content.answer.date, session.index) },
                     onCheckIn = { actions.onCheckInOpen(true) },
+            ranToday = content.ranToday,
                     onEditPlan = actions.onEditPlan
                 )
             }
