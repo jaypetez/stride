@@ -1,7 +1,5 @@
 package org.stride.core.ui.checkin
 
-import org.stride.core.designsystem.component.StrideTextButton
-import androidx.compose.runtime.remember
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,10 +32,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.stride.core.designsystem.theme.StrideTone
-import org.stride.core.designsystem.theme.textColor
 import org.stride.core.designsystem.component.StrideButton
 import org.stride.core.designsystem.component.StrideCard
+import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.theme.StrideTone
+import org.stride.core.designsystem.theme.textColor
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport

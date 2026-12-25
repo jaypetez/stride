@@ -1,8 +1,7 @@
 package org.stride.core.data
 
-import org.stride.core.science.model.WorkoutType
-import java.time.Instant
 import java.io.File
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -30,6 +29,7 @@ import org.stride.core.data.today.TodayRepository
 import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity

@@ -1,9 +1,5 @@
 package org.stride.core.shared.today
 
-import org.stride.core.shared.plan.PlanModels
-import org.stride.core.shared.readiness.readinessScreen
-import org.stride.core.shared.readiness.inPlainWords
-import org.stride.core.science.wellness.ReadinessV2Input
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,10 +29,14 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.plan.PlanEditor
+import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.readiness.SessionChangeKind
+import org.stride.core.shared.readiness.inPlainWords
+import org.stride.core.shared.readiness.readinessScreen
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.session.SessionScreens
 import org.stride.core.shared.session.SessionSource

@@ -15,12 +15,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.PlanRequest
-import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.readiness.ReadinessRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.data.repository.FitnessRepository
@@ -74,6 +74,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val planProgress = PlanProgressRepository(plans, holder, clock, recomputer, dispatcher)
     val insights = InsightsRepository(holder, prefs, clock, recomputer, plans, dispatcher)
     val sync = FakeSyncController()
+
     /** Shared by every PlanAdaptation of a test, as in the app. */
     val checkIns = InMemoryCheckInStore()
     val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)

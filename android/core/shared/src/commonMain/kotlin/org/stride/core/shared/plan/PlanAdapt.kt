@@ -501,7 +501,10 @@ object PlanAdapt {
             // Rounded half up, as Android's Math.round.
             .map { RecentRun(DateKeys.toDateKey(it.date), floor(it.distanceM + HALF)) }
             .sortedWith(compareBy<RecentRun> { it.date }.thenBy { it.distanceM })
-        return listOf(stored.context.copy(accepted = null), PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real))
+        return listOf(
+            stored.context.copy(accepted = null),
+            PlanGuardrailContext(experienceLevel = inputs.profile.experienceLevel, recentRuns = real)
+        )
     }
 
     private const val HALF = 0.5

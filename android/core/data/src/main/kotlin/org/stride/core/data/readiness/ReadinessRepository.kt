@@ -50,7 +50,11 @@ class ReadinessRepository @Inject constructor(
     /** The same model from insights a screen already has. */
     fun screen(today: TodayInsights, adapted: TodayAdaptation?): ReadinessScreenModel =
         readinessScreen(today.readinessInput, adapted, today.suggestedWorkout, today.nextWorkout)
-            .inPlainWords(adapted?.let { it.planned.orEmpty() + it.today.orEmpty() } ?: listOfNotNull(today.suggestedWorkout, today.nextWorkout))
+            .inPlainWords(
+                adapted?.let {
+                    it.planned.orEmpty() + it.today.orEmpty()
+                } ?: listOfNotNull(today.suggestedWorkout, today.nextWorkout)
+            )
 
     /** Today's self-report; null until it is answered. */
     fun observeSelfReport(): Flow<SelfReport?> = combine(holder.current, clock.dates()) { db, _ -> db }

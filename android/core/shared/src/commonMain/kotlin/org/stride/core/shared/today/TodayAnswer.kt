@@ -1,9 +1,7 @@
 package org.stride.core.shared.today
 
-import org.stride.core.science.util.DateKeys
-import org.stride.core.science.plan.seasonStrip
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
@@ -14,6 +12,8 @@ import org.stride.core.science.plan.GLYPH_LEVELS
 import org.stride.core.science.plan.GlyphZone
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.easeForPain
+import org.stride.core.science.plan.seasonStrip
+import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanDayView

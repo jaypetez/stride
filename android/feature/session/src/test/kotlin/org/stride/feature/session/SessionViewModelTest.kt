@@ -14,13 +14,13 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.QUALITY_TYPES
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.session.SessionSource

@@ -2,13 +2,13 @@ package org.stride.core.shared.today
 
 import org.stride.core.model.CheckInOutcome
 import org.stride.core.model.CheckInSymptom
-import org.stride.core.science.plan.NO_RETURN_UNTIL_CLEARED
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.RedFlagInput
 import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.coach.detectRedFlags
 import org.stride.core.science.model.RedFlagSeverity
 import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
+import org.stride.core.science.plan.NO_RETURN_UNTIL_CLEARED
 import org.stride.core.shared.plan.checkInNote
 
 /** The rule an illness check-in puts on today, in plain words; null when it puts none. With a plan its own reasons say more. */

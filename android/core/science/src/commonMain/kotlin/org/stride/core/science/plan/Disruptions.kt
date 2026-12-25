@@ -848,8 +848,9 @@ fun acceptedFindings(
             // A long run already done must not hide one still ahead.
             v.rule != RULE_LONG || !longRunAhead(plan, week, today, ran) -> true
 
-            else -> before != null &&
-                longestAheadSec(plan, week, today, ran) <= longestAheadSec(before, week, today, ran) + LOAD_EPS
+            else ->
+                before != null &&
+                    longestAheadSec(plan, week, today, ran) <= longestAheadSec(before, week, today, ran) + LOAD_EPS
         }
     }
     val found = errors(plan)

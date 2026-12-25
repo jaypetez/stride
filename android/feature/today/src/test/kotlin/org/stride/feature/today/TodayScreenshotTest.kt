@@ -1,8 +1,5 @@
 package org.stride.feature.today
 
-import org.stride.core.shared.today.TodayData
-import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.model.WorkoutSuggestion
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,8 +15,10 @@ import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
@@ -28,6 +27,7 @@ import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
+import org.stride.core.shared.today.TodayData
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -225,7 +225,11 @@ class TodayScreenshotTest {
 
     @Test
     @Config(qualifiers = TALL)
-    fun checkInPainFont200() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD), ScreenshotVariant.FONT_200)
+    fun checkInPainFont200() = checkIn(
+        "pain",
+        BodyCheckIn(start = CheckInTopic.PAIN, startPain = PainSeverity.MILD),
+        ScreenshotVariant.FONT_200
+    )
 
     @Test
     fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }
