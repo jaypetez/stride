@@ -5,6 +5,7 @@ import androidx.room.Room
 import java.io.File
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StoredTables
 import org.stride.core.database.StrideDatabase
+import org.stride.core.datastore.DemoLockedException
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.shared.morning.MorningReport
@@ -72,9 +74,9 @@ class DataEraserTablesTest {
         assertEquals(0, env.db.rows(StoredTables.PLAN_PROGRESS))
     }
 
-    /** In demo mode the real database is not open: it is opened, cleared the same way and closed, not deleted. */
+    /** A demo locks both deletes: neither the demo's rows nor the real ones underneath are touched. */
     @Test
-    fun clearingInDemoModeKeepsWhatTheUserTypedInTheRealDatabase() = runTest(UnconfinedTestDispatcher()) {
+    fun nothingIsDeletedFromEitherDatabaseInDemoMode() = runTest(UnconfinedTestDispatcher()) {
         val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
         val open = { demo: Boolean ->
             Room.databaseBuilder(env.context, StrideDatabase::class.java, File(tmp.root, "demo-$demo.db").path)
@@ -86,11 +88,17 @@ class DataEraserTablesTest {
         holder.switchTo(true)
         holder.db.fillEveryTable()
 
-        eraser(env, holder).clearSyncedData()
+        val eraser = eraser(env, holder)
+        assertFailsWith<DemoLockedException> { eraser.clearSyncedData() }
+        assertFailsWith<DemoLockedException> { eraser.wipeEverything() }
 
         assertTrue(holder.isDemo)
         holder.db.tables().forEach { assertEquals(1, holder.db.rows(it), "demo $it is untouched") }
         holder.switchTo(false)
+        holder.db.tables().forEach { assertEquals(1, holder.db.rows(it), "real $it is untouched") }
+
+        // Out of the demo it deletes again.
+        eraser.clearSyncedData()
         StoredTables.SYNCED.forEach { assertEquals(0, holder.db.rows(it), it) }
         StoredTables.TYPED.forEach { assertEquals(1, holder.db.rows(it), it) }
         holder.db.close()

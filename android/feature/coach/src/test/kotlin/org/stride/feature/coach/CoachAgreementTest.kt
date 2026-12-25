@@ -1,6 +1,7 @@
 package org.stride.feature.coach
 
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -11,6 +12,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -258,19 +260,24 @@ class CoachAgreementTest {
             val store = ChatStore(InMemoryPreferences(), InMemoryPreferences()).also { it.setConsent(true) }
             val preview = PendingPlanPreview()
             val vm = app.vm(llm, preview, secrets, store)
-            vm.uiState.first { !it.loading }
+            try {
+                vm.uiState.first { !it.loading }
 
-            vm.onEvent(ChatEvent.Suggested(CoachQuestion.MOVE_LONG_RUN, "Can I change my week?"))
-            val proposal = assertNotNull(vm.uiState.first { it.turns.isNotEmpty() }.turns.single().proposal, "demo $demo")
-            if (!demo) assertEquals(asked, proposal)
-            assertNull(preview.take(), "nothing opens by itself")
-            assertEquals(saved, app.fx.plans.current(), "answering, demo $demo")
+                vm.onEvent(ChatEvent.Suggested(CoachQuestion.MOVE_LONG_RUN, "Can I change my week?"))
+                val proposal = assertNotNull(vm.uiState.first { it.turns.isNotEmpty() }.turns.single().proposal, "demo $demo")
+                if (!demo) assertEquals(asked, proposal)
+                assertNull(preview.take(), "nothing opens by itself")
+                assertEquals(saved, app.fx.plans.current(), "answering, demo $demo")
 
-            vm.onEvent(ChatEvent.OpenProposal(proposal))
-            assertEquals(OpenPlanEditor, vm.effects.first())
-            assertEquals(saved, app.fx.plans.current(), "opening, demo $demo")
-            assertEquals(proposal, preview.take())
-            assertNull(preview.take(), "offered once")
+                vm.onEvent(ChatEvent.OpenProposal(proposal))
+                assertEquals(OpenPlanEditor, vm.effects.first())
+                assertEquals(saved, app.fx.plans.current(), "opening, demo $demo")
+                assertEquals(proposal, preview.take())
+                assertNull(preview.take(), "offered once")
+            } finally {
+                // It follows the date for as long as it lives, and the test would wait for it.
+                vm.viewModelScope.cancel()
+            }
         }
     }
 
