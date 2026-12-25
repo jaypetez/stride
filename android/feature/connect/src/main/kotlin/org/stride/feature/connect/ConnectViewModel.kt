@@ -201,7 +201,9 @@ class ConnectViewModel @Inject constructor(
 
             ConnectEvent.Connect -> connect()
 
-            ConnectEvent.DisconnectClicked -> state.update { it.copy(showDisconnect = true, deleteSyncedData = false) }
+            ConnectEvent.DisconnectClicked -> viewModelScope.launch {
+                if (secrets.mayDelete()) state.update { it.copy(showDisconnect = true, deleteSyncedData = false) }
+            }
 
             ConnectEvent.DisconnectDismissed -> state.update { it.copy(showDisconnect = false) }
 
@@ -258,6 +260,11 @@ class ConnectViewModel @Inject constructor(
         state.update { it.copy(disconnecting = true, error = null) }
         viewModelScope.launch {
             try {
+                // The dialog can outlive the check that opened it.
+                if (!secrets.mayDelete()) {
+                    state.update { it.copy(showDisconnect = false) }
+                    return@launch
+                }
                 sync.cancelAll()
                 secrets.clearGarminKey()
                 garmin.clearToken()

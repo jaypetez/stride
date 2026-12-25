@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_demo_title">Demo and debug</string>
+    <string name="debug_demo_entry">See the app full of made-up data</string>
+    <string name="debug_demo_intro">Pick an example athlete. All of it is made up. Your own runs, plan, keys and settings stay as they are and come back when you exit.</string>
+    <string name="debug_demo_on">On now</string>
+    <string name="debug_demo_loading">Loading %1$s. This can take a minute.</string>
+    <string name="debug_demo_failed">The example could not be loaded. You are back on your own data.</string>
+    <string name="debug_demo_exit">Exit to my own data</string>
+    <string name="debug_demo_loaded">Fully loaded</string>
+    <string name="debug_demo_loaded_about">18 months of training, week 12 of 18, marathon in six weeks.</string>
+    <string name="debug_demo_race_week">Race week</string>
+    <string name="debug_demo_race_week_about">The marathon is in three days.</string>
+    <string name="debug_demo_race_day">Race day</string>
+    <string name="debug_demo_race_day_about">The marathon is today.</string>
+    <string name="debug_demo_low_readiness">Low readiness</string>
+    <string name="debug_demo_low_readiness_about">Three bad nights and a high resting heart rate.</string>
+    <string name="debug_demo_ill">Ill today</string>
+    <string name="debug_demo_ill_about">Checked in this morning with a fever.</string>
+    <string name="debug_demo_just_ran">Just finished a run</string>
+    <string name="debug_demo_just_ran_about">Today\'s session is done.</string>
+    <string name="debug_demo_new_user">New runner</string>
+    <string name="debug_demo_new_user_about">Three weeks of data, no plan yet.</string>
+    <string name="debug_demo_plan_finished">Plan finished</string>
+    <string name="debug_demo_plan_finished_about">The marathon was five days ago. Recovery now.</string>
+</resources>

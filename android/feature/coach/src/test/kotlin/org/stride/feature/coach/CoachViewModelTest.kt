@@ -6,6 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -14,6 +15,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.stride.core.data.testing.InMemoryPreferences
 import org.stride.core.data.testing.flakyPreferences
+import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
@@ -80,10 +82,24 @@ class CoachViewModelTest {
         override suspend fun metric(metricId: String) = if (metricId == "form") FORM_FACTS else null
     }
 
-    private inner class Env(reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7.")) {
+    /** A demo is on: every deletion is refused, and counted. */
+    private class DemoOn : DemoLock {
+        var refused = 0
+        override val refusals = emptyFlow<Unit>()
+
+        override suspend fun allowsDeleting(): Boolean {
+            refused++
+            return false
+        }
+    }
+
+    private inner class Env(
+        reply: CoachLlmResult = CoachLlmResult.Ok("Fitness is 52.4. Form is -8.7."),
+        lock: DemoLock? = null
+    ) {
         val prefs = UserPreferences(InMemoryPreferences())
         val secrets =
-            SecretStore(InMemoryPreferences(), Cipher)
+            SecretStore(InMemoryPreferences(), Cipher, demoLock = lock)
         val llm = FakeLlm(reply)
         val chat = ChatStore(InMemoryPreferences())
 
@@ -334,6 +350,21 @@ class CoachViewModelTest {
         vm.uiState.first { it.enabled }
         advanceUntilIdle()
         assertFalse(env.chat.stored.first().consent)
+    }
+
+    @Test
+    fun disableIsRefusedInADemo() = runTest(main.testDispatcher) {
+        val lock = DemoOn()
+        val env = Env(lock = lock)
+        env.secrets.saveAnthropicKey("k")
+        env.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.uiState.first { it.enabled }
+        vm.onEvent(CoachEvent.Disable)
+        advanceUntilIdle()
+        assertEquals(1, lock.refused)
+        assertEquals("k", env.secrets.anthropicKey())
+        assertTrue(env.prefs.current().coachEnabled)
     }
 
     /** AUD-030: a slow load for an old subject never overwrites the facts for the newer one. */

@@ -172,7 +172,9 @@ class StrengthRepositoryTest {
 
     @Test
     fun demoModeHasAnEstablishedRoutine() = test { env, repository ->
-        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, UnconfinedTestDispatcher(testScheduler)).load(env.db)
+        val io = UnconfinedTestDispatcher(testScheduler)
+        DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, io, setOf(StrengthDemoRows()))
+            .load(env.db)
         val state = repository.observe().first()
         assertTrue(state.isOn)
         val due = state.outlook.week.days.filter { it.date < state.today.toString() }
@@ -182,7 +184,7 @@ class StrengthRepositoryTest {
 
     @Test
     fun theExportHoldsPreferencesAndLog() = test { env, repository ->
-        val exporter = DataExporter(env.holder, env.prefs, env.clock, UnconfinedTestDispatcher(testScheduler))
+        val exporter = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, UnconfinedTestDispatcher(testScheduler))
         assertFalse(exporter.exportJson().contains("\"strength\""), "left out when never used")
         repository.updatePreferences { twice }
         repository.log("strength.build.gym.35.a", 1800, completed = true, feel = StrengthFeel.HARD)
