@@ -647,9 +647,11 @@ The first rule that fits decides:
 5. Your form (TSB) is poor and your load ratio (ACWR) is high at the same time:
    ease. Either one alone is not enough.
 6. One other signal is outside: keep the session, and ease off if it feels hard.
-7. Nothing is outside, with at least two signals known and one of them about
+7. Nothing is outside, but there is no resting HR, HRV or sleep from today:
+   Stride says so, and the plan stays as it is.
+8. Nothing is outside, with at least two signals known and one of them about
    your body: train as planned.
-8. Otherwise Stride says it does not know, and the plan stays as it is.
+9. Otherwise Stride says it does not know, and the plan stays as it is.
 
 "Ease" can move a hard session by a day or two, shorten it or swap it for easy
 running. Without a plan, the suggested run is at most 40 minutes easy, or 30
@@ -680,6 +682,14 @@ earlier score. A high load or a poor form alone still only informs.
 
 Resting HR and HRV are related, so when both are out they are not two fully
 separate proofs; Stride eases then, which is the careful side.
+
+**Why the all-clear needs a reading from today.** The averages look back a week,
+so if a watch stops syncing they would go on saying "normal" from old readings.
+Older readings can still ask you to take care, but they never give the
+all-clear. A night counts for the day you wake up. Before your watch has synced
+in the morning you see "No reading from today yet", and the verdict updates when
+the data comes in. Without a wearable nothing changes: how you feel and your
+load are enough. The same holds once the last reading is more than a week old.
 
 **Why load counts once.** Form (TSB) and the load ratio (ACWR) are computed
 from the same daily loads. Using both would count one hard week twice, so only

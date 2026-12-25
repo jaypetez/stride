@@ -15,6 +15,7 @@ import org.stride.core.science.util.formatFixed
 import org.stride.core.science.wellness.ReadinessSignal
 import org.stride.core.science.wellness.ReadinessSignalId
 import org.stride.core.science.wellness.ReadinessSignalStatus
+import org.stride.core.science.wellness.ReadinessRule
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
@@ -86,7 +87,7 @@ data class SessionChange(
 data class ReadinessScreenModel(
     val date: String,
     val verdict: ReadinessVerdict,
-    /** "Ready", "Take care", "Ease off" or "Not enough data yet". */
+    /** "Ready", "Take care", "Ease off", "No reading yet today" or "Not enough data yet". */
     val word: String,
     val headline: String,
     /** Why, most important first. */
@@ -95,7 +96,9 @@ data class ReadinessScreenModel(
     val signals: List<ReadinessSignalModel>,
     val change: SessionChange,
     /** Today's answers, to show in the check-in; null when not answered. */
-    val selfReport: SelfReport? = null
+    val selfReport: SelfReport? = null,
+    /** Nothing was measured today yet (the watch has not synced): neutral, and no all-clear from older readings. */
+    val waitingForToday: Boolean = false
 ) {
     companion object {
         const val BAND_START = 1.0 / 3
@@ -123,6 +126,7 @@ fun readinessScreen(
     val current = adaptation?.takeIf { it.date == date }
     val illness = current?.illness?.takeIf { it != IllnessKind.NONE } ?: input.illness
     val r = readinessV2(input.copy(illness = illness))
+    val waiting = r.rule == ReadinessRule.NO_READING_TODAY
     return ReadinessScreenModel(
         date = date,
         verdict = r.verdict,
@@ -130,13 +134,14 @@ fun readinessScreen(
             ReadinessVerdict.READY -> "Ready"
             ReadinessVerdict.WATCH -> "Take care"
             ReadinessVerdict.EASE -> "Ease off"
-            ReadinessVerdict.UNKNOWN -> "Not enough data yet"
+            ReadinessVerdict.UNKNOWN -> if (waiting) "No reading yet today" else "Not enough data yet"
         },
         headline = r.headline,
         reasons = r.reasons,
         signals = r.signals.map(::signalModel),
         change = if (current != null) planChange(current, r.verdict) else suggestionChange(suggested, eased),
-        selfReport = input.selfReports.lastOrNull { DateKeys.toDateKey(it.date) == date }
+        selfReport = input.selfReports.lastOrNull { DateKeys.toDateKey(it.date) == date },
+        waitingForToday = waiting
     )
 }
 

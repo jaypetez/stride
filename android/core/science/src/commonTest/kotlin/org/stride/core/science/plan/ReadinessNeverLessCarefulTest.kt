@@ -24,6 +24,8 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.wellness.LoadDay
 import org.stride.core.science.wellness.ReadinessForm
+import org.stride.core.science.wellness.ReadinessRule
+import org.stride.core.science.wellness.ReadinessSignalStatus
 import org.stride.core.science.wellness.ReadinessV2
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
@@ -136,5 +138,30 @@ class ReadinessNeverLessCarefulTest {
             }
         }
         assertTrue(raised > 1000 && byLoad > 100, "the grid reaches both kinds of low v1 day, got $raised and $byLoad")
+    }
+
+    /** Anything that asks for care wins over a missing reading from today; only the all-clear needs one. */
+    @Test
+    fun aMissingReadingFromTodayOnlyTakesTheAllClearAway() {
+        val rules = HashSet<ReadinessRule>()
+        for (latest in listOf(-6.0, 0.0, 3.1, 15.0)) {
+            for (gap in listOf(0, 1, 6, 7)) {
+                val known = inputs(heart(1.0, latest, 0.0, gap))
+                for (form in listOf(null, ReadinessForm(5.0, AcwrFlag.OK), ReadinessForm(-45.0, AcwrFlag.VERY_HIGH))) {
+                    for (input in known) rules += checkToday(input.copy(form = form), gap, "latest $latest gap $gap $form")
+                }
+            }
+        }
+        assertTrue(rules.containsAll(listOf(ReadinessRule.NO_READING_TODAY, ReadinessRule.ALL_NORMAL)), "$rules")
+    }
+
+    private fun checkToday(input: ReadinessV2Input, gap: Int, at: String): ReadinessRule {
+        val r = readinessV2(input)
+        val care = r.strained > 0 || r.backOff || input.illness != IllnessKind.NONE
+        assertEquals(care, r.verdict == ReadinessVerdict.EASE || r.verdict == ReadinessVerdict.WATCH, at)
+        val body = r.signals.take(3).any { it.status != ReadinessSignalStatus.NO_DATA }
+        if (gap > 0 && body) assertTrue(r.verdict != ReadinessVerdict.READY, at)
+        if (r.rule == ReadinessRule.NO_READING_TODAY) assertTrue(gap > 0 && body, at)
+        return r.rule
     }
 }
