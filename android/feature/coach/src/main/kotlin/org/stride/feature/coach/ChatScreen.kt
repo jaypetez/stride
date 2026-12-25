@@ -60,6 +60,7 @@ import org.stride.core.navigation.TodayRoute
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.shared.today.easyMaxMin
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.formInsets
@@ -283,6 +284,7 @@ private fun Composer(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
 private fun HoldBanner(state: ChatUiState, roomy: Boolean, onEvent: (ChatEvent) -> Unit) {
     val rest = state.hold == ChatHold.REST
     val restUntil = state.checkIn?.restUntil
+    val maxMin = state.checkIn?.symptom?.easyMaxMin
     val until = state.checkIn?.until
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -296,7 +298,9 @@ private fun HoldBanner(state: ChatUiState, roomy: Boolean, onEvent: (ChatEvent) 
             )
             if (roomy) {
                 val ends = when {
-                    rest && restUntil != null -> stringResource(CoreUiR.string.checkin_hold_what_rest, Format.day(restUntil))
+                    rest && restUntil != null && maxMin != null ->
+                        stringResource(CoreUiR.string.checkin_hold_what_rest, Format.day(restUntil), maxMin)
+
                     until != null -> stringResource(CoreUiR.string.checkin_hold_ends_date, Format.day(until))
                     else -> null
                 }
