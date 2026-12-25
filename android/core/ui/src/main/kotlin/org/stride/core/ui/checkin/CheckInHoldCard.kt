@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -173,13 +174,14 @@ private fun CheckInPhase.title(): Int = when (this) {
 @Composable
 fun holdWords(hold: CheckInHold): String {
     val restUntil = hold.restUntil
+    val minutes = hold.symptom.easyMaxMin
     return when {
         hold.phase == CheckInPhase.STOPPED -> stringResource(R.string.checkin_hold_what_stopped)
 
         hold.phase == CheckInPhase.REST && restUntil != null ->
-            stringResource(R.string.checkin_hold_what_rest, Format.day(restUntil), hold.symptom.easyMaxMin)
+            pluralStringResource(R.plurals.checkin_hold_what_rest, minutes, Format.day(restUntil), minutes)
 
-        else -> stringResource(R.string.checkin_hold_what_easy, hold.symptom.easyMaxMin)
+        else -> pluralStringResource(R.plurals.checkin_hold_what_easy, minutes, minutes)
     }
 }
 

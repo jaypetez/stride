@@ -299,9 +299,7 @@ private fun HoldBanner(state: ChatUiState, roomy: Boolean, onEvent: (ChatEvent) 
             if (roomy) {
                 val ends = when {
                     rest && checkIn?.restUntil != null -> holdWords(checkIn)
-
                     until != null -> stringResource(CoreUiR.string.checkin_hold_ends_date, Format.day(until))
-
                     else -> null
                 }
                 ends?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

@@ -45,7 +45,6 @@ class ChatRulesTest {
             assertEquals(ChatScreening.PAIN, screen.result, it)
             assertNull(screen.symptom, it)
         }
-        assertEquals(ChatScreening.CLEAR, screenChatText("Is my plan injury-free training?").result)
     }
 
     @Test

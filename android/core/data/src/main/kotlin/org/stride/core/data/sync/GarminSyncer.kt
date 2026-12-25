@@ -255,6 +255,8 @@ class GarminSyncer @Inject constructor(
             is StrideResult.Err -> throw Abort(r.error)
             is StrideResult.Ok -> r.value
         }
+        // Before the look-up too: it reads the database, which closes soon after a switch.
+        ensureStillOn(db)
         val deleted = deletedOnGarmin(db, start, end, activities.map { it.id }.toSet())
         ensureStillOn(db)
         val existing = db.activityDao().existingIds(activities.map { it.id }).toSet()

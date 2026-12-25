@@ -371,7 +371,7 @@ private fun HeldDay.words(index: Int): String? {
     return when {
         s.type == WorkoutType.RACE -> stringResource(R.string.plan_held_race)
         s.type == WorkoutType.REST -> stringResource(R.string.plan_held_rest, title)
-        cutFrom != null -> stringResource(R.string.plan_held_shorter, title, cutFrom, maxMin)
+        cutFrom != null -> pluralStringResource(R.plurals.plan_held_shorter, maxMin, title, cutFrom, maxMin)
         else -> stringResource(R.string.plan_held_easy, title)
     }
 }

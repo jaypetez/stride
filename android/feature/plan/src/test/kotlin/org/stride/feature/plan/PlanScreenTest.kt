@@ -104,7 +104,7 @@ class PlanScreenTest {
     @Test
     fun aCheckInThatCannotBeReadSaysWhenToCallForHelpOnce() {
         val state = screenState(AdaptSamples.plan, "2026-11-23", hold = CheckInHoldState(unreadable = true))
-        compose.setContent { StrideTheme { PlanScreen(state, PlanPacesUiState(), PlanActions(), PaceActions()) } }
+        compose.setContent { StrideTheme { PlanScreen(state, PlanPacesUiState(today = LocalDate.parse("2026-11-23")), PlanActions(), PaceActions()) } }
         compose.onNodeWithText("Please check in again").assertIsDisplayed()
         compose.onNodeWithText("If you have chest pain, dizziness, fainting or a racing heart now", substring = true).assertIsDisplayed()
         compose.onAllNodesWithText("emergency number", substring = true).assertCountEquals(1)

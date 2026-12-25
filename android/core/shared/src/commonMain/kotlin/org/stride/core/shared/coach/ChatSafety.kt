@@ -38,7 +38,9 @@ fun screenChatText(text: String): ChatScreen {
     if (shouldHalt(flags)) return ChatScreen(ChatScreening.HALT, CheckInSymptom.CARDIAC, messages)
     return when (classifyIllness(text)) {
         IllnessKind.CARDIAC -> ChatScreen(ChatScreening.HALT, CheckInSymptom.CARDIAC, messages)
+
         IllnessKind.SYSTEMIC -> ChatScreen(ChatScreening.ILLNESS, CheckInSymptom.SYSTEMIC, messages)
+
         IllnessKind.ABOVE_NECK -> ChatScreen(ChatScreening.ILLNESS, CheckInSymptom.ABOVE_NECK, messages)
 
         // "I twisted my ankle" names no pain, and is no question to send either.
