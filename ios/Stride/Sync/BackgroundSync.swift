@@ -137,33 +137,54 @@ final class SyncController {
     /// When the last sync succeeded.
     var lastSyncEpochSec: Int64? { preferences.lastSyncEpochSec }
 
+    /// Runs `garmin`, then reads Apple Health. HealthKit reports changes at launch too, and that read holds the lock:
+    /// a sync it refused runs once the read is done, and an Apple Health read a sync refused is made up for by the one
+    /// after that sync (#1158).
+    private func sync(_ garmin: () async -> SyncOutcome) async -> SyncOutcome {
+        await waitForAppleHealth()
+        var outcome = await garmin()
+        if outcome == .alreadyRunning, syncer.lock.holder != .other {
+            await waitForAppleHealth()
+            outcome = await garmin()
+        }
+        await health?.sync()
+        return outcome
+    }
+
+    /// Returns once no Apple Health read holds the lock, or when cancelled.
+    private func waitForAppleHealth() async {
+        while syncer.lock.holder == .appleHealth {
+            do {
+                try await Task.sleep(for: .milliseconds(200))
+            } catch {
+                return
+            }
+        }
+    }
+
     /// At launch: makes sure a background refresh is scheduled, then syncs and checks the morning report, so opening
     /// Stride in the morning notifies once if that day had none (IOS-105).
     @discardableResult
     func syncOnLaunch() async -> SyncOutcome {
         background.schedule()
-        return await background.syncAndCheck()
+        return await sync { await background.syncAndCheck() }
     }
 
     /// Back in the foreground: while the morning report is due, sync and check it as at launch.
     func checkMorningReportOnResume() async {
         guard background.morning?.isDue == true else { return }
-        _ = await background.syncAndCheck()
+        _ = await sync { await background.syncAndCheck() }
     }
 
     /// Pull-to-refresh and "Sync now".
     @discardableResult
     func syncNow() async -> SyncOutcome {
-        let outcome = await syncer.sync()
-        await health?.sync()
-        return outcome
+        await sync { await syncer.sync() }
     }
 
     /// The background refresh task.
     @discardableResult
     func handleAppRefresh() async -> SyncOutcome {
-        let outcome = await background.handleAppRefresh()
-        await health?.sync()
-        return outcome
+        await sync { await background.handleAppRefresh() }
     }
 }

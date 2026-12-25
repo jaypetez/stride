@@ -89,5 +89,6 @@ the Health Connect addendum:
   file's copy win, in either arrival order, and of two health copies the richer one. Source `APPLE_HEALTH`.
 - Resting HR fills only the days Garmin has none for. iOS keeps Room schema v6 for now: a day only Apple Health has
   is its own `daily_wellness` row (source `APPLE_HEALTH`), and a Garmin value is never overwritten.
-- Reads are incremental from two days before the last read; HealthKit background delivery (hourly at best) starts a
-  read.
+- Reads are incremental from two days before the last read that found workouts, and cover the whole window again when
+  it gets longer. A stored run HealthKit no longer lists is deleted; an empty list deletes nothing. HealthKit
+  background delivery (hourly at best) starts a read.
