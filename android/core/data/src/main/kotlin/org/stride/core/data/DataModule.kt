@@ -32,6 +32,7 @@ import org.stride.core.data.sync.RoomMorningReportSource
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncManager
 import org.stride.core.data.sync.SyncScheduler
+import org.stride.core.datastore.DemoLock
 
 @Module
 @InstallIn(SingletonComponent::class)
