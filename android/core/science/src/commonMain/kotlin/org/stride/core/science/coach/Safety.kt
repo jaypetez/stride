@@ -69,6 +69,84 @@ private val STOP_KEYWORDS = listOf(
     keyword("breathless(?:ness)? (?:at rest|walking|when walking|on (?:the )?stairs|climbing stairs)")
 )
 
+/** Adverbs between the body part and the symptom ("chest feels a bit tight"). */
+private const val ADV =
+    "(?:(?:a bit|a little|kind of|sort of|really|very|so|quite|pretty|still|always|also|just|slightly|suddenly|sometimes) ){0,3}"
+private const val VERB =
+    "(?:feels|feeling|felt|is|was|been|has been|had been|got|gets|getting|going|went|became|starts|started|keeps|kept) "
+
+/** "pain in the left side of my chest". */
+private const val PLACE = "(?:(?:my|the|left|right|upper|lower|middle|center|centre|front|side|part|of) ){0,6}"
+
+/** Not the gym: chest strap, chest press, chest day. */
+private const val NOT_GYM = "(?![- ](?:straps?|press|presses|day|days|workout|fly|flys|flies)(?![A-Za-z0-9_]))"
+private const val AT_REST =
+    "(?:(?:just|even|when|while|from|simply) ){0,2}" +
+        "(?:at rest|resting|walking|sitting|lying|(?:on|climbing|going up|walking up) (?:the )?stairs)"
+
+/**
+ * Other wordings of the symptoms in [STOP_KEYWORDS] (#1062): plurals, tenses and word order. They only ever
+ * add stops, and add no new symptom. Mirrors safety.ts#STOP_VARIANTS.
+ */
+private val STOP_VARIANTS = listOf(
+    // Chest pain, tightness and heaviness.
+    keyword("chest[- ]pains?"),
+    keyword("chest (?:pressure|heaviness|aches?)"),
+    keyword("(?:tight|painful|aching) chest$NOT_GYM"),
+    keyword("chest $ADV$VERB$ADV(?:tight|heavy|painful)"),
+    keyword("chest $ADV(?:$VERB)?$ADV(?:hurts?|hurting|ache[sd]?|aching)"),
+    keyword(
+        "(?:pains?|painful|hurts?|hurting|ache[sd]?|aching|tight(?:ness)?|pressure|heaviness) " +
+            "(?:in|on|across|around) ${PLACE}chest$NOT_GYM"
+    ),
+    keyword("severe pains"),
+    // Fainting and loss of consciousness.
+    keyword("faint(?:s|ness)"),
+    keyword(
+        "pass(?:es|ing) out" +
+            "(?! (?:the |some |free |race )?(?:water|medals?|bibs?|flyers?|leaflets?|gels?|cups?|bottles?|snacks?))"
+    ),
+    keyword("black(?:s|ing) out"),
+    keyword("(?:lost|lose|loses|losing|loss of) (?:my )?consciousness"),
+    keyword("(?:went|fell|was|became) unconscious"),
+    // Palpitations and skipped beats.
+    keyword("heart $ADV$VERB$ADV(?:racing|pounding|fluttering|skipping)"),
+    keyword("heart $ADV(?:racing|pounding|fluttering|skipping)"),
+    keyword("heart $ADV(?:flutters?|fluttered|skips?|skipped)"),
+    keyword("heart $ADV(?:misses|missed|missing) (?:a |some )?beats?"),
+    keyword("(?:skips?|skipped|skipping|missed|missing) (?:a |some )?heart ?beats?"),
+    keyword("irregular heart ?beats"),
+    keyword("heart ?beat $ADV(?:$VERB)?${ADV}irregular"),
+    // Breathlessness at rest or out of proportion.
+    keyword("(?:trouble|difficulty) in breathing"),
+    keyword("(?:unable|not able) to (?:breathe|catch my breath)"),
+    keyword("(?:breathless(?:ness)?|out of breath) $AT_REST"),
+    keyword("(?:breathless(?:ness)?|out of breath) out of (?:all )?proportion"),
+    keyword("(?:disproportionately|unusually) out of breath")
+)
+
+/**
+ * "Collapsed" means fainting only when it is the runner, at a run: "I collapsed after the race", never
+ * "my pace collapsed" or "collapsed on the sofa". Mirrors safety.ts#COLLAPSED.
+ */
+private val COLLAPSED = Regex(
+    "(?:^ ?|[.,;:!?(] ?|(?<![A-Za-z0-9_])i (?:(?:just|then|nearly|almost|also|actually|suddenly) ){0,2})" +
+        "collapsed (?:during|mid|while running|halfway|" +
+        "(?:at|near|after|just after|just before) (?:the )?(?:finish|end)|" +
+        "after (?:[a-z]+ ){0,3}(?:run|race|interval|intervals|workout|session)|" +
+        "on the (?:track|course|trail|treadmill|road|ground|pavement|floor))(?![A-Za-z0-9_])" +
+        "(?![^.,;!?]{0,80} (?:on|onto|into|in) (?:(?:the|my|a) )?" +
+        "(?:sofa|couch|bed|chair|armchair|recliner|bath|hammock)(?![A-Za-z0-9_]))",
+    RegexOption.IGNORE_CASE
+)
+
+/** What JavaScript's `\s` matches, plus the zero-width space, on every platform. */
+private val WHITESPACE = Regex("[\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200B\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
+private val APOSTROPHES = Regex("[\\u2018\\u2019\\u02BC\\u00B4`]")
+
+/** One space for any run of whitespace, and straight apostrophes. Mirrors safety.ts#normalizeNote. */
+private fun normalizeNote(text: String): String = text.replace(WHITESPACE, " ").replace(APOSTROPHES, "'")
+
 private val WARN_KEYWORDS = listOf(
     keyword("injur(y|ed)"),
     keyword("pain"),
@@ -95,8 +173,8 @@ data class RedFlagInput(
  */
 fun detectRedFlags(input: RedFlagInput): List<RedFlag> {
     val flags = mutableListOf<RedFlag>()
-    val text = input.text ?: ""
-    if (STOP_KEYWORDS.any { it.containsMatchIn(text) }) {
+    val text = normalizeNote(input.text ?: "")
+    if ((STOP_KEYWORDS + STOP_VARIANTS + COLLAPSED).any { it.containsMatchIn(text) }) {
         flags += RedFlag(
             RedFlagSeverity.STOP,
             "Symptoms you described (e.g. chest pain, dizziness, fainting) can be serious. " +

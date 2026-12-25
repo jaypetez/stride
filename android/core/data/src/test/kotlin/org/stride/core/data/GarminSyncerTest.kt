@@ -3,6 +3,7 @@ package org.stride.core.data
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -148,6 +149,31 @@ class GarminSyncerTest {
     }
 
     @Test
+    fun aCatchUpCutShortAfterAnUnfinishedFirstSyncLeavesNoGap() = runTest(UnconfinedTestDispatcher()) {
+        // The catch-up after a gap of more than 28 days ran newest first: cut short, its newest runs hid the older ones.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        // The first sync stops partway through the backfill, so no success is stored.
+        val first = FakeGarminClient(history, wellness).apply { failActivitiesOnCall = 4 }
+        assertEquals(SyncOutcome.Retry(SyncFailure.OFFLINE), env.syncer(first).sync())
+
+        // Forty days later: a run every fifth day since.
+        val gapRuns = (5L..40L step 5).map { day ->
+            history.first().copy(
+                id = 7000L + day,
+                name = "Gap run $day",
+                startEpochSec = today.plusDays(day).atTime(7, 0).toEpochSecond(ZoneOffset.UTC)
+            )
+        }
+        env.clock.instant = today.plusDays(40).atTime(9, 0).toInstant(ZoneOffset.UTC)
+        val cutShort = FakeGarminClient(history + gapRuns, wellness).apply { failActivitiesOnCall = 2 }
+        assertEquals(SyncOutcome.Retry(SyncFailure.OFFLINE), env.syncer(cutShort).sync())
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history + gapRuns, wellness)).sync())
+
+        val missing = gapRuns.filter { env.db.activityDao().get(it.id) == null }.map { it.name }
+        assertEquals(emptyList(), missing, "every run since the first sync is imported")
+    }
+
+    @Test
     fun enteringDemoMidSyncKeepsRealRunsOutOfTheDemoDatabase() = runTest(UnconfinedTestDispatcher()) {
         // #882: fetchWindow read holder.db for every window, so after "Try demo" the backfill wrote real runs
         // into the demo database while the real cursor moved past them. The real database stays open for the
@@ -285,6 +311,24 @@ class GarminSyncerTest {
         assertIs<SyncOutcome.Success>(env.syncer(resumed).sync())
         val backfillCalls = resumed.activityCalls.drop(1)
         assertTrue(backfillCalls.all { it.second < cursor }, "resume must not refetch completed windows")
+    }
+
+    @Test
+    fun aBackfillCutShortByAShorterWindowResumesWhenTheWindowIsWidenedAgain() = runTest(UnconfinedTestDispatcher()) {
+        // The shorter window marked the backfill complete but kept the longer target, so widening it back fetched nothing.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        val failing = FakeGarminClient(history, wellness).apply { failActivitiesOnCall = 5 }
+        assertEquals(SyncOutcome.Retry(SyncFailure.OFFLINE), env.syncer(failing).sync())
+        assertFalse(env.db.syncStateDao().get()!!.backfillComplete)
+
+        env.prefs.setSyncWindowDays(90)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+        env.prefs.setSyncWindowDays(180)
+        assertIs<SyncOutcome.Success>(env.syncer(FakeGarminClient(history, wellness)).sync())
+
+        val target = today.minusDays(179)
+        val expected = history.count { !LocalDate.ofEpochDay(it.startEpochSec / 86_400).isBefore(target) }
+        assertEquals(expected, env.db.activityDao().count(), "every run in the 180-day window is imported")
     }
 
     @Test

@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -82,6 +84,9 @@ class PlanRepository @Inject constructor(
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    /** One write at a time, so [update] never replaces a plan saved after its check. */
+    private val writes = Mutex()
 
     /** The plan made or changed in demo mode, valid only while [db] is the open (demo) database (#911). */
     private class DemoPlan(val db: StrideDatabase, val stored: StoredPlan?)
@@ -179,7 +184,19 @@ class PlanRepository @Inject constructor(
         UndoResult.Restored(prev.plan, undone)
     }
 
-    suspend fun save(stored: StoredPlan) {
+    /**
+     * Replaces [from], the plan a longer job read before it worked out [next], unless it was changed or deleted
+     * meanwhile; false then, with nothing written. With [revision], [from] is kept for one undo as in [saveRevision].
+     */
+    suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
+        if (current() != from) return@withLock false
+        write(if (revision) next.copy(previous = PreviousPlan(from.plan, from.context)) else next)
+        true
+    }
+
+    suspend fun save(stored: StoredPlan) = writes.withLock { write(stored) }
+
+    private suspend fun write(stored: StoredPlan) {
         require(validatePlan(stored.plan, stored.context).valid) { "refusing to save a plan that fails the guardrails" }
         val db = holder.db
         if (holder.isDemo) {
@@ -191,7 +208,7 @@ class PlanRepository @Inject constructor(
         db.planProgressDao().clearExcept(stored.plan.id)
     }
 
-    suspend fun delete() {
+    suspend fun delete() = writes.withLock {
         val db = holder.db
         if (holder.isDemo) demoPlan.value = DemoPlan(db, null) else dataStore.edit { it.remove(PLAN) }
         db.planProgressDao().clearAll()

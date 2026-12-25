@@ -73,7 +73,10 @@ data class TodayWidget(
     val sessions: List<TodayWidgetSession>,
     /** The planned titles, only when the rules changed today. */
     val planned: List<String>,
-    /** The safety layer's message when halted; null otherwise. */
+    /**
+     * A message under the widget's title; null: the widget's own words. Null when halted too: the safety layer's message
+     * names symptoms, and the widget and its snapshot file are visible outside the app (#1130). Today shows it instead.
+     */
     val note: String?,
     val week: TodayWidgetWeek,
     /** What Siri and Shortcuts answer to "What's my run today?". */
@@ -106,13 +109,12 @@ object TodayWidgets {
             else -> emptyList()
         }
         val planned = plan?.planned.orEmpty()
-        val note = plan?.takeIf { it.halted }?.reasons?.firstOrNull()
         return TodayWidget(
             date = screen.today,
             kind = kind.wire,
             sessions = sessions,
             planned = planned,
-            note = note,
+            note = null,
             week = week(session, screen, imperial),
             answer = answer(kind, sessions, planned)
         )

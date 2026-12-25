@@ -125,6 +125,9 @@ class PlanAdaptation @Inject constructor(
     private val mutex = Mutex()
     private val lastToday = MutableStateFlow<TodayView?>(null)
 
+    /** The last check-in; it holds for its plan and day, in memory only, until the athlete answers again. */
+    private var checkedIn: CheckedIn? = null
+
     /**
      * The saved plan's adaptation state; null without a plan. The date ticker re-checks [PlanAdaptationState.today] at
      * midnight, so a screen left open never shows yesterday's session as today's.
@@ -158,26 +161,39 @@ class PlanAdaptation @Inject constructor(
     }
 
     /**
-     * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064); a
-     * cardiac red flag halts. Null without a plan.
+     * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064), else
+     * today's [checkIn] applies; a cardiac red flag halts. Null without a plan, or when it was replaced or deleted
+     * meanwhile.
      */
     suspend fun adapt(note: String? = null): AdaptationRun? = withContext(dispatcher) {
         mutex.withLock { run(note) }
     }
 
-    /** Today's adapted session, read-only, for [note]; null without a plan. Nothing is saved. */
+    /** Today's adapted session, read-only, for [note], else today's [checkIn]; null without a plan. Nothing is saved. */
     suspend fun todayView(note: String? = null): TodayAdaptation? = withContext(dispatcher) {
-        mutex.withLock {
-            val stored = plans.current() ?: return@withLock null
-            view(stored, inputs(stored.plan), note).also { publish(stored.plan, it) }
-        }
+        mutex.withLock { readToday(note) }
     }
+
+    private suspend fun readToday(note: String?): TodayAdaptation? {
+        val stored = plans.current() ?: return null
+        return view(stored, inputs(stored.plan), note ?: noteFor(stored.plan)).also { publish(stored.plan, it) }
+    }
+
+    /** Today's check-in note for [plan]; null when none was given today. */
+    private fun noteFor(plan: TrainingPlan): String? =
+        checkedIn?.takeIf { it.planId == plan.id && it.date == clock.today().toString() }?.note
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red
-     * flag halts with the safety message and no plan. Null without a plan.
+     * flag halts with the safety message and no plan. The answer holds for the rest of the day, so a sync never brings
+     * the session back. Null without a plan.
      */
-    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = todayView(checkInNote(symptom))?.toCheckInOutcome(symptom)
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = withContext(dispatcher) {
+        mutex.withLock {
+            checkedIn = plans.current()?.let { CheckedIn(it.plan.id, clock.today().toString(), checkInNote(symptom)) }
+            readToday(note = null)?.toCheckInOutcome(symptom)
+        }
+    }
 
     /**
      * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of today ([PlanAdapt.replanNow]). Saved as a new
@@ -207,19 +223,22 @@ class PlanAdaptation @Inject constructor(
             is ManualReplan.Refused -> ManualReplanResult.Refused(r.code)
 
             is ManualReplan.Replanned -> {
-                plans.saveRevision(StoredPlan(r.next.plan, r.next.context, adaptation = r.next.log))
+                val next = StoredPlan(r.next.plan, r.next.context, adaptation = r.next.log)
+                if (!plans.update(from = stored, next = next, revision = true)) return ManualReplanResult.NoPlan
                 progress.refresh()
                 ManualReplanResult.Replanned(r.next.plan, r.change)
             }
         }
     }
 
-    private suspend fun run(note: String?): AdaptationRun? {
+    private suspend fun run(given: String?): AdaptationRun? {
         val stored = plans.current() ?: return null
+        val note = given ?: noteFor(stored.plan)
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val d = PlanAdapt.decide(stored.toAdapt(), inputs, note, today)
-        val current = save(stored, d.next, d.log, d.logChanged)
+        // The plan was replaced or deleted while this ran: the decision was for the old one.
+        val current = save(stored, d.next, d.log, d.logChanged) ?: return null
         val view = safeView(stored, current, inputs, note)
         view?.let { publish(current.plan, it) }
         return AdaptationRun(
@@ -233,17 +252,19 @@ class PlanAdaptation @Inject constructor(
         )
     }
 
-    /** Saves the new revision (re-matching progress) or just the log; demo data never writes. Returns what is stored. */
-    private suspend fun save(stored: StoredPlan, next: AdaptPlan?, log: AdaptationLog, logChanged: Boolean): StoredPlan {
+    /**
+     * Saves the new revision (re-matching progress) or just the log; demo data never writes. Returns what is stored,
+     * or null when [stored] is no longer the saved plan (nothing is written then).
+     */
+    private suspend fun save(stored: StoredPlan, next: AdaptPlan?, log: AdaptationLog, logChanged: Boolean): StoredPlan? {
         if (holder.isDemo) return stored
-        if (next != null) {
-            val current = StoredPlan(next.plan, next.context, adaptation = log)
-            plans.saveRevision(current)
-            progress.refresh()
-            return current
+        if (next == null) {
+            return if (logChanged) stored.copy(adaptation = log).takeIf { plans.update(from = stored, next = it) } else stored
         }
-        if (!logChanged) return stored
-        return stored.copy(adaptation = log).also { plans.save(it) }
+        val current = StoredPlan(next.plan, next.context, adaptation = log)
+        if (!plans.update(from = stored, next = current, revision = true)) return null
+        progress.refresh()
+        return current
     }
 
     /** Today's view after the loop; a failure there never undoes what was saved. */
@@ -264,6 +285,8 @@ class PlanAdaptation @Inject constructor(
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
         lastToday.value = TodayView(plan.id, plan.revision ?: 1, view)
     }
+
+    private class CheckedIn(val planId: String, val date: String, val note: String?)
 
     private class TodayView(val planId: String, val revision: Int, val view: TodayAdaptation)
 
