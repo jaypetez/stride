@@ -10,6 +10,9 @@ import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.classifyIllness
+import org.stride.core.shared.today.stoppedToday
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
@@ -71,7 +74,13 @@ class RepositoryCoachFactsSource @Inject constructor(
     /** Today's plan as the Today screen shows it: the view already published, else a fresh one. */
     private suspend fun todayView(): TodayAdaptation? = adaptation.state.first()?.let { it.today ?: adaptation.todayView() }
 
-    override suspend fun safetyStop(): String? = todayView()?.takeIf { it.halted }?.reasons?.joinToString(" ")
+    override suspend fun safetyStop(): String? {
+        val stopped = todayView()?.takeIf { it.halted }?.reasons
+            // A cardiac check-in stops the coach without a plan too.
+            ?: clock.today().toString().takeIf { classifyIllness(plans.checkIn.first()?.illness) == IllnessKind.CARDIAC }
+                ?.let { stoppedToday(it).reasons }
+        return stopped?.joinToString(" ")
+    }
 
     /**
      * The current VDOT is resolved from the same inputs the plan builder reads (`danielsPlanInputs`): the profile's

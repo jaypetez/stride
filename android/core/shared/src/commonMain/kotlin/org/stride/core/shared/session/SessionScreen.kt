@@ -64,8 +64,11 @@ sealed interface SessionScreenState {
     /** The safety layer stopped coaching: the message and nothing else, whatever day was asked for. */
     data class Halted(val messages: List<String>) : SessionScreenState
 
-    /** A rest day, a session that is no longer there, or no plan that covers the day. */
-    data class None(val date: String) : SessionScreenState
+    /**
+     * A rest day, a session that is no longer there, or no plan that covers the day. [reason] is set when a check-in rules
+     * the session out.
+     */
+    data class None(val date: String, val reason: String? = null) : SessionScreenState
 
     /** A plan is saved but today's session is not worked out yet. */
     data class Waiting(val date: String) : SessionScreenState
@@ -85,6 +88,9 @@ object SessionScreens {
     private const val MOVE_WINDOW_DAYS = 6
 
     /**
+     * [plan] is the plan after today's check-ins ([planAfterCheckIns]) and [saved] the stored one: where they differ the
+     * session can be run or skipped, but not moved or shortened, because that would start from the one ruled out.
+     *
      * Session [index] of [date] as of [today]. Today's own sessions come from [answer], so this page and Today can never
      * disagree; other days read the plan. A halted [answer] hides every day's session.
      */
@@ -96,10 +102,11 @@ object SessionScreens {
         answer: TodayAnswer,
         plan: TrainingPlan?,
         progress: PlanProgress?,
-        imperial: Boolean
+        imperial: Boolean,
+        saved: TrainingPlan? = plan
     ): SessionScreenState {
         if (answer.kind == TodayAnswerKind.HALTED) return SessionScreenState.Halted(answer.messages)
-        val asked = Asked(date, index, today, plan, progress, imperial)
+        val asked = Asked(date, index, today, plan, progress, imperial, saved)
         return if (date == today) asked.today(answer) else asked.otherDay()
     }
 
@@ -109,7 +116,8 @@ object SessionScreens {
         val today: String,
         val plan: TrainingPlan?,
         val progress: PlanProgress?,
-        val imperial: Boolean
+        val imperial: Boolean,
+        val saved: TrainingPlan?
     ) {
         fun today(answer: TodayAnswer): SessionScreenState {
             if (answer.kind == TodayAnswerKind.WAITING) return SessionScreenState.Waiting(date)
@@ -120,12 +128,16 @@ object SessionScreens {
         }
 
         fun otherDay(): SessionScreenState {
-            val day = plan?.let { p -> p.weeks.firstNotNullOfOrNull { w -> w.days.firstOrNull { planDayDate(p, w, it) == date } } }
-            val session = day?.sessions?.getOrNull(index)
-            if (session == null || session.type == WorkoutType.REST) return SessionScreenState.None(date)
+            val session = plan?.on(date)?.sessions?.getOrNull(index)
+            if (session == null || session.type == WorkoutType.REST) {
+                val ruledOut = savedSession(date)?.takeIf { it.type != WorkoutType.REST }
+                return SessionScreenState.None(date, session?.rationale?.takeIf { ruledOut != null && it.isNotBlank() })
+            }
             val entry = progress?.entries?.firstOrNull { it.date == date && it.index == index }
             return page(sessionView(session, index, entry, imperial), SessionSource.PLAN, null)
         }
+
+        private fun savedSession(day: String) = saved?.on(day)?.sessions?.getOrNull(index)
 
         private fun page(view: TodaySessionView, source: SessionSource, change: SessionChange?): SessionScreenState {
             val s = view.session
@@ -134,7 +146,12 @@ object SessionScreens {
             val shown = planned?.with(date, index, s) ?: only(s)
             val key = "$date.$index"
             val detail = PlanModels.session(shown, progress, key, today, imperial) ?: return SessionScreenState.None(date)
-            val actions = if (planned == null) emptyList() else detail.actions
+            val asSaved = savedSession(date) == s
+            val actions = when {
+                planned == null -> emptyList()
+                asSaved -> detail.actions
+                else -> detail.actions - setOf(SessionAction.MOVE, SessionAction.SWAP, SessionAction.SHORTEN)
+            }
             return SessionScreenState.Session(
                 SessionScreenModel(
                     date = date,
@@ -158,7 +175,9 @@ object SessionScreens {
             val to = DateKeys.addDays(date, MOVE_WINDOW_DAYS)
             return plan.weeks.flatMap { w -> w.days.map { planDayDate(plan, w, it) to it } }
                 .filter { (d, day) ->
-                    d != date && d in from..to && day.sessions.none { it.type == WorkoutType.RACE } && canEditDay(plan, progress, d, today)
+                    val open = d != date && d in from..to && canEditDay(plan, progress, d, today)
+                    // Never onto a day a check-in rests, nor onto a race.
+                    open && saved?.on(d)?.sessions == day.sessions && day.sessions.none { it.type == WorkoutType.RACE }
                 }
                 .map { (d, day) -> SessionMoveDay(d, taken = day.sessions.any { it.type != WorkoutType.REST }) }
                 .sortedBy { it.date }
@@ -173,6 +192,9 @@ object SessionScreens {
             weeks = listOf(PlanWeek(1, PlanPhase.BASE, "", days = listOf(PlanDay(1, date, List(index + 1) { s }))))
         )
     }
+
+    private fun TrainingPlan.on(date: String): PlanDay? =
+        weeks.firstNotNullOfOrNull { w -> w.days.firstOrNull { planDayDate(this, w, it) == date } }
 
     private fun TrainingPlan.with(date: String, index: Int, s: WorkoutSuggestion) = copy(
         weeks = weeks.map { w ->

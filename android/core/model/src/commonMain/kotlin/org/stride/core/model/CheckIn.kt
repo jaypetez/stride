@@ -19,7 +19,7 @@ enum class CheckInSymptom {
 data class CheckInChange(val date: String, val before: String, val after: String, val reason: String)
 
 /**
- * What an illness check-in did to today's plan (PLAN-064). Read-only: the check-in is never saved. When [halted] the
+ * What an illness check-in did to today's plan (PLAN-064). Read-only: the plan is never changed by it. When [halted] the
  * safety layer stopped coaching: [reasons] hold the STOP message and the clinician referral, and there is no plan.
  */
 data class CheckInOutcome(

@@ -183,7 +183,7 @@ private fun RestHero(answer: TodayAnswer, hasPlan: Boolean, actions: TodayHeroAc
         } else {
             null
         },
-        title = stringResource(if (rest) R.string.today_rest_title else R.string.today_none_title),
+        title = change?.word?.takeIf { rest } ?: stringResource(if (rest) R.string.today_rest_title else R.string.today_none_title),
         supporting = answer.why ?: stringResource(if (rest) R.string.today_rest_message else R.string.today_none_message),
         actions = if (hasPlan) {
             {

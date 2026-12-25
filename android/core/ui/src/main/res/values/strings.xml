@@ -87,7 +87,7 @@
     <string name="checkin_submit">Check in</string>
     <string name="checkin_close">Close</string>
     <string name="checkin_failed">The check-in could not be worked out. Try again.</string>
-    <string name="checkin_not_saved">Your answer is not saved. Check in again when your symptoms change.</string>
+    <string name="checkin_not_saved">Your answer is kept on this phone for today only. Check in again when your symptoms change.</string>
     <string name="checkin_stop_title">Stop and see a clinician</string>
     <string name="checkin_result_title">What changed and why</string>
     <string name="checkin_today">Today: %1$s</string>
@@ -120,7 +120,7 @@
     <string name="checkin_since_longer">Two weeks or more</string>
     <string name="checkin_pain_stride">It changes how I run</string>
     <string name="checkin_pain_note">Anything else? (optional)</string>
-    <string name="checkin_pain_note_hint">Stays on your phone and is not saved</string>
+    <string name="checkin_pain_note_hint">Read on your phone and not saved</string>
     <string name="checkin_pain_submit">What should I do?</string>
     <string name="checkin_pain_clear">You can run</string>
     <string name="checkin_pain_ease">Run easy</string>

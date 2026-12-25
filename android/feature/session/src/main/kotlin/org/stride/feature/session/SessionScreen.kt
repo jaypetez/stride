@@ -204,7 +204,7 @@ fun SessionScreen(
                 screen is SessionScreenState.None -> item(key = "none") {
                     EmptyState(
                         title = stringResource(R.string.session_none_title),
-                        message = stringResource(R.string.session_none_message),
+                        message = screen.reason ?: stringResource(R.string.session_none_message),
                         actionLabel = stringResource(R.string.session_open_plan),
                         onAction = actions.onOpenPlan
                     )

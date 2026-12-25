@@ -26,6 +26,9 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.plan.planDayDate
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.readiness.SessionChange
@@ -143,14 +146,63 @@ class TodayAnswerTest {
             )) {
                 assertEquals(TodayAnswerKind.REST, rest.kind)
                 assertNull(rest.session)
-                assertEquals("Tempo run", rest.change?.planned)
+                // A planned session is named as planned; a suggestion that is ruled out is not named.
+                assertEquals("Tempo run".takeIf { before == planned }, rest.change?.planned)
             }
         }
-        val eased = assertNotNull(afterPain(suggested, PainSeverity.MILD).session)
-        assertFalse(eased.isHard)
-        assertTrue(assertNotNull(eased.session.targetDurationSec) < assertNotNull(tempo.targetDurationSec))
-        // The plan's own session changes only with the plan.
-        assertEquals(planned, afterPain(planned, PainSeverity.MILD))
+        for (before in listOf(suggested, planned)) {
+            val eased = assertNotNull(afterPain(before, PainSeverity.MILD).session)
+            assertFalse(eased.isHard)
+            assertTrue(assertNotNull(eased.session.targetDurationSec) < assertNotNull(tempo.targetDurationSec))
+        }
+    }
+
+    /** What an illness rules out is never named, whatever the caller left in nextWorkout, and the hero says why. */
+    @Test
+    fun anIllnessLeavesNoForbiddenSuggestion() {
+        fun ill(illness: IllnessKind, next: WorkoutSuggestion?) = answer(data(plan = null, next = next).copy(illness = illness))
+        for (illness in listOf(IllnessKind.SYSTEMIC, IllnessKind.CARDIAC, IllnessKind.ABOVE_NECK)) {
+            val none = ill(illness, tempo)
+            assertEquals(TodayAnswerKind.REST, none.kind)
+            assertNull(none.session)
+            assertEquals("No run today", none.change?.word)
+            assertTrue(assertNotNull(none.change).sentence.isNotBlank())
+            assertNull(none.change?.planned)
+            assertNull(none.why)
+            assertEquals(none, ill(illness, null))
+            assertEquals(SessionScreenState.None(day), SessionScreens.build(day, 0, day, none, null, null, imperial = false))
+        }
+        assertEquals(TodayAnswerKind.REST, ill(IllnessKind.SYSTEMIC, rest).kind)
+        val headCold = ill(IllnessKind.ABOVE_NECK, easy.copy(targetDurationSec = 2_400.0))
+        assertEquals(TodayAnswerKind.SUGGESTED, headCold.kind)
+        assertNotNull(headCold.change)
+        assertTrue(stoppedToday(day).halted && stoppedToday(day).reasons.isNotEmpty())
+        assertTrue(checkInWithoutPlan(CheckInSymptom.CARDIAC).halted)
+        assertTrue(checkInWithoutPlan(CheckInSymptom.NONE).reasons.isEmpty())
+    }
+
+    /** Other days follow the check-ins too: a day either plan rests is a rest day, and nothing can be moved onto it. */
+    @Test
+    fun aDayACheckInRestsOffersNoSession() {
+        val saved = plan()
+        fun rested(only: Set<String>) = saved.copy(
+            weeks = saved.weeks.map { w ->
+                w.copy(
+                    days = w.days.map { d ->
+                        val off = planDayDate(saved, w, d) in only
+                        if (off) d.copy(sessions = listOf(rest.copy(rationale = "Rest while it hurts."))) else d
+                    }
+                )
+            }
+        )
+        val shown = assertNotNull(planAfterCheckIns(saved, rested(setOf("2026-12-26")), ill = false))
+        assertEquals(shown, planAfterCheckIns(rested(setOf("2026-12-26")), saved, ill = true))
+        assertEquals(saved, planAfterCheckIns(saved, null, ill = false))
+        val answer = answer(data(planned(tempo)))
+        val page = SessionScreens.build("2026-12-26", 0, day, answer, shown, null, imperial = false, saved = saved)
+        assertEquals(SessionScreenState.None("2026-12-26", "Rest while it hurts."), page)
+        val today = SessionScreens.build(day, 0, day, answer, shown, null, imperial = false, saved = saved) as SessionScreenState.Session
+        assertFalse(today.model.moveDays.any { it.date == "2026-12-26" })
     }
 
     /** A halt from another check-in is never lifted by an answer about pain. */

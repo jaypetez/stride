@@ -70,7 +70,7 @@ class CheckInSheetTest {
         compose.onNodeWithText("Today: rest").assertIsDisplayed()
         compose.onNodeWithText("Was Threshold 3 × 8 min, now Rest").assertIsDisplayed()
         compose.onNodeWithText("Fever: no running", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Your answer is not saved", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("kept on this phone for today only", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -128,7 +128,7 @@ class CheckInSheetTest {
             PainReport(PainArea.OTHER, PainSeverity.MILD, changesStride = false, note = "chest pain when I run"),
             "2026-12-24"
         )
-        val body = BodyCheckIn(hasPlan = true, pain = PainState(advice = halt))
+        val body = BodyCheckIn(pain = PainState(advice = halt))
         compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
         compose.onNodeWithTag(TestTags.CHECK_IN_STOP).assertIsDisplayed()
         for (gone in listOf("checkin.tab.pain", "checkin.pain.submit", "checkin.pain.advice", TestTags.CHECK_IN_SUBMIT)) {
@@ -139,9 +139,9 @@ class CheckInSheetTest {
     @Test
     fun painAsksWhereOnlyWhenItHurtsAndReportsTheAnswers() {
         var asked: Pair<PainReport, PainDuration>? = null
-        val body = BodyCheckIn(hasPlan = false, onPain = { report, since -> asked = report to since })
+        val body = BodyCheckIn(onPain = { report, since -> asked = report to since })
         compose.setContent { StrideTheme { Surface { CheckInContent(CheckInState(open = true), {}, {}, body = body) } } }
-        assertTrue(compose.onAllNodesWithTag("checkin.tab.illness").fetchSemanticsNodes().isEmpty(), "illness needs a plan")
+        compose.onNodeWithTag("checkin.tab.pain").performClick()
         compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()
         compose.onNodeWithTag("checkin.pain.severity.mild").performClick()
         compose.onNodeWithTag("checkin.pain.submit").assertIsNotEnabled()

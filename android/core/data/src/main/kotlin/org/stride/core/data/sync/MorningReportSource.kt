@@ -18,6 +18,8 @@ import org.stride.core.shared.morning.morningReport
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.TodayVolume
 import org.stride.core.shared.today.planTodayView
+import org.stride.core.shared.today.stoppedToday
+import org.stride.core.science.coach.IllnessKind
 
 /** Today's morning report from the database (MVP-028): what Today shows, fed to core:shared's [morningReport]. */
 fun interface MorningReportSource {
@@ -64,7 +66,9 @@ fun TodayInsights.toTodayData(view: TodayAdaptation?, wellness: DailyWellness?):
     nextWorkout = nextWorkout,
     readiness = readiness,
     hasPlan = view != null,
-    plan = view?.let(::planTodayView)
+    // A stop holds without a plan, and before the plan's view has caught up with it.
+    plan = if (illness == IllnessKind.CARDIAC && view?.halted != true) stoppedToday(today) else view?.let(::planTodayView),
+    illness = illness
 )
 
 private fun WeeklyVolume.toShared() = TodayVolume(distanceM, durationSec, load, runs)

@@ -115,16 +115,28 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
 }
 
 private fun suggestion(data: TodayData, change: SessionChange?, imperial: Boolean): TodayAnswer {
-    val next = data.nextWorkout ?: return TodayAnswer(TodayAnswerKind.NONE, data.today)
-    val why = next.rationale.ifBlank { null }
-    if (next.type == WorkoutType.REST) return TodayAnswer(TodayAnswerKind.REST, data.today, change = change, why = why)
-    return TodayAnswer(TodayAnswerKind.SUGGESTED, data.today, sessionView(next, 0, null, imperial), change = change, why = why)
+    // What the check-in allows today, said beside whatever stays; what it rules out is never named.
+    val rule = data.illness.rule()?.let { data.plan?.reasons?.firstOrNull() ?: it }
+    val next = data.nextWorkout?.takeIf(data.illness::allows)
+    val said = change ?: rule?.let {
+        when {
+            next == null -> SessionChange(SessionChangeKind.REST, NO_RUN, it)
+            next.type == WorkoutType.REST -> SessionChange(SessionChangeKind.REST, "Rest today", it)
+            else -> SessionChange(SessionChangeKind.EASED, "Easy only", it)
+        }
+    }
+    val why = next?.rationale?.ifBlank { null }
+    return when {
+        next == null && rule == null -> TodayAnswer(TodayAnswerKind.NONE, data.today)
+        next == null || next.type == WorkoutType.REST -> TodayAnswer(TodayAnswerKind.REST, data.today, change = said, why = why)
+        else -> TodayAnswer(TodayAnswerKind.SUGGESTED, data.today, sessionView(next, 0, null, imperial), change = said, why = why)
+    }
 }
 
 /**
  * [answer] after today's pain check-in: a red flag leaves only the message, "do not run today" is a rest day whatever was
- * planned, and "ease" makes a suggested workout easy and shorter. A planned session is eased by changing the plan, which
- * the athlete confirms. Pain never adds running, and a run already done stays done.
+ * planned, and "ease" makes the run easy and shorter, before the athlete confirms the change to the plan. Pain never adds
+ * running, and a run already done stays done.
  */
 fun answerAfterPain(answer: TodayAnswer, pain: PainCheckIn?, imperial: Boolean): TodayAnswer {
     if (pain == null || answer.kind == TodayAnswerKind.HALTED) return answer
@@ -138,13 +150,24 @@ fun answerAfterPain(answer: TodayAnswer, pain: PainCheckIn?, imperial: Boolean):
         !pain.runToday -> TodayAnswer(
             TodayAnswerKind.REST,
             answer.date,
-            change = SessionChange(SessionChangeKind.REST, "Rest today", advice, planned = session?.title)
+            // A planned session is named as what was planned; a suggestion that is ruled out is not named at all.
+            change = SessionChange(
+                SessionChangeKind.REST,
+                NO_RUN,
+                advice,
+                planned = session?.title?.takeIf { answer.kind != TodayAnswerKind.SUGGESTED }
+            )
         )
 
-        pain.level == PainLevel.EASE && answer.kind == TodayAnswerKind.SUGGESTED && session != null -> {
-            val eased = sessionView(easeForPain(session.session, advice), session.index, null, imperial)
+        pain.level == PainLevel.EASE && session != null -> {
+            fun ease(v: TodaySessionView): TodaySessionView {
+                val eased = easeForPain(v.session, advice)
+                return if (v.done || v.skipped || eased == v.session) v else sessionView(eased, v.index, null, imperial)
+            }
+            val eased = ease(session)
             val change = SessionChange(SessionChangeKind.EASED, "Made easier", advice, planned = session.title, today = eased.title)
-            answer.copy(session = eased, change = change, why = advice)
+            val after = answer.copy(session = eased, others = answer.others.map(::ease), change = change, why = advice)
+            if (eased == session) answer else after
         }
 
         else -> answer
@@ -285,6 +308,7 @@ private fun weekDay(day: PlanDayView, date: String, answer: TodayAnswer): TodayW
 }
 
 private const val SECONDS_PER_MINUTE = 60.0
+private const val NO_RUN = "No run today"
 
 /** Days with nothing left to run: advice about running today has nothing to change. */
 private val SETTLED = setOf(TodayAnswerKind.DONE, TodayAnswerKind.SKIPPED, TodayAnswerKind.REST, TodayAnswerKind.NONE)

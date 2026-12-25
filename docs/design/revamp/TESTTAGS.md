@@ -79,7 +79,7 @@ After a safety stop only `today.session` and `today.checkin` are on the page.
 | `checkin.sheet` | The sheet |
 | `checkin.option.none`, `.above_neck`, `.systemic`, `.cardiac` | The answers |
 | `checkin.submit` | Check in |
-| `checkin.tab.illness`, `.pain`, `.energy` | The topics (Today only; illness only with a plan) |
+| `checkin.tab.illness`, `.pain`, `.energy` | The topics (Today only) |
 | `checkin.pain.severity.<none, mild, moderate, severe>`, `checkin.pain.area.<area>`, `checkin.pain.since.<today, days, week, longer>` | The pain answers |
 | `checkin.pain.stride`, `checkin.pain.note`, `checkin.pain.submit` | The switch, the note and the button |
 | `checkin.pain.advice`, `checkin.pain.apply` | The advice, and the button that changes the plan |

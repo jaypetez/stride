@@ -90,7 +90,6 @@ class DemoDataFixture(scope: TestScope, dir: File) {
             planProgress,
             readiness,
             planEditing,
-            clock,
             dispatcher
         )
 

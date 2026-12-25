@@ -72,19 +72,15 @@ enum class PainDuration(@StringRes internal val label: Int, val days: Long) {
 
 /** The parts of the sheet beyond illness; Today has them, the plan screen's illness check-in does not. */
 class BodyCheckIn(
-    /** The illness check-in works on the plan, so without one it is not offered. */
-    val hasPlan: Boolean,
     val pain: PainState = PainState(),
     val report: SelfReport? = null,
     val reportFailed: Boolean = false,
-    val start: CheckInTopic = if (hasPlan) CheckInTopic.ILLNESS else CheckInTopic.PAIN,
+    val start: CheckInTopic = CheckInTopic.ILLNESS,
     /** `since` is left out of the report: the screen turns [PainDuration] into a date with its clock. */
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
     val onApplyPain: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
 ) {
-    internal val topics: List<CheckInTopic> get() = CheckInTopic.entries.filter { hasPlan || it != CheckInTopic.ILLNESS }
-
     internal val halted: Boolean get() = pain.advice?.level == PainLevel.HALT
 }
 

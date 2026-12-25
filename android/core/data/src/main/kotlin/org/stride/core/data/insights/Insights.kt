@@ -93,6 +93,9 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.today.allows
+import org.stride.core.science.coach.classifyIllness
+import org.stride.core.science.coach.IllnessKind
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */
 fun formBand(tsb: Double): FormBand = org.stride.core.shared.coach.formBand(tsb)
@@ -112,6 +115,7 @@ data class TodayInsights(
     val acwrFlag: AcwrFlag?,
     val thisWeek: WeeklyVolume,
     val lastWeek: WeeklyVolume,
+    /** The suggestion, null when there is none or today's check-in rules it out ([illness]). */
     val nextWorkout: WorkoutSuggestion?,
     /** Today's readiness (RACE-024); null when no resting HR was recorded in the last 37 days. */
     val readiness: Readiness? = null,
@@ -121,6 +125,8 @@ data class TodayInsights(
      */
     val readinessInput: ReadinessV2Input = ReadinessV2Input(today, emptyList(), emptyList()),
     val suggestedWorkout: WorkoutSuggestion? = null,
+    /** What today's check-in described; its rules already hold for [nextWorkout] and [suggestedWorkout]. */
+    val illness: IllnessKind = IllnessKind.NONE,
     /** Total and running load side by side; null without any load. */
     val load: LoadOverview? = null,
     /** The biggest single-run spike of the last 7 days: information only. Null when there was none. */
@@ -188,14 +194,15 @@ class InsightsRepository @Inject constructor(
             db.activityDao().observeAll(),
             db.wellnessDao().observeLatest(),
             prefs.settings,
-            combine(clock.dates(), db.selfReportDao().observeLatest()) { _, _ -> }
+            combine(clock.dates(), db.selfReportDao().observeLatest(), plans.checkIn) { _, _, _ -> }
         ) { _, _, _, _, _ -> }
         settledRecompute(triggers, SETTLE_MS) { today(db) }
     }.flowOn(dispatcher)
 
     fun observeFitness(): Flow<FitnessInsights> = holder.current.flatMapLatest { db ->
         // Room re-emits on every write to the table, so the latest-wellness query also catches backfilled days.
-        // Race verdicts, typed-in time trials and race conditions, and the plan (goal, checkpoints) feed the VDOT history and predictions (PLAN-065).
+        // Race verdicts, typed-in time trials and race conditions, and the plan (goal, checkpoints) feed the VDOT history
+        // and predictions (PLAN-065).
         val triggers = combine(
             db.metricsDao().observeLatestDailyLoad(),
             db.wellnessDao().observeLatest(),
@@ -330,6 +337,7 @@ class InsightsRepository @Inject constructor(
             )
             proposeNextWorkout(context, profile)
         }
+        val illness = classifyIllness(plans.checkIn.first()?.illness)
         return TodayInsights(
             today = today.toString(),
             form = latest,
@@ -339,10 +347,11 @@ class InsightsRepository @Inject constructor(
             thisWeek = volume(weekStart, today),
             lastWeek = volume(weekStart.minusWeeks(1), weekStart.minusDays(1)),
             // Readiness v2 only keeps or eases the suggestion.
-            nextWorkout = eased(suggested, readinessInput),
+            nextWorkout = eased(suggested, readinessInput)?.takeIf(illness::allows),
             readiness = ready,
             readinessInput = readinessInput,
-            suggestedWorkout = suggested,
+            suggestedWorkout = suggested?.takeIf(illness::allows),
+            illness = illness,
             load = load,
             runSpike = runSpike(sportLoads, profile.units, today.toString())
         )

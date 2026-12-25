@@ -163,26 +163,33 @@ class PlanAdaptation @Inject constructor(
     }
 
     /**
-     * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064); a
-     * cardiac red flag halts. Null without a plan.
+     * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064), else
+     * today's [checkIn] applies; a cardiac red flag halts. Null without a plan.
      */
     suspend fun adapt(note: String? = null): AdaptationRun? = withContext(dispatcher) {
         mutex.withLock { run(note) }
     }
 
-    /** Today's adapted session, read-only, for [note]; null without a plan. Nothing is saved. */
+    /** Today's adapted session, read-only, for [note], else today's [checkIn]; null without a plan. Nothing is saved. */
     suspend fun todayView(note: String? = null): TodayAdaptation? = withContext(dispatcher) {
         mutex.withLock {
             val stored = plans.current() ?: return@withLock null
-            view(stored, inputs(stored.plan), note).also { publish(stored.plan, it) }
+            view(stored, inputs(stored.plan), note ?: checkInNow()).also { publish(stored.plan, it) }
         }
     }
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red
-     * flag halts with the safety message and no plan. Null without a plan.
+     * flag halts with the safety message and no plan. The answer is kept for the rest of the day, through a sync and a
+     * restart, so neither brings the session back. Null without a plan; the answer still holds then.
      */
-    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = todayView(checkInNote(symptom))?.toCheckInOutcome(symptom)
+    suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? {
+        plans.checkIn { it.copy(illness = checkInNote(symptom)) }
+        return todayView()?.toCheckInOutcome(symptom)
+    }
+
+    /** Today's check-in note; null when none was given today, or the athlete feels fine. */
+    private suspend fun checkInNow(): String? = plans.checkIn.first()?.illness
 
     /**
      * "Re-plan now" (PLAN-064): rebuilds the rest of the saved plan as of today ([PlanAdapt.replanNow]). Saved as a new
@@ -219,8 +226,9 @@ class PlanAdaptation @Inject constructor(
         }
     }
 
-    private suspend fun run(note: String?): AdaptationRun? {
+    private suspend fun run(given: String?): AdaptationRun? {
         val stored = plans.current() ?: return null
+        val note = given ?: checkInNow()
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
         val d = PlanAdapt.decide(stored.toAdapt(), inputs, note, today)

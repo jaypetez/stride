@@ -176,10 +176,10 @@ class TodayScreenshotTest {
         PlanEditor.painWithoutPlan(PainReport(PainArea.KNEE, severity, changesStride = false, note = note), "2026-12-24")
 
     @Test
-    fun checkInIllness() = checkIn("illness", BodyCheckIn(hasPlan = true))
+    fun checkInIllness() = checkIn("illness", BodyCheckIn())
 
     @Test
-    fun checkInPain() = checkIn("pain", BodyCheckIn(hasPlan = true, start = CheckInTopic.PAIN))
+    fun checkInPain() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN))
 
     @Test
     fun checkInPainEased() {
@@ -187,21 +187,21 @@ class TodayScreenshotTest {
             changes = listOf(PreviewDay("2026-12-24", "Thu 24 Dec", "Threshold run, 11.2 km", "Easy run, 6.8 km", "Knee pain.")),
             canApply = true
         )
-        checkIn("pain_eased", BodyCheckIn(hasPlan = true, pain = PainState(advice = eased), start = CheckInTopic.PAIN))
+        checkIn("pain_eased", BodyCheckIn(pain = PainState(advice = eased), start = CheckInTopic.PAIN))
     }
 
     @Test
     fun checkInPainHalted() {
         val halt = advice(PainSeverity.MILD, note = "chest pain when I run")
-        checkIn("pain_halted", BodyCheckIn(hasPlan = false, pain = PainState(advice = halt)))
+        checkIn("pain_halted", BodyCheckIn(pain = PainState(advice = halt)))
     }
 
     @Test
-    fun checkInEnergy() = checkIn("energy", BodyCheckIn(hasPlan = true, start = CheckInTopic.ENERGY))
+    fun checkInEnergy() = checkIn("energy", BodyCheckIn(start = CheckInTopic.ENERGY))
 
     @Test
     @Config(qualifiers = TALL)
-    fun checkInPainFont200() = checkIn("pain", BodyCheckIn(hasPlan = true, start = CheckInTopic.PAIN), ScreenshotVariant.FONT_200)
+    fun checkInPainFont200() = checkIn("pain", BodyCheckIn(start = CheckInTopic.PAIN), ScreenshotVariant.FONT_200)
 
     @Test
     fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }

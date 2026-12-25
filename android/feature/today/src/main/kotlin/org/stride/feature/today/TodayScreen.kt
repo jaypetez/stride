@@ -187,7 +187,6 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                 onCheckIn = actions.onCheckIn,
                 onDismiss = { actions.onCheckInOpen(false) },
                 body = BodyCheckIn(
-                    hasPlan = content?.hasPlan == true,
                     pain = state.pain,
                     report = content?.selfReport,
                     reportFailed = state.selfReportFailed,

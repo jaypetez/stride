@@ -83,7 +83,8 @@ fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDis
 /**
  * The check-in body: the neck-check questions as one radio group, then what the check-in changed and why. A cardiac
  * red flag replaces everything with the safety message: no plan, no answers and no way to carry on, only Close.
- * Nothing here is saved. With [body] the sheet also asks about pain and energy; a red flag in either check-in leaves only
+ * The plan is never changed here; the answer holds for today. With [body] the sheet also asks about pain and energy; a
+ * red flag in either check-in leaves only
  * its message.
  */
 @Composable
@@ -121,7 +122,7 @@ fun CheckInContent(
         }
         if (body != null) {
             SegmentedSwitch(
-                options = body.topics,
+                options = CheckInTopic.entries,
                 selected = topic,
                 onSelect = { topic = it },
                 label = { stringResource(it.label) },
@@ -204,7 +205,7 @@ private fun CheckInResult(outcome: CheckInOutcome) {
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold
         )
-        if (outcome.changes.isEmpty()) {
+        if (outcome.changes.isEmpty() && outcome.reasons.isEmpty()) {
             Text(text = stringResource(R.string.checkin_no_change), style = MaterialTheme.typography.bodyMedium)
         }
         outcome.reasons.forEach { reason ->

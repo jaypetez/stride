@@ -97,7 +97,7 @@ class SessionViewModel @AssistedInject constructor(
     val uiState: StateFlow<SessionUiState> = retryable.flow(onError = { SessionUiState(loadFailed = true) }) {
         combine(today.observe(), shownDate, edit) { now, day, e ->
             SessionUiState(
-                screen = SessionScreens.build(day, index, now.data.today, now.answer, now.plan, now.progress, now.imperial),
+                screen = SessionScreens.build(day, index, now.data.today, now.answer, now.shownPlan, now.progress, now.imperial, now.plan),
                 units = now.settings.unitSystem,
                 edit = e,
                 date = day

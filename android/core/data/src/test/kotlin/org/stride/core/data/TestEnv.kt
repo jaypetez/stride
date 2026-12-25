@@ -34,6 +34,7 @@ class TestEnv(
     /** With a scope, a replaced database closes after the app's grace period (AUD-030) instead of at once. */
     holderCloseScope: CoroutineScope? = null
 ) {
+    val scheduler = scope.testScheduler
     val context: Context = ApplicationProvider.getApplicationContext()
     val holder = DatabaseHolder(
         factory = { Room.inMemoryDatabaseBuilder(context, StrideDatabase::class.java).allowMainThreadQueries().build() },

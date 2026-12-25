@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -42,6 +43,7 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.science.plan.MarathonPlanInfo
+import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PlanGuardrailContext
 import org.stride.core.science.plan.fitnessSeed
 import org.stride.core.science.plan.planHistoryRuns
@@ -103,6 +105,19 @@ sealed interface SavedPlan {
 /** A deleted plan kept for [PlanRepository.restoreDeleted]: all that was stored, with its sessions' progress. */
 @Serializable
 data class DeletedPlan(val stored: StoredPlan, val progress: PlanProgress)
+
+/**
+ * How the athlete said they feel, for [date] only. It outlives a sync and a restart, so a session a check-in ruled out
+ * never comes back the same day. [illness] is the check-in's own phrase, never the athlete's words; so [pain] has no note.
+ */
+@Serializable
+data class DayCheckIn(
+    val date: String,
+    val illness: String? = null,
+    val pain: PainReport? = null,
+    /** The eased plan of [pain] was saved. */
+    val painApplied: Boolean = false
+)
 
 /** What [PlanRepository.undo] did. */
 sealed interface UndoResult {
@@ -195,6 +210,30 @@ class PlanRepository @Inject constructor(
     }
 
     val plan: Flow<TrainingPlan?> = stored.map { it?.plan }
+
+    /** The demo athlete's check-in; the real one is never touched by it. */
+    private val demoCheckIn = MutableStateFlow<DayCheckIn?>(null)
+
+    /** Today's check-in, with a plan or without; null when none was given today. */
+    val checkIn: Flow<DayCheckIn?> = combine(dataStore.data, holder.current, demoCheckIn, clock.dates()) { p, _, demo, _ ->
+        val given = if (holder.isDemo) demo else p[CHECK_IN]?.let(::readCheckIn)
+        given?.takeIf { it.date == clock.today().toString() }
+    }.distinctUntilChanged()
+
+    private fun readCheckIn(raw: String): DayCheckIn? =
+        runCatching { json.decodeFromString(DayCheckIn.serializer(), raw) }
+            .onFailure { StrideLog.w(TAG, "today's check-in does not decode", it) }
+            .getOrNull()
+
+    /** Changes today's check-in. */
+    suspend fun checkIn(change: (DayCheckIn) -> DayCheckIn) = writes.withLock {
+        val next = change(checkIn.first() ?: DayCheckIn(clock.today().toString()))
+        if (holder.isDemo) {
+            demoCheckIn.value = next
+        } else {
+            dataStore.edit { it[CHECK_IN] = json.encodeToString(DayCheckIn.serializer(), next) }
+        }
+    }
 
     /**
      * Seeds the CTL-ramp guardrail with today's running fitness and fatigue (none without runs). The cap limits running,
@@ -415,6 +454,7 @@ class PlanRepository @Inject constructor(
         const val FILE_NAME = "stride_plan"
         private const val TAG = "PlanRepository"
         private val PLAN = stringPreferencesKey("plan_json")
+        private val CHECK_IN = stringPreferencesKey("day_check_in")
 
         /** The raw text of a plan that could not be read. */
         private val UNREADABLE = stringPreferencesKey("plan_unreadable")
