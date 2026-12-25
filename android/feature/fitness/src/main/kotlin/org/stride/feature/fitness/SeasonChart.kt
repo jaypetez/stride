@@ -56,8 +56,8 @@ internal fun dayAt(x: Float, width: Float, count: Int, rtl: Boolean): Int {
     return (along * (count - 1)).roundToInt()
 }
 
-/** What is written under the chart: the first day, what the lines are, and the last day. */
-internal data class SeasonLabels(val start: String, val lines: String, val end: String)
+/** What is written under the chart: the first day, what the lines are and the last day, or only the [picked] day. */
+internal data class SeasonLabels(val start: String, val lines: String, val end: String, val picked: String? = null)
 
 /**
  * The hero's chart on the brand gradient, as 7-day averages: fitness as a solid line, fatigue as a dashed one, and the space between them
@@ -125,6 +125,12 @@ internal fun SeasonChart(
         drawCircle(colors.onHeroMuted, 3.5.dp.toPx(), Offset(dotX, scale.y(points[marked].fatigueTrend)))
         drawCircle(colors.onHero, 5.dp.toPx(), Offset(dotX, scale.y(points[marked].fitnessTrend)))
         val labelTop = size.height - start.size.height
+        if (labels.picked != null) {
+            val date = measurer.measure(labels.picked, labelStyle.copy(color = colors.onHero))
+            val left = (scale.x(marked) - date.size.width / 2f).coerceIn(0f, size.width - date.size.width)
+            drawText(date, topLeft = Offset(left, labelTop))
+            return@Canvas
+        }
         val far = size.width - (if (rtl) start else end).size.width
         drawText(start, topLeft = Offset(if (rtl) far else 0f, labelTop))
         drawText(end, topLeft = Offset(if (rtl) 0f else far, labelTop))

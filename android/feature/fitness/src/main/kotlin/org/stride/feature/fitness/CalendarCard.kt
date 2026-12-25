@@ -74,6 +74,7 @@ import org.stride.core.ui.LocalUnitSystem
 private val LEVEL_MIX = listOf(0f, 0.3f, 0.55f, 0.8f, 1f)
 
 private val CELL_GAP = 3.dp
+
 /** In sp, as the text in it. */
 private val LABEL_WIDTH = 18.sp
 private val MONTH_ROW = 18.sp

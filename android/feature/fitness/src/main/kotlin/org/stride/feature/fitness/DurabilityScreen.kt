@@ -124,7 +124,16 @@ fun DurabilityScreen(
 private fun DurabilityHeadline(trend: DurabilityTrend, point: DurabilityPoint) {
     val value = Format.number(abs(point.lossPct), 1)
     val word = durabilityWord(trend.direction)
-    val detail = stringResource(if (point.lossPct < 0) R.string.durability_gained_on else R.string.durability_lost_on, shortDate(point.date))
+    val detail = stringResource(
+        if (point.lossPct <
+            0
+        ) {
+            R.string.durability_gained_on
+        } else {
+            R.string.durability_lost_on
+        },
+        shortDate(point.date)
+    )
     val spoken = listOf(stringResource(R.string.metric_spoken_percent, value), detail, word).joinToString(", ")
     val tone = if (trend.direction == DurabilityDirection.IMPROVING) MetricTone.ACCENT2 else MetricTone.NEUTRAL
     PageHeadline(value, stringResource(R.string.metric_unit_percent), word, toneColors(tone).first, detail, spoken)

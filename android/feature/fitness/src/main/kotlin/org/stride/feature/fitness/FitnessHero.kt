@@ -61,7 +61,7 @@ private fun formMeaning(statusKey: String?): Pair<Int, Int>? = when (statusKey) 
 
 /**
  * The hub's hero: what fitness, fatigue and form say today in one sentence, their last three months in one chart, and
- * the three numbers, each opening its page. Scrubbing the chart moves the numbers to that day.
+ * the three numbers, each opening its page. Scrubbing the chart moves the numbers, not the sentence, to that day.
  */
 @Composable
 internal fun FitnessHero(
@@ -84,11 +84,7 @@ internal fun FitnessHero(
             form.statusKey == "overreaching" -> HeroTone.Caution
             else -> HeroTone.Go
         },
-        tag = when {
-            day != null -> shortDate(day.date)
-            meaning != null -> stringResource(R.string.hero_today)
-            else -> null
-        },
+        tag = if (meaning != null) stringResource(R.string.hero_today) else null,
         title = stringResource(meaning?.first ?: R.string.hero_empty),
         supporting = meaning?.let { stringResource(it.second) } ?: reason,
         visual = if (season.size < 2) {
@@ -100,7 +96,12 @@ internal fun FitnessHero(
                     points = season,
                     picked = picked,
                     onPick = { picked = it },
-                    labels = SeasonLabels(shortDate(season.first().date), stringResource(R.string.metric_trend), stringResource(R.string.hero_today)),
+                    labels = SeasonLabels(
+                        start = shortDate(season.first().date),
+                        lines = stringResource(R.string.metric_trend),
+                        end = stringResource(R.string.hero_today),
+                        picked = day?.let { shortDate(it.date) }
+                    ),
                     description = stringResource(
                         R.string.hero_chart_description,
                         shortDate(season.first().date),
@@ -170,7 +171,12 @@ private fun HeroStat(tile: MetricTile, dayValue: Double?, units: UnitSystem, onO
                 LineKey(tile.id)
                 Text(text = text.name, style = MaterialTheme.typography.labelMedium, color = colors.onHeroMuted)
             }
-            HeroNumber(value = value ?: NO_VALUE, size = HeroNumberSize.Metric, animateChanges = false, modifier = Modifier.fullIntrinsicHeight())
+            HeroNumber(
+                value = value ?: NO_VALUE,
+                size = HeroNumberSize.Metric,
+                animateChanges = false,
+                modifier = Modifier.fullIntrinsicHeight()
+            )
             // The word belongs to today, so it steps back while another day is picked.
             Text(
                 text = metricStatusWord(tile.id, tile.statusKey).orEmpty(),

@@ -123,9 +123,11 @@ fun MetricDetailScreen(
                     Headline(detail, state, picked?.let(detail.series::getOrNull))
                     RangeSwitch(metric.wire, state.range, onSelectRange)
                     MetricChart(state, detail, title, picked) { picked = it }
-                    SectionTitle(stringResource(R.string.metric_section_means))
-                    state.explanation?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
-                        ?: detail.headline.emptyReason?.let { EmptyReason(METRIC_EMPTY_TEXT[it].orEmpty()) }
+                    // Without readings the headline has already said why.
+                    state.explanation?.takeIf { it != METRIC_EMPTY_TEXT[detail.headline.emptyReason] }?.let {
+                        SectionTitle(stringResource(R.string.metric_section_means))
+                        Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                    }
                     if (metric == MetricId.LOAD_RATIO || metric == MetricId.FATIGUE) {
                         InlineLink(stringResource(R.string.metric_see_running_load), onOpenRunningLoad)
                     }
