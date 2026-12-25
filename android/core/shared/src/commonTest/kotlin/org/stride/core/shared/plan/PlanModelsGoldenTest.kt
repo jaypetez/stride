@@ -20,6 +20,7 @@ import kotlinx.serialization.json.put
 import org.stride.core.model.AthleteProfile as AppProfile
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.AcceptedFinding
 import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport
@@ -216,6 +217,28 @@ class PlanModelsGoldenTest {
         val goal = edit(PlanEditRequest.Goal(date = later))
         assertEquals(PlanEditStatus.READY, goal.preview.status, goal.preview.message)
         assertEquals(later, goal.next?.plan?.goal?.date)
+    }
+
+    /** Findings kept for the saved plan are worked out again for each revision, so none covers days it never saw. */
+    @Test
+    fun aRevisionStartsWithoutWhatTheSavedPlanKept() {
+        val everything = plan.weeks.flatMap { w ->
+            listOf("ramp", "back_to_back_hard", "rest_minimum", "long_run_cap").flatMap { rule ->
+                (listOf(null) + (1..7)).map { AcceptedFinding(rule, w.weekNumber, it) }
+            }
+        }
+        val lenient = stored.copy(context = stored.context.copy(accepted = everything))
+        val replanned = assertIs<ManualReplan.Replanned>(PlanAdapt.replanNow(lenient, inputs, null, TODAY))
+        val moved = PlanEditRequest.Shorten(hardDay, 25.0)
+        val edited = assertNotNull(PlanEditor.edit(lenient, inputs, moved, TODAY, imperial = false).next)
+        for (next in listOf(replanned.next, edited)) {
+            assertTrue(next.context.accepted.orEmpty().size < plan.weeks.size, "${next.context.accepted}")
+            assertTrue(validatePlan(next.plan, next.context).valid)
+        }
+        // The same plan as without any of it.
+        val plain = assertIs<ManualReplan.Replanned>(PlanAdapt.replanNow(stored, inputs, null, TODAY))
+        assertEquals(plain.next, replanned.next)
+        assertEquals(edit(moved).next, edited)
     }
 
     @Test

@@ -117,7 +117,7 @@ private fun isHardDay(day: PlanDay) = day.sessions.any { it.type in QUALITY_TYPE
 private fun isRestDay(day: PlanDay) = day.sessions.all { it.type == WorkoutType.REST }
 
 /** The long-run cap ignores race-day sessions. Mirrors guardrail.ts#isCappedSession. */
-private fun isCappedSession(s: WorkoutSuggestion) = s.type != WorkoutType.RACE
+internal fun isCappedSession(s: WorkoutSuggestion) = s.type != WorkoutType.RACE
 
 private fun absDay(weekNumber: Int, day: Int) = (weekNumber - 1) * 7 + (day - 1)
 
@@ -133,7 +133,7 @@ private fun dayTss(day: PlanDay) = day.sessions.sumOf { it.targetTss ?: 0.0 }
 
 private fun weekTss(week: PlanWeek) = week.targetTss ?: week.days.sumOf { dayTss(it) }
 
-private fun weekDurationSec(days: List<PlanDay>) =
+internal fun weekDurationSec(days: List<PlanDay>) =
     days.sumOf { d -> d.sessions.filter(::isCappedSession).sumOf { it.targetDurationSec ?: 0.0 } }
 
 private fun isLoadingWeek(week: PlanWeek) = week.phase != PlanPhase.RECOVERY && week.phase != PlanPhase.TAPER

@@ -274,10 +274,10 @@ private class PlanEditor(val plan: TrainingPlan, val progress: PlanProgress?, va
     /** Limits [edited] breaks that the plan did not, in weeks that are not over. */
     private fun newlyBroken(edited: TrainingPlan): List<BrokenRule> {
         fun errors(p: TrainingPlan) = validatePlan(p, ctx).violations.filter { it.severity == ERROR }
-        val old = errors(plan).map { "${it.rule}|${it.weekNumber ?: ""}" }.toSet()
+        val old = errors(plan).map(::findingKey).toSet()
         return uniqueRules(
             errors(edited)
-                .filter { "${it.rule}|${it.weekNumber ?: ""}" !in old }
+                .filter { findingKey(it) !in old }
                 .filter { v ->
                     val week = edited.weeks.find { it.weekNumber == v.weekNumber }
                     week == null || week.days.any { editable(planDayDate(edited, week, it), it, asOf, ran) }

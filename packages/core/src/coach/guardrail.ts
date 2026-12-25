@@ -132,7 +132,7 @@ function hardAcrossWeeks(prev: PlanWeek, week: PlanWeek): PlanDay | undefined {
 }
 
 /** The long-run cap ignores race-day sessions: a race is not a training long run. */
-function isCappedSession(s: { type: string }): boolean {
+export function isCappedSession(s: { type: string }): boolean {
   return s.type !== 'race';
 }
 
@@ -148,7 +148,7 @@ function weekTss(week: PlanWeek): number {
   return week.targetTss ?? sessionsTss(week);
 }
 
-function cappedDurationSec(days: PlanDay[]): number {
+export function cappedDurationSec(days: PlanDay[]): number {
   return days.reduce(
     (s, d) =>
       s + d.sessions.filter(isCappedSession).reduce((a, x) => a + (x.targetDurationSec ?? 0), 0),

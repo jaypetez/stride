@@ -37,6 +37,7 @@ import { danielsWeekTotals, structuredSessionTss } from './daniels-plan';
 import {
   DISRUPTION_MIN_SESSION_MIN,
   type DisruptionChange,
+  findingKey,
   GAP_CARRY_ON_MAX_DAYS,
   GAP_RESUME_EASY_DAYS,
   GAP_RESUME_FRACTION,
@@ -239,10 +240,10 @@ function newlyBroken(c: Ctx, edited: TrainingPlan): BrokenRule[] {
   );
   const errors = (p: TrainingPlan) =>
     validatePlan(p, ctx).violations.filter((v) => v.severity === 'error');
-  const old = new Set(errors(c.plan).map((v) => `${v.rule}|${v.weekNumber ?? ''}`));
+  const old = new Set(errors(c.plan).map(findingKey));
   return uniqueRules(
     errors(edited)
-      .filter((v) => !old.has(`${v.rule}|${v.weekNumber ?? ''}`))
+      .filter((v) => !old.has(findingKey(v)))
       .filter((v) => {
         const week = edited.weeks.find((w) => w.weekNumber === v.weekNumber);
         return (
