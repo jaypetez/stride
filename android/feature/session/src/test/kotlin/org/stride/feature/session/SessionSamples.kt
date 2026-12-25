@@ -55,7 +55,9 @@ internal object SessionSamples {
                 w.copy(days = w.days.map { d -> if (d.date == DATE) d.copy(sessions = d.sessions.map(edit)) else d })
             }
         )
-        return build(DATE, today = plan.startDate, source = edited).let { it.copy(model = it.model.copy(isToday = true)) }
+        val built = build(DATE, today = plan.startDate, source = edited)
+        val later = built.model.moveDays.filter { it.date > DATE }
+        return built.copy(model = built.model.copy(isToday = true, moveDays = later))
     }
 
     fun edit(change: (SessionScreenModel) -> SessionScreenModel) = session().let { it.copy(model = change(it.model)) }

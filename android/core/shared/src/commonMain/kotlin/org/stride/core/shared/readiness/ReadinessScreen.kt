@@ -1,6 +1,5 @@
 package org.stride.core.shared.readiness
 
-import org.stride.core.shared.today.stoppedToday
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -21,6 +20,7 @@ import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2
+import org.stride.core.shared.today.stoppedToday
 
 /**
  * One signal, ready to draw. [statusWord] is always there, so colour is never the only cue. [position] is the value's

@@ -1,6 +1,5 @@
 package org.stride.feature.today
 
-import org.stride.core.shared.today.ranToday
 import androidx.compose.runtime.Immutable
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.sync.SyncProgress
@@ -13,6 +12,7 @@ import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodayScreenModel
 import org.stride.core.shared.today.TodayWeekProgress
+import org.stride.core.shared.today.ranToday
 import org.stride.core.shared.today.todayScreen
 import org.stride.core.shared.today.todayWeek
 import org.stride.core.shared.widget.RaceCountdown

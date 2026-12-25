@@ -1,8 +1,7 @@
 package org.stride.core.shared.today
 
-import org.stride.core.shared.metrics.localDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
@@ -17,6 +16,7 @@ import org.stride.core.science.plan.easeForPain
 import org.stride.core.science.plan.seasonStrip
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
+import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.plan.PainCheckIn
 import org.stride.core.shared.plan.PlanDayView
 import org.stride.core.shared.plan.PlanModels
