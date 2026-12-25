@@ -82,14 +82,30 @@ class HeldDaysTest {
         )
     )
 
+    /** The last day the illness holds: a head cold's own day, or a fever's two rest days and then its easy days. */
+    private fun easyUntil(c: Case): String {
+        val sick = maxOf(2, DateKeys.daysBetween(c.since, c.answeredOn))
+        return DateKeys.addDays(c.answeredOn, if (c.ill == Ill.FEVER) 1 + sick else 0)
+    }
+
+    /** Two hard days in a row only where the plan had both. */
+    private fun checkNotStacked(
+        date: String,
+        before: Map<String, List<WorkoutSuggestion>>,
+        days: Map<String, List<WorkoutSuggestion>>,
+        label: String
+    ) {
+        val next = DateKeys.addDays(date, 1)
+        if (hard(days[date]) && hard(days[next])) assertTrue(hard(before[date]) && hard(before[next]), "$date stacked $label")
+    }
+
     private fun check(plan: TrainingPlan, c: Case, totals: Totals) {
         val lived = disruptionLived(plan, 40.0, c.asOf, c.missed)
         val out = assertNotNull(today(plan, lived, c).plan)
         val before = byDate(plan)
         val days = byDate(out)
         val label = "$c holds=${plan.holds?.map { "${it.kind} ${it.from}" }}"
-        val sick = maxOf(2, DateKeys.daysBetween(c.since, c.answeredOn))
-        val until = DateKeys.addDays(c.answeredOn, if (c.ill == Ill.FEVER) 1 + sick else 0)
+        val until = easyUntil(c)
         val restUntil = DateKeys.addDays(c.answeredOn, if (c.ill == Ill.FEVER) 1 else -1)
         totals.cases++
         for ((date, sessions) in days) {
@@ -102,9 +118,8 @@ class HeldDaysTest {
                 val rest = (ill && date <= restUntil) || own.any { it.kind == PlanHoldKind.REST }
                 sessions.forEach { checkHeld(it, rest, ill && c.ill == Ill.COLD, "$date $label") }
             }
-            val next = DateKeys.addDays(date, 1)
             if (hard(sessions) && !hard(before[date])) totals.moved++
-            if (hard(sessions) && hard(days[next])) assertTrue(hard(before[date]) && hard(before[next]), "$date stacked $label")
+            checkNotStacked(date, before, days, label)
         }
         assertTrue(neverAddsLoad(plan, out, lived.progress, c.asOf), label)
     }
