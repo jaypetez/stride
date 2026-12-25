@@ -48,11 +48,11 @@ class RoomWidgetSource @Inject constructor(
         if (!settings.onboardingComplete && !settings.demoMode) return@withContext WidgetSnapshot(date, setUp = false)
 
         val imperial = settings.unitSystem == UnitSystem.IMPERIAL
-        val illness = adaptation.illnessToday()
+        val hold = adaptation.holdToday()
         // The view the app shows, unless it is from before the check-in or a new process has none yet.
-        val view = adaptation.state.first()?.today?.takeIf { it.illness == illness } ?: adaptation.todayView()
+        val view = adaptation.state.first()?.today?.takeIf { it.illness == hold.illness } ?: adaptation.todayView()
         val wellness = holder.db.wellnessDao().observeLatest().first()?.toModel()
-        val data = insights.today().toTodayData(view, wellness, illness)
+        val data = insights.today().toTodayData(view, wellness, hold.illness, hold.hold?.phase)
         val plan = plans.current()?.plan
         WidgetSnapshot(
             date = date,

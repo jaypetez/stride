@@ -8,6 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.makeSession
 import org.stride.core.science.model.PlanDay
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.science.model.PlanProgress
@@ -29,8 +30,11 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.plan.planDayDate
+import org.stride.core.science.vdot.danielsPaces
 import org.stride.core.science.wellness.ReadinessV2Input
 import org.stride.core.shared.morning.morningReport
+import org.stride.core.shared.plan.HeldDay
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanEditor
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.readiness.SessionChange
@@ -113,6 +117,32 @@ class TodayAnswerTest {
         assertNull(a.change)
     }
 
+    /** The plan keeps a race inside a hold, but Today never sends an ill runner to it. */
+    @Test
+    fun aRaceIsNotOfferedWhileACheckInHolds() {
+        val race = workout(WorkoutType.RACE, "Race", 10_000.0, null)
+        assertEquals(TodayAnswerKind.RACE, answer(data(planned(race))).kind)
+        for (illness in listOf(IllnessKind.SYSTEMIC, IllnessKind.ABOVE_NECK)) {
+            val held = answer(data(planned(race)).copy(illness = illness))
+            assertEquals(TodayAnswerKind.REST, held.kind)
+            assertNull(held.session)
+            assertEquals("No racing today", held.change?.word)
+        }
+    }
+
+    /** An easy run shows the whole easy range that Paces shows, not only its slow end. */
+    @Test
+    fun anEasyRunShowsItsWholeRange() {
+        val easyPaces = danielsPaces(45.0).easy
+        val run = makeSession(WorkoutType.LONG, 84.0, 3.7, vdot = 45.0).copy(vdot = 45.0)
+        fun text(s: WorkoutSuggestion, imperial: Boolean) = sessionView(s, 0, null, imperial).paceText
+        fun label(secPerKm: Double) = TodayFormat.paceFromSecPerKm(secPerKm, false)
+        assertEquals("${label(easyPaces.slow.secPerKm)}–${label(easyPaces.fast.secPerKm)} /km", text(run, imperial = false))
+        assertTrue(assertNotNull(text(run, imperial = true)).endsWith(" /mi"))
+        val tempo = makeSession(WorkoutType.TEMPO, 40.0, 3.7)
+        assertFalse("–" in assertNotNull(text(tempo, imperial = false)), "one target pace stays one")
+    }
+
     @Test
     fun aHaltHasOnlyTheMessageAndTheSessionPageHidesEveryDay() {
         val a = answer(data(planned(halted = true)), change = eased)
@@ -183,6 +213,22 @@ class TodayAnswerTest {
         assertTrue(stoppedToday(day).halted && stoppedToday(day).reasons.isNotEmpty())
         assertTrue(checkInWithoutPlan(CheckInSymptom.CARDIAC).halted)
         assertTrue(checkInWithoutPlan(CheckInSymptom.NONE).reasons.isEmpty())
+    }
+
+    /** The quality pace is for its part of the run, never for all of it. */
+    @Test
+    fun theQualityPaceNamesItsPart() {
+        val pace = StepPaceRange(290.0, 300.0)
+        val easyPace = StepPaceRange(350.0, 380.0)
+        val warmup = SimpleStep(StepKind.WARMUP, StepIntensity.E, durationSec = 600.0, paceRange = easyPace)
+        val steady = SimpleStep(StepKind.WORK, StepIntensity.T, durationSec = 1_200.0, paceRange = pace)
+        val rep = SimpleStep(StepKind.WORK, StepIntensity.T, distanceM = 1_000.0, paceRange = pace)
+        assertEquals("20 min", sessionView(tempo.copy(steps = listOf(warmup, steady)), 0, null, imperial = false).workText)
+        assertEquals(
+            "3.0 km",
+            sessionView(tempo.copy(steps = listOf(warmup, RepeatStep(3, listOf(rep)))), 0, null, imperial = false).workText
+        )
+        assertEquals(null, sessionView(easy.copy(steps = listOf(warmup)), 0, null, imperial = false).workText)
     }
 
     /** Readiness speaks of "Threshold run", not of the engine's title. */
@@ -374,6 +420,19 @@ class TodayAnswerTest {
         val days = page.model.moveDays
         assertEquals(listOf("2026-12-25", "2026-12-26", "2026-12-27"), days.map { it.date })
         assertEquals(listOf(false, true, false), days.map { it.taken })
+    }
+
+    @Test
+    fun nothingMovesOntoADayACheckInHolds() {
+        val a = answer(data(planned(tempo)))
+        fun days(vararg held: String): List<String> {
+            val under = HeldPlan(plan(), until = held.last(), days = held.associateWith { HeldDay(it, emptyList(), emptyList()) })
+            val page = SessionScreens.build(day, 0, day, a, plan(), null, imperial = false, held = under)
+            return (page as SessionScreenState.Session).model.moveDays.map { it.date }
+        }
+        assertEquals(listOf("2026-12-27"), days("2026-12-25", "2026-12-26"))
+        assertEquals(emptyList(), days("2026-12-25", "2026-12-26", "2026-12-27"))
+        assertEquals(emptyList(), days(day), "nor off one")
     }
 
     @Test

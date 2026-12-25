@@ -55,6 +55,8 @@ import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.fitness.vdotSources
 import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.afterUndo
+import org.stride.core.shared.plan.isNews
+import org.stride.core.shared.plan.keeping
 import org.stride.core.shared.race.planVdotFrom
 
 /**
@@ -126,6 +128,9 @@ sealed interface UndoResult {
 
     /** No plan, or nothing to undo. */
     data object NothingToUndo : UndoResult
+
+    /** Nothing was undone: a newer change was saved since, or the change is history by now. */
+    data object TooLate : UndoResult
 }
 
 /**
@@ -302,6 +307,7 @@ class PlanRepository @Inject constructor(
         save(
             next.copy(
                 previous = before?.let { PreviousPlan(it.plan, it.context) },
+                adaptation = next.adaptation?.keeping(before?.takeIf { it.plan.id == next.plan.id }?.adaptation),
                 marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) }
             )
         )
@@ -311,24 +317,39 @@ class PlanRepository @Inject constructor(
      * Restores the previous revision exactly (PLAN-063): the plan and its context as they were stored. The adaptation
      * log stays with the plan, and the undone automatic change is marked dismissed, so the next sync does not apply
      * it again. Plan progress is keyed by plan id, so it is kept; the caller re-matches it.
+     *
+     * Only the newest change can be undone. [revision] is the one the athlete was looking at: when another change was
+     * saved since, or the change is no longer news ([isNews]), nothing happens ([UndoResult.TooLate]).
      */
-    suspend fun undo(): UndoResult = withContext(dispatcher) {
-        val now = current() ?: return@withContext UndoResult.NothingToUndo
-        val prev = now.previous ?: return@withContext UndoResult.NothingToUndo
-        if (!validatePlan(prev.plan, prev.context).valid) return@withContext UndoResult.NothingToUndo
-        val log = now.adaptation
-        val undone = log?.lastChange
-        save(
-            StoredPlan(
-                prev.plan,
-                prev.context,
-                previous = null,
-                adaptation = log?.afterUndo(),
-                marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) }
-            )
-        )
-        recordGoal(now.plan, prev.plan)
-        UndoResult.Restored(prev.plan, undone)
+    suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) { writes.withLock { restorePrevious(revision) } }
+
+    private suspend fun restorePrevious(revision: Int?): UndoResult {
+        val now = current()
+        val prev = now?.previous
+        val undone = now?.adaptation?.lastChange
+        return when {
+            now != null && revision != null && revision != (now.plan.revision ?: 1) -> UndoResult.TooLate
+
+            now == null || prev == null -> UndoResult.NothingToUndo
+
+            undone?.isNews(now.plan.startDate, clock.today().toString()) == false -> UndoResult.TooLate
+
+            !validatePlan(prev.plan, prev.context).valid -> UndoResult.NothingToUndo
+
+            else -> {
+                write(
+                    StoredPlan(
+                        prev.plan,
+                        prev.context,
+                        previous = null,
+                        adaptation = now.adaptation?.afterUndo(),
+                        marathon = now.marathon?.let { remeasureMarathonInfo(it, prev.plan) }
+                    )
+                )
+                recordGoal(now.plan, prev.plan)
+                UndoResult.Restored(prev.plan, undone)
+            }
+        }
     }
 
     /**
@@ -338,7 +359,10 @@ class PlanRepository @Inject constructor(
     suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
         if (current() != from) return@withLock false
         // The marathon numbers follow the edited weeks, as in saveRevision.
-        val measured = next.copy(marathon = next.marathon?.let { remeasureMarathonInfo(it, next.plan) })
+        val measured = next.copy(
+            adaptation = next.adaptation?.keeping(from.adaptation),
+            marathon = next.marathon?.let { remeasureMarathonInfo(it, next.plan) }
+        )
         write(if (revision) measured.copy(previous = PreviousPlan(from.plan, from.context)) else measured)
         true
     }

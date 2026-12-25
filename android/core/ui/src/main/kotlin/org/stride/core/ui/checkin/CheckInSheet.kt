@@ -57,6 +57,13 @@ data class CheckInState(
     val failed: Boolean = false
 )
 
+/**
+ * An earlier answer that still holds: its [card], and whether it [stopped] all training. The card gets false when the
+ * sheet has already said what to do in an emergency.
+ */
+@Immutable
+class CheckInHeld(val stopped: Boolean, val card: @Composable (emergency: Boolean) -> Unit)
+
 /** The neck-check answers, in the order the sheet lists them. */
 private val OPTIONS = listOf(
     CheckInSymptom.NONE to R.string.checkin_none,
@@ -68,7 +75,13 @@ private val OPTIONS = listOf(
 /** The illness check-in as a modal bottom sheet (PLAN-064); [CheckInContent] is its body. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDismiss: () -> Unit, body: BodyCheckIn? = null) {
+fun CheckInSheet(
+    state: CheckInState,
+    onCheckIn: (CheckInSymptom) -> Unit,
+    onDismiss: () -> Unit,
+    body: BodyCheckIn? = null,
+    hold: CheckInHeld? = null
+) {
     if (!state.open) return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -76,16 +89,16 @@ fun CheckInSheet(state: CheckInState, onCheckIn: (CheckInSymptom) -> Unit, onDis
         // A window of its own: its tags are resource ids only when it says so too.
         modifier = Modifier.testTag(TestTags.CHECK_IN_SHEET).semantics { testTagsAsResourceId = true }
     ) {
-        CheckInContent(state = state, onCheckIn = onCheckIn, onClose = onDismiss, body = body)
+        CheckInContent(state = state, onCheckIn = onCheckIn, onClose = onDismiss, body = body, hold = hold)
     }
 }
 
 /**
  * The check-in body: the neck-check questions as one radio group, then what the check-in changed and why. A cardiac
  * red flag replaces everything with the safety message: no plan, no answers and no way to carry on, only Close.
- * The plan is never changed here; the answer holds for today. With [body] the sheet also asks about pain and energy; a
- * red flag in either check-in leaves only
- * its message.
+ * The answer is kept on this phone for as long as it counts ([CheckInHoldCard] shows it). With [body] the sheet also
+ * asks about pain and energy; a red flag in either check-in leaves only its message. While an earlier answer still holds,
+ * [hold] says so and how it ends; one that stopped training is all there is, so a new answer cannot seem to end it.
  */
 @Composable
 fun CheckInContent(
@@ -93,7 +106,8 @@ fun CheckInContent(
     onCheckIn: (CheckInSymptom) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    body: BodyCheckIn? = null
+    body: BodyCheckIn? = null,
+    hold: CheckInHeld? = null
 ) {
     var choice by rememberSaveable(state.selected) { mutableStateOf(state.selected) }
     var topic by rememberSaveable { mutableStateOf(body?.start ?: CheckInTopic.ILLNESS) }
@@ -111,8 +125,9 @@ fun CheckInContent(
             modifier = Modifier.semantics { heading() }
         )
         val stop = outcome?.takeIf { it.halted }?.reasons ?: body?.takeIf { it.halted }?.pain?.advice?.messages
-        if (stop != null) {
-            SafetyMessage(stop)
+        if (stop != null || hold?.stopped == true) {
+            stop?.let { SafetyMessage(it) }
+            hold?.takeIf { it.stopped }?.card?.invoke(stop == null)
             StrideTextButton(
                 text = stringResource(R.string.checkin_close),
                 onClick = onClose,
@@ -133,6 +148,8 @@ fun CheckInContent(
             if (topic == CheckInTopic.PAIN) PainCheckInForm(body) else EnergyCheckIn(body)
             return@Column
         }
+        val held = hold?.takeIf { outcome == null }
+        held?.card?.invoke(true)
         Text(text = stringResource(R.string.checkin_intro), style = MaterialTheme.typography.bodyMedium)
         Column(modifier = Modifier.selectableGroup()) {
             OPTIONS.forEach { (symptom, label) ->
@@ -169,11 +186,14 @@ fun CheckInContent(
 
             outcome != null -> CheckInResult(outcome)
         }
-        Text(
-            text = stringResource(R.string.checkin_not_saved),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // The card says it too.
+        if (held == null) {
+            Text(
+                text = stringResource(R.string.checkin_saved),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -186,6 +206,7 @@ private fun SafetyMessage(messages: List<String>) {
             .testTag(TestTags.CHECK_IN_STOP)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
     ) {
+        Emergency()
         messages.forEach { reason ->
             Text(text = reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }

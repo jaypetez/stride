@@ -456,7 +456,7 @@
         "hasPlan": true,
         "headline": "You did the whole week as planned.",
         "inProgress": false,
-        "kept": {"done": 7, "of": 7},
+        "kept": {"done": 5, "of": 5},
         "keySessions": [
           {
             "activityId": "a-2026-07-01",
@@ -987,9 +987,9 @@
       "name": "a mixed week, short nights",
       "output": {
         "hasPlan": true,
-        "headline": "You did 5 of the 7 things the plan asked for, rest days included.",
+        "headline": "You did 3 of the 5 runs the plan asked for.",
         "inProgress": false,
-        "kept": {"done": 5, "of": 7},
+        "kept": {"done": 3, "of": 5},
         "keySessions": [
           {
             "activityId": "a-2026-07-01",
@@ -1526,7 +1526,7 @@
         "hasPlan": true,
         "headline": "You did the whole week as planned.",
         "inProgress": false,
-        "kept": {"done": 6, "of": 6},
+        "kept": {"done": 5, "of": 5},
         "keySessions": [
           {
             "activityId": "a-2026-07-01",
@@ -1986,7 +1986,7 @@
         "hasPlan": true,
         "headline": "Everything planned so far is done.",
         "inProgress": true,
-        "kept": {"done": 2, "of": 2},
+        "kept": {"done": 1, "of": 1},
         "keySessions": [
           {"date": "2026-07-01", "key": "2026-07-01.0", "state": "to_come", "title": "5 × 3 min"},
           {
@@ -2455,7 +2455,7 @@
         "hasPlan": true,
         "headline": "This week is not lined up with your plan yet.",
         "inProgress": false,
-        "kept": {"done": 2, "of": 2},
+        "kept": {"done": 0, "of": 0},
         "keySessions": [
           {"date": "2026-07-08", "key": "2026-07-08.0", "state": "to_come", "title": "5 × 3 min"},
           {

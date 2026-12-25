@@ -153,7 +153,9 @@ data class TodayData(
     /** Today's planned session after the adaptation rules; null without a plan. */
     val plan: TodayPlan?,
     /** What today's check-in described. [nextWorkout] keeps to its rules ([allows]), and so must anything built on this. */
-    val illness: IllnessKind = IllnessKind.NONE
+    val illness: IllnessKind = IllnessKind.NONE,
+    /** Where the check-in's hold stands today; null without one. */
+    val checkInPhase: CheckInPhase? = null
 )
 
 /** Form band from TSB (GOAL.md §7; Android core:data `formBand`): race-day form +5..+25, productive 0..−30. */

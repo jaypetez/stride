@@ -43,6 +43,8 @@ import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.science.model.PlanPhase
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.RaceWeekSize
+import org.stride.core.shared.plan.SeasonSize
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.ScrollToTopOnReselect
@@ -77,7 +79,7 @@ internal fun PlanSeasonPage(state: PlanUiState, onOpenWeek: (Int) -> Unit, onWhy
         contentPadding = listContentPadding(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        state.visuals?.let { v -> item(key = "bars") { SeasonCard(state.weeks, v, onOpenWeek, onWhy) } }
+        state.visuals?.let { v -> item(key = "bars") { SeasonCard(state.weeks, v, state.season, onOpenWeek, onWhy) } }
         val checkpoints = state.visuals?.checkpoints.orEmpty()
         if (checkpoints.isNotEmpty()) item(key = "checkpoints") { FitnessChanges(checkpoints) }
         seasonBlocks(state.weeks).forEach { block ->
@@ -88,17 +90,28 @@ internal fun PlanSeasonPage(state: PlanUiState, onOpenWeek: (Int) -> Unit, onWhy
                 }
             }
             block.weeks.forEach { week ->
-                item(key = week.weekNumber) { SeasonWeekRow(week, onOpen = { onOpenWeek(week.weekNumber) }) }
+                item(key = week.weekNumber) {
+                    val race = state.season?.race?.takeIf { it.weekNumber == week.weekNumber }
+                    SeasonWeekRow(week, race, onOpen = { onOpenWeek(week.weekNumber) })
+                }
             }
+        }
+        val history = state.adaptation?.history.orEmpty()
+        if (history.isNotEmpty()) {
+            item(key = "history") { ChangeHistory(history, modifier = Modifier.padding(top = 12.dp)) }
         }
     }
 }
 
-/** Planned and done distance, a bar per week. A tap on a bar opens its week; TalkBack uses the list below. */
+/**
+ * Planned and done distance, a bar per week; the race week's bar is the running around the race. A tap on a bar opens
+ * its week; TalkBack uses the list below.
+ */
 @Composable
 private fun SeasonCard(
     weeks: List<PlanWeekModel>,
     visuals: PlanVisualState,
+    season: SeasonSize?,
     onOpenWeek: (Int) -> Unit,
     onWhy: (MethodsAnchor) -> Unit
 ) {
@@ -107,7 +120,7 @@ private fun SeasonCard(
     val open by rememberUpdatedState(onOpenWeek)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val numbers = strip.weeks.map { it.weekNumber }
-    val biggest = strip.weeks.maxByOrNull { it.plannedKm }
+    val race = season?.race
     val km = { v: Double -> Format.distanceWithUnit(v * METRES_PER_KM, units, 0) }
     val done = strip.weeks.sumOf { it.completedKm }
     StrideCard(
@@ -116,11 +129,12 @@ private fun SeasonCard(
     ) {
         SeasonBars(
             weeks = strip.weeks.map { w ->
+                val around = race?.takeIf { it.weekNumber == w.weekNumber }
                 SeasonBar(
-                    planned = w.plannedKm,
-                    done = w.completedKm,
+                    planned = around?.plannedKm ?: w.plannedKm,
+                    done = around?.doneKm ?: w.completedKm,
                     kind = when {
-                        w.isRaceWeek -> SeasonBarKind.Race
+                        around != null -> SeasonBarKind.Race
                         w.isToday -> SeasonBarKind.Current
                         else -> SeasonBarKind.Normal
                     }
@@ -138,13 +152,17 @@ private fun SeasonCard(
                 }
             }
         )
-        biggest?.let { MutedText(stringResource(R.string.plan_season_biggest, it.weekNumber, km(it.plannedKm))) }
-        if (strip.weeks.any { it.isRaceWeek }) MutedText(stringResource(R.string.plan_season_dot))
+        season?.biggestWeek?.let { MutedText(stringResource(R.string.plan_season_biggest, it, km(season.biggestKm))) }
+        race?.let { MutedText(stringResource(R.string.plan_season_dot, raceText(it), km(it.plannedKm))) }
         WhyLink(stringResource(R.string.plan_why_season)) { onWhy(MethodsAnchor.SEASON) }
     }
 }
 
 private const val METRES_PER_KM = 1_000.0
+
+/** "42.2 km". */
+@Composable
+private fun raceText(race: RaceWeekSize): String = Format.distanceWithUnit(race.raceKm * METRES_PER_KM, LocalUnitSystem.current, 1)
 
 /** Each time the runner's fitness moved the training paces (PLAN-064), as a sentence. */
 @Composable
@@ -168,7 +186,7 @@ private fun FitnessChanges(checkpoints: List<StripCheckpoint>) {
 
 /** One week of the season: its dates, its distance planned and done, and "This week" on today's. */
 @Composable
-private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
+private fun SeasonWeekRow(week: PlanWeekModel, race: RaceWeekSize?, onOpen: () -> Unit) {
     val colors = StrideTheme.colors
     val scheme = MaterialTheme.colorScheme
     val muted = if (week.isCurrent) colors.onTodayMuted else scheme.onSurfaceVariant
@@ -202,6 +220,13 @@ private fun SeasonWeekRow(week: PlanWeekModel, onOpen: () -> Unit) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(text = isolated(weekDates(week)), style = MaterialTheme.typography.bodySmall, color = muted)
+                race?.let {
+                    Text(
+                        text = isolated(stringResource(R.string.plan_season_with_race, raceText(it))),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted
+                    )
+                }
                 val totals = week.totals
                 if (totals.doneRuns > 0) {
                     Text(

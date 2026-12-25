@@ -25,6 +25,7 @@ import org.stride.core.data.plan.PlanEditing
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.over
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanProgressAction
@@ -93,15 +94,27 @@ class SessionViewModel @AssistedInject constructor(
     /** The day to go back to when a move is undone. */
     private var movedFrom: String? = null
 
+    /** The plan's revision after the last edit: the snackbar's Undo never undoes a later change. */
+    private var editedRevision: Int? = null
+
     private val effectChannel = Channel<SessionEffect>(Channel.BUFFERED)
     val effects: Flow<SessionEffect> = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<SessionUiState> = retryable.flow(onError = { SessionUiState(loadFailed = true) }) {
         combine(today.observe(), shownDate, edit) { now, day, e ->
+            val date = now.data.today
+            // The held days come from the check-in itself, so no hard session shows while today's view is worked out.
+            val held = now.plan?.let { now.hold.over(it, now.progress, date, now.shownPlan) }
+            val screen = if (now.hold.stopped) {
+                SessionScreenState.Halted(now.answer.messages)
+            } else {
+                SessionScreens.build(day, index, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held)
+            }
             SessionUiState(
-                screen = SessionScreens.build(day, index, now.data.today, now.answer, now.shownPlan, now.progress, now.imperial, now.plan),
+                screen = screen,
                 units = now.settings.unitSystem,
-                edit = e,
+                // A stop also closes a change that was being made.
+                edit = e.takeIf { screen !is SessionScreenState.Halted },
                 date = day
             )
         }
@@ -164,8 +177,9 @@ class SessionViewModel @AssistedInject constructor(
         val request = asked
         edit.value = edit.value?.copy(applying = true)
         attempt {
-            when (editing.apply(d)) {
+            when (val saved = editing.apply(d)) {
                 is PlanSaveResult.Saved -> {
+                    editedRevision = saved.plan.revision
                     val to = when (request) {
                         is PlanEditRequest.Move -> request.to
                         is PlanEditRequest.Swap -> request.second
@@ -191,7 +205,7 @@ class SessionViewModel @AssistedInject constructor(
     }
 
     fun undoEdit() = attempt {
-        if (editing.undo() is UndoResult.Restored) {
+        if (editing.undo(editedRevision) is UndoResult.Restored) {
             movedFrom?.let { shownDate.value = it }
             movedFrom = null
             effectChannel.send(SessionEffect.Undone)

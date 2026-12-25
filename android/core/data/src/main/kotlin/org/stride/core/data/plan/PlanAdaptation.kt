@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -50,8 +49,11 @@ import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
+import org.stride.core.shared.plan.isNews
 import org.stride.core.shared.plan.toCheckInOutcome
 import org.stride.core.shared.readiness.RecoveryReadiness
+import org.stride.core.shared.today.CHECK_IN_UNREADABLE
+import org.stride.core.shared.today.CheckInHold
 
 /** Runs the plan adaptation loop after a Garmin sync (PLAN-063); faked in sync tests. */
 fun interface PlanAdapter {
@@ -98,6 +100,9 @@ sealed interface ManualReplanResult {
 
     /** No plan is saved. */
     data object NoPlan : ManualReplanResult
+
+    /** A check-in has stopped training: nothing is rebuilt until it ends. */
+    data object Paused : ManualReplanResult
 }
 
 /** The adaptation state the plan screen and its banner read (PLAN-064). */
@@ -112,7 +117,11 @@ data class PlanAdaptationState(
     /** Today's adapted session from the last run of the loop, when it was for this plan revision and today. */
     val today: TodayAdaptation?,
     /** Days ahead whose run the athlete moved: "Re-plan now" puts these back where the plan wants them. */
-    val movedDays: List<String> = emptyList()
+    val movedDays: List<String> = emptyList(),
+    /** [lastChange] while it is worth showing first (`isNews`); null once it is history. */
+    val news: AppliedAdaptation? = lastChange,
+    /** The changes that are not [news] any more, newest first. */
+    val history: List<AppliedAdaptation> = emptyList()
 )
 
 /**
@@ -137,14 +146,19 @@ class PlanAdaptation @Inject constructor(
     private val clock: StrideClock,
     private val recomputer: ScienceMetricsRecomputer,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher,
-    private val checkIns: CheckInStore = InMemoryCheckInStore()
+    checkIns: CheckInStore = InMemoryCheckInStore()
 ) : PlanAdapter {
     private val mutex = Mutex()
     private val lastToday = MutableStateFlow<TodayView?>(null)
     private val answers = MutableSharedFlow<CheckInSymptom>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** Each check-in as it is answered, once it is kept. */
+    private val holds = CheckInHolds(checkIns, clock, holder)
+
+    /** Each check-in as it is answered, once it is kept; NONE when an answer was taken back, cleared or deleted. */
     val answered: SharedFlow<CheckInSymptom> = answers.asSharedFlow()
+
+    /** The kept check-in's hold on today, with or without a plan (#1134, #1135). */
+    val hold: Flow<CheckInHoldState> = holds.state
 
     /**
      * The saved plan's adaptation state; null without a plan. The date ticker re-checks [PlanAdaptationState.today] at
@@ -153,16 +167,20 @@ class PlanAdaptation @Inject constructor(
     val state: Flow<PlanAdaptationState?> = combine(plans.stored, lastToday.asStateFlow(), clock.dates()) { stored, view, _ ->
         stored?.let { s ->
             val revision = s.plan.revision ?: 1
+            val last = s.adaptation?.lastChange
+            val news = last?.takeIf { it.isNews(s.plan.startDate, clock.today().toString()) }
             PlanAdaptationState(
                 planId = s.plan.id,
                 revision = revision,
-                lastChange = s.adaptation?.lastChange,
+                lastChange = last,
                 pending = s.adaptation?.pending ?: emptyList(),
-                canUndo = s.previous != null,
+                canUndo = s.previous != null && news == last,
                 today = view?.takeIf {
                     it.planId == s.plan.id && it.revision == revision && it.view.date == clock.today().toString()
                 }?.view,
-                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty()
+                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty(),
+                news = news,
+                history = listOfNotNull(last.takeIf { news == null }) + s.adaptation?.history.orEmpty()
             )
         }
     }
@@ -181,49 +199,78 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * Runs the loop as of now. [note] is the athlete's check-in note (illness and the safety layer, PLAN-064), else
-     * today's [checkIn] applies; a cardiac red flag halts. Null without a plan.
+     * the kept [checkIn] applies; a cardiac red flag halts. Null without a plan.
      */
     suspend fun adapt(note: String? = null): AdaptationRun? = withContext(dispatcher) {
         mutex.withLock { run(note) }
     }
 
-    /** Today's adapted session, read-only, for [note], else today's [checkIn]; null without a plan. The plan is not changed. */
+    /** Today's adapted session, read-only, for [note], else the kept [checkIn]; null without a plan. The plan is not changed. */
     suspend fun todayView(note: String? = null): TodayAdaptation? = withContext(dispatcher) {
         mutex.withLock { readToday(note) }
     }
 
     private suspend fun readToday(note: String?): TodayAdaptation? {
         val stored = plans.current() ?: return null
-        return view(stored, inputs(stored.plan), note ?: noteToday()).also { publish(stored.plan, it) }
+        return view(stored, inputs(stored.plan), spell(note)).also { publish(stored.plan, it) }
     }
 
-    /** Today's check-in as the note the rules read; null when there was none today or the athlete feels fine. Forgets an old one. */
-    private suspend fun noteToday(): String? {
-        val today = clock.today().toString()
-        val last = checkIns.read(holder.isDemo) ?: return null
-        if (last.date == today) return checkInNote(last.symptom)
-        checkIns.write(DayCheckIn(today, CheckInSymptom.NONE), holder.isDemo)
-        return null
+    /** What the illness rules read today: the kept check-in, unless [given] is worse. No note lifts a hold. */
+    private suspend fun spell(given: String?): Spell {
+        val kept = holds.now()
+        return when {
+            kept.unreadable -> Spell(checkInNote(CheckInSymptom.CARDIAC), unreadable = true)
+            kept.hold == null || classifyIllness(given) == IllnessKind.CARDIAC -> Spell(given)
+            else -> Spell(checkInNote(CheckInSymptom.valueOf(kept.hold.symptom.name)), kept.hold)
+        }
     }
 
-    /** What today's [checkIn] reported, with or without a plan. Surfaces that show a workout must keep to it. */
-    suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { classifyIllness(noteToday()) } }
+    private class Spell(val note: String?, val hold: CheckInHold? = null, val unreadable: Boolean = false)
+
+    /** The kept [checkIn]'s hold today, as [hold], read once. */
+    suspend fun holdToday(): CheckInHoldState = withContext(dispatcher) { mutex.withLock { holds.now() } }
+
+    /** What the kept [checkIn] means today, with or without a plan. Surfaces that show a workout must keep to it. */
+    suspend fun illnessToday(): IllnessKind = withContext(dispatcher) { mutex.withLock { holds.now().illness } }
 
     /** [illnessToday], again at each answer, when the date changes and between demo and real data: the one place to read it. */
-    val illness: Flow<IllnessKind> = combine(answers.map { }.onStart { emit(Unit) }, clock.dates(), holder.current) { _, _, _ -> }
-        .map { illnessToday() }
-        .distinctUntilChanged()
+    val illness: Flow<IllnessKind> = hold.map { it.illness }.distinctUntilChanged()
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red
-     * flag halts with the safety message and no plan. The answer holds until the next one or midnight, so a sync
-     * never brings the session back; it is held in memory only ([CheckInStore]). Null without a plan.
+     * flag halts with the safety message and no plan. The answer is kept on this phone for as long as [hold] says,
+     * whatever happens to the plan. A milder answer never lifts a cardiac or a fever hold. Null without a plan.
      */
     suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = withContext(dispatcher) {
         mutex.withLock {
-            checkIns.write(DayCheckIn(clock.today().toString(), symptom), holder.isDemo)
-            answers.emit(symptom)
+            try {
+                holds.answer(classifyIllness(checkInNote(symptom)))
+            } finally {
+                // An answer that could not be saved still holds until the app closes. The view from before it must not.
+                lastToday.value = null
+                answers.emit(symptom)
+            }
             readToday(note = null)?.toCheckInOutcome(symptom)
+        }
+    }
+
+    /** "I tapped this by mistake", right after answering ([CheckInHoldState.canTakeBack]): what was kept before is back. */
+    suspend fun takeBackCheckIn(): Boolean = changeHold { holds.takeBack() }
+
+    /** The runner confirmed, in its own dialog, that a clinician has cleared them: ends a cardiac hold. */
+    suspend fun confirmClearedByClinician(): Boolean = changeHold { holds.clearedByClinician() }
+
+    /** Deletes the saved answer ([CheckInHoldState.canDelete]); false for a cardiac one, which only clearance ends. */
+    suspend fun deleteCheckIn(): Boolean = changeHold { holds.delete() }
+
+    private suspend fun changeHold(change: suspend () -> Boolean): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            change().also { changed ->
+                if (changed) {
+                    answers.emit(CheckInSymptom.NONE)
+                    readToday(note = null)
+                }
+            }
         }
     }
 
@@ -237,16 +284,17 @@ class PlanAdaptation @Inject constructor(
         mutex.withLock { manualReplan(reason) }
     }
 
-    /** Undoes the last revision (one level) and re-matches progress against the restored plan. */
-    suspend fun undo(): UndoResult = withContext(dispatcher) {
+    /** Undoes the last change (one level) and re-matches progress; [revision] as in [PlanRepository.undo]. */
+    suspend fun undo(revision: Int? = null): UndoResult = withContext(dispatcher) {
         mutex.withLock {
-            val out = plans.undo()
+            val out = plans.undo(revision)
             if (out is UndoResult.Restored) progress.refresh()
             out
         }
     }
 
     private suspend fun manualReplan(reason: String?): ManualReplanResult {
+        if (holds.now().stopped) return ManualReplanResult.Paused
         val stored = plans.current() ?: return ManualReplanResult.NoPlan
         val today = clock.today().toString()
         return when (val r = PlanAdapt.replanNow(stored.toAdapt(), inputs(stored.plan), reason, today)) {
@@ -264,12 +312,12 @@ class PlanAdaptation @Inject constructor(
 
     private suspend fun run(given: String?): AdaptationRun? {
         val stored = plans.current() ?: return null
-        val note = given ?: noteToday()
+        val spell = spell(given)
         val today = clock.today().toString()
         val inputs = inputs(stored.plan)
-        val d = PlanAdapt.decide(stored.toAdapt(), inputs, note, today)
+        val d = PlanAdapt.decide(stored.toAdapt(), inputs, spell.note, today)
         val current = save(stored, d.next, d.log, d.logChanged)
-        val view = safeView(stored, current, inputs, note)
+        val view = safeView(stored, current, inputs, spell)
         view?.let { publish(current.plan, it) }
         return AdaptationRun(
             date = today,
@@ -297,8 +345,8 @@ class PlanAdaptation @Inject constructor(
 
     /** Today's view after the loop; a failure there never undoes what was saved. */
     @Suppress("TooGenericExceptionCaught") // best effort; cancellation is rethrown
-    private suspend fun safeView(stored: StoredPlan, current: StoredPlan, inputs: AdaptInputs, note: String?): TodayAdaptation? = try {
-        view(current, if (current.plan == stored.plan) inputs else inputs(current.plan), note)
+    private suspend fun safeView(stored: StoredPlan, current: StoredPlan, inputs: AdaptInputs, spell: Spell): TodayAdaptation? = try {
+        view(current, if (current.plan == stored.plan) inputs else inputs(current.plan), spell)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (e: Exception) {
@@ -307,8 +355,10 @@ class PlanAdaptation @Inject constructor(
     }
 
     /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). */
-    private fun view(stored: StoredPlan, inputs: AdaptInputs, note: String?): TodayAdaptation =
-        PlanAdapt.view(stored.toAdapt(), inputs, note, clock.today().toString(), clock.now().toString())
+    private fun view(stored: StoredPlan, inputs: AdaptInputs, spell: Spell): TodayAdaptation =
+        PlanAdapt.view(stored.toAdapt(), inputs, spell.note, clock.today().toString(), clock.now().toString(), spell.hold)
+            .inHold(spell.hold, inputs.progress)
+            .let { if (spell.unreadable) it.copy(reasons = listOf(CHECK_IN_UNREADABLE)) else it }
 
     private fun publish(plan: TrainingPlan, view: TodayAdaptation) {
         lastToday.value = TodayView(plan.id, plan.revision ?: 1, view)

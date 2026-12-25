@@ -43,17 +43,19 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 |---|---|
 | `today.ready` | The content, **only once it has loaded**. The benchmarks measure start-up up to it |
 | `today.session` | The session card |
-| `today.checkin` | The check-in entry; after a safety stop, the hero's "Check in again" |
+| `today.checkin` | The check-in entry; not there after a safety stop |
 | `today.session.open`, `.run` | The hero's button: open the session, or the run it was done as |
+| `today.replaced`, `.yes`, `.no` | "Did this replace today's session?" and its two answers |
 | `today.session.change` | What a rule changed today, in the hero |
 | `today.adjust`, `today.adjust.sheet`, `.session`, `.checkin`, `.plan` | Adjust, its sheet and the choices |
 | `today.plan`, `today.plan.unreadable` | Open the plan on a rest day; the card for a plan that cannot be read |
-| `today.readiness`, `today.feel`, `today.week`, `today.lastrun`, `today.body.<tile>` | The cards |
+| `today.readiness.<signal>` | One signal on the readiness card (`resting_hr`, `hrv`, `sleep`, `load`, `self_report`) |
+| `today.readiness`, `today.feel`, `today.strength`, `today.week`, `today.lastrun`, `today.body.<tile>` | The cards |
 | `today.coach`, `today.coach.ask` | The coach, in the bar and as a tile |
 | `today.sync.failed` | The failed sync; it opens Connect |
 | `feel.energy.<1-5>`, `feel.soreness.<1-5>`, `feel.stress.<1-5>` | The self-report's answers (Today, Readiness and the check-in) |
 
-After a safety stop only `today.session` and `today.checkin` are on the page.
+After a safety stop only `today.session` and `checkin.hold` are on the page. A check-in that cannot be read has only `today.session` and `checkin.hold.again`.
 
 ## Session
 
@@ -92,6 +94,12 @@ After a safety stop only `today.session` and `today.checkin` are on the page.
 | `checkin.pain.again`, `checkin.pain.changed` | Answer again; the plan changed meanwhile, so the advice is fresh |
 | `checkin.stop` | The safety message. With it, no option, no tab and no submit may be on screen |
 | `checkin.close` | Close, on the safety message |
+| `checkin.hold` | The card for a check-in that still holds (Today) |
+| `checkin.hold.cleared` | "A clinician has cleared me", only on a cardiac stop. It asks first |
+| `checkin.hold.takeback` | "I tapped this by mistake", only for ten minutes after the answer |
+| `checkin.hold.delete` | Delete the saved answer, never on a cardiac stop. It asks first |
+| `checkin.hold.confirm` | The confirm button of either question |
+| `checkin.hold.again` | Check in, when the saved answer could not be read |
 
 ## Plan
 
@@ -109,9 +117,12 @@ After a safety stop only `today.session` and `today.checkin` are on the page.
 | `plan.mark.done` | Mark done, in that menu |
 | `plan.session.<date>.<status>` | A session's status: `completed`, `partial`, `missed`, `skipped`, `pending` |
 | `plan.notice`, `plan.notice.undo` | What the plan changed by itself, and its undo |
+| `checkin.hold` | The health check-in that holds the plan, on the week it covers |
+| `plan.paused` | In place of the pages (and of the edit page) while a check-in has stopped training |
 | `plan.changes` | The card about changes to the plan |
 | `plan.changes.edit`, `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
 | `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |
+| `plan.history`, `plan.history.more` | Season: the changes that are over, and the button that shows all of them |
 | `plan.season`, `plan.season.bars`, `plan.season.week.<n>` | The season; a week's row opens it |
 | `plan.paces`, `plan.pace.<letter>`, `plan.heat.switch` | The paces and the heat switch |
 | `plan.trial.add`, `plan.trial.sheet`, `plan.trial.save` | Time trials |

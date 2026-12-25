@@ -2,12 +2,14 @@ package org.stride.feature.coach
 
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -24,6 +26,7 @@ import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.coach.CoachFacts
+import org.stride.core.shared.coach.PlanFacts
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.planVdot
 import org.stride.core.shared.metrics.MetricId
@@ -86,8 +89,15 @@ class RepositoryCoachFactsSourceTest {
         val shown = assertNotNull(adaptation.state.first()?.today?.today).filter { it.type != WorkoutType.REST }.map { it.title }
         val plan = assertNotNull(fx.source(adaptation).plan()?.plan)
         assertEquals(shown, plan.today.map { it.title }, "the coach explains what Today shows")
-        assertTrue(assertNotNull(plan.todayReasons).isNotEmpty(), "and why")
+        assertEquals(COACH_EASED, assertNotNull(plan.todayReasons).last(), "and that it changed")
+        assertNoHealthAnswer(plan)
         assertNull(fx.source(adaptation).safetyStop())
+    }
+
+    /** #1134: what goes to Anthropic says nothing of the saved answer. */
+    private fun assertNoHealthAnswer(plan: PlanFacts) {
+        val sent = Json.encodeToString(PlanFacts.serializer(), plan)
+        assertFalse(Regex("(?i)\\b(ill|illness|sick|fever|symptom|cold|chest|neck|clinician|pain)").containsMatchIn(sent), sent)
     }
 
     @Test
@@ -98,9 +108,10 @@ class RepositoryCoachFactsSourceTest {
         val adaptation = fx.adapter()
         assertTrue(assertNotNull(adaptation.checkIn(CheckInSymptom.CARDIAC)).halted)
         val source = fx.source(adaptation)
-        val stop = assertNotNull(source.safetyStop())
+        assertTrue("clinician" in assertNotNull(source.safetyStop()), "the phone shows the whole message")
         val facts = assertNotNull(source.plan())
-        assertEquals(stop, facts.safetyMessage())
+        assertEquals(COACH_PAUSED, facts.safetyMessage())
+        assertNoHealthAnswer(assertNotNull(facts.plan))
         assertTrue(assertNotNull(facts.plan).today.isEmpty())
     }
 

@@ -21,6 +21,7 @@ import org.stride.core.science.plan.easeWorkout
 import org.stride.core.science.pmc.SportLoad
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.wellness.ReadinessSignalId
+import org.stride.core.science.wellness.ReadinessSignalStatus
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.science.wellness.readinessV2
@@ -100,6 +101,58 @@ class ReadinessScreenTest {
         val rhr = readinessScreen(sources(0..2).input(asOf)).signals.first()
         assertEquals(1.0, rhr.position)
         assertTrue(assertNotNull(rhr.trackPosition) > ReadinessScreenModel.BAND_END)
+    }
+
+    /** The signal that is out comes first, with its value and range, and the headline says the same. */
+    @Test
+    fun theOneSignalThatIsOutIsNamedFirst() {
+        fun model(
+            rhr: Int = 48,
+            hrv: Double = 60.0,
+            sleep: Int = 27_000,
+            load: Double = 40.0,
+            reports: List<SelfReport> = emptyList()
+        ): ReadinessScreenModel {
+            val sources = RecoveryReadiness.sources(
+                wellness = (0 until 60).map { n ->
+                    val now = n < 3
+                    DailyWellness(
+                        date = day(n),
+                        restingHr = if (now) rhr else 48 + n % 2,
+                        hrvLastNightMs = if (n < 7) hrv else 60.0 + n % 3,
+                        sleepSec = if (now) sleep else 27_000 + (n % 3) * 600
+                    )
+                },
+                loads = (1..60).map { AdaptLoadRow(day(it), if (it <= 7) load else 40.0, 40.0, 40.0, 0.0) },
+                selfReports = reports
+            )
+            return readinessScreen(sources.input(asOf))
+        }
+        val cases = mapOf(
+            ReadinessSignalId.RESTING_HR to model(rhr = 62),
+            ReadinessSignalId.HRV to model(hrv = 35.0),
+            ReadinessSignalId.SLEEP to model(sleep = 15_000),
+            ReadinessSignalId.LOAD to model(load = 90.0),
+            ReadinessSignalId.SELF_REPORT to model(reports = listOf(SelfReport(asOf, 2, 3, 4)))
+        )
+        assertEquals(ReadinessSignalId.entries.toSet(), cases.keys)
+        for ((id, model) in cases) {
+            val first = model.signals.first()
+            assertEquals(id, first.id)
+            assertEquals(ReadinessSignalStatus.STRAINED, first.status, "$id")
+            assertTrue(model.signals.drop(1).none { it.status == ReadinessSignalStatus.STRAINED }, "$id is the only one")
+            assertEquals(ReadinessSignalId.entries.filter { it != id }, model.signals.drop(1).map { it.id })
+            val value = assertNotNull(first.value, "$id")
+            val normal = assertNotNull(first.normal, "$id")
+            if (model.verdict == ReadinessVerdict.WATCH) {
+                val named = if (id == ReadinessSignalId.SELF_REPORT) listOf("energy 2 of 5") else listOf(value, normal)
+                assertTrue(named.all { it in model.headline }, model.headline)
+                assertTrue(model.headline.endsWith("Keep your plan, and ease off if it feels hard."), model.headline)
+            }
+        }
+        val two = model(sleep = 15_000, load = 90.0)
+        assertEquals(listOf(ReadinessSignalId.SLEEP, ReadinessSignalId.LOAD), two.signals.take(2).map { it.id })
+        assertEquals("Outside your normal range: sleep and recent training load. Take it easy today.", two.headline)
     }
 
     @Test

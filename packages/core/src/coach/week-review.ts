@@ -158,7 +158,7 @@ export interface WeekReview {
     restDaysPlanned: number;
     restDaysTaken: number;
   };
-  /** Rest days taken plus sessions done or partly done, of those plus the sessions that did not happen. */
+  /** Runs done or partly done, of those plus the runs that did not happen. Rest days have their own count and line. */
   kept: { done: number; of: number };
   keySessions: ReviewKeySession[];
   sleep?: ReviewVital;
@@ -287,8 +287,8 @@ export function weekReview(input: WeekReviewInput): WeekReview {
   const notDone = stateCount('not_done');
   const skipped = stateCount('skipped');
   const kept = {
-    done: done + partlyDone + restDaysTaken,
-    of: done + partlyDone + notDone + skipped + restDaysTaken,
+    done: done + partlyDone,
+    of: done + partlyDone + notDone + skipped,
   };
 
   const keySessions = states
@@ -385,8 +385,10 @@ export function weekReview(input: WeekReviewInput): WeekReview {
     headline = inProgress
       ? 'Everything planned so far is done.'
       : 'You did the whole week as planned.';
+  } else if (kept.done === 0) {
+    headline = `No runs from the plan ${inProgress ? 'so far this week' : 'this week'}.`;
   } else {
-    headline = `You did ${kept.done} of the ${kept.of} things the plan asked for${inProgress ? ' so far' : ''}, rest days included.`;
+    headline = `You did ${kept.done} of the ${count(kept.of, 'run', 'runs')} the plan asked for${inProgress ? ' so far' : ''}.`;
   }
   const lines: string[] = [];
   if (restDaysTaken > 0) {

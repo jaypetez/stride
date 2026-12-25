@@ -3,12 +3,14 @@ package org.stride.feature.today
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.temporal.ChronoUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -27,6 +29,7 @@ import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodayData
+import org.stride.core.shared.today.unreadableToday
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot
@@ -75,6 +78,14 @@ class TodayScreenshotTest {
     @Test
     @Config(qualifiers = TALL)
     fun plannedFull() = today("session_full", session())
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun withStrength() = today("strength", state { openStrengthDay() })
+
+    /** A run today that the plan cannot match: ask, do not offer a second hard run. */
+    @Test
+    fun ranToday() = today("ran_today", state { openPlanDay(ranToday = true, wanted = ::isQuality) })
 
     @Test
     fun plannedFont150() = today("session", session(), ScreenshotVariant.FONT_150)
@@ -154,6 +165,49 @@ class TodayScreenshotTest {
             adaptation.checkIn(CheckInSymptom.CARDIAC)
         }
     )
+
+    @Test
+    @Config(qualifiers = TALLER)
+    fun haltedFont200() = today("halted", state { stopped() }, ScreenshotVariant.FONT_200)
+
+    @Test
+    fun haltedRtl() = today("halted", state { stopped() }, ScreenshotVariant.RTL)
+
+    /** Right after the answer: a slip can still be taken back. */
+    @Test
+    fun haltedJustNow() = today("halted_just_now", state { stopped() }.justAnswered())
+
+    private suspend fun DemoDataFixture.stopped() {
+        openPlanDay(::isQuality)
+        adaptation.checkIn(CheckInSymptom.CARDIAC)
+    }
+
+    /** A saved answer that cannot be read stops training until the runner answers again. */
+    @Test
+    fun unreadable() {
+        val s = state { stopped() }
+        val content = checkNotNull(s.content)
+        val answer = content.answer.copy(messages = unreadableToday(content.answer.date).reasons)
+        today("checkin_unreadable", s.copy(content = content.copy(answer = answer), hold = CheckInHoldState(unreadable = true)))
+    }
+
+    /** A fever's rest days, then its easy ones. */
+    @Test
+    @Config(qualifiers = TALL)
+    fun fever() = today("fever_rest", state { fever(daysAgo = 0) })
+
+    @Test
+    @Config(qualifiers = TALL)
+    fun recovering() = today("fever_easy", state { fever(daysAgo = 2) })
+
+    private suspend fun DemoDataFixture.fever(daysAgo: Long) {
+        openPlanDay(::isQuality)
+        val now = clock.instant
+        clock.instant = now.minus(daysAgo, ChronoUnit.DAYS)
+        adaptation.checkIn(CheckInSymptom.SYSTEMIC)
+        clock.instant = now
+        adaptation.todayView()
+    }
 
     @Test
     fun waiting() = today("waiting", answered(TodayAnswerKind.WAITING) { TodayAnswer(TodayAnswerKind.WAITING, it.date) })
@@ -238,6 +292,16 @@ class TodayScreenshotTest {
 
     @Test
     fun adjust() = snap("today_adjust") { Surface { AdjustContent(onOpenSession = {}, onCheckIn = {}, onEditPlan = {}) } }
+
+    /** One signal out that is not one of last night's: the card shows it first, with its range. */
+    @Test
+    fun oneSignalOut() = today(
+        "signal_out",
+        state {
+            loadDemo()
+            readiness.saveSelfReport(energy = 2, soreness = 3, stress = 4)
+        }
+    )
 
     // --- The readiness page ---
 

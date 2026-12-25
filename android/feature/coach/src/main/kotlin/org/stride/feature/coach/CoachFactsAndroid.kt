@@ -2,6 +2,7 @@ package org.stride.feature.coach
 
 import android.content.res.Resources
 import androidx.annotation.StringRes
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.datetime.toKotlinTimeZone
 import org.stride.core.data.insights.TodayInsights
@@ -19,6 +20,7 @@ import org.stride.core.shared.coach.WeekTotals
 import org.stride.core.shared.coach.buildActivityFacts as sharedActivityFacts
 import org.stride.core.shared.coach.buildTrendFacts as sharedTrendFacts
 import org.stride.core.shared.metrics.MetricId
+import org.stride.core.ui.Format
 import org.stride.core.ui.progress.metricNameRes
 
 /*
@@ -47,13 +49,16 @@ internal fun TodayInsights.toTrendInputs() = TrendInputs(
 
 private fun WeeklyVolume.toTotals() = WeekTotals(distanceM, durationSec, load, runs)
 
+/** A date key in the phone's date format. */
+private fun String.shown(): String = runCatching { Format.dayWithYear(LocalDate.parse(this)) }.getOrDefault(this)
+
 /** Human-readable lines of what will be sent, for the "What Stride sends" card (labels from [res], AUD-034). */
 fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList {
     fun add(@StringRes label: Int, value: Any?) {
         if (value != null) add(res.getString(label) to value.toString())
     }
     activity?.let { a ->
-        add(R.string.coach_fact_date, a.date)
+        add(R.string.coach_fact_date, a.date.shown())
         add(R.string.coach_fact_sport, a.sport)
         add(R.string.coach_fact_distance, "${a.distance} $distanceUnit")
         add(R.string.coach_fact_duration, res.getString(R.string.coach_fact_minutes, a.durationMin.toString()))
@@ -67,7 +72,7 @@ fun CoachFacts.describe(res: Resources): List<Pair<String, String>> = buildList 
         add(R.string.coach_fact_decoupling, a.decouplingPct?.let { "$it%" })
     }
     fitness?.let { f ->
-        add(R.string.coach_fact_date, f.date)
+        add(R.string.coach_fact_date, f.date.shown())
         add(R.string.coach_fact_ctl, f.ctl)
         add(R.string.coach_fact_atl, f.atl)
         add(R.string.coach_fact_tsb, f.tsb?.let { t -> "$t${f.formBand?.let { " · $it" }.orEmpty()}" })

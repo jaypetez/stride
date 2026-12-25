@@ -21,6 +21,7 @@ import * as planKeep from '../packages/core/src/coach/plan-keep';
 import { PLAN_DOCS_LINKS } from '../packages/core/src/coach/plan-view.ts';
 import * as planVisuals from '../packages/core/src/coach/plan-visuals.ts';
 import * as planner from '../packages/core/src/coach/planner.ts';
+import * as readinessWorkout from '../packages/core/src/coach/readiness-workout.ts';
 import * as recovery from '../packages/core/src/coach/recovery.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
 import * as runSpike from '../packages/core/src/coach/run-spike.ts';
@@ -364,6 +365,7 @@ const VALUES: Record<string, string> = {
   SELF_REPORT_MIN_MARGIN: `${readinessV2.SELF_REPORT_MIN_MARGIN} points`,
   SELF_REPORT_CLEAR_TOTAL: `${readinessV2.SELF_REPORT_CLEAR_TOTAL} of 12`,
   READINESS_EASE_SIGNALS: `${readinessV2.READINESS_EASE_SIGNALS} signals`,
+  READINESS_RECOVERY_MAX_MIN: `${readinessWorkout.READINESS_RECOVERY_MAX_MIN} min`,
   READINESS_MIN_JUDGED: `${readinessV2.READINESS_MIN_JUDGED} signals`,
   RUN_SPIKE_MIN_RUNS: `${runSpike.RUN_SPIKE_MIN_RUNS} runs`,
   METRIC_TREND_MIN_VALUES: `${metricTrends.METRIC_TREND_MIN_VALUES} values`,

@@ -107,6 +107,13 @@ private fun wholeRange(session: WorkoutSuggestion, intensity: StepIntensity, pac
     return StepPaceRange(min(pace, jsRound(fast)), pace)
 }
 
+/** The whole easy range of an easy session without steps that names only its slow end; null for any other session. */
+fun easyPaceRange(session: WorkoutSuggestion): StepPaceRange? {
+    val pace = session.targetPaceSecPerKm?.takeIf { it.truthy() && session.steps.isNullOrEmpty() && session.heat == null } ?: return null
+    val intensity = session.label?.toStep() ?: typeIntensity(session.type)
+    return if (intensity == StepIntensity.E) wholeRange(session, intensity, pace) else null
+}
+
 /** A session without steps as one step from its targets; null when it asks for nothing. */
 private fun wholeStep(session: WorkoutSuggestion): FlatStep? {
     val distanceM = session.targetDistanceM?.takeIf { it.truthy() }

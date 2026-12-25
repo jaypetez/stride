@@ -86,10 +86,18 @@ internal class FakeChatFacts(
 internal class FakeCheckIn(private val reasons: List<String> = emptyList(), private val fails: Boolean = false) : CoachCheckIn {
     val reported = mutableListOf<CheckInSymptom>()
     override val haltedToday = MutableStateFlow(false)
+    override val canTakeBack = MutableStateFlow(false)
+    var takenBack = 0
+        private set
 
     override suspend fun report(symptom: CheckInSymptom): List<String> {
         reported += symptom
         check(!fails) { "no check-in" }
         return reasons
+    }
+
+    override suspend fun takeBack() {
+        takenBack++
+        if (canTakeBack.value) haltedToday.value = false
     }
 }

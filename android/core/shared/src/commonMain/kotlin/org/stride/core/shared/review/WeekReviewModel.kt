@@ -55,7 +55,7 @@ data class WeekReviewModel(
     val hasPlan: Boolean,
     val headline: String,
     val lines: List<String>,
-    /** "6 of 7", rest days included; null when the plan asked for nothing yet. */
+    /** "4 of 5 runs"; null when the plan asked for no run yet. */
     val keptText: String?,
     val keptFraction: Double?,
     val tiles: List<ReviewTile>,
@@ -155,7 +155,7 @@ object WeekReviews {
             hasPlan = review.hasPlan,
             headline = review.headline,
             lines = review.lines,
-            keptText = kept?.let { "${it.done} of ${it.of}" },
+            keptText = kept?.let { "${it.done} of ${it.of} ${if (it.of == 1) "run" else "runs"}" },
             keptFraction = kept?.let { it.done.toDouble() / it.of },
             tiles = tiles(review, ::distance),
             keySessions = review.keySessions.map(::sessionRow),

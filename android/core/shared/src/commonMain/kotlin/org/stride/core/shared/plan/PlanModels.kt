@@ -398,7 +398,7 @@ object PlanModels {
     }
 
     /** The week of the goal race; a tune-up race does not make a race week. */
-    private fun isRaceWeek(plan: TrainingPlan, week: PlanWeek): Boolean {
+    internal fun isRaceWeek(plan: TrainingPlan, week: PlanWeek): Boolean {
         val tuneUps = plan.tuneUps.orEmpty().map { DateKeys.toDateKey(it.date) }
         return week.days.any { d -> d.sessions.any { it.type == WorkoutType.RACE } && planDayDate(plan, week, d) !in tuneUps }
     }

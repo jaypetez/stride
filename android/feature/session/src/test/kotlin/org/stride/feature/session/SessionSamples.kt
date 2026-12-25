@@ -1,5 +1,6 @@
 package org.stride.feature.session
 
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.QUALITY_TYPES
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.RaceDistance
@@ -11,16 +12,20 @@ import org.stride.core.science.plan.DanielsPlanParams
 import org.stride.core.science.plan.PlanEditRequest
 import org.stride.core.science.plan.PlanEditStatus
 import org.stride.core.science.plan.buildDanielsPlan
+import org.stride.core.science.util.DateKeys
 import org.stride.core.shared.plan.PlanEditPreview
 import org.stride.core.shared.plan.PreviewAlternative
 import org.stride.core.shared.plan.PreviewDay
+import org.stride.core.shared.plan.heldPlan
 import org.stride.core.shared.readiness.SessionChange
 import org.stride.core.shared.readiness.SessionChangeKind
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.session.SessionScreens
+import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
+import org.stride.core.shared.today.checkInHold
 
 /** Session pages over a real engine-built half-marathon plan. The page's day is a quality day of its fifth week. */
 internal object SessionSamples {
@@ -82,6 +87,16 @@ internal object SessionSamples {
                 byReadiness = true
             )
         )
+    }
+
+    /** The quality day on the first easy day of a fever: eased, with what was planned and why. */
+    fun held(): SessionScreenState.Session {
+        val today = DateKeys.addDays(DATE, -1)
+        val answered = DateKeys.addDays(DATE, -2)
+        val hold = checkInHold(CheckInAnswer(IllnessKind.SYSTEMIC, answered, answered), today)
+        val held = heldPlan(plan, null, hold, stopped = false, today = today)
+        val rest = TodayAnswer(TodayAnswerKind.REST, today)
+        return SessionScreens.build(DATE, 0, today, rest, held.plan, null, false, plan, held) as SessionScreenState.Session
     }
 
     fun longRun() = build(checkNotNull(long.date), today = DATE)

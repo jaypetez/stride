@@ -1,19 +1,29 @@
 package org.stride.core.shared.today
 
+import kotlin.math.abs
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressEntry
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.model.SimpleStep
+import org.stride.core.science.model.StepIntensity
+import org.stride.core.science.model.StepKind
 import org.stride.core.science.model.TrainingPlan
+import org.stride.core.science.model.Units
 import org.stride.core.science.model.WorkoutSuggestion
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.GLYPH_LEVELS
 import org.stride.core.science.plan.GlyphZone
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.easeForPain
+import org.stride.core.science.plan.easyPaceRange
+import org.stride.core.science.plan.flattenSteps
 import org.stride.core.science.plan.seasonStrip
+import org.stride.core.science.plan.sessionPaces
+import org.stride.core.science.plan.stepAmount
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.metrics.localDate
@@ -74,6 +84,8 @@ data class TodaySessionView(
     val durationText: String?,
     /** The pace that matters, "4:20–4:12 /km": the work's on a hard day, else the easy range. */
     val paceText: String?,
+    /** How much of the session [paceText] is for, "20 min" or "1.6 km"; null when it is the whole session. */
+    val workText: String?,
     /** The session in the engine's words. */
     val description: String,
     val steps: List<TodayStep>,
@@ -115,7 +127,7 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
     return when {
         plan != null && plan.halted -> TodayAnswer(TodayAnswerKind.HALTED, data.today, messages = plan.reasons)
         data.hasPlan && plan == null -> TodayAnswer(TodayAnswerKind.WAITING, data.today)
-        plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial)
+        plan != null && plan.scheduled -> planAnswer(plan, progress, changed, imperial, held = data.illness != IllnessKind.NONE)
         else -> suggestion(data, changed, imperial)
     }
 }
@@ -123,10 +135,39 @@ fun todayAnswer(data: TodayData, progress: PlanProgress?, change: SessionChange?
 /** The last run was today: a suggestion is then for the next one. */
 val TodayData.ranToday: Boolean get() = lastRun?.activity?.localDate(TimeZone.currentSystemDefault()) == today
 
+/**
+ * Whether to ask if today's run replaced today's session: there is a run today that is not matched to any session, the
+ * session is still to do, and the runner has not said so yet ([stillToDoFor], the run they said it about). Until they
+ * answer, the session is not pushed: it could be a second hard run in one day.
+ */
+fun runMayReplaceSession(data: TodayData, answer: TodayAnswer, progress: PlanProgress?, stillToDoFor: Long?): Boolean {
+    val run = data.lastRun?.activity?.id ?: return false
+    val matched = progress?.entries.orEmpty().any { it.activityId == run.toString() }
+    return data.ranToday && !matched && run != stillToDoFor && answer.kind in TO_DO
+}
+
+private val TO_DO = setOf(TodayAnswerKind.SESSION, TodayAnswerKind.RECOVERY, TodayAnswerKind.RACE)
+
+/** A session of today marked done by hand has no run of its own: today's run gives it its numbers. */
+fun PlanProgress.withTodaysRun(data: TodayData): PlanProgress {
+    val run = data.lastRun?.activity?.takeIf { data.ranToday } ?: return this
+    if (entries.any { it.activityId == run.id.toString() }) return this
+    val byHand = entries.indexOfFirst { it.date == data.today && it.status == PlanSessionStatus.COMPLETED && it.activityId == null }
+    if (byHand < 0) return this
+    val seconds = run.movingTimeSec ?: run.durationSec
+    val entry = entries[byHand].copy(
+        activityId = run.id.toString(),
+        actualDistanceM = run.distanceM,
+        actualDurationSec = seconds,
+        actualPaceSecPerKm = if (run.distanceM > 0) seconds / (run.distanceM / METRES_PER_KM) else null
+    )
+    return copy(entries = entries.toMutableList().also { it[byHand] = entry })
+}
+
 private fun suggestion(data: TodayData, change: SessionChange?, imperial: Boolean): TodayAnswer {
     // What the check-in allows today, said beside whatever stays; what it rules out is never named.
-    val rule = data.illness.rule()?.let { data.plan?.reasons?.firstOrNull() ?: it }
-    val next = data.nextWorkout?.takeIf(data.illness::allows)
+    val rule = data.illness.rule(data.checkInPhase)?.let { data.plan?.reasons?.firstOrNull() ?: it }
+    val next = data.nextWorkout?.takeIf { data.illness.allows(it, data.checkInPhase) }
     val said = change ?: rule?.let {
         when {
             next == null -> SessionChange(SessionChangeKind.REST, NO_RUN, it)
@@ -183,13 +224,25 @@ fun answerAfterPain(answer: TodayAnswer, pain: PainCheckIn?, imperial: Boolean):
     }
 }
 
-private fun planAnswer(plan: TodayPlan, progress: PlanProgress?, change: SessionChange?, imperial: Boolean): TodayAnswer {
+private fun planAnswer(
+    plan: TodayPlan,
+    progress: PlanProgress?,
+    change: SessionChange?,
+    imperial: Boolean,
+    held: Boolean
+): TodayAnswer {
     val views = plan.todaySessions.mapIndexed { i, s ->
         sessionView(s, i, progress?.entries?.firstOrNull { it.date == plan.date && it.index == i }, imperial)
     }
     // The first session still to run leads; with none left, the last one done, then the last one skipped.
     val lead = views.firstOrNull { !it.done && !it.skipped } ?: views.lastOrNull { it.done } ?: views.lastOrNull()
         ?: return TodayAnswer(TodayAnswerKind.REST, plan.date, change = change)
+    val open = !lead.done && !lead.skipped
+    if (held && open && lead.session.type == WorkoutType.RACE) {
+        // The plan keeps the race, but nobody races while a check-in holds: the day says so and offers no run.
+        val why = SessionChange(SessionChangeKind.REST, "No racing today", lead.session.rationale, planned = lead.title)
+        return TodayAnswer(TodayAnswerKind.REST, plan.date, change = why)
+    }
     val kind = when {
         lead.done -> TodayAnswerKind.DONE
         lead.skipped -> TodayAnswerKind.SKIPPED
@@ -221,6 +274,7 @@ internal fun sessionView(s: WorkoutSuggestion, index: Int, entry: PlanProgressEn
         unit = if (metres != null) TodayFormat.distanceUnit(imperial) else seconds?.let { "min" },
         durationText = seconds?.takeIf { metres != null }?.let(TodayFormat::durationShort),
         paceText = entry?.actualPaceSecPerKm?.takeIf { done }?.let { pace(it, imperial) } ?: paceText(s, view, imperial),
+        workText = if (done) null else workText(s, view, imperial),
         description = s.description,
         steps = steps(view),
         isHard = view.quality != null || s.type == WorkoutType.RACE,
@@ -235,9 +289,34 @@ private fun pace(secPerKm: Double, imperial: Boolean) =
     "${TodayFormat.paceFromSecPerKm(secPerKm, imperial)} ${TodayFormat.paceUnit(imperial)}"
 
 private fun paceText(s: WorkoutSuggestion, view: PlanSessionView, imperial: Boolean): String? {
+    // An easy run names one pace; what it asks for is the whole easy range, as on Paces.
+    easyPaceRange(s)?.let { easy ->
+        val step = SimpleStep(StepKind.STEADY, StepIntensity.E, distanceM = s.targetDistanceM, paceRange = easy)
+        val units = if (imperial) Units.IMPERIAL else Units.METRIC
+        sessionPaces(s.copy(steps = listOf(step)), units).firstOrNull()?.let { return "${it.label} ${TodayFormat.paceUnit(imperial)}" }
+    }
     val range = view.paces.firstOrNull { it.letter == view.quality } ?: view.paces.firstOrNull()
     return range?.let { "${it.label} ${TodayFormat.paceUnit(imperial)}" }
-        ?: s.targetPaceSecPerKm?.takeIf { it > 0 }?.let { pace(it, imperial) }
+        ?: s.targetPaceSecPerKm?.takeIf { it > 0 && isWholeRun(it, s) }?.let { pace(it, imperial) }
+}
+
+/** Without steps, a target pace the session's own time and distance do not add up to is for a part nobody has named. */
+private fun isWholeRun(paceSecPerKm: Double, s: WorkoutSuggestion): Boolean {
+    val seconds = s.targetDurationSec ?: return true
+    val metres = s.targetDistanceM?.takeIf { it > 0 } ?: return true
+    return abs(seconds / (metres / METRES_PER_KM) - paceSecPerKm) <= paceSecPerKm * PACE_TOLERANCE
+}
+
+/** The part run at the quality pace, from the engine's steps: a distance when they are distances, else minutes. */
+private fun workText(s: WorkoutSuggestion, view: PlanSessionView, imperial: Boolean): String? {
+    val all = flattenSteps(s.steps.orEmpty())
+    val work = all.filter { it.intensity.name == view.quality }
+    if (work.isEmpty() || work.size == all.size) return null
+    return if (work.all { it.distanceM != null && it.durationSec == null }) {
+        TodayFormat.distanceWithUnit(work.sumOf { stepAmount(it).distanceM }, imperial, 1)
+    } else {
+        "${formatFixed(work.sumOf { stepAmount(it).durationSec } / SECONDS_PER_MINUTE, 0)} min"
+    }
 }
 
 /** The plan screen's glyph as bars; empty without steps. */
@@ -326,6 +405,8 @@ private fun weekDay(day: PlanDayView, date: String, answer: TodayAnswer): TodayW
     return TodayWeekDay(date, mark, isToday = false, isHard = runs.any { it.quality != null })
 }
 
+/** Rounding of the time, the distance and the pace together. */
+private const val PACE_TOLERANCE = 0.05
 private const val METRES_PER_KM = 1000.0
 private const val SECONDS_PER_MINUTE = 60.0
 private const val NO_RUN = "No run today"

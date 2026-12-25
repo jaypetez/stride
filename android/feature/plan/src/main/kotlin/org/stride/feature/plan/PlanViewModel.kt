@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 import org.stride.core.common.Retryable
 import org.stride.core.common.StrideClock
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.ManualReplanResult
 import org.stride.core.data.plan.MarkResult
 import org.stride.core.data.plan.PlanAdaptation
@@ -31,6 +33,7 @@ import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.plan.UndoResult
+import org.stride.core.data.plan.over
 import org.stride.core.data.plan.stripEntries
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.CheckInSymptom
@@ -39,9 +42,12 @@ import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.ReplanErrorCode
+import org.stride.core.shared.plan.HeldPlan
 import org.stride.core.shared.plan.PlanCalendar
 import org.stride.core.shared.plan.PlanModels
 import org.stride.core.shared.plan.PlanWeekModel
+import org.stride.core.shared.plan.SeasonSize
+import org.stride.core.shared.plan.seasonSize
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.ui.UiText
@@ -51,8 +57,11 @@ import org.stride.core.ui.checkin.CheckInState
 data class PlanUiState(
     val isLoading: Boolean = true,
     val today: String,
-    /** Only plans that passed `validatePlan` ever reach the UI (PlanRepository re-checks on read). */
+    /** The saved plan as a kept check-in leaves it. Only plans that passed `validatePlan` ever reach the UI. */
     val plan: TrainingPlan? = null,
+    /** What the kept check-in holds, and the days it changed. */
+    val hold: CheckInHoldState = CheckInHoldState(),
+    val held: HeldPlan? = null,
     /** A plan is stored but cannot be read; the builder says so and offers a copy of it. */
     val unreadable: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
@@ -62,6 +71,8 @@ data class PlanUiState(
     val weeks: List<PlanWeekModel> = emptyList(),
     /** The season strip, the caps and the sentence that names the plan (core:science). */
     val visuals: PlanVisualState? = null,
+    /** The biggest training week, and the race apart from the running around it. */
+    val season: SeasonSize? = null,
     /** Days to the plan's race; null for a plan without one, and once the race is over. */
     val countdown: RaceCountdown? = null,
     /** PLAN-064: what the adaptation loop changed and why, what waits for tomorrow, and whether undo is possible. */
@@ -71,6 +82,12 @@ data class PlanUiState(
     /** PLAN-064: the illness check-in sheet. */
     val checkIn: CheckInState = CheckInState()
 ) {
+    /** A check-in has stopped training: the plan waits, and no page shows a target. */
+    val paused: Boolean get() = hold.stopped
+
+    /** The builder shows: nothing is saved, and no check-in has stopped training. */
+    val building: Boolean get() = plan == null && !paused && !isLoading && !loadFailed
+
     /** The week to open first: today's, else the first one still to come, else the last. */
     val openWeek: Int
         get() = (weeks.firstOrNull { it.isCurrent } ?: weeks.firstOrNull { it.endDate >= today } ?: weeks.lastOrNull())?.weekNumber ?: 1
@@ -85,13 +102,19 @@ sealed interface PlanEffect {
     data object CalendarExportFailed : PlanEffect
 
     /** PLAN-064: "Rebuild from today" saved a new version; the snackbar offers Undo. */
-    data class Replanned(val from: String?) : PlanEffect
+    data class Replanned(val from: String?, val revision: Int?) : PlanEffect
 
     /** PLAN-064: the re-plan was refused; nothing changed. */
     data class ReplanRefused(val message: UiText) : PlanEffect
 
     /** PLAN-064: the previous version is back. */
     data object Undone : PlanEffect
+
+    /** Nothing was undone: the plan changed again since, or the change is too old. */
+    data object UndoRefused : PlanEffect
+
+    /** The check-in could not be taken back, cleared or deleted; it still holds. */
+    data object HoldNotChanged : PlanEffect
 
     /** PLAN-064: a mark done / skipped / unlink could not be saved. */
     data object MarkFailed : PlanEffect
@@ -128,10 +151,13 @@ class PlanViewModel @Inject constructor(
     val uiState: StateFlow<PlanUiState> = retryable.flow(onError = { initial.copy(isLoading = false, loadFailed = true) }) {
         // The plan never waits for its progress: the weeks fill in when the stored progress arrives (PLAN-062).
         val done = progress.progress.onStart { emit(null) }
-        val content = combine(plans.saved, done, prefs.settings, clock.dates()) { saved, p, settings, day ->
-            planState(saved, p, settings.unitSystem, day)
+        val now = adaptation.state.onStart { emit(null) }
+        // The check-in is always known before the plan is drawn: a hard session never shows on a held day, even briefly.
+        val hold = combine(adaptation.hold, now.map { it?.today }.distinctUntilChanged(), ::Pair)
+        val content = combine(plans.saved, done, prefs.settings, clock.dates(), hold) { saved, p, settings, day, (kept, view) ->
+            planState(saved, p, settings.unitSystem, day, kept, view?.plan)
         }.distinctUntilChanged()
-        combine(content, adaptation.state.onStart { emit(null) }, adaptUi) { state, a, ui ->
+        combine(content, now, adaptUi) { state, a, ui ->
             state.copy(
                 // Of the version shown: the two arrive one after the other when a change is saved or undone.
                 adaptation = a?.takeIf { it.planId == state.plan?.id && it.revision == (state.plan?.revision ?: 1) },
@@ -150,17 +176,17 @@ class PlanViewModel @Inject constructor(
      */
     fun shareCalendar(chooserTitle: CharSequence) {
         val state = uiState.value
-        val plan = state.plan ?: return
+        val ics = state.held?.let { calendarIcs(it, state.units) } ?: return
         viewModelScope.launch {
-            runCatching { calendar.export(calendarIcs(plan, state.units), chooserTitle) }
+            runCatching { calendar.export(ics, chooserTitle) }
                 .onSuccess { effectChannel.send(PlanEffect.ShareCalendar(it)) }
                 .onFailure { effectChannel.send(PlanEffect.CalendarExportFailed) }
         }
     }
 
-    /** The plan as iCalendar text in [units], stamped with the injected clock. */
-    internal fun calendarIcs(plan: TrainingPlan, units: UnitSystem): String =
-        PlanCalendar.ics(plan, clock.zone().id, clock.now().toString(), imperial = units == UnitSystem.IMPERIAL)
+    /** The plan as shown, as iCalendar text in [units], stamped with the injected clock; null while training is stopped. */
+    internal fun calendarIcs(held: HeldPlan, units: UnitSystem): String? =
+        PlanCalendar.heldIcs(held, clock.zone().id, clock.now().toString(), imperial = units == UnitSystem.IMPERIAL)
 
     /** PLAN-064: marks session [key] (`<date>.<index>`) done, skipped or unlinked; the override beats every later sync. */
     fun mark(key: String, action: PlanProgressAction) {
@@ -176,9 +202,10 @@ class PlanViewModel @Inject constructor(
         viewModelScope.launch {
             adaptUi.update { it.copy(replanning = true) }
             val effect = when (val r = runCatching { adaptation.replanNow() }.getOrNull()) {
-                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom)
+                is ManualReplanResult.Replanned -> PlanEffect.Replanned(r.plan.replannedFrom, r.plan.revision)
                 is ManualReplanResult.Refused -> PlanEffect.ReplanRefused(UiText(r.code.messageRes()))
                 ManualReplanResult.Legacy -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_legacy))
+                ManualReplanResult.Paused -> PlanEffect.ReplanRefused(UiText(R.string.plan_paused_refused))
                 ManualReplanResult.NoPlan, null -> PlanEffect.ReplanRefused(UiText(R.string.plan_replan_failed))
             }
             adaptUi.update { it.copy(replanning = false) }
@@ -186,14 +213,14 @@ class PlanViewModel @Inject constructor(
         }
     }
 
-    /** PLAN-064: restores the previous version of the plan (one level). */
-    fun undo() {
+    /** PLAN-064: restores the plan from before the change that made [revision], by default the one shown (one level). */
+    fun undo(revision: Int? = uiState.value.adaptation?.revision) {
         if (adaptUi.value.replanning) return
         viewModelScope.launch {
             adaptUi.update { it.copy(replanning = true) }
-            val r = runCatching { adaptation.undo() }.getOrNull()
+            val r = runCatching { adaptation.undo(revision) }.getOrNull()
             adaptUi.update { it.copy(replanning = false) }
-            if (r is UndoResult.Restored) effectChannel.send(PlanEffect.Undone)
+            effectChannel.send(if (r is UndoResult.Restored) PlanEffect.Undone else PlanEffect.UndoRefused)
         }
     }
 
@@ -212,6 +239,17 @@ class PlanViewModel @Inject constructor(
         }
     }
 
+    /** What the hold card offers: "I tapped this by mistake", "a clinician has cleared me" and deleting the answer. */
+    fun takeBackCheckIn() = changeHold { adaptation.takeBackCheckIn() }
+
+    fun confirmCleared() = changeHold { adaptation.confirmClearedByClinician() }
+
+    fun deleteCheckIn() = changeHold { adaptation.deleteCheckIn() }
+
+    private fun changeHold(change: suspend () -> Boolean) {
+        viewModelScope.launch { if (runCatching { change() }.getOrNull() != true) effectChannel.send(PlanEffect.HoldNotChanged) }
+    }
+
     /** Deletes the plan; [restore] brings it back until another one is made. */
     fun delete() {
         viewModelScope.launch {
@@ -227,20 +265,38 @@ class PlanViewModel @Inject constructor(
     }
 }
 
-/** The plan tab's content as of [day]; every number and engine word comes from core:shared and core:science. */
-internal fun planState(saved: SavedPlan, progress: PlanProgress?, units: UnitSystem, day: LocalDate): PlanUiState {
+/**
+ * The plan tab's content as of [day], drawn as the check-in's [hold] leaves the plan ([view]: today's adapted plan, when
+ * known). Every number and engine word comes from core:shared and core:science.
+ */
+internal fun planState(
+    saved: SavedPlan,
+    progress: PlanProgress?,
+    units: UnitSystem,
+    day: LocalDate,
+    hold: CheckInHoldState = CheckInHoldState(),
+    view: TrainingPlan? = null
+): PlanUiState {
     val today = day.toString()
-    val state = PlanUiState(isLoading = false, today = today, units = units, unreadable = saved is SavedPlan.Unreadable)
-    val plan = (saved as? SavedPlan.Ready)?.stored?.plan ?: return state
-    val done = progress?.takeIf { it.planId == plan.id }
+    val state = PlanUiState(isLoading = false, today = today, units = units, unreadable = saved is SavedPlan.Unreadable, hold = hold)
+    val stored = (saved as? SavedPlan.Ready)?.stored?.plan ?: return state
+    val done = progress?.takeIf { it.planId == stored.id }
+    val held = hold.over(stored, done, today, view)
+    val plan = held.plan
     val imperial = units == UnitSystem.IMPERIAL
     return state.copy(
         plan = plan,
-        weeks = plan.weeks.mapNotNull { PlanModels.week(plan, done, today, imperial, it.weekNumber) },
+        held = held,
+        weeks = plan.weeks.mapNotNull { PlanModels.week(plan, done, today, imperial, it.weekNumber)?.under(held) },
         visuals = planVisuals(plan, today, units, done?.stripEntries()),
+        season = seasonSize(plan, done),
         countdown = RaceCountdowns.build(today, plan, profileGoal = null, imperial = imperial, halted = false)
     )
 }
+
+/** No run moves onto or off a day the check-in holds. */
+internal fun PlanWeekModel.under(held: HeldPlan): PlanWeekModel =
+    if (held.days.isEmpty()) this else copy(days = days.map { if (held.holds(it.date)) it.copy(canEdit = false) else it })
 
 /** Why a re-plan was refused, in words (PLAN-064). */
 internal fun ReplanErrorCode?.messageRes(): Int = when (this) {

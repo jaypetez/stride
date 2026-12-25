@@ -169,7 +169,7 @@ private fun Preview(preview: PlanEditPreview, applying: Boolean, moves: Boolean,
     preview.limits.filter { it != preview.message }.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     preview.changes.take(SHOWN_DAYS).forEach { day ->
         Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-            Text(day.dateText, style = MaterialTheme.typography.labelLarge)
+            Text(Format.day(day.date), style = MaterialTheme.typography.labelLarge)
             Text(
                 day.before,
                 style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough),

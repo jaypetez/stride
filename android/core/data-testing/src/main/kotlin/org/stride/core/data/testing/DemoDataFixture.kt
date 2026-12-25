@@ -36,12 +36,12 @@ import org.stride.core.data.repository.RaceRepository
 import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.repository.RunReviewRepository
 import org.stride.core.data.repository.WellnessRepository
+import org.stride.core.data.strength.StrengthRepository
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.today.TodayRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
-import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
@@ -124,6 +124,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
     val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
     val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
+    val strength = StrengthRepository(holder, prefs, plans, adaptation, insights, clock, dispatcher)
     val today = todayRepository()
 
     /** Today's one answer, reading its settings from [prefs]. */
@@ -189,24 +190,30 @@ class DemoDataFixture(scope: TestScope, dir: File) {
 
     /**
      * Sets the last three mornings' resting HR to [bpm] (default: well above the demo's ~50 bpm baseline),
-     * so readiness is low (RACE-024). Keeps the other wellness fields of each day. One raised signal alone keeps the
-     * session in readiness v2, so it also answers "no energy" in today's self-report, which eases it.
+     * so readiness is low (RACE-024). Keeps the other wellness fields of each day.
      */
     suspend fun elevateRestingHr(bpm: Int = ELEVATED_RESTING_HR) {
         val today = clock.today()
         val days = (0L..2L).map { today.minusDays(it).toString() }
-        holder.db.selfReportDao().upsert(SelfReportEntity(today.toString(), energy = 1, soreness = 3, stress = 3, clock.now().toString()))
         val existing = holder.db.wellnessDao().all().associateBy { it.date }
         holder.db.wellnessDao().upsert(
             days.map { d -> existing[d]?.copy(restingHr = bpm) ?: DailyWellness(date = d, restingHr = bpm).toEntity() }
         )
     }
 
+    /** [openPlanDay] before the day's run. */
+    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String = openPlanDay(ranToday = false, wanted = wanted)
+
+    private suspend fun deleteRunsOf(date: String) {
+        val dao = holder.db.activityDao()
+        dao.observeBetween(date, date).first().forEach { dao.delete(it.id) }
+    }
+
     /**
      * A half-marathon plan made on the demo season, then the season moved on to the plan's first day whose runs (rest left
-     * out) [wanted] accepts, at 7 in the morning. Returns that day.
+     * out) [wanted] accepts, at 7 in the morning, before the day's run unless [ranToday]. Returns that day.
      */
-    suspend fun openPlanDay(wanted: (List<WorkoutSuggestion>) -> Boolean): String {
+    suspend fun openPlanDay(ranToday: Boolean, wanted: (List<WorkoutSuggestion>) -> Boolean): String {
         loadDemo()
         val start = clock.today()
         plans.create(PlanRequest(RaceDistance.HALF, start.plusWeeks(PLAN_WEEKS), goalTimeSec = 6_300.0))
@@ -218,6 +225,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
         clock.instant = Instant.parse("${date}T07:00:00Z")
         holder.db.clearAllTables()
         loadDemo()
+        if (!ranToday) deleteRunsOf(date)
         return date
     }
 

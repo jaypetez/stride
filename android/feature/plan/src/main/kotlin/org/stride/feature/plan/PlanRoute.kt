@@ -23,6 +23,7 @@ import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.ui.Format
+import org.stride.core.ui.checkin.CheckInHoldActions
 
 /** Suggested name of the saved copy; it can hold damaged text, so it is not named like an export. */
 private const val UNREADABLE_COPY_FILE_NAME = "stride-plan-copy.json"
@@ -58,7 +59,7 @@ fun PlanRoute(
         if (uri != null) builder.saveUnreadableCopy(uri)
     }
     val chooserTitle = stringResource(R.string.plan_calendar_chooser)
-    if (!state.isLoading && !state.loadFailed && state.plan == null) {
+    if (state.building) {
         PlanBuilderScreen(
             state = builderState,
             actions = builder.actions(onSaveUnreadableCopy = { copyLauncher.launch(UNREADABLE_COPY_FILE_NAME) }),
@@ -79,9 +80,15 @@ fun PlanRoute(
                 onWhy = { anchor -> navigator.navigate(MethodsRoute(anchor.id)) },
                 onMark = viewModel::mark,
                 onReplan = viewModel::replanNow,
-                onUndo = viewModel::undo,
+                onUndo = { viewModel.undo() },
                 onCheckInOpen = viewModel::setCheckInOpen,
-                onCheckIn = viewModel::checkIn
+                onCheckIn = viewModel::checkIn,
+                hold = CheckInHoldActions(
+                    onCleared = viewModel::confirmCleared,
+                    onTakeBack = viewModel::takeBackCheckIn,
+                    onDelete = viewModel::deleteCheckIn,
+                    onCheckIn = { viewModel.setCheckInOpen(true) }
+                )
             ),
             paceActions = paces.actions(),
             modifier = modifier,
@@ -134,12 +141,16 @@ private suspend fun SnackbarHostState.show(effect: PlanEffect, context: Context,
             message = effect.from?.let { context.getString(R.string.plan_replanned_from, Format.day(it)) }
                 ?: context.getString(R.string.plan_replanned),
             action = undo,
-            onAction = viewModel::undo
+            onAction = { viewModel.undo(effect.revision) }
         )
 
         is PlanEffect.ReplanRefused -> showSnackbar(effect.message.resolve(context))
 
         PlanEffect.Undone -> showSnackbar(context.getString(R.string.plan_undone))
+
+        PlanEffect.UndoRefused -> showSnackbar(context.getString(R.string.plan_undo_refused))
+
+        PlanEffect.HoldNotChanged -> showSnackbar(context.getString(R.string.plan_hold_failed))
 
         PlanEffect.MarkFailed -> showSnackbar(context.getString(R.string.plan_mark_failed))
 

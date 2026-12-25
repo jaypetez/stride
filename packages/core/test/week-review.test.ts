@@ -27,9 +27,9 @@ const input = (over: Partial<WeekReviewInput> = {}): WeekReviewInput => ({
 });
 
 describe('week review', () => {
-  it('counts rest days as something done', () => {
+  it('counts runs, and rest days on their own', () => {
     const r = weekReview(input());
-    expect(r.kept).toEqual({ done: 7, of: 7 });
+    expect(r.kept).toEqual({ done: 5, of: 5 });
     expect(r.sessions).toMatchObject({ planned: 5, done: 5, restDaysPlanned: 2, restDaysTaken: 2 });
     expect(r.headline).toBe('You did the whole week as planned.');
     expect(r.lines[0]).toContain('2 rest days taken as planned');
@@ -73,7 +73,7 @@ describe('week review', () => {
       }),
     );
     expect(r.inProgress).toBe(true);
-    expect(r.kept).toEqual({ done: 2, of: 2 });
+    expect(r.kept).toEqual({ done: 1, of: 1 });
     expect(r.sessions.toCome).toBe(4);
     expect(r.headline).toBe('Everything planned so far is done.');
   });

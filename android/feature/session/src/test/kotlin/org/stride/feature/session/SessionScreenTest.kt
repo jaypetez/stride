@@ -138,6 +138,9 @@ class SessionScreenshotTest {
     fun changed() = snap("changed", SessionSamples.changed())
 
     @Test
+    fun held() = snap("held", SessionSamples.held())
+
+    @Test
     fun done() = snap("done", SessionSamples.done())
 
     @Test

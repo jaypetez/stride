@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.stride.core.data.plan.CheckInHoldState
+import org.stride.core.data.strength.StrengthToday
 import org.stride.core.designsystem.component.ActionTile
 import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.ErrorState
@@ -53,8 +57,12 @@ import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
+import org.stride.core.navigation.StrengthRoute
 import org.stride.core.navigation.WeekRoute
 import org.stride.core.science.plan.PainReport
+import org.stride.core.science.strength.StrengthStatus
+import org.stride.core.science.strength.StrengthTiming
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.widget.RaceCountdown
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
@@ -62,6 +70,9 @@ import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.ScrollToTopOnReselect
 import org.stride.core.ui.TestTags
 import org.stride.core.ui.checkin.BodyCheckIn
+import org.stride.core.ui.checkin.CheckInHeld
+import org.stride.core.ui.checkin.CheckInHoldActions
+import org.stride.core.ui.checkin.CheckInHoldCard
 import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.checkin.PainDuration
 import org.stride.core.ui.listContentPadding
@@ -75,12 +86,17 @@ class TodayActions(
     val onOpenPlan: () -> Unit = {},
     val onEditPlan: () -> Unit = {},
     val onOpenReadiness: () -> Unit = {},
+    val onRunReplacedSession: (Boolean) -> Unit = {},
+    val onOpenStrength: (id: String) -> Unit = {},
     val onOpenWeek: () -> Unit = {},
     val onOpenMetric: (String) -> Unit = {},
     val onOpenCoach: (sessionDate: String?) -> Unit = {},
     val onConnect: () -> Unit = {},
     val onCheckInOpen: (Boolean) -> Unit = {},
     val onCheckIn: (CheckInSymptom) -> Unit = {},
+    val onTakeBack: () -> Unit = {},
+    val onCleared: () -> Unit = {},
+    val onDeleteCheckIn: () -> Unit = {},
     val onPain: (PainReport, PainDuration) -> Unit = { _, _ -> },
     val onApplyPain: () -> Unit = {},
     val onSelfReport: (energy: Int, soreness: Int, stress: Int) -> Unit = { _, _, _ -> }
@@ -100,12 +116,17 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onOpenPlan = { navigator.navigate(PlanRoute) },
             onEditPlan = { navigator.navigate(PlanEditRoute) },
             onOpenReadiness = { navigator.navigate(ReadinessRoute) },
+            onRunReplacedSession = viewModel::answerRunReplacedSession,
+            onOpenStrength = { navigator.navigate(StrengthRoute(it)) },
             onOpenWeek = { navigator.navigate(WeekRoute()) },
             onOpenMetric = { navigator.navigate(MetricDetailRoute(it)) },
             onOpenCoach = { navigator.navigate(CoachRoute(sessionDate = it)) },
             onConnect = { navigator.navigate(ConnectGarminRoute) },
             onCheckInOpen = viewModel::setCheckInOpen,
             onCheckIn = viewModel::checkIn,
+            onTakeBack = viewModel::takeBackCheckIn,
+            onCleared = viewModel::confirmCleared,
+            onDeleteCheckIn = viewModel::deleteCheckIn,
             onPain = viewModel::checkInPain,
             onApplyPain = viewModel::applyPain,
             onSelfReport = viewModel::saveSelfReport
@@ -173,6 +194,7 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
 
                         content == null -> {
                             syncItem(state, actions)
+                            holdItem(state, actions)
                             item(key = "empty") {
                                 EmptyState(
                                     title = stringResource(R.string.today_empty_title),
@@ -183,7 +205,10 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                             }
                         }
 
-                        content.halted -> item(key = "hero") { Hero(content, actions, onAdjust = {}) }
+                        content.halted -> {
+                            item(key = "hero") { Hero(content, state.hold, actions, onAdjust = {}) }
+                            holdItem(state, actions)
+                        }
 
                         else -> todayItems(state, content, actions, onAdjust = { adjusting = true })
                     }
@@ -200,7 +225,10 @@ fun TodayScreen(state: TodayUiState, modifier: Modifier = Modifier, actions: Tod
                     onPain = actions.onPain,
                     onApplyPain = actions.onApplyPain,
                     onSelfReport = actions.onSelfReport
-                )
+                ),
+                hold = state.hold.hold?.let { kept ->
+                    CheckInHeld(stopped = kept.phase == CheckInPhase.STOPPED) { emergency -> HoldCard(state.hold, actions, emergency) }
+                }
             )
             val session = content?.answer?.session?.takeIf { !content.halted }
             if (adjusting && content != null && session != null) {
@@ -219,8 +247,34 @@ private fun LazyListScope.syncItem(state: TodayUiState, actions: TodayActions) {
     item(key = "sync") { SyncStatus(state.sync, onConnect = actions.onConnect) }
 }
 
+/** The check-in that still counts: what is paused, why, since when, and how it ends. The unreadable one is the hero itself. */
+private fun LazyListScope.holdItem(state: TodayUiState, actions: TodayActions) {
+    // The stop hero already says when to call for help; without that hero the card must.
+    val emergency = state.content?.halted != true
+    if (state.hold.hold != null) item(key = "hold") { HoldCard(state.hold, actions, emergency) }
+}
+
 @Composable
-private fun Hero(content: TodayContent, actions: TodayActions, onAdjust: () -> Unit) {
+private fun HoldCard(hold: CheckInHoldState, actions: TodayActions, emergency: Boolean) = CheckInHoldCard(
+    hold = hold.hold,
+    unreadable = false,
+    canTakeBack = hold.canTakeBack,
+    emergency = emergency,
+    actions = CheckInHoldActions(
+        onCleared = actions.onCleared,
+        onTakeBack = actions.onTakeBack,
+        onDelete = actions.onDeleteCheckIn,
+        onCheckIn = { actions.onCheckInOpen(true) }
+    )
+)
+
+@Composable
+private fun Hero(content: TodayContent, hold: CheckInHoldState, actions: TodayActions, onAdjust: () -> Unit) {
+    val session = content.answer.session
+    if (content.askIfDone && session != null) {
+        RanTodayHero(session, runDistance = content.screen.lastRun?.distance, onAnswer = actions.onRunReplacedSession)
+        return
+    }
     TodayHero(
         answer = content.answer,
         hasPlan = content.hasPlan,
@@ -229,8 +283,9 @@ private fun Hero(content: TodayContent, actions: TodayActions, onAdjust: () -> U
             onOpenRun = actions.onOpenRun,
             onOpenPlan = actions.onOpenPlan,
             onAdjust = onAdjust,
-            onCheckIn = { actions.onCheckInOpen(true) },
-            ranToday = content.ranToday
+            ranToday = content.ranToday,
+            unreadable = hold.unreadable,
+            onCheckInAgain = { actions.onCheckInOpen(true) }
         )
     )
 }
@@ -247,9 +302,11 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
             ) {}
         }
     }
-    item(key = "hero") { Hero(content, actions, onAdjust) }
+    item(key = "hero") { Hero(content, state.hold, actions, onAdjust) }
+    holdItem(state, actions)
     item(key = "readiness") { ReadyCard(content.readiness, onOpen = actions.onOpenReadiness) }
     item(key = "feel") { FeelCard(content.selfReport, failed = state.selfReportFailed, onSave = actions.onSelfReport) }
+    content.strength?.let { s -> item(key = "strength") { StrengthTile(s, onOpen = { actions.onOpenStrength(s.session.id) }) } }
     item(key = "help") {
         Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionTile(
@@ -305,6 +362,24 @@ private fun raceText(race: RaceCountdown?): String? = when (val days = race?.day
     else -> pluralStringResource(R.plurals.today_days_to_race, days, days)
 }
 
+/** Today's strength session, placed around the run. */
+@Composable
+private fun StrengthTile(strength: StrengthToday, onOpen: () -> Unit) {
+    val whenToDoIt = when {
+        strength.day.status == StrengthStatus.DONE -> R.string.today_strength_done
+        strength.day.timing == StrengthTiming.AFTER_RUN -> R.string.today_strength_after_run
+        else -> R.string.today_strength_any_time
+    }
+    ActionTile(
+        title = strength.session.name,
+        subtitle = stringResource(R.string.today_strength_line, strength.session.minutes, stringResource(whenToDoIt)),
+        icon = Icons.Outlined.FitnessCenter,
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().testTag(STRENGTH_TAG)
+    )
+}
+
+internal const val STRENGTH_TAG = "today.strength"
 internal const val COACH_TAG = "today.coach"
 internal const val ASK_COACH_TAG = "today.coach.ask"
 internal const val PLAN_UNREADABLE_TAG = "today.plan.unreadable"
