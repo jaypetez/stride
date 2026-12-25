@@ -78,7 +78,8 @@ which of these the app may **read**; you can allow any of them, or none:
 
 The app reads these on your device and stores the runs and daily resting heart
 rate in its database, like runs from Garmin. A run Garmin also recorded is
-stored once (Garmin's copy is kept). Nothing read from Apple Health leaves your
+stored once (Garmin's copy is kept), and a run you delete in Apple Health is
+deleted here at the next read. Nothing read from Apple Health leaves your
 device, nothing is stored in iCloud, and none of it is used for advertising or
 marketing. The app **never writes** to Apple Health.
 

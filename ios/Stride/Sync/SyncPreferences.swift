@@ -89,20 +89,28 @@ final class SyncPreferences: @unchecked Sendable {
 /// One lock for everything that writes synced data (ADR 0004's advisory lock, Android `SyncLock`). Unlike Android,
 /// which queues a second sync, iOS refuses it: a launch, a pull and a background refresh must never run twice at once.
 final class SyncLock: Sendable {
-    private let held = Mutex(false)
+    /// Who holds the lock. A sync waits for an Apple Health read, which is short, and gives up for anything else.
+    enum Holder: Sendable {
+        case appleHealth
+        case other
+    }
+
+    private let held = Mutex<Holder?>(nil)
 
     /// Takes the lock; false when it is already held.
-    func tryAcquire() -> Bool {
+    func tryAcquire(for holder: Holder = .other) -> Bool {
         held.withLock { held in
-            if held { return false }
-            held = true
+            if held != nil { return false }
+            held = holder
             return true
         }
     }
 
     func release() {
-        held.withLock { $0 = false }
+        held.withLock { $0 = nil }
     }
 
-    var isHeld: Bool { held.withLock { $0 } }
+    var isHeld: Bool { holder != nil }
+
+    var holder: Holder? { held.withLock { $0 } }
 }

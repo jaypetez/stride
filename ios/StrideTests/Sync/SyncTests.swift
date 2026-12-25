@@ -198,6 +198,28 @@ struct SyncTests {
         #expect(Array(ranges) == ["activities 2026-12-04 2026-12-10", "activities 2026-10-16 2026-11-12"])
     }
 
+    @Test("A backfill cut short by a shorter window resumes when the window is widened again (#1161)")
+    func shorterWindowDuringBackfill() async throws {
+        let harness = try SyncHarness(windowDays: 56)
+        defer { harness.remove() }
+        // The first sync stopped before its backfill, aiming at 56 days.
+        try harness.store.saveSyncState(
+            SyncStateRecord(
+                id: StrideStore.syncStateId, backfillTargetDate: "2026-10-16", backfillCursorDate: nil,
+                backfillComplete: false, lastSuccessEpochSec: nil))
+        harness.preferences.windowDays = 28
+        _ = await harness.syncer.sync()
+        let short = try #require(try harness.store.syncState())
+        #expect(short.backfillComplete && short.backfillTargetDate == "2026-11-13")
+
+        harness.preferences.windowDays = 56
+        guard case .success(let added) = await harness.syncer.sync() else {
+            Issue.record("the wider sync should succeed")
+            return
+        }
+        #expect(added > 0, "the older weeks are imported")
+    }
+
     @Test("A sync after more than a week fetches every day since the last sync (#869)")
     func gapSinceLastSync() async throws {
         let harness = try SyncHarness()

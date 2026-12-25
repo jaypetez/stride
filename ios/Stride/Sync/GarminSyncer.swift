@@ -175,6 +175,10 @@ actor GarminSyncer {
         if let stored = state.backfillTargetDate.flatMap(GarminDay.init), stored > target {
             state.backfillTargetDate = target.description
             state.backfillComplete = false
+        } else if !state.backfillComplete {
+            // Still importing: aim for today's window. After a shorter one was chosen, the older target would read as
+            // reached once the backfill completes, and widening the window again would fetch nothing (#1161).
+            state.backfillTargetDate = target.description
         }
         return state
     }

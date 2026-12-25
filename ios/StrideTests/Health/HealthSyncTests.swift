@@ -12,6 +12,9 @@ import Testing
 @Suite("Apple Health")
 struct HealthSyncTests {
     private static let uuid = "8C1F2A4B-0000-4000-8000-000000000001"
+    private static let otherUuid = "8C1F2A4B-0000-4000-8000-000000000002"
+    /// 2026-12-10T02:00:00Z: no run of the demo season is at night.
+    private static let unlistedByGarmin: Int64 = 1_796_868_000_000
 
     private func setting(_ harness: SyncHarness, isOn: Bool = true) throws -> HealthSetting {
         let setting = HealthSetting(defaults: try #require(UserDefaults(suiteName: harness.suiteName)))
@@ -168,10 +171,83 @@ struct HealthSyncTests {
         let syncer = try syncer(harness, FakeHealthStore())
         #expect(syncer.readFrom() == (try Date("2026-11-13T00:00:00Z", strategy: .iso8601)))
         syncer.setting.lastReadEpochSec = Int64(SyncHarness.now.timeIntervalSince1970)
+        // A last read stored before the covered day was: the window is read once more.
+        #expect(syncer.readFrom() == (try Date("2026-11-13T00:00:00Z", strategy: .iso8601)))
+        syncer.setting.coveredFromEpochSec = Int64(syncer.readFrom().timeIntervalSince1970)
         #expect(syncer.readFrom() == (try Date("2026-12-08T12:00:00Z", strategy: .iso8601)))
+        // A longer window than the reads cover is read in full (#1157).
+        harness.preferences.windowDays = 56
+        #expect(syncer.readFrom() == (try Date("2026-10-16T00:00:00Z", strategy: .iso8601)))
         // Turning Apple Health off forgets the last read, so turning it on reads the window again.
         syncer.setting.isOn = false
+        #expect(syncer.setting.lastReadEpochSec == nil && syncer.setting.coveredFromEpochSec == nil)
+    }
+
+    @Test("Older runs arrive once access is allowed later or the window is made longer (#1157)")
+    func olderRunsArriveLater() async throws {
+        let harness = try SyncHarness(windowDays: 28)
+        defer { harness.remove() }
+        // Access refused: every read is empty, and does not count as the first read.
+        let source = FakeHealthStore()
+        let syncer = try syncer(harness, source)
+        #expect(await syncer.sync() == .success(newRuns: 0))
         #expect(syncer.setting.lastReadEpochSec == nil)
+
+        let day: Int64 = 24 * 60 * 60 * 1_000
+        let tenDaysAgo = HealthFixtures.run(start: HealthFixtures.start - 9 * day)
+        let older = HealthFixtures.run(uuid: Self.otherUuid, start: HealthFixtures.start - 39 * day)
+        source.set(workouts: [tenDaysAgo, older])
+        #expect(await syncer.sync() == .success(newRuns: 1))
+        #expect(await syncer.sync() == .success(newRuns: 0))
+        harness.preferences.windowDays = 56
+        #expect(await syncer.sync() == .success(newRuns: 1))
+        #expect(try harness.count(ActivityRecord.self) == 2)
+    }
+
+    @Test("A run deleted in Apple Health is deleted here, but never because nothing is listed (#1159)")
+    func deletedRuns() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let day: Int64 = 24 * 60 * 60 * 1_000
+        let kept = HealthFixtures.run()
+        let removed = HealthFixtures.run(uuid: Self.otherUuid, start: HealthFixtures.start - 9 * day)
+        let source = FakeHealthStore(workouts: [kept, removed])
+        let syncer = try syncer(harness, source)
+        #expect(await syncer.sync() == .success(newRuns: 2))
+        #expect(try harness.count(ActivityMetricsRecord.self) == 2)
+
+        // Access taken away reads as empty: everything stays.
+        source.set(workouts: [])
+        #expect(await syncer.sync() == .success(newRuns: 0))
+        #expect(try harness.count(ActivityRecord.self) == 2)
+
+        source.set(workouts: [kept])
+        #expect(await syncer.sync() == .success(newRuns: 0))
+        #expect(try activity(harness, try healthId()) != nil)
+        #expect(try harness.count(ActivityRecord.self) == 1)
+        #expect(try harness.count(ActivityMetricsRecord.self) == 1)
+    }
+
+    @Test("Opening the app reads Apple Health too, and waits for a read that is running (#1158)")
+    func launchReadsHealth() async throws {
+        let harness = try SyncHarness()
+        defer { harness.remove() }
+        let source = FakeHealthStore(workouts: [HealthFixtures.run(uuid: Self.uuid, start: Self.unlistedByGarmin)])
+        let controller = SyncController(
+            status: harness.status, syncer: harness.syncer,
+            background: BackgroundSync(syncer: harness.syncer, scheduler: RecordingScheduler(), clock: harness.clock),
+            preferences: harness.preferences, health: try syncer(harness, source))
+
+        #expect(harness.lock.tryAcquire(for: .appleHealth))
+        let launch = Task { await controller.syncOnLaunch() }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await harness.client.calls.isEmpty, "the Apple Health read still holds the lock")
+        harness.lock.release()
+        guard case .success = await launch.value else {
+            Issue.record("the launch sync should run once the read is done")
+            return
+        }
+        #expect(try activity(harness, try healthId()) != nil)
     }
 
     @Test("HealthKit is asked for exactly the six read types Stride uses")

@@ -101,13 +101,20 @@ final class YouModel {
         try? services.scheduler.submit(BackgroundSync.request(earliest: begin))
     }
 
-    /// A longer window back-fills on the next sync; start it now when Garmin is connected, as Android does.
+    /// A longer window back-fills on the next sync; start it now, as Android does.
     func setSyncWindow(_ days: Int, sync: SyncController?) {
         let preferences = services.syncPreferences
         preferences.windowDays = days
         state?.syncWindowDays = preferences.windowDays
+        Task { await readWindow(sync: sync) }
+    }
+
+    /// Syncs Garmin when it is connected, then Apple Health; without Garmin only Apple Health is read (#1157).
+    func readWindow(sync: SyncController?) async {
         if state?.canSyncNow == true, let sync {
-            Task { await sync.syncNow() }
+            await sync.syncNow()
+        } else {
+            await services.healthSyncer()?.sync()
         }
     }
 

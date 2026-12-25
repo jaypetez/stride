@@ -63,6 +63,21 @@ struct YouHealthTests {
         #expect(source.detailReads.count == 1)
     }
 
+    @Test("Without Garmin, a longer sync window still reads the older Apple Health runs (#1157)")
+    func longerWindowReadsHealth() async throws {
+        let harness = try YouHarness()
+        defer { harness.remove() }
+        let source = FakeHealthStore(workouts: [HealthFixtures.run()])
+        let model = await model(harness, source)
+        await model.setHealth(true)
+        let older = HealthFixtures.run(
+            uuid: "8C1F2A4B-0000-4000-8000-000000000002", start: HealthFixtures.start - 300 * 24 * 60 * 60 * 1_000)
+        source.set(workouts: [HealthFixtures.run(), older])
+        harness.services.syncPreferences.windowDays = YouSyncWindow.oneYear
+        await model.readWindow(sync: nil)
+        #expect(try harness.rowCounts()["activity"] == 2)
+    }
+
     @Test("When the permission sheet fails, Apple Health stays off and says so")
     func permissionFails() async throws {
         let harness = try YouHarness()

@@ -19,8 +19,11 @@ enum HealthSyncOutcome: Equatable, Sendable {
 /// Reads running workouts and resting heart rate from Apple Health into the rows Garmin sync writes (IOS-090), then
 /// runs the same recompute and plan matching. Nothing is written to Apple Health and nothing leaves the device.
 ///
-/// - **First read** (or after Apple Health was turned off and on): the whole sync window.
+/// - **First read** (or after Apple Health was turned off and on, or the sync window was made longer): the whole sync
+///   window. A read that finds no workouts does not count: HealthKit never says that access was refused, and the
+///   runner can allow it later (#1157).
 /// - **After that:** from two days before the last read, so a workout saved late is still found.
+/// - **Every read** lists the window's workouts: a stored one Apple Health no longer has is deleted (#1159).
 ///
 /// A workout is stored under an id from its HealthKit UUID, so reading it again updates its row; one already stored
 /// is only read again when it is from the last day. The engine decides when two records are one run: Garmin's and an
@@ -48,7 +51,7 @@ struct HealthSyncer: Sendable {
         let store = holder.current
         guard setting.isOn, store.mode == .real else { return .off }
         guard source.isAvailable else { return .unavailable }
-        guard lock.tryAcquire() else { return .busy }
+        guard lock.tryAcquire(for: .appleHealth) else { return .busy }
         defer { lock.release() }
         do {
             return .success(newRuns: try await read(into: store))
@@ -59,13 +62,21 @@ struct HealthSyncer: Sendable {
         }
     }
 
-    /// The first instant read: the sync window's first day, or shortly before the last read.
-    func readFrom() -> Date {
+    /// The start of the sync window's first day.
+    private func windowStart() -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = clock.zone
         let today = calendar.startOfDay(for: clock.now)
-        let window = calendar.date(byAdding: .day, value: 1 - preferences.windowDays, to: today) ?? today
-        guard let last = setting.lastReadEpochSec else { return window }
+        return calendar.date(byAdding: .day, value: 1 - preferences.windowDays, to: today) ?? today
+    }
+
+    /// The first instant read: the sync window's start while earlier reads do not reach back to it, otherwise shortly
+    /// before the last read.
+    func readFrom() -> Date {
+        let window = windowStart()
+        guard let last = setting.lastReadEpochSec, let covered = setting.coveredFromEpochSec,
+            Date(timeIntervalSince1970: TimeInterval(covered)) <= window
+        else { return window }
         return max(window, Date(timeIntervalSince1970: TimeInterval(last)).addingTimeInterval(-Self.overlap))
     }
 
@@ -76,7 +87,15 @@ struct HealthSyncer: Sendable {
         var added = Set<Int64>()
         var changed = Set<Int64>()
         var earliest: String?
-        for ref in try await source.runningWorkouts(from: from, to: now) {
+        let listed = try await source.runningWorkouts(from: windowStart(), to: now)
+        let deleted = try deletedInHealth(store, listed: listed)
+        if !deleted.isEmpty {
+            try store.deleteActivities(ids: deleted.map(\.id))
+            let ids = Set(deleted.map(\.id))
+            stored.removeAll { ids.contains($0.id) }
+            earliest = deleted.map(\.localDate).min()
+        }
+        for ref in listed where ref.start >= from {
             try Task.checkCancellation()
             let id = try engine.healthActivityId(uuid: ref.uuid)
             let isStored = stored.contains { $0.id == id }
@@ -103,8 +122,29 @@ struct HealthSyncer: Sendable {
         if let earliest {
             recompute(store, changed: changed, from: earliest)
         }
-        setting.lastReadEpochSec = Int64(now.timeIntervalSince1970)
+        if !listed.isEmpty { remember(readFrom: from, to: now) }
         return added.count
+    }
+
+    /// The stored Apple Health runs in the sync window that HealthKit no longer lists (#1159). An empty list deletes
+    /// nothing: refused access reads the same as no workouts.
+    private func deletedInHealth(_ store: StrideStore, listed: [HealthWorkoutRef]) throws -> [ActivityRecord] {
+        guard !listed.isEmpty else { return [] }
+        let ids = Set(try listed.map { try engine.healthActivityId(uuid: $0.uuid) })
+        let start = Int64(windowStart().timeIntervalSince1970)
+        return try store.healthActivities().filter { $0.startEpochSec >= start && !ids.contains($0.id) }
+    }
+
+    /// Records what the reads so far cover. A read that starts after the last one ended leaves a gap, so only what it
+    /// read itself counts.
+    private func remember(readFrom from: Date, to now: Date) {
+        let start = Int64(from.timeIntervalSince1970)
+        if let last = setting.lastReadEpochSec, let covered = setting.coveredFromEpochSec, start <= last {
+            setting.coveredFromEpochSec = min(covered, start)
+        } else {
+            setting.coveredFromEpochSec = start
+        }
+        setting.lastReadEpochSec = Int64(now.timeIntervalSince1970)
     }
 
     /// The sync's recompute and plan matching. Best effort, as after a sync: the runs are stored either way, and the
