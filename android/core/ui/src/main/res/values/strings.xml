@@ -16,7 +16,7 @@
     <string name="load_error_message">Stride couldn\'t read your data. It is still on this phone; try again.</string>
 
     <!-- Contract text (MVP-013/021) -->
-    <string name="privacy_note">Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach.</string>
+    <string name="privacy_note">Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach. The live route map loads its tiles from OpenFreeMap, which reveals the map area you view.</string>
     <string name="garmin_attribution">Activity and health data provided by Garmin Connect. Garmin and Garmin Connect are trademarks of Garmin Ltd. or its subsidiaries.</string>
 
     <!-- Model labels -->

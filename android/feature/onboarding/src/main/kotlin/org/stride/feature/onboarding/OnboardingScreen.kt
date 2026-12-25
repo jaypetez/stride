@@ -49,6 +49,7 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.science.coach.DISCLAIMER
 import org.stride.core.science.coach.PARQ_QUESTIONS
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.fullScreenInsets
 import org.stride.core.ui.profile.ProfileForm
@@ -84,7 +85,8 @@ fun OnboardingScreen(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Uni
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 8.dp)
-                    .widthIn(max = 640.dp),
+                    .widthIn(max = 640.dp)
+                    .testTag(state.step.tag),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 when (state.step) {
@@ -116,13 +118,24 @@ fun OnboardingScreen(state: OnboardingUiState, onEvent: (OnboardingEvent) -> Uni
                             }
                         ),
                         onClick = { onEvent(OnboardingEvent.Next) },
-                        enabled = state.canContinue
+                        enabled = state.canContinue,
+                        modifier = Modifier.testTag(TestTags.ONBOARDING_NEXT)
                     )
                 }
             }
         }
     }
 }
+
+/** The step's test tag, on its content. */
+private val OnboardingStep.tag: String
+    get() = when (this) {
+        OnboardingStep.WELCOME -> TestTags.ONBOARDING_WELCOME
+        OnboardingStep.PROFILE -> TestTags.ONBOARDING_PROFILE
+        OnboardingStep.PARQ -> TestTags.ONBOARDING_HEALTH
+        OnboardingStep.DISCLAIMER -> TestTags.ONBOARDING_DISCLAIMER
+        OnboardingStep.FINISH -> TestTags.ONBOARDING_FINISH
+    }
 
 @Composable
 private fun StepTitle(title: String, subtitle: String? = null) {
@@ -220,6 +233,7 @@ private fun DisclaimerStep(state: OnboardingUiState, onEvent: (OnboardingEvent) 
                 role = Role.Checkbox,
                 onValueChange = { onEvent(OnboardingEvent.DisclaimerAccepted(it)) }
             )
+            .testTag(TestTags.ONBOARDING_ACCEPT)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -255,7 +269,7 @@ private fun FinishStep(state: OnboardingUiState, onEvent: (OnboardingEvent) -> U
             onClick = { onEvent(OnboardingEvent.TryDemo) },
             enabled = !state.working,
             leadingIcon = Icons.Outlined.Science,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.ONBOARDING_DEMO)
         )
     }
     StrideTextButton(stringResource(R.string.onboarding_back), onClick = { onEvent(OnboardingEvent.Back) }, enabled = !state.working)

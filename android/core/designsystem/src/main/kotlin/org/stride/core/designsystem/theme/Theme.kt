@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
  * Light Floodlit: a neutral page one step below its white, borderless cards, and the darker
  * "text" variants of each accent (tokens.json color.light.*Text) so they read on white.
  */
-internal val LightScheme: ColorScheme = lightColorScheme(
+val LightScheme: ColorScheme = lightColorScheme(
     primary = Cyan700,
     onPrimary = White,
     primaryContainer = Cyan200,
@@ -64,7 +64,7 @@ internal val LightScheme: ColorScheme = lightColorScheme(
  * sheets on containerHigh, pressed and selected on surfaceBright), cyan for actions and lime for achievement.
  * Selection is teal (secondaryContainer), the same family as action, so lime stays free.
  */
-internal val DarkScheme: ColorScheme = darkColorScheme(
+val DarkScheme: ColorScheme = darkColorScheme(
     primary = Cyan400,
     onPrimary = Navy900,
     primaryContainer = Teal800,

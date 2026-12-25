@@ -434,6 +434,7 @@ class HealthConnectSyncer @Inject constructor(
 
         /** Marks a cursor whose window was read with every sport, not only runs. */
         private const val ALL_SPORTS = "+ALL_SPORTS"
+
         /** Days of strength sessions read: this week and the one before. */
         private const val STRENGTH_DAYS = 13L
 

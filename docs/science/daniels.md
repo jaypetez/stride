@@ -1065,3 +1065,6 @@ that its value matches the code.
 | `PAIN_STOP_EASY_DAYS` | 2 days | coach/pain.ts | Easy days after those stages when running was stopped |
 | `PAIN_MILD_REFER_DAYS` | 14 days | coach/pain.ts | Mild pain this long is worth showing to a professional |
 | `PAIN_MODERATE_REFER_DAYS` | 7 days | coach/pain.ts | Moderate pain this long is worth showing to a professional |
+| `STRENGTH_SEC_PER_REP` | 3 s | coach/strength-library.ts | Time one controlled rep takes, for the time estimate |
+| `STRENGTH_SHORT_MAX_SETS` | 2 sets | coach/strength-library.ts | Most sets of anything in a 10-minute session |
+| `STRENGTH_EASED_MAX_MINUTES` | 20 min | coach/strength-library.ts | Longest strength session in an eased week |
