@@ -1,6 +1,5 @@
 package org.stride.core.data.insights
 
-import org.stride.core.shared.today.CheckInPhase
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -96,6 +95,7 @@ import org.stride.core.shared.metrics.MetricRange
 import org.stride.core.shared.metrics.MetricTilesRequest
 import org.stride.core.shared.metrics.MetricTilesSession
 import org.stride.core.shared.metrics.formOnDay
+import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.shared.today.allows
 
 /** Form band from TSB (GOAL.md §7); shared with iOS since IOS-051 (core:shared `CoachTrend.kt`). */

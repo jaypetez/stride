@@ -1,10 +1,5 @@
 package org.stride.core.data.today
 
-import org.stride.core.shared.today.unreadableToday
-import org.stride.core.data.plan.CheckInHoldState
-import org.stride.core.science.model.PlanProgressAction
-import org.stride.core.shared.today.runMayReplaceSession
-import org.stride.core.shared.today.withTodaysRun
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -21,6 +16,7 @@ import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.data.insights.InsightsRepository
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.PainDraft
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanEditing
@@ -39,6 +35,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.PlanProgress
+import org.stride.core.science.model.PlanProgressAction
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport
@@ -51,7 +48,10 @@ import org.stride.core.shared.today.TodayLastRun
 import org.stride.core.shared.today.answerAfterPain
 import org.stride.core.shared.today.checkInWithoutPlan
 import org.stride.core.shared.today.planAfterCheckIns
+import org.stride.core.shared.today.runMayReplaceSession
 import org.stride.core.shared.today.todayAnswer
+import org.stride.core.shared.today.unreadableToday
+import org.stride.core.shared.today.withTodaysRun
 
 /** Today as one consistent picture: [answer] is what to do, the rest is what it was worked out from. */
 data class TodaySnapshot(

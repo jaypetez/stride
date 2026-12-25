@@ -1,17 +1,16 @@
 package org.stride.feature.today
 
-import org.stride.core.shared.today.unreadableToday
-import org.stride.core.data.plan.CheckInHoldState
-import java.time.temporal.ChronoUnit
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.temporal.ChronoUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -30,6 +29,7 @@ import org.stride.core.shared.plan.PreviewDay
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodayData
+import org.stride.core.shared.today.unreadableToday
 import org.stride.core.testing.ScreenshotDefaults
 import org.stride.core.testing.ScreenshotVariant
 import org.stride.core.testing.captureScreenshot

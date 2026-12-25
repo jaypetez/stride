@@ -1,6 +1,5 @@
 package org.stride.core.data.readiness
 
-import org.stride.core.shared.readiness.whileRecovering
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,6 +27,7 @@ import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.readiness.inPlainWords
 import org.stride.core.shared.readiness.readinessScreen
+import org.stride.core.shared.readiness.whileRecovering
 
 /**
  * Readiness v2 for the Today card and the readiness page, and the 10-second self-report behind it. The self-report is

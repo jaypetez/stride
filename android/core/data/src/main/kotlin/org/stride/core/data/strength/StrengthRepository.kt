@@ -1,8 +1,5 @@
 package org.stride.core.data.strength
 
-import org.stride.core.science.plan.PainSeverity
-import org.stride.core.data.plan.PlanAdaptationState
-import org.stride.core.data.plan.DayPain
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,7 +21,9 @@ import org.stride.core.common.StrideDispatchers
 import org.stride.core.common.StrideLog
 import org.stride.core.data.insights.InsightsRepository
 import org.stride.core.data.insights.dates
+import org.stride.core.data.plan.DayPain
 import org.stride.core.data.plan.PlanAdaptation
+import org.stride.core.data.plan.PlanAdaptationState
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
@@ -33,6 +32,7 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.SportType
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.ReadinessLevel
+import org.stride.core.science.plan.PainSeverity
 import org.stride.core.science.strength.StrengthDay
 import org.stride.core.science.strength.StrengthInput
 import org.stride.core.science.strength.StrengthOutlook

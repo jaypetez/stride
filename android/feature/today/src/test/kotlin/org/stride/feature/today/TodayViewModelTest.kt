@@ -1,6 +1,5 @@
 package org.stride.feature.today
 
-import org.stride.core.science.strength.StrengthStatus
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.Instant
@@ -32,6 +31,7 @@ import org.stride.core.science.plan.PainArea
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.PainReport
 import org.stride.core.science.plan.PainSeverity
+import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.wellness.ReadinessVerdict
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.MainDispatcherRule

@@ -1,6 +1,5 @@
 package org.stride.feature.today
 
-import org.stride.core.ui.R as CoreUiR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +22,7 @@ import org.stride.core.designsystem.theme.strideSharedBounds
 import org.stride.core.shared.today.TodayAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodaySessionView
+import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.TestTags
 import org.stride.core.ui.session.SessionBars
 import org.stride.core.ui.session.SessionKeys

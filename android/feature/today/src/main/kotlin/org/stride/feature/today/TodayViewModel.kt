@@ -1,19 +1,17 @@
 package org.stride.feature.today
 
-import org.stride.core.data.strength.StrengthToday
-import org.stride.core.data.strength.StrengthRepository
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,6 +21,8 @@ import org.stride.core.common.StrideLog
 import org.stride.core.data.plan.PainDraft
 import org.stride.core.data.plan.PlanSaveResult
 import org.stride.core.data.readiness.ReadinessRepository
+import org.stride.core.data.strength.StrengthRepository
+import org.stride.core.data.strength.StrengthToday
 import org.stride.core.data.sync.SyncController
 import org.stride.core.data.sync.orLastFailure
 import org.stride.core.data.today.TodayRepository

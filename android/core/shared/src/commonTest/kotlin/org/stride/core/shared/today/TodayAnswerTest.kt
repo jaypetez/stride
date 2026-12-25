@@ -194,7 +194,10 @@ class TodayAnswerTest {
         val steady = SimpleStep(StepKind.WORK, StepIntensity.T, durationSec = 1_200.0, paceRange = pace)
         val rep = SimpleStep(StepKind.WORK, StepIntensity.T, distanceM = 1_000.0, paceRange = pace)
         assertEquals("20 min", sessionView(tempo.copy(steps = listOf(warmup, steady)), 0, null, imperial = false).workText)
-        assertEquals("3.0 km", sessionView(tempo.copy(steps = listOf(warmup, RepeatStep(3, listOf(rep)))), 0, null, imperial = false).workText)
+        assertEquals(
+            "3.0 km",
+            sessionView(tempo.copy(steps = listOf(warmup, RepeatStep(3, listOf(rep)))), 0, null, imperial = false).workText
+        )
         assertEquals(null, sessionView(easy.copy(steps = listOf(warmup)), 0, null, imperial = false).workText)
     }
 

@@ -1,14 +1,14 @@
 package org.stride.feature.today
 
-import org.stride.core.data.plan.CheckInHoldState
-import org.stride.core.science.strength.StrengthStatus
-import org.stride.core.data.strength.StrengthToday
 import androidx.compose.runtime.Immutable
+import org.stride.core.data.plan.CheckInHoldState
 import org.stride.core.data.plan.SavedPlan
+import org.stride.core.data.strength.StrengthToday
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.PlanSessionStatus
+import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.ReadinessScreenModel
 import org.stride.core.shared.today.TodayAnswer

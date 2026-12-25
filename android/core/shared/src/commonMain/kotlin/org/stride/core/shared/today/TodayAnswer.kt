@@ -1,8 +1,6 @@
 package org.stride.core.shared.today
 
 import kotlin.math.abs
-import org.stride.core.science.plan.stepAmount
-import org.stride.core.science.plan.flattenSteps
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
@@ -16,7 +14,9 @@ import org.stride.core.science.plan.GLYPH_LEVELS
 import org.stride.core.science.plan.GlyphZone
 import org.stride.core.science.plan.PainLevel
 import org.stride.core.science.plan.easeForPain
+import org.stride.core.science.plan.flattenSteps
 import org.stride.core.science.plan.seasonStrip
+import org.stride.core.science.plan.stepAmount
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.util.formatFixed
 import org.stride.core.shared.metrics.localDate

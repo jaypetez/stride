@@ -1,6 +1,5 @@
 package org.stride.feature.session
 
-import org.stride.core.shared.today.TodaySessionView
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -68,6 +67,7 @@ import org.stride.core.science.model.WorkoutType
 import org.stride.core.shared.session.SessionScreenModel
 import org.stride.core.shared.session.SessionScreenState
 import org.stride.core.shared.session.SessionSource
+import org.stride.core.shared.today.TodaySessionView
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
 import org.stride.core.ui.listContentPadding
