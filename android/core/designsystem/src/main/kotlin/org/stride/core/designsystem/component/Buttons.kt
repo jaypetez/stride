@@ -66,8 +66,8 @@ fun StrideOutlinedButton(
 }
 
 /**
- * A button on a [StrideHero]'s gradient: lime with navy text for the one main action, or a translucent [quiet] one
- * beside it.
+ * A button on a [StrideHero]'s gradient: the tone's accent (lime on a go hero) with navy text for the one main action,
+ * or a translucent [quiet] one beside it.
  */
 @Composable
 fun HeroButton(
@@ -84,7 +84,7 @@ fun HeroButton(
         modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (quiet) Color.Black.copy(alpha = 0.28f) else colors.achievement,
+            containerColor = if (quiet) Color.Black.copy(alpha = 0.28f) else LocalHeroTone.current.accent,
             contentColor = if (quiet) colors.onHero else colors.onAchievement
         ),
         contentPadding = ButtonPadding

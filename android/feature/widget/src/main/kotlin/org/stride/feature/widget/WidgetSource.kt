@@ -22,8 +22,6 @@ import org.stride.core.database.toModel
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.ReadinessLevel
-import org.stride.core.shared.today.TodayData
-import org.stride.core.shared.today.TodayPlan
 import org.stride.core.shared.widget.RaceCountdowns
 import org.stride.core.shared.widget.TodayWidgets
 
@@ -40,7 +38,6 @@ class RoomWidgetSource @Inject constructor(
     private val progress: PlanProgressRepository,
     private val holder: DatabaseHolder,
     private val prefs: UserPreferences,
-    private val stops: SafetyStops,
     private val clock: StrideClock,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) : WidgetSource {
@@ -51,20 +48,20 @@ class RoomWidgetSource @Inject constructor(
         if (!settings.onboardingComplete && !settings.demoMode) return@withContext WidgetSnapshot(date, setUp = false)
 
         val imperial = settings.unitSystem == UnitSystem.IMPERIAL
-        // The view the app last showed, which knows about a check-in; a new process works it out from the plan alone.
-        val view = adaptation.state.first()?.today ?: adaptation.todayView()
+        val illness = adaptation.illnessToday()
+        // The view the app shows, unless it is from before the check-in or a new process has none yet.
+        val view = adaptation.state.first()?.today?.takeIf { it.illness == illness } ?: adaptation.todayView()
         val wellness = holder.db.wellnessDao().observeLatest().first()?.toModel()
-        val stopped = view?.halted == true || stops.isStopped(date, settings.demoMode)
-        val data = insights.today().toTodayData(view, wellness).let { if (stopped) it.halted(date) else it }
+        val data = insights.today().toTodayData(view, wellness, illness)
         val plan = plans.current()?.plan
         WidgetSnapshot(
             date = date,
             setUp = true,
             demo = settings.demoMode,
             today = TodayWidgets.build(data, plan, progress.progress.first(), imperial),
-            readiness = data.readiness?.level?.takeIf { !stopped && it != ReadinessLevel.UNKNOWN },
+            readiness = data.readiness?.level?.takeIf { it != ReadinessLevel.UNKNOWN },
             // The demo season is not the athlete's: their own race would be out of place in it.
-            race = RaceCountdowns.build(date, plan, settings.profile.raceGoal.takeIf { !settings.demoMode }, imperial, stopped)
+            race = RaceCountdowns.build(date, plan, settings.profile.raceGoal.takeIf { !settings.demoMode }, imperial, data.plan?.halted == true)
         )
     }
 
@@ -83,13 +80,6 @@ class RoomWidgetSource @Inject constructor(
         const val DATABASE_POLL_MS = 100L
     }
 }
-
-/** The day with coaching stopped: no session at all, whatever the plan says. */
-private fun TodayData.halted(date: String): TodayData = copy(
-    nextWorkout = null,
-    hasPlan = true,
-    plan = TodayPlan(date, emptyList(), emptyList(), null, null, plan?.takeIf { it.halted }?.reasons.orEmpty(), halted = true)
-)
 
 @Module
 @InstallIn(SingletonComponent::class)

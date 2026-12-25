@@ -22,7 +22,6 @@ import org.stride.core.common.StrideLog
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.designsystem.R as DesignR
 import org.stride.core.shared.morning.MorningReport
-import org.stride.feature.widget.SafetyStops
 
 /**
  * The morning report notification (MVP-028) on its own channel: the shared report's title and body; tapping it opens
@@ -32,8 +31,7 @@ import org.stride.feature.widget.SafetyStops
  * After a safety stop it shows no workout, no readiness and no way to one: only that coaching is paused, and the check-in.
  */
 class AndroidMorningReportNotifier @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val stops: SafetyStops
+    @ApplicationContext private val context: Context
 ) : MorningReportNotifier {
     override fun canNotify(): Boolean {
         val permitted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -44,10 +42,8 @@ class AndroidMorningReportNotifier @Inject constructor(
     @Suppress("MissingPermission") // canNotify() is checked first; a revoked permission throws SecurityException, caught below
     override fun notify(report: MorningReport) {
         createChannel()
-        // The report is never posted in demo mode, so only a real stop counts.
-        val halted = report.halted || stops.isStopped(report.date, demo = false)
-        val title = if (halted) context.getString(R.string.morning_report_paused) else report.title
-        val body = if (halted) context.getString(R.string.morning_report_paused_why) else report.body
+        val title = if (report.halted) context.getString(R.string.morning_report_paused) else report.title
+        val body = if (report.halted) context.getString(R.string.morning_report_paused_why) else report.body
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(DesignR.drawable.ph_person_simple_run)
             .setContentTitle(title)
@@ -57,7 +53,7 @@ class AndroidMorningReportNotifier @Inject constructor(
             .setContentIntent(open(TODAY_LINK, dismiss = false))
             .setAutoCancel(true)
             .apply {
-                actions(report, halted).forEach { (label, link) -> addAction(0, context.getString(label), open(link, dismiss = true)) }
+                actions(report).forEach { (label, link) -> addAction(0, context.getString(label), open(link, dismiss = true)) }
             }
             .build()
         try {
@@ -68,8 +64,8 @@ class AndroidMorningReportNotifier @Inject constructor(
     }
 
     /** The buttons, as label and link: the session only when the plan has one today. */
-    private fun actions(report: MorningReport, halted: Boolean): List<Pair<Int, String>> = when {
-        halted -> listOf(R.string.morning_report_check_in to CHECK_IN_LINK)
+    private fun actions(report: MorningReport): List<Pair<Int, String>> = when {
+        report.halted -> listOf(R.string.morning_report_check_in to CHECK_IN_LINK)
 
         else -> listOfNotNull(
             (R.string.morning_report_open_session to "$SESSION_LINK/${report.date}").takeIf { report.planSession },

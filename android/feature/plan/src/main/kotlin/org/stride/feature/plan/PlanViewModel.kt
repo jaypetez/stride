@@ -200,7 +200,7 @@ class PlanViewModel @Inject constructor(
     fun setCheckInOpen(open: Boolean) = adaptUi.update { it.copy(checkIn = CheckInState(open = open)) }
 
     /**
-     * PLAN-064: the illness check-in. Today's adapted session for [symptom], read-only (never saved); a cardiac red
+     * PLAN-064: the illness check-in. Today's adapted session for [symptom], read-only (the saved plan never changes); a cardiac red
      * flag shows only the safety message.
      */
     fun checkIn(symptom: CheckInSymptom) {
