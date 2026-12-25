@@ -17,11 +17,11 @@ import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.metrics.MetricsRecomputer
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.CheckInStore
+import org.stride.core.data.plan.InMemoryCheckInStore
 import org.stride.core.data.plan.PlanAdaptation
 import org.stride.core.data.plan.PlanAdapter
 import org.stride.core.data.plan.PlanProgressRefresher
 import org.stride.core.data.plan.PlanProgressRepository
-import org.stride.core.data.plan.PrefsCheckInStore
 import org.stride.core.data.sync.MorningReportScheduler
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.MorningReportSource
@@ -70,5 +70,5 @@ abstract class DataModule {
     abstract fun planAdapter(impl: PlanAdaptation): PlanAdapter
 
     @Binds
-    abstract fun checkInStore(impl: PrefsCheckInStore): CheckInStore
+    abstract fun checkInStore(impl: InMemoryCheckInStore): CheckInStore
 }

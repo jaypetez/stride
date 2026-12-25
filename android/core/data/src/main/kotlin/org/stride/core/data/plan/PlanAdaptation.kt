@@ -205,8 +205,8 @@ class PlanAdaptation @Inject constructor(
 
     /**
      * The illness check-in (PLAN-064): today's adapted session for [symptom], read-only, as [todayView]. A cardiac red
-     * flag halts with the safety message and no plan. The answer holds until the next one or midnight, so neither a sync
-     * nor a new process brings the session back. Null without a plan.
+     * flag halts with the safety message and no plan. The answer holds until the next one or midnight, so a sync
+     * never brings the session back; it is held in memory only ([CheckInStore]). Null without a plan.
      */
     suspend fun checkIn(symptom: CheckInSymptom): CheckInOutcome? = withContext(dispatcher) {
         mutex.withLock {

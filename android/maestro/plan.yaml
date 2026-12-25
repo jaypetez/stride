@@ -25,10 +25,13 @@ tags:
 # The generated plan is shown week by week; the form is gone.
 - extendedWaitUntil:
     visible:
-      id: "plan.week.1"
+      id: "plan.delete"
     timeout: 30000
 - assertNotVisible:
     id: "plan.create"
+- scrollUntilVisible:
+    element:
+      id: "plan.week.1"
 - takeScreenshot: plan
 
 # The plan survives leaving the tab.
@@ -42,8 +45,11 @@ tags:
     id: "nav.plan"
 - extendedWaitUntil:
     visible:
-      id: "plan.week.1"
+      id: "plan.delete"
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "plan.week.1"
 
 # Delete it from the top bar.
 - tapOn:

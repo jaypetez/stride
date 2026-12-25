@@ -87,7 +87,7 @@
     <string name="checkin_submit">Check in</string>
     <string name="checkin_close">Close</string>
     <string name="checkin_failed">The check-in could not be worked out. Try again.</string>
-    <string name="checkin_not_saved">Your answer is kept on this phone, for today only. Check in again when your symptoms change.</string>
+    <string name="checkin_not_saved">Your answer is not saved. Check in again when your symptoms change.</string>
     <string name="checkin_stop_title">Stop and see a clinician</string>
     <string name="checkin_result_title">What changed and why</string>
     <string name="checkin_today">Today: %1$s</string>
