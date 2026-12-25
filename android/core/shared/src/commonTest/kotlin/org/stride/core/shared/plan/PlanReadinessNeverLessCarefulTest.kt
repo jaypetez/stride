@@ -10,13 +10,14 @@ import org.stride.core.science.model.WellnessDay
 import org.stride.core.science.model.WorkoutType
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.isPlannedQuality
+import org.stride.core.science.plan.planSessions
 import org.stride.core.science.util.DateKeys
 import org.stride.core.science.wellness.SelfReport
 import org.stride.core.shared.readiness.RecoveryReadiness
 
 /**
  * Planned sessions as the apps adapt them: wherever readiness v1 (iOS) moves, eases or stops one, readiness v2 (Android)
- * does at least as much. Every day of the plan's first three weeks meets every resting-HR state, form and load ratio.
+ * does at least as much. Every day of three weeks meets every resting-HR state, form and load ratio.
  */
 class PlanReadinessNeverLessCarefulTest {
     private val built = assertIs<PlanBuildOutcome.Built>(
@@ -72,27 +73,37 @@ class PlanReadinessNeverLessCarefulTest {
         assertTrue(v2.seconds() <= v1.seconds() + 5, "$at: longer today, ${v2.seconds()} against ${v1.seconds()}")
     }
 
+    /** Three weeks from the plan's first quality session, so every kind of planned day is met. */
+    private val days: List<String> = run {
+        val first = planSessions(built.plan).first { isPlannedQuality(it.session) }.date
+        (0..20).map { DateKeys.addDays(first, it) }
+    }
+
+    private fun check(today: String, heart: String, rows: List<AdaptLoadRow>, note: String?, at: String): TodayAdaptation {
+        val bpm = hearts.getValue(heart)
+        val v1 = view(today, bpm, rows, note, emptyList(), v2 = false)
+        for (reports in listOf(emptyList(), listOf(SelfReport(today, 5, 1, 1)))) {
+            assertAtLeastAsCareful(v1, view(today, bpm, rows, note, reports, v2 = true), at)
+        }
+        return v1
+    }
+
     @Test
     fun aPlannedSessionIsEasedAtLeastAsMuchAsByV1() {
-        var loadAlone = 0
-        for (day in 0..20) {
-            val today = DateKeys.addDays(built.plan.startDate, day)
-            for ((heart, bpm) in hearts) {
-                for (recent in listOf(40.0, 70.0, 160.0)) {
-                    for (tsb in listOf(5.0, -20.0, -20.1, -30.0, -30.1)) {
-                        val rows = loads(today, recent, tsb)
-                        for (note in listOf(null, "head cold")) {
-                            val at = "$today, resting HR $heart, load $recent, TSB $tsb, note $note"
-                            val v1 = view(today, bpm, rows, note, emptyList(), v2 = false)
-                            if (bpm.isEmpty() && v1.deferred != null) loadAlone++
-                            assertAtLeastAsCareful(v1, view(today, bpm, rows, note, emptyList(), v2 = true), at)
-                            val well = listOf(SelfReport(today, 5, 1, 1))
-                            assertAtLeastAsCareful(v1, view(today, bpm, rows, note, well, v2 = true), "$at, feeling well")
-                        }
+        // Load ratio ok, high and very high.
+        val forms = listOf(40.0, 80.0, 160.0).flatMap { recent -> listOf(5.0, -20.0, -20.1, -30.0, -30.1).map { recent to it } }
+        val eased = HashMap<String, Int>()
+        for (today in days) {
+            for ((recent, tsb) in forms) {
+                val rows = loads(today, recent, tsb)
+                for (heart in hearts.keys) {
+                    for (note in listOf(null, "head cold")) {
+                        val v1 = check(today, heart, rows, note, "$today, resting HR $heart, load $recent, TSB $tsb, note $note")
+                        if (v1.deferred != null || v1.deload) eased[heart] = (eased[heart] ?: 0) + 1
                     }
                 }
             }
         }
-        assertTrue(loadAlone > 0, "v1 defers on form and load ratio with a normal resting HR, and so does v2")
+        assertEquals(hearts.keys, eased.keys, "v1 eases for every resting-HR state, for a normal one on form and load ratio")
     }
 }
