@@ -9,9 +9,12 @@ import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.Readiness
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.ILLNESS_ABOVE_NECK_MAX_MIN
 import org.stride.core.ui.checkin.CheckInState
 
 @Immutable
@@ -50,8 +53,30 @@ data class PlanTodayUi(
     val deferredTo: String?,
     /** Why, most important first (plain sentences from core:science). */
     val reasons: List<String>,
-    val halted: Boolean
-)
+    val halted: Boolean,
+    /** What the illness check-in described; its rules shaped [sessions]. */
+    val illness: IllnessKind = IllnessKind.NONE
+) {
+    /**
+     * True when [next], suggested from the training data alone, keeps to the check-in's rules (core:science
+     * `adaptForIllness`): nothing once halted, no running below the neck, and easy running up to the cap above it.
+     */
+    fun allows(next: WorkoutSuggestion): Boolean = when {
+        halted -> false
+
+        illness == IllnessKind.NONE || next.type == WorkoutType.REST -> true
+
+        illness == IllnessKind.ABOVE_NECK ->
+            (next.type == WorkoutType.EASY || next.type == WorkoutType.RECOVERY) &&
+                next.targetDurationSec?.let { it <= ILLNESS_ABOVE_NECK_MAX_MIN * SECONDS_PER_MINUTE } == true
+
+        else -> false
+    }
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60
+    }
+}
 
 /** Everything on Today, already computed by core:data / core:science. */
 @Immutable
