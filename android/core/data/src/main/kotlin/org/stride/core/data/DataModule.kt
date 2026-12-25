@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
 import org.stride.core.data.demo.DemoController
+import org.stride.core.data.demo.DemoGuard
 import org.stride.core.data.demo.DemoMode
 import org.stride.core.data.demo.DemoRows
 import org.stride.core.data.demo.DemoScenarios
@@ -69,6 +70,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun healthConnectController(impl: HealthConnectSettings): HealthConnectController
+
+    @Binds
+    abstract fun demoLock(impl: DemoGuard): DemoLock
 
     @Binds
     abstract fun dataEraser(impl: RoomDataEraser): DataEraser

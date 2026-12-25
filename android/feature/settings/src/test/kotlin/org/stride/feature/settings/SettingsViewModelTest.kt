@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -36,6 +37,7 @@ import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.data.testing.InMemoryPreferences
+import org.stride.core.datastore.DemoLock
 import org.stride.core.datastore.SecretCipher
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
@@ -130,9 +132,20 @@ class SettingsViewModelTest {
         }
     }
 
-    private inner class Env(scope: TestScope) {
+    /** A demo is on: every deletion is refused, and counted. */
+    private class DemoOn : DemoLock {
+        var refused = 0
+        override val refusals = emptyFlow<Unit>()
+
+        override suspend fun allowsDeleting(): Boolean {
+            refused++
+            return false
+        }
+    }
+
+    private inner class Env(scope: TestScope, lock: DemoLock? = null) {
         val fx = DemoDataFixture(scope, tmp.root)
-        val secrets = SecretStore(InMemoryPreferences(), Cipher)
+        val secrets = SecretStore(InMemoryPreferences(), Cipher, demoLock = lock)
         val sync = FakeScheduler()
         val morning = FakeMorningReport()
         val demo = FakeDemo()
@@ -342,6 +355,23 @@ class SettingsViewModelTest {
         vm.onEvent(SettingsEvent.TurnOffCoach)
         assertFalse(vm.uiState.first { !it.coachEnabled }.coachEnabled)
         assertNull(env.secrets.anthropicKey())
+    }
+
+    /** In a demo neither the wipe's dialog opens nor the coach key goes. */
+    @Test
+    fun deletingIsRefusedInADemo() = runTest {
+        val lock = DemoOn()
+        val env = Env(this, lock)
+        env.secrets.saveAnthropicKey("sk-ant")
+        env.fx.prefs.setCoachEnabled(true)
+        val vm = env.vm()
+        vm.loaded()
+        vm.onEvent(SettingsEvent.DeleteClicked)
+        assertFalse(vm.uiState.value.confirmDelete)
+        vm.onEvent(SettingsEvent.TurnOffCoach)
+        assertEquals(2, lock.refused)
+        assertEquals("sk-ant", env.secrets.anthropicKey())
+        assertTrue(env.fx.prefs.current().coachEnabled)
     }
 
     @Test

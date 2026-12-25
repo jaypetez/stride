@@ -95,8 +95,9 @@ object DataStoreModule {
     fun secretStore(
         @SecretsStore dataStore: DataStore<Preferences>,
         cipher: dagger.Lazy<SecretCipher>,
-        @Dispatcher(StrideDispatchers.IO) io: CoroutineDispatcher
-    ): SecretStore = SecretStore(dataStore, LazySecretCipher(cipher::get), io)
+        @Dispatcher(StrideDispatchers.IO) io: CoroutineDispatcher,
+        demoLock: Optional<DemoLock>
+    ): SecretStore = SecretStore(dataStore, LazySecretCipher(cipher::get), io, demoLock.orElse(null))
 
     @Provides
     @Singleton
@@ -108,6 +109,10 @@ object DataStoreModule {
 abstract class PrefsOverlayModule {
     @BindsOptionalOf
     abstract fun prefsOverlay(): PrefsOverlay
+
+    /** core:data binds it; this module's own tests have none. */
+    @BindsOptionalOf
+    abstract fun demoLock(): DemoLock
 }
 
 @Module

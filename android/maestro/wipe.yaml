@@ -1,5 +1,5 @@
-# Delete all data (AUD-039): demo → You → "Delete all data" → cancel once, then
-# confirm → the app is back at onboarding, and stays there after a relaunch.
+# Delete all data (AUD-039): demo → You → "Delete all data" is refused and offers to
+# exit the demo → outside it, cancel once, then confirm → the app is back at onboarding, and stays there after a relaunch.
 # Run: maestro test android/maestro/wipe.yaml   (debug build installed, offline)
 appId: org.stride.app.debug
 name: Delete all data
@@ -9,6 +9,21 @@ tags:
 - runFlow: common/onboard-demo.yaml
 
 - tapOn: "You tab"
+- scrollUntilVisible:
+    element: "Delete all data"
+    centerElement: true
+
+# In a demo nothing of the runner's own can be deleted: only a message and a way out.
+- tapOn: "Delete all data"
+- extendedWaitUntil:
+    visible: "You are in demo mode"
+    timeout: 5000
+- assertNotVisible: 'Delete all data\?'
+- takeScreenshot: wipe-refused-in-demo
+- tapOn: "Exit the demo"
+- extendedWaitUntil:
+    notVisible: "Exit demo"
+    timeout: 20000
 - scrollUntilVisible:
     element: "Delete all data"
     centerElement: true

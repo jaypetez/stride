@@ -2,14 +2,13 @@ package org.stride.core.data.local
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideDispatchers
-import org.stride.core.data.demo.DemoScenarios
+import org.stride.core.data.demo.DemoGuard
 import org.stride.core.data.healthconnect.HealthConnectScheduling
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.sync.MorningReportNotifier
@@ -22,11 +21,15 @@ import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretStore
 import org.stride.core.datastore.UserPreferences
+import org.stride.core.datastore.requireDeletingAllowed
 
-/** Deletes local data (Connect → Disconnect, Settings → Delete all data, MVP-005/021). */
+/**
+ * Deletes local data (Connect → Disconnect, Settings → Delete all data, MVP-005/021). While any demo is on, both
+ * functions delete nothing and throw [org.stride.core.datastore.DemoLockedException].
+ */
 interface DataEraser {
     /**
-     * Deletes every synced record, Garmin's and Health Connect's (the real database only; demo data is untouched). While
+     * Deletes every synced record, Garmin's and Health Connect's. While
      * Health Connect is on, it is read again from the start.
      */
     suspend fun clearSyncedData()
@@ -53,14 +56,17 @@ class RoomDataEraser @Inject constructor(
     private val plans: PlanRepository,
     private val lock: SyncLock,
     @Dispatcher(StrideDispatchers.IO) private val io: CoroutineDispatcher,
-    private val scenarios: Optional<DemoScenarios> = Optional.empty()
+    private val demoLock: DemoGuard = DemoGuard(holder, prefs)
 ) : DataEraser {
     // Both erasers hold the sync lock, so a sync in flight finishes (or is cancelled) before
     // the tables are cleared and can never write rows back afterwards (AUD-026).
     override suspend fun clearSyncedData() {
+        demoLock.requireDeletingAllowed()
         lock.withLock {
+            // Again: a demo may have started while this waited for the lock.
+            demoLock.requireDeletingAllowed()
             withContext(io) {
-                clearSyncedDataLocked()
+                holder.db.clearAllTables()
                 // A token kept past its rows would never bring them back.
                 HealthConnectData.entries.forEach { prefs.setHealthConnectCursor(it, HealthConnectCursor()) }
             }
@@ -68,25 +74,15 @@ class RoomDataEraser @Inject constructor(
         if (prefs.current().healthConnectEnabled) healthConnect.syncNow()
     }
 
-    private suspend fun clearSyncedDataLocked() {
-        if (holder.isDemo) {
-            // The real database is closed (or closing) while demo mode is active: delete its file.
-            holder.awaitRetired()
-            context.deleteDatabase(StrideDatabase.NAME)
-        } else {
-            holder.db.clearAllTables()
-        }
-    }
-
     override suspend fun wipeEverything() {
+        demoLock.requireDeletingAllowed()
         // Cancel first so a running sync stops at its next suspension point instead of finishing.
         sync.cancelAll()
         healthConnect.cancelAll()
         morningReport.cancel()
         lock.withLock {
+            demoLock.requireDeletingAllowed()
             withContext(io) {
-                // A debug scenario has its own preferences: leave it first, so the wipe clears the real ones.
-                if (scenarios.isPresent) scenarios.get().leave()
                 holder.switchTo(false)
                 holder.db.clearAllTables()
                 holder.awaitRetired()

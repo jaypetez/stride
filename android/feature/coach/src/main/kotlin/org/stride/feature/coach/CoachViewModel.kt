@@ -126,6 +126,7 @@ class CoachViewModel @Inject constructor(
             CoachEvent.Enable -> enable()
 
             CoachEvent.Disable -> viewModelScope.launch {
+                if (!secrets.mayDelete()) return@launch
                 // Turn the coach off first, so it stays off even if deleting the key fails.
                 prefs.setCoachEnabled(false)
                 secrets.clearAnthropicKey()

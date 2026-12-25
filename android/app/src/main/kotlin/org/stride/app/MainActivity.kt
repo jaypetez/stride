@@ -23,7 +23,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.stride.app.navigation.DeepLink
 import org.stride.app.navigation.NavigationTarget
+import org.stride.app.ui.DemoLockedDialog
 import org.stride.app.ui.StrideApp
+import org.stride.core.datastore.DemoLock
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.LinkInterceptor
@@ -37,6 +39,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var linkInterceptors: Set<@JvmSuppressWildcards LinkInterceptor>
+
+    @Inject
+    lateinit var demoLock: DemoLock
 
     private val viewModel: MainActivityViewModel by viewModels()
 
@@ -77,6 +82,7 @@ class MainActivity : ComponentActivity() {
                                 deepLink = deepLink,
                                 onDeepLinkHandled = { deepLink = null }
                             )
+                            DemoLockedDialog(refusals = demoLock.refusals, onExitDemo = viewModel::exitDemo)
                         }
                     }
                 }
