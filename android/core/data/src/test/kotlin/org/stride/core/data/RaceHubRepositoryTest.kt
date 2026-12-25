@@ -301,6 +301,7 @@ class RaceHubRepositoryTest {
         assertEquals(TodayAnswerKind.REST, s.today.observe().first { it.answer.kind != TodayAnswerKind.WAITING }.answer.kind)
         val sore = s.ahead()
         assertEquals(emptyList(), runs(sore))
+        assertEquals(listOf("Rest day"), sore.sessions.getValue(day).map { it.title })
         assertNotNull(sore.todayWas, "it says what was planned")
         assertTrue(!sore.halted)
 

@@ -61,6 +61,7 @@ class RaceWeekTodayTest {
         agree()
         assertEquals(listOf(WorkoutType.EASY), today.map { it.type })
         assertNotEquals(saved.targetDurationSec, today.single().targetDurationSec)
+        assertTrue("min" in assertNotNull(race.sessions.getValue(HARD_DAY).single().totalsText), "the easy run with its minutes")
         assertTrue(assertNotNull(race.todayWas).startsWith(PlanModels.titleOf(saved)))
     }
 
@@ -68,6 +69,7 @@ class RaceWeekTodayTest {
     fun aRuledOutDayIsRestInBothAndSoAreTheHeldDays() = hardDay { fever() }.run {
         agree()
         assertTrue(today.isEmpty())
+        assertEquals(listOf("Rest day"), race.sessions.getValue(HARD_DAY).map { it.title }, "the day still says what it is")
         assertNotNull(race.todayWas)
         val hold = assertNotNull(race.hold)
         assertEquals(false, hold.coversRace)

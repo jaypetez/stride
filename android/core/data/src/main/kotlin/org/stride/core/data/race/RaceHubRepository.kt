@@ -40,6 +40,8 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.makeSession
+import org.stride.core.science.coach.thresholdFromSession
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.TrainingPlan
@@ -310,11 +312,16 @@ private fun TodaySnapshot.planToRun(): TrainingPlan? {
             w.copy(
                 days = w.days.map { d ->
                     val race = d.sessions.any { it.type == WorkoutType.RACE }
-                    if (race || planDayDate(shown, w, d) != data.today) d else d.copy(sessions = emptyList())
+                    if (race || planDayDate(shown, w, d) != data.today) d else d.copy(sessions = d.sessions.rested())
                 }
             )
         }
     )
+}
+
+/** The day's own line stays: "Rest day", beside what the plan had. */
+private fun List<WorkoutSuggestion>.rested(): List<WorkoutSuggestion> = filter { it.type == WorkoutType.REST }.ifEmpty {
+    take(1).map { makeSession(WorkoutType.REST, 0.0, thresholdFromSession(it), date = it.date) }
 }
 
 private fun TrainingPlan.sessionsOn(date: String): List<WorkoutSuggestion> =
