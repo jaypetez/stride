@@ -107,7 +107,9 @@ data class PlanAdaptationState(
     /** True when [PlanAdaptation.undo] can restore a previous revision. */
     val canUndo: Boolean,
     /** Today's adapted session from the last run of the loop, when it was for this plan revision and today. */
-    val today: TodayAdaptation?
+    val today: TodayAdaptation?,
+    /** Days ahead whose run the athlete moved: "Re-plan now" puts these back where the plan wants them. */
+    val movedDays: List<String> = emptyList()
 )
 
 /**
@@ -156,7 +158,8 @@ class PlanAdaptation @Inject constructor(
                 canUndo = s.previous != null,
                 today = view?.takeIf {
                     it.planId == s.plan.id && it.revision == revision && it.view.date == clock.today().toString()
-                }?.view
+                }?.view,
+                movedDays = s.adaptation?.movedFrom(clock.today().toString()).orEmpty()
             )
         }
     }

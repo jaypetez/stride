@@ -14,7 +14,6 @@ import org.stride.core.designsystem.component.EmptyState
 import org.stride.core.designsystem.component.StrideTopAppBar
 import org.stride.core.navigation.FuelRoute
 import org.stride.core.navigation.LocalNavigator
-import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.RaceDayRoute
 import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ReadinessRoute
@@ -32,8 +31,6 @@ private fun placeholderTitle(key: NavKey): Int = when (key) {
     RaceRoute -> R.string.placeholder_race
 
     RaceDayRoute -> R.string.placeholder_race_day
-
-    PlanEditRoute -> R.string.placeholder_plan_edit
 
     FuelRoute -> R.string.placeholder_fuel
 

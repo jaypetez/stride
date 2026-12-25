@@ -15,24 +15,49 @@ tags:
     visible:
       id: "plan.screen"
     timeout: 10000
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "plan.create"
-    centerElement: true
+    timeout: 10000
 - tapOn:
     id: "plan.create"
 
 # The generated plan is shown week by week; the form is gone.
 - extendedWaitUntil:
     visible:
-      id: "plan.delete"
+      id: "plan.week.1"
     timeout: 30000
 - assertNotVisible:
     id: "plan.create"
-- scrollUntilVisible:
-    element:
-      id: "plan.week.1"
 - takeScreenshot: plan
+
+# The season and the paces sit beside the week.
+- tapOn:
+    id: "plan.segment.season"
+- extendedWaitUntil:
+    visible:
+      id: "plan.season"
+    timeout: 10000
+- takeScreenshot: plan-season
+- tapOn:
+    id: "plan.segment.paces"
+- extendedWaitUntil:
+    visible:
+      id: "plan.paces"
+    timeout: 10000
+- takeScreenshot: plan-paces
+- tapOn:
+    id: "plan.segment.week"
+
+# The edit page opens from the top bar.
+- tapOn:
+    id: "plan.edit"
+- extendedWaitUntil:
+    visible:
+      id: "plan.edit.screen"
+    timeout: 10000
+- takeScreenshot: plan-edit
+- back
 
 # The plan survives leaving the tab.
 - tapOn:
@@ -45,13 +70,16 @@ tags:
     id: "nav.plan"
 - extendedWaitUntil:
     visible:
-      id: "plan.delete"
-    timeout: 10000
-- scrollUntilVisible:
-    element:
       id: "plan.week.1"
+    timeout: 10000
 
-# Delete it from the top bar.
+# Delete it from the top bar's menu.
+- tapOn:
+    id: "plan.more"
+- extendedWaitUntil:
+    visible:
+      id: "plan.delete"
+    timeout: 5000
 - tapOn:
     id: "plan.delete"
 - extendedWaitUntil:
@@ -60,9 +88,9 @@ tags:
     timeout: 5000
 - tapOn:
     id: "plan.delete.confirm"
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "plan.create"
-    centerElement: true
+    timeout: 10000
 - assertVisible:
     id: "plan.create"

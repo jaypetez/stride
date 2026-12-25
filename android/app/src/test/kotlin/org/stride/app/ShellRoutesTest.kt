@@ -40,7 +40,6 @@ import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.navigation.EntryProviderInstaller
 import org.stride.core.navigation.FitnessRoute
 import org.stride.core.navigation.FuelRoute
-import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.PlanRoute
 import org.stride.core.navigation.RaceDayRoute
 import org.stride.core.navigation.RaceRoute
@@ -108,7 +107,6 @@ class ShellRoutesTest {
             SessionRoute("2026-12-17") to "Session",
             RaceRoute to "Race",
             RaceDayRoute to "Race day",
-            PlanEditRoute to "Change your plan",
             FuelRoute to "Fuel",
             ReadinessRoute to "Readiness"
         )

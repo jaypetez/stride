@@ -126,7 +126,8 @@ object PlanEditor {
         val edited = result.plan ?: return PreparedEdit(preview(stored.plan, result, alternative, imperial), null)
         val next = PlanAdapt.editedRevision(stored, edited, inputs, today, before = stored.plan.takeUnless { rebuilds })
             ?: return PreparedEdit(refusal(result.summary, CANNOT_KEEP).copy(alternative = alternative), null)
-        return PreparedEdit(preview(stored.plan, result, alternative, imperial), logged(stored, next, result.summary, today))
+        val saved = logged(stored, next, result.summary, today, moved(stored, request, today))
+        return PreparedEdit(preview(stored.plan, result, alternative, imperial), saved)
     }
 
     /** Works out a pain check-in on the [stored] plan as of [today]. The advice stands even when nothing can be saved. */
@@ -146,7 +147,8 @@ object PlanEditor {
             weeks = if (next == null) emptyList() else weeks(r.weeks, imperial),
             canApply = next != null
         )
-        return PreparedPain(checkIn, next?.let { logged(stored, it, it.plan.replanReason ?: "Pain check-in", today) })
+        val moved = stored.log?.movedFrom(today).orEmpty()
+        return PreparedPain(checkIn, next?.let { logged(stored, it, it.plan.replanReason ?: "Pain check-in", today, moved) })
     }
 
     /** The advice for [report] when there is no plan to change. */
@@ -222,10 +224,21 @@ object PlanEditor {
     }
 
     /** [next] with the change noted as the athlete's own, as "Re-plan now" does. */
-    private fun logged(stored: AdaptPlan, next: AdaptPlan, reason: String, today: String): AdaptPlan {
+    private fun logged(stored: AdaptPlan, next: AdaptPlan, reason: String, today: String, moved: List<String>): AdaptPlan {
         val revision = next.plan.revision ?: 1
         val change = AppliedAdaptation("edit:$today:$revision", AdaptationKind.MANUAL, today, revision, listOf(reason))
-        return next.copy(log = (stored.log ?: AdaptationLog()).copy(lastChange = change))
+        return next.copy(log = (stored.log ?: AdaptationLog()).copy(lastChange = change).withMoved(moved))
+    }
+
+    /** The days whose run is a moved one after [request]; a rebuild leaves none. */
+    private fun moved(stored: AdaptPlan, request: PlanEditRequest, today: String): List<String> {
+        val days = stored.log?.movedFrom(today).orEmpty()
+        return when (request) {
+            is PlanEditRequest.Move -> days - request.from + request.to
+            is PlanEditRequest.Swap -> days + request.first + request.second
+            is PlanEditRequest.Days, is PlanEditRequest.Goal, is PlanEditRequest.RemoveTuneUp -> emptyList()
+            is PlanEditRequest.Shorten, is PlanEditRequest.Skip, is PlanEditRequest.TimeOff, is PlanEditRequest.AddTuneUp -> days
+        }
     }
 
     // ---- Words ---------------------------------------------------------------------------------------------------

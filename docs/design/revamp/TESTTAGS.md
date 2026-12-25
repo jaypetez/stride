@@ -61,15 +61,43 @@ The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them
 | Tag | Where |
 |---|---|
 | `plan.screen` | The page, with or without a plan |
-| `plan.create` | Create plan |
-| `plan.week.<n>` | One week's header or row |
-| `plan.changes` | The card about changes to the plan |
-| `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
+| `plan.segment.week`, `.season`, `.paces` | The view switch |
+| `plan.edit`, `plan.more` | Change the plan; the menu with `plan.calendar` and `plan.delete` |
+| `plan.delete`, `plan.delete.confirm` | Delete the plan: in the menu, then in the dialog |
+| `plan.message` | The snackbar |
+| `plan.hero` | The race countdown. A tap opens the race page |
+| `plan.week.<n>` | The open week's header; `plan.week.previous`, `plan.week.next` turn it |
+| `plan.session.<key>` | A session's row. A tap opens the session |
 | `plan.session.<date>.actions` | A session's actions button |
 | `plan.mark.done` | Mark done, in that menu |
 | `plan.session.<date>.<status>` | A session's status: `completed`, `partial`, `missed`, `skipped`, `pending` |
-| `plan.message` | The snackbar |
-| `plan.delete`, `plan.delete.confirm` | Delete the plan |
+| `plan.notice`, `plan.notice.undo` | What the plan changed by itself, and its undo |
+| `plan.changes` | The card about changes to the plan |
+| `plan.changes.edit`, `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
+| `plan.replan.confirm` | Rebuild, in the dialog shown when runs were moved |
+| `plan.season`, `plan.season.bars`, `plan.season.week.<n>` | The season; a week's row opens it |
+| `plan.paces`, `plan.pace.<letter>`, `plan.heat.switch` | The paces and the heat switch |
+| `plan.trial.add`, `plan.trial.sheet`, `plan.trial.save` | Time trials |
+
+The builder (no plan, or one that cannot be read):
+
+| Tag | Where |
+|---|---|
+| `plan.create` | Create plan, pinned at the bottom |
+| `plan.goal.<distance>`, `.custom`, `.none` | The race distances and "no race" |
+| `plan.raceDate`, `plan.goalTime`, `plan.customDistance`, `plan.runDays.<n>`, `plan.longDay.<n>` | The other answers |
+| `plan.refused` | Why no plan could be made |
+| `plan.unreadable`, `plan.unreadable.save` | The plan that cannot be read, and saving its copy |
+
+Changing the plan (`PlanEditRoute`):
+
+| Tag | Where |
+|---|---|
+| `plan.edit.screen` | The page |
+| `plan.edit.move`, `.timeOff`, `.days`, `.race`, `.tuneUp` | Its sections; one is open at a time |
+| `plan.move.<date>`, `plan.move.to.<date>`, `plan.move.handle.<date>` | Move by menu, or by dragging the handle |
+| `plan.off.preview`, `plan.days.preview`, `plan.race.preview`, `plan.tuneUp.preview` | Show the preview |
+| `plan.preview`, `.apply`, `.alternative`, `.cancel` | The preview and its buttons |
 
 ## Progress and a run
 
