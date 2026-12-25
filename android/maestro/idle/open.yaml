@@ -1,0 +1,71 @@
+# Opens one page of the loaded demo for idle-frames.sh: ${PAGE} is loaded, today, progress, run or coach.
+# In a subfolder, so `maestro test android/maestro/` does not run it on its own.
+# Every step selects by test tag (docs/design/revamp/TESTTAGS.md), never by the words on screen.
+appId: org.stride.app.debug
+---
+- runFlow:
+    when:
+      true: ${PAGE == "loaded"}
+    commands:
+      - clearState
+      - launchApp
+      - setOrientation: PORTRAIT
+      - extendedWaitUntil:
+          visible:
+            id: "onboarding.step.welcome"
+          timeout: 60000
+      - openLink: "stride://debug/demo/loaded"
+      - extendedWaitUntil:
+          visible:
+            id: "demo.banner"
+          timeout: 60000
+      # The plan is saved last, so its open week means everything is loaded.
+      - tapOn:
+          id: "nav.plan"
+      - extendedWaitUntil:
+          visible:
+            id: "plan.week.12"
+          timeout: 180000
+- runFlow:
+    when:
+      true: ${PAGE == "today"}
+    commands:
+      - openLink: "stride://today"
+      - extendedWaitUntil:
+          visible:
+            id: "today.ready"
+          timeout: 60000
+- runFlow:
+    when:
+      true: ${PAGE == "progress"}
+    commands:
+      - openLink: "stride://progress"
+      - extendedWaitUntil:
+          visible:
+            id: "progress.overview"
+          timeout: 60000
+- runFlow:
+    when:
+      true: ${PAGE == "run"}
+    commands:
+      - openLink: "stride://progress/runs"
+      - extendedWaitUntil:
+          visible:
+            id: "progress.runs.row"
+          timeout: 60000
+      - tapOn:
+          id: "progress.runs.row"
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            id: "run.detail"
+          timeout: 60000
+- runFlow:
+    when:
+      true: ${PAGE == "coach"}
+    commands:
+      - openLink: "stride://coach"
+      - extendedWaitUntil:
+          visible:
+            id: "coach.suggestion.*"
+          timeout: 60000

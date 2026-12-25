@@ -9,16 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -57,8 +53,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash stays up until settings load (AUD-037), so neither a blank
-        // screen nor onboarding flashes for returning users.
-        installSplashScreen().setKeepOnScreenCondition { viewModel.keepSplashOnScreen }
+        // screen nor onboarding flashes for returning users; SplashLimit bounds the wait.
+        val splash = SplashLimit { viewModel.keepSplashOnScreen }
+        installSplashScreen().setKeepOnScreenCondition(splash::keepSplash)
         // targetSdk 36 is always edge-to-edge (ANDF-010); Compose handles the insets.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -73,8 +70,8 @@ class MainActivity : ComponentActivity() {
             }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             when (val current = state) {
-                // Hidden behind the splash screen; kept as a themed surface for safety.
-                MainUiState.Loading -> StrideTheme { Surface(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) } }
+                // Hidden behind the splash screen, unless the settings take too long.
+                MainUiState.Loading -> StrideTheme { LoadingShell() }
 
                 is MainUiState.Ready -> {
                     val settings = current.settings

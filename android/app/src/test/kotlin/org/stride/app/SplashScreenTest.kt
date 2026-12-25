@@ -17,7 +17,7 @@ import org.stride.core.data.demo.DemoController
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.testing.MainDispatcherRule
 
-/** AUD-037: the system splash stays up exactly until the settings have loaded. */
+/** AUD-037: the system splash stays up until the settings have loaded, and never past its limit. */
 class SplashScreenTest {
     @get:Rule
     val main = MainDispatcherRule()
@@ -50,5 +50,29 @@ class SplashScreenTest {
         runCurrent()
         assertFalse(vm.keepSplashOnScreen, "settings loaded: dismiss the splash")
         collector.cancel()
+    }
+
+    @Test
+    fun splashNeverOutlastsItsLimitWhenTheSettingsStall() = runTest(main.testDispatcher) {
+        val vm = MainActivityViewModel(UserPreferences(SlowStore(CompletableDeferred())), NoDemo, FakeHealthConnect())
+        backgroundScope.launch { vm.uiState.collect {} }
+        runCurrent()
+        var now = 10_000L
+        val splash = SplashLimit(nowMs = { now }) { vm.keepSplashOnScreen }
+
+        now += SPLASH_LIMIT_MS - 1
+        assertTrue(splash.keepSplash(), "still within the limit")
+        now += 1
+        assertTrue(vm.keepSplashOnScreen, "the settings are still loading")
+        assertFalse(splash.keepSplash(), "a stalled read must not hold the app on its logo")
+    }
+
+    @Test
+    fun splashEndsAsSoonAsTheSettingsAreIn() {
+        var loading = true
+        val splash = SplashLimit(nowMs = { 0L }) { loading }
+        assertTrue(splash.keepSplash())
+        loading = false
+        assertFalse(splash.keepSplash())
     }
 }
