@@ -18,6 +18,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.Before
@@ -46,7 +47,11 @@ class SyncManagerTest {
     fun setUp() {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
-            Configuration.Builder().setExecutor(SynchronousExecutor()).setMinimumLoggingLevel(android.util.Log.DEBUG).build()
+            Configuration.Builder()
+                .setExecutor(SynchronousExecutor())
+                .setTaskExecutor(SynchronousExecutor())
+                .setMinimumLoggingLevel(android.util.Log.DEBUG)
+                .build()
         )
         workManager = WorkManager.getInstance(context)
     }
@@ -85,7 +90,7 @@ class SyncManagerTest {
         assertEquals(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST, spec.outOfQuotaPolicy)
         assertEquals(BackoffPolicy.EXPONENTIAL, spec.backoffPolicy)
 
-        // ExistingWorkPolicy.KEEP: pull-to-refresh while one is pending does not queue another.
+        // Kept: pull-to-refresh while one is pending does not queue another.
         manager.syncNow()
         assertEquals(first.id, infos(SyncManager.NOW).single().id)
         assertTrue(infos(SyncManager.PERIODIC).isEmpty(), "sync now does not create the daily schedule")
@@ -120,6 +125,42 @@ class SyncManagerTest {
         } finally {
             ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
         }
+    }
+
+    @Test
+    fun syncNowReplacesASyncWaitingToRetry() {
+        val runs = AtomicInteger()
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            context,
+            Configuration.Builder()
+                .setExecutor(SynchronousExecutor())
+                .setTaskExecutor(SynchronousExecutor())
+                .setWorkerFactory(object : WorkerFactory() {
+                    override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
+                        FailsFirstWorker(appContext, workerParameters, runs)
+                })
+                .build()
+        )
+        workManager = WorkManager.getInstance(context)
+        val driver = assertNotNull(WorkManagerTestInitHelper.getTestDriver(context))
+        manager.syncNow()
+        val failed = infos(SyncManager.NOW).single()
+        driver.setAllConstraintsMet(failed.id)
+        val waiting = infos(SyncManager.NOW).single()
+        assertEquals(WorkInfo.State.ENQUEUED, waiting.state, "waits for its backoff")
+        assertEquals(1, waiting.runAttemptCount)
+
+        manager.syncNow()
+        val fresh = infos(SyncManager.NOW).single()
+        assertNotEquals(failed.id, fresh.id)
+        driver.setAllConstraintsMet(fresh.id)
+        assertEquals(WorkInfo.State.SUCCEEDED, infos(SyncManager.NOW).single().state)
+        assertEquals(2, runs.get())
+    }
+
+    /** Asks for a retry the first time, as [SyncWorker] does without a connection. */
+    private class FailsFirstWorker(context: Context, params: WorkerParameters, private val runs: AtomicInteger) : Worker(context, params) {
+        override fun doWork(): Result = if (runs.incrementAndGet() == 1) Result.retry() else Result.success()
     }
 
     /** Stands in for [SyncWorker], which has no foreground notification either. */

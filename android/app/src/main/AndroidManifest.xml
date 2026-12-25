@@ -80,6 +80,15 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Moves the morning report to the new zone; only the system sends this broadcast. -->
+        <receiver
+            android:name=".TimeZoneChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- WorkManager is initialised on demand with Hilt's worker factory (StrideApplication). -->
         <provider
             android:name="androidx.startup.InitializationProvider"

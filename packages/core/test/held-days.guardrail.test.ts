@@ -6,7 +6,8 @@
  *
  * - a held day has no hard session, and a rest day no run;
  * - a hard session never lands next to another one it was not next to before;
- * - no week gets heavier than the plan it came from.
+ * - no week gets heavier than the plan it came from;
+ * - an injury note turns today into rest and adds nothing anywhere.
  *
  * Twin of HeldDaysTest.kt.
  */
@@ -62,6 +63,41 @@ function saved(plan: TrainingPlan, variant: Variant, day: string): TrainingPlan 
   return painCheckIn(plan, lived.progress, { area: 'knee', severity } as never, base as never).plan;
 }
 
+const INJURED = 'sharp knee pain, injured';
+
+/** With an injury in the note, `asOf` has no run and no other day, held or not, gets another session or a longer one. */
+function checkInjury(
+  without: TrainingPlan,
+  injured: TrainingPlan,
+  asOf: string,
+  ran: boolean,
+  label: string,
+) {
+  const other = byDate(without);
+  for (const [date, sessions] of byDate(injured)) {
+    if (date !== asOf || ran) {
+      const was = other.get(date) ?? [];
+      expect(sessions.length, `${date} injured ${label}`).toBe(was.length);
+      // The week is lighter by today's run, so the weekly guardrails can shorten or drop another easy one.
+      sessions.forEach((s, i) => {
+        const most = was[i]?.targetDurationSec ?? 0;
+        expect(['rest', was[i]?.type], `${date} injured ${label}`).toContain(s.type);
+        expect(s.targetDurationSec ?? 0, `${date} injured ${label}`).toBeLessThanOrEqual(most);
+      });
+    } else {
+      expect(sessions.some(isRun), `${date} rests injured ${label}`).toBe(false);
+      const kept = (ss?: WorkoutSuggestion[]) => (ss ?? []).filter((s) => s.type === 'race');
+      expect(kept(sessions), `${date} race ${label}`).toEqual(kept(other.get(date)));
+    }
+  }
+}
+
+/** Whether the live season has a run done on `asOf`: nothing changes a day that is already run. */
+const ranOn = (lived: ReturnType<typeof live>, asOf: string) =>
+  (lived.progress?.entries ?? []).some(
+    (e) => e.date === asOf && (e.status === 'completed' || e.status === 'partial'),
+  );
+
 interface Totals {
   cases: number;
   heldDays: number;
@@ -77,17 +113,26 @@ function check(
 ) {
   const label = JSON.stringify({ ...c, low, holds: plan.holds?.map((h) => `${h.kind} ${h.from}`) });
   const lived = live(plan, 40, c.asOf, c.missed);
-  const out = adaptPlanForToday({
-    asOf: c.asOf,
-    plan,
-    progress: lived.progress,
-    dailyLoads: lived.dailyLoads,
-    runs: lived.runs,
-    profile: PROFILE,
-    currentVdot: { vdot: 50, source: 'race' },
-    ...(c.note ? { note: c.note, sickSince: c.since, symptomFreeSince: c.answeredOn } : {}),
-    readiness: Object.fromEntries(low.map((d) => [d, LOW])),
-  });
+  const adapt = (note?: string) =>
+    adaptPlanForToday({
+      asOf: c.asOf,
+      plan,
+      progress: lived.progress,
+      dailyLoads: lived.dailyLoads,
+      runs: lived.runs,
+      profile: PROFILE,
+      currentVdot: { vdot: 50, source: 'race' },
+      ...(note ? { note } : {}),
+      ...(c.note ? { sickSince: c.since, symptomFreeSince: c.answeredOn } : {}),
+      readiness: Object.fromEntries(low.map((d) => [d, LOW])),
+    });
+  const out = adapt(c.note);
+  // A share of the cases: each one runs every rule again.
+  if (totals.cases % 4 === 0) {
+    const injured = adapt([c.note, INJURED].filter(Boolean).join(', '));
+    const today = ranOn(lived, c.asOf);
+    checkInjury(out.plan as TrainingPlan, injured.plan as TrainingPlan, c.asOf, today, label);
+  }
   const days = byDate(out.plan as TrainingPlan);
   const before = byDate(plan);
   const symptom = c.note === 'fever' ? 'systemic' : 'above_neck';
@@ -211,6 +256,17 @@ function sweepBreaks(kind: Break): { heldDays: number; landed: string[] } {
           expect(held, label).not.toBeNull();
           const adapted = out.plan as TrainingPlan;
           expect(neverAddsLoad(plan, adapted, lived.progress, asOf), label).toBe(true);
+          if (kind !== 'settled' && back.length === 1) {
+            const injured = adaptPlanForToday({
+              ...opts,
+              plan,
+              progress: lived.progress,
+              dailyLoads: lived.dailyLoads,
+              readiness,
+              note: INJURED,
+            }).plan as TrainingPlan;
+            checkInjury(adapted, injured, asOf, ranOn(lived, asOf), label);
+          }
           for (const [date, sessions] of byDate(adapted)) {
             if (!held || date < asOf || date < held.from || date > held.to) continue;
             heldDays++;

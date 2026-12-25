@@ -4,6 +4,7 @@ import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.RedFlagInput
 import org.stride.core.science.coach.classifyIllness
+import org.stride.core.science.coach.describesInjury
 import org.stride.core.science.coach.detectRedFlags
 import org.stride.core.science.coach.shouldHalt
 
@@ -39,6 +40,12 @@ fun screenChatText(text: String): ChatScreen {
         IllnessKind.CARDIAC -> ChatScreen(ChatScreening.HALT, CheckInSymptom.CARDIAC, messages)
         IllnessKind.SYSTEMIC -> ChatScreen(ChatScreening.ILLNESS, CheckInSymptom.SYSTEMIC, messages)
         IllnessKind.ABOVE_NECK -> ChatScreen(ChatScreening.ILLNESS, CheckInSymptom.ABOVE_NECK, messages)
-        IllnessKind.NONE -> if (flags.isEmpty()) ChatScreen(ChatScreening.CLEAR) else ChatScreen(ChatScreening.PAIN, null, messages)
+
+        // "I twisted my ankle" names no pain, and is no question to send either.
+        IllnessKind.NONE -> if (flags.isEmpty() && !describesInjury(text)) {
+            ChatScreen(ChatScreening.CLEAR)
+        } else {
+            ChatScreen(ChatScreening.PAIN, null, messages)
+        }
     }
 }

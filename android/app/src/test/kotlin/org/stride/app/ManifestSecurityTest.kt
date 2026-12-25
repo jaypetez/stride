@@ -153,6 +153,17 @@ class ManifestSecurityTest {
         assertTrue("android.intent.action.VIEW_PERMISSION_USAGE" in actions)
     }
 
+    /** The morning report follows the phone to a new time zone, also when Stride is not running. */
+    @Test
+    fun aTimeZoneChangeReachesTheMorningReport() {
+        val receivers = releaseApplication.getElementsByTagName("receiver").let { list ->
+            (0 until list.length).map { list.item(it) as Element }
+        }
+        val receiver = receivers.single { it.androidAttr("name") == TimeZoneChangeReceiver::class.java.name }
+        val action = receiver.getElementsByTagName("action").item(0) as Element
+        assertEquals("android.intent.action.TIMEZONE_CHANGED", action.androidAttr("name"))
+    }
+
     private companion object {
         const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
     }

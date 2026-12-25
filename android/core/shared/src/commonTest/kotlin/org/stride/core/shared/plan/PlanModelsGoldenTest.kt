@@ -260,6 +260,22 @@ class PlanModelsGoldenTest {
         assertFalse(halt.runToday)
     }
 
+    /** The note's words are read as in a check-in: a warning sign stops, whatever injury stands beside it, and an injury does not. */
+    @Test
+    fun aPainNoteStopsForAWarningSignAndNotForAnInjury() {
+        fun level(note: String): PainLevel {
+            val report = PainReport(PainArea.KNEE, PainSeverity.MILD, changesStride = false, note = note)
+            val without = PlanEditor.painWithoutPlan(report, TODAY).level
+            assertEquals(without, PlanEditor.pain(stored, inputs, report, TODAY, imperial = false).checkIn.level, note)
+            return without
+        }
+        val plain = level("")
+        listOf("heart attack last night", "injured knee, coughing up blood", "pain down my left arm", "chest discomfort too").forEach {
+            assertEquals(PainLevel.HALT, level(it), it)
+        }
+        listOf("sharp knee pain, injured", "twisted my ankle", "stress fracture?").forEach { assertEquals(plain, level(it), it) }
+    }
+
     @Test
     fun aKeyThatIsNotInThePlanHasNoSession() {
         assertNull(PlanModels.session(plan, inputs.progress, "2020-01-01.0", TODAY, imperial = false))

@@ -11,6 +11,7 @@ import org.stride.core.science.coach.applyHeatToWorkout
 import org.stride.core.science.heat.heatAdjustmentPct
 import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.PlanHoldKind
+import org.stride.core.science.model.PlanSessionStatus
 import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.model.WorkoutSuggestion
@@ -70,13 +71,13 @@ class HeldDaysTest {
         return assertNotNull(painCheckIn(plan, lived.progress, report, PlanEditOptions(PAIN_FROM, AthleteProfile(), lived.runs)).plan)
     }
 
-    private fun today(plan: TrainingPlan, lived: DisruptionLived, c: Case) = adaptPlanForToday(
+    private fun today(plan: TrainingPlan, lived: DisruptionLived, c: Case, note: String? = c.ill.note) = adaptPlanForToday(
         TodayAdaptationInput(
             plan = plan,
             progress = lived.progress,
             gap = GapOptions(DisruptionOptions(c.asOf, lived.runs), AthleteProfile(), GapCurrentVdot(50.0, VdotSource.RACE)),
             dailyLoads = lived.dailyLoads,
-            note = c.ill.note,
+            note = note,
             readiness = low(c.low),
             sickSince = c.since.takeIf { c.ill != Ill.NONE },
             symptomFreeSince = c.answeredOn.takeIf { c.ill != Ill.NONE }
@@ -108,6 +109,11 @@ class HeldDaysTest {
         val label = "$c holds=${plan.holds?.map { "${it.kind} ${it.from}" }}"
         val until = easyUntil(c)
         val restUntil = DateKeys.addDays(c.answeredOn, if (c.ill == Ill.FEVER) 1 else -1)
+        // A share of the cases: each one runs every rule again.
+        if (totals.cases % INJURED_EVERY == 0) {
+            val injured = assertNotNull(today(plan, lived, c, listOfNotNull(c.ill.note, INJURED).joinToString(", ")).plan, label)
+            checkInjury(out, injured, c.asOf, lived, label)
+        }
         totals.cases++
         for ((date, sessions) in days) {
             if (date < c.asOf) continue
@@ -123,6 +129,28 @@ class HeldDaysTest {
             checkNotStacked(date, before, days, label)
         }
         assertTrue(neverAddsLoad(plan, out, lived.progress, c.asOf), label)
+    }
+
+    /** With an injury in the note, [asOf] has no run and no other day, held or not, gets another session or a longer one. */
+    private fun checkInjury(without: TrainingPlan, injured: TrainingPlan, asOf: String, lived: DisruptionLived, label: String) {
+        val ran = lived.progress.entries.any {
+            it.date == asOf && (it.status == PlanSessionStatus.COMPLETED || it.status == PlanSessionStatus.PARTIAL)
+        }
+        val other = byDate(without)
+        for ((date, sessions) in byDate(injured)) {
+            val was = other[date].orEmpty()
+            if (date == asOf && !ran) {
+                assertFalse(sessions.any(::isAdaptableRun), "$date rests injured $label")
+                assertEquals(was.filter { it.type == WorkoutType.RACE }, sessions.filter { it.type == WorkoutType.RACE }, "$date $label")
+            } else {
+                assertEquals(was.size, sessions.size, "$date injured $label")
+                // The week is lighter by today's run, so the weekly guardrails can shorten or drop another easy one.
+                sessions.zip(was).forEach { (s, w) ->
+                    assertTrue(s.type == w.type || s.type == WorkoutType.REST, "$date injured $label")
+                    assertTrue((s.targetDurationSec ?: 0.0) <= (w.targetDurationSec ?: 0.0), "$date injured $label")
+                }
+            }
+        }
     }
 
     private fun checkHeld(s: WorkoutSuggestion, rest: Boolean, ill: Boolean, label: String) {
@@ -219,17 +247,20 @@ class HeldDaysTest {
         val gap = detectGap(lived.progress, lived.dailyLoads, d.asOf)
         val eased = assertNotNull(adaptForGap(d.plan, lived.progress, gap, options).result.plan, d.label)
         val settled = d.kind == Break.SETTLED
-        val out = adaptPlanForToday(
-            TodayAdaptationInput(
-                plan = if (settled) eased else d.plan,
-                progress = lived.progress,
-                gap = options,
-                dailyLoads = lived.dailyLoads,
-                readiness = low(d.low),
-                settledGaps = if (settled) listOf(gap) else emptyList()
-            )
+        val input = TodayAdaptationInput(
+            plan = if (settled) eased else d.plan,
+            progress = lived.progress,
+            gap = options,
+            dailyLoads = lived.dailyLoads,
+            readiness = low(d.low),
+            settledGaps = if (settled) listOf(gap) else emptyList()
         )
+        val out = adaptPlanForToday(input)
         val adapted = assertNotNull(out.plan, d.label)
+        if (d.low.size == 1) {
+            val injured = assertNotNull(adaptPlanForToday(input.copy(note = INJURED)).plan, d.label)
+            checkInjury(adapted, injured, d.asOf, lived, d.label)
+        }
         assertTrue(neverAddsLoad(d.plan, adapted, lived.progress, d.asOf), d.label)
         val held = assertNotNull(heldAfterGap(out.gap), d.label)
         val afterBreak = byDate(eased)
@@ -361,6 +392,8 @@ class HeldDaysTest {
 
     private companion object {
         const val SHARE = 0.15
+        const val INJURED = "sharp knee pain, injured"
+        const val INJURED_EVERY = 4
 
         /** Wednesday of the second week: the hard session of the day before is still free to be moved. */
         val PAIN_FROM = DateKeys.addDays(D_START, 9)

@@ -43,6 +43,7 @@ import {
   acceptedFindings,
   adaptForGap,
   adaptForIllness,
+  adaptForInjury,
   applyReadinessToPlan,
   detectGap,
   effectiveWeekLoads,
@@ -147,6 +148,7 @@ import {
   classifierWarnings,
   classifyIllness,
   DISCLAIMER,
+  describesInjury,
   detectRedFlags,
   PARQ_QUESTIONS,
   screenReadiness,
@@ -2592,6 +2594,65 @@ function guardrailFile(now: string): GoldenFile {
   };
 }
 
+/** Notes that are an injury today, then notes that are not. */
+const INJURY_NOTES = [
+  'sharp knee pain, injured',
+  'I injured my calf',
+  'calf injury',
+  'stabbing pain under the kneecap',
+  'the pain was really sharp',
+  'pulled my left hamstring',
+  'I think I strained a muscle',
+  'rolled my ankle on the trail',
+  'limping since yesterday',
+  'maybe a stress fracture',
+  'still not injury-free, tore my calf',
+  '',
+  'sore calf',
+  'some pain in my left shin',
+  'no sharp pain today',
+  'not injured, just tired',
+  "I'm not really injured",
+  'it isn\u2019t an injury',
+  'injury-free for a year',
+  'back from injury and feeling good',
+  'worried about injury',
+  'injury prevention exercises',
+  'was injured last year',
+  'foam rolled my calf',
+  'pulled my hat down',
+];
+
+/** Symptoms added on 2026-12-24, then the ordinary talk next to them. */
+const ADDED_STOPS = [
+  'felt like a heart attack',
+  'my afib came back',
+  'A-fib again',
+  'diagnosed with atrial fibrillation',
+  'arrhythmia during the tempo',
+  'coughing up blood',
+  'coughed up a bit of blood',
+  'blood in my phlegm',
+  'chest discomfort on the hill',
+  'my chest felt uncomfortable',
+  'discomfort in my chest',
+  'pain down my left arm',
+  'pain radiating down my arm',
+  'left arm went numb',
+  'numbness in my left arm',
+];
+const ADDED_NOT_STOPS = [
+  'Heart Attack Hill repeats',
+  'cough, then a blood test',
+  'uncomfortable chest strap',
+  'sore arms from the gym',
+  'left arm hurts from the bench press',
+  'pain in my left arm after the flu jab',
+  'arms felt heavy',
+  'ran down the hill with both arms out',
+  'hard to breathe on the last rep',
+];
+
 function safetyFile(): GoldenFile {
   const cases: GoldenCase[] = [];
   run(cases, 'constant', 'PARQ_QUESTIONS', {}, () => PARQ_QUESTIONS);
@@ -2681,6 +2742,10 @@ function safetyFile(): GoldenFile {
       `negative wording: ${JSON.stringify(text)}`,
       { text },
     ]),
+    ...[...ADDED_STOPS, ...ADDED_NOT_STOPS].map((text): [string, Record<string, unknown>] => [
+      `added wording: ${JSON.stringify(text)}`,
+      { text },
+    ]),
     ['empty text', { text: '' }],
     ['no text field', {}],
     ['profile health flags + no clearance', { text: 'all good', profile: flagged }],
@@ -2697,6 +2762,9 @@ function safetyFile(): GoldenFile {
   for (const [name, input] of notes) {
     run(cases, name, 'detectRedFlags', { input }, (i) => detectRedFlags(i.input));
     run(cases, name, 'shouldHalt', { flags: detectRedFlags(input) }, (i) => shouldHalt(i.flags));
+  }
+  for (const text of INJURY_NOTES) {
+    run(cases, JSON.stringify(text), 'describesInjury', { text }, (i) => describesInjury(i.text));
   }
   for (const [name, answers] of [
     ['all no -> cleared', [false, false, false, false, false, false, false]],
@@ -2729,6 +2797,7 @@ function safetyFile(): GoldenFile {
       DISCLAIMER: 'packages/core/src/coach/safety.ts (constant; input is {})',
       detectRedFlags: 'packages/core/src/coach/safety.ts',
       shouldHalt: 'packages/core/src/coach/safety.ts',
+      describesInjury: 'packages/core/src/coach/safety.ts',
       screenReadiness: 'packages/core/src/coach/safety.ts',
       classifierWarnings: 'packages/core/src/coach/safety.ts',
     },
@@ -7611,6 +7680,20 @@ function disruptionsFile(): GoldenFile {
     });
   }
 
+  for (const [name, asOf, missed, note] of [
+    ['injured on a quality day: rest', '2026-03-10', 0, 'sharp knee pain, injured'],
+    ['injured on a rest day: no change', '2026-03-09', 0, 'pulled my calf'],
+    ['injured on race day: the race is left alone', '2026-03-29', 0, 'pulled my calf'],
+    ['sore only: no change', '2026-03-10', 0, 'sore calf'],
+  ] as const) {
+    run(cases, name, 'adaptForInjury', { asOf, missed, note }, (i) => {
+      const plan = disruptionHandPlan(HAND);
+      const lived = disruptionLived(plan, 40, i.asOf, i.missed);
+      const r = adaptForInjury(plan, lived.progress, i);
+      return disruptionSummary(r, r.plan, lived.progress, i.asOf);
+    });
+  }
+
   const RQ = ['REQEERL', 'REQEERL', 'REQEERL', 'REEEERX'];
   const low = { level: 'low', score: 40 } as const;
   for (const [name, asOf, missed, lowDays, phases] of [
@@ -7656,6 +7739,7 @@ function disruptionsFile(): GoldenFile {
       detectGap: SRC,
       adaptForGap: SRC,
       adaptForIllness: SRC,
+      adaptForInjury: SRC,
       applyReadinessToPlan: SRC,
     },
     notes: [

@@ -25,6 +25,7 @@ import org.stride.core.science.coach.PARQ_QUESTIONS
 import org.stride.core.science.coach.RedFlagInput
 import org.stride.core.science.coach.applyHeatToWorkout
 import org.stride.core.science.coach.classifierWarnings
+import org.stride.core.science.coach.describesInjury
 import org.stride.core.science.coach.detectRedFlags
 import org.stride.core.science.coach.makeSession
 import org.stride.core.science.coach.proposeNextWorkout
@@ -404,6 +405,7 @@ class GoldenParityTest {
                 "detectRedFlags" runs { c -> encode(detectRedFlags(c.arg<RedFlagInput>("input"))) },
                 "shouldHalt" runs { c -> JsonPrimitive(shouldHalt(c.arg<List<RedFlag>>("flags"))) },
                 "screenReadiness" runs { c -> encode(screenReadiness(c.arg<List<Boolean>>("answers"))) },
+                "describesInjury" runs { c -> encode(describesInjury(c.arg<String>("text"))) },
                 "classifierWarnings" runs { c -> encode(classifierWarnings(c.arg<List<String>>("labels"))) }
             )
         )

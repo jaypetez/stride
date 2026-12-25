@@ -32,6 +32,23 @@ class ChatRulesTest {
     }
 
     @Test
+    fun aWarningSignIsNeverOnlyAnInjuryNorAnInjuryAWarningSign() {
+        listOf(
+            "I think I had a heart attack",
+            "my left arm hurts and I twisted my ankle",
+            "injured my knee and I am coughing up blood",
+            "sharp pain spreading down my left arm",
+            "chest discomfort since I pulled my hamstring"
+        ).forEach { assertEquals(ChatScreening.HALT, screenChatText(it).result, it) }
+        listOf("I twisted my ankle, can I run?", "sharp knee pain, injured", "I pulled my calf", "I am limping today").forEach {
+            val screen = screenChatText(it)
+            assertEquals(ChatScreening.PAIN, screen.result, it)
+            assertNull(screen.symptom, it)
+        }
+        assertEquals(ChatScreening.CLEAR, screenChatText("Is my plan injury-free training?").result)
+    }
+
+    @Test
     fun theToolListKeepsItsOrder() {
         assertEquals(
             listOf(

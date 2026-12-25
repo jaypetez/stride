@@ -18,6 +18,7 @@ import {
   gapBand,
   gapReturnDays,
   ILLNESS_ABOVE_NECK_MAX_MIN,
+  INJURY_REST_REASON,
   illnessFlags,
   isQualitySession,
   neverAddsLoad,
@@ -506,6 +507,26 @@ describe('adaptPlanForToday: what next shows', () => {
       readiness: {},
     });
     expect(t).toMatchObject({ halted: true, plan: null, today: null, illness: 'cardiac' });
+  });
+
+  it('an injury rests today only, even when readiness also moves the session', () => {
+    const asOf = '2026-03-11';
+    const lived = live(plan, 40, asOf, 0);
+    const base = {
+      asOf,
+      plan,
+      progress: lived.progress,
+      dailyLoads: lived.dailyLoads,
+      runs: lived.runs,
+      profile: PROFILE,
+      note: 'sharp knee pain, injured',
+    };
+    const t = adaptPlanForToday({ ...base, readiness: {} });
+    expect(t.today?.map((s) => s.type)).toEqual(['rest']);
+    expect(t.reasons).toEqual([INJURY_REST_REASON]);
+    expect(t.changes.map((c) => c.date)).toEqual([asOf]);
+    const low = adaptPlanForToday({ ...base, readiness: { [asOf]: LOW } });
+    expect(low.today?.map((s) => s.type)).toEqual(['rest']);
   });
 
   it('no disruption: today as planned', () => {
