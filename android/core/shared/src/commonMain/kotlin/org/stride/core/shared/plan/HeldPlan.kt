@@ -17,12 +17,21 @@ import org.stride.core.shared.today.easyMaxMin
 import org.stride.core.shared.today.planInHold
 
 /** One day a check-in holds: what the plan has on it, and what is left of that. */
-data class HeldDay(val date: String, val planned: List<WorkoutSuggestion>, val now: List<WorkoutSuggestion>) {
+data class HeldDay(
+    val date: String,
+    val planned: List<WorkoutSuggestion>,
+    val now: List<WorkoutSuggestion>,
+    /** The longest easy run the check-in allows, in minutes. */
+    val maxMin: Int = 0
+) {
     /** The plan had a run on it, and now it rests. */
     val rests: Boolean get() = now.all { it.type == WorkoutType.REST } && !planned.all { it.type == WorkoutType.REST }
 
     /** A race falls on it. Nothing takes a race out of the plan, but it has no targets and no workout while held. */
     val race: Boolean get() = now.any { it.type == WorkoutType.RACE }
+
+    /** The planned minutes of session [index] when it is the same easy run, cut to [maxMin]; null for any other change. */
+    fun cutFrom(index: Int): Int? = cutFrom(planned[index], now[index], maxMin)
 }
 
 /**
@@ -68,7 +77,7 @@ fun heldPlan(
     val held = saved.byDate().filterKeys { it in today..until }.mapValues { (date, planned) ->
         val rule = safe[date] ?: planned
         val now = other[date]?.takeIf { it.easesOn(rule) } ?: rule
-        HeldDay(date, planned, planned.zip(now) { was, s -> words(was, s, hold.symptom.easyMaxMin) })
+        HeldDay(date, planned, planned.zip(now) { was, s -> words(was, s, hold.symptom.easyMaxMin) }, hold.symptom.easyMaxMin)
     }
     return HeldPlan(saved.withDays(held), until = until, days = held)
 }
@@ -85,17 +94,20 @@ private fun List<WorkoutSuggestion>.easesOn(rule: List<WorkoutSuggestion>): Bool
     s == r || rests || shorter
 }
 
+private fun cutFrom(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int): Int? =
+    was.targetDurationSec?.let { (it / SECONDS_PER_MINUTE).roundToInt() }
+        ?.takeIf { it > maxMin && now.type != WorkoutType.REST && PlanModels.titleOf(was) == PlanModels.titleOf(now) }
+
 /** What was planned and why it changed. The calendar shows it to other apps, so it names no illness. */
 private fun words(was: WorkoutSuggestion, now: WorkoutSuggestion, maxMin: Int): WorkoutSuggestion {
     if (now == was || now.type == WorkoutType.RACE) return now
     val title = PlanModels.titleOf(was)
-    val minutes = was.targetDurationSec?.let { (it / SECONDS_PER_MINUTE).roundToInt() }
+    val minutes = cutFrom(was, now, maxMin)
     val why = when {
         now.type == WorkoutType.REST -> "$title. $NO_RUNNING_FOR_NOW"
 
         // An easy run stays one: what changed is its length.
-        minutes != null && minutes > maxMin && title == PlanModels.titleOf(now) ->
-            "$title, $minutes minutes. Up to $maxMin minutes for now."
+        minutes != null -> "$title, $minutes minutes. Up to $maxMin minutes for now."
 
         else -> "$title. $EASY_FOR_NOW"
     }
