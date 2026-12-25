@@ -47,6 +47,19 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('android/gradle/libs.versions.toml', 'android/build-logic/convention/src/main/kotlin/stride/StrideSdk.kt') }}
+      # Maven Central sometimes answers 429 for the formatter's jars, which are not in the read-only Gradle cache. This
+      # step runs no task, it only resolves them, and it tries again for that answer alone. Nothing after it is retried.
+      - name: Resolve the formatter
+        run: |
+          set -o pipefail
+          for pause in 60 120 240 0; do
+            ./android/gradlew -p android spotlessApply --dry-run 2>&1 | tee "$RUNNER_TEMP/resolve.log" && exit 0
+            grep -qE 'status code 429|Too Many Requests' "$RUNNER_TEMP/resolve.log" || exit 1
+            [ "$pause" -gt 0 ] || break
+            echo "Maven Central refused with 429; trying again in ${pause}s"
+            sleep "$pause"
+          done
+          exit 1
       - name: Format
         run: ./android/gradlew -p android spotlessApply --continue
       - name: Run the lane's tasks
