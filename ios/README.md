@@ -249,8 +249,8 @@ those paths and manual runs always run it. The `ios` check is **not** part of th
    (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
    *iPhone job:* the privacy report on the built app.
 5. Boot the simulator and run the unit and snapshot tests
-   (`-only-testing:StrideTests`) at once: they touch nothing on screen, so they need
-   not wait for it to finish starting up. Then
+   (`-only-testing:StrideTests`) as soon as it has booted: they touch nothing on
+   screen, so they need not wait for its startup load to pass. Then
    [`settle-simulator.sh`](settle-simulator.sh) waits for whatever is left of the
    startup load, and the UI tests run (`-only-testing:StrideUITests`), also after a
    failed unit test. Both gather coverage (`-enableCodeCoverage YES`).

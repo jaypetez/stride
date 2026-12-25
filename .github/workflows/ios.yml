@@ -344,13 +344,13 @@ jobs:
           echo "$n EngineBridge symbols in $(basename "$bin")"
           du -sh "$app" "$app"/Frameworks/* 2>/dev/null || true
           test "$n" -gt 0 || { echo "::error::Stride.app does not link the StrideEngine engine"; exit 1; }
-      # The unit and snapshot tests touch nothing on screen, so they run while the
-      # simulator is still starting up, instead of after 4 to 8 minutes of waiting for
-      # it. Booted here, not by xcodebuild, so it stays up for the UI tests, and not
-      # before the build: a starting simulator made that take 7 minutes, not 3 (run
-      # 51678135951). In record mode the snapshot assertions record
-      # and then fail by design, so this step may fail; the next normal run verifies
-      # the baselines.
+      # The unit and snapshot tests touch nothing on screen, so they wait only for the
+      # simulator to boot, not for the 4 to 8 minutes its startup load takes to pass.
+      # Booted here, not by xcodebuild, so it stays up for the UI tests. Not booted any
+      # earlier: with one still booting, xcodebuild found no simulator for the bridge
+      # tests (run 51689792445), and the build took 7 minutes, not 3 (run 51678135951).
+      # In record mode the snapshot assertions record and then fail by design, so this
+      # step may fail; the next normal run verifies the baselines.
       - name: Unit and snapshot tests
         if: ${{ inputs.screenshots != true }}
         continue-on-error: ${{ inputs.record-snapshots == true }}

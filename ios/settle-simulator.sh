@@ -3,7 +3,8 @@
 #
 #   ios/settle-simulator.sh [--boot-only] "<simulator name>"
 #
-# --boot-only starts the boot and returns, so the simulator can come up while something else runs (ios.yml's unit tests).
+# --boot-only waits until the simulator has booted but not until its startup load has passed, for tests that touch
+# nothing on screen (ios.yml's unit tests).
 # Uses the named simulator on the newest runtime that has it. Prints its UDID on stdout, progress on stderr.
 set -euo pipefail
 
@@ -38,11 +39,13 @@ udid=$(xcrun simctl list devices available -j | node -e '
 echo "Simulator: $name ($udid)" >&2
 
 xcrun simctl boot "$udid" 2>/dev/null || true
+# Always wait for the boot itself: while a simulator boots, xcodebuild can fail to see any simulator at all and stop
+# with "Unable to find a device matching the provided destination specifier" (run 51689792445, started seconds after the boot).
+xcrun simctl bootstatus "$udid" -b >&2
 if [ "$boot_only" = true ]; then
   echo "$udid"
   exit 0
 fi
-xcrun simctl bootstatus "$udid" -b >&2
 # A simulator that has just booted starts dozens of widgets and services at once. On
 # CI's 3-core Macs that stalls it for most of a minute at a time: Maestro's driver quits
 # when a screenshot times out, and an XCUITest touch can get lost. Wait (at most 8
