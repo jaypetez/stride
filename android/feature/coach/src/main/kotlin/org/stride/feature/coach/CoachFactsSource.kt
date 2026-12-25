@@ -12,9 +12,6 @@ import org.stride.core.data.repository.ActivityRepository
 import org.stride.core.datastore.UserPreferences
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.plan.TodayAdaptation
-import org.stride.core.science.vdot.ResolveVdotInput
-import org.stride.core.science.vdot.VdotProfileInput
-import org.stride.core.science.vdot.resolveCurrentVdot
 import org.stride.core.shared.coach.CoachFacts
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.buildPlanFacts
@@ -88,14 +85,7 @@ class RepositoryCoachFactsSource @Inject constructor(
     override suspend fun plan(): CoachFacts? {
         val plan = plans.plan.first() ?: return null
         val today = clock.today().toString()
-        val profile = recomputer.resolvedProfile()
-        val resolution = resolveCurrentVdot(
-            ResolveVdotInput(
-                asOf = today,
-                profile = profile.vdot?.let { VdotProfileInput(it, profile.anchorsUpdatedAt) },
-                trainingVdot = plans.fitnessSeed()?.vdot
-            )
-        )
+        val resolution = coachVdot(recomputer, plans, today)
         return buildPlanFacts(plan, today, prefs.current().unitSystem, resolution, adapted = todayView())
     }
 }
