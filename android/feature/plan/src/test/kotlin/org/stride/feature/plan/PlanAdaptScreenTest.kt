@@ -38,7 +38,7 @@ class PlanAdaptScreenTest {
 
     private val state = screenState(AdaptSamples.plan, AdaptSamples.TODAY, AdaptSamples.progress, AdaptSamples.adaptation)
 
-    private fun show(actions: PlanActions) = compose.setContent {
+    private fun show(actions: PlanActions, state: PlanUiState = this.state) = compose.setContent {
         StrideTheme {
             PlanScreen(
                 state = state,
@@ -99,6 +99,35 @@ class PlanAdaptScreenTest {
         compose.onNodeWithContentDescription("Actions for ${pending.title} on ${Format.day(date)}").performScrollTo().performClick()
         compose.onNodeWithText("Mark done").assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("Not this run").fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Before a sync a past session has no status: it is not "Planned" any more, and the runner can say what happened. */
+    @Test
+    fun aPastSessionWithoutARunIsNotMatchedYetUntilTheSyncDecides() {
+        val marks = mutableListOf<Pair<String, PlanProgressAction>>()
+        val unsynced = screenState(AdaptSamples.plan, AdaptSamples.TODAY)
+        show(PlanActions(onMark = { k, a -> marks += k to a }), unsynced)
+        val runs = unsynced.weeks.first { it.isCurrent }.days.flatMap { d -> d.sessions.map { d to it } }
+            .filter { it.second.state == SessionState.PLANNED }
+        val past = runs.filter { it.first.isPast }
+        assertTrue(past.isNotEmpty() && past.size < runs.size, "the week needs past sessions and sessions to come")
+        assertEquals(past.size, compose.onAllNodesWithText("Not matched yet").fetchSemanticsNodes().size)
+        assertEquals(runs.size - past.size, compose.onAllNodesWithText("Planned").fetchSemanticsNodes().size)
+
+        val (day, session) = past.first()
+        val menu = "Actions for ${session.title} on ${Format.day(day.date)}"
+        for (choice in listOf("Mark done", "Skip it")) {
+            compose.onNodeWithContentDescription(menu).performScrollTo().performClick()
+            compose.onNodeWithText(choice).performClick()
+        }
+        assertEquals(listOf(session.key to PlanProgressAction.DONE, session.key to PlanProgressAction.SKIPPED), marks)
+    }
+
+    @Test
+    fun aSyncedPastSessionSaysMissed() {
+        show(PlanActions())
+        assertEquals(1, compose.onAllNodesWithText("Missed").fetchSemanticsNodes().size)
+        assertTrue(compose.onAllNodesWithText("Not matched yet").fetchSemanticsNodes().isEmpty())
     }
 
     /** A rebuild does not keep moved runs, so it asks first when there are some. */
