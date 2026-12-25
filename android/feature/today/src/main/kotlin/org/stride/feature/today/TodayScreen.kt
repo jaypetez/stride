@@ -1,5 +1,11 @@
 package org.stride.feature.today
 
+import org.stride.core.science.strength.StrengthTiming
+import org.stride.core.science.strength.StrengthStatus
+import org.stride.core.data.strength.StrengthToday
+import org.stride.core.navigation.StrengthRoute
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,6 +81,7 @@ class TodayActions(
     val onOpenPlan: () -> Unit = {},
     val onEditPlan: () -> Unit = {},
     val onOpenReadiness: () -> Unit = {},
+    val onOpenStrength: (id: String) -> Unit = {},
     val onOpenWeek: () -> Unit = {},
     val onOpenMetric: (String) -> Unit = {},
     val onOpenCoach: (sessionDate: String?) -> Unit = {},
@@ -100,6 +107,7 @@ fun TodayRoute(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltVi
             onOpenPlan = { navigator.navigate(PlanRoute) },
             onEditPlan = { navigator.navigate(PlanEditRoute) },
             onOpenReadiness = { navigator.navigate(ReadinessRoute) },
+            onOpenStrength = { navigator.navigate(StrengthRoute(it)) },
             onOpenWeek = { navigator.navigate(WeekRoute()) },
             onOpenMetric = { navigator.navigate(MetricDetailRoute(it)) },
             onOpenCoach = { navigator.navigate(CoachRoute(sessionDate = it)) },
@@ -250,6 +258,7 @@ private fun LazyListScope.todayItems(state: TodayUiState, content: TodayContent,
     item(key = "hero") { Hero(content, actions, onAdjust) }
     item(key = "readiness") { ReadyCard(content.readiness, onOpen = actions.onOpenReadiness) }
     item(key = "feel") { FeelCard(content.selfReport, failed = state.selfReportFailed, onSave = actions.onSelfReport) }
+    content.strength?.let { s -> item(key = "strength") { StrengthTile(s, onOpen = { actions.onOpenStrength(s.session.id) }) } }
     item(key = "help") {
         Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionTile(
@@ -305,6 +314,24 @@ private fun raceText(race: RaceCountdown?): String? = when (val days = race?.day
     else -> pluralStringResource(R.plurals.today_days_to_race, days, days)
 }
 
+/** Today's strength session, placed around the run. */
+@Composable
+private fun StrengthTile(strength: StrengthToday, onOpen: () -> Unit) {
+    val whenToDoIt = when {
+        strength.day.status == StrengthStatus.DONE -> R.string.today_strength_done
+        strength.day.timing == StrengthTiming.AFTER_RUN -> R.string.today_strength_after_run
+        else -> R.string.today_strength_any_time
+    }
+    ActionTile(
+        title = strength.session.name,
+        subtitle = stringResource(R.string.today_strength_line, strength.session.minutes, stringResource(whenToDoIt)),
+        icon = Icons.Outlined.FitnessCenter,
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().testTag(STRENGTH_TAG)
+    )
+}
+
+internal const val STRENGTH_TAG = "today.strength"
 internal const val COACH_TAG = "today.coach"
 internal const val ASK_COACH_TAG = "today.coach.ask"
 internal const val PLAN_UNREADABLE_TAG = "today.plan.unreadable"

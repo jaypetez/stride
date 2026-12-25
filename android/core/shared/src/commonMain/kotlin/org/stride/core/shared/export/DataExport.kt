@@ -15,6 +15,7 @@ import org.stride.core.model.RunFeel
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.plan.PlanGuardrailContext
+import org.stride.core.science.strength.StrengthPreferences
 import org.stride.core.science.vdot.VdotTimeTrial
 import org.stride.core.shared.plan.AdaptationLog
 import org.stride.core.shared.race.RaceConditions
@@ -52,7 +53,10 @@ data class StrideExport(
     /** The raw text of a stored plan the app could not read; left out when there is none. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val unreadablePlan: String? = null,
     /** How runs felt, as the user entered it. */
-    val runFeels: List<RunFeel> = emptyList()
+    val runFeels: List<RunFeel> = emptyList(),
+    /** Strength preferences and log (Android, RVP); left out of the document when strength was never set up. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val strength: ExportedStrength? = null
 ) {
     companion object {
         const val FORMAT = "stride-export"
@@ -81,6 +85,20 @@ data class ExportedSelfReport(val date: String, val energy: Int, val soreness: I
 /** The altitude and weather recorded for one race, set at [setAt] (ISO). */
 @Serializable
 data class ExportedRaceConditions(val activityId: Long, val conditions: RaceConditions, val setAt: String)
+
+@Serializable
+data class ExportedStrength(val preferences: StrengthPreferences?, val sessions: List<ExportedStrengthSession>)
+
+/** One strength session followed in the app: [feel] is `easy`, `right`, `hard`, `hurt` or null. */
+@Serializable
+data class ExportedStrengthSession(
+    val date: String,
+    val sessionId: String,
+    val durationSec: Int,
+    val completed: Boolean,
+    val feel: String? = null,
+    val loggedAt: String
+)
 
 @Serializable
 data class ExportedActivity(val activity: Activity, val metrics: ActivityMetrics?, val laps: List<Lap>)

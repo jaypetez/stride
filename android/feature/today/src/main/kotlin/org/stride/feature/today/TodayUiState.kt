@@ -1,5 +1,7 @@
 package org.stride.feature.today
 
+import org.stride.core.science.strength.StrengthStatus
+import org.stride.core.data.strength.StrengthToday
 import androidx.compose.runtime.Immutable
 import org.stride.core.data.plan.SavedPlan
 import org.stride.core.data.sync.SyncProgress
@@ -58,14 +60,16 @@ data class TodayContent(
     /** A plan is saved but cannot be read; Plan says what can be done. */
     val planUnreadable: Boolean,
     /** There is a run today already: a suggestion is for the next one. */
-    val ranToday: Boolean
+    val ranToday: Boolean,
+    /** Today's strength session, still to do or done; null when there is none or a check-in rules it out. */
+    val strength: StrengthToday? = null
 ) {
     val halted: Boolean get() = answer.kind == TodayAnswerKind.HALTED
     val selfReport: SelfReport? get() = readiness.selfReport
 }
 
 /** Today's content; null when there is nothing to show yet. */
-internal fun todayContent(now: TodaySnapshot): TodayContent? {
+internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): TodayContent? {
     val data = now.data
     if (data.isEmpty) return null
     val halted = now.answer.kind == TodayAnswerKind.HALTED
@@ -81,6 +85,7 @@ internal fun todayContent(now: TodaySnapshot): TodayContent? {
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,
         planUnreadable = now.saved is SavedPlan.Unreadable,
-        ranToday = data.ranToday
+        ranToday = data.ranToday,
+        strength = strength?.takeIf { !halted && (it.day.status == StrengthStatus.PLANNED || it.day.status == StrengthStatus.DONE) }
     )
 }

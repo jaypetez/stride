@@ -29,7 +29,7 @@ table in the same PR that changes a control.
 | **MASVS-RESILIENCE-1..4** | Anti-tampering / reverse-engineering | n/a | L2/R only; out of scope for L1. R8 minification is enabled for release. |
 | **MASVS-PRIVACY-1** | Minimal access to sensitive data | met | `INTERNET`, `ACCESS_NETWORK_STATE` and `POST_NOTIFICATIONS` (morning report); no location. Health Connect (INTEG-015) is off by default and read-only: exactly the types Stride reads, plus optional past data and background access (`ManifestSecurityTest.healthPermissionsAreExactlyTheOnesRead`). A refused type only leaves that part out. |
 | **MASVS-PRIVACY-2** | Prevent identification of the user | met | No analytics, telemetry, crash reporting or accounts. Data stays on the device. |
-| **MASVS-PRIVACY-3** | Transparency about data collection | met | Settings → About explains: "your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach" (MVP-021). |
+| **MASVS-PRIVACY-3** | Transparency about data collection | met | Settings → About explains: "your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach", and that the live route map loads tiles from OpenFreeMap, which reveals the map area viewed (MVP-021). |
 | **MASVS-PRIVACY-4** | User control over their data | met | Disconnect (optionally deleting synced data), export as JSON, and "Delete all data" wiping Room, DataStore, keys and token (MVP-021). |
 
 ## iOS counterpart

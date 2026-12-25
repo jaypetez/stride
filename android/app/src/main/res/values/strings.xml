@@ -30,14 +30,13 @@
     <string name="placeholder_race_day">Race day</string>
     <string name="placeholder_plan_edit">Change your plan</string>
     <string name="placeholder_fuel">Fuel</string>
-    <string name="placeholder_strength">Strength</string>
     <string name="placeholder_other">Stride</string>
     <string name="placeholder_title">Not ready yet</string>
     <string name="placeholder_message">This page is still being built.</string>
     <string name="placeholder_back">Go back</string>
     <!-- Opened from Health Connect's permission screens (INTEG-015). -->
     <string name="health_rationale_title">How Stride uses health data</string>
-    <string name="health_rationale_runs">Runs, distance, heart rate and speed: to show your runs and work out your training load, fitness, zones and paces.</string>
+    <string name="health_rationale_runs">Runs, distance, heart rate and speed: to show your runs and work out your training load, fitness, zones and paces. Strength sessions: only their day and length, to tick off the strength session of that day.</string>
     <string name="health_rationale_wellness">Resting HR, HRV and sleep: to work out how ready you are to train today.</string>
     <string name="health_rationale_extras">Past data and background access are optional. They let Stride read more than the last 30 days, and read while it is closed.</string>
     <string name="health_rationale_private">Stride only reads, and never writes to Health Connect. What it reads is stored on this phone. If you turn on the AI coach, the numbers behind a question you ask it are sent to Anthropic, HRV and sleep included when you ask about those.</string>

@@ -1,5 +1,6 @@
 package org.stride.core.data.testing
 
+import org.stride.core.data.strength.StrengthRepository
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
@@ -80,6 +81,7 @@ class DemoDataFixture(scope: TestScope, dir: File) {
     val adaptation = PlanAdaptation(plans, planProgress, holder, clock, recomputer, dispatcher, checkIns)
     val readiness = ReadinessRepository(holder, clock, insights, adaptation, dispatcher)
     val planEditing = PlanEditing(plans, adaptation, planProgress, prefs, clock, dispatcher)
+    val strength = StrengthRepository(holder, prefs, plans, adaptation, insights, clock, dispatcher)
     val today = todayRepository()
 
     /** Today's one answer, reading its settings from [prefs]. */

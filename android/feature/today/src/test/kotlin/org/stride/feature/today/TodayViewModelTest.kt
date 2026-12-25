@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import org.stride.core.science.strength.StrengthStatus
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import java.time.Instant
@@ -45,7 +46,7 @@ class TodayViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, clock, readiness)
+    private fun DemoDataFixture.viewModel(today: TodayRepository = this.today) = TodayViewModel(today, sync, clock, readiness, strength)
 
     private suspend fun ReceiveTurbine<TodayUiState>.awaitUntil(done: (TodayUiState) -> Boolean): TodayUiState {
         var state = awaitItem()
@@ -107,6 +108,28 @@ class TodayViewModelTest {
             assertFalse(answer.session?.isHard ?: false, "the hard session is gone")
             assertNotNull(answer.change?.planned)
             assertFalse(after.selfReportFailed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The day's strength session is offered, and a check-in for illness, pain or a stop takes it away like the run. */
+    @Test
+    fun strengthFollowsTheCheckIns() = runTest {
+        val fx = DemoDataFixture(this, tmp.root)
+        fx.openStrengthDay()
+        val vm = fx.viewModel()
+        vm.uiState.test {
+            assertEquals(StrengthStatus.PLANNED, awaitUntil { it.content?.strength != null }.content?.strength?.day?.status)
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.MODERATE, changesStride = false), PainDuration.TODAY)
+            awaitUntil { it.content != null && it.content.strength == null }
+            vm.checkInPain(PainReport(PainArea.KNEE, PainSeverity.NONE, changesStride = false), PainDuration.TODAY)
+            awaitUntil { it.content?.strength != null }
+            vm.checkIn(CheckInSymptom.SYSTEMIC)
+            awaitUntil { it.content != null && it.content.strength == null }
+            vm.checkIn(CheckInSymptom.NONE)
+            awaitUntil { it.content?.strength != null }
+            vm.checkIn(CheckInSymptom.CARDIAC)
+            awaitUntil { it.content?.halted == true && it.content.strength == null }
             cancelAndIgnoreRemainingEvents()
         }
     }

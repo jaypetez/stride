@@ -17,7 +17,6 @@ import org.stride.core.navigation.LocalNavigator
 import org.stride.core.navigation.PlanEditRoute
 import org.stride.core.navigation.RaceDayRoute
 import org.stride.core.navigation.RaceRoute
-import org.stride.core.navigation.StrengthRoute
 import org.stride.core.navigation.WeekRoute
 
 /*
@@ -37,7 +36,6 @@ private fun placeholderTitle(key: NavKey): Int = when (key) {
 
     FuelRoute -> R.string.placeholder_fuel
 
-    is StrengthRoute -> R.string.placeholder_strength
 
     // A route from an older saved back stack that no longer has a screen.
     else -> R.string.placeholder_other

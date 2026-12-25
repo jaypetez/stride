@@ -47,7 +47,6 @@ import org.stride.core.navigation.RaceRoute
 import org.stride.core.navigation.ReadinessRoute
 import org.stride.core.navigation.SessionRoute
 import org.stride.core.navigation.SettingsRoute
-import org.stride.core.navigation.StrengthRoute
 import org.stride.core.navigation.TodayRoute
 import org.stride.core.navigation.WeekRoute
 import org.stride.core.testing.ScreenshotDefaults
@@ -112,7 +111,6 @@ class ShellRoutesTest {
             RaceDayRoute to "Race day",
             PlanEditRoute to "Change your plan",
             FuelRoute to "Fuel",
-            StrengthRoute() to "Strength"
         )
         for ((route, title) in pages) {
             compose.runOnUiThread { nav.navigate(route) }

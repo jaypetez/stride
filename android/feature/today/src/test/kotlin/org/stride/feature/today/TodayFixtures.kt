@@ -1,5 +1,6 @@
 package org.stride.feature.today
 
+import java.time.temporal.ChronoUnit
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -34,7 +35,22 @@ internal fun todayState(dir: File, prepare: suspend DemoDataFixture.() -> Unit =
         fx.prepare()
         val now = fx.settled()
         lastData = now.data
-        state = TodayUiState(isLoading = false, content = todayContent(now), demoMode = true)
+        val strength = fx.strength.observeToday().first()
+        state = TodayUiState(isLoading = false, content = todayContent(now, strength), demoMode = true)
     }
     return state
 }
+
+/** Strength is on, and today is the first day of the plan's next two weeks with a session. */
+internal suspend fun DemoDataFixture.openStrengthDay() {
+    openPlanDay { it.isNotEmpty() }
+    strength.updatePreferences { it.copy(sessionsPerWeek = 2, minutes = 20) }
+    repeat(DAYS) {
+        settled()
+        if (strength.observeToday().first() != null) return
+        clock.instant = clock.instant.plus(1, ChronoUnit.DAYS)
+    }
+    error("no strength session in $DAYS days")
+}
+
+private const val DAYS = 14

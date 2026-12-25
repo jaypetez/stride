@@ -59,7 +59,8 @@ class AboutTextTest {
     fun privacyNoteIsExact() {
         assertTrue(
             context.getString(CoreUiR.string.privacy_note) ==
-                "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach."
+                "Your data never leaves this device except to Garmin, and to Anthropic only if you enable the coach. " +
+                "The live route map loads its tiles from OpenFreeMap, which reveals the map area you view."
         )
     }
 

@@ -177,6 +177,7 @@ class HealthConnectSyncer @Inject constructor(
             var finished = false
             try {
                 if (HealthConnectPermission.RUNS in granted) readRuns(session)
+                if (HealthConnectPermission.RUNS in granted) readStrength(session)
                 readWellness(session)
                 finished = true
             } finally {
@@ -346,6 +347,19 @@ class HealthConnectSyncer @Inject constructor(
         session.note(stored)
     }
 
+    // Strength (RVP)
+
+    /**
+     * Which recent days had a strength session, read again each time: the scheduler looks at this week only. Those
+     * the sync also stores as activities count towards total load there, never here.
+     */
+    private suspend fun readStrength(session: Session) {
+        val from = maxOf(session.from, clock.today().minusDays(STRENGTH_DAYS))
+        val found = session.reader.strength(startOf(from), session.now).filter { it.date >= from.toString() }
+        ensureStillOn(session.db)
+        session.db.strengthDao().replaceRecordedSince(from.toString(), found)
+    }
+
     // Resting HR, HRV and sleep
 
     private suspend fun readWellness(session: Session) {
@@ -420,6 +434,9 @@ class HealthConnectSyncer @Inject constructor(
 
         /** Marks a cursor whose window was read with every sport, not only runs. */
         private const val ALL_SPORTS = "+ALL_SPORTS"
+
+        /** Days of strength sessions read: this week and the one before. */
+        private const val STRENGTH_DAYS = 13L
 
         private const val LAST_DATE = "9999-12-31"
         private val AROUND: Duration = Duration.ofMinutes(5)

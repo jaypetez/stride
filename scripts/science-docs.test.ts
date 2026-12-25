@@ -25,6 +25,7 @@ import * as recovery from '../packages/core/src/coach/recovery.ts';
 import * as replan from '../packages/core/src/coach/replan.ts';
 import * as runSpike from '../packages/core/src/coach/run-spike.ts';
 import * as season from '../packages/core/src/coach/season.ts';
+import * as strengthLibrary from '../packages/core/src/coach/strength-library';
 import * as taper from '../packages/core/src/coach/taper.ts';
 import * as weekReview from '../packages/core/src/coach/week-review.ts';
 import * as metricCatalogue from '../packages/core/src/metrics/catalogue.ts';
@@ -232,6 +233,9 @@ const VALUES: Record<string, string> = {
   VDOT_MIN_DURATION_SEC: `${num(resolver.VDOT_MIN_DURATION_SEC)} s`,
   VDOT_MAX_DURATION_SEC: `${num(resolver.VDOT_MAX_DURATION_SEC)} s`,
   VDOT_FRESH_MAX_DAYS: `${resolver.VDOT_FRESH_MAX_DAYS} days`,
+  STRENGTH_SEC_PER_REP: `${strengthLibrary.STRENGTH_SEC_PER_REP} s`,
+  STRENGTH_SHORT_MAX_SETS: `${strengthLibrary.STRENGTH_SHORT_MAX_SETS} sets`,
+  STRENGTH_EASED_MAX_MINUTES: `${strengthLibrary.STRENGTH_EASED_MAX_MINUTES} min`,
   PAIN_STOP_DAYS: `${pain.PAIN_STOP_DAYS} days`,
   PAIN_DEFER_DAYS: `${pain.PAIN_DEFER_DAYS} days`,
   PAIN_EASE_DAYS: `${pain.PAIN_EASE_DAYS} days`,

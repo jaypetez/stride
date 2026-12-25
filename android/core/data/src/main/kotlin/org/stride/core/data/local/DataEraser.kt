@@ -89,8 +89,8 @@ class RoomDataEraser @Inject constructor(
                 context.deleteDatabase(StrideDatabase.DEMO_NAME)
                 secrets.wipe()
                 plans.wipe()
-                checkIns.clear()
                 cleaners.forEach { it.clean() }
+                checkIns.clear()
                 prefs.wipe()
             }
         }

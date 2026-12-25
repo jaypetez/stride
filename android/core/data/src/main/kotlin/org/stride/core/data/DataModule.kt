@@ -71,10 +71,10 @@ abstract class DataModule {
     @Binds
     abstract fun planAdapter(impl: PlanAdaptation): PlanAdapter
 
-    @Binds
-    abstract fun checkInStore(impl: InMemoryCheckInStore): CheckInStore
-
     /** What feature modules add to "Delete all data"; may be empty. */
     @Multibinds
     abstract fun localDataCleaners(): Set<LocalDataCleaner>
+
+    @Binds
+    abstract fun checkInStore(impl: InMemoryCheckInStore): CheckInStore
 }

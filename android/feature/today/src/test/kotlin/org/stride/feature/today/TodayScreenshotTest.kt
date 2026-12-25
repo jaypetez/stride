@@ -77,6 +77,10 @@ class TodayScreenshotTest {
     fun plannedFull() = today("session_full", session())
 
     @Test
+    @Config(qualifiers = TALL)
+    fun withStrength() = today("strength", state { openStrengthDay() })
+
+    @Test
     fun plannedFont150() = today("session", session(), ScreenshotVariant.FONT_150)
 
     @Test

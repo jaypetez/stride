@@ -1,5 +1,10 @@
 package org.stride.feature.today
 
+import org.stride.core.data.strength.StrengthToday
+import org.stride.core.data.strength.StrengthRepository
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,7 +38,8 @@ class TodayViewModel @Inject constructor(
     private val today: TodayRepository,
     private val sync: SyncController,
     private val clock: StrideClock,
-    private val readiness: ReadinessRepository
+    private val readiness: ReadinessRepository,
+    private val strength: StrengthRepository
 ) : ViewModel() {
     private val retryable = Retryable()
     private val checkIn = MutableStateFlow(CheckInState())
@@ -44,7 +49,7 @@ class TodayViewModel @Inject constructor(
     private val selfReportFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<TodayUiState> = retryable.flow(onError = { TodayUiState(isLoading = false, loadFailed = true) }) {
-        val content = today.observe().map { it.settings to todayContent(it) }
+        val content = combine(today.observe(), strengthToday()) { now, strength -> now.settings to todayContent(now, strength) }
         combine(content, sync.progress, checkIn, pain, selfReportFailed) { (settings, content), progress, c, p, failed ->
             TodayUiState(
                 isLoading = false,
@@ -60,6 +65,12 @@ class TodayViewModel @Inject constructor(
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), TodayUiState())
+
+    /** An extra on Today: the screen does not wait for it, or fail with it. */
+    private fun strengthToday(): Flow<StrengthToday?> = strength.observeToday().onStart { emit(null) }.catch { e ->
+        StrideLog.w("Today", "today's strength session failed", e)
+        emit(null)
+    }
 
     /** Pull-to-refresh. */
     fun refresh() = sync.syncNow()
