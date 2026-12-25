@@ -54,7 +54,7 @@ enum AppServices {
         let morning = MorningReporter(
             setting: MorningReportSetting(), notifier: SystemMorningNotifier(),
             reports: StoreMorningReportReader(
-                holder: holder, preferences: preferences, units: UnitsSetting(), clock: clock),
+                holder: holder, preferences: preferences, units: UnitsSetting(), clock: clock, checkIns: .app),
             clock: clock)
         let background = BackgroundSync(
             syncer: syncer, scheduler: SystemBackgroundScheduler(), clock: clock, morning: morning,

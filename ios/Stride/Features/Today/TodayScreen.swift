@@ -158,7 +158,7 @@ struct TodayCards: View {
             if let readiness = report.readiness {
                 TodayReadinessCardView(readiness: readiness)
             }
-            if let workout = report.suggestedWorkout {
+            if let workout = report.nextWorkout {
                 TodayWorkoutCardView(workout: workout)
             }
             if report.hasPlan {
