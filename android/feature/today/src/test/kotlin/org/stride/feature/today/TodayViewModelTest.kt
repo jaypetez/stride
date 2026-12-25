@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.stride.core.data.plan.KeptCheckIn
 import org.stride.core.data.plan.PlanRequest
+import org.stride.core.data.plan.over
 import org.stride.core.data.sync.SyncFailure
 import org.stride.core.data.sync.SyncPhase
 import org.stride.core.data.sync.SyncProgress
@@ -357,9 +358,13 @@ class TodayViewModelTest {
             val now = fx.settled()
             val why = "$since days on: ${now.answer}"
             val session = now.answer.session
+            val held = now.plan?.let { now.hold.over(it, now.progress, date, now.shownPlan) }
             val page = SessionScreens.build(
-                date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, now.hold.hold?.until
+                date, session?.index ?: 0, date, now.answer, now.shownPlan, now.progress, now.imperial, now.plan, held
             )
+            val until = now.hold.hold?.until ?: ""
+            val held = assertNotNull(todayContent(now)).week.days.filter { it.date in date..until }
+            assertTrue(held.none { it.isHard }, "$why: the week shows no hard day while the check-in holds, $held")
             when (since) {
                 1L -> {
                     assertEquals(TodayAnswerKind.REST, now.answer.kind, why)
@@ -395,7 +400,7 @@ class TodayViewModelTest {
     fun anUnreadableCheckInStopsUntilItIsAnsweredAgain() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
         val date = fx.openPlanDay(::isQuality)
-        fx.checkIns.write(KeptCheckIn.Unreadable, demo = true)
+        fx.checkIns.write(KeptCheckIn.Unreadable, demo = fx.holder.isDemo)
         fx.adaptation.todayView()
         val now = fx.settled()
         assertTrue(now.hold.unreadable)

@@ -86,7 +86,7 @@ internal fun todayContent(now: TodaySnapshot, strength: StrengthToday? = null): 
         screen = todayScreen(data, now.imperial),
         answer = now.answer,
         readiness = now.readiness,
-        week = todayWeek(data, now.answer, now.plan, now.progress, now.imperial),
+        week = todayWeek(data, now.answer, now.shownPlan, now.progress, now.imperial),
         race = RaceCountdowns.build(data.today, now.plan, profileGoal, now.imperial, halted),
         lastRunStatus = lastRunId?.let { id -> now.progress?.entries?.firstOrNull { it.activityId == id }?.status },
         hasPlan = now.plan != null,

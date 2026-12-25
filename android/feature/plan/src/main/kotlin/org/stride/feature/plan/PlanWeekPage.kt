@@ -123,7 +123,9 @@ internal fun PlanWeekPage(state: PlanUiState, weekNumber: Int, onWeek: (Int) -> 
             }
         }
         item(key = "changes") { NeedChangeCard(state, actions) }
-        state.visuals?.caps?.get(week.weekNumber)?.let { caps ->
+        // The limits are shares of a full week: a week the check-in made smaller would look over them.
+        val eased = state.held?.days.orEmpty().values.any { it.planned != it.now && it.date in week.startDate..week.endDate }
+        state.visuals?.caps?.get(week.weekNumber)?.takeIf { !eased }?.let { caps ->
             item(key = "caps") { CapsCard(caps, actions.onWhy) }
         }
     }

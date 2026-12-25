@@ -301,7 +301,7 @@ private fun RouteLayers(
     val lines = if (pace) {
         layers.bands.map { it.id to (colors.routeBand(it.id) to rememberGeoJsonSource(GeoJsonData.Features(layers.bandLines(it)))) }
     } else {
-        listOf("plain" to (scheme.primary to whole))
+        listOf("plain" to (scheme.primary to whole)) // i18n-ignore
     }
     lines.forEach { (id, line) ->
         LineLayer(

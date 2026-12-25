@@ -94,7 +94,8 @@ class PlanViewModelTest {
         val fx = DemoDataFixture(this, tmp.root)
         fx.loadDemo()
         val plan = (fx.plans.create(PlanRequest(RaceDistance.TEN_K, LocalDate.parse("2027-01-31"))) as PlanResult.Created).plan
-        val hard = plan.weeks[2].days.first { d -> d.sessions.any(::isPlannedQuality) }.date.orEmpty()
+        val week = plan.weeks.indexOfFirst { w -> w.days.any { d -> d.sessions.any(::isPlannedQuality) } }
+        val hard = plan.weeks[week].days.first { d -> d.sessions.any(::isPlannedQuality) }.date.orEmpty()
         fx.clock.instant = java.time.Instant.parse("${hard}T07:00:00Z")
         val vm = fx.viewModel()
         vm.uiState.test {
@@ -102,10 +103,10 @@ class PlanViewModelTest {
             assertTrue(before.held.watchSessions().keys.any { it.startsWith(hard) })
             fx.adaptation.checkIn(CheckInSymptom.SYSTEMIC)
             val eased = awaitWhere { it.held?.until != null }
-            val day = eased.weeks[2].days.single { it.date == hard }
+            val day = eased.weeks[week].days.single { it.date == hard }
             assertTrue(day.sessions.all { it.state == SessionState.REST } && !day.canEdit)
             assertTrue(eased.held.watchSessions().keys.none { it.startsWith(hard) })
-            assertFalse("Threshold" in eased.weeks[2].days.filter { eased.held?.holds(it.date) == true }.toString())
+            assertTrue(eased.held?.days.orEmpty().values.none { d -> d.now.any(::isPlannedQuality) })
 
             vm.takeBackCheckIn()
             assertEquals(before.weeks, awaitWhere { it.held?.until == null }.weeks)

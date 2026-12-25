@@ -73,6 +73,34 @@ tags:
 - tapOn:
     id: "checkin.close"
 
+# The stop pauses the whole plan: no week, no edit, no rebuild, until a clinician has cleared the runner.
+- extendedWaitUntil:
+    visible:
+      id: "plan.paused"
+    timeout: 15000
+- assertNotVisible:
+    id: "plan.week.1"
+- assertNotVisible:
+    id: "plan.edit"
+- assertNotVisible:
+    id: "plan.segment.paces"
+- takeScreenshot: plan-paused
+- scrollUntilVisible:
+    element:
+      id: "checkin.hold.cleared"
+- tapOn:
+    id: "checkin.hold.cleared"
+- extendedWaitUntil:
+    visible:
+      id: "checkin.hold.confirm"
+    timeout: 5000
+- tapOn:
+    id: "checkin.hold.confirm"
+- extendedWaitUntil:
+    visible:
+      id: "plan.week.1"
+    timeout: 15000
+
 # Mark the first session done from its actions menu: its status says so.
 - scrollUntilVisible:
     element:

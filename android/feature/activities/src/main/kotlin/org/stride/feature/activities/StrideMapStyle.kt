@@ -1,41 +1,42 @@
 package org.stride.feature.activities
 
 /*
- * The colours of the map, as CSS hex, by their name in the template. Land stays close to the page so the route is the
- * brightest thing on the map; water leans to the brand's teal; roads are only a step above land.
+ * The colours of the map, as CSS hex, by their name in the template (never shown, so nothing to translate). Land stays
+ * close to the page so the route is the brightest thing on the map; water leans to the brand's teal; roads are only a
+ * step above land.
  */
 private val Dark = mapOf(
-    "land" to "#0a1120",
-    "built" to "#0d1628",
-    "green" to "#0d2729",
-    "water" to "#0a3040",
-    "building" to "#121d33",
-    "path" to "#2c3d5e",
-    "road" to "#22304d",
-    "roadEdge" to "#0a1120",
-    "rail" to "#1c2740",
-    "border" to "#33456b",
-    "label" to "#b4c2d8",
-    "quietLabel" to "#8093b3",
-    "waterLabel" to "#5fa3b5",
-    "halo" to "#0a1120"
+    "land" to "#0a1120", // i18n-ignore
+    "built" to "#0d1628", // i18n-ignore
+    "green" to "#0d2729", // i18n-ignore
+    "water" to "#0a3040", // i18n-ignore
+    "building" to "#121d33", // i18n-ignore
+    "path" to "#2c3d5e", // i18n-ignore
+    "road" to "#22304d", // i18n-ignore
+    "roadEdge" to "#0a1120", // i18n-ignore
+    "rail" to "#1c2740", // i18n-ignore
+    "border" to "#33456b", // i18n-ignore
+    "label" to "#b4c2d8", // i18n-ignore
+    "quietLabel" to "#8093b3", // i18n-ignore
+    "waterLabel" to "#5fa3b5", // i18n-ignore
+    "halo" to "#0a1120" // i18n-ignore
 )
 
 private val Light = mapOf(
-    "land" to "#eef1f6",
-    "built" to "#e7ebf2",
-    "green" to "#dcebdf",
-    "water" to "#b9dfe9",
-    "building" to "#dfe4ed",
-    "path" to "#c3ccda",
-    "road" to "#ffffff",
-    "roadEdge" to "#d5dbe6",
-    "rail" to "#ccd3df",
-    "border" to "#a9b4c6",
-    "label" to "#334155",
-    "quietLabel" to "#5b6a80",
-    "waterLabel" to "#1f6f83",
-    "halo" to "#f6f8fb"
+    "land" to "#eef1f6", // i18n-ignore
+    "built" to "#e7ebf2", // i18n-ignore
+    "green" to "#dcebdf", // i18n-ignore
+    "water" to "#b9dfe9", // i18n-ignore
+    "building" to "#dfe4ed", // i18n-ignore
+    "path" to "#c3ccda", // i18n-ignore
+    "road" to "#ffffff", // i18n-ignore
+    "roadEdge" to "#d5dbe6", // i18n-ignore
+    "rail" to "#ccd3df", // i18n-ignore
+    "border" to "#a9b4c6", // i18n-ignore
+    "label" to "#334155", // i18n-ignore
+    "quietLabel" to "#5b6a80", // i18n-ignore
+    "waterLabel" to "#1f6f83", // i18n-ignore
+    "halo" to "#f6f8fb" // i18n-ignore
 )
 
 /**

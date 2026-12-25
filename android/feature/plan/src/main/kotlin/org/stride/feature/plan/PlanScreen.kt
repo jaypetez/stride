@@ -42,6 +42,7 @@ import org.stride.core.designsystem.component.SkeletonScreen
 import org.stride.core.designsystem.component.StrideCard
 import org.stride.core.designsystem.component.StrideLargeTopAppBar
 import org.stride.core.designsystem.component.StrideTextButton
+import org.stride.core.designsystem.component.isolated
 import org.stride.core.designsystem.component.rememberStrideTopBarScroll
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.PlanKind
@@ -205,7 +206,7 @@ private fun PausedPage(state: PlanUiState, actions: PlanActions, modifier: Modif
         item(key = "waits") {
             StrideCard(title = stringResource(R.string.plan_paused_title)) {
                 Text(
-                    text = stringResource(if (state.plan == null) R.string.plan_paused_none else R.string.plan_paused_text),
+                    text = isolated(stringResource(if (state.plan == null) R.string.plan_paused_none else R.string.plan_paused_text)),
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
