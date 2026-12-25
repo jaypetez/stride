@@ -79,9 +79,7 @@ data class AdaptationRun(
     /** True when the safety layer halted coaching: nothing was changed and the athlete is pointed to a clinician. */
     val halted: Boolean,
     /** Today's plan after the disruption rules, read-only (null when it could not be computed). */
-    val today: TodayAdaptation?,
-    /** Days ahead whose run the athlete moved: "Re-plan now" puts these back where the plan wants them. */
-    val movedDays: List<String> = emptyList()
+    val today: TodayAdaptation?
 )
 
 /** What [PlanAdaptation.replanNow] did. */
@@ -109,7 +107,9 @@ data class PlanAdaptationState(
     /** True when [PlanAdaptation.undo] can restore a previous revision. */
     val canUndo: Boolean,
     /** Today's adapted session from the last run of the loop, when it was for this plan revision and today. */
-    val today: TodayAdaptation?
+    val today: TodayAdaptation?,
+    /** Days ahead whose run the athlete moved: "Re-plan now" puts these back where the plan wants them. */
+    val movedDays: List<String> = emptyList()
 )
 
 /**

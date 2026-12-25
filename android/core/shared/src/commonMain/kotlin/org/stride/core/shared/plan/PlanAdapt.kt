@@ -209,9 +209,11 @@ object PlanAdapt {
             pending = d.pending.toList()
         )
         val applied = d.applied
-        if (applied != null) log = log.copy(lastAppliedOn = today, lastChange = applied)
-            // A raise rebuilds the rest of the plan; a break only eases it.
-            .withMoved(if (applied.kind == AdaptationKind.CHECKPOINT_RAISE) emptyList() else before.movedFrom(today))
+        if (applied != null) {
+            log = log.copy(lastAppliedOn = today, lastChange = applied)
+                // A raise rebuilds the rest of the plan; a break only eases it.
+                .withMoved(if (applied.kind == AdaptationKind.CHECKPOINT_RAISE) emptyList() else before.movedFrom(today))
+        }
         return AdaptDecision(
             next = d.next?.copy(log = log),
             log = log,

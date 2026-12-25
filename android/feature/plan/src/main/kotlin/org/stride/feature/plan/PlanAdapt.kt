@@ -193,7 +193,9 @@ internal fun SessionActions(
 @StringRes
 private fun AppliedAdaptation.headlineRes(): Int = when (kind) {
     AdaptationKind.CHECKPOINT_RAISE -> R.string.plan_adapt_raise
+
     AdaptationKind.GAP -> R.string.plan_adapt_gap
+
     // The reasons name an edit; a rebuild may have none.
     AdaptationKind.MANUAL -> if (key.startsWith("edit:")) R.string.plan_adapt_manual else R.string.plan_adapt_rebuilt
 }
