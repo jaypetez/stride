@@ -20,6 +20,8 @@ import org.stride.core.database.entity.BestEffortEntity
 import org.stride.core.database.entity.DailyLoadEntity
 import org.stride.core.database.entity.RaceOverrideEntity
 import org.stride.core.database.entity.RaceResultEntity
+import org.stride.core.database.entity.RunFeelEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.entity.SyncStateEntity
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityRoute
@@ -210,6 +212,25 @@ class DaoTest {
         assertEquals(2, dao.count())
     }
 
+    /** How a run felt: stored per run without a foreign key, replaced, moved to the run's other record and deleted. */
+    @Test
+    fun runFeelRoundTripsMovesAndDeletes() = runTest {
+        val dao = db.runFeelDao()
+        assertNull(dao.observe(2).first())
+        dao.upsert(RunFeelEntity(2, effort = 7, note = "Heavy legs", updatedAt = "2026-11-09T00:00:00Z"))
+        dao.upsert(RunFeelEntity(2, effort = 6, note = null, updatedAt = "2026-11-09T01:00:00Z"))
+        assertEquals(RunFeelEntity(2, 6, null, "2026-11-09T01:00:00Z"), dao.observe(2).first(), "saving again replaces it")
+
+        dao.move(fromId = 2, toId = 3)
+        assertEquals(listOf(3L), dao.all().map { it.activityId }, "it follows the run's other record")
+        dao.upsert(RunFeelEntity(4, effort = 2, note = null, updatedAt = "2026-11-09T02:00:00Z"))
+        dao.move(fromId = 4, toId = 3)
+        assertEquals(6, dao.get(3)?.effort, "one already on the target wins")
+
+        dao.delete(3)
+        assertNull(dao.get(3))
+    }
+
     /** INTEG-015: a day's Health Connect fields round-trip, and a day can be deleted. */
     @Test
     fun wellnessHealthConnectFieldsRoundTripAndDayDeletes() = runTest {
@@ -282,5 +303,20 @@ class DaoTest {
             )
         )
         assertEquals("2026-10-01", dao.get()!!.backfillCursorDate)
+    }
+
+    @Test
+    fun aSelfReportIsOneRowPerDay() = runTest {
+        val dao = db.selfReportDao()
+        dao.upsert(SelfReportEntity("2026-11-01", 3, 3, 3, "2026-11-01T06:00:00Z"))
+        val answer = SelfReportEntity("2026-11-01", 4, 2, 1, "2026-11-01T07:00:00Z")
+        dao.upsert(answer)
+        dao.upsert(SelfReportEntity("2026-10-20", 2, 4, 4, "2026-10-20T06:00:00Z"))
+        assertEquals(answer, dao.observe("2026-11-01").first())
+        assertEquals(answer, dao.observeLatest().first())
+        assertEquals(listOf("2026-10-20", "2026-11-01"), dao.all().map { it.date })
+        assertEquals(listOf(answer), dao.between("2026-10-25", "2026-11-01"))
+        dao.delete("2026-11-01")
+        assertNull(dao.observe("2026-11-01").first())
     }
 }

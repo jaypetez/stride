@@ -10,7 +10,7 @@ import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 import org.stride.core.shared.fit.FitImport
 
-/** One running session in a phone health store (Android Health Connect, INTEG-015), as the store returns it. */
+/** One exercise session in a phone health store (Android Health Connect, INTEG-015), as the store returns it. */
 data class HealthSession(
     /** The store's record id: the only thing it reports when the record is deleted. */
     val recordId: String,
@@ -23,7 +23,9 @@ data class HealthSession(
     val treadmill: Boolean = false,
     val title: String? = null,
     /** Milliseconds the app recorded as paused. */
-    val pausedMs: Long = 0
+    val pausedMs: Long = 0,
+    /** The sport when it is not a run (a walk, a ride, strength...); null for a run, which [treadmill] tells apart. */
+    val sport: SportType? = null
 )
 
 /** One heart rate (beats/min) or speed (m/s) sample. */
@@ -65,8 +67,14 @@ object HealthImport {
     /** Ids stay within +/- 2^52, so a JSON export keeps them exact in every reader. */
     private const val ID_MASK = (1L shl 51) - 1
 
+    /** More than the values one record can have. */
+    private const val RUN_RANK = 10
+
     /** Further from zero than any start time in seconds, so never [FitImport.importId]. */
     private const val ID_BASE = 1L shl 40
+
+    /** Two sessions of different sports are one when they share more than this part of the shorter one. */
+    private const val SAME_SESSION_OVERLAP = 0.5
 
     /** The sources a phone health store writes: Health Connect, and Apple Health on iOS (IOS-090). */
     val HEALTH_SOURCES = setOf(DataSource.HEALTH_CONNECT, DataSource.APPLE_HEALTH)
@@ -85,7 +93,7 @@ object HealthImport {
         own(session, distances).takeIf { it.isNotEmpty() }?.sumOf { it.within(session.startMs, session.endMs) }
 
     /**
-     * The run [session] is stored as. Distance and speed come only from the app that wrote the session, so a phone and
+     * The run (or other session) [session] is stored as. Distance and speed come only from the app that wrote the session, so a phone and
      * a watch are never added up; heart rate falls back to the app with the most samples during the run.
      */
     fun read(
@@ -105,7 +113,7 @@ object HealthImport {
         val active = moving ?: elapsed
         val id = activityId(session.recordId)
         val streams = streams(id, session, hr, speeds, own)
-        val sport = if (session.treadmill) SportType.TREADMILL_RUN else SportType.RUN
+        val sport = session.sport ?: if (session.treadmill) SportType.TREADMILL_RUN else SportType.RUN
         val activity = Activity(
             id = id,
             name = session.title?.trim()?.ifEmpty { null } ?: sport.label,
@@ -139,16 +147,34 @@ object HealthImport {
     }
 
     /**
-     * Whether [stored] stays and [candidate] is left out when both are the same run: any other source wins (Garmin has
-     * the FIT file), and of two health records the one with more data, the stored one when they are equal.
+     * Two recordings of one session. Runs, and any pair without a health record of another sport, follow [isSameRun]. A
+     * walk, ride or strength session read from a health store is the same as any session it mostly overlaps: apps name
+     * the sport and round the start differently, and nobody does two sessions at once.
+     */
+    fun isSameSession(a: Activity, b: Activity): Boolean {
+        val otherSport = listOf(a, b).any { isHealth(it) && !it.sport.isRun }
+        return if (otherSport) overlapShare(a, b) > SAME_SESSION_OVERLAP else isSameRun(a, b)
+    }
+
+    /** The time [a] and [b] share, as a part of the shorter one. */
+    private fun overlapShare(a: Activity, b: Activity): Double {
+        val shared = min(a.startEpochSec + a.durationSec, b.startEpochSec + b.durationSec) - max(a.startEpochSec, b.startEpochSec)
+        val shorter = min(a.durationSec, b.durationSec)
+        return if (shorter > 0) shared / shorter else 0.0
+    }
+
+    /**
+     * Whether [stored] stays and [candidate] is left out when both are the same session: any other source wins (Garmin has
+     * the FIT file), and of two health records a run before another sport, then the one with more data, the stored one when
+     * they are equal.
      */
     fun keepsStored(stored: Activity, candidate: Activity): Boolean =
-        !isHealth(stored) || richness(stored) >= richness(candidate)
+        !isHealth(stored) || rank(stored) >= rank(candidate)
 
-    /** The [stored] health runs that [synced] activities from another source replace. */
+    /** The [stored] health runs and other sessions that [synced] activities from another source replace. */
     fun replacedBy(synced: List<Activity>, stored: List<Activity>): Map<Long, Long> =
         stored.filter(::isHealth).mapNotNull { health ->
-            synced.firstOrNull { !isHealth(it) && isSameRun(it, health) }?.let { health.id to it.id }
+            synced.firstOrNull { !isHealth(it) && isSameSession(it, health) }?.let { health.id to it.id }
         }.toMap()
 
     /** Whether [activity] was read from a phone health store: Health Connect, or Apple Health on iOS (IOS-090). */
@@ -184,7 +210,9 @@ object HealthImport {
     private fun HealthSleep.asleepMs(): Long =
         if (stages.isEmpty()) endMs - startMs else stages.filter { it.asleep }.sumOf { it.endMs - it.startMs }
 
-    private fun richness(a: Activity): Int = listOf(a.distanceM > 0, a.avgHr != null, a.maxSpeedMps != null).count { it }
+    /** How much a health record is worth keeping: a run first, then the values it has. */
+    private fun rank(a: Activity): Int =
+        (if (a.sport.isRun) RUN_RANK else 0) + listOf(a.distanceM > 0, a.avgHr != null, a.maxSpeedMps != null).count { it }
 
     private fun own(session: HealthSession, distances: List<HealthDistance>): List<HealthDistance> = distances
         .filter { it.origin == session.origin && it.endMs > it.startMs && it.endMs > session.startMs && it.startMs < session.endMs }

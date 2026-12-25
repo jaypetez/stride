@@ -374,3 +374,17 @@ data class PlanProgressOverrideEntity(
     val action: String,
     @ColumnInfo(name = "set_at") val setAt: String
 )
+
+/**
+ * One day's 10-second self-report, each answer 1-5: [energy] (5 = full), [soreness] (5 = very sore) and [stress]
+ * (5 = very stressed). It is the user's own answer, so no sync writes or removes it.
+ */
+@Entity(tableName = "self_report")
+data class SelfReportEntity(
+    @PrimaryKey val date: String,
+    val energy: Int,
+    val soreness: Int,
+    val stress: Int,
+    /** When it was last answered (ISO). */
+    @ColumnInfo(name = "recorded_at") val recordedAt: String
+)

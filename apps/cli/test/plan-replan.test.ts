@@ -53,6 +53,17 @@ function errors(): string {
 }
 
 describe('stride plan --replan', () => {
+  it('a reason with a STOP symptom shows the stop and changes nothing (#1061)', async () => {
+    const store = new LocalStore(dir);
+    await store.savePlan(demoReplanPlan(NOW));
+    await planReplanCommand({ reason: 'chest pain and fainting', json: true });
+    expect(lastJson()).toMatchObject({ saved: false, error: 'safety-stop' });
+    expect(errors()).toMatch(/STOP — .*Stop exercising.*The plan was not changed\./);
+    expect(process.exitCode).toBe(1);
+    expect(fs.readdirSync(dir)).toEqual(['plan.json']);
+    expect(await store.loadPlan()).toEqual(demoReplanPlan(NOW));
+  });
+
   it('--demo --json is deterministic, valid and read-only', async () => {
     await planReplanCommand({ demo: true, json: true, reason: 'demo' });
     const a = lastJson();

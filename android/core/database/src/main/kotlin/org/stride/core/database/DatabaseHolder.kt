@@ -2,6 +2,7 @@ package org.stride.core.database
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -60,22 +61,40 @@ class DatabaseHolder(
         jobs.forEach { it.join() }
     }
 
+    /** Runs [block] on the real database; while demo mode is active that is a second one, closed again afterwards. */
+    suspend fun <T> withReal(block: suspend (StrideDatabase) -> T): T {
+        if (!isDemo) return block(db)
+        awaitRetired()
+        val real = factory(false)
+        return try {
+            block(real)
+        } finally {
+            real.close()
+        }
+    }
+
     companion object {
         /** Long enough for an in-flight query or recompute step to finish on the old database. */
         const val RETIRE_DELAY_MS = 2_000L
 
+        /** Every schema step, oldest first. Register a new migration here; the migration test runs the same list. */
+        internal val MIGRATIONS: Array<Migration> = arrayOf(
+            StrideDatabase.MIGRATION_1_2,
+            StrideDatabase.MIGRATION_2_3,
+            StrideDatabase.MIGRATION_3_4,
+            StrideDatabase.MIGRATION_4_5,
+            StrideDatabase.MIGRATION_5_6,
+            StrideDatabase.MIGRATION_6_7,
+            FUEL_MIGRATION_7_8,
+            StrideDatabase.MIGRATION_8_9,
+            StrideDatabase.MIGRATION_9_10,
+            RUN_FEEL_MIGRATION_10_11
+        )
+
         fun forContext(context: Context, initialDemo: Boolean, closeScope: CoroutineScope? = null): DatabaseHolder = DatabaseHolder(
             factory = { demo ->
                 Room.databaseBuilder(context, StrideDatabase::class.java, if (demo) StrideDatabase.DEMO_NAME else StrideDatabase.NAME)
-                    .addMigrations(
-                        StrideDatabase.MIGRATION_1_2,
-                        StrideDatabase.MIGRATION_2_3,
-                        StrideDatabase.MIGRATION_3_4,
-                        StrideDatabase.MIGRATION_4_5,
-                        StrideDatabase.MIGRATION_5_6,
-                        StrideDatabase.MIGRATION_6_7,
-                        StrideDatabase.MIGRATION_7_8
-                    )
+                    .apply { MIGRATIONS.forEach { addMigrations(it) } }
                     .build()
             },
             initialDemo = initialDemo,

@@ -16,6 +16,7 @@ import org.stride.core.data.sync.SyncLock
 import org.stride.core.data.sync.SyncScheduler
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.StrideDatabase
+import org.stride.core.database.clearSyncedTables
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretStore
@@ -24,8 +25,9 @@ import org.stride.core.datastore.UserPreferences
 /** Deletes local data (Connect → Disconnect, Settings → Delete all data, MVP-005/021). */
 interface DataEraser {
     /**
-     * Deletes every synced record, Garmin's and Health Connect's (the real database only; demo data is untouched). While
-     * Health Connect is on, it is read again from the start.
+     * Deletes every synced record, Garmin's and Health Connect's, and what was computed from them (the real database only;
+     * demo data is untouched). What the user typed stays (`StoredTables.TYPED`). While Health Connect is on, it is read
+     * again from the start.
      */
     suspend fun clearSyncedData()
 
@@ -57,24 +59,12 @@ class RoomDataEraser @Inject constructor(
     override suspend fun clearSyncedData() {
         lock.withLock {
             withContext(io) {
-                clearSyncedDataLocked()
+                holder.withReal { it.clearSyncedTables() }
                 // A token kept past its rows would never bring them back.
                 HealthConnectData.entries.forEach { prefs.setHealthConnectCursor(it, HealthConnectCursor()) }
             }
         }
         if (prefs.current().healthConnectEnabled) healthConnect.syncNow()
-    }
-
-    private suspend fun clearSyncedDataLocked() {
-        if (holder.isDemo) {
-            // The real database is closed (or closing) while demo mode is active: delete its file.
-            holder.awaitRetired()
-            context.deleteDatabase(StrideDatabase.NAME)
-        } else {
-            holder.db.clearAllTables()
-        }
-        // The runs come back with the next sync; give their FIT files a fresh start too.
-        prefs.clearUnreadableFits()
     }
 
     override suspend fun wipeEverything() {

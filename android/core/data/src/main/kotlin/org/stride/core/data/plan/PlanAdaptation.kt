@@ -20,6 +20,9 @@ import org.stride.core.data.insights.dates
 import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.metrics.resolve
 import org.stride.core.data.metrics.toScience
+import org.stride.core.data.readiness.recoverySources
+import org.stride.core.data.readiness.sportLoads
+import org.stride.core.data.readiness.toAdaptRow
 import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
@@ -32,13 +35,14 @@ import org.stride.core.science.plan.ReplanErrorCode
 import org.stride.core.science.plan.TodayAdaptation
 import org.stride.core.science.plan.TrainingGap
 import org.stride.core.science.util.DateKeys
+import org.stride.core.shared.load.runningLoadRows
 import org.stride.core.shared.plan.AdaptInputs
-import org.stride.core.shared.plan.AdaptLoadRow
 import org.stride.core.shared.plan.AdaptPlan
 import org.stride.core.shared.plan.AdaptSources
 import org.stride.core.shared.plan.ManualReplan
 import org.stride.core.shared.plan.PlanAdapt
 import org.stride.core.shared.plan.toCheckInOutcome
+import org.stride.core.shared.readiness.RecoveryReadiness
 
 /** Runs the plan adaptation loop after a Garmin sync (PLAN-063); faked in sync tests. */
 fun interface PlanAdapter {
@@ -281,7 +285,10 @@ class PlanAdaptation @Inject constructor(
             progress = progress.progress.first(),
             races = resolve(db.raceDao().allResults(), db.raceDao().allOverrides()),
             wellness = wellness,
-            dailyLoads = db.metricsDao().allDailyLoads().map { AdaptLoadRow(it.date, it.load, it.ctl, it.atl, it.tsb) },
+            dailyLoads = db.metricsDao().allDailyLoads().map { it.toAdaptRow() },
+            // Readiness v2 decides what the readiness rules see on Android; they still only defer or ease.
+            readiness = RecoveryReadiness.byDate(db.recoverySources(clock.today()), today),
+            runningLoads = runningLoadRows(db.sportLoads(clock.zone()), today),
             vdotInputs = db.vdotUserInputs()
         )
         return PlanAdapt.inputs(plan, sources, today, clock.now().toString())

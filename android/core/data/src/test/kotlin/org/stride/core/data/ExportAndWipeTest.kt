@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -32,10 +33,14 @@ import org.stride.core.data.export.DataExporter
 import org.stride.core.data.local.RoomDataEraser
 import org.stride.core.data.plan.PlanRequest
 import org.stride.core.data.plan.PlanResult
+import org.stride.core.data.repository.RunFeelRepository
 import org.stride.core.data.sync.MorningReportNotifier
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.data.sync.SyncProgress
 import org.stride.core.data.sync.SyncScheduler
+import org.stride.core.database.entity.FuelProductEntity
+import org.stride.core.database.entity.RaceChecklistEntity
+import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.datastore.HealthConnectCursor
 import org.stride.core.datastore.HealthConnectData
 import org.stride.core.datastore.SecretCipher
@@ -115,6 +120,10 @@ class ExportAndWipeTest {
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.put(AccessToken(TOKEN, Long.MAX_VALUE))
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
+        val run = env.db.activityDao().allChronological().first().id
+        RunFeelRepository(env.holder, env.clock, dispatcher).save(run, 7, "Heavy legs")
+
+        env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
 
         val json = DataExporter(env.holder, env.prefs, env.clock, env.plans, env.progress, dispatcher).exportJson()
 
@@ -129,7 +138,16 @@ class ExportAndWipeTest {
         assertTrue("activity" in first && "metrics" in first && "laps" in first)
         assertTrue(root.getValue("wellness").jsonArray.isNotEmpty())
         assertTrue(root.getValue("dailyLoads").jsonArray.isNotEmpty())
+        val report = root.getValue("selfReports").jsonArray.single().jsonObject
+        assertEquals(listOf("4", "2", "3"), listOf("energy", "soreness", "stress").map { report.getValue(it).toString() })
         assertTrue(json.contains("\"Ada\""))
+        val feel = root.getValue("runFeels").jsonArray.single().jsonObject
+        assertEquals(
+            listOf("$run", "7", "Heavy legs"),
+            listOf("activityId", "effort", "note").map {
+                feel.getValue(it).jsonPrimitive.content
+            }
+        )
     }
 
     @Test
@@ -162,7 +180,9 @@ class ExportAndWipeTest {
         env.prefs.setHealthConnectEnabled(true)
         env.prefs.setHealthConnectCursor(HealthConnectData.RUNS, HealthConnectCursor("token", "RUNS", "2026-05-06"))
         DemoMode(env.context, env.holder, env.prefs, env.clock, env.recomputer, dispatcher).load(env.db)
+        env.db.selfReportDao().upsert(SelfReportEntity("2026-11-01", 4, 2, 3, "2026-11-01T06:30:00Z"))
         env.prefs.completeOnboarding(AthleteProfile(name = "Ada"), parqFlagged = true)
+        RunFeelRepository(env.holder, env.clock, dispatcher).save(1, 7, "Heavy legs")
         env.prefs.setCoachEnabled(true)
         secrets.saveGarminKey(GARMIN_KEY, null)
         secrets.saveAnthropicKey(ANTHROPIC_KEY)
@@ -177,6 +197,8 @@ class ExportAndWipeTest {
             env.recomputer,
             dispatcher
         )
+        env.holder.db.fuelDao().upsertProduct(FuelProductEntity("p", "Gel", 25.0, "2026-05-06T08:00:00Z"))
+        env.holder.db.fuelDao().upsertChecklistItem(RaceChecklistEntity("2026-06-07", "bib", doneAt = "2026-06-06T08:00:00Z"))
         val morning = FakeMorning()
         RoomDataEraser(
             env.context,
@@ -197,9 +219,13 @@ class ExportAndWipeTest {
         val db = env.db
         assertEquals(0, db.activityDao().count())
         assertTrue(db.wellnessDao().all().isEmpty())
+        assertTrue(db.selfReportDao().all().isEmpty())
+        assertTrue(db.runFeelDao().all().isEmpty())
         assertTrue(db.metricsDao().allActivityMetrics().isEmpty())
         assertTrue(db.metricsDao().allDailyLoads().isEmpty())
         assertNull(db.syncStateDao().get())
+        assertTrue(db.fuelDao().observeProducts().first().isEmpty())
+        assertTrue(db.fuelDao().allChecklists().isEmpty())
         val settings = env.prefs.current()
         assertFalse(settings.onboardingComplete)
         assertFalse(settings.coachEnabled)
