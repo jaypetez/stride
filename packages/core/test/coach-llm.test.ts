@@ -21,6 +21,8 @@ import {
   formatGoalAssessment,
   generatePlan,
   materializeSlotChoice,
+  PROPOSAL_MAX_TOKENS,
+  PROSE_MAX_TOKENS,
   planVdot,
   SYSTEM_PROMPT,
   suggestNextWorkout,
@@ -90,6 +92,57 @@ describe('coach LLM path (injected fake LLM)', () => {
       deps: { llm: fake, nowIso: () => '2026-07-09T00:00:00Z' },
     });
     expect(plan.summary).toBe('FAKE-COACH-PROSE');
+  });
+});
+
+describe('prose output cap', () => {
+  it('leaves room to think: every prose call asks for the shared cap', async () => {
+    const caps: Record<string, number> = {};
+    let proposalCap = 0;
+    const message = {
+      content: [{ type: 'text', text: 'PROSE' }],
+      stop_reason: 'end_turn',
+      usage: {},
+    };
+    const client: AnthropicLike = {
+      messages: {
+        create: async () => ({ ...message, content: [{ type: 'text', text: '[]' }] }),
+        parse: async (params) => {
+          proposalCap = params.max_tokens;
+          return { stop_reason: 'refusal', content: [], usage: {} };
+        },
+        stream: (params) => {
+          expect(params.thinking).toEqual({ type: 'adaptive' });
+          caps[Object.keys(caps).length] = params.max_tokens;
+          return { finalMessage: async () => message };
+        },
+      },
+      beta: { messages: { toolRunner: async () => message } },
+    };
+    const deps = {
+      llm: createCoachLLM(loadConfig({}), client),
+      nowIso: () => '2026-07-09T00:00:00Z',
+    };
+    const context = buildCoachContext({
+      activities: demoHistory(),
+      profile: DEMO_PROFILE,
+      asOfDate: '2026-07-08',
+    });
+    await analyzeWorkout({ activity: demoActivity(), profile: DEMO_PROFILE, deps });
+    const next = await suggestNextWorkout({ context, profile: DEMO_PROFILE, deps });
+    const { plan } = await generatePlan({
+      profile: DEMO_PROFILE,
+      goal: { distance: '10k', name: '10k' },
+      weeks: 8,
+      startDate: '2026-07-13',
+      context,
+      deps,
+    });
+    expect([next.rationale, plan.summary]).toEqual(['PROSE', 'PROSE']);
+    expect(Object.values(caps)).toEqual([PROSE_MAX_TOKENS, PROSE_MAX_TOKENS, PROSE_MAX_TOKENS]);
+    // A 24-week plan's JSON alone is about 16,500 characters.
+    expect(proposalCap).toBe(PROPOSAL_MAX_TOKENS);
+    expect(proposalCap).toBeGreaterThan(2 * (16_500 / 3));
   });
 });
 

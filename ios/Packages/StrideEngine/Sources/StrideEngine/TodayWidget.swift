@@ -73,7 +73,8 @@ public struct TodayWidget: Codable, Sendable, Equatable {
     public let sessions: [TodayWidgetSession]
     /// The planned titles, only when the adaptation rules changed today.
     public let planned: [String]
-    /// The safety layer's message when halted.
+    /// A message under the widget's title; nil: the widget's own words. Nil when halted too, so no symptom is named
+    /// outside the app (#1130).
     public let note: String?
     public let week: TodayWidgetWeek
     /// What Siri and Shortcuts answer to "What's my run today?".

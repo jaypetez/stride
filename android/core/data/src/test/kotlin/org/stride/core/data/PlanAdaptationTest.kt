@@ -1,6 +1,8 @@
 package org.stride.core.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
@@ -12,8 +14,13 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -22,6 +29,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.metrics.ScienceMetricsRecomputer
 import org.stride.core.data.plan.AdaptationKind
 import org.stride.core.data.plan.AdaptationLog
 import org.stride.core.data.plan.PlanAdaptation
@@ -35,6 +43,7 @@ import org.stride.core.data.plan.inTaper
 import org.stride.core.database.entity.RaceResultEntity
 import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.database.toEntity
+import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.DataSource
@@ -185,6 +194,46 @@ class PlanAdaptationTest {
         assertEquals(UndoResult.NothingToUndo, env.plans.undo(), "one level of undo")
         assertNull(assertNotNull(env.sync()).applied)
         assertEquals(plan, env.plans.current()?.plan)
+    }
+
+    /** Starts the loop, runs [change] once it has read the saved plan and before it saves, then lets it finish. */
+    private suspend fun TestScope.changePlanDuringTheLoop(env: TestEnv, change: suspend () -> Unit) {
+        val reading = CompletableDeferred<Unit>()
+        val carryOn = CompletableDeferred<Unit>()
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "slow-prefs.preferences_pb") }
+        val slow = object : DataStore<Preferences> by store {
+            override val data = flow {
+                reading.complete(Unit)
+                carryOn.await()
+                emitAll(store.data)
+            }
+        }
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val recomputer = ScienceMetricsRecomputer(env.holder, UserPreferences(slow), env.clock, dispatcher)
+        val adaptation = PlanAdaptation(env.plans, env.progress, env.holder, env.clock, recomputer, dispatcher)
+        val loop = launch { adaptation.afterSync() }
+        reading.await()
+        change()
+        carryOn.complete(Unit)
+        loop.join()
+    }
+
+    @Test
+    fun aPlanCreatedWhileTheLoopRunsIsKept() = runTest(UnconfinedTestDispatcher()) {
+        // The loop saved the plan it had read when the sync ended, over the one created meanwhile.
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        var created: TrainingPlan? = null
+        changePlanDuringTheLoop(env) { created = assertIs<PlanResult.Created>(env.plans.create(PlanRequest.build(10))).plan }
+        assertEquals(assertNotNull(created), env.plans.current()?.plan)
+    }
+
+    @Test
+    fun aPlanDeletedWhileTheLoopRunsStaysDeleted() = runTest(UnconfinedTestDispatcher()) {
+        val env = TestEnv(this, UnconfinedTestDispatcher(testScheduler), tmp.root)
+        env.backFromAFourDayBreak()
+        changePlanDuringTheLoop(env) { env.plans.delete() }
+        assertNull(env.plans.current())
     }
 
     @Test

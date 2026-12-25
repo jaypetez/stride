@@ -38,9 +38,12 @@ export interface CompleteOptions {
   model: string;
   system: string;
   prompt: string;
+  /** The most output tokens, thinking included; default {@link PROSE_MAX_TOKENS}. */
   maxTokens?: number;
   /** Logical path label for audit logging (e.g. 'analyze', 'next'). */
   path?: string;
+  /** Stops the call early, on top of its own {@link LlmCallLimit}. */
+  signal?: AbortSignal;
 }
 
 export interface ParseOptions extends CompleteOptions {}
@@ -121,6 +124,20 @@ function parseLabels(text: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Output cap for prose. Thinking counts towards `max_tokens`, so a cap sized for
+ * the 2-3 sentences alone can be used up before the answer, which is then
+ * discarded. The prompt sets the length; this only stops a runaway.
+ */
+export const PROSE_MAX_TOKENS = 4096;
+
+/**
+ * Output cap for the plan proposal: one entry per training day, about 110 of
+ * them (some 5000 tokens) for a 24-week marathon plan, on top of the thinking.
+ * A cut-off answer is not valid JSON, so the whole proposal would be lost.
+ */
+export const PROPOSAL_MAX_TOKENS = 16_000;
+
 /** How long one kind of call may take, in milliseconds. */
 export interface LlmCallLimit {
   /**
@@ -136,9 +153,9 @@ export interface LlmCallLimit {
 }
 
 export interface LlmLimits {
-  /** Streamed prose: analyze, next and the plan summary (at most 1024 tokens, thinking included). */
+  /** Streamed prose: analyze, next and the plan summary (at most {@link PROSE_MAX_TOKENS}). */
   prose: LlmCallLimit;
-  /** The plan proposal and the tool runner: unstreamed, up to 4096 tokens with thinking on. */
+  /** The plan proposal (at most {@link PROPOSAL_MAX_TOKENS}) and the tool runner: unstreamed, with thinking on. */
   proposal: LlmCallLimit;
   /** The short Haiku note check (256 tokens). */
   classify: LlmCallLimit;
@@ -159,6 +176,22 @@ export const LLM_LIMITS: LlmLimits = {
 };
 
 /**
+ * `llm` with one time budget for all its calls together, counted from now. A
+ * plan makes up to three calls in a row; the ones the budget cuts off fall back
+ * to the deterministic text. For callers that wait only so long for an answer.
+ */
+export function withLlmBudget(llm: CoachLLM, totalMs: number): CoachLLM {
+  const signal = AbortSignal.timeout(totalMs);
+  const { classify, runTools } = llm;
+  return {
+    complete: (opts) => llm.complete({ ...opts, signal }),
+    parse: (opts, schema) => llm.parse({ ...opts, signal }, schema),
+    ...(classify ? { classify: (opts) => classify.call(llm, { ...opts, signal }) } : {}),
+    ...(runTools ? { runTools: (opts) => runTools.call(llm, { ...opts, signal }) } : {}),
+  };
+}
+
+/**
  * Create a Claude-backed CoachLLM, or null if no API key is configured.
  * `limits` is for tests; the apps use {@link LLM_LIMITS}.
  */
@@ -177,9 +210,9 @@ export function createCoachLLM(
     }) as unknown as AnthropicLike);
 
   /** The SDK request options for one call; the total starts counting now. */
-  const within = ({ attemptMs, totalMs }: LlmCallLimit) => ({
+  const within = ({ attemptMs, totalMs }: LlmCallLimit, signal?: AbortSignal) => ({
     timeout: attemptMs,
-    signal: AbortSignal.timeout(totalMs),
+    signal: AbortSignal.any([AbortSignal.timeout(totalMs), ...(signal ? [signal] : [])]),
   });
 
   // Per-tier adaptive thinking + effort. NEVER send temperature/budget_tokens
@@ -202,7 +235,7 @@ export function createCoachLLM(
     };
     return {
       model: opts.model,
-      max_tokens: opts.maxTokens ?? 1024,
+      max_tokens: opts.maxTokens ?? PROSE_MAX_TOKENS,
       system: cachedSystem(opts.system),
       messages: [{ role: 'user' as const, content: opts.prompt }],
       ...(tier.thinking ? { thinking: tier.thinking } : {}),
@@ -213,7 +246,7 @@ export function createCoachLLM(
   return {
     async complete(opts: CompleteOptions): Promise<CompleteResult> {
       // Interactive paths stream and take the final message.
-      const stream = client.messages.stream(baseParams(opts), within(limits.prose));
+      const stream = client.messages.stream(baseParams(opts), within(limits.prose, opts.signal));
       const message = await stream.finalMessage();
       const refused = message?.stop_reason === 'refusal';
       const result: CompleteResult = {
@@ -236,7 +269,7 @@ export function createCoachLLM(
 
     async parse<T>(opts: ParseOptions, schema: z.ZodType<T>): Promise<ParseResult<T>> {
       const params = baseParams(opts, { format: zodOutputFormat(schema) });
-      const message = await client.messages.parse(params, within(limits.proposal));
+      const message = await client.messages.parse(params, within(limits.proposal, opts.signal));
       const refused = message?.stop_reason === 'refusal';
       const value = refused ? undefined : ((message?.parsed_output ?? undefined) as T | undefined);
       const result: ParseResult<T> = {
@@ -261,7 +294,7 @@ export function createCoachLLM(
       // Haiku, no thinking/effort. Plain create (short, cheap).
       const message = await client.messages.create(
         baseParams({ maxTokens: 256, ...opts }),
-        within(limits.classify),
+        within(limits.classify, opts.signal),
       );
       const refused = message?.stop_reason === 'refusal';
       const result: ClassifyResult = {
@@ -301,14 +334,14 @@ export function createCoachLLM(
       const message = await client.beta.messages.toolRunner(
         {
           model: opts.model,
-          max_tokens: opts.maxTokens ?? 1024,
+          max_tokens: opts.maxTokens ?? PROSE_MAX_TOKENS,
           system: cachedSystem(opts.system),
           messages: [{ role: 'user' as const, content: opts.prompt }],
           tools,
           ...(tier.thinking ? { thinking: tier.thinking } : {}),
           ...(tier.effort ? { output_config: { effort: tier.effort } } : {}),
         },
-        within(limits.proposal),
+        within(limits.proposal, opts.signal),
       );
       const refused = message?.stop_reason === 'refusal';
       const result: CompleteResult = {

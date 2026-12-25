@@ -1,6 +1,6 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   analyzeWorkout,
   type CoachLLM,
@@ -9,6 +9,7 @@ import {
   LLM_LIMITS,
   type LlmLimits,
   suggestNextWorkout,
+  withLlmBudget,
 } from '../src/coach/index';
 import { loadConfig } from '../src/config';
 import { DEMO_PROFILE, demoActivity } from '../src/fixtures';
@@ -16,12 +17,10 @@ import { DEMO_PROFILE, demoActivity } from '../src/fixtures';
 // The real SDK client against a local server that misbehaves (#1063): each coach
 // function must still answer, with its deterministic text.
 
-const SHORT: LlmLimits = {
-  prose: { attemptMs: 60, totalMs: 400 },
-  proposal: { attemptMs: 60, totalMs: 400 },
-  classify: { attemptMs: 60, totalMs: 400 },
-  maxRetries: 0,
-};
+// An attempt's time starts before the request leaves, so it must outlast the
+// client's own start-up on a busy machine or the server never sees the request.
+const LIMIT = { attemptMs: 500, totalMs: 1500 };
+const SHORT: LlmLimits = { prose: LIMIT, proposal: LIMIT, classify: LIMIT, maxRetries: 0 };
 const NOW = '2026-07-09T00:00:00Z';
 
 type Misbehaviour = 'silent' | 'headers-only' | 'retry-in-an-hour';
@@ -69,6 +68,13 @@ const analyze = (llm?: CoachLLM) =>
   analyzeWorkout({ activity: demoActivity(), profile: DEMO_PROFILE, deps: { llm } });
 
 describe('a Claude API that stalls (#1063)', () => {
+  // Loads and starts the client once, outside any timed attempt that is counted.
+  beforeAll(async () => {
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'http://127.0.0.1:9');
+    await analyze(stalledLlm());
+    vi.unstubAllEnvs();
+  });
+
   it('analyze falls back when the server never answers', async () => {
     mode = 'silent';
     expect(await analyze(stalledLlm())).toEqual(await analyze());
@@ -89,7 +95,7 @@ describe('a Claude API that stalls (#1063)', () => {
 
   it('retries a stalled request only as often as the limit says', async () => {
     mode = 'silent';
-    const patient = { ...SHORT, prose: { attemptMs: 60, totalMs: 10_000 }, maxRetries: 1 };
+    const patient = { ...SHORT, prose: { ...LIMIT, totalMs: 10_000 }, maxRetries: 1 };
     expect(await analyze(stalledLlm(patient))).toEqual(await analyze());
     expect(requests).toBe(2);
   });
@@ -121,6 +127,34 @@ describe('a Claude API that stalls (#1063)', () => {
       });
     expect(await plan(stalledLlm())).toEqual(await plan());
     expect(requests).toBe(2);
+  });
+
+  it('one budget covers every call of a request, then the plan is still complete', async () => {
+    mode = 'silent';
+    const patient = { attemptMs: 20_000, totalMs: 20_000 };
+    const slow = stalledLlm({
+      prose: patient,
+      proposal: patient,
+      classify: patient,
+      maxRetries: 0,
+    });
+    const plan = (llm?: CoachLLM) =>
+      generatePlan({
+        profile: DEMO_PROFILE,
+        goal: { distance: '10k', date: '2026-09-06' },
+        weeks: 8,
+        startDate: '2026-07-13',
+        note: 'legs feel a bit heavy',
+        currentVdot: { vdot: 45, source: 'race' },
+        context: { generatedAt: NOW, profile: DEMO_PROFILE, recentActivities: [] },
+        deps: { llm, nowIso: () => NOW },
+      });
+    const expected = await plan();
+    const start = performance.now();
+    expect(await plan(withLlmBudget(slow, 700))).toEqual(expected);
+    // Three calls of 20 seconds each without the budget.
+    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(requests).toBe(1);
   });
 
   it('the shipped limits stay far below the SDK default of 10 minutes', () => {

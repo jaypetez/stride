@@ -337,8 +337,9 @@ class PlanRepository @Inject constructor(
      */
     suspend fun update(from: StoredPlan, next: StoredPlan, revision: Boolean = false): Boolean = writes.withLock {
         if (current() != from) return@withLock false
-        // The marathon numbers follow the edited weeks, as in saveRevision.
-        val measured = next.copy(marathon = next.marathon?.let { remeasureMarathonInfo(it, next.plan) })
+        // As in saveRevision: a revision of the same plan inherits its marathon info, measured on the edited weeks.
+        val inherited = from.marathon.takeIf { revision && from.plan.id == next.plan.id }
+        val measured = next.copy(marathon = (next.marathon ?: inherited)?.let { remeasureMarathonInfo(it, next.plan) })
         write(if (revision) measured.copy(previous = PreviousPlan(from.plan, from.context)) else measured)
         true
     }

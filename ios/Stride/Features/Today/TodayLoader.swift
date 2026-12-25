@@ -62,6 +62,8 @@ struct TodayLoader: Sendable {
     /// Miles instead of kilometres (``UnitsSetting``).
     var imperial = false
     var engine: StrideEngine = .shared
+    /// Where today's check-in answer is kept; nil ignores it.
+    var checkIns: CheckInMemory?
 
     /// Today's report, in the display units. Blocking: call it off the main thread.
     func load() throws -> TodayReport {
@@ -94,6 +96,7 @@ struct TodayLoader: Sendable {
             let progress = try store.planProgress(planId: saved.planId)
             inputs.progress = progress.entries
             inputs.progressOverrides = progress.overrides
+            inputs.checkIn = checkIns?.symptom(planId: saved.planId, date: clock.today)
         }
         let session = try engine.todaySession(inputs, plan: plan)
         for id in session.streamIds {

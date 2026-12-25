@@ -9,10 +9,12 @@ import kotlinx.serialization.Serializable
 import org.stride.core.model.Activity
 import org.stride.core.model.ActivityStreams
 import org.stride.core.model.AthleteProfile as AppProfile
+import org.stride.core.model.CheckInSymptom
 import org.stride.core.model.DailyLoadPoint
 import org.stride.core.model.DailyWellness
 import org.stride.core.model.FormBand
 import org.stride.core.science.coach.IllnessKind
+import org.stride.core.science.coach.classifyIllness
 import org.stride.core.science.coach.proposeNextWorkout
 import org.stride.core.science.model.AcwrFlag
 import org.stride.core.science.model.AcwrPoint
@@ -45,6 +47,7 @@ import org.stride.core.shared.metrics.resolveAthleteProfile
 import org.stride.core.shared.metrics.toModel
 import org.stride.core.shared.metrics.toScience
 import org.stride.core.shared.metrics.zoneOrNull
+import org.stride.core.shared.plan.checkInNote
 
 /** One stored activity's load (`activity_metrics.load`). */
 @Serializable
@@ -97,8 +100,13 @@ data class TodayRequest(
     /** The current instant (ISO-8601, as java.time prints it). */
     val now: String,
     /** The phone's zone (IANA or offset): dates an activity without one. */
-    val zone: String
-)
+    val zone: String,
+    /** Today's answer to "How do you feel?" (#1129, #1130); null without one. */
+    val checkIn: CheckInSymptom? = null
+) {
+    /** The answer as the note the safety layer and the illness rules read; null when there is nothing to report. */
+    internal val illnessNote: String? get() = checkIn?.let(::checkInNote)
+}
 
 /** Week-over-week volume (Android core:data `WeeklyVolume`). */
 data class TodayVolume(val distanceM: Double, val durationSec: Double, val load: Double, val runs: Int)
@@ -252,6 +260,7 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
         val recentNewestFirst = activities.sortedWith(compareByDescending<Activity> { it.startEpochSec }.thenByDescending { it.id })
             .take(RECENT_COUNT)
         val next = if (recentNewestFirst.isEmpty()) null else nextWorkout(recentNewestFirst, metrics, latest, acwr, ready)
+        val illness: IllnessKind = classifyIllness(request.illnessNote)
         val lastRun = runs.maxByOrNull { it.startEpochSec }
         return TodayData(
             today = todayKey,
@@ -264,7 +273,8 @@ class TodaySession(private val request: TodayRequest, private val plan: Training
             thisWeek = volume(weekStart, today),
             lastWeek = volume(weekStart.minus(DAYS_PER_WEEK, DateTimeUnit.DAY), weekStart.minus(1, DateTimeUnit.DAY)),
             wellness = request.wellness.maxByOrNull { it.date },
-            nextWorkout = next,
+            nextWorkout = next?.takeIf(illness::allows),
+            illness = illness,
             readiness = ready,
             hasPlan = plan != null,
             plan = plan?.let { planToday(it, ready) }

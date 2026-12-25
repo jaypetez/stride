@@ -19,6 +19,7 @@ import { addDays, computeActivityMetrics, formatPace, toDateKey } from '../scien
 import type { GoalAssessment } from '../science/predictions';
 import type { VdotResolution } from '../science/vdot-resolver';
 import type { CoachLLM } from './anthropic';
+import { PROPOSAL_MAX_TOKENS } from './anthropic';
 import { type DanielsPlanResult, validateDanielsPlan } from './daniels-plan';
 import { applyProposalToDanielsPlan, danielsSlotOffers, rationaleOnly } from './daniels-proposal';
 import {
@@ -258,7 +259,6 @@ export async function suggestNextWorkout(params: {
         model: models(deps).chat,
         system: SYSTEM_PROMPT,
         prompt: buildNextPrompt(context, suggestion.title),
-        maxTokens: 400,
         path: 'next',
       });
       if (res.text && !res.refused && res.stopReason !== 'max_tokens')
@@ -465,7 +465,7 @@ export async function generatePlan(params: {
           model: models(deps).plan,
           system: SYSTEM_PROMPT,
           prompt: buildPlanProposalPrompt(context, weeks, goal, facts),
-          maxTokens: 4096,
+          maxTokens: PROPOSAL_MAX_TOKENS,
           path: 'plan-proposal',
         },
         LlmPlanProposal,
@@ -502,7 +502,6 @@ export async function generatePlan(params: {
           formatDanielsPlanFacts(result.plan, { goalAssessment: params.goalAssessment }) ||
             undefined,
         ),
-        maxTokens: 500,
         path: 'plan-summary',
       });
       if (res.text && !res.refused && res.stopReason !== 'max_tokens') {

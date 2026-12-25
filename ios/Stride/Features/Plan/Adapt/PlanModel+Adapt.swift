@@ -81,13 +81,13 @@ extension PlanModel {
         }
     }
 
-    /// Opens or closes the check-in sheet; closing forgets the last answer.
+    /// Opens or closes the check-in sheet, which starts empty each time; Today keeps the answer for the day.
     func setCheckInOpen(_ open: Bool) {
         checkIn = PlanCheckInState(open: open)
     }
 
-    /// The illness check-in: today's adapted plan for `symptom`, read-only (never saved). A cardiac red flag shows
-    /// only the safety message.
+    /// The illness check-in: today's adapted plan for `symptom`, read-only (never saved; Today keeps the answer for the
+    /// day). A cardiac red flag shows only the safety message.
     func runCheckIn(_ symptom: CheckInSymptom) async {
         checkIn.running = true
         checkIn.selected = symptom
@@ -96,11 +96,14 @@ extension PlanModel {
         let result = await Task.detached { () -> CheckInResult? in
             guard let store = context.store() else { return nil }
             return try? PlanAdaptLoader.checkIn(
-                symptom, store: store, preferences: context.preferences, clock: context.clock, engine: engine)
+                symptom, store: store, preferences: context.preferences, clock: context.clock, engine: engine,
+                checkIns: context.checkIns)
         }.value
         checkIn.running = false
         checkIn.result = result
         checkIn.failed = result == nil
+        // The Today widget follows the answer (#1130).
+        await TodayWidgetPublisher.refresh()
     }
 
     private func announce(_ message: String) {

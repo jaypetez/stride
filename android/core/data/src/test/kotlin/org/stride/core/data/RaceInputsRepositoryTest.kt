@@ -125,6 +125,12 @@ class RaceInputsRepositoryTest {
         s.env.plans.undo()
         assertEquals(info, s.env.plans.current()?.marathon)
 
+        // The adaptation loop saves its revisions with update.
+        val before = assertNotNull(s.env.plans.current())
+        val revised = before.copy(plan = before.plan.copy(revision = 2), marathon = null)
+        assertTrue(s.env.plans.update(from = before, next = revised, revision = true))
+        assertEquals(info, s.env.plans.current()?.marathon, "an automatic revision inherits it too")
+
         val cockpit = assertNotNull(s.cockpit.observe().first())
         assertEquals("Marathon", cockpit.raceName)
         assertTrue(cockpit.advisories.isNotEmpty() && cockpit.checklist.isNotEmpty())

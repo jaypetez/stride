@@ -54,7 +54,7 @@ internal class TodayPlanInputs(
 
 /**
  * Today's planned session after the disruption rules, read-only (PLAN-064): Android's `PlanAdaptation.todayView` with
- * no check-in note, mapped as feature:today's `planToday` maps it. Breaks the adaptation loop already settled are an
+ * the request's check-in, mapped as feature:today's `planToday` maps it. Breaks the adaptation loop already settled are an
  * Android-only input: until the iOS loop (IOS-047) keeps that log, none are.
  */
 internal fun todayPlan(inputs: TodayPlanInputs): TodayPlan = planTodayView(adaptPlanForToday(todayAdaptationInput(inputs)))
@@ -95,6 +95,7 @@ internal fun todayAdaptationInput(inputs: TodayPlanInputs): TodayAdaptationInput
             currentVdot = GapCurrentVdot(resolved.vdot, resolved.source, resolved.adjustments)
         ),
         dailyLoads = training,
+        note = request.illnessNote,
         readiness = readinessByDate(wellness, today, todayReadiness(wellness, request.dailyLoads, today)),
         resolved = resolved,
         flags = readinessFlags(wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today)
