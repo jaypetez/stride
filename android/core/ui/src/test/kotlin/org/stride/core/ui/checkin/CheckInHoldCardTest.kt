@@ -79,6 +79,7 @@ class CheckInHoldCardTest {
         compose.onNodeWithText("does not end by itself", substring = true).assertIsDisplayed()
         gone(TestTags.CHECK_IN_TAKE_BACK)
         gone(TestTags.CHECK_IN_DELETE)
+        compose.onNodeWithText("It is deleted when you confirm", substring = true).assertIsDisplayed()
 
         compose.onNodeWithTag(TestTags.CHECK_IN_CLEARED).assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(emptyList(), done, "it asks first")
