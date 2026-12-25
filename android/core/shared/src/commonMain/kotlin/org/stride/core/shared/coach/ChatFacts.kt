@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import org.stride.core.model.PersonalRecordsTable
 import org.stride.core.model.RaceEntry
 import org.stride.core.model.UnitSystem
+import org.stride.core.science.coach.IllnessKind
 import org.stride.core.science.coach.resolveRaceDistanceM
 import org.stride.core.science.model.HrZone
 import org.stride.core.science.model.PaceZone
@@ -129,7 +130,7 @@ data class TodayFacts(
     /** The safety layer stopped training today: there are no sessions to explain. */
     val halted: Boolean = false,
     val sessions: List<SessionFacts> = emptyList(),
-    /** What the saved plan had, when the rules changed it. */
+    /** What the saved plan had, when the rules changed it; without its length when a check-in did. */
     @SerialName("planned_before_change") val plannedBefore: List<SessionFacts>? = null,
     /** Why it changed, in the engine's words. */
     val adaptations: List<String> = emptyList()
@@ -253,11 +254,12 @@ fun todayFacts(plan: TrainingPlan, view: TodayAdaptation?, today: String, units:
     val saved = planDayFacts(plan, today, units).sessions
     if (view?.halted == true) return TodayFacts(today, weekdayName(today), halted = true, adaptations = view.reasons)
     val adapted = view?.plan?.let { planDayFacts(it, today, units).sessions } ?: saved
+    val held = view != null && view.illness != IllnessKind.NONE
     return TodayFacts(
         date = today,
         weekday = weekdayName(today),
         sessions = adapted,
-        plannedBefore = saved.takeIf { it != adapted },
+        plannedBefore = saved.takeIf { it != adapted }?.map { if (held) it.withoutLength() else it },
         adaptations = view?.reasons.orEmpty()
     )
 }

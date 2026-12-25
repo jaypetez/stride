@@ -366,10 +366,13 @@ internal fun DayRow(
 private fun HeldDay.words(index: Int): String? {
     val was = planned.getOrNull(index) ?: return null
     val s = now.getOrNull(index)?.takeIf { it != was } ?: return null
-    return when (s.type) {
-        WorkoutType.RACE -> stringResource(R.string.plan_held_race)
-        WorkoutType.REST -> stringResource(R.string.plan_held_rest, PlanModels.titleOf(was))
-        else -> stringResource(R.string.plan_held_easy, PlanModels.titleOf(was))
+    val title = PlanModels.titleOf(was)
+    val cutFrom = cutFrom(index)
+    return when {
+        s.type == WorkoutType.RACE -> stringResource(R.string.plan_held_race)
+        s.type == WorkoutType.REST -> stringResource(R.string.plan_held_rest, title)
+        cutFrom != null -> stringResource(R.string.plan_held_shorter, title, cutFrom, maxMin)
+        else -> stringResource(R.string.plan_held_easy, title)
     }
 }
 

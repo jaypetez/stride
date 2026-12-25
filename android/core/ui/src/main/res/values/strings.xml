@@ -94,8 +94,8 @@
     <string name="checkin_hold_rest">No running for now</string>
     <string name="checkin_hold_easy">Easy running only</string>
     <string name="checkin_hold_what_stopped">Stride suggests no training, and your plan waits.</string>
-    <string name="checkin_hold_what_rest">Rest until the end of %1$s. Then only easy running for a while.</string>
-    <string name="checkin_hold_what_easy">Hard sessions wait until this ends.</string>
+    <string name="checkin_hold_what_rest">Rest until the end of %1$s. Then only easy running, up to %2$d minutes, for a while.</string>
+    <string name="checkin_hold_what_easy">Easy runs only, up to %1$d minutes. Hard sessions wait until this ends.</string>
     <!-- 1: what was reported, 2: a day -->
     <string name="checkin_hold_why">You reported %1$s. This counts from %2$s.</string>
     <string name="checkin_hold_cardiac">chest pain, dizziness, fainting or a racing heart</string>

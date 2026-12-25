@@ -22,6 +22,7 @@ import org.stride.core.shared.coach.ReadinessFacts
 import org.stride.core.shared.coach.buildMetricFacts
 import org.stride.core.shared.coach.buildPlanFacts
 import org.stride.core.shared.coach.readinessFacts
+import org.stride.core.shared.coach.withoutPlannedLength
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.shared.today.CHECK_IN_UNREADABLE
 
@@ -126,9 +127,10 @@ class RepositoryCoachFactsSource @Inject constructor(
         val today = clock.today().toString()
         val hold = adaptation.holdToday().chatHold()
         val view = adaptation.shownToday()?.withoutHealthAnswer()
-        val facts = buildPlanFacts(plan, today, prefs.current().unitSystem, insights.currentVdot(), adapted = view)
+        var facts = buildPlanFacts(plan, today, prefs.current().unitSystem, insights.currentVdot(), adapted = view)
         // On a stopped day the facts hold the safety message and nothing else.
         if (facts.safetyMessage() != null) return facts
+        if (hold != ChatHold.NONE) facts = facts.copy(plan = facts.plan?.withoutPlannedLength())
         return facts.copy(plan = facts.plan?.let { it.copy(paces = it.paces?.allowedBy(hold)) }, readiness = readinessFor(hold))
     }
 }

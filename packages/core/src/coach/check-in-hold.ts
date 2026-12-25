@@ -22,6 +22,7 @@ import {
   ILLNESS_ABOVE_NECK_MAX_MIN,
   ILLNESS_MIN_EASY_DAYS,
   ILLNESS_SYSTEMIC_CLEAR_DAYS,
+  ILLNESS_SYSTEMIC_EASY_MAX_MIN,
   isQualitySession,
 } from './disruptions';
 import { sessionKey } from './matching';
@@ -126,7 +127,7 @@ export function suggestionInHold(
   if (next.type === 'rest') return next;
   if (hold.phase === 'rest') return null;
   const maxMin =
-    hold.symptom === 'above_neck' ? ILLNESS_ABOVE_NECK_MAX_MIN : Number.POSITIVE_INFINITY;
+    hold.symptom === 'above_neck' ? ILLNESS_ABOVE_NECK_MAX_MIN : ILLNESS_SYSTEMIC_EASY_MAX_MIN;
   const easy = (next.type === 'easy' || next.type === 'recovery') && !isQualitySession(next);
   if (easy && (next.targetDurationSec ?? Number.POSITIVE_INFINITY) <= maxMin * 60) return next;
   const eased = easyInstead(next, EASY_FOR_NOW, maxMin);

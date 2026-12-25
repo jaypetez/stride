@@ -62,6 +62,7 @@ import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.metrics.MetricId
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.holdWords
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.progress.metricNameRes
 
@@ -282,8 +283,8 @@ private fun Composer(state: ChatUiState, onEvent: (ChatEvent) -> Unit) {
 @Composable
 private fun HoldBanner(state: ChatUiState, roomy: Boolean, onEvent: (ChatEvent) -> Unit) {
     val rest = state.hold == ChatHold.REST
-    val restUntil = state.checkIn?.restUntil
-    val until = state.checkIn?.until
+    val checkIn = state.checkIn
+    val until = checkIn?.until
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -296,8 +297,10 @@ private fun HoldBanner(state: ChatUiState, roomy: Boolean, onEvent: (ChatEvent) 
             )
             if (roomy) {
                 val ends = when {
-                    rest && restUntil != null -> stringResource(CoreUiR.string.checkin_hold_what_rest, Format.day(restUntil))
+                    rest && checkIn?.restUntil != null -> holdWords(checkIn)
+
                     until != null -> stringResource(CoreUiR.string.checkin_hold_ends_date, Format.day(until))
+
                     else -> null
                 }
                 ends?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

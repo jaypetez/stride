@@ -125,4 +125,29 @@ class ChatFactsTest {
         assertEquals("Your fitness rises by 2.5.", streamedPreview("Your fitness rises by 2.5. Run 90", facts))
         assertEquals("Good week.", streamedPreview("Good week. Run 90 km. Then", facts))
     }
+
+    /** Which session a check-in replaced may be told, not its length: an answer could suggest it. Other rules keep it. */
+    @Test
+    fun aHeldDayHasNoLengthOfThePlannedSession() {
+        val held = todayFacts(Samples.danielsPlan, Samples.adapted(note = "runny nose"), PLAN_TODAY, metric)
+        assertTrue(held.sessions.all { it.type == "easy" && it.durationMin != null })
+        assertEquals(listOf(SessionFacts(type = "interval", title = "interval")), held.plannedBefore)
+        val tired = todayFacts(Samples.danielsPlan, Samples.adapted(tired = true), PLAN_TODAY, metric)
+        assertTrue(tired.plannedBefore.orEmpty().single().durationMin != null)
+
+        val long = SessionFacts(type = "easy", title = "Easy run (97 min)", zone = "E", distance = 16.0, durationMin = 97.0)
+        assertEquals(SessionFacts(type = "easy", title = "Easy run"), long.withoutLength())
+    }
+
+    /** The prompt names the longest easy run, so an answer may. Nothing else becomes a fact. */
+    @Test
+    fun theLongestEasyRunMayBeQuotedOnAnEasyDayOnly() {
+        val facts = listOf(ChatFacts("get_today", PLAN_TODAY, "km"))
+        val reply = "Run easy for up to 45 minutes."
+        assertEquals(reply, checkChatReply(reply, facts, TrainingLimit.EASY).text)
+        assertTrue(checkChatReply(reply, facts, TrainingLimit.REST).rejected)
+        assertTrue(checkChatReply(reply, facts).rejected)
+        assertTrue(checkChatReply("Run easy for 40 minutes.", facts, TrainingLimit.EASY).rejected)
+        assertTrue("45 minutes" in TrainingLimit.EASY.instruction && "45" !in TrainingLimit.REST.instruction)
+    }
 }

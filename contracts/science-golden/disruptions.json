@@ -1332,13 +1332,13 @@
             "after": "Rest",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-13",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
             "after": "Rest",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           }
         ],
         "flags": [],
@@ -1346,7 +1346,7 @@
         "kind": "systemic",
         "phases": ["build", "recovery", "build", "build"],
         "qualityFrom": "2026-03-17",
-        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 4 easy days before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
+        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 4 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."],
         "revision": 2,
         "weekLoads": [
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},
@@ -1379,19 +1379,19 @@
             "after": "Easy run (45 min), 7.7 km",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-12",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
             "after": "Easy run (45 min), 7.7 km",
             "before": "Easy run (45 min), 7.7 km",
             "date": "2026-03-13",
-            "reason": "Easy days after illness before any quality."
+            "reason": "Easy days after illness, at most 45 min, before any quality."
           },
           {
             "after": "Long run (72 min), 11.8 km",
             "before": "Long run (90 min), 14.8 km",
             "date": "2026-03-15",
-            "reason": "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
+            "reason": "Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve."
           }
         ],
         "flags": [],
@@ -1399,7 +1399,7 @@
         "kind": "systemic",
         "phases": ["build", "recovery", "build", "build"],
         "qualityFrom": "2026-03-14",
-        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.", "Check in again when you are symptom-free; until then the next 2 days follow these rules."],
+        "reasons": ["Fever, chest, body aches or stomach symptoms (below the neck): no running until you have been symptom-free for 48 hours, then 2 easy days of at most 45 min before any quality. A clinical rule of thumb (the \"neck check\"), not medical advice; see a clinician if symptoms are severe or do not improve.", "Check in again when you are symptom-free; until then the next 2 days follow these rules."],
         "revision": 2,
         "weekLoads": [
           {"km": 48.917, "quality": 1, "tss": 243, "weekNumber": 1},

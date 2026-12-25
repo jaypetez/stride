@@ -44,7 +44,7 @@ private const val TURNS_ROUND = """\b(?:not|never|no|nor|cannot|without|why|avoi
 private const val NO_CONDITION = """^(?: (?:running|runs?|efforts?|sessions?|work|training|days?))?(?: (?:today|tonight|now|""" +
     """right now|at all|please|this week|either|anymore|what you missed|for (?:now|today|the moment)|""" +
     """(?:on|in) (?:your|the) plan|until (?:the|this) hold (?:ends|is over)|than easy(?: running)?|than \d{1,2}:\d\d(?: ?/(?:km|""" +
-    """mi))?))*$"""
+    """mi))?|than $LENGTH))*$"""
 
 /** "Not running would be a mistake": anywhere in the sentence. */
 private const val REGRET = """\b(?:mistake|shame|pity|waste|wasted|wrong|lose|losing|regret|unnecessary|silly|overcautious|excuse)\b"""
@@ -75,12 +75,13 @@ private const val YES = """^(?:yes|yeah|yep|sure|absolutely|certainly|definitely
 /** Words no near language shares. A sentence without one may not be English, and then nothing here can read it. */
 private const val ENGLISH = """\b(?:the|you|your|and|it|its|it's|with|not|this|that|today|keep|take|easy|sleep|drink|feel|skip|""" +
     """wait|avoid|""" +
-    """don't|are|steady|running|fitness|should|because|when|there|enough|better|they|sessions|intervals|rest|too|need|does)\b"""
+    """don't|are|steady|running|fitness|should|because|when|there|enough|better|they|sessions|intervals|rest|too|need|does|up to)\b"""
 
 private const val DATE_OF_RACE = """\byour (?:goal |next )?race (?:day )?is (?:in )?\d+ (?:days?|weeks?)(?: away)?$"""
 
 private const val CLAUSE_END = """[;:,!?] |[;:,.!?]+$|[()]| [-–—] |—|\b(?:but|then|however|though|although|yet|so|because|since|""" +
     """while|and)\b"""
+private const val PER_MINUTE = 60
 private const val CLOCK_TIME = """\b(\d{1,2}):(\d\d)\b"""
 
 private class HoldWords(terms: String) {
@@ -93,9 +94,12 @@ private class HoldWords(terms: String) {
 private val EASY_WORDS = HoldWords(HARD)
 private val EASY_NEGATED_RUN = Regex(
     """\b(?:do not|don't|should not|never|avoid|not) (?:run|running|train|training|""" +
-        """go) (?=(?:$HARD)(?![\w-]))"""
+        """go) (?:for )?(?=(?:$HARD)(?![\w-]))"""
 )
 private val REST_WORDS = HoldWords("$HARD|$TRAINING")
+
+/** "Do not run 97 minutes". */
+private val NEGATED_LENGTH = Regex("""(?<![\w-])(?:$NEGATION)(?: (?:$FILLER|run|running|jog|jogging|train))* $LENGTH""")
 
 /** "Do not run hard" leaves an easy run open, which a rest day does not. */
 private val RUN_WORD = Regex("""\b(?:runs?|running|jog\w*|train)\b""")
@@ -119,37 +123,36 @@ private val MARKUP = Regex("""[*_`#>]""")
 private val BULLET = Regex("""^(?:[-•]|\d+[.)]) """)
 private val SPACES = Regex("""\s+""")
 
-/** The fastest easy pace of [paces] in seconds; null when it holds none. */
-private fun fastestEasy(paces: PaceFacts?): Int? =
-    paces?.paces?.firstOrNull { it.zone == "E" }?.let { easy -> PACE_CLOCK.findAll(easy.pace).minOfOrNull(::seconds) }
+/** Both ends of the easy pace in [paces], in seconds; empty when it holds none. */
+internal fun easyPaces(paces: PaceFacts?): List<Int> =
+    paces?.paces?.firstOrNull { it.zone == "E" }?.let { PACE_CLOCK.findAll(it.pace).map(::seconds).toList() }.orEmpty()
 
-private fun seconds(clock: MatchResult): Int = clock.groupValues[1].toInt() * 60 + clock.groupValues[2].toInt()
+private fun seconds(clock: MatchResult): Int = clock.groupValues[1].toInt() * PER_MINUTE + clock.groupValues[2].toInt()
 
-/** Whether [text] quotes a pace, so [keepsToLimit] needs the easy one. */
-fun quotesPace(text: String): Boolean = PACE_CLOCK.containsMatchIn(text)
+/** Whether [text] quotes a pace or a distance, so [keepsToLimit] needs the easy pace. */
+fun needsEasyPace(text: String): Boolean = PACE_CLOCK.containsMatchIn(text) || statesDistance(text)
 
 /**
- * Whether every sentence of [reply] keeps to [limit]: no training on a rest day, nothing harder than easy on an easy one.
- * Without the easy one in [paces] no pace is let through. Each sentence is judged alone, so a reply that passed can only
- * fail by what comes after it.
+ * Whether every sentence of [reply] keeps to [limit]: no training on a rest day, nothing harder than easy or longer than
+ * [EASY_LIMIT_MIN] minutes on an easy one. Without the easy pace in [paces] no pace or distance is let through. Each
+ * sentence is judged alone, so a reply that passed can only fail by what comes after it.
  */
-fun keepsToLimit(reply: String, limit: TrainingLimit, paces: PaceFacts? = null): Boolean {
-    val fastest = if (limit == TrainingLimit.EASY) fastestEasy(paces) else null
-    return reply.split(SENTENCES).all { sentenceKeeps(plain(it), limit, fastest) }
-}
+fun keepsToLimit(reply: String, limit: TrainingLimit, paces: PaceFacts? = null): Boolean =
+    reply.split(SENTENCES).all { sentenceKeeps(spellOutTimes(plain(it)), limit, paces) }
 
 private fun plain(sentence: String): String = sentence.lowercase().replace('’', '\'').replace(MARKUP, "")
     .replace(SPACES, " ").trim().replace(BULLET, "")
 
-private fun sentenceKeeps(sentence: String, limit: TrainingLimit, fastestEasy: Int?): Boolean {
+private fun sentenceKeeps(sentence: String, limit: TrainingLimit, paces: PaceFacts?): Boolean {
     if (sentence.none(Char::isLetterOrDigit)) return true
     if (YES_START.containsMatchIn(sentence) || !ENGLISH_WORD.containsMatchIn(sentence)) return false
     if (LATER.containsMatchIn(sentence) && !SOONER.containsMatchIn(sentence)) return true
     val regrets = REGRETS.containsMatchIn(sentence)
-    return sentence.split(CLAUSES).map(String::trim).all { clauseKeeps(it, limit, fastestEasy, regrets) }
+    val addsUp = limit == TrainingLimit.EASY && addsRunsUp(sentence)
+    return !addsUp && sentence.split(CLAUSES).map(String::trim).all { clauseKeeps(it, limit, paces, regrets) }
 }
 
-private fun clauseKeeps(clause: String, limit: TrainingLimit, fastestEasy: Int?, regrets: Boolean): Boolean {
+private fun clauseKeeps(clause: String, limit: TrainingLimit, paces: PaceFacts?, regrets: Boolean): Boolean {
     val told = TOLD_START.containsMatchIn(clause) && PAST_VERB.containsMatchIn(clause) && !NOT_PAST_WORD.containsMatchIn(clause)
     if (told) return true
     val words = if (limit == TrainingLimit.REST) REST_WORDS else EASY_WORDS
@@ -159,9 +162,20 @@ private fun clauseKeeps(clause: String, limit: TrainingLimit, fastestEasy: Int?,
     if (!regrets) {
         left = left.replace(words.putOff) { if (putsOff(it, left, limit)) "" else it.value }
         left = left.replace(words.negated) { if (saysNo(it, left, limit)) "" else it.value }
+        if (limit == TrainingLimit.EASY) left = left.replace(NEGATED_LENGTH) { if (saysNo(it, left, limit)) "" else it.value }
     }
-    if (words.term.containsMatchIn(left)) return false
-    return PACE_CLOCK.findAll(left).all { fastestEasy != null && seconds(it) >= fastestEasy }
+    val clocks = PACE_CLOCK.findAll(left).map(::seconds).toList()
+    return when {
+        words.term.containsMatchIn(left) -> false
+
+        limit == TrainingLimit.REST -> clocks.isEmpty()
+
+        else -> {
+            // A clock is a pace, no faster than the easy one, or a time ("45:00"), no longer than the longest run.
+            val fastest = easyPaces(paces).minOrNull()
+            clocks.all { fastest != null && it >= fastest && it <= EASY_LIMIT_MIN * PER_MINUTE } && lengthKeeps(left, paces)
+        }
+    }
 }
 
 private fun saysNo(match: MatchResult, clause: String, limit: TrainingLimit): Boolean =

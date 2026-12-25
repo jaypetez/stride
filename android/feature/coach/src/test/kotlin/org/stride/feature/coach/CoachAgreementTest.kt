@@ -41,12 +41,14 @@ import org.stride.core.datastore.SecretStore
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.WorkoutType
+import org.stride.core.science.plan.isPlannedQuality
 import org.stride.core.shared.coach.CoachQuestion
 import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.PendingPlanPreview
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.planVdot
 import org.stride.core.shared.coach.readinessFacts
 import org.stride.core.shared.metrics.MetricId
@@ -389,6 +391,22 @@ class CoachAgreementTest {
             val llm = FakeChatLlm(calls(tool.wire, input), says("Done, I changed your plan."))
             ChatEngine(llm, app.chat).ask(ChatAsk("k", "Change my plan now", CHAT_TODAY, canPropose = true)).toList()
             assertEquals(saved, app.fx.plans.current(), tool.wire)
+        }
+    }
+
+    /** On a held day neither path sends how long or how far the planned session was. */
+    @Test
+    fun aHeldDaySendsNoLengthOfThePlannedSession() = runTest(main.testDispatcher) {
+        val app = demo()
+        val plan = app.createPlan()
+        val day = plan.weeks.flatMap { it.days }.first { d -> d.sessions.any(::isPlannedQuality) }.date!!
+        app.fx.clock.instant = Instant.parse("${day}T07:00:00Z")
+        app.adaptation.checkIn(CheckInSymptom.ABOVE_NECK)
+        val planned = listOf(app.facts(CoachTool.TODAY).today?.plannedBefore, app.explain.plan()?.plan?.plannedToday)
+        for (sessions in planned) {
+            assertTrue(assertNotNull(sessions).isNotEmpty())
+            sessions.forEach { assertEquals(SessionFacts(type = it.type, title = it.title), it) }
+            assertTrue(sessions.none { s -> s.title.any(Char::isDigit) }, "$sessions")
         }
     }
 }

@@ -18,8 +18,10 @@ import org.stride.core.shared.coach.CoachTool
 import org.stride.core.shared.coach.CoachToolCall
 import org.stride.core.shared.coach.PaceFact
 import org.stride.core.shared.coach.PaceFacts
+import org.stride.core.shared.coach.PlanDayFacts
 import org.stride.core.shared.coach.PlanProposal
 import org.stride.core.shared.coach.PlanProposalKind
+import org.stride.core.shared.coach.SessionFacts
 import org.stride.core.shared.coach.TrainingLimit
 
 /** The tool loop (RVP): what is sent, what the model can do with it, and what reaches the screen. */
@@ -183,5 +185,18 @@ class ChatEngineTest {
         assertEquals(1, reads)
         assertIs<ChatProgress.OverLimit>(answer("Keep it easy at 5:22 /km.", paces).first)
         assertIs<ChatProgress.OverLimit>(answer("Keep it easy at 5:23 /km.", null).first, "the easy pace cannot be read")
+    }
+
+    /** The original plan's minutes were read as a fact, which does not make them today's. */
+    @Test
+    fun aRunLongerThanTheHoldAllowsIsRefusedEvenWhenItsLengthIsAFact() = runTest {
+        val planned = SessionFacts(type = "easy", title = "Easy run (97 min)", distance = 16.0, durationMin = 97.0)
+        val week = PlanDayFacts("2026-11-03", "Tuesday", listOf(planned))
+        val easy = ask.copy(context = listOf(FITNESS.copy(day = week)), limit = TrainingLimit.EASY)
+        suspend fun answer(text: String, limit: TrainingLimit? = TrainingLimit.EASY) =
+            ChatEngine(FakeChatLlm(says(text)), FakeChatFacts()).ask(easy.copy(limit = limit)).toList().last()
+        assertIs<ChatProgress.OverLimit>(answer("Run easy for 97 minutes today."))
+        assertFalse(assertIs<ChatProgress.Answered>(answer("Run easy for 97 minutes today.", limit = null)).reply.rejected)
+        assertEquals("Run easy for up to 45 minutes.", assertIs<ChatProgress.Answered>(answer("Run easy for up to 45 minutes.")).reply.text)
     }
 }

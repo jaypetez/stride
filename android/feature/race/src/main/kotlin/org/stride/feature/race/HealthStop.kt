@@ -17,6 +17,7 @@ import org.stride.core.shared.race.RaceHold
 import org.stride.core.shared.today.CheckInPhase
 import org.stride.core.ui.Format
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.checkin.holdWords
 
 /**
  * The check-in named a heart warning sign (or cannot be read): this takes the place of every target, split and serving.
@@ -81,19 +82,11 @@ private fun holdStopText(hold: RaceHold): String =
 @Composable
 internal fun HoldNotice(hold: RaceHold, modifier: Modifier = Modifier) {
     val kept = hold.hold
-    val restUntil = kept.restUntil
     StrideCard(
         modifier = modifier.testTag(RaceTags.HOLD_NOTICE),
         title = stringResource(if (kept.phase == CheckInPhase.EASY) CoreUiR.string.checkin_hold_easy else CoreUiR.string.checkin_hold_rest)
     ) {
-        BodyText(
-            if (kept.phase == CheckInPhase.EASY || restUntil == null) {
-                stringResource(CoreUiR.string.checkin_hold_what_easy)
-            } else {
-                stringResource(CoreUiR.string.checkin_hold_what_rest, Format.day(restUntil))
-            },
-            muted = false
-        )
+        BodyText(holdWords(kept), muted = false)
         BodyText(stringResource(CoreUiR.string.checkin_hold_ends_date, Format.day(hold.until)), muted = false)
         BodyText(stringResource(R.string.race_hold_notice))
     }

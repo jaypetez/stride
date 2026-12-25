@@ -25,6 +25,7 @@ import org.stride.core.designsystem.component.StrideTextButton
 import org.stride.core.science.coach.IllnessKind
 import org.stride.core.shared.today.CheckInHold
 import org.stride.core.shared.today.CheckInPhase
+import org.stride.core.shared.today.easyMaxMin
 import org.stride.core.ui.Format
 import org.stride.core.ui.R
 import org.stride.core.ui.TestTags
@@ -71,7 +72,7 @@ fun CheckInHoldCard(
         // Read as one: what, why, since when, until when.
         Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (emergency && hold.symptom == IllnessKind.CARDIAC) Emergency()
-            Body(what(hold))
+            Body(holdWords(hold))
             Body(stringResource(R.string.checkin_hold_why, stringResource(hold.symptom.reported()), Format.day(hold.since)))
             Body(ends(hold))
         }
@@ -166,13 +167,17 @@ private fun CheckInPhase.title(): Int = when (this) {
     CheckInPhase.EASY -> R.string.checkin_hold_easy
 }
 
+/** What [hold] leaves of running today, with its minutes: the one place these sentences are filled in, for every screen. */
 @Composable
-private fun what(hold: CheckInHold): String {
+fun holdWords(hold: CheckInHold): String {
     val restUntil = hold.restUntil
     return when {
         hold.phase == CheckInPhase.STOPPED -> stringResource(R.string.checkin_hold_what_stopped)
-        hold.phase == CheckInPhase.REST && restUntil != null -> stringResource(R.string.checkin_hold_what_rest, Format.day(restUntil))
-        else -> stringResource(R.string.checkin_hold_what_easy)
+
+        hold.phase == CheckInPhase.REST && restUntil != null ->
+            stringResource(R.string.checkin_hold_what_rest, Format.day(restUntil), hold.symptom.easyMaxMin)
+
+        else -> stringResource(R.string.checkin_hold_what_easy, hold.symptom.easyMaxMin)
     }
 }
 

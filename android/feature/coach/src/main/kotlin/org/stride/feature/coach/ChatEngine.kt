@@ -27,8 +27,8 @@ import org.stride.core.shared.coach.chatUserTurn
 import org.stride.core.shared.coach.checkChatReply
 import org.stride.core.shared.coach.finishedSentences
 import org.stride.core.shared.coach.keepsToLimit
+import org.stride.core.shared.coach.needsEasyPace
 import org.stride.core.shared.coach.parseCoachToolCall
-import org.stride.core.shared.coach.quotesPace
 import org.stride.core.shared.coach.streamedPreview
 
 /** An earlier question and its (checked) answer. Only the text is sent again; [facts] are what a new answer may still quote. */
@@ -120,7 +120,7 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
             when (event) {
                 is ChatLlmEvent.Text -> {
                     written += event.delta
-                    val preview = if (limit.keeps(finishedSentences(written))) streamedPreview(written, facts) else ""
+                    val preview = if (limit.keeps(finishedSentences(written))) streamedPreview(written, facts, ask.limit) else ""
                     if (preview != shown) {
                         shown = preview
                         emit(ChatProgress.Writing(preview))
@@ -149,20 +149,20 @@ class ChatEngine @Inject constructor(private val llm: ChatLlm, private val sourc
         val whole = if (done.stopReason == "max_tokens") finishedSentences(written) else written
         when {
             whole.isEmpty() -> emit(ChatProgress.Failed(CoachLlmError.Failed("empty reply")))
-            limit.keeps(whole) -> emit(ChatProgress.Answered(checkChatReply(whole, earlier + facts), facts.toList(), proposal))
+            limit.keeps(whole) -> emit(ChatProgress.Answered(checkChatReply(whole, earlier + facts, limit.limit), facts.toList(), proposal))
             else -> emit(ChatProgress.OverLimit(facts.toList()))
         }
     }
 
     /** What is written under [limit] must keep to it. A sentence that does not stays, so the rest is refused as well. */
-    private inner class LimitCheck(private val limit: TrainingLimit?) {
+    private inner class LimitCheck(val limit: TrainingLimit?) {
         private var asked = false
         private var paces: PaceFacts? = null
 
         suspend fun keeps(text: String): Boolean {
             if (limit == null) return true
-            // Read once, and only for an answer with a pace in it.
-            if (limit == TrainingLimit.EASY && !asked && quotesPace(text)) {
+            // Read once, and only for an answer with a pace or a distance in it.
+            if (limit == TrainingLimit.EASY && !asked && needsEasyPace(text)) {
                 paces = source.run(CoachToolCall.Simple(CoachTool.TRAINING_PACES))?.paces
                 asked = true
             }

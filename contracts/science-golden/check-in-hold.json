@@ -3444,15 +3444,15 @@
       },
       "name": "systemic, day 2, threshold 60 min",
       "output": {
-        "description": "60 min at a conversational, aerobic pace.",
+        "description": "45 min at a conversational, aerobic pace.",
         "label": "E",
         "rationale": "Easy running only for now.",
-        "targetDistanceM": 9278,
-        "targetDurationSec": 3600,
+        "targetDistanceM": 6959,
+        "targetDurationSec": 2700,
         "targetHrZone": 2,
         "targetPaceSecPerKm": 388,
-        "targetTss": 46,
-        "title": "Easy run (60 min)",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3481,15 +3481,15 @@
       },
       "name": "systemic, day 2, interval 50 min",
       "output": {
-        "description": "50 min at a conversational, aerobic pace.",
+        "description": "45 min at a conversational, aerobic pace.",
         "label": "E",
         "rationale": "Easy running only for now.",
-        "targetDistanceM": 7353,
-        "targetDurationSec": 3000,
+        "targetDistanceM": 6618,
+        "targetDurationSec": 2700,
         "targetHrZone": 2,
         "targetPaceSecPerKm": 408,
-        "targetTss": 39,
-        "title": "Easy run (50 min)",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3518,15 +3518,15 @@
       },
       "name": "systemic, day 2, long 110 min",
       "output": {
-        "description": "106 min at a conversational, aerobic pace.",
+        "description": "45 min at a conversational, aerobic pace.",
         "label": "E",
         "rationale": "Easy running only for now.",
-        "targetDistanceM": 21990,
-        "targetDurationSec": 6333,
+        "targetDistanceM": 9375,
+        "targetDurationSec": 2700,
         "targetHrZone": 2,
         "targetPaceSecPerKm": 288,
-        "targetTss": 81,
-        "title": "Easy run (106 min)",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3590,13 +3590,15 @@
       },
       "name": "systemic, day 2, easy 70 min",
       "output": {
-        "description": "From the training data.",
-        "rationale": "Form is fine.",
-        "targetDistanceM": 14000,
-        "targetDurationSec": 4200,
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 9000,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
         "targetPaceSecPerKm": 300,
-        "targetTss": 70,
-        "title": "Suggested easy",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3721,15 +3723,15 @@
       },
       "name": "systemic, day 3, threshold 60 min",
       "output": {
-        "description": "60 min at a conversational, aerobic pace.",
+        "description": "45 min at a conversational, aerobic pace.",
         "label": "E",
         "rationale": "Easy running only for now.",
-        "targetDistanceM": 9278,
-        "targetDurationSec": 3600,
+        "targetDistanceM": 6959,
+        "targetDurationSec": 2700,
         "targetHrZone": 2,
         "targetPaceSecPerKm": 388,
-        "targetTss": 46,
-        "title": "Easy run (60 min)",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3758,15 +3760,15 @@
       },
       "name": "systemic, day 3, interval 50 min",
       "output": {
-        "description": "50 min at a conversational, aerobic pace.",
+        "description": "45 min at a conversational, aerobic pace.",
         "label": "E",
         "rationale": "Easy running only for now.",
-        "targetDistanceM": 7353,
-        "targetDurationSec": 3000,
+        "targetDistanceM": 6618,
+        "targetDurationSec": 2700,
         "targetHrZone": 2,
         "targetPaceSecPerKm": 408,
-        "targetTss": 39,
-        "title": "Easy run (50 min)",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3795,15 +3797,15 @@
       },
       "name": "systemic, day 3, long 110 min",
       "output": {
-        "description": "106 min at a conversational, aerobic pace.",
+        "description": "45 min at a conversational, aerobic pace.",
         "label": "E",
         "rationale": "Easy running only for now.",
-        "targetDistanceM": 21990,
-        "targetDurationSec": 6333,
+        "targetDistanceM": 9375,
+        "targetDurationSec": 2700,
         "targetHrZone": 2,
         "targetPaceSecPerKm": 288,
-        "targetTss": 81,
-        "title": "Easy run (106 min)",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -3867,13 +3869,15 @@
       },
       "name": "systemic, day 3, easy 70 min",
       "output": {
-        "description": "From the training data.",
-        "rationale": "Form is fine.",
-        "targetDistanceM": 14000,
-        "targetDurationSec": 4200,
+        "description": "45 min at a conversational, aerobic pace.",
+        "label": "E",
+        "rationale": "Easy running only for now.",
+        "targetDistanceM": 9000,
+        "targetDurationSec": 2700,
+        "targetHrZone": 2,
         "targetPaceSecPerKm": 300,
-        "targetTss": 70,
-        "title": "Suggested easy",
+        "targetTss": 35,
+        "title": "Easy run (45 min)",
         "type": "easy"
       }
     },
@@ -5459,15 +5463,15 @@
                 "sessions": [
                   {
                     "date": "2026-12-24",
-                    "description": "60 min at a conversational, aerobic pace.",
+                    "description": "45 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Easy running only for now.",
-                    "targetDistanceM": 9278,
-                    "targetDurationSec": 3600,
+                    "targetDistanceM": 6959,
+                    "targetDurationSec": 2700,
                     "targetHrZone": 2,
                     "targetPaceSecPerKm": 388,
-                    "targetTss": 46,
-                    "title": "Easy run (60 min)",
+                    "targetTss": 35,
+                    "title": "Easy run (45 min)",
                     "type": "easy"
                   }
                 ]
@@ -5526,8 +5530,8 @@
             ],
             "focus": "Race week",
             "phase": "peak",
-            "targetDistanceKm": 48.3,
-            "targetTss": 241,
+            "targetDistanceKm": 46,
+            "targetTss": 230,
             "weekNumber": 1
           }
         ]
@@ -7465,15 +7469,15 @@
                 "sessions": [
                   {
                     "date": "2026-12-24",
-                    "description": "60 min at a conversational, aerobic pace.",
+                    "description": "45 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Easy running only for now.",
-                    "targetDistanceM": 9278,
-                    "targetDurationSec": 3600,
+                    "targetDistanceM": 6959,
+                    "targetDurationSec": 2700,
                     "targetHrZone": 2,
                     "targetPaceSecPerKm": 388,
-                    "targetTss": 46,
-                    "title": "Easy run (60 min)",
+                    "targetTss": 35,
+                    "title": "Easy run (45 min)",
                     "type": "easy"
                   }
                 ]
@@ -7484,15 +7488,15 @@
                 "sessions": [
                   {
                     "date": "2026-12-25",
-                    "description": "106 min at a conversational, aerobic pace.",
+                    "description": "45 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Easy running only for now.",
-                    "targetDistanceM": 21990,
-                    "targetDurationSec": 6333,
+                    "targetDistanceM": 9375,
+                    "targetDurationSec": 2700,
                     "targetHrZone": 2,
                     "targetPaceSecPerKm": 288,
-                    "targetTss": 81,
-                    "title": "Easy run (106 min)",
+                    "targetTss": 35,
+                    "title": "Easy run (45 min)",
                     "type": "easy"
                   }
                 ]
@@ -7534,8 +7538,8 @@
             ],
             "focus": "Race week",
             "phase": "peak",
-            "targetDistanceKm": 72.3,
-            "targetTss": 332,
+            "targetDistanceKm": 57.3,
+            "targetTss": 275,
             "weekNumber": 1
           }
         ]
@@ -7752,15 +7756,15 @@
                 "sessions": [
                   {
                     "date": "2026-12-24",
-                    "description": "60 min at a conversational, aerobic pace.",
+                    "description": "45 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Easy running only for now.",
-                    "targetDistanceM": 9278,
-                    "targetDurationSec": 3600,
+                    "targetDistanceM": 6959,
+                    "targetDurationSec": 2700,
                     "targetHrZone": 2,
                     "targetPaceSecPerKm": 388,
-                    "targetTss": 46,
-                    "title": "Easy run (60 min)",
+                    "targetTss": 35,
+                    "title": "Easy run (45 min)",
                     "type": "easy"
                   }
                 ]
@@ -7771,15 +7775,15 @@
                 "sessions": [
                   {
                     "date": "2026-12-25",
-                    "description": "106 min at a conversational, aerobic pace.",
+                    "description": "45 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Easy running only for now.",
-                    "targetDistanceM": 21990,
-                    "targetDurationSec": 6333,
+                    "targetDistanceM": 9375,
+                    "targetDurationSec": 2700,
                     "targetHrZone": 2,
                     "targetPaceSecPerKm": 288,
-                    "targetTss": 81,
-                    "title": "Easy run (106 min)",
+                    "targetTss": 35,
+                    "title": "Easy run (45 min)",
                     "type": "easy"
                   }
                 ]
@@ -7821,8 +7825,8 @@
             ],
             "focus": "Race week",
             "phase": "peak",
-            "targetDistanceKm": 40.3,
-            "targetTss": 172,
+            "targetDistanceKm": 25.3,
+            "targetTss": 115,
             "weekNumber": 1
           }
         ]
@@ -8043,15 +8047,15 @@
                 "sessions": [
                   {
                     "date": "2026-12-24",
-                    "description": "60 min at a conversational, aerobic pace.",
+                    "description": "45 min at a conversational, aerobic pace.",
                     "label": "E",
                     "rationale": "Easy running only for now.",
-                    "targetDistanceM": 9278,
-                    "targetDurationSec": 3600,
+                    "targetDistanceM": 6959,
+                    "targetDurationSec": 2700,
                     "targetHrZone": 2,
                     "targetPaceSecPerKm": 388,
-                    "targetTss": 46,
-                    "title": "Easy run (60 min)",
+                    "targetTss": 35,
+                    "title": "Easy run (45 min)",
                     "type": "easy"
                   }
                 ]
@@ -8110,8 +8114,8 @@
             ],
             "focus": "Race week",
             "phase": "peak",
-            "targetDistanceKm": 58.3,
-            "targetTss": 291,
+            "targetDistanceKm": 56,
+            "targetTss": 280,
             "weekNumber": 1
           }
         ]
