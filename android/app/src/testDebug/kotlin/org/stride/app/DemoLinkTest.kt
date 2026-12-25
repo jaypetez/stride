@@ -13,6 +13,7 @@ import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -60,7 +61,7 @@ class DemoLinkTest {
             compose.onNodeWithText("Delete all data?").assertDoesNotExist()
             assertFailsWith<DemoLockedException> { runBlocking { secrets.clearGarminKey() } }
             compose.onNodeWithText("Exit the demo").performClick()
-            waitFor("Welcome to Stride")
+            compose.waitUntil(60_000) { compose.onAllNodes(hasTestTag("onboarding.step.welcome")).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 
@@ -70,9 +71,9 @@ class DemoLinkTest {
         hilt.inject()
         ActivityScenario.launch<MainActivity>(link()).use { scenario ->
             waitFor("Exit demo")
-            scenario.onActivity { it.startActivity(link("stride://plan/week")) }
+            scenario.open("stride://plan/week")
             compose.waitUntil(60_000) { compose.onAllNodes(hasTestTag("week.screen")).fetchSemanticsNodes().isNotEmpty() }
-            scenario.onActivity { it.startActivity(link("stride://debug/demo/just-ran")) }
+            scenario.open("stride://debug/demo/just-ran")
             compose.waitUntil(60_000) { compose.onAllNodes(hasTestTag("week.screen")).fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithTag("nav.plan").performClick()
             compose.waitForIdle()
@@ -80,8 +81,11 @@ class DemoLinkTest {
         }
     }
 
+    /** What Android does with a link while the app is open: the activity is `singleTop`. */
+    private fun ActivityScenario<MainActivity>.open(uri: String) =
+        onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, link(uri)) }
+
     private fun link(uri: String = "stride://debug/demo/new-user") = Intent(Intent.ACTION_VIEW, uri.toUri())
-        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         .setClass(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
 
     @Test

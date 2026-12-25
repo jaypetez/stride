@@ -28,14 +28,15 @@ class StrengthDemoRows @Inject constructor() : DemoRows {
         val dao = target.db.strengthDao()
         dao.upsertPreferences(preferences.toEntity())
         dao.insertLogs(
-            due.map {
+            due.mapIndexed { i, day ->
                 StrengthLogEntity(
-                    date = it.date,
-                    sessionId = it.sessionId,
-                    durationSec = strengthSession(it.sessionId)?.estimatedSec ?: 0,
+                    id = i + 1L,
+                    date = day.date,
+                    sessionId = day.sessionId,
+                    durationSec = strengthSession(day.sessionId)?.estimatedSec ?: 0,
                     completed = true,
                     feel = StrengthFeel.RIGHT.wire,
-                    loggedAt = "${it.date}T18:00:00Z"
+                    loggedAt = "${day.date}T18:00:00Z"
                 )
             }
         )
