@@ -12,6 +12,7 @@ object RaceTags {
     const val RECOVERY = "race.recovery"
     const val RECOVERY_OFF = "race.recovery.off"
     const val RECOVERY_ON = "race.recovery.on"
+
     /** The health stop that replaces every target. */
     const val STOP = "race.stop"
     const val NEXT_GOAL = "race.nextGoal"

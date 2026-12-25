@@ -37,6 +37,7 @@ import org.stride.core.database.entity.SelfReportEntity
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.fuel.FuelVisibility
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.plan.RaceWeekPhase
 import org.stride.core.science.plan.RecoveryStatus

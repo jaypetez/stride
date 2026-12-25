@@ -34,6 +34,7 @@ import org.stride.core.science.model.TrainingPlan
 import org.stride.core.science.pacing.ElevationPoint
 import org.stride.core.science.pacing.PacingStrategy
 import org.stride.core.science.plan.planHistoryRuns
+import org.stride.core.science.vdot.PredictionAt
 import org.stride.core.science.vdot.RacePredictions
 import org.stride.core.science.vdot.predictionRangeAt
 import org.stride.core.shared.fitness.vdotSources

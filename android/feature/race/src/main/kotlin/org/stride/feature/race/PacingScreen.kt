@@ -226,7 +226,9 @@ private fun TargetHero(hub: RaceHub.Ahead, model: RaceDayModel?, actions: Pacing
         },
         supporting = when {
             model == null -> stringResource(R.string.pacing_no_target)
+
             model.byEffort -> stringResource(R.string.pacing_too_hot)
+
             else -> listOfNotNull(
                 hub.target?.let { pacedFor(it, hub.cockpit.goal.timeText.orEmpty()) },
                 hub.cockpit.prediction?.let { stringResource(R.string.pacing_predicted, it.rangeText) }
