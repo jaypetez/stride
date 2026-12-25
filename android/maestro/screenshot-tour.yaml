@@ -59,8 +59,26 @@ tags:
     file: common/shot.yaml
     env:
       LINK: "stride://coach"
-      WAIT: "coach\\..*"
+      WAIT: "coach.suggestion.*"
       NAME: "tour-coach"
+# A demo answers the suggested questions itself, offline and without a key.
+- openLink: "stride://coach"
+- scrollUntilVisible:
+    element:
+      id: "coach.suggestion.*"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "coach.suggestion.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "coach.answer.demo"
+    timeout: 60000
+- runFlow:
+    file: common/shot-here.yaml
+    env:
+      NAME: "tour-coach-answer"
 
 # Plan: the week, a session ahead, the season, the paces and an edit's preview
 - runFlow:

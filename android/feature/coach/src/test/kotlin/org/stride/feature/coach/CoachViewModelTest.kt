@@ -163,6 +163,23 @@ class CoachViewModelTest {
         assertEquals(coachUserPrompt(ready.facts!!), user)
     }
 
+    /** The runner's key is stored and the explanations are on: a demo still sends nothing. */
+    @Test
+    fun aDemoNeverAsksTheModel() = runTest(main.testDispatcher) {
+        val env = Env()
+        env.secrets.saveAnthropicKey("sk-ant-1")
+        env.prefs.setCoachEnabled(true)
+        env.prefs.setDemoMode(true)
+        val vm = env.vm()
+        vm.setActivity(null)
+        vm.uiState.first { it.enabled && it.facts != null }
+        vm.onEvent(CoachEvent.Ask)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.asking)
+        assertNull(vm.uiState.value.answer)
+        assertTrue(env.llm.calls.isEmpty())
+    }
+
     @Test
     fun planSubjectNarratesTheDanielsFactsAndDropsAnInventedPace() = runTest(main.testDispatcher) {
         val t = buildPlanFacts(Samples.danielsPlan, PLAN_TODAY, UnitSystem.METRIC, Samples.vdotResolution)

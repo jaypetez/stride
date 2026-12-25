@@ -234,6 +234,11 @@ class CoachViewModel @Inject constructor(
                 state.update { it.copy(asking = false, facts = null, safetyStop = stop) }
                 return@launch
             }
+            // Read now, not from the screen's state: a demo never uses the runner's key or the network.
+            if (prefs.current().demoMode) {
+                state.update { it.copy(asking = false) }
+                return@launch
+            }
             val key = secrets.anthropicKey()
             if (key == null) {
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }
