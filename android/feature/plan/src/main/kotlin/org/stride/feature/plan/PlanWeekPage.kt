@@ -280,8 +280,7 @@ private fun WeekDays(week: PlanWeekModel, watch: Map<String, WorkoutSuggestion>,
             val side = if (forward) 1 else -1
             (slideInHorizontally(motion.spatialFast()) { it / SLIDE_PART * side } + fadeIn(motion.effects())) togetherWith
                 (slideOutHorizontally(motion.spatialFast()) { -it / SLIDE_PART * side } + fadeOut(motion.effects()))
-        },
-        label = "week"
+        }
     ) { shown ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             shown.days.forEach { DayRow(it, watch, actions) }

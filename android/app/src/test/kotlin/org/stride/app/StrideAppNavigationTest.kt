@@ -268,6 +268,29 @@ class StrideAppNavigationTest {
         assertShows(TopLevelDestination.Today, "Today screen")
     }
 
+    /** A scenario link replaces the data, so no tab keeps a page of the data before it. */
+    @Test
+    fun aFreshStartClosesThePagesOfEveryTab() {
+        compose.setContent {
+            nav = rememberStrideNavigationState()
+            StrideTheme { StrideApp(installers = installers, navigationState = nav, deepLink = link, onDeepLinkHandled = { link = null }) }
+        }
+        open("stride://progress/metric/hrv")
+        onUi {
+            nav.navigate(PlanRoute)
+            nav.navigate(MethodsRoute("paces"))
+        }
+        assertShows(TopLevelDestination.Plan, "Methods paces")
+        onUi { link = NavigationTarget.FreshStart }
+        compose.waitUntil(5_000) { link == null }
+        compose.waitForIdle()
+        assertShows(TopLevelDestination.Today, "Today screen")
+        compose.onNodeWithContentDescription("Plan tab").performClick()
+        assertShows(TopLevelDestination.Plan, "Plan screen")
+        compose.onNodeWithContentDescription("Progress tab").performClick()
+        assertShows(TopLevelDestination.Progress, "Overview screen")
+    }
+
     @Test
     fun anOldSavedRunsTabRestoresToProgressRuns() {
         // Index 1 was the Runs tab before NAV-021.

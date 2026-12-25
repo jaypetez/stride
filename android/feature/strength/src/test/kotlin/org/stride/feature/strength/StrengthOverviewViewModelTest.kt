@@ -1,6 +1,5 @@
 package org.stride.feature.strength
 
-import org.stride.core.data.strength.StrengthDemoRows
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import kotlin.test.assertEquals
@@ -14,6 +13,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.stride.core.data.demo.DemoTarget
+import org.stride.core.data.strength.StrengthDemoRows
 import org.stride.core.data.strength.StrengthFeel
 import org.stride.core.data.strength.StrengthState
 import org.stride.core.data.testing.DemoDataFixture
@@ -86,7 +87,8 @@ class StrengthOverviewViewModelTest {
     @Test
     fun demoShowsAnEstablishedWeek() = runTest {
         val fx = DemoDataFixture(this, tmp.root)
-        fx.loadDemo(setOf(StrengthDemoRows()))
+        fx.loadDemo()
+        StrengthDemoRows().load(DemoTarget(fx.holder.db, fx.clock.today(), scenario = null))
         StrengthOverviewViewModel(fx.strength()).uiState.test {
             val state = awaitStrength { true }
             assertTrue(state.isOn)

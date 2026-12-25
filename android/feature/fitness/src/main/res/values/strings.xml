@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="fitness_title">Progress</string>
     <string name="fitness_calculating">Calculating fitness…</string>
     <string name="fitness_importing_history">Still importing your history — fitness will fill in as older runs arrive.</string>
@@ -208,7 +208,7 @@
         <item quantity="one">%1$d long run could not be compared fairly</item>
         <item quantity="other">%1$d long runs could not be compared fairly</item>
     </plurals>
-    <string name="durability_method">For each steady run of 75 minutes or more in the last %1$d weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with hills taken out. The first 10 minutes are left out as a warm-up.</string>
+    <string name="durability_method" tools:ignore="PluralsCandidate">For each steady run of 75 minutes or more in the last %1$d weeks, Stride compares the last third with the first third: how much pace you got per heartbeat, with hills taken out. The first 10 minutes are left out as a warm-up.</string>
     <string name="durability_empty">No long runs to compare yet</string>
     <string name="open_run">Open the run</string>
     <string name="open_session">Open the session</string>

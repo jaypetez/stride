@@ -48,7 +48,9 @@ data class NavigationTarget(
     val path: List<NavKey> = emptyList(),
     val progressView: ProgressView? = null,
     /** Open the check-in over the tab once it shows (`stride://today/checkin`). */
-    val checkIn: Boolean = false
+    val checkIn: Boolean = false,
+    /** Close what is open on every tab first: it belongs to data that is gone. */
+    val fresh: Boolean = false
 ) {
     /** The root of the tab's stack: the Progress view's root, or the tab's own key. */
     val root: NavKey get() = progressView?.route ?: destination.key
@@ -56,6 +58,9 @@ data class NavigationTarget(
     companion object {
         /** Today with nothing pushed: where an unknown link or tab lands. */
         val Home = NavigationTarget(TopLevelDestination.Today)
+
+        /** Today, as after a fresh start: for a link that replaced the app's data (a demo scenario). */
+        val FreshStart = NavigationTarget(TopLevelDestination.Today, fresh = true)
     }
 }
 

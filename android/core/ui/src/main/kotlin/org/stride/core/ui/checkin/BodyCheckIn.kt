@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -189,7 +190,7 @@ private fun PainAdvice(advice: PainCheckIn, state: PainState, onApply: () -> Uni
             }
         }
         val more = advice.changes.size - SHOWN_CHANGES
-        if (more > 0) Text(stringResource(R.string.checkin_pain_more, more), style = MaterialTheme.typography.bodySmall)
+        if (more > 0) Text(pluralStringResource(R.plurals.checkin_pain_more, more, more), style = MaterialTheme.typography.bodySmall)
         when {
             state.applied -> Text(stringResource(R.string.checkin_pain_applied), style = MaterialTheme.typography.labelLarge)
 

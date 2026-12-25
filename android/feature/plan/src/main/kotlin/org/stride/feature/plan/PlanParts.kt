@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -206,7 +207,7 @@ internal fun <T> ChoiceTiles(choices: List<Choice<T>>, selected: T?, onSelect: (
 
 /** A round toggle of a few characters, 48 dp or wider: a number of days or a weekday. */
 @Composable
-private fun RoundChoice(text: String, spoken: String, on: Boolean, press: Modifier, modifier: Modifier = Modifier) {
+private fun RoundChoice(text: String, spoken: String, on: Boolean, modifier: Modifier = Modifier, press: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
@@ -244,7 +245,7 @@ internal fun RunDaysPicker(selected: Int, onSelect: (Int) -> Unit, range: IntRan
         range.forEach { n ->
             RoundChoice(
                 text = "$n",
-                spoken = stringResource(R.string.plan_run_days_option, n),
+                spoken = pluralStringResource(R.plurals.plan_run_days_option, n, n),
                 on = n == selected,
                 press = Modifier.selectable(selected = n == selected, role = Role.RadioButton) {
                     haptics.tick()

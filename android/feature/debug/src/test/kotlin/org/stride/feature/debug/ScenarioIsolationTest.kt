@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -68,6 +69,10 @@ import org.stride.core.model.DataSource
 import org.stride.core.model.SportType
 import org.stride.core.model.UnitSystem
 import org.stride.core.science.model.RaceDistance
+import org.stride.core.science.strength.StrengthEquipment
+import org.stride.core.science.strength.StrengthInput
+import org.stride.core.science.strength.StrengthPreferences
+import org.stride.core.science.strength.strengthWeek
 import org.stride.core.shared.morning.MorningReport
 import org.stride.core.testing.FakeStrideClock
 
@@ -164,7 +169,7 @@ class ScenarioIsolationTest {
             assertTrue(target.db === holder.db && target.db.activityDao().count() > 0, "rows come after the activities")
             rowsSeen += target.scenario
         }
-        val realRows = setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), StrengthDemoRows(), ScenarioRaceRows())
+        val realRows = setOf(FuelDemoRows(), SelfReportDemoRows(), RunFeelDemoRows(), StrengthDemoRows(), ScenarioRaceRows(context))
         val demo =
             DemoMode(context, holder, prefs, clock, recomputer, Dispatchers.IO, setOf(rows) + realRows, Optional.of(scenarios))
         val switch = DemoSwitch(demo, scenarios, overlay, scope)
@@ -309,9 +314,11 @@ class ScenarioIsolationTest {
         // A race verdict and a marked session are answers to a question the demo leaves open.
         val open = setOf("race_override", "plan_progress_override")
 
-        fun contents(): Map<String, List<List<String?>>> = (StoredTables.TYPED - open).associateWith { table ->
-            env.holder.db.query("SELECT * FROM `$table`", null).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) }
+        suspend fun contents(): Map<String, List<List<String?>>> = withContext(Dispatchers.IO) {
+            (StoredTables.TYPED - open).associateWith { table ->
+                env.holder.db.query("SELECT * FROM `$table`", null).use { c ->
+                    buildList { while (c.moveToNext()) add((0 until c.columnCount).map(c::getString)) }
+                }
             }
         }
         env.enter(DemoScenario.LOADED)
@@ -321,6 +328,33 @@ class ScenarioIsolationTest {
         assertEquals(first, contents())
         env.enter(DemoScenario.NEW_USER)
         contents().forEach { (table, rows) -> assertTrue(rows.isEmpty(), "a new runner has typed nothing into $table") }
+        env.demo.exit()
+    }
+
+    /** The demo's strength log follows its running plan, so the week and "Done lately" name the same days. */
+    @Test
+    fun theLoadedDemosStrengthIsDoneOnTheDaysItWasPlannedFor() = runBlocking {
+        env.enter(DemoScenario.LOADED)
+        val today = env.clock.today()
+        val dao = env.holder.db.strengthDao()
+        val stored = assertNotNull(dao.preferences())
+        val logged = dao.allLogs().map { it.date }
+        val input = StrengthInput(
+            asOf = today.toString(),
+            preferences = StrengthPreferences(
+                sessionsPerWeek = stored.sessionsPerWeek,
+                equipment = StrengthEquipment.LIGHT,
+                minutes = stored.minutes,
+                startedOn = stored.startedOn
+            ),
+            plan = assertNotNull(env.plans.current()).plan,
+            doneDates = logged
+        )
+        val due = listOf(today.minusWeeks(1), today).flatMap { strengthWeek(input, it.toString()).days }
+            .filter { it.date < today.toString() }
+        assertTrue(due.isNotEmpty())
+        assertEquals(due.map { it.date }, logged)
+        assertTrue(due.all { it.doneOn == it.date }, "$due")
         env.demo.exit()
     }
 

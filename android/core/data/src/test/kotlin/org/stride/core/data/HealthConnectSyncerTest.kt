@@ -141,7 +141,7 @@ class HealthConnectSyncerTest {
     // Strength (RVP)
 
     @Test
-    fun strengthSessionsAreRecordedButAreNoActivities() = test { env, client ->
+    fun strengthSessionsAreRecordedAndAreNoRuns() = test { env, client ->
         val recent = Instant.parse("2026-10-30T18:00:00Z")
         client.put(
             session("gym-1", recent, type = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING),
@@ -152,7 +152,9 @@ class HealthConnectSyncerTest {
         val recorded = env.db.strengthDao().observeRecordedSince("2026-01-01").first()
         assertEquals(listOf("gym-1"), recorded.map { it.recordId }, "this week and last week only")
         assertEquals("2026-10-30" to 1800, recorded.single().let { it.date to it.durationSec })
-        assertTrue(env.runs().isEmpty())
+        // As activities they count towards total load, as strength; yoga is no strength session.
+        assertEquals("STRENGTH", env.runs().single { it.id == HealthImport.activityId("gym-1") }.sport)
+        assertTrue(env.runs().none { it.sport == "RUN" })
 
         client.delete("gym-1")
         env.read()

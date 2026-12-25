@@ -21,6 +21,7 @@ import org.stride.core.data.plan.StoredPlan
 import org.stride.core.data.sync.MorningReportScheduling
 import org.stride.core.model.ActivityRoute
 import org.stride.core.model.CheckInSymptom
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.demo.DemoDataset
 
 /** Feeds the chosen [DemoScenario] to core:data's `DemoMode`, and puts everything back on [leave]. */
@@ -71,6 +72,8 @@ class LoadedScenarios @Inject constructor(
 
         override suspend fun routes(): Map<Long, ActivityRoute> = generated?.season?.routes.orEmpty()
 
+        override suspend fun plan(): TrainingPlan? = stored()?.plan
+
         override suspend fun afterLoad() {
             // The samples are in the database now; do not hold a season of them in memory.
             generated = null
@@ -86,9 +89,11 @@ class LoadedScenarios @Inject constructor(
 
         /** Demo plans live in memory (#911), so each start puts the scenario's plan back. */
         private suspend fun openPlan() {
-            val stored = prefs.plan()?.let { json.decodeFromString(StoredPlan.serializer(), it) }
+            val stored = stored()
             if (stored == null) plans.get().delete() else plans.get().save(stored)
         }
+
+        private suspend fun stored(): StoredPlan? = prefs.plan()?.let { json.decodeFromString(StoredPlan.serializer(), it) }
 
         private suspend fun checkIn() {
             if (scenario == DemoScenario.ILL) adaptation.get().checkIn(CheckInSymptom.SYSTEMIC)

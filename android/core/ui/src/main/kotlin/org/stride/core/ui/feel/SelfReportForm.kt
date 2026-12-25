@@ -144,7 +144,7 @@ private fun FeelScale(question: FeelQuestion, answer: Int, modifier: Modifier = 
 
 @Composable
 private fun FeelBar(height: Dp, color: Color, modifier: Modifier = Modifier) {
-    val fill by animateColorAsState(color, StrideTheme.motion.effects(), label = "feel")
+    val fill by animateColorAsState(color, StrideTheme.motion.effects())
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.fillMaxWidth().height(height).clip(LeanShape).background(fill))
     }

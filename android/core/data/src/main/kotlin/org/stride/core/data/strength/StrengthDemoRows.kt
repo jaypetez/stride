@@ -12,7 +12,7 @@ import org.stride.core.science.strength.StrengthStatus
 import org.stride.core.science.strength.strengthSession
 import org.stride.core.science.strength.strengthWeek
 
-/** The demo runner has done strength twice a week for eight weeks; the sessions already due this week and last are logged. */
+/** The demo runner has done strength twice a week for eight weeks; the sessions already due this week and last are logged on their days. */
 class StrengthDemoRows @Inject constructor() : DemoRows {
     override suspend fun load(target: DemoTarget) {
         if (target.scenario == NEW_USER_SCENARIO) return
@@ -22,7 +22,7 @@ class StrengthDemoRows @Inject constructor() : DemoRows {
             equipment = StrengthEquipment.LIGHT,
             startedOn = today.minusWeeks(WEEKS).toString()
         )
-        val input = StrengthInput(asOf = today.toString(), preferences = preferences)
+        val input = StrengthInput(asOf = today.toString(), preferences = preferences, plan = target.plan)
         val due = listOf(today.minusWeeks(1), today).flatMap { strengthWeek(input, it.toString()).days }
             .filter { it.status == StrengthStatus.MISSED }
         val dao = target.db.strengthDao()

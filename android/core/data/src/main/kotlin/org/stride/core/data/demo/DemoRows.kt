@@ -3,13 +3,15 @@ package org.stride.core.data.demo
 import java.time.LocalDate
 import org.stride.core.database.StrideDatabase
 import org.stride.core.model.ActivityRoute
+import org.stride.core.science.model.TrainingPlan
 import org.stride.core.shared.demo.DemoDataset
 
 /**
  * Where [DemoRows] write: the demo database, already holding the demo's activities, wellness and computed metrics.
- * [scenario] is the debug scenario's id (`loaded`, `race-week`, ...), or null for the ordinary "Try demo" season.
+ * [scenario] is the debug scenario's id (`loaded`, `race-week`, ...), or null for the ordinary "Try demo" season. [plan]
+ * is the scenario's running plan, saved only after the rows are in; null without one.
  */
-class DemoTarget(val db: StrideDatabase, val today: LocalDate, val scenario: String?)
+class DemoTarget(val db: StrideDatabase, val today: LocalDate, val scenario: String?, val plan: TrainingPlan? = null)
 
 /**
  * Demo rows of one feature (check-ins, fuel log, strength log, coach chat), so a new table is never empty in demo mode.
@@ -34,6 +36,9 @@ interface DemoScenarioData {
 
     /** Stored routes with timing, by activity id, for the [dataset] last returned; a missing one falls back to its line. */
     suspend fun routes(): Map<Long, ActivityRoute>
+
+    /** The scenario's running plan, for rows that go with it; null without one. */
+    suspend fun plan(): TrainingPlan?
 
     /** What does not live in the database (the demo plan), once the rows and metrics are in. */
     suspend fun afterLoad()

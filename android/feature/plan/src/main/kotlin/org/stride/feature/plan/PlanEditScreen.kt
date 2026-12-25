@@ -39,7 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -104,21 +104,21 @@ internal enum class EditSection(val title: Int, val text: Int, val tag: String) 
 fun PlanEditRoute(modifier: Modifier = Modifier, viewModel: PlanEditViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
-    val context = LocalContext.current
+    val res = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(viewModel, context) {
+    LaunchedEffect(viewModel, res) {
         viewModel.effects.collect { effect ->
             launch {
                 when (effect) {
                     is PlanEditEffect.Applied -> snackbar.offer(
-                        context.getString(R.string.plan_edit_applied, effect.title),
-                        context.getString(R.string.plan_undo),
+                        res.getString(R.string.plan_edit_applied, effect.title),
+                        res.getString(R.string.plan_undo),
                         viewModel::undo
                     )
 
-                    PlanEditEffect.Undone -> snackbar.showSnackbar(context.getString(R.string.plan_undone))
+                    PlanEditEffect.Undone -> snackbar.showSnackbar(res.getString(R.string.plan_undone))
 
-                    PlanEditEffect.Failed -> snackbar.showSnackbar(context.getString(R.string.plan_edit_failed))
+                    PlanEditEffect.Failed -> snackbar.showSnackbar(res.getString(R.string.plan_edit_failed))
                 }
             }
         }

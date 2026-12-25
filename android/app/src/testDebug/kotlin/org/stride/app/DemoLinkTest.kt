@@ -1,6 +1,7 @@
 package org.stride.app
 
 import android.content.Intent
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -61,7 +62,24 @@ class DemoLinkTest {
         }
     }
 
-    private fun link() = Intent(Intent.ACTION_VIEW, "stride://debug/demo/new-user".toUri())
+    /** The next scenario starts on Today, and the page left open on another tab is gone. */
+    @Test
+    fun anotherScenarioClosesTheOpenPages() {
+        hilt.inject()
+        ActivityScenario.launch<MainActivity>(link()).use { scenario ->
+            waitFor("Exit demo")
+            scenario.onActivity { it.startActivity(link("stride://plan/week")) }
+            compose.waitUntil(60_000) { compose.onAllNodes(hasTestTag("week.screen")).fetchSemanticsNodes().isNotEmpty() }
+            scenario.onActivity { it.startActivity(link("stride://debug/demo/just-ran")) }
+            compose.waitUntil(60_000) { compose.onAllNodes(hasTestTag("week.screen")).fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithTag("nav.plan").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("week.screen").assertDoesNotExist()
+        }
+    }
+
+    private fun link(uri: String = "stride://debug/demo/new-user") = Intent(Intent.ACTION_VIEW, uri.toUri())
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         .setClass(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
 
     @Test

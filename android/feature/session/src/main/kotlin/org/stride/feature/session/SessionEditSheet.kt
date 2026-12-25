@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -114,7 +115,7 @@ internal fun SessionEditContent(
                 Hint(stringResource(R.string.session_shorten_hint))
                 model.shorterMinutes.forEach { minutes ->
                     Pick(
-                        title = stringResource(R.string.session_shorten_to, minutes),
+                        title = pluralStringResource(R.plurals.session_shorten_to, minutes, minutes),
                         hint = null,
                         tag = "session.shorten.$minutes",
                         onClick = { actions.onShorten(minutes) }
@@ -178,7 +179,7 @@ private fun Preview(preview: PlanEditPreview, applying: Boolean, moves: Boolean,
         }
     }
     val more = preview.changes.size - SHOWN_DAYS
-    if (more > 0) Hint(stringResource(R.string.session_edit_more, more))
+    if (more > 0) Hint(pluralStringResource(R.plurals.session_edit_more, more, more))
     preview.notes.forEach { Hint(it) }
     if (moves && preview.canApply) Hint(stringResource(R.string.session_move_lost))
     if (preview.canApply) {
