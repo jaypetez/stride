@@ -124,8 +124,10 @@ private fun LazyListScope.readinessItems(model: ReadinessScreenModel, failed: Bo
                 ReadinessVerdict.UNKNOWN -> HeroTone.Calm
             },
             tag = stringResource(R.string.today_tag),
-            number = { HeroNumber(value = model.word, size = HeroNumberSize.Metric) },
-            title = model.headline
+            // Waiting is no verdict, so it is said in words as on the Today card, not set as a figure.
+            number = if (model.waitingForToday) null else ({ HeroNumber(value = model.word, size = HeroNumberSize.Metric) }),
+            title = if (model.waitingForToday) stringResource(R.string.readiness_waiting) else model.headline,
+            supporting = model.headline.takeIf { model.waitingForToday }
         )
     }
     item(key = "change") { ChangeCard(model) }

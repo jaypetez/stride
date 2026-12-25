@@ -104,7 +104,8 @@ internal fun VerdictRow(model: ReadinessScreenModel, modifier: Modifier = Modifi
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        StatusPill(text = model.word, color = model.verdict.tone.markColor())
+        // While it waits, the title is the verdict: the pill would only repeat it.
+        if (!model.waitingForToday) StatusPill(text = model.word, color = model.verdict.tone.markColor())
     }
 }
 

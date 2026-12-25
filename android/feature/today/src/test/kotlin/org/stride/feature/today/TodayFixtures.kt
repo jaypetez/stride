@@ -1,6 +1,7 @@
 package org.stride.feature.today
 
 import java.io.File
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -8,6 +9,11 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.data.today.TodaySnapshot
 import org.stride.core.science.coach.QUALITY_TYPES
 import org.stride.core.science.model.WorkoutSuggestion
+import org.stride.core.science.wellness.LoadDay
+import org.stride.core.science.wellness.ReadinessV2Input
+import org.stride.core.science.wellness.RecoveryDay
+import org.stride.core.shared.readiness.ReadinessScreenModel
+import org.stride.core.shared.readiness.readinessScreen
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.shared.today.TodayData
 import org.stride.core.shared.today.todayAnswer
@@ -58,6 +64,17 @@ internal suspend fun DemoDataFixture.openStrengthDay() {
         clock.instant = clock.instant.plus(1, ChronoUnit.DAYS)
     }
     error("no strength session in $DAYS days")
+}
+
+/** Forty normal mornings on the readiness screen, the last one [daysAgo]: the watch has not synced since. */
+internal fun readinessWithNewest(daysAgo: Long): ReadinessScreenModel {
+    val day = LocalDate.parse("2026-12-10")
+    val input = ReadinessV2Input(
+        asOf = day.toString(),
+        days = (daysAgo..40L).map { RecoveryDay(day.minusDays(it).toString(), restingHr = 48.0, hrvMs = 60.0, sleepHours = 7.5) },
+        loads = (1L..60L).map { LoadDay(day.minusDays(it).toString(), 50.0) }
+    )
+    return readinessScreen(input)
 }
 
 private const val DAYS = 14

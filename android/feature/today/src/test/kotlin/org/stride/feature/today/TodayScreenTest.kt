@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -30,12 +29,8 @@ import org.stride.core.data.testing.DemoDataFixture
 import org.stride.core.designsystem.theme.StrideTheme
 import org.stride.core.model.CheckInSymptom
 import org.stride.core.science.coach.IllnessKind
-import org.stride.core.science.wellness.LoadDay
 import org.stride.core.science.wellness.ReadinessSignalId
 import org.stride.core.science.wellness.ReadinessSignalStatus
-import org.stride.core.science.wellness.ReadinessV2Input
-import org.stride.core.science.wellness.RecoveryDay
-import org.stride.core.shared.readiness.readinessScreen
 import org.stride.core.shared.today.CheckInAnswer
 import org.stride.core.shared.today.TodayAnswerKind
 import org.stride.core.testing.ScreenshotDefaults
@@ -196,23 +191,23 @@ class TodayScreenTest {
     /** The watch has not synced today: older normal readings are no all-clear, and the runner is no beginner either. */
     @Test
     fun theReadyCardWaitsForTodaysReading() {
-        val day = LocalDate.parse("2026-12-10")
-        fun card(newest: Long) = readinessScreen(
-            ReadinessV2Input(
-                asOf = day.toString(),
-                days = (newest..40L).map { RecoveryDay(day.minusDays(it).toString(), restingHr = 48.0, hrvMs = 60.0, sleepHours = 7.5) },
-                loads = (1L..60L).map { LoadDay(day.minusDays(it).toString(), 50.0) }
-            ),
-            null,
-            null,
-            null
-        )
-        var model by mutableStateOf(card(newest = 0))
+        var model by mutableStateOf(readinessWithNewest(daysAgo = 0))
         compose.setContent { StrideTheme { ReadyCard(model, onOpen = {}) } }
         compose.onNodeWithText("Ready to go").assertIsDisplayed()
 
-        model = card(newest = 2)
-        compose.onNodeWithText("Waiting for today's reading").assertIsDisplayed()
+        model = readinessWithNewest(daysAgo = 2)
+        // Once: the pill does not repeat the title.
+        compose.onAllNodesWithText("Waiting for today's reading").assertCountEquals(1)
         for (wrong in listOf("Ready to go", "Getting to know you")) compose.onAllNodesWithText(wrong).assertCountEquals(0)
+    }
+
+    /** The readiness page says it in the card's words. */
+    @Test
+    fun theReadinessPageWaitsInTheSameWords() {
+        compose.setContent {
+            StrideTheme { ReadinessScreen(ReadinessUiState(isLoading = false, model = readinessWithNewest(daysAgo = 2))) }
+        }
+        compose.onAllNodesWithText("Waiting for today's reading").assertCountEquals(1)
+        for (wrong in listOf("Ready", "Not enough data yet")) compose.onAllNodesWithText(wrong).assertCountEquals(0)
     }
 }
