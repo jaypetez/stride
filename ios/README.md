@@ -223,45 +223,64 @@ Iterate with pushes and
 
 **When it runs.** Every PR to `main` starts the cheap `changes` job;
 [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs) decides whether the
-macOS `ios` job runs. It does for changes to `ios/**`, the shared engine
+macOS jobs run. They do for changes to `ios/**`, the shared engine
 (`android/core/**`), `contracts/science-golden/**`, `contracts/fit-golden/**`
 (the FIT parser's parity contract, IOS-031), `assets/brand/**` (the
 design system is generated from the tokens), `scripts/ios-privacy-report.mjs`,
-`scripts/ios-coverage.mjs` or the workflow itself, and shows
+`scripts/ios-coverage.mjs` or the workflow itself, and `ios` shows
 as *skipped* otherwise. Dependabot PRs skip it unless they bump the Kotlin /
 Kotlin Multiplatform toolchain (a Kotlin or KMP line in
 `android/gradle/libs.versions.toml`, or the Gradle wrapper). Pushes to `main` on
 those paths and manual runs always run it. The `ios` check is **not** part of the required `build` gate yet
-(IOS-072 decides that once the macOS job has proven stable).
+(IOS-072 decides that once the macOS jobs have proven stable).
 
-**What it does,** in one macOS job (budget: under 25 minutes with warm caches):
+**What it does.** Two macOS jobs start together, `ios-tests (iphone)` and
+`ios-tests (ipad)`, and each runs every test on its device (IOS-106):
 
 1. Select the pinned Xcode.
-2. Build the `StrideEngine` XCFramework from the Kotlin engine. *Placeholder
-   until IOS-014:* the step is skipped while `ios/Packages/StrideEngine` does
-   not exist; the JDK, Gradle and Kotlin/Native (`~/.konan`, keyed on the
-   Kotlin version) caches are already wired for it.
-3. `xcodegen generate`, SwiftLint, swift-format.
-4. `xcodebuild build-for-testing` once (signed ad hoc, see Signing above),
-   the privacy report on the built app, then `test-without-building` on the
-   iPhone and the iPad simulator. Swift package checkouts are cached
+2. Restore the `StrideEngine` XCFramework from the cache, or build it from the
+   Kotlin engine when anything under `android/core/`, the Gradle files or the
+   package's own script changed (the Gradle and Kotlin/Native caches are read
+   for that; only `main` writes them). The JDK 21 is the runner image's own
+   (`JAVA_HOME_21_arm64`), never downloaded; the job fails if it is missing.
+3. Boot the simulator in the background, so it starts up during the build.
+4. *iPhone job:* the engine's Swift bridge tests, SwiftLint, swift-format.
+5. `xcodegen generate` and `xcodebuild build-for-testing` (signed ad hoc, see
+   Signing above). Swift package checkouts are cached
    (`-clonedSourcePackagesDirPath`), keyed on the committed `Package.resolved`.
-   Both runs gather coverage (`-enableCodeCoverage YES`).
-5. Coverage floors (IOS-071): merge the two `.xcresult` bundles, export
-   `xccov`'s report as JSON (uploaded as `ios-coverage`) and run
-   [`scripts/ios-coverage.mjs`](../scripts/ios-coverage.mjs), which fails below
-   a floor and writes the table to the job summary. Floors and how to raise
-   them: [`docs/testing/coverage.md`](../docs/testing/coverage.md#ios-swift).
-6. On failure, upload the `.xcresult` bundles (`ios-xcresult`) and the
-   snapshot diff images (`ios-snapshot-diffs`).
-
-7. Pack the simulator build of the app (`ios-simulator-app`, a tar, kept 3
-   days) for the **`ios-maestro-smoke`** job, which runs after the `ios` job on
-   its own macOS runner: it boots the iPhone simulator, installs that app (no
-   second build) and runs the Maestro demo-smoke journey (see
+   *iPhone job:* the privacy report on the built app.
+6. Unit and snapshot tests (`-only-testing:StrideTests`), which touch nothing on
+   screen, while the simulator is still starting up. Then
+   [`settle-simulator.sh`](settle-simulator.sh) waits for whatever is left of the
+   startup load, and the UI tests run (`-only-testing:StrideUITests`), also after a
+   failed unit test. Both gather coverage (`-enableCodeCoverage YES`).
+7. *iPhone job:* the Maestro demo-smoke journey on the same simulator and app (see
    [Maestro journeys](#maestro-journeys)). Its screenshots, JUnit report and logs
-   are uploaded as `ios-maestro-smoke-results`. It is skipped with the `ios` job,
-   and when recording snapshots.
+   are uploaded as `ios-maestro-smoke-results`.
+8. Merge the unit and UI `.xcresult` bundles and upload `xccov`'s report as JSON
+   (`ios-coverage-iphone`, `ios-coverage-ipad`).
+9. On failure, upload the `.xcresult` bundles (`ios-xcresult-<device>`) and the
+   snapshot diff images (`ios-snapshot-diffs-<device>`).
+
+Then **`ios`**, on Ubuntu, is the result of the workflow: it fails unless both
+jobs passed, and runs [`scripts/ios-coverage.mjs`](../scripts/ios-coverage.mjs) on
+the two coverage reports, which fails below a floor (IOS-071) and writes the table
+to the job summary. Floors and how to raise them:
+[`docs/testing/coverage.md`](../docs/testing/coverage.md#ios-swift).
+
+**Why this layout.** GitHub's `macos-26` runners are scarce: a job waits minutes
+for one, and some are never picked up ("The job was not acquired by Runner of type
+hosted"). So the workflow uses two macOS jobs, no more than before IOS-106 (the
+tests, then a separate Maestro job), and neither waits for another macOS job:
+
+- Each job builds the app itself. That repeats a 3-minute build, but one shared
+  build job would mean a third runner and a second wait in the middle of the run.
+- No `-parallel-testing-enabled`: it runs clones of the simulator side by side, and
+  one busy simulator already stalls these 3-core Macs (#944). Swift Testing runs the
+  unit tests concurrently inside the one app process anyway.
+- Every test still runs on both devices; none is iPhone-only to save time.
+- A device that failed, or got no runner, is re-run alone with
+  `gh run rerun <id> --failed`. A red Maestro smoke re-runs the iPhone job.
 
 Open a downloaded `.xcresult` with `xcrun xcresulttool` on any Mac, or read
 the failing assertion in the step log.
@@ -287,7 +306,7 @@ onboard through the UI; the others start with `-onboardingComplete YES
 
 | When | Where | What |
 |---|---|---|
-| Every PR that runs the `ios` job | `ios.yml`, job `ios-maestro-smoke` | `demo-smoke` on the iPhone simulator, with the app the `ios` job built |
+| Every PR that runs the iOS tests | `ios.yml`, job `ios-tests (iphone)` | `demo-smoke` on the iPhone simulator, after the UI tests, with the app that job built |
 | Nightly (03:41 UTC), by hand, and on PRs labelled `e2e` | `ios-e2e.yml` | every journey on the iPhone (`dark` with the simulator in dark appearance), and `demo-smoke` and `plan` (tag `ipad`) on the iPad |
 
 [`maestro/run.sh`](maestro/run.sh) does what both workflows do: it finds the
@@ -297,7 +316,7 @@ installing, it waits (at most 8 minutes) for a freshly booted simulator to
 settle: the startup load stalls screenshots on CI's small Macs, and Maestro's
 driver quits when one times out. That wait is
 [`settle-simulator.sh`](settle-simulator.sh), which `ios.yml` also runs before
-its iPhone and iPad tests, where a touch could get lost. On a
+its UI tests, where a touch could get lost. On a
 Mac with [Maestro](https://maestro.mobile.dev) installed, from the repo root:
 
 ```sh
@@ -321,7 +340,7 @@ passes on without the prefix):
 - `SNAPSHOT_TESTING_RECORD=never` on normal runs: a missing or different
   baseline fails the test; it is never recorded silently.
 - `SNAPSHOT_ARTIFACTS=$RUNNER_TEMP/snapshot-diffs`: where failure images go,
-  uploaded as the `ios-snapshot-diffs` artifact.
+  uploaded as the `ios-snapshot-diffs-<device>` artifacts.
 
 Baselines live in `__Snapshots__/` next to each test file and are committed.
 No one records them by hand. To record or re-record them for a PR:
@@ -330,10 +349,11 @@ No one records them by hand. To record or re-record them for a PR:
 gh workflow run ios.yml --ref <your-pr-branch> -f record-snapshots=true
 ```
 
-That run tests with `SNAPSHOT_TESTING_RECORD=all` on both simulators (the
-snapshot assertions fail by design while recording, so the test steps may go
-red without failing the job), packs every file under `ios/**/__Snapshots__/`,
-and a separate `commit-snapshots` job (the only one with `contents: write`;
+That run tests with `SNAPSHOT_TESTING_RECORD=all` on both simulators, one job each
+(the snapshot assertions fail by design while recording, so the test step may go
+red without failing the job; the UI tests record nothing and are skipped). Each job
+packs the files under `ios/**/__Snapshots__/` it recorded, and a separate
+`commit-snapshots` job (the only one with `contents: write`;
 it never runs repository code) pushes them to the branch as a signed-off
 `test(ios): re-record snapshot baselines` commit. It refuses to run on `main`.
 A push made with the workflow's token does not start new checks: push again

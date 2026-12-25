@@ -11,9 +11,16 @@ import org.stride.core.model.Lap
 import org.stride.core.model.LoadMethod
 import org.stride.core.model.SportType
 import org.stride.core.science.model.AcwrFlag
+import org.stride.core.science.model.AthleteProfile
 import org.stride.core.science.model.RaceDistance
 import org.stride.core.science.model.RaceGoal
+import org.stride.core.science.model.ReadinessLevel
 import org.stride.core.science.plan.DanielsPlanParams
+import org.stride.core.science.plan.DayReadiness
+import org.stride.core.science.plan.DisruptionOptions
+import org.stride.core.science.plan.GapOptions
+import org.stride.core.science.plan.TodayAdaptationInput
+import org.stride.core.science.plan.adaptPlanForToday
 import org.stride.core.science.plan.buildDanielsPlan
 import org.stride.core.science.vdot.ResolveVdotInput
 import org.stride.core.science.vdot.VdotProfileInput
@@ -91,6 +98,18 @@ object Samples {
     /** The resolver's VDOT on [PLAN_TODAY]: a 46.2 profile VDOT set on 1 November. */
     val vdotResolution = resolveCurrentVdot(
         ResolveVdotInput(asOf = PLAN_TODAY, profile = VdotProfileInput(46.2, "2026-11-01"))
+    )
+
+    /** Today's view of the fixture plan with [note] and a low-readiness morning when [tired]. */
+    fun adapted(note: String? = null, tired: Boolean = false) = adaptPlanForToday(
+        TodayAdaptationInput(
+            plan = danielsPlan,
+            progress = null,
+            gap = GapOptions(DisruptionOptions(PLAN_TODAY), AthleteProfile()),
+            dailyLoads = emptyList(),
+            note = note,
+            readiness = if (tired) mapOf(PLAN_TODAY to DayReadiness(ReadinessLevel.LOW, 30)) else emptyMap()
+        )
     )
 }
 

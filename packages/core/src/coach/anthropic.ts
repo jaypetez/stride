@@ -121,11 +121,66 @@ function parseLabels(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Create a Claude-backed CoachLLM, or null if no API key is configured. */
-export function createCoachLLM(config: StrideConfig, injected?: AnthropicLike): CoachLLM | null {
+/** How long one kind of call may take, in milliseconds. */
+export interface LlmCallLimit {
+  /**
+   * One attempt: for a plain request the whole answer, for a stream only the
+   * response headers (the SDK's `timeout` does not cover a stream's body).
+   */
+  attemptMs: number;
+  /**
+   * The whole call: every attempt, the wait between them (the SDK obeys any
+   * `retry-after`, even an hour) and a stream's body.
+   */
+  totalMs: number;
+}
+
+export interface LlmLimits {
+  /** Streamed prose: analyze, next and the plan summary (at most 1024 tokens, thinking included). */
+  prose: LlmCallLimit;
+  /** The plan proposal and the tool runner: unstreamed, up to 4096 tokens with thinking on. */
+  proposal: LlmCallLimit;
+  /** The short Haiku note check (256 tokens). */
+  classify: LlmCallLimit;
+  /** Retries after the first attempt. */
+  maxRetries: number;
+}
+
+/**
+ * Every call has a deterministic fallback, so waiting long for the model is
+ * never worth it. The SDK's own defaults (10 minutes, 2 retries) would hold the
+ * CLI, API and MCP for half an hour on a stalled connection.
+ */
+export const LLM_LIMITS: LlmLimits = {
+  prose: { attemptMs: 30_000, totalMs: 90_000 },
+  proposal: { attemptMs: 120_000, totalMs: 150_000 },
+  classify: { attemptMs: 15_000, totalMs: 30_000 },
+  maxRetries: 1,
+};
+
+/**
+ * Create a Claude-backed CoachLLM, or null if no API key is configured.
+ * `limits` is for tests; the apps use {@link LLM_LIMITS}.
+ */
+export function createCoachLLM(
+  config: StrideConfig,
+  injected?: AnthropicLike,
+  limits: LlmLimits = LLM_LIMITS,
+): CoachLLM | null {
   if (!config.anthropicApiKey && !injected) return null;
   const client: AnthropicLike =
-    injected ?? (new Anthropic({ apiKey: config.anthropicApiKey }) as unknown as AnthropicLike);
+    injected ??
+    (new Anthropic({
+      apiKey: config.anthropicApiKey,
+      timeout: limits.proposal.attemptMs,
+      maxRetries: limits.maxRetries,
+    }) as unknown as AnthropicLike);
+
+  /** The SDK request options for one call; the total starts counting now. */
+  const within = ({ attemptMs, totalMs }: LlmCallLimit) => ({
+    timeout: attemptMs,
+    signal: AbortSignal.timeout(totalMs),
+  });
 
   // Per-tier adaptive thinking + effort. NEVER send temperature/budget_tokens
   // (they 400 on Opus 4.8 / Sonnet 5 / Haiku 4.5). Classify (Haiku) uses no
@@ -157,8 +212,8 @@ export function createCoachLLM(config: StrideConfig, injected?: AnthropicLike): 
 
   return {
     async complete(opts: CompleteOptions): Promise<CompleteResult> {
-      // Interactive paths stream and take the final message (avoids HTTP timeouts).
-      const stream = client.messages.stream(baseParams(opts));
+      // Interactive paths stream and take the final message.
+      const stream = client.messages.stream(baseParams(opts), within(limits.prose));
       const message = await stream.finalMessage();
       const refused = message?.stop_reason === 'refusal';
       const result: CompleteResult = {
@@ -181,7 +236,7 @@ export function createCoachLLM(config: StrideConfig, injected?: AnthropicLike): 
 
     async parse<T>(opts: ParseOptions, schema: z.ZodType<T>): Promise<ParseResult<T>> {
       const params = baseParams(opts, { format: zodOutputFormat(schema) });
-      const message = await client.messages.parse(params);
+      const message = await client.messages.parse(params, within(limits.proposal));
       const refused = message?.stop_reason === 'refusal';
       const value = refused ? undefined : ((message?.parsed_output ?? undefined) as T | undefined);
       const result: ParseResult<T> = {
@@ -204,7 +259,10 @@ export function createCoachLLM(config: StrideConfig, injected?: AnthropicLike): 
 
     async classify(opts: ClassifyOptions): Promise<ClassifyResult> {
       // Haiku, no thinking/effort. Plain create (short, cheap).
-      const message = await client.messages.create(baseParams({ maxTokens: 256, ...opts }));
+      const message = await client.messages.create(
+        baseParams({ maxTokens: 256, ...opts }),
+        within(limits.classify),
+      );
       const refused = message?.stop_reason === 'refusal';
       const result: ClassifyResult = {
         labels: refused ? [] : parseLabels(extractText(message)),
@@ -240,15 +298,18 @@ export function createCoachLLM(config: StrideConfig, injected?: AnthropicLike): 
         }),
       );
       const tier = tierFor(opts.model);
-      const message = await client.beta.messages.toolRunner({
-        model: opts.model,
-        max_tokens: opts.maxTokens ?? 1024,
-        system: cachedSystem(opts.system),
-        messages: [{ role: 'user' as const, content: opts.prompt }],
-        tools,
-        ...(tier.thinking ? { thinking: tier.thinking } : {}),
-        ...(tier.effort ? { output_config: { effort: tier.effort } } : {}),
-      });
+      const message = await client.beta.messages.toolRunner(
+        {
+          model: opts.model,
+          max_tokens: opts.maxTokens ?? 1024,
+          system: cachedSystem(opts.system),
+          messages: [{ role: 'user' as const, content: opts.prompt }],
+          tools,
+          ...(tier.thinking ? { thinking: tier.thinking } : {}),
+          ...(tier.effort ? { output_config: { effort: tier.effort } } : {}),
+        },
+        within(limits.proposal),
+      );
       const refused = message?.stop_reason === 'refusal';
       const result: CompleteResult = {
         text: refused ? '' : extractText(message),

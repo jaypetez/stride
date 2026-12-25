@@ -38,6 +38,8 @@ data class CoachUiState(
     val subject: CoachSubject = CoachSubject.TREND,
     val facts: CoachFacts? = null,
     val noData: Boolean = false,
+    /** The safety layer stopped coaching today: its message replaces the facts, the button and any answer. */
+    val safetyStop: String? = null,
     val asking: Boolean = false,
     val answer: CheckedReply? = null,
     val error: UiText? = null,
@@ -175,6 +177,11 @@ class CoachViewModel @Inject constructor(
         val current = state.value
         factsJob?.cancel()
         factsJob = viewModelScope.launch {
+            val stop = safetyStop()
+            if (stop != null) {
+                state.update { it.copy(facts = null, noData = false, safetyStop = stop) }
+                return@launch
+            }
             val facts = try {
                 when (current.subject) {
                     CoachSubject.ACTIVITY -> current.activityId?.let { factsSource.activity(it) }
@@ -188,8 +195,18 @@ class CoachViewModel @Inject constructor(
                 StrideLog.w(TAG, "coach facts unavailable", e)
                 null
             }
-            state.update { it.copy(facts = facts, noData = facts == null) }
+            state.update { it.copy(facts = facts, noData = facts == null, safetyStop = null) }
         }
+    }
+
+    /** Read apart from the facts: a failure there is logged and never hides the coach. */
+    private suspend fun safetyStop(): String? = try {
+        factsSource.safetyStop()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+        StrideLog.w(TAG, "the safety check could not be read", e)
+        null
     }
 
     private fun ask() {
@@ -198,6 +215,11 @@ class CoachViewModel @Inject constructor(
         if (current.asking || !current.enabled || facts == null) return
         state.update { it.copy(asking = true, error = null, answer = null) }
         askJob = viewModelScope.launch {
+            // Checked again: the check-in may have been answered since the facts were read.
+            safetyStop()?.let { stop ->
+                state.update { it.copy(asking = false, facts = null, safetyStop = stop) }
+                return@launch
+            }
             val key = secrets.anthropicKey()
             if (key == null) {
                 state.update { it.copy(asking = false, error = UiText(R.string.coach_error_key_missing)) }

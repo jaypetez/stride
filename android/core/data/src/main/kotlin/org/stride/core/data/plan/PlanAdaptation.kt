@@ -23,6 +23,7 @@ import org.stride.core.data.metrics.toScience
 import org.stride.core.data.readiness.recoverySources
 import org.stride.core.data.readiness.sportLoads
 import org.stride.core.data.readiness.toAdaptRow
+import org.stride.core.data.repository.vdotUserInputs
 import org.stride.core.database.DatabaseHolder
 import org.stride.core.database.toModel
 import org.stride.core.model.CheckInOutcome
@@ -287,7 +288,8 @@ class PlanAdaptation @Inject constructor(
             dailyLoads = db.metricsDao().allDailyLoads().map { it.toAdaptRow() },
             // Readiness v2 decides what the readiness rules see on Android; they still only defer or ease.
             readiness = RecoveryReadiness.byDate(db.recoverySources(clock.today()), today),
-            runningLoads = runningLoadRows(db.sportLoads(clock.zone()), today)
+            runningLoads = runningLoadRows(db.sportLoads(clock.zone()), today),
+            vdotInputs = db.vdotUserInputs()
         )
         return PlanAdapt.inputs(plan, sources, today, clock.now().toString())
     }

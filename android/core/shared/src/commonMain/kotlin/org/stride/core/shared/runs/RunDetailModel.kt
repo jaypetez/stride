@@ -135,6 +135,9 @@ object RunDetails {
     private const val SAME_PACE_SEC = 3
     private const val SAME_HR_PCT = 1.0
 
+    /** Said when a run has no recorded weather: a hot day was not ruled out. */
+    const val HEAT_UNKNOWN = "The weather was not recorded, so Stride does not know if heat played a part."
+
     fun build(rows: RunDetailRows, units: UnitSystem): RunDetailModel {
         val run = science(rows)
         val laps = rows.laps.map(::runLap)
@@ -253,7 +256,8 @@ object RunDetails {
         val reason = d.reason
         if (reason == DurabilityReason.TOO_SHORT || reason == DurabilityReason.NOT_A_RUN) return null
         val word = d.word ?: return RunFadeView(false, null, "Early against late", d.reasonText.orEmpty(), null)
-        return RunFadeView(true, word, word.text, fadeText(d, units), DURABILITY_CAVEAT)
+        val text = fadeText(d, units)
+        return RunFadeView(true, word, word.text, if (d.heatChecked == true) text else "$text $HEAT_UNKNOWN", DURABILITY_CAVEAT)
     }
 
     /** "The last third was 8 s /km slower than the first, with a heart rate 3% higher." */

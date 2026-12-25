@@ -17,6 +17,7 @@ import kotlinx.datetime.TimeZone
 import org.stride.core.common.Dispatcher
 import org.stride.core.common.StrideClock
 import org.stride.core.common.StrideDispatchers
+import org.stride.core.data.metrics.toScience
 import org.stride.core.data.plan.PlanProgressRepository
 import org.stride.core.data.plan.PlanRepository
 import org.stride.core.data.plan.StoredPlan
@@ -26,9 +27,11 @@ import org.stride.core.datastore.UserPreferences
 import org.stride.core.model.Activity
 import org.stride.core.science.model.PlanProgress
 import org.stride.core.science.plan.ExecutionReport
+import org.stride.core.science.pmc.RUNNING_LOAD_SPORTS
 import org.stride.core.science.run.DURABILITY_MIN_SEC
 import org.stride.core.science.run.DurabilityRun
 import org.stride.core.science.run.DurabilityTrend
+import org.stride.core.science.run.RunConditions
 import org.stride.core.science.run.durabilityTrend
 import org.stride.core.shared.metrics.localDate
 import org.stride.core.shared.review.REVIEW_NORMAL_DAYS
@@ -57,16 +60,20 @@ class RunReviewRepository @Inject constructor(
     private val clock: StrideClock,
     @Dispatcher(StrideDispatchers.Default) private val dispatcher: CoroutineDispatcher
 ) {
-    private class SavedPlan(val stored: StoredPlan?, val progress: PlanProgress?)
+    /** The plan with its progress, and the weather recorded for runs, by activity id. */
+    private class Saved(val stored: StoredPlan?, val progress: PlanProgress?, val weather: Map<Long, RunConditions>)
 
-    private val savedPlan: Flow<SavedPlan> = combine(plans.stored, progress.progress, ::SavedPlan)
+    private val weather: Flow<Map<Long, RunConditions>> = holder.current.flatMapLatest { it.raceInputDao().observeConditions() }
+        .map { rows -> rows.mapNotNull { row -> row.toConditions().weather()?.let { row.activityId to it } }.toMap() }
+
+    private val savedRows: Flow<Saved> = combine(plans.stored, progress.progress, weather, ::Saved)
 
     private fun zone(): TimeZone = TimeZone.of(clock.zone().id)
 
     /** The run page for [activityId]; null when there is no such activity. */
     fun observeRunDetail(activityId: Long): Flow<RunDetailModel?> = combine(
         activities.observeDetail(activityId),
-        savedPlan,
+        savedRows,
         feels.observe(activityId),
         prefs.settings
     ) { detail, saved, feel, settings ->
@@ -80,6 +87,7 @@ class RunReviewRepository @Inject constructor(
                     load = it.metrics?.load,
                     plan = saved.stored?.plan,
                     progress = saved.progress,
+                    conditions = saved.weather[activityId],
                     feel = feel
                 ),
                 settings.unitSystem
@@ -98,7 +106,7 @@ class RunReviewRepository @Inject constructor(
             activities.observeActivitiesBetween(from, to),
             holder.current.flatMapLatest { it.wellnessDao().observeBetween(from, to) },
             races.observePersonalRecords(),
-            savedPlan,
+            savedRows,
             prefs.settings
         ) { runs, days, records, saved, settings ->
             val rows = WeekReviewRows(
@@ -107,47 +115,50 @@ class RunReviewRepository @Inject constructor(
                 zone = zone(),
                 activities = runs.map { it.activity },
                 loads = runs.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
-                runningLoads = runs.filter {
-                    it.activity.sport.isRun
-                }.mapNotNull { r -> r.metrics?.let { r.activity.id to it.load } }.toMap(),
+                runningLoads = runs.mapNotNull { r -> r.metrics?.let { r.activity.id to runningLoad(r.activity, it.load) } }.toMap(),
                 wellness = days.map { it.toModel() },
                 records = records,
                 plan = saved.stored?.plan,
                 progress = saved.progress,
                 adaptation = saved.stored?.adaptation
             )
-            rows to settings.unitSystem
-        }.mapLatest { (rows, units) -> WeekReviews.build(rows.copy(executions = executions(rows)), units) }.flowOn(dispatcher)
+            Triple(rows, saved.weather, settings.unitSystem)
+        }.mapLatest { (rows, weather, units) -> WeekReviews.build(rows.copy(executions = executions(rows, weather)), units) }.flowOn(dispatcher)
     }
 
     /** How long runs from [from] to [to] (YYYY-MM-DD, inclusive) held up, and whether that is changing. */
     suspend fun durabilityTrend(from: String, to: String): DurabilityTrend = withContext(dispatcher) {
-        val saved = savedPlan.first()
+        val saved = savedRows.first()
         val runs = holder.db.activityDao().between(from, to).map { it.toModel() }
             .filter { it.sport.isRun && (it.movingTimeSec ?: it.durationSec) >= DURABILITY_MIN_SEC }
             .map { run ->
-                val rows = stored(run).copy(plan = saved.stored?.plan, progress = saved.progress)
+                val rows = stored(run, saved.weather).copy(plan = saved.stored?.plan, progress = saved.progress)
                 DurabilityRun(run.id.toString(), run.localDate(zone()), RunDetails.durability(rows))
             }
         durabilityTrend(runs, from, to)
     }
 
     /** The execution of the week's matched runs, by session key. */
-    private suspend fun executions(rows: WeekReviewRows): Map<String, ExecutionReport> {
+    private suspend fun executions(rows: WeekReviewRows, weather: Map<Long, RunConditions>): Map<String, ExecutionReport> {
         val byId = rows.activities.associateBy { it.id }
         val lastDay = LocalDate.parse(rows.weekStart).plusDays(LAST_DAY).toString()
         return rows.progress?.entries.orEmpty().filter { it.date in rows.weekStart..lastDay }.mapNotNull { entry ->
             val activity = entry.activityId?.toLongOrNull()?.let(byId::get) ?: return@mapNotNull null
-            RunDetails.report(stored(activity).copy(plan = rows.plan, progress = rows.progress))?.let { entry.key to it }
+            RunDetails.report(stored(activity, weather).copy(plan = rows.plan, progress = rows.progress))?.let { entry.key to it }
         }.toMap()
     }
 
-    private suspend fun stored(activity: Activity) = RunDetailRows(
+    private suspend fun stored(activity: Activity, weather: Map<Long, RunConditions>) = RunDetailRows(
         activity = activity,
         zone = zone(),
         streams = holder.db.streamDao().get(activity.id)?.toModel(),
-        laps = holder.db.lapDao().get(activity.id).map { it.toModel() }
+        laps = holder.db.lapDao().get(activity.id).map { it.toModel() },
+        conditions = weather[activity.id]
     )
+
+    /** What of [load] counts as running load: all of a run's, none of any other sport's. */
+    private fun runningLoad(activity: Activity, load: Double): Double =
+        if (activity.sport.toScience() in RUNNING_LOAD_SPORTS) load else 0.0
 
     private companion object {
         const val LAST_DAY = 6L

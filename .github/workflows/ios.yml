@@ -1,32 +1,39 @@
 name: iOS
 
-# The iOS job (IOS-020, grown by IOS-021): build the StrideEngine XCFramework and
-# run its Swift bridge tests against the science goldens (IOS-014),
-# generate the Xcode project with XcodeGen, lint, then build once and run the
-# unit, UI and snapshot tests on an iPhone and an iPad simulator, and hold the
-# app's line coverage to its floors (IOS-071, scripts/ios-coverage.mjs). There
-# is no Mac in development (ADR 0012), so this run is the proof for every iOS claim.
+# The iOS tests (IOS-020, grown by IOS-021): build the StrideEngine XCFramework
+# and run its Swift bridge tests against the science goldens (IOS-014), generate
+# the Xcode project with XcodeGen, lint, build, and run the unit, snapshot and UI
+# tests on an iPhone and an iPad simulator. There is no Mac in development
+# (ADR 0012), so this run is the proof for every iOS claim.
+#
+# Layout (IOS-106; the measurements are in ios/README.md): `ios-tests` is two
+# macOS jobs that start together, one per device, and run every test on it. Each
+# builds the app itself: a separate build job would put a second wait for one of
+# GitHub's scarce macOS runners in the middle of every run. The iPhone job also
+# has everything that needs only one device: the bridge tests, the linters, the
+# privacy report and the Maestro smoke. `ios` (Ubuntu) then holds the app's line
+# coverage on both devices to its floors (IOS-071, scripts/ios-coverage.mjs) and
+# is the one result to look at: green only when both macOS jobs are.
 #
 # Not part of the required `build` gate in ci.yml: macOS jobs have been flaky
 # here, and IOS-072 decides when this one joins it. Every PR runs the cheap
-# `changes` job; the macOS `ios` job runs only when scripts/ci-changes.mjs says
+# `changes` job; the macOS jobs run only when scripts/ci-changes.mjs says
 # the iOS surface changed (ios/**, android/core/**, android/build-logic/**, the
 # Gradle version catalog, contracts/science-golden/**, contracts/fit-golden/**,
 # assets/brand/**, scripts/ios-privacy-report.mjs, scripts/ios-coverage.mjs or
-# this file) and shows as
+# this file), and `ios` shows as
 # skipped otherwise, so the check name is stable for when it becomes required.
 # Dependabot PRs skip it too unless they bump the Kotlin / Kotlin Multiplatform
 # toolchain (a Kotlin or KMP line in the version catalog, or the Gradle wrapper).
 #
-# The `maestro-smoke` job (IOS-070) then runs the Maestro demo-smoke journey
-# (ios/maestro/demo-smoke.yaml) on an iPhone simulator with the app the `ios` job
-# built (passed on as an artifact, so it does not rebuild). The full journey suite
-# runs nightly, and on PRs labelled `e2e`, in ios-e2e.yml.
+# The iPhone job ends with the Maestro demo-smoke journey (IOS-070,
+# ios/maestro/demo-smoke.yaml) on the simulator and the app it just tested. The
+# full journey suite runs nightly, and on PRs labelled `e2e`, in ios-e2e.yml.
 #
 # `record-snapshots` (workflow_dispatch on a PR branch) re-records the snapshot
 # baselines on the simulators and a separate job commits them back to that
 # branch with a signed-off commit. Only that job can write to the repository;
-# the macOS job that runs the build keeps `contents: read`.
+# the macOS jobs that run the build keep `contents: read`.
 #
 # `screenshots` (workflow_dispatch, IOS-083) takes the App Store screenshots
 # instead of running the tests: the `AppStoreScreenshots` UI test walks the demo
@@ -76,6 +83,10 @@ env:
   # The App Store screenshot sizes (IOS-083): 1320×2868 and 2064×2752.
   SCREENSHOT_IPHONE_SIMULATOR: iPhone 17 Pro Max
   SCREENSHOT_IPAD_SIMULATOR: iPad Pro 13-inch (M5)
+  MAESTRO_VERSION: "2.12.1"
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  # Milliseconds. On a cold simulator the driver came up 8 s after the default two minutes.
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
   XCODEGEN_VERSION: "2.49.1"
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   SWIFTLINT_VERSION: "0.65.1"
@@ -107,17 +118,20 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: node scripts/ci-changes.mjs
 
-  ios:
+  ios-tests:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    # One macOS job (runners can queue). With every feature screen's UI tests on iPhone and iPad, and the simulator
-    # settling before each (up to 8 minutes), it takes 90 to 110 minutes, depending on the runner; a slow one hit 120
-    # (run 49997592848). The limit leaves room for that and for the screens still to come.
+    strategy:
+      # One device's failure does not hide the other's results.
+      fail-fast: false
+      matrix:
+        # The screenshots run takes both devices' pictures in one job, so the set is checked as a whole.
+        device: ${{ fromJSON(inputs.screenshots == true && '["iphone"]' || '["iphone", "ipad"]') }}
     runs-on: macos-26
-    timeout-minutes: 150
-    outputs:
-      recorded: ${{ steps.collect.outputs.recorded }}
+    # About an hour on a typical runner; the slowest runners take up to 1.5 times as long.
+    timeout-minutes: 110
     env:
+      DEVICE: ${{ matrix.device }}
       # swift-snapshot-testing reads SNAPSHOT_TESTING_RECORD and SNAPSHOT_ARTIFACTS
       # (set below) in the test process; xcodebuild passes TEST_RUNNER_<NAME> to
       # the tests as <NAME>. CI never records a missing baseline by accident
@@ -143,14 +157,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Select the pinned Xcode
+      - name: Select the pinned Xcode and the simulator
         run: |
+          if [ "$DEVICE" = ipad ]; then simulator="$IPAD_SIMULATOR"; else simulator="$IPHONE_SIMULATOR"; fi
           ls -d /Applications/Xcode*.app
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
           swift --version
           xcrun simctl list devices available
           {
+            echo "SIMULATOR=$simulator"
             echo "DERIVED_DATA=$RUNNER_TEMP/DerivedData"
             echo "SOURCE_PACKAGES=$RUNNER_TEMP/SourcePackages"
             echo "TEST_RUNNER_SNAPSHOT_ARTIFACTS=$RUNNER_TEMP/snapshot-diffs"
@@ -162,8 +178,13 @@ jobs:
       # and the facade in core/shared/src/iosMain) as a static XCFramework, put
       # into the StrideEngine package's binary target by
       # Packages/StrideEngine/build-xcframework.sh. A CI artifact, never
-      # committed. The JDK, Gradle and Kotlin/Native (~/.konan, keyed on the
-      # Kotlin version, ADR 0012 §7) caches are written on main only.
+      # committed. It is cached on everything it is built from (IOS-106), so a PR
+      # that leaves android/core/** alone skips Gradle: the key covers all of
+      # android/core (more than the framework's three modules, so a new module
+      # dependency can never leave a stale engine), the build logic, the Gradle
+      # files, the package's own script and manifest, and the pinned Xcode.
+      # The Gradle and Kotlin/Native (~/.konan, keyed on the Kotlin version,
+      # ADR 0012 §7) caches are written on main only.
       - name: Detect the StrideEngine package
         id: engine
         working-directory: .
@@ -176,44 +197,79 @@ jobs:
           fi
           kotlin=$(sed -n 's/^kotlin = "\(.*\)"$/\1/p' android/gradle/libs.versions.toml)
           echo "kotlin=$kotlin" >> "$GITHUB_OUTPUT"
-      - name: Setup JDK 21
+      - name: Restore the StrideEngine XCFramework
+        id: xcframework
         if: steps.engine.outputs.present == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          distribution: temurin
-          java-version: 21
+          path: ios/Packages/StrideEngine/Frameworks
+          key: stride-engine-${{ runner.os }}-${{ runner.arch }}-${{ env.XCODE_APP }}-${{ hashFiles('android/core/**', 'android/build-logic/**', 'android/gradle/**', 'android/*.kts', 'android/gradle.properties', 'ios/Packages/StrideEngine/build-xcframework.sh', 'ios/Packages/StrideEngine/**/*.xcprivacy') }}
+      # JDK 21 builds the engine, and runs Maestro on the iPhone job.
+      # The runner image's own JDK 21 (Temurin, `JAVA_HOME_21_arm64` in the macos-26
+      # image), not a download: setup-java asks api.adoptium.net, which Adoptium took
+      # offline over a security incident on 2026-12-24. No fallback on purpose.
+      - name: Use the image's JDK 21
+        working-directory: .
+        run: |
+          home="${JAVA_HOME_21_arm64:-}"
+          if [ -z "$home" ] || [ ! -x "$home/bin/java" ]; then
+            echo "::error::No preinstalled JDK 21: JAVA_HOME_21_arm64 is '${home:-unset}' on this runner image. Check the macos-26 arm64 image's Java versions."
+            exit 1
+          fi
+          version=$("$home/bin/java" -version 2>&1)
+          echo "$version"
+          if ! grep -qE 'version "21[."]' <<< "$version"; then
+            echo "::error::JAVA_HOME_21_arm64 ($home) is not a JDK 21."
+            exit 1
+          fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
       # Cache writes happen only on main; PRs read but never write (as android.yml).
+      # Of the two jobs, the iPhone one writes.
       - name: Setup Gradle
-        if: steps.engine.outputs.present == 'true'
+        if: steps.engine.outputs.present == 'true' && steps.xcframework.outputs.cache-hit != 'true'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || matrix.device != 'iphone' }}
       - name: Cache the Kotlin/Native toolchain
-        if: steps.engine.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        if: steps.engine.outputs.present == 'true' && steps.xcframework.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && matrix.device == 'iphone'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-kotlin-${{ steps.engine.outputs.kotlin }}
       - name: Restore the Kotlin/Native toolchain
-        if: steps.engine.outputs.present == 'true' && github.ref != 'refs/heads/main'
+        if: steps.engine.outputs.present == 'true' && steps.xcframework.outputs.cache-hit != 'true' && (github.ref != 'refs/heads/main' || matrix.device != 'iphone')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-kotlin-${{ steps.engine.outputs.kotlin }}
       - name: Build the StrideEngine XCFramework
-        if: steps.engine.outputs.present == 'true'
+        if: steps.engine.outputs.present == 'true' && steps.xcframework.outputs.cache-hit != 'true'
         run: Packages/StrideEngine/build-xcframework.sh
+      # 20 MB. Written on PRs too: GitHub keeps a PR's caches to that PR, and it
+      # spares the next push to a PR that changes the engine the same build.
+      - name: Cache the StrideEngine XCFramework
+        if: steps.engine.outputs.present == 'true' && steps.xcframework.outputs.cache-hit != 'true' && matrix.device == 'iphone'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/Packages/StrideEngine/Frameworks
+          key: ${{ steps.xcframework.outputs.cache-primary-key }}
       - name: Upload the StrideEngine XCFramework
-        if: steps.engine.outputs.present == 'true'
+        if: steps.engine.outputs.present == 'true' && matrix.device == 'iphone'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: StrideEngineKt.xcframework
           path: ios/Packages/StrideEngine/Frameworks/
           retention-days: 14
+      # Boot the simulator now, without waiting: it starts up while the steps below
+      # build, instead of holding the tests up for 4 to 8 minutes (IOS-106).
+      - name: Boot the simulator
+        if: ${{ inputs.screenshots != true }}
+        run: ./settle-simulator.sh --boot-only "$SIMULATOR"
       # The Swift bridge tests (IOS-014): the facade replays the science goldens
       # on the simulator (doubles, nils, enums and dates through the bridge).
       - name: StrideEngine bridge tests (iPhone simulator)
-        if: steps.engine.outputs.present == 'true'
+        if: steps.engine.outputs.present == 'true' && matrix.device == 'iphone'
         working-directory: ios/Packages/StrideEngine
         run: |
           start=$(date +%s)
@@ -224,7 +280,7 @@ jobs:
           grep -E "\[bridge\]|Test |error:|failed|passed|TEST |issue" "$RUNNER_TEMP/engine-test.log" | head -400 || true
           if [ "$status" -ne 0 ]; then tail -80 "$RUNNER_TEMP/engine-test.log"; exit "$status"; fi
           {
-            echo "- StrideEngine bridge tests (\`xcodebuild test\`, cold simulator): $(( $(date +%s) - start ))s"
+            echo "- StrideEngine bridge tests (\`xcodebuild test\`): $(( $(date +%s) - start ))s"
             grep -h "\[bridge\]" "$RUNNER_TEMP/engine-test.log" | sed 's/^.*\[bridge\]/  -/' | sort -u
           } | tee -a "$GITHUB_STEP_SUMMARY"
       # -------------------------------------------------------------------------
@@ -256,21 +312,23 @@ jobs:
           xcodegen --version
           xcodegen generate
       - name: SwiftLint
+        if: matrix.device == 'iphone'
         run: |
           swiftlint version
           swiftlint lint --strict
       - name: swift-format
+        if: matrix.device == 'iphone'
         run: |
           xcrun swift-format --version
           xcrun swift-format lint --strict --recursive Stride StrideWidgets StrideTests StrideUITests
 
-      # Build once for the simulator, then run the same products on both devices
-      # (the app is universal), so the iPad step does not rebuild.
+      # Build once for the simulator; every test step below runs these products.
       - name: Build for testing
+        id: build
         run: |
           xcodebuild build-for-testing \
             -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
             -derivedDataPath "$DERIVED_DATA" \
             -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
             -enableCodeCoverage YES \
@@ -278,9 +336,11 @@ jobs:
       # Headless stand-in for Xcode's privacy report (IOS-025): fails when the
       # built app uses a required-reason API no PrivacyInfo.xcprivacy declares.
       - name: Privacy report
+        if: matrix.device == 'iphone'
         run: node ../scripts/ios-privacy-report.mjs --app "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app"
       # The app links the engine (IOS-014): the Kotlin facade is in its binary.
       - name: The app links the engine
+        if: matrix.device == 'iphone'
         run: |
           app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app"
           bin="$app/Stride"
@@ -289,53 +349,68 @@ jobs:
           echo "$n EngineBridge symbols in $(basename "$bin")"
           du -sh "$app" "$app"/Frameworks/* 2>/dev/null || true
           test "$n" -gt 0 || { echo "::error::Stride.app does not link the StrideEngine engine"; exit 1; }
-      # The simulator build for the Maestro smoke job below (IOS-070). A tar keeps
-      # the bundle's executable bits and symlinks, which an artifact's zip drops.
-      - name: Pack the app for Maestro
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
-        run: tar -cf "$RUNNER_TEMP/Stride.app.tar" -C "$DERIVED_DATA/Build/Products/Debug-iphonesimulator" Stride.app
-      - name: Upload the app for Maestro
-        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
+      # The unit and snapshot tests touch nothing on screen, so they run while the
+      # simulator is still starting up. In record mode the snapshot assertions record
+      # and then fail by design, so this step may fail; the next normal run verifies
+      # the baselines.
+      - name: Unit and snapshot tests
+        if: ${{ inputs.screenshots != true }}
+        continue-on-error: ${{ inputs.record-snapshots == true }}
+        run: |
+          touch "$RUNNER_TEMP/tests-started"
+          xcodebuild test-without-building \
+            -project Stride.xcodeproj -scheme Stride \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+            -enableCodeCoverage YES \
+            -only-testing:StrideTests \
+            -resultBundlePath "$RUNNER_TEMP/$DEVICE-unit.xcresult"
+      # Also after a failed unit test, so one run shows every failure. A simulator
+      # still busy starting up can lose a touch (the coach's switch, run 49773449433),
+      # so wait for it first. No UI test records a snapshot: record mode skips them.
+      - name: UI tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        run: |
+          ./settle-simulator.sh "$SIMULATOR"
+          xcodebuild test-without-building \
+            -project Stride.xcodeproj -scheme Stride \
+            -destination "platform=iOS Simulator,name=$SIMULATOR" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
+            -enableCodeCoverage YES \
+            -only-testing:StrideUITests \
+            -resultBundlePath "$RUNNER_TEMP/$DEVICE-ui.xcresult"
+      # The Maestro demo-smoke journey (IOS-070), offline and in demo mode, on the
+      # simulator that is already up (IOS-106): as its own job it waited for a third
+      # macOS runner and for another simulator to start. Its flow reinstalls the app
+      # (`clearState`), so nothing the tests left behind reaches it.
+      - name: Maestro demo smoke on the iPhone simulator
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
+        working-directory: .
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" -o "$RUNNER_TEMP/install-maestro.sh"
+          bash "$RUNNER_TEMP/install-maestro.sh"
+          export PATH="$HOME/.maestro/bin:$PATH"
+          bash ios/maestro/run.sh "$SIMULATOR" "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Stride.app" \
+            ios/maestro/demo-smoke.yaml \
+            --format junit --output maestro-report.xml --test-output-dir maestro-output
+      - name: Upload the Maestro screenshots and logs
+        if: ${{ !cancelled() && matrix.device == 'iphone' && inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-simulator-app
-          path: ${{ runner.temp }}/Stride.app.tar
-          if-no-files-found: error
-          retention-days: 3
-      # In record mode the snapshot assertions record and then fail by design,
-      # so the test steps may fail; the next normal run verifies the baselines.
-      - name: Test on iPhone
-        if: ${{ inputs.screenshots != true }}
-        continue-on-error: ${{ inputs.record-snapshots == true }}
-        run: |
-          # A simulator still busy starting up can lose a touch (the coach's switch, run 49773449433).
-          ./settle-simulator.sh "$IPHONE_SIMULATOR"
-          xcodebuild test-without-building \
-            -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$IPHONE_SIMULATOR" \
-            -derivedDataPath "$DERIVED_DATA" \
-            -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
-            -enableCodeCoverage YES \
-            -resultBundlePath "$RUNNER_TEMP/iphone.xcresult"
-      - name: Test on iPad
-        if: ${{ inputs.screenshots != true }}
-        continue-on-error: ${{ inputs.record-snapshots == true }}
-        run: |
-          # The iPhone simulator stayed booted while the iPad one started (#944): the iPad's settle screenshots took up
-          # to 118 s at load 685 (run 50277624122), and its UI queries timed out. Only the iPad runs from here on.
-          xcrun simctl shutdown all || true
-          ./settle-simulator.sh "$IPAD_SIMULATOR"
-          xcodebuild test-without-building \
-            -project Stride.xcodeproj -scheme Stride \
-            -destination "platform=iOS Simulator,name=$IPAD_SIMULATOR" \
-            -derivedDataPath "$DERIVED_DATA" \
-            -clonedSourcePackagesDirPath "$SOURCE_PACKAGES" \
-            -enableCodeCoverage YES \
-            -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+          name: ios-maestro-smoke-results
+          path: |
+            maestro-report.xml
+            maestro-output/
+            ~/Library/Logs/maestro/
+            ~/.maestro/tests/
+          if-no-files-found: ignore
+          retention-days: 14
       # App Store screenshots (IOS-083): only the AppStoreScreenshots UI test, which
       # skips itself unless STRIDE_SCREENSHOTS_DIR is set (xcodebuild passes
-      # TEST_RUNNER_<NAME> to the tests as <NAME>), one simulator at a time as in
-      # the iPad step, with the status bar pinned to Apple's marketing values.
+      # TEST_RUNNER_<NAME> to the tests as <NAME>), one simulator at a time (two at
+      # once overload the runner, #944), with the status bar pinned to Apple's marketing values.
       - name: Take the App Store screenshots
         if: ${{ inputs.screenshots == true }}
         env:
@@ -365,32 +440,33 @@ jobs:
           path: ${{ runner.temp }}/app-store-screenshots/
           if-no-files-found: error
           retention-days: 30
-      # Coverage floors (IOS-071): merge the iPhone and iPad results (code only
-      # one layout reaches still counts), have xccov report them as JSON and let
-      # scripts/ios-coverage.mjs fail below a floor and write the job summary.
-      # Skipped when recording snapshots (those test runs fail by design).
-      - name: Coverage floors
+      # This device's line coverage (IOS-071): merge the unit and UI results and have
+      # xccov report them as JSON; the `ios` job checks both devices' reports.
+      - name: Coverage report
         if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
-          result="$RUNNER_TEMP/coverage.xcresult"
-          if ! xcrun xcresulttool merge "$RUNNER_TEMP/iphone.xcresult" "$RUNNER_TEMP/ipad.xcresult" --output-path "$result"; then
-            echo "::warning::xcresulttool merge failed: checking the iPhone run's coverage only."
-            result="$RUNNER_TEMP/iphone.xcresult"
+          mkdir -p "$RUNNER_TEMP/coverage"
+          report() { xcrun xccov view --report --json "$RUNNER_TEMP/$1.xcresult" > "$RUNNER_TEMP/coverage/$1.json"; }
+          if xcrun xcresulttool merge "$RUNNER_TEMP/$DEVICE-unit.xcresult" "$RUNNER_TEMP/$DEVICE-ui.xcresult" \
+            --output-path "$RUNNER_TEMP/$DEVICE.xcresult"; then
+            report "$DEVICE"
+          else
+            echo "::warning::xcresulttool merge failed: reporting the unit and UI coverage separately."
+            report "$DEVICE-unit"
+            report "$DEVICE-ui"
           fi
-          xcrun xccov view --report --json "$result" > "$RUNNER_TEMP/ios-coverage.json"
-          node ../scripts/ios-coverage.mjs "$RUNNER_TEMP/ios-coverage.json"
       - name: Upload the coverage report
-        if: ${{ !cancelled() && inputs.record-snapshots != true && inputs.screenshots != true }}
+        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-coverage
-          path: ${{ runner.temp }}/ios-coverage.json
-          if-no-files-found: ignore
+          name: ios-coverage-${{ matrix.device }}
+          path: ${{ runner.temp }}/coverage/
+          if-no-files-found: error
           retention-days: 14
       # The engine package is formatted like the app. On a mismatch the log shows
       # the exact patch to apply (there is no Mac in development).
       - name: swift-format (StrideEngine package)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.device == 'iphone' }}
         working-directory: ios/Packages/StrideEngine
         run: |
           xcrun swift-format format --in-place --recursive Package.swift Sources Tests
@@ -401,7 +477,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-xcresult
+          name: ios-xcresult-${{ matrix.device }}
           path: ${{ runner.temp }}/*.xcresult
           if-no-files-found: ignore
           retention-days: 7
@@ -409,104 +485,74 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-snapshot-diffs
+          name: ios-snapshot-diffs-${{ matrix.device }}
           path: ${{ runner.temp }}/snapshot-diffs/
           if-no-files-found: ignore
           retention-days: 14
 
-      # record-snapshots: pack every baseline (swift-snapshot-testing writes them
-      # to __Snapshots__ next to each test file) for the commit job below.
+      # record-snapshots: pack the baselines this device recorded
+      # (swift-snapshot-testing writes them to __Snapshots__ next to each test file)
+      # for the commit job below. Only the files written since the tests started: the
+      # other device records the rest.
       - name: Collect recorded snapshots
         id: collect
         if: ${{ inputs.record-snapshots == true }}
         working-directory: .
         run: |
-          find ios -type f -path '*/__Snapshots__/*' | sort > "$RUNNER_TEMP/snapshots.txt"
+          find ios -type f -path '*/__Snapshots__/*' -newer "$RUNNER_TEMP/tests-started" | sort > "$RUNNER_TEMP/snapshots.txt"
           if [ ! -s "$RUNNER_TEMP/snapshots.txt" ]; then
-            echo "::notice::No snapshot baselines under ios/**/__Snapshots__: nothing to commit."
-            echo "recorded=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::The tests recorded no snapshot baselines under ios/**/__Snapshots__."
+            exit 1
           fi
           echo "Recorded $(wc -l < "$RUNNER_TEMP/snapshots.txt" | tr -d ' ') baselines"
           # COPYFILE_DISABLE: no AppleDouble ._ entries for extended attributes.
           COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/ios-snapshots.tar" -T "$RUNNER_TEMP/snapshots.txt"
-          echo "recorded=true" >> "$GITHUB_OUTPUT"
       - name: Upload recorded snapshots
-        if: ${{ inputs.record-snapshots == true && steps.collect.outputs.recorded == 'true' }}
+        if: ${{ inputs.record-snapshots == true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-snapshots-recorded
+          name: ios-snapshots-recorded-${{ matrix.device }}
           path: ${{ runner.temp }}/ios-snapshots.tar
           retention-days: 7
 
-  # The Maestro demo-smoke journey (IOS-070) on the iPhone simulator, offline and in
-  # demo mode, with the app the `ios` job built: no second build, so it adds only
-  # its own few minutes after that job. Its own job, so a red smoke can be re-run
-  # alone and the `ios` job keeps its time budget. Skipped when recording
-  # snapshots. The full suite (every journey, iPhone and iPad, light and dark) runs
-  # in ios-e2e.yml.
-  maestro-smoke:
-    name: ios-maestro-smoke
-    needs: ios
-    if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
-    runs-on: macos-26
-    # Takes 10 to 25 minutes: run.sh waits up to 8 for the simulator to settle first.
-    timeout-minutes: 45
-    env:
-      MAESTRO_VERSION: "2.12.1"
-      MAESTRO_CLI_NO_ANALYTICS: "1"
-      # Milliseconds. On a cold simulator the driver came up 8 s after the default two minutes.
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+  # The result of the whole workflow: both macOS jobs passed, and the app's line
+  # coverage on the two devices together is at or above its floors.
+  ios:
+    needs: [changes, ios-tests]
+    if: ${{ always() && needs.changes.outputs.ios == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - name: Both devices passed
+        env:
+          RESULT: ${{ needs.ios-tests.result }}
+        run: |
+          echo "ios-tests: $RESULT"
+          test "$RESULT" = success || { echo "::error::The iOS tests did not pass on both devices ($RESULT): see the ios-tests jobs."; exit 1; }
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Select the pinned Xcode
-        run: |
-          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          xcodebuild -version
-      # Maestro runs on the JVM.
-      - name: Setup JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Download the app
+      - name: Download the coverage reports
+        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ios-simulator-app
-          path: ${{ runner.temp }}/app
-      - name: Unpack the app
-        run: tar -xf "$RUNNER_TEMP/app/Stride.app.tar" -C "$RUNNER_TEMP/app"
-      - name: Install Maestro
+          pattern: ios-coverage-*
+          path: ${{ runner.temp }}/coverage
+      # Skipped when recording snapshots (those test runs fail by design).
+      - name: Coverage floors
+        if: ${{ inputs.record-snapshots != true && inputs.screenshots != true }}
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" -o install-maestro.sh
-          MAESTRO_VERSION="$MAESTRO_VERSION" bash install-maestro.sh
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - name: Maestro demo smoke on the iPhone simulator
-        run: |
-          bash ios/maestro/run.sh "$IPHONE_SIMULATOR" "$RUNNER_TEMP/app/Stride.app" \
-            ios/maestro/demo-smoke.yaml \
-            --format junit --output maestro-report.xml --test-output-dir maestro-output
-      - name: Upload screenshots and logs
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-maestro-smoke-results
-          path: |
-            maestro-report.xml
-            maestro-output/
-            ~/Library/Logs/maestro/
-            ~/.maestro/tests/
-          if-no-files-found: ignore
-          retention-days: 14
+          for device in iphone ipad; do
+            ls "$RUNNER_TEMP/coverage/ios-coverage-$device/"*.json || { echo "::error::No coverage report from the $device job."; exit 1; }
+          done
+          node scripts/ios-coverage.mjs "$RUNNER_TEMP"/coverage/*/*.json
 
   # Commits the baselines recorded above to the dispatching PR branch. The only
   # job with write access; it never builds or runs repository code.
   commit-snapshots:
     needs: ios
-    if: ${{ inputs.record-snapshots == true && needs.ios.outputs.recorded == 'true' }}
+    if: ${{ inputs.record-snapshots == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -519,19 +565,25 @@ jobs:
       - name: Download recorded snapshots
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ios-snapshots-recorded
+          pattern: ios-snapshots-recorded-*
           path: ${{ runner.temp }}/recorded
       - name: Unpack (only regular files under ios/**/__Snapshots__/)
         run: |
-          tarball="$RUNNER_TEMP/recorded/ios-snapshots.tar"
-          tar -tf "$tarball" > "$RUNNER_TEMP/files.txt"
-          bad=$(grep -vE '^ios/([^/]+/)*__Snapshots__/([^/]+/)*[^/]+$' "$RUNNER_TEMP/files.txt" | head -5 || true)
-          if [ -n "$bad" ] || grep -qE '(^|/)(\.\.(/|$)|\._)' "$RUNNER_TEMP/files.txt" \
-             || tar -tvf "$tarball" | grep -qv '^-'; then
-            echo "::error::Unexpected entries in the recorded snapshots: ${bad:-non-regular file}"
-            exit 1
-          fi
-          tar -xf "$tarball" --no-same-owner --no-same-permissions
+          # iPhone first, then iPad: a baseline both devices record is the iPad's, as
+          # when one job recorded on the iPhone and then on the iPad.
+          : > "$RUNNER_TEMP/files.txt"
+          for device in iphone ipad; do
+            tarball="$RUNNER_TEMP/recorded/ios-snapshots-recorded-$device/ios-snapshots.tar"
+            tar -tf "$tarball" > "$RUNNER_TEMP/$device.txt"
+            bad=$(grep -vE '^ios/([^/]+/)*__Snapshots__/([^/]+/)*[^/]+$' "$RUNNER_TEMP/$device.txt" | head -5 || true)
+            if [ -n "$bad" ] || grep -qE '(^|/)(\.\.(/|$)|\._)' "$RUNNER_TEMP/$device.txt" \
+               || tar -tvf "$tarball" | grep -qv '^-'; then
+              echo "::error::Unexpected entries in the recorded snapshots: ${bad:-non-regular file}"
+              exit 1
+            fi
+            tar -xf "$tarball" --no-same-owner --no-same-permissions
+            cat "$RUNNER_TEMP/$device.txt" >> "$RUNNER_TEMP/files.txt"
+          done
       - name: Commit and push (signed off)
         env:
           ACTOR: ${{ github.actor }}

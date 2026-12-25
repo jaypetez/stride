@@ -12,6 +12,7 @@ export * from './daniels-adjust';
 export * from './dates';
 export * from './durability';
 export * from './efficiency';
+export * from './fuelling';
 export * from './heat';
 export * from './load';
 export * from './load-series';
