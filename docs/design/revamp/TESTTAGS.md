@@ -1,0 +1,93 @@
+# Test tags
+
+Maestro (`android/maestro`), the benchmark journeys (`android/benchmarks`) and the app's journey tests find things by test tag, never by the words on screen. **A rebuilt screen must keep the tags below**; the words around them are free to change.
+
+The constants are in `org.stride.core.ui.TestTags` (`android/core/ui`). Use them rather than typing the string.
+
+## Rules
+
+1. A tag goes on the thing itself: the button, not its label; the row, not the text in it.
+2. The app root sets `testTagsAsResourceId`, so tags are resource ids on a device. **A dialog, bottom sheet or dropdown menu is a window of its own** and needs it too:
+   `modifier = Modifier.semantics { testTagsAsResourceId = true }`.
+3. New interactive elements get a tag named `<screen>.<thing>`, for example `session.start`. Lists add an id: `plan.week.3`.
+4. Maestro reads an id as a regular expression, so `plan.session.*actions` finds any session's button.
+5. Text stays in a flow only for the system's own dialogs, which have no tags.
+
+## Shell
+
+| Tag | Where |
+|---|---|
+| `nav.today`, `nav.plan`, `nav.progress`, `nav.you` | The tabs. Tapping the shown one goes back to its first page or, there already, to the top |
+| `demo.banner` | The demo-mode banner |
+| `shell.placeholder` | A page that has no screen yet |
+
+## Onboarding
+
+| Tag | Where |
+|---|---|
+| `onboarding.step.welcome`, `.profile`, `.parq`, `.disclaimer`, `.finish` | The step's content |
+| `onboarding.next` | The button that goes on, on every step; disabled until the step is answered |
+| `onboarding.accept` | The disclaimer's checkbox row |
+| `onboarding.demo` | Try demo |
+| `profile.name`, `profile.birthYear` | The text fields (also in the profile editor) |
+| `parq_no_0` to `parq_no_6`, `parq_yes_0` to `parq_yes_6` | The health questions' answers |
+
+## Today
+
+| Tag | Where |
+|---|---|
+| `today.ready` | The content, **only once it has loaded**. The benchmarks measure start-up up to it |
+| `today.session` | The session card |
+| `today.checkin` | The check-in entry |
+
+## Check-in sheet
+
+| Tag | Where |
+|---|---|
+| `checkin.sheet` | The sheet |
+| `checkin.option.none`, `.above_neck`, `.systemic`, `.cardiac` | The answers |
+| `checkin.submit` | Check in |
+| `checkin.stop` | The safety message. With it, no option and no submit may be on screen |
+| `checkin.close` | Close, on the safety message |
+| `checkin.hold` | The card for a check-in that still holds (Today) |
+| `checkin.hold.cleared` | "A clinician has cleared me", only on a cardiac stop. It asks first |
+| `checkin.hold.takeback` | "I tapped this by mistake", only for ten minutes after the answer |
+| `checkin.hold.delete` | Delete the saved answer, never on a cardiac stop. It asks first |
+| `checkin.hold.confirm` | The confirm button of either question |
+| `checkin.hold.again` | Check in, when the saved answer could not be read |
+
+## Plan
+
+| Tag | Where |
+|---|---|
+| `plan.screen` | The page, with or without a plan |
+| `plan.create` | Create plan |
+| `plan.week.<n>` | One week's header or row |
+| `plan.changes` | The card about changes to the plan |
+| `plan.replan`, `plan.undo`, `plan.checkin` | Its buttons. `plan.undo` only while there is something to undo |
+| `plan.session.<date>.actions` | A session's actions button |
+| `plan.mark.done` | Mark done, in that menu |
+| `plan.session.<date>.<status>` | A session's status: `completed`, `partial`, `missed`, `skipped`, `pending` |
+| `plan.message` | The snackbar |
+| `plan.delete`, `plan.delete.confirm` | Delete the plan |
+
+## Progress and a run
+
+| Tag | Where |
+|---|---|
+| `progress.segment.overview`, `.runs`, `.records` | The view switch; `selected` is set |
+| `progress.overview`, `progress.runs`, `progress.records` | Each view's scrolling content |
+| `progress.tile.<metric>` | A metric tile, by its wire name (`weeklyVolume`) |
+| `progress.runs.row` | One run in the list |
+| `run.detail`, `run.load`, `run.splits` | A run's page, its training load and its splits |
+
+## You
+
+| Tag | Where |
+|---|---|
+| `you.screen` | The page |
+| `you.delete`, `you.delete.confirm`, `you.delete.cancel` | Delete all data |
+
+## Scroll to top
+
+Not a tag, but the same kind of contract: a tab's root screen puts `ScrollToTopOnReselect(listState)` (`org.stride.core.ui`, for a `LazyListState` or a `ScrollState`) next to its scroll state, so a second tap on the shown tab returns to the top.

@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -104,6 +105,8 @@ import org.stride.core.science.plan.FitnessSeed
 import org.stride.core.ui.Format
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.ScrollToTopOnReselect
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.formInsets
 import org.stride.core.ui.listContentPadding
@@ -235,8 +238,8 @@ fun PlanScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalUnitSystem provides state.units) {
         Scaffold(
-            modifier = modifier,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            modifier = modifier.testTag(TestTags.PLAN_SCREEN),
+            snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.testTag(TestTags.PLAN_MESSAGE)) },
             topBar = {
                 StrideTopAppBar(
                     title = stringResource(R.string.plan_title),
@@ -248,7 +251,7 @@ fun PlanScreen(
                                     contentDescription = stringResource(R.string.plan_add_to_calendar)
                                 )
                             }
-                            IconButton(onClick = { confirmDelete = true }) {
+                            IconButton(onClick = { confirmDelete = true }, modifier = Modifier.testTag(TestTags.PLAN_DELETE)) {
                                 Icon(imageVector = Icons.Outlined.Delete, contentDescription = stringResource(R.string.plan_delete))
                             }
                         }
@@ -281,13 +284,19 @@ fun PlanScreen(
             if (confirmDelete) {
                 AlertDialog(
                     onDismissRequest = { confirmDelete = false },
+                    // A window of its own: its tags are resource ids only when it says so too.
+                    modifier = Modifier.semantics { testTagsAsResourceId = true },
                     title = { Text(stringResource(R.string.plan_delete_title)) },
                     text = { Text(stringResource(R.string.plan_delete_text)) },
                     confirmButton = {
-                        StrideTextButton(text = stringResource(R.string.plan_delete_confirm), onClick = {
-                            confirmDelete = false
-                            actions.onDelete()
-                        })
+                        StrideTextButton(
+                            text = stringResource(R.string.plan_delete_confirm),
+                            onClick = {
+                                confirmDelete = false
+                                actions.onDelete()
+                            },
+                            modifier = Modifier.testTag(TestTags.PLAN_DELETE_CONFIRM)
+                        )
                     },
                     dismissButton = {
                         StrideTextButton(text = stringResource(CoreUiR.string.common_cancel), onClick = {
@@ -331,7 +340,7 @@ private fun PlanFormContent(state: PlanUiState, actions: PlanActions, modifier: 
             text = stringResource(R.string.plan_create),
             onClick = actions.onCreate,
             loading = state.creating,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.PLAN_CREATE)
         )
         Text(
             text = if (build) {
@@ -558,6 +567,7 @@ private fun PlanContent(
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
+    ScrollToTopOnReselect(listState)
     val units = state.units
     val progress = state.progress
     val onWhy = actions.onWhy
@@ -572,7 +582,7 @@ private fun PlanContent(
             canReplan = plan.methodology == PlanMethodology.DANIELS,
             replanning = state.replanning,
             actions = AdaptActions(onReplan = actions.onReplan, onUndo = actions.onUndo, onCheckIn = { actions.onCheckInOpen(true) }),
-            modifier = Modifier.padding(bottom = 12.dp)
+            modifier = Modifier.padding(bottom = 12.dp).testTag(TestTags.PLAN_CHANGES)
         )
     }
     // Item indices: header, the overview cards, then per week its sticky header and one item per day; with a current
@@ -602,7 +612,12 @@ private fun PlanContent(
         visuals.ladder?.let { ladder -> item(key = "ladder") { PaceLadderCard(ladder, onWhy, Modifier.padding(bottom = 12.dp)) } }
         plan.weeks.forEachIndexed { index, week ->
             stickyHeader(key = "week-${week.weekNumber}") {
-                WeekHeader(week, isCurrent = index == state.currentWeekIndex, isRaceWeek = week.weekNumber == raceWeek)
+                WeekHeader(
+                    week,
+                    isCurrent = index == state.currentWeekIndex,
+                    isRaceWeek = week.weekNumber == raceWeek,
+                    modifier = Modifier.testTag(TestTags.planWeek(week.weekNumber))
+                )
             }
             if (index == current) item(key = "adapt") { banner() }
             items(week.days, key = { d -> "day-${week.weekNumber}-${d.day}" }) { day ->

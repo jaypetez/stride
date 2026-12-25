@@ -20,6 +20,11 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  checkInHold,
+  recordCheckIn,
+  suggestionInHold,
+} from '../packages/core/src/coach/check-in-hold.ts';
+import {
   checkpointFor,
   checkpointVdot,
   evaluateCheckpoint,
@@ -9748,6 +9753,92 @@ function executionFile(): GoldenFile {
   };
 }
 
+/** How long an illness check-in holds, whichever plan is saved (#1134, #1135). */
+function checkInHoldFile(): GoldenFile {
+  const cases: GoldenCase[] = [];
+  const day = '2026-12-24';
+  const symptoms = ['cardiac', 'systemic', 'above_neck'] as const;
+  for (const symptom of symptoms) {
+    for (const sick of [0, 1, 4]) {
+      const answer = { symptom, answeredOn: day, since: addDays(day, -sick) };
+      for (const offset of [-1, 0, 1, 2, 3, 4, 5, 6, 400]) {
+        for (const cleared of [false, true]) {
+          run(
+            cases,
+            `${symptom}, ${sick} days in, day ${offset}${cleared ? ', cleared' : ''}`,
+            'checkInHold',
+            { answer, today: addDays(day, offset), cleared },
+            (i) => checkInHold(i.answer, i.today, i.cleared),
+          );
+        }
+      }
+    }
+  }
+  run(cases, 'no answer', 'checkInHold', { answer: null, today: day, cleared: false }, (i) =>
+    checkInHold(i.answer, i.today, i.cleared),
+  );
+  const previous = [
+    null,
+    ...symptoms.map((symptom) => ({ symptom, answeredOn: day, since: addDays(day, -1) })),
+  ];
+  for (const p of previous) {
+    for (const symptom of [...symptoms, 'none'] as const) {
+      for (const offset of [-2, 0, 3, 4]) {
+        run(
+          cases,
+          `${symptom} after ${p?.symptom ?? 'nothing'}, day ${offset}`,
+          'recordCheckIn',
+          { previous: p, symptom, today: addDays(day, offset) },
+          (i) => recordCheckIn(i.previous, i.symptom, i.today),
+        );
+      }
+    }
+  }
+  // The last rest day, the first and the last easy day of a fever, the day after, and the other answers.
+  const next = (type: WorkoutSuggestion['type'], minutes: number): WorkoutSuggestion => ({
+    type,
+    title: `Suggested ${type}`,
+    description: 'From the training data.',
+    rationale: 'Form is fine.',
+    targetDurationSec: minutes * 60,
+    targetDistanceM: minutes * 200,
+    targetPaceSecPerKm: 300,
+    targetTss: minutes,
+  });
+  const suggestions = [
+    next('threshold', 60),
+    next('interval', 50),
+    next('long', 110),
+    next('easy', 40),
+    next('easy', 70),
+    next('recovery', 30),
+    next('race', 45),
+    next('rest', 0),
+  ];
+  for (const symptom of symptoms) {
+    for (const offset of symptom === 'systemic' ? [1, 2, 3, 4] : [0, 1]) {
+      const hold = checkInHold({ symptom, answeredOn: day, since: day }, addDays(day, offset));
+      for (const s of suggestions) {
+        run(
+          cases,
+          `${symptom}, day ${offset}, ${s.type} ${(s.targetDurationSec ?? 0) / 60} min`,
+          'suggestionInHold',
+          { next: s, hold },
+          (i) => suggestionInHold(i.next, i.hold),
+        );
+      }
+    }
+  }
+  const src = 'packages/core/src/coach/check-in-hold.ts';
+  return {
+    file: 'check-in-hold.json',
+    description:
+      'How long an illness check-in holds: a cardiac stop until a clinician clears the runner, a fever for its rest and easy days, a head cold for the day.',
+    functions: { checkInHold: src, recordCheckIn: src, suggestionInHold: src },
+    cases,
+  };
+}
+
 function durabilityFile(): GoldenFile {
   const cases: GoldenCase[] = [];
   const o = { dt: 20 };
@@ -10010,6 +10101,7 @@ export function generateGoldens(now: string = process.env.STRIDE_NOW ?? DEFAULT_
     executionFile(),
     durabilityFile(),
     weekReviewFile(),
+    checkInHoldFile(),
   ];
   const out: Record<string, string> = {};
   for (const f of files) {

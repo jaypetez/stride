@@ -7,20 +7,28 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
+import kotlin.math.min
 import kotlin.math.pow
 
 /*
- * The chart toolkit (MVP-014..016, RACE-005), drawn with Vico. Charts only draw
+ * The chart toolkit (MVP-014..016, RACE-005), drawn on a Canvas. Charts only draw
  * what they are given: every number comes from core:science / core:data, the
- * toolkit maps values to a Vico model and formats axis labels.
+ * toolkit maps values to pixels and formats axis labels.
  */
 
 /**
  * One line. [values] are evenly spaced on the x axis; NaN is a gap (the line is
- * split there, so no segment is drawn across missing samples).
+ * split there, so no segment is drawn across missing samples). [faint] draws it thin, without a dot or a bubble value:
+ * the raw samples behind an engine-made trend.
  */
 @Immutable
-data class LineSeries(val name: String, val values: List<Double>, val color: Color, val legendValue: String? = null)
+data class LineSeries(
+    val name: String,
+    val values: List<Double>,
+    val color: Color,
+    val legendValue: String? = null,
+    val faint: Boolean = false
+)
 
 /** A shaded horizontal band, e.g. the ACWR 0.8–1.3 sweet spot. */
 @Immutable
@@ -157,6 +165,40 @@ object ChartMath {
             }
             if (n == 0) Double.NaN else sum / n
         }
+    }
+
+    /**
+     * The indices of at most [maxPoints] of [values] (all finite) that keep the line's shape for drawing: the first, the
+     * last, and from every bucket between them the sample furthest off the line between its neighbours (largest
+     * triangle). Every kept point is a real sample, so peaks survive and nothing is averaged.
+     */
+    fun thin(values: List<Double>, maxPoints: Int): IntArray {
+        val n = values.size
+        val keep = maxPoints.coerceAtLeast(3)
+        if (n <= keep) return IntArray(n) { it }
+        val out = IntArray(keep)
+        out[keep - 1] = n - 1
+        val bucket = (n - 2).toDouble() / (keep - 2)
+        var previous = 0
+        for (b in 0 until keep - 2) {
+            val from = (b * bucket).toInt() + 1
+            val until = ((b + 1) * bucket).toInt() + 1
+            val nextUntil = min(n, ((b + 2) * bucket).toInt() + 1).coerceAtLeast(until + 1)
+            val nextX = (until + nextUntil - 1) / 2.0
+            val nextY = (until until nextUntil).sumOf { values[it] } / (nextUntil - until)
+            var best = from
+            var bestArea = -1.0
+            for (i in from until until) {
+                val area = abs((previous - nextX) * (values[i] - values[previous]) - (previous - i) * (nextY - values[previous]))
+                if (area > bestArea) {
+                    bestArea = area
+                    best = i
+                }
+            }
+            out[b + 1] = best
+            previous = best
+        }
+        return out
     }
 
     /** Default tick label: integers without decimals, otherwise one or two decimals. */

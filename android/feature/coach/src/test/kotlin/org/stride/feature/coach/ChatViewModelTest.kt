@@ -188,7 +188,8 @@ class ChatViewModelTest {
         again.onEvent(ChatEvent.ClearHalt)
         advanceUntilIdle()
         assertFalse(again.uiState.value.halted)
-        assertEquals(CheckInSymptom.NONE, env.checkIn.reported.last())
+        assertEquals(1, env.checkIn.takenBack)
+        assertEquals(listOf(CheckInSymptom.CARDIAC), env.checkIn.reported, "a mistake is not an answer")
     }
 
     @Test
@@ -208,6 +209,13 @@ class ChatViewModelTest {
         ask(vm, "How is my fitness?")
         assertTrue(vm.uiState.value.halted)
         assertTrue(env.llm.bodies.isEmpty())
+        assertFalse(vm.uiState.value.canClearHalt, "only Today ends it now")
+        vm.onEvent(ChatEvent.ClearHalt)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.halted)
+        env.checkIn.canTakeBack.value = true
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.canClearHalt)
     }
 
     @Test

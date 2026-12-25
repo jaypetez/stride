@@ -62,6 +62,7 @@ import org.stride.core.science.wellness.restingHrTrend
 import org.stride.core.shared.metrics.formOnDay
 import org.stride.core.shared.race.VdotUserInputs
 import org.stride.core.shared.race.toVdotInput
+import org.stride.core.shared.today.CheckInHold
 
 /** One `daily_load` row as the loop reads it (Android `DailyLoadEntity`, iOS `DailyLoadRecord`). */
 @Serializable
@@ -265,8 +266,19 @@ object PlanAdapt {
         return ManualReplan.Replanned(next.copy(log = log.copy(lastChange = change)), change)
     }
 
-    /** Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). Nothing is saved. */
-    fun view(stored: AdaptPlan, inputs: AdaptInputs, note: String?, today: String, nowIso: String): TodayAdaptation {
+    /**
+     * Today's adapted session (read-only), as web's `planToday` (`plan-disruption-view.ts`). Nothing is saved. [hold] is
+     * the kept check-in [note] stands for: with it the illness days count from the answer, not from [today] (#1134).
+     */
+    @Suppress("LongParameterList") // the loop's state, passed explicitly
+    fun view(
+        stored: AdaptPlan,
+        inputs: AdaptInputs,
+        note: String?,
+        today: String,
+        nowIso: String,
+        hold: CheckInHold? = null
+    ): TodayAdaptation {
         val log = stored.log
         val settled = ((log?.applied ?: emptyList()) + (log?.dismissed ?: emptyList())).mapNotNull(::gapOfKey)
         return adaptPlanForToday(
@@ -283,7 +295,9 @@ object PlanAdapt {
                 readiness = inputs.readiness,
                 resolved = inputs.resolved,
                 flags = readinessFlags(inputs.wellness, DateKeys.addDays(today, -2 * CHECKPOINT_FLAG_WINDOW_DAYS), today),
-                settledGaps = settled
+                settledGaps = settled,
+                sickSince = hold?.since,
+                symptomFreeSince = hold?.answeredOn
             )
         )
     }

@@ -6,6 +6,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import org.stride.core.designsystem.R
 
@@ -69,7 +70,9 @@ val MetricTextStyle = TextStyle(
     fontWeight = FontWeight.Bold,
     fontSize = 48.sp,
     lineHeight = 52.sp,
-    fontFeatureSettings = TABULAR
+    fontFeatureSettings = TABULAR,
+    // Signs stay in front of the number in a right-to-left layout: "+6", not "6+".
+    textDirection = TextDirection.ContentOrLtr
 )
 
 /** Headline values on stat tiles, in Barlow Condensed. */
@@ -78,7 +81,8 @@ val StatValueTextStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = 30.sp,
     lineHeight = 36.sp,
-    fontFeatureSettings = TABULAR
+    fontFeatureSettings = TABULAR,
+    textDirection = TextDirection.ContentOrLtr
 )
 
 private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.Bold) = TextStyle(
@@ -86,19 +90,21 @@ private fun numeral(size: Int, lineHeight: Int, weight: FontWeight = FontWeight.
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    fontFeatureSettings = TABULAR
+    fontFeatureSettings = TABULAR,
+    textDirection = TextDirection.ContentOrLtr
 )
 
 /**
  * The numeral scale (Floodlit): if a number is the answer it is in Barlow Condensed, and it is big. Draw [hero] and
- * [display] with `HeroNumber`, which keeps them on screen at a 200% font; the smaller ones are plain text styles.
+ * [display] with `HeroNumber`, which trims the empty space of their line and keeps them on screen at a 200% font; the
+ * smaller ones are plain text styles.
  */
 @Immutable
 data class StrideNumerals(
     /** The one answer on a screen. */
-    val hero: TextStyle = numeral(88, 88),
+    val hero: TextStyle = numeral(88, 106),
     /** A hero that shares its row, e.g. a predicted time. */
-    val display: TextStyle = numeral(64, 64),
+    val display: TextStyle = numeral(64, 77),
     val metric: TextStyle = MetricTextStyle,
     val stat: TextStyle = StatValueTextStyle,
     /** Numbers at the end of a list row. */

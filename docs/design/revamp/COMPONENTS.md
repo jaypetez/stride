@@ -10,7 +10,7 @@ Three rules: one `StrideHero` per screen; cyan means "you can press this", lime 
 StrideTheme.spacing   // StrideSpacing: xxs 2, xs 4, sm 8, md 12, lg 16, xl 24, xxl 32, xxxl 48, screen 16, section 24
 StrideTheme.numerals  // StrideNumerals: hero 88, display 64, metric 48, stat 30, row 20 (TextStyle)
 StrideTheme.colors    // StrideColors, now with todayContainer, onToday, onTodayMuted, normalBand,
-                      //   achievement, onAchievement, onHero, onHeroMuted
+                      //   achievement, onAchievement, onHero, onHeroMuted, control
 StrideTheme.motion    // StrideMotion: isReduced, spatial(), spatialFast(), effects(), timed(millis)
 rememberStrideHaptics()  // StrideHaptics: tick(), confirm(), reject(), longPress(), toggle(on)
 ```
@@ -21,7 +21,13 @@ rememberStrideHaptics()  // StrideHaptics: tick(), confirm(), reject(), longPres
 | Tier 1, cards | `surfaceContainerLow` |
 | Tier 2, tiles in cards, sheets | `surfaceContainerHigh` |
 | Tier 3, pressed, tonal buttons, tracks | `surfaceBright`, `surfaceContainerHighest` |
+| Things you press (segment track, action tile) | `StrideTheme.colors.control` |
 | Selected | `secondaryContainer` / `onSecondaryContainer` (teal) |
+
+`HeroNumber` reports the height of its digits, not the font's whole line, so the number sits close to the title. In a right-to-left layout
+the shared components keep the order of text such as "16 km at 4:58 /km"; wrap your own `Text` strings in `isolated(text)`.
+
+In light, tier 2 is grey and meant for the inside of a white card; directly on the page use tier 1 or `control`. `StatTile` picks the right one itself.
 
 No borders on cards. Shapes: `small` 12, `medium` 16 (tiles), `large` 24 (cards), `extraLarge` 32 (hero).
 
@@ -80,6 +86,8 @@ StrideHero(
 )
 ```
 
+The tag and the main `HeroButton` take the tone's accent: lime for `Go`, amber for `Caution`, pale red for `Stop`, pale cyan for `Calm`. Leave lime step bars out of the last three.
+
 Text in a hero is white by default; use `StrideTheme.colors.onHeroMuted` for the quiet kind. Never put `onSurfaceVariant`, `primary` or `StrideButton` on the gradient. In tests, `HeroNumber` is one node with the text "26 km", and `LeanTag` keeps the text you passed (only the drawing is in capitals).
 
 ## Charts in small
@@ -118,6 +126,67 @@ StepBars(
 ```
 
 On a hero, colour the steps that matter with `StrideTheme.colors.achievement`; elsewhere use `routeBand(id)`. `StepBars` and `SeasonBars` read as one picture, so the description must say it in words. `SeasonBars` works on a hero and on a card. `SeasonStripChart` stays for phases and checkpoints.
+
+## Charts
+
+Every older call still compiles and is restyled. New parameters have defaults; name them.
+
+```kotlin
+data class LineSeries(
+    val name: String, val values: List<Double>, val color: Color, val legendValue: String? = null,
+    val faint: Boolean = false)          // faint: the raw samples behind an engine-made trend
+
+@Composable fun LineChart(
+    series: List<LineSeries>, contentDescription: String, modifier: Modifier = Modifier,
+    xLabels: List<AxisLabel> = emptyList(), band: HorizontalBand? = null, thresholds: List<ThresholdLine> = emptyList(),
+    markers: List<ChartMarker> = emptyList(), zeroLine: Boolean = false, invertY: Boolean = false,
+    showLegend: Boolean = true, height: Dp = 200.dp,
+    // new
+    bands: List<HorizontalBand> = emptyList(), directLabels: Boolean = true,
+    selectedIndex: Int? = null, onSelectedIndexChange: ((Int?) -> Unit)? = null,
+    selectionLabel: ((Int) -> String)? = null, showBubble: Boolean = true, maxPoints: Int = 240,
+    yLabel: (Double) -> String = ChartMath::defaultLabel)
+
+@Composable fun StackedBarChart(
+    bars: List<StackedBar>, segmentColors: List<Color>, segmentNames: List<String>, contentDescription: String,
+    modifier: Modifier = Modifier, maxValue: Double? = null, target: ThresholdLine? = null, labelEvery: Int = 1,
+    height: Dp = 180.dp,
+    // new
+    selectedIndex: Int? = null, onSelectedIndexChange: ((Int?) -> Unit)? = null, showBubble: Boolean = true,
+    yLabel: (Double) -> String = ChartMath::defaultLabel)
+
+@Composable fun Sparkline(
+    values: List<Double>, color: Color, contentDescription: String, modifier: Modifier = Modifier,
+    // new
+    band: HorizontalBand? = null, showEndDot: Boolean = true, maxPoints: Int = 60, height: Dp = 32.dp)
+
+@Composable fun SeasonStripChart(
+    /* as before */ checkpoints: List<Int> = emptyList(),
+    // new
+    selectedIndex: Int? = null, onSelectedIndexChange: ((Int) -> Unit)? = null)
+
+fun ChartMath.thin(values: List<Double>, maxPoints: Int): IntArray   // indices of the samples worth drawing
+```
+
+**Scrubbing** works on every `LineChart` and `StackedBarChart`: press or drag sideways, and tap the picked sample to let it go. Vertical drags still scroll the page. The haptic tick is built in. To link charts, a header or a route marker, own the index:
+
+```kotlin
+var picked by rememberSaveable { mutableStateOf<Int?>(null) }
+LineChart(
+    series = listOf(LineSeries(pace, state.pace, colors.fitness)),
+    contentDescription = spoken,
+    selectedIndex = picked, onSelectedIndexChange = { picked = it },
+    selectionLabel = { state.distanceLabels[it] }
+)
+RouteMap(marker = picked?.let(state.route::get))
+```
+
+- The index is into `values` as you passed them, so linked charts must share one x axis. It stays after the finger lifts.
+- Pass the full series. `maxPoints` thins it for drawing only, keeping real samples and peaks; the bubble and TalkBack use every value. Smoothing is still the engine's job.
+- `bands` are named lanes ("Fresh", "Building"). Names move to the key at large font sizes.
+- Two or three series are named at the line's end; one or more than three use the key as before.
+- With fewer than two samples, `Sparkline` is a dashed stub: write "Not enough data yet" next to it.
+- `SeasonStripChart` now fills planned weeks with `colorScheme.outline` instead of a cyan outline, so a key next to it needs that swatch. Its scrubbing is touch only: keep previous and next week buttons.
 
 ## Rows and controls
 

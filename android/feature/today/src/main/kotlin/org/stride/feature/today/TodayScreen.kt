@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +66,8 @@ import org.stride.core.ui.Format
 import org.stride.core.ui.LocalIs24HourClock
 import org.stride.core.ui.LocalUnitSystem
 import org.stride.core.ui.R as CoreUiR
+import org.stride.core.ui.ScrollToTopOnReselect
+import org.stride.core.ui.TestTags
 import org.stride.core.ui.checkin.CheckInSheet
 import org.stride.core.ui.color
 import org.stride.core.ui.descriptionRes
@@ -106,8 +110,12 @@ fun TodayScreen(
                 modifier = Modifier.fillMaxSize().padding(padding)
             ) {
                 val content = state.content
+                val listState = rememberLazyListState()
+                ScrollToTopOnReselect(listState)
+                val ready = !state.loadFailed && !state.isLoading && content != null
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().then(if (ready) Modifier.testTag(TestTags.TODAY_READY) else Modifier),
                     contentPadding = listContentPadding(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -138,7 +146,15 @@ fun TodayScreen(
                             content.readiness?.let { item(key = "readiness") { ReadinessCard(it) } }
                             // No suggestion that the check-in's rules on the plan card forbid (#1034, #1126).
                             val next = content.nextWorkout?.takeIf { state.planToday?.allows(it) != false }
-                            next?.let { item(key = "next") { NextWorkoutCard(it, date = it.date ?: content.today) } }
+                            next?.let {
+                                item(key = "next") {
+                                    NextWorkoutCard(
+                                        it,
+                                        date = it.date ?: content.today,
+                                        modifier = Modifier.testTag(TestTags.TODAY_SESSION)
+                                    )
+                                }
+                            }
                             if (state.hasPlan) {
                                 item(key = "plan") {
                                     PlanTodayCard(state.planToday, content.readiness, onCheckIn = { onCheckInOpen(true) })
@@ -205,7 +221,11 @@ private fun PlanTodayCard(plan: PlanTodayUi?, readiness: Readiness?, onCheckIn: 
                 }
             }
         }
-        StrideTextButton(text = stringResource(R.string.today_check_in), onClick = onCheckIn)
+        StrideTextButton(
+            text = stringResource(R.string.today_check_in),
+            onClick = onCheckIn,
+            modifier = Modifier.testTag(TestTags.TODAY_CHECK_IN)
+        )
     }
 }
 

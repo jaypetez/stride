@@ -132,8 +132,8 @@ fun SeasonBars(
         }
         if (startLabel != null || endLabel != null) {
             Row {
-                Text(text = startLabel.orEmpty(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                Text(text = endLabel.orEmpty(), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+                Text(text = isolated(startLabel.orEmpty()), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                Text(text = isolated(endLabel.orEmpty()), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
             }
         }
     }
@@ -165,7 +165,7 @@ fun SplitBars(splits: List<SplitBar>, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = split.label,
+                    text = isolated(split.label),
                     style = MaterialTheme.typography.labelMedium,
                     color = muted,
                     textAlign = TextAlign.End,
@@ -176,10 +176,10 @@ fun SplitBars(splits: List<SplitBar>, modifier: Modifier = Modifier) {
                     alongText { leanBar(split.color, 0f, (size.width - size.height * LEAN) * share * progress, 0f, size.height) }
                 }
                 if (split.band != null) {
-                    Text(text = split.band, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text(text = isolated(split.band), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
                 Text(
-                    text = split.valueText,
+                    text = isolated(split.valueText),
                     style = StrideTheme.numerals.row,
                     textAlign = TextAlign.End,
                     modifier = Modifier.widthIn(min = 48.dp)
