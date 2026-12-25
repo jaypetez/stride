@@ -289,10 +289,10 @@ class GarminSyncer @Inject constructor(
             .filter { it.source == DataSource.GARMIN.name && it.id !in listed }
         val deleted = mutableListOf<ActivityEntity>()
         for (activity in missing.take(MAX_DELETION_CHECKS)) {
-            val error = (client.activityDetail(activity.id) as? StrideResult.Err)?.error ?: continue
+            val error = (client.activityDetail(activity.id) as? StrideResult.Err)?.error
             if (error == GarminError.Http(HTTP_NOT_FOUND)) deleted += activity
             // Throttled or a rejected key: the rest is checked by a later sync.
-            if (error.isFatal()) break
+            if (error?.isFatal() == true) break
         }
         return deleted
     }
